@@ -53,6 +53,7 @@ namespace TpcCoop.Game
             "JobApplicantManager", "StaffManager", "CharacterManager", "ResearchManager", "LoanManager", "MarketingManager",
             "BuildingLogic", "CursorModePlaceItem", "CursorModeRoomBuild", "SaveSystem", "SaveManager", "LevelSaveDataCreator",
             "KudoshManager", "ObjectiveManager", "WorldState", "ManagedEntityDirectory", "InWorldMessages",
+            "MetagameMapManager", "GameModeFrontend", "GameModeManager", "SaveFileHeader", "LevelSaveData", "QuitGame", "GameEvents",
         };
 
         static List<Type> _all;

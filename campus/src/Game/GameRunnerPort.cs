@@ -32,6 +32,7 @@ namespace TpcCoop.Game
 
         public void LeaveHostGame()
         {
+            CampusPlugin.GameImpl.Join.Cancel("leaving");
             if (!CampusPlugin.GameImpl.InLevel) return;
             foreach (var t in Names.All(Names.QuitToMenuTypes))
             {
@@ -50,8 +51,8 @@ namespace TpcCoop.Game
             CampusLog.Say("[coop] could not find a quit-to-menu method (see campus-recon.txt); the host's campus stays loaded and saving stays blocked");
         }
 
-        public void CancelJoin(string why) { }
-        public string JoinPhase { get { return null; } }
+        public void CancelJoin(string why) { CampusPlugin.GameImpl.Join.Cancel(why); }
+        public string JoinPhase { get { return CampusPlugin.GameImpl.Join.Phase; } }
         public void Toast(string text, ToastKind kind) { CoopWindow.Toast(text, kind); }
     }
 }
