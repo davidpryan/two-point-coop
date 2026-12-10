@@ -48,6 +48,8 @@ Long randomized sessions (2-4 players over simulated links, no game): `tools/soa
 
 The Steam path is tested over a pretend Steam (`tests/FakeSteam.cs`: lobbies with owner hand-over, reliable ordered messages per pair with latency, an upload rate and a send buffer that refuses when full): `tests/P2PSessionTest.cs` runs four-player joins, big saves on the bulk lane, leaving, crashes and rejoins, a slow upload and a randomized run (`COOP_P2P_SEEDS`). `P2PTransport.Host/Join` and `P2PRejoin.Clock` take an optional clock for this. `tests/LeaveTest.cs` checks over loopback TCP that a goodbye survives the transport being disposed right after it.
 
+Snapshot deltas are checked end to end by `tests/SnapChainTest.cs`. A host world that changes every frame goes through `SnapdeltaHost`, the wire and `SnapdeltaClient`. Entities come and go, move and stop, and change kind and properties. The values include NaN and -0 positions, number look-alikes, unicode, duplicate and negative NetIds, and area changes. The client lags, ignores frames, acknowledges late and asks for keyframes. Every frame the client rebuilds must match the host's frame: stopped positions, kinds and properties exactly, moving positions within `PosMetres`. The normal run does 30 seeds; set `COOP_SNAP_SEEDS` for more.
+
 `build-core.sh` looks for `com.rlabrecque.steamworks.net.dll` in `$GAME_MANAGED` (default `/mnt/user-data/uploads/TPH/TPH_Data/Managed`); if it is missing it builds with `-d:NOSTEAM`. The TCP tests use port 12990 plus `COOP_TEST_PORT_OFFSET` (set it to run several copies at once). `tools/test-files.sh --excluded` lists what is left out of the test build.
 
 ## Lessons from Kingmaker that shape the mod

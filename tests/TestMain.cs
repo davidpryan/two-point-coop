@@ -36,6 +36,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("OpenItems", OpenItemsTest.Run),
             new KeyValuePair<string, Func<int>>("SimRemaining", SimRemainingTest.Run),
             new KeyValuePair<string, Func<int>>("Pack", PackTest.Run),
+            new KeyValuePair<string, Func<int>>("SnapChain", SnapChainTest.Run),
             new KeyValuePair<string, Func<int>>("PerfBench", PerfBench.Run),
         };
         int failed = 0;
