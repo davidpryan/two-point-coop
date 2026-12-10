@@ -1,0 +1,57 @@
+<#
+.SYNOPSIS
+  Copy the logs of the test copies into one results folder and print a short summary.
+.DESCRIPTION
+  For each copy: Mods\TwoPointCoop\autotest.log and probe.log, Player.log, coop.cfg, and any UMM log in the copy's
+  root, into <Out>\<name>\. Writes <Out>\summary.txt (the AUTOTEST DONE line and every FAIL / SKIP line per copy).
+  Read-only on the copies; writes only under -Out (which must be inside -Root). Exit code 1 when a copy has no
+  AUTOTEST DONE line or reports fail > 0.
+#>
+param(
+    [string] $Root = 'F:\tph-coop-test',
+    [string] $Out = '',
+    [string[]] $Names = @(),
+    [string] $Source = 'F:\TPH'
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')
+$Root = Get-Full $Root; $Source = Get-Full $Source
+if (-not $Out) { $Out = Join-Path (Join-Path $Root 'results') (Get-Date -Format 'yyyyMMdd-HHmmss') }
+$Out = Get-Full $Out
+Assert-Writable $Out $Root $Source
+if ($Names.Count -eq 0) { $Names = Get-CopyNames $Root }
+New-Item -ItemType Directory -Force -Path $Out | Out-Null
+
+$summary = New-Object System.Collections.Generic.List[string]
+$bad = 0
+foreach ($name in $Names) {
+    $dir = Resolve-Copy $name $Root
+    $dest = Join-Path $Out $name
+    New-Item -ItemType Directory -Force -Path $dest | Out-Null
+    $files = @(
+        (Join-Path $dir 'Mods\TwoPointCoop\autotest.log'),
+        (Join-Path $dir 'Mods\TwoPointCoop\probe.log'),
+        (Join-Path $dir 'Player.log'),
+        (Join-Path $dir 'coop.cfg')
+    )
+    foreach ($extra in @(Get-ChildItem -LiteralPath $dir -File -Filter '*.log' -ErrorAction SilentlyContinue)) { $files += $extra.FullName }
+    foreach ($f in $files) {
+        if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f -Destination (Join-Path $dest ([System.IO.Path]::GetFileName($f))) -Force }
+    }
+    $auto = Join-Path $dest 'autotest.log'
+    $summary.Add('== copy ' + $name + ' ==')
+    if (-not (Test-Path -LiteralPath $auto)) { $summary.Add('NO autotest.log (the bot never started: check coop.cfg autotest=, probe.log and Player.log)'); $bad++; continue }
+    $lines = @(Get-Content -LiteralPath $auto)
+    $done = @($lines | Where-Object { $_ -match 'AUTOTEST DONE' } | Select-Object -Last 1)
+    if ($done.Count -eq 0) { $summary.Add('NO "AUTOTEST DONE" line: the run did not finish (timeout or crash)'); $bad++ }
+    else {
+        $summary.Add($done[0])
+        if ($done[0] -match 'fail=(\d+)' -and [int]$Matches[1] -gt 0) { $bad++ }
+    }
+    foreach ($l in $lines) { if ($l -match '\] (FAIL|SKIP|ABORT) ') { $summary.Add($l) } }
+}
+$text = ($summary -join "`r`n") + "`r`n"
+[System.IO.File]::WriteAllText((Join-Path $Out 'summary.txt'), $text, (New-Object System.Text.UTF8Encoding($false)))
+Say $text
+Say ('Results in ' + $Out)
+if ($bad -gt 0) { exit 1 } else { exit 0 }
