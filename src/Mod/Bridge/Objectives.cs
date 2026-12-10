@@ -46,6 +46,7 @@ namespace TwoPointCoop.Mod.Bridge
         bool ApplyObjectiveAccept(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
+            if (a.Get("op") == "abandon") return ApplyObjectiveAbandon(a, out refuse);
             string key = a.Get("key");
             bool accept = a.Get("accept") == "1";
             var lsm = Game.Level.LevelScriptManager;
@@ -71,6 +72,46 @@ namespace TwoPointCoop.Mod.Bridge
             lsm.CreateObjective(objname, od, true, true, false, true);
             Log.Write("BRIDGE objective " + objname + " started (the host's offer " + key + ")");
             return true;
+        }
+    }
+
+    // Dismissing an objective or a challenge (ObjectiveMenuItem.OnDismissPressed -> Objective.Abandon / Challenge.Abandon) is a player
+    // choice. On a client its end (Finish(Abandoned) / FinishChallenge) is a sim outcome and blocked, so the click did nothing. Now it is
+    // ObjectiveAccept op=abandon (key = the objective key of src/Mod/Bridge/Sim/SimProgress.cs): the host abandons its copy natively and the
+    // end reaches every client as the usual "objective" / "chend" decision; the replay of the request itself has nothing left to do.
+    public sealed partial class GameBridge
+    {
+        bool ApplyObjectiveAbandon(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            if (Role != CoopRole.Host) return true;   // the end arrives as the host's objective/chend decision (sent before this replay)
+            string key = a.Get("obj");
+            LevelObjective o = FindObjective(key);
+            if (o == null || o.State == Objective.ObjectiveState.Finished) { refuse = "that objective has already ended"; return false; }
+            o.Abandon();
+            Log.Write("BRIDGE objective " + key + " abandoned by player " + a.Player);
+            return true;
+        }
+    }
+
+    /// <summary>The dismiss (abandon) button of an objective in the objectives panel. Client: a request; host and solo: native (the host's
+    /// end is reported by the Sim chokepoints).</summary>
+    [HarmonyPatch] static class Bridge_ObjectiveDismiss
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ObjectiveMenuItem), "OnDismissPressed"); }
+        static bool Prefix(ObjectiveMenuItem __instance)
+        {
+            try
+            {
+                if (!GameBridge.IsClient || !GameBridge.Active || !GameBridge.Instance.InLevel) return true;
+                var o = Refl.Get(__instance, "_objective") as Objective;
+                string key = o == null ? null : GameBridge.Instance.ObjKey(o);
+                if (key == null) return true;   // not a shared objective: its end is not blocked here
+                if (o.State == Objective.ObjectiveState.Finished) return false;
+                GameBridge.Gate(ActionKind.ObjectiveAccept, Intercepts.Args("op", "abandon", "obj", key));
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_ObjectiveDismiss", ex); return true; }
         }
     }
 

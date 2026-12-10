@@ -6,6 +6,23 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.10.1 (2026-12-10)
+
+- Two Point Hospital: a player who joins or resyncs while the host is moving an item no longer loses that item (the
+  joining copy used to sell it on load), and the host's drop of it no longer confuses the others.
+- Two Point Hospital: dismissing an objective or a challenge as a player (not the host) now works; it used to do nothing.
+- Two Point Hospital: two players can no longer pick up the same item at once; the second one is told who is moving it.
+  Cancelling a move as a player puts the item back and lets the host sell it, so a refused sell no longer loses it.
+- Two Point Hospital: a policy or work-life slider drag the host refuses goes back to where the drag began (it used to
+  stop one step short), and refused staff outfit changes are put back.
+- Two Point Hospital: cancelling a room edit that sells corridor items standing on the room now sells them for everyone.
+- Two Point Hospital: two ambulance emergencies of the same kind at once no longer mix up their endings; a dispatch the
+  host makes while a player's copy of that ambulance is still on its way back now waits for it instead of rerouting it.
+- Two Point Hospital: a patient a player's copy hid for a long time while the host still had it comes back with the
+  same look and name.
+
+- Co-op core (all three mods): when the host loads another level, or several players join at the same moment, the host
+
 ## Hospital 0.10.0 (2026-12-10)
 
 - Co-op core (all three mods): if a player pauses during someone's join, the game stays paused when the join ends.

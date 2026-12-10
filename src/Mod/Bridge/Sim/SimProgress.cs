@@ -47,7 +47,15 @@ namespace TwoPointCoop.Mod.Bridge
             // (blocked, keyed) every frame while its completion condition holds, until the host's end arrives
             if (c != null && Sim.ChallengeKeys.TryGetValue(c, out ck)) return ck;
             string cfg = c == null ? null : Defs.Name(Refl.Get(c, "_definition"));
-            if (c != null) { ck = ObjectiveKey.Make(false, 0, true, cfg, o.UniqueReference, Defs.Name(o.Definition)); Sim.ChallengeKeys[c] = ck; return ck; }
+            if (c != null)
+            {
+                ck = ObjectiveKey.Make(false, 0, true, cfg, o.UniqueReference, Defs.Name(o.Definition));
+                // two emergencies of one config can be live at once: the ChallengeManager suffix (set in the constructor, the same on
+                // every copy since clients create challenges from the host's decisions in its order) tells them apart
+                var em = c as ChallengeAmbulanceEmergency;
+                if (em != null) ck = ObjectiveKey.WithInstance(ck, EmergencySuffix(em));
+                Sim.ChallengeKeys[c] = ck; return ck;
+            }
             // IdOf, not Nid: a staff challenge also ends when its staff member was fired or resigned (Abandon on OnCharacterDestroyed),
             // and Nid would give that gone character a brand-new NetId the clients never heard of (and keep it numbered for good)
             return ObjectiveKey.Make(sc != null, sc == null || sc.Staff == null ? 0 : Ids.IdOf(sc.Staff), c != null, cfg, o.UniqueReference, Defs.Name(o.Definition));
@@ -59,14 +67,37 @@ namespace TwoPointCoop.Mod.Bridge
             if (lsm == null || key == null) return null;
             // A finished challenge that waits for its debrief answer stays in ActiveObjectives under the same key ("c<config>") as a
             // newer one of that config: the live one wins, or the host's end of the new one was skipped here as "already complete".
-            LevelObjective done = null;
+            LevelObjective done = null, baseLive = null, baseDone = null;
+            int baseLiveCount = 0;
+            string wantedBase = ObjectiveKey.Base(key);
+            bool instanced = wantedBase != key;
             foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()).ToArray())
             {
-                if (ObjKey(o) != key) continue;
+                string k = ObjKey(o);
+                if (k != key)
+                {
+                    // an emergency whose suffix differs here (it should not): fall back to the config when that is unambiguous
+                    if (instanced && k != null && ObjectiveKey.Base(k) == wantedBase)
+                    {
+                        if (o.State != Objective.ObjectiveState.Finished) { baseLive = o; baseLiveCount++; }
+                        else if (baseDone == null) baseDone = o;
+                    }
+                    continue;
+                }
                 if (o.State != Objective.ObjectiveState.Finished) return o;
                 if (done == null) done = o;
             }
-            return done;
+            if (done != null) return done;
+            if (baseLiveCount == 1) { Log.Write("BRIDGE sim: " + key + " matched by its config only (" + ObjKey(baseLive) + " here)"); return baseLive; }
+            return baseLiveCount == 0 ? baseDone : null;
+        }
+
+        static string EmergencySuffix(ChallengeAmbulanceEmergency em)
+        {
+            string id = em == null ? null : em.EmergencyID;
+            if (string.IsNullOrEmpty(id)) return null;
+            int us = id.LastIndexOf('_');
+            return us >= 0 ? id.Substring(us + 1) : id;
         }
 
         // objective: key, completion type

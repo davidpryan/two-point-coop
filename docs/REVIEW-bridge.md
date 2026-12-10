@@ -46,7 +46,7 @@ Open edge: `HospitalEditEvents.StartEdit` (hospital edit mode) removes every cha
 * EditRoom keeps item state: blob `RP02` carries `SrcId`; the replay builds kept items with the game's `RoomItem(RoomItem, FloorPlan)` copy constructor (upgrades, maintenance, research, attributes) and keeps their NetId. (The object is copied, not moved: the game itself copies twice on a native edit and destroys the old floor plan's items; a literal move would have to fight `FloorPlan.Destroy`.)
 * The client no longer sells anything before the host accepts: `BuildingLogic.SellInvalidItems` is skipped on a client and its list rides in `Args["sell"]`; the host sells the same items inside the edit (and the native host accept broadcasts them).
 * Per-room edit lock (`EditLocks`, tests/EditLocksTest.cs): two players cannot edit one room, the host's edit protects the room from client actions and the reverse, released on cancel / accept / leave / disconnect.
-* Still open: the cancel-edit popup (`HospitalHUDManager`, ~line 505) sells hospital-floor items standing on the room locally; host-native item moves/sells in a room only a client's blueprint edit locks are blocked at `Gate`d actions (sell, delete) but not at `PlaceItem`'s host postfix (the host would have to be in object-edit mode, which the lock refuses).
+* ~~The cancel-edit popup (`HospitalHUDManager`, ~line 505) sells hospital-floor items standing on the room locally~~ fixed (open-items, O8). Host placements in a locked room: fixed by W9.
 
 ### Fixed on branch more-hooks: ModifyBalance events (was M5)
 Client `ModifyBalance` now runs the event/popup side itself and skips only the `_balance` write and `OnBalanceUpdated` (docs/BRIDGE.md, "Money events on a client"). The first idea (run the original and restore `_balance` in a postfix) was rejected: `OnBalanceUpdated` would fire with a drifting local balance for the fail state and metagame subscribers. [IL]
@@ -69,7 +69,7 @@ Still open, with the reason:
 * ~~**VIPs, epidemics, inspections**~~ fixed (sim-remaining): scheduled challenges reach clients at all now (`challenge`/`sched`, seeded; before, a client only logged them, so their `chend` found nothing), the VIP visitor is numbered (`vip`), infection and counters are the host's. The challenge objects still tick on every copy (their ends are blocked on clients and are `chend`).
 * **Challenge rewards**: `RewardUtils.GiveAllRewards` runs on every copy (money through `ModifyBalance` is host-only, metagame rewards land in each player's own metagame).
 * **Staff/patient/room renames, robo-janitor spawns, staff resignation (fixed, edit-fidelity)**: `RenameCharacter`, `RoboJanitor`, `StaffResign` actions (docs/BRIDGE.md). Open: `HospitalScenario`/`Level.SpawnStaffMember` (scenario scripts only), item repair/upgrade done (ItemMaintenance), who-can-use done (RoomWhoCanUse).
-* Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.
+* ~~Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.~~ Refusals put the value back (W10, O6).
 
 ### Fixed: client-only pauses jump the calendar (was M7)
 `ApplyHostClock` now plans with the game-free `ClockSync.Plan` (tests/LifecycleTest.cs): a client behind the host runs its own
@@ -187,11 +187,11 @@ menus, edit-lock leaks and two players on one object. [IL]: nothing here has run
 
 ### Documented, not fixed
 
-* **Objective dismiss on a client** (`ObjectiveMenuItem.OnDismissPressed` -> `Objective.Abandon`, also a challenge's `Abandon`) is a player choice with no action: the client's `Finish(Abandoned)` / `FinishChallenge` is blocked as a sim outcome and the click silently does nothing. Needs an `ObjectiveAbandon` request (Objectives.cs).
-* **Two live challenges of one config** still share the key `c<config>` (R4 only separates a finished one from a live one). Emergencies have a per-copy unique suffix (`EmergencyKey`) that could extend the key if a level ever runs two at once.
-* **4 players, host level change**: `HostLevelReady` calls `StartLoad` per client, and each one runs `SaveSnapshot` (a full level save) in the same frame: the host stalls N times for identical bytes. Sharing one save needs a `StartLoad` overload in CoopSession.Host.cs (4-player work).
-* A parked patient released by the 180 s timeout while the host still lists it is recreated from the next entity frame (fresh look, `FrameMade`): it converges, but looks like a new patient.
-* A client's ambulance dispatch replay (`Assign`) does not re-check `CanBeAssignedTo` on the client's copy (the host did); an ambulance in another state here takes the assignment anyway.
+* ~~**Objective dismiss on a client** does nothing~~ fixed (open-items, O2).
+* ~~**Two live challenges of one config** share the key `c<config>`~~ fixed for emergencies (open-items, O3); other challenge types never run two of one config at once in 1.30.0's schedules (not checked for every level script).
+* ~~**4 players, host level change**: one `SaveSnapshot` per client in the same frame~~ fixed (#35: `CoopSession.SnapshotNow`, one save per frame, stream number and level shared by every load).
+* ~~A parked patient released by the 180 s timeout while the host still lists it comes back looking new~~ fixed (open-items, O4).
+* ~~A client's ambulance dispatch replay (`Assign`) does not re-check the ambulance's state~~ fixed (open-items, O5).
 * Epidemic/emergency counters still lag up to 1 s (chstate); the end's result and reward are the host's (R2, `HostChallengeScore`).
 | W1 | H | Actions.cs `ApplyCampaign` | The host's affordability check read `MarketingCampaignComponent.Cost` (`_activeCampaign.LaunchCost + ...`), null before any start: a NullReferenceException, caught by `Apply` as a refusal. **Every client's marketing campaign was refused.** | Cost from the chosen definition (`LaunchCost + months * MonthlySpend`, as `MarketingCampaignMenu`); a busy item is refused. |
 | W2 | H | Intercepts.cs scopes (`Bridge_StaffHired`, `Bridge_PromoteScope`, research/campaign scopes, cosmetic, map pause), PatientOrders.cs (`Bridge_LetterTimeoutScope`, letter answers), StaffManagement.cs (outfits), Objectives.cs | Counters raised in a prefix and lowered in a postfix: Harmony skips postfixes when the original throws. One exception in `OnStaffHiredEvent`/`Staff.Promote`/... left `Nested > 0` and every `Gate` returned false for the rest of the session (clients acting locally, unsynced); a leaked `LetterTimeout` (any throw in `Notifications.Update`) made every later letter/offer click on a client look like a time-out and be dropped. | Lowered in a `Finalizer` (runs on throw; checked with Harmony: `__state` reaches finalizers, the exception is rethrown). |
@@ -224,11 +224,37 @@ menus, edit-lock leaks and two players on one object. [IL]: nothing here has run
 
 ### Still open
 
-* Joining or resyncing while the host is moving an item: `BuildEvents._itemBeingEdited` is saved (not `[DontSave]`) and
-  `BuildEvents.Initialise` sells and destroys it on load, so the joining client loses that item (bind: host-only item, one resync).
-  Needs `SaveSnapshot` (Snapshot.cs) to put the held item back for the save.
-* Two **clients** holding the same item at once are not detected (no per-item hold lock): the second one's replay path above lets go, but
-  a client that cancels (vanilla cancel = sell) after the other's move went through sold its local copy first; the host refuses or sells.
-* A refused policy *slider drag* is put back one step (each step carries the value before it); a whole drag refused while the host was
-  away can stay a step off until the next change. Outfits (single and per-type) are still not put back on refusal.
+* ~~Joining or resyncing while the host is moving an item: the joining client loses that item~~ fixed (open-items, O1).
+* ~~Two **clients** holding the same item at once are not detected~~ fixed (open-items, O7).
+* ~~A refused policy *slider drag* is put back one step; outfits are not put back on refusal~~ fixed (open-items, O6).
 * Hire menu after a client's hire click: the applicant row stays until the host's `applicant.remove`; a second click is refused ("unknown applicant").
+
+## Open items (branch open-items)
+
+Fixes for the items the reviews above left open. [IL]: nothing here has run in the game. Game-free parts in `src/Core/Coop/OptimisticChain.cs`,
+`src/Core/Coop/ItemHolds.cs`, `ObjectiveKey.WithInstance/Base` and `DepartureBook` (`src/Core/SimAuthority.cs`); tests `tests/OpenItemsTest.cs`.
+
+| # | Sev | Where | Problem | Fix |
+|---|---|---|---|---|
+| O1 | M | Snapshot.cs `PutHeldItemBack`/`TakeHeldItemAgain`, Intercepts.cs `Bridge_StartItemEdit` | A join or resync while the host held a placed item on its cursor: `BuildEvents._itemBeingEdited` is saved and `BuildEvents.Initialise` on the loading copy sells and destroys it (the joiner lost the item), and `HostNumber` (which walks the floor plans) dropped the item's NetId, so the host's drop then named an id nobody knew. | For the save the item goes back on its floor plan where it was lifted (the host now records move origins too; the cursor position when the pickup predates the record) and `_itemBeingEdited` is cleared; right after the save the cursor gets it back as it was. List bookkeeping only (`AddItemNoValidation`/`RemoveItemNoValidation`), same frame. |
+| O2 | M | Objectives.cs `Bridge_ObjectiveDismiss`, `ApplyObjectiveAbandon` | A client's dismiss (abandon) of an objective or challenge did nothing: its end is a blocked sim outcome. | `ObjectiveAccept op=abandon obj=<objective key>` (no new action kind): the host abandons natively; the end reaches every copy as the usual `objective`/`chend` decision. Refused when it already ended. |
+| O3 | L | Sim/SimProgress.cs `ObjKey`, `FindObjective`; Intercepts.cs `ChallengeGate.ChallengeKey`; Actions.cs `ApplyChallengeResponse` | Two live emergencies of one config shared the key `c<config>`: the second one's `chend`, counters and notice answers hit the first. | Emergency keys carry the ChallengeManager suffix (`c<config>#<n>`, set in the constructor, same on every copy). A key that does not match exactly falls back to the config when exactly one live challenge has it. Challenge answers prefer the challenge with the same key that is waiting for that answer (also fixes a debrief answer reaching a newer live challenge of the same config). |
+| O4 | L | Sim/SimPatients.cs `ReleaseParked`, Entities.cs `ApplyEntities`, `DepartureBook.Expired` | A parked patient released after 180 s while the host still had it came back from the entity frames as a new-looking, frame-made patient (outside the digest's stream count). | Only the frame path releases patients the frames list (it knows the host still has them); such a patient is rebuilt with the host's spawn seed (kept per stream patient) and its name and sex, and stays a stream patient. |
+| O5 | L | Sim/SimEmergency.cs `ApplyAmbulanceDispatch` | The client replay of a dispatch assigned the ambulance even when it was still busy here (its trip back runs on each copy's clock): `SetEmergency` replaced the emergency it was serving mid-trip. | A busy ambulance on a client queues the emergency (`QueueNewEmergency`, as the reassign button does) and leaves when it is back; already assigned: nothing. |
+| O6 | L | Actions.cs `RevertOptimistic`, `OptimisticSent/Accepted`; StaffManagement.cs `RevertOutfit`, `Bridge_OutfitSet` prefix, `Bridge_OutfitApplyAll` | A refused slider drag (one request per step, each with the step before as `was`) went back only one step; outfit changes were not put back at all (a refusal asked for a whole resync). | `OptimisticChain`: per changed thing, the last value the host confirmed while requests are open; a refusal puts that back. Outfits carry `was` (and for a whole type `wasstaff`, every staff member's outfit before); unnamed (UGC) outfits keep the resync fallback. |
+| O7 | M | Actions.cs `SendItemHold`, `ApplyItemHold`, `HoldConflict`, `LetGoOfHeld`, `PutBackForSell`; EditSync.cs `ApplyEditLock`, `EditRefused`, `EditAfter`, `HostBlockedByLock`; Intercepts.cs `Bridge_StartItemEdit`, `Bridge_CancelMoveSell` | Two clients holding one item at once were not detected; a client's cancel (vanilla = sell) sold its own copy before the host decided. | A client's pickup asks the host for the item (`EditLock item=<id> on=1`; `ItemHolds`, one item per player, expires after 180 s, freed by that player's move/sell of the item, a let-go, leaving). A refused pickup lets go (item back where it was, no sell). The host refuses other players' moves/sells of a held item and deletes/edits of its room, and its own pickup or sell of it. A client's cancel puts the item back and asks the host to sell it (the replay sells it here); a refused sell leaves it in place. |
+| O8 | M | Intercepts.cs `Bridge_CancelEditSell` | The cancel-edit popup of a room blueprint edit (`HospitalHUDManager.TryQuitEditRoomPrompt`, compiler-named lambda) sells the hospital-floor items on the room's footprint through `OnRoomItemSold`/`OnRoomItemDestroy`, bypassing `CursorDeleteObject`: the host sold silently, a client sold only its copy. | Void prefix on the lambda (found by its `ldfld OnRoomItemSold`; closure field `invalidItems`): the host raises `SellItem` done=1 per item, a client asks the host to sell (its copy goes as in vanilla; the replay tolerates the missing id), as `Bridge_CancelMoveSell` does. |
+
+**Harmony prefix rule:** the new bool prefix `Bridge_ObjectiveDismiss` is the only patch on `ObjectiveMenuItem.OnDismissPressed`; `Bridge_CancelEditSell`
+and the new `Bridge_OutfitSet` prefix are void; `Bridge_StartItemEdit` stays the sole (bool) prefix on `BuildEvents.StartItemEdit`. No new counters.
+
+### Still open
+
+* **Year-end awards race**: a client whose review screen evaluates before the host's `awards` decision arrives keeps its own result (logged).
+* **Guest trainer look/name** and **VIP look/tour route** stay per copy; identity, assignment and departure follow the host.
+* An item hold that expires (180 s on one cursor) or is lost with a resync of its holder frees the item for others; the holder's later drop is
+  then an ordinary MoveItem (refused if someone else changed the item meanwhile: put back).
+* The client's `Bridge_CancelEditSell` request for an item the host does not have (the host's room is in the world there) is refused
+  ("unknown item"); the client's copy already sold it, so the digest asks for a resync. Not seen to happen: the footprint is the host's room.
+* Hire menu row after a client's hire click stays until the host's `applicant.remove` (a second click is refused).
+

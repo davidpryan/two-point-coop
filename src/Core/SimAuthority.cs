@@ -103,7 +103,7 @@ namespace TwoPointCoop.Core
     /// </summary>
     public sealed class DepartureBook
     {
-        sealed class Entry { public double Since; public int Absent; public string Why; }
+        sealed class Entry { public double Since; public int Absent; public string Why; public bool Framed; }
         readonly Dictionary<int, Entry> _parked = new Dictionary<int, Entry>();
         readonly HashSet<int> _tomb = new HashSet<int>();
         readonly Queue<int> _tombOrder = new Queue<int>();
@@ -147,7 +147,7 @@ namespace TwoPointCoop.Core
             var release = new List<int>();
             foreach (var kv in _parked)
             {
-                if (hostIds != null && hostIds.Contains(kv.Key)) kv.Value.Absent = 0;
+                if (hostIds != null && hostIds.Contains(kv.Key)) { kv.Value.Absent = 0; kv.Value.Framed = true; }
                 else if (++kv.Value.Absent >= AbsentFrames) { release.Add(kv.Key); ReleasedAbsent++; continue; }
                 if (now - kv.Value.Since > MaxParkSeconds) { release.Add(kv.Key); ReleasedTimeout++; }
             }
@@ -155,10 +155,11 @@ namespace TwoPointCoop.Core
             return release;
         }
 
-        /// <summary>Without entity frames (characters frames do not carry, e.g. ghosts): release what waited too long.</summary>
+        /// <summary>Without entity frames (characters frames do not carry, e.g. ghosts): release what waited too long. Ids a host frame
+        /// has listed are left to <see cref="HostFrame"/>, which knows whether the host still has them.</summary>
         public List<int> Expired(double now)
         {
-            var release = _parked.Where(kv => now - kv.Value.Since > MaxParkSeconds).Select(kv => kv.Key).ToList();
+            var release = _parked.Where(kv => !kv.Value.Framed && now - kv.Value.Since > MaxParkSeconds).Select(kv => kv.Key).ToList();
             foreach (int id in release) { _parked.Remove(id); ReleasedTimeout++; }
             return release;
         }
@@ -244,6 +245,22 @@ namespace TwoPointCoop.Core
             if (challenge) return string.IsNullOrEmpty(config) ? null : "c" + config;
             if (!string.IsNullOrEmpty(uniqueRef)) return "u" + uniqueRef;
             return string.IsNullOrEmpty(def) ? null : "d" + def;
+        }
+
+        /// <summary>A challenge key for one of several live challenges of the same config: "c&lt;config&gt;#&lt;instance&gt;" (an emergency's
+        /// ChallengeManager suffix, the same on every copy). Null or empty instance: the key unchanged.</summary>
+        public static string WithInstance(string key, string instance)
+        {
+            if (key == null || string.IsNullOrEmpty(instance) || !key.StartsWith("c", StringComparison.Ordinal)) return key;
+            return key + "#" + instance;
+        }
+
+        /// <summary>The key without its instance part ("c&lt;config&gt;#3" -> "c&lt;config&gt;").</summary>
+        public static string Base(string key)
+        {
+            if (key == null || !key.StartsWith("c", StringComparison.Ordinal)) return key;
+            int h = key.LastIndexOf('#');
+            return h > 0 ? key.Substring(0, h) : key;
         }
     }
 }

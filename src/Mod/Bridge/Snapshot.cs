@@ -30,6 +30,7 @@ namespace TwoPointCoop.Mod.Bridge
         public byte[] SaveSnapshot()
         {
             if (!InLevel) return null;
+            HeldForSave held = PutHeldItemBack();   // the item the host is moving: saved where it was lifted from, not sold on load
             try
             {
                 BindManifest manifest = HostNumber();   // host: stable NetIds (new objects only) for rooms/items/staff/patients, manifest rides with the save
@@ -52,6 +53,50 @@ namespace TwoPointCoop.Mod.Bridge
                 return w.Bytes(file).Bytes(manifest.Encode()).ToArray();
             }
             catch (Exception ex) { Log.Error("SaveSnapshot", ex); SnapshotRedirect = null; return null; }
+            finally { TakeHeldItemAgain(held); }
+        }
+
+        // A placed item the host is moving (BuildEvents.StartItemEdit, non-blueprint) is off its floor plan and referenced by
+        // BuildEvents._itemBeingEdited, which is saved: BuildEvents.Initialise on the loading copy sells and destroys it, so a player
+        // joining or resyncing while the host held an item lost it (and HostNumber, which walks the floor plans, dropped its NetId,
+        // so the host's drop then named an id nobody knew). For the save the item goes back on its floor plan where it was lifted
+        // (recorded by Bridge_StartItemEdit; where the cursor has it when the pickup predates the record) and _itemBeingEdited is
+        // cleared; right after, the cursor gets it back as it was. Only list bookkeeping (AddItemNoValidation/RemoveItemNoValidation,
+        // no events, no world/navigation change), all in one frame.
+        sealed class HeldForSave { public RoomItem Item; public FloorPlan Fp; public Vector3 Pos; public float Rot; public bool Added; public BuildEvents Events; }
+
+        HeldForSave PutHeldItemBack()
+        {
+            try
+            {
+                CursorRoomItem cur;
+                RoomItem item = HeldItem(out cur);
+                BuildEvents be = Game.Level != null ? Game.Level.BuildEvents : null;
+                if (item == null || be == null || !ReferenceEquals(Refl.Get(be, "_itemBeingEdited"), item)) return null;
+                var h = new HeldForSave { Item = item, Fp = item.FloorPlan, Pos = item.LocalPosition, Rot = item.Rotation, Events = be };
+                MoveOrigin o;
+                FloorPlan fp = _moveOrigins.TryGetValue(item, out o) ? o.Fp : item.FloorPlan;
+                if (fp == null) return null;
+                if (o != null) { item.FloorPlan = o.Fp; item.LocalPosition = o.Pos; item.Rotation = o.Rot; }
+                if (!fp.Items.Contains(item)) { fp.AddItemNoValidation(item); h.Added = true; }
+                Refl.Set(be, "_itemBeingEdited", null);
+                Log.Write("BRIDGE SaveSnapshot: the item the host is moving (" + Defs.Name(item.Definition) + ") is saved " + (o != null ? "where it was picked up" : "where the cursor has it"));
+                return h;
+            }
+            catch (Exception ex) { Log.Error("PutHeldItemBack", ex); return null; }
+        }
+
+        static void TakeHeldItemAgain(HeldForSave h)
+        {
+            if (h == null) return;
+            try
+            {
+                FloorPlan fp = h.Item.FloorPlan;
+                if (h.Added && fp != null) fp.RemoveItemNoValidation(h.Item);
+                h.Item.FloorPlan = h.Fp; h.Item.LocalPosition = h.Pos; h.Item.Rotation = h.Rot;
+                Refl.Set(h.Events, "_itemBeingEdited", h.Item);
+            }
+            catch (Exception ex) { Log.Error("TakeHeldItemAgain", ex); }
         }
 
         /// <summary>DLC AppIDs the running level needs: the level's own pack plus every room and item definition that names one.</summary>
