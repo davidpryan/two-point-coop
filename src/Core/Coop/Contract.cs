@@ -33,6 +33,8 @@ namespace TwoPointCoop.Core.Coop
         PatientOrder, ObjectiveAccept,
         // appended: room settings (high-priority jobs, extra staff, use type, era, queue order; Args setting/value absolute), DLC actions (Args op)
         RoomSetting, DlcAction,
+        // appended: staff management (src/Mod/Bridge/StaffManagement.cs): job exclusions, work-life balance, applicant reject, break toggle, outfits
+        StaffJobs, StaffWorkLife, RejectApplicant, StaffBreak, StaffOutfit,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.

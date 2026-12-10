@@ -399,7 +399,7 @@ namespace TwoPointCoop.Mod.Bridge
                     case "applicant": ApplyApplicantDecision(payload); break;
                     case "applicant.remove": ApplyApplicantRemove(payload); break;
                     case "challenge": ApplyChallengeDecision(subject, payload); break;
-                    default: if (!ApplySimDecision(domain, subject, payload) && !ApplyOrderDecision(domain, subject, payload)) Log.Write("BRIDGE ApplyDecision: unknown domain " + domain); break;
+                    default: if (!ApplyStaffDecision(domain, payload) && !ApplySimDecision(domain, subject, payload) && !ApplyOrderDecision(domain, subject, payload)) Log.Write("BRIDGE ApplyDecision: unknown domain " + domain); break;
                 }
             }
             catch (Exception ex) { Log.Error("ApplyDecision " + domain + "/" + subject + "#" + occurrence, ex); }

@@ -215,20 +215,6 @@ namespace TwoPointCoop.Mod.Bridge
         static bool Prefix(RoomUseEraComponent __instance, bool value) { return __instance.EraPresent == value || !RoomSettingGate.Raise(__instance.GetOwner<Room>(), "era.pres", value ? 1 : 0); }
     }
 
-    /// <summary>Queue reorder (G16): the inspector's drag, the patient menu's up/down buttons. Only calls with an explicit index are the
-    /// player's; the sim's own queueing passes -1.</summary>
-    [HarmonyPatch] static class Bridge_QueueReorder
-    {
-        static MethodBase TargetMethod() { return P.Find(typeof(Room), "AddToQueue"); }
-        static bool Prefix(Room __instance, Character character, int queueIndex)
-        {
-            try
-            {
-                if (queueIndex < 0 || character == null || !GameBridge.Active || !GameBridge.Instance.InLevel) return true;
-                int pid = GameBridge.Instance.Nid(character); if (pid == 0) return !GameBridge.IsClient;
-                return !RoomSettingGate.Raise(__instance, "queue", queueIndex, "patient", Intercepts.S(pid));
-            }
-            catch (Exception ex) { Log.Error("Bridge_QueueReorder", ex); return true; }
-        }
-    }
+    // Queue reorder is handled at the UI chokepoints in PatientOrders.cs (Bridge_Queue*); the RoomSetting "queue" apply stays for
+    // compatibility but nothing raises it (a Room.AddToQueue prefix here would also catch PatientOrders' own replays).
 }
