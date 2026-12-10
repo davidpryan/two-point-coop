@@ -35,7 +35,14 @@ Confidence tags: **[IL]** built from decompile reading, never run in the game (n
 | StartCampaign | `MarketingCampaignComponent.StartCampaign` | `item`, `def`, `duration` | same method | med |
 | AssignResearch | `ResearchManager.AssignProject` | `item`, `project` (definition name) | `GetProject` + `AssignProject` | med |
 | SetPause, SetSpeed | Client only: `GameTime.TogglePause/IncreaseTimeScale/DecreaseTimeScale`, setters of `IsPausedByUser` and `TimeScaleIndex`. Host and Solo run natively (host state reaches clients in `HostState`). | `paused` / `index`, `unpause` | `IsPausedByUser`, `TimeScaleIndex` setters | high |
-| TrainStaff, AssignStaffJob, RoomCosmetic, SellPlot-extras | **not implemented**: `Apply` refuses "not implemented". Training and job picking are sim-driven (room logic, `StaffWorkScheduler`); cosmetic overrides have no event. | | | |
+| TrainStaff | `TrainingMenu.OnStart` (the Start button; the sim's `StartTraining` on room reopen is untouched). Client closes the menu itself | `room`, `course` (qualification def), `trainer`, `trainees` (csv NetIds) | `RoomLogicTrainingRoom.StartTraining`; host refuses unknown objects, fired staff, a room that cannot be opened. **Guest trainers are not networked** (client: refused with a log line; host: native, not broadcast) | med |
+| AssignStaffJob | `CursorStaffHeld.DropComplete` (not for a new hire, not for the cancel path `AbortPickup`) | `staff`, `pos` (world) | host: interrupts the staff, stands it at `pos` (nav world out/in), `ForceUpdateRoomUsing`, raises `OnStaffDrop(staff, room, false)`; refuses when no room at `pos` or an energy plot. Replay does the same | med |
+| HospitalPolicy | the six `HospitalPolicy` property setters (level's own policy only; no-change writes ignored). Optimistic: the local write stays on a client | `name`, `value` | host clamps to the policy config and writes; replay writes the same value | high |
+| RoomCosmetic | `RoomFloorPlanVisual.FloorVisualOverride/WallVisualOverride` setters, only while `RoomCustomisationMenu.SelectRow` or `ApplyToAllRoomType` runs (build/load/replay writes are not actions). Optimistic. UGC styles are skipped (log) | `room`, `part` (floor/wall), `def` ("" = default) | sets the override by asset name | med |
+| AssignResearch (remove) | `ResearchManager.RemoveResearchProject` (shelve buttons); `CompleteResearchProject` and `OnRoomItemDestroyed` run under `Nested` (sim) | `item`, `project`, `remove=1` | host checks the project is assigned to the item | med |
+| StartCampaign (cancel) | `MarketingCampaignComponent.EndCampaign(cancelled:true)`; `Destroy` runs under `Nested` (sim), `EndCampaign(false)` is the timer | `item`, `cancel=1` | host refuses when no campaign is active | med |
+| ChallengeResponse | `Challenge.HandleChallengeNoticeResponse/HandleChallengeDebriefResponse`, `StaffChallenge.IntroMessageResponse/OutroMessageResponse` (the notification answer, including time-out defaults) | `stage` (notice/debrief/intro/outro), `key` (`c<config name>` or `s<staff NetId>`), `resp` | finds the same challenge, removes its notice, runs the game's handler. Host refuses when it is no longer waiting for an answer | low-med |
+| PlotChallenge | `SelectMenuHospitalPlot.StartChallengePressed` (`HospitalPlot.StartChallenge` also runs from the sim on level start) | `plot` | `plot.StartChallenge()` | med |
 
 Definition names: `Defs` maps a game definition to the asset name of its `SharedInstance<T>` wrapper (`#id` appended on a clash). UGC items/definitions are not synced.
 
@@ -43,7 +50,11 @@ Items in a room blueprint that is still being drawn are never networked; the who
 
 ## HostState
 
-`ReadHostState`: `FinanceManager.Balance`, `TimelineManager` day/month/year (+ `Extra`: totalDays/Months/Years, `elapsed` seconds into the day), `GameTime.TimeScaleIndex`, `IsPausedByUser`, reputation (`OverallReputation * 1000`). `ApplyHostState` (client): balance through the `Balance` setter (fires `OnBalanceUpdated` only), date by reflection on the private fields (corrects the clock when absolute game time differs by over 2 s, so a client a moment past midnight is not set back a day), speed and user pause through the setters under the apply flag. Reputation is not written (each copy's sim computes it). `FinanceManager.ModifyBalance` is blocked on clients, always. Host-local pauses (menus, popups, map) reach clients as `Extra["frozen"]`: the client holds `Time.timeScale` at 0 while it is set. A client's own local pauses stay local; the map's fade pause is never sent as a SetPause.
+`ReadHostState`: `FinanceManager.Balance`, `TimelineManager` day/month/year (+ `Extra`: totalDays/Months/Years, `elapsed` seconds into the day), `GameTime.TimeScaleIndex`, `IsPausedByUser`, reputation (`OverallReputation * 1000`). `ApplyHostState` (client): balance through the `Balance` setter (fires `OnBalanceUpdated` only), date by reflection on the private fields (corrects the clock when absolute game time differs by over 2 s, so a client a moment past midnight is not set back a day), speed and user pause through the setters under the apply flag. Reputation is not written (each copy's sim computes it). `FinanceManager.ModifyBalance` never changes a client's balance, but on a client it still runs the presentation/statistics side (see below). Host-local pauses (menus, popups, map) reach clients as `Extra["frozen"]`: the client holds `Time.timeScale` at 0 while it is set. A client's own local pauses stay local; the map's fade pause is never sent as a SetPause.
+
+## Money events on a client
+
+`Bridge_ModifyBalance` (client only): the prefix replays what `FinanceManager.ModifyBalance` does besides the balance, with the game's own conditions and order: `OnMoneyEarned`, `Room.OnRevenueEarned` + `OnMoneyEarnedInRoom`, `OnRegularExpense`/`OnSporadicExpense`, the in-world +/- popup. It skips only the `_balance` write and `OnBalanceUpdated`; the host's absolute balance still arrives through `ApplyHostState` (Balance setter fires `OnBalanceUpdated`). Subscribers of `OnBalanceUpdated` (fail state, metagame, menus) never see a drifting local balance. The events come from each copy's own sim, so a client's statistics cover what its own copy simulated (income from its own patients), not the host's.
 
 ## NetIds and entities
 
@@ -114,6 +125,6 @@ See docs/REVIEW-bridge.md for the review of this layer against the game code (fi
 
 
 * Cancelling a move sells the item (vanilla); that sell is now networked as SellItem.
-* `StaffDropped`/room assignment, training choice, job assignment, cosmetics are not synced.
+* Not synced (see docs/REVIEW-bridge.md): guest trainers, research completion, emergencies/ambulance dispatch, VIP/epidemic/inspection events, staff renames, robo-janitor spawns.
 * Visitors, staff leaving, and every sim-internal random roll (treatment outcome, diagnosis) run locally on both copies; only the listed decisions are host-owned.
 * Definition lookup uses `Resources.FindObjectsOfTypeAll<SharedInstance<T>>`; if some assets are not loaded when first asked it rebuilds once.

@@ -20,6 +20,8 @@ namespace TwoPointCoop.Core.Coop
         SetPrice, StartCampaign, TakeLoan, RepayLoan, AssignResearch,
         SetSpeed, SetPause,
         RoomCosmetic, OpenCloseRoom,
+        // appended (never renumber): policy, challenge notice/debrief answers, plot challenge start
+        HospitalPolicy, ChallengeResponse, PlotChallenge,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.

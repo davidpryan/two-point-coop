@@ -83,11 +83,50 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>Client: the authoritative balance is the host's (HostState), so the client must never change _balance itself. But
+    /// ModifyBalance also does the presentation/statistics side (OnMoneyEarned, Room.OnRevenueEarned + OnMoneyEarnedInRoom,
+    /// OnRegularExpense/OnSporadicExpense, the +/- popup) and blocking it whole dropped all of that. So on a client the prefix runs
+    /// those parts itself (same conditions and order as the game) and skips only the _balance write and OnBalanceUpdated (the
+    /// host's value reaches the Balance setter, which fires OnBalanceUpdated). Subscribers of OnBalanceUpdated (fail state,
+    /// metagame bank stats, menus) therefore never see a client-local drifting balance.</summary>
     [HarmonyPatch] static class Bridge_ModifyBalance
     {
+        static FieldInfo fAmount, fEarned, fRegular, fRoom, fPos;
         static MethodBase TargetMethod() { return P.Find(typeof(FinanceManager), "ModifyBalance"); }
-        // Clients never change the balance themselves: every income/expense is the host's; the host sends the absolute balance.
-        static bool Prefix() { return !GameBridge.IsClient; }
+        static bool Prefix(FinanceManager __instance, object modifyParams)
+        {
+            if (!GameBridge.IsClient) return true;
+            try
+            {
+                if (fAmount == null)
+                {
+                    Type t = modifyParams.GetType();
+                    fRoom = Refl.Field(t, "Room"); fPos = Refl.Field(t, "InWorldMessagePosition");
+                    fEarned = Refl.Field(t, "ConsiderAsEarned"); fRegular = Refl.Field(t, "ConsiderAsRegularExpense");
+                    fAmount = Refl.Field(t, "Amount");
+                }
+                int amount = (int)fAmount.GetValue(modifyParams);
+                var level = Game.Level;
+                if (amount == 0 || level == null || (__instance.Balance <= level.Config.FailStateBalanceGameOver && !DebugVars.DisableBankruptcyFailure.Value)) return false;
+                bool earned = (bool)fEarned.GetValue(modifyParams), regular = (bool)fRegular.GetValue(modifyParams);
+                var room = (Room)fRoom.GetValue(modifyParams);
+                var pos = (Vector3?)fPos.GetValue(modifyParams);
+                if (amount > 0 && earned)
+                {
+                    __instance.OnMoneyEarned.InvokeSafe(amount, pos);
+                    if (room != null) { room.OnRevenueEarned(amount); __instance.OnMoneyEarnedInRoom.InvokeSafe(amount, room); }
+                }
+                if (amount < 0)
+                {
+                    if (regular) __instance.OnRegularExpense.InvokeSafe(-amount);
+                    else __instance.OnSporadicExpense.InvokeSafe(-amount);
+                }
+                if (pos.HasValue && level.InWorldMessages != null)
+                    level.InWorldMessages.ShowMessage(StringUtils.FormatCurrency(amount), pos.Value, 2f, amount >= 0 ? InWorldMessages.MessageType.Income : InWorldMessages.MessageType.Cost);
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_ModifyBalance", ex); return false; }   // never write a client-local balance
+        }
     }
 
     // ---- rooms ----------------------------------------------------------------------------------------------------------
@@ -562,6 +601,290 @@ namespace TwoPointCoop.Mod.Bridge
                 return !GameBridge.Gate(ActionKind.AssignResearch, Intercepts.Args("item", Intercepts.S(id), "project", Defs.Name(project.Definition)));
             }
             catch (Exception ex) { Log.Error("Bridge_AssignResearch", ex); return true; }
+        }
+    }
+
+    // ---- research shelve, marketing cancel (reuse AssignResearch / StartCampaign with a flag) -----------------------------------
+
+    /// <summary>The sim removes projects too: CompleteResearchProject (every copy's own points) and OnRoomItemDestroyed (a sold item).
+    /// Those run under Nested so Gate ignores them; only the shelve buttons reach Gate.</summary>
+    [HarmonyPatch] static class Bridge_ResearchCompleteScope
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "CompleteResearchProject"); }
+        static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
+        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
+    }
+
+    [HarmonyPatch] static class Bridge_ResearchItemDestroyedScope
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "OnRoomItemDestroyed"); }
+        static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
+        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
+    }
+
+    [HarmonyPatch] static class Bridge_RemoveResearch
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "RemoveResearchProject"); }
+        static bool Prefix(ResearchProject project, RoomItem roomItem)
+        {
+            try
+            {
+                if (!GameBridge.Active || project == null || roomItem == null) return true;
+                int id = GameBridge.Instance.Nid(roomItem); if (id == 0) return !GameBridge.IsClient;
+                return !GameBridge.Gate(ActionKind.AssignResearch, Intercepts.Args("item", Intercepts.S(id), "project", Defs.Name(project.Definition), "remove", "1"));
+            }
+            catch (Exception ex) { Log.Error("Bridge_RemoveResearch", ex); return true; }
+        }
+    }
+
+    /// <summary>MarketingCampaignComponent.Destroy ends the campaign (cancelled:true) when its item goes: sim. EndCampaign(false) is the timer.
+    /// Only the two cancel buttons (SelectMenuMarketing, InspectorSubDataRoomMarketing) reach Gate.</summary>
+    [HarmonyPatch] static class Bridge_CampaignDestroyScope
+    {
+        static MethodBase TargetMethod() { return AccessTools.Method(typeof(MarketingCampaignComponent), "Destroy"); }
+        static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
+        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
+    }
+
+    [HarmonyPatch] static class Bridge_EndCampaign
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(MarketingCampaignComponent), "EndCampaign"); }
+        static bool Prefix(MarketingCampaignComponent __instance, bool cancelled)
+        {
+            try
+            {
+                if (!cancelled || !GameBridge.Active || __instance.ActiveCampaign == null) return true;
+                int id = GameBridge.Instance.Nid(__instance.Item); if (id == 0) return !GameBridge.IsClient;
+                return !GameBridge.Gate(ActionKind.StartCampaign, Intercepts.Args("item", Intercepts.S(id), "cancel", "1"));
+            }
+            catch (Exception ex) { Log.Error("Bridge_EndCampaign", ex); return true; }
+        }
+    }
+
+    // ---- staff: training course, drop into a room (job assignment) -----------------------------------------------------------
+
+    /// <summary>The Start button of the training menu (the one player chokepoint; RoomLogicTrainingRoom.StartTraining is also called by
+    /// the sim when a closed room reopens with a saved session). Guest trainers are per-copy random pool objects without a NetId: a
+    /// course with one is not networked (client: refused with a log line, host: runs natively and is not broadcast).</summary>
+    [HarmonyPatch] static class Bridge_TrainingStart
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(TrainingMenu), "OnStart"); }
+        static bool Prefix(TrainingMenu __instance)
+        {
+            try
+            {
+                if (!GameBridge.Active) return true;
+                var b = GameBridge.Instance;
+                var room = Refl.Get(__instance, "_room") as Room; var course = Refl.Get(__instance, "_course") as QualificationDefinition;
+                var trainer = Refl.Get(__instance, "_trainer") as Staff; var trainees = Refl.Get(__instance, "_trainees") as List<Staff>;
+                if (room == null || course == null || trainer == null || trainees == null) return true;
+                if (trainer is GuestTrainer) { Log.Write("BRIDGE training with a guest trainer is not networked"); return !GameBridge.IsClient ? true : Block(__instance); }
+                int rid = b.Nid(room), tid = b.Nid(trainer);
+                var ids = new List<string>(); bool missing = rid == 0 || tid == 0;
+                foreach (Staff t in trainees) { int i = b.Nid(t); if (i == 0) missing = true; ids.Add(Intercepts.S(i)); }
+                if (missing) { Log.Write("BRIDGE training dropped: an object has no NetId"); return !GameBridge.IsClient ? true : Block(__instance); }
+                bool block = GameBridge.Gate(ActionKind.TrainStaff, Intercepts.Args("room", Intercepts.S(rid), "course", Defs.Name(course), "trainer", Intercepts.S(tid), "trainees", string.Join(",", ids.ToArray())));
+                if (block) __instance.CloseMenu();   // vanilla closes it after StartTraining
+                return !block;
+            }
+            catch (Exception ex) { Log.Error("Bridge_TrainingStart", ex); return true; }
+        }
+        static bool Block(TrainingMenu m) { m.CloseMenu(); return false; }
+    }
+
+    /// <summary>The player let go of a held staff member in a room: CursorStaffHeld.DropComplete raises OnStaffDrop(jobSearch:false), which
+    /// is what makes the schedulers and room logics give the staff a job there (the "job/room assignment"). A new hire is the hire flow
+    /// (Bridge_HireStart), and the cancel path (StaffPickedUpState.AbortPickup) puts the staff back where it was: both stay native.
+    /// Client: the staff is already at the spot locally; the request carries the spot, the host teleports its staff there and raises
+    /// OnStaffDrop, and every copy replays that.</summary>
+    [HarmonyPatch] static class Bridge_StaffDropComplete
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(CursorStaffHeld), "DropComplete"); }
+        static bool Prefix(object __instance)
+        {
+            try
+            {
+                if (!GameBridge.Active) return true;
+                if ((bool)Refl.Get(__instance, "_newCharacter")) return true;
+                var staff = Refl.Get(__instance, "_staff") as Staff; if (staff == null) return true;
+                int id = GameBridge.Instance.Nid(staff); if (id == 0) return !GameBridge.IsClient;
+                return !GameBridge.Gate(ActionKind.AssignStaffJob, Intercepts.Args("staff", Intercepts.S(id), "pos", Inv.V(staff.Position)));
+            }
+            catch (Exception ex) { Log.Error("Bridge_StaffDropComplete", ex); return true; }
+        }
+    }
+
+    // ---- hospital policy ----------------------------------------------------------------------------------------------------
+
+    /// <summary>The six HospitalPolicy settings are plain auto-properties the policy menu writes. The change is raised for the level's own
+    /// policy and the local setter still runs (optimistic: sliders stay smooth; the host's replay writes the same value). Host: native +
+    /// broadcast. A no-change write is ignored.</summary>
+    static class PolicyGate
+    {
+        public static void Raise(HospitalPolicy p, string name, string value)
+        {
+            try
+            {
+                if (!GameBridge.Active) return;
+                var lvl = Game.Level; if (lvl == null || !ReferenceEquals(lvl.HospitalPolicy, p)) return;
+                GameBridge.Gate(ActionKind.HospitalPolicy, Intercepts.Args("name", name, "value", value));
+            }
+            catch (Exception ex) { Log.Error("PolicyGate", ex); }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_PolicyDiagnosis
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "DiagnosisCertainty"); }
+        static void Prefix(HospitalPolicy __instance, float value) { if (Math.Abs(value - __instance.DiagnosisCertainty) > 0.0001f) PolicyGate.Raise(__instance, "DiagnosisCertainty", Inv.S(value)); }
+    }
+    [HarmonyPatch] static class Bridge_PolicyAutoSend
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "AutoSendForTreatment"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.AutoSendForTreatment) PolicyGate.Raise(__instance, "AutoSendForTreatment", value ? "1" : "0"); }
+    }
+    [HarmonyPatch] static class Bridge_PolicyQueue
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "QueueWarningLength"); }
+        static void Prefix(HospitalPolicy __instance, int value) { if (value != __instance.QueueWarningLength) PolicyGate.Raise(__instance, "QueueWarningLength", Intercepts.S(value)); }
+    }
+    [HarmonyPatch] static class Bridge_PolicyLeaveRooms
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "StaffLeaveRooms"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffLeaveRooms) PolicyGate.Raise(__instance, "StaffLeaveRooms", value ? "1" : "0"); }
+    }
+    [HarmonyPatch] static class Bridge_PolicyTrainingRequests
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "StaffTrainingRequests"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffTrainingRequests) PolicyGate.Raise(__instance, "StaffTrainingRequests", value ? "1" : "0"); }
+    }
+    [HarmonyPatch] static class Bridge_PolicyPromotion
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "StaffPromotion"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffPromotion) PolicyGate.Raise(__instance, "StaffPromotion", value ? "1" : "0"); }
+    }
+
+    // ---- room cosmetics -----------------------------------------------------------------------------------------------------
+
+    /// <summary>The wall/floor override of a room visual is also written when rooms are built, loaded and replayed. Only writes made
+    /// from inside the customisation menu's own handlers (SelectRow, ApplyToAllRoomType) are player actions: those handlers run under
+    /// CosmeticUi. Optimistic like policy: the local write stays, the host's replay repeats it.</summary>
+    static class CosmeticGate
+    {
+        public static int Scope;
+        public static void Raise(RoomFloorPlanVisual v, string part, object def)
+        {
+            try
+            {
+                if (Scope <= 0 || !GameBridge.Active || v == null) return;
+                string name = def == null ? "" : Defs.AssetName(def);
+                if (def != null && name == "") { Log.Write("BRIDGE cosmetic skipped: UGC/unnamed override"); return; }
+                var ws = Game.WorldState; if (ws == null) return;
+                foreach (Room r in ws.AllRooms)
+                    if (ReferenceEquals(r.FloorPlanVisual, v))
+                    {
+                        int id = GameBridge.Instance.Nid(r); if (id == 0) return;
+                        GameBridge.Gate(ActionKind.RoomCosmetic, Intercepts.Args("room", Intercepts.S(id), "part", part, "def", name));
+                        return;
+                    }
+            }
+            catch (Exception ex) { Log.Error("CosmeticGate", ex); }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_CosmeticSelectRow
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomCustomisationMenu), "SelectRow"); }
+        static void Prefix(out bool __state) { CosmeticGate.Scope++; __state = true; }
+        static void Postfix(bool __state) { if (__state && CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
+    }
+
+    [HarmonyPatch] static class Bridge_CosmeticApplyAll
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomCustomisationMenu), "ApplyToAllRoomType"); }
+        static void Prefix(out bool __state) { CosmeticGate.Scope++; __state = true; }
+        static void Postfix(bool __state) { if (__state && CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
+    }
+
+    [HarmonyPatch] static class Bridge_CosmeticFloor
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(RoomFloorPlanVisual), "FloorVisualOverride"); }
+        static void Postfix(RoomFloorPlanVisual __instance, IFloorVisualOverrideDefinition value) { CosmeticGate.Raise(__instance, "floor", value); }
+    }
+
+    [HarmonyPatch] static class Bridge_CosmeticWall
+    {
+        static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(RoomFloorPlanVisual), "WallVisualOverride"); }
+        static void Postfix(RoomFloorPlanVisual __instance, IWallVisualOverrideDefinition value) { CosmeticGate.Raise(__instance, "wall", value); }
+    }
+
+    // ---- challenges: the player's answers to notices; plot challenge start ----------------------------------------------------
+
+    /// <summary>Challenge notices (accept/decline) and debriefs, staff challenge intro/outro. Each copy's sim creates the same challenge
+    /// and shows its own notification, and timed-out notices answer with their default choice on each copy, so the answer is taken
+    /// from the host: a client turns its click (or time-out) into a request and the handler is skipped; the host answers natively
+    /// (raised) or when asked; every copy then runs the handler and drops the notice (Apply). Which challenge: config name
+    /// (Challenge) or the NetId of its staff member (StaffChallenge).</summary>
+    static class ChallengeGate
+    {
+        public static bool Prefix(object inst, string stage, int response)
+        {
+            try
+            {
+                if (!GameBridge.Active) return true;
+                string key = ChallengeKey(inst); if (key == null) return true;
+                return !GameBridge.Gate(ActionKind.ChallengeResponse, Intercepts.Args("stage", stage, "key", key, "resp", Intercepts.S(response)));
+            }
+            catch (Exception ex) { Log.Error("ChallengeGate", ex); return true; }
+        }
+
+        public static string ChallengeKey(object inst)
+        {
+            var sc = inst as StaffChallenge;
+            if (sc != null) { int id = sc.Staff == null ? 0 : GameBridge.Instance.Nid(sc.Staff); return id == 0 ? null : "s" + Intercepts.S(id); }
+            var cfg = Refl.Get(inst, "_definition") as ChallengeConfig;
+            string n = cfg == null ? "" : Defs.Name(cfg);
+            return n == "" ? null : "c" + n;
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_ChallengeNotice
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(Challenge), "HandleChallengeNoticeResponse"); }
+        static bool Prefix(Challenge __instance, int response) { return ChallengeGate.Prefix(__instance, "notice", response); }
+    }
+    [HarmonyPatch] static class Bridge_ChallengeDebrief
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(Challenge), "HandleChallengeDebriefResponse"); }
+        static bool Prefix(Challenge __instance, int response) { return ChallengeGate.Prefix(__instance, "debrief", response); }
+    }
+    [HarmonyPatch] static class Bridge_StaffChallengeIntro
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(StaffChallenge), "IntroMessageResponse"); }
+        static bool Prefix(StaffChallenge __instance, int response) { return ChallengeGate.Prefix(__instance, "intro", response); }
+    }
+    [HarmonyPatch] static class Bridge_StaffChallengeOutro
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(StaffChallenge), "OutroMessageResponse"); }
+        static bool Prefix(StaffChallenge __instance, int response) { return ChallengeGate.Prefix(__instance, "outro", response); }
+    }
+
+    /// <summary>The "start challenge" button of a plot menu (HospitalPlot.StartChallenge is also called by the sim on level start).</summary>
+    [HarmonyPatch] static class Bridge_PlotChallenge
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(SelectMenuHospitalPlot), "StartChallengePressed"); }
+        static bool Prefix(object __instance)
+        {
+            try
+            {
+                if (!GameBridge.Active) return true;
+                var plot = Refl.Get(__instance, "_plot") as HospitalPlot; if (plot == null) return true;
+                int i = Game.WorldState.HospitalPlots.IndexOf(plot); if (i < 0) return true;
+                bool block = GameBridge.Gate(ActionKind.PlotChallenge, Intercepts.Args("plot", Intercepts.S(i)));
+                if (block) ((SelectMenuBase)__instance).CloseMenu();
+                return !block;
+            }
+            catch (Exception ex) { Log.Error("Bridge_PlotChallenge", ex); return true; }
         }
     }
 
