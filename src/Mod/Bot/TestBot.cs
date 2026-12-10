@@ -136,7 +136,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (r.Outcome == Outcome.Pending) return;
                 Record(_ctx.Line, r);
                 if (_ctx.Line.Verb == "quit" && r.Outcome != Outcome.Fail) { _ctx = null; Finish(); Application.Quit(); return; }
-                if (r.Outcome == Outcome.Fail && (Steps.IsCritical(_ctx.Line.Verb) || _ctx.Line.Opt("critical") == "1")) { _abort = true; Out("ABORT critical step failed; remaining steps are skipped"); }
+                if (r.Outcome == Outcome.Fail && ((Steps.IsCritical(_ctx.Line.Verb) && _ctx.Line.Opt("critical") != "0") || _ctx.Line.Opt("critical") == "1")) { _abort = true; Out("ABORT critical step failed; remaining steps are skipped"); }
                 _ctx = null;
                 // one step may finish per frame when it did real work; trivial ones chain in the same frame
                 if (Steps.YieldAfter(_steps[_index].Verb)) return;

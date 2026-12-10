@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core.Coop
     public static class Wire
     {
         public const string JoinInfo = "join.info", ActReq = "act.req", ActAns = "act.ans", ActDone = "act.done", HostStateTopic = "hs",
-            Decision = "dec", Dig = "dig", DigRes = "dig.res", Cursor = "cur", Players = "players", Ready = "ready";
+            Decision = "dec", Dig = "dig", DigRes = "dig.res", DigReq = "dig.req", Scn = "scn", Cursor = "cur", Players = "players", Ready = "ready";
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
