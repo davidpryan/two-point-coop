@@ -58,8 +58,11 @@ namespace TwoPointCoop.Core.Coop
             return ch;
         }
 
-        /// <summary>The first call that sees a stable level only records it (a host that starts hosting is not "entering").</summary>
-        public void Start(long token, bool loading, bool quitting) { Observe(token, loading, quitting); }
+        /// <summary>The first call that sees a stable level only records it (a host that starts hosting is not "entering"). When
+        /// hosting starts with no stable level (main menu, map, a load in progress) the first level that comes up IS Entered: the bridge
+        /// has told the session "away" meanwhile, and only an Entered brings it back (without it the host refused every joiner
+        /// with "the host is changing level" until its next level change).</summary>
+        public void Start(long token, bool loading, bool quitting) { Observe(token, loading, quitting); _seen = true; }
     }
 
     public enum ClockAction { None, Advance, SetElapsed, Jump }

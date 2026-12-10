@@ -65,7 +65,7 @@ namespace TwoPointCoop.Mod.Bridge
         public readonly HashSet<int> FrameMade = new HashSet<int>();
         /// <summary>Client: parked characters by NetId (hidden, behaviour stopped), waiting for the host's despawn.</summary>
         public readonly Dictionary<int, Character> Parked = new Dictionary<int, Character>();
-        public float NextReport, NextMirrorRead;
+        public float NextReport, NextMirrorRead, NextParkTick;
         /// <summary>Host: the game year last seen (awards are emitted when it changes). Client: the host's award results and their year.</summary>
         public int LastYear = -1, AwardsYear = -1;
         public readonly Dictionary<int, KeyValuePair<bool, int>> Awards = new Dictionary<int, KeyValuePair<bool, int>>();
@@ -81,13 +81,19 @@ namespace TwoPointCoop.Mod.Bridge
         public int LimboRoom;
         public readonly Dictionary<int, bool> LimboHere = new Dictionary<int, bool>();
         public float NextChState, NextStats;
+        /// <summary>ObjKey of each challenge (its config: fixed for the challenge's life).</summary>
+        public readonly Dictionary<Challenge, string> ChallengeKeys = new Dictionary<Challenge, string>();
     }
 
     public sealed partial class GameBridge
     {
         internal readonly SimState Sim = new SimState();
+        static readonly FieldInfo StuckField = AccessTools.Field(typeof(Patient), "_timeStuck");
         /// <summary>Client: the host's score of the challenge whose end is being replayed (ChallengeReward.FindRewardForScore uses it).</summary>
         internal static int? HostChallengeScore;
+        /// <summary>Client: the host's completion type of that challenge end (Bridge_SimChallengeResult puts it back after a local re-derivation).</summary>
+        internal static Objective.CompletionType? HostChallengeResult;
+        internal static Challenge HostChallengeEnding;
 
         /// <summary>A new level/bind or the end of a session: nothing about the old objects is kept.</summary>
         internal void SimReset(string why)
@@ -95,9 +101,9 @@ namespace TwoPointCoop.Mod.Bridge
             _condBook.Clear(); _nextCond = 0f;
             if (Sim.Parked.Count > 0 || Sim.Treatments.Count > 0) Log.Write("BRIDGE sim: reset (" + why + "); " + Sim.Departures.Report() + "; " + Sim.Treatments.Report());
             Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear();
-            Sim.Departures.Clear(); Sim.Treatments.Clear();
+            Sim.Departures.Clear(); Sim.Treatments.Clear(); Sim.ChallengeKeys.Clear();
             Sim.LastYear = -1; Sim.AwardsYear = -1; Sim.Awards.Clear();
-            HostChallengeScore = null;
+            HostChallengeScore = null; HostChallengeResult = null; HostChallengeEnding = null; LastGhost = null;
             SimMoreReset();
         }
 
@@ -282,12 +288,14 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (Role == CoopRole.Solo || !InLevel) return;
             float now = Time.realtimeSinceStartup;
-            if (Role == CoopRole.Client && Sim.Parked.Count > 0)
+            if (Role == CoopRole.Client && Sim.Parked.Count > 0 && now >= Sim.NextParkTick)
             {
-                foreach (var kv in Sim.Parked.ToList())
+                // twice a second is plenty (the stuck timer needs 120 s); every frame this copied the dictionary and ran a LINQ query
+                Sim.NextParkTick = now + 0.5f;
+                foreach (var kv in Sim.Parked)
                 {
                     var pt = kv.Value as Patient;
-                    if (pt != null) { try { Refl.Set(pt, "_timeStuck", 0f); } catch (Exception) { } }   // Patient.Update re-enables a stuck behaviour after 120 s
+                    if (pt != null) { try { StuckField.SetValue(pt, 0f); } catch (Exception) { } }   // Patient.Update re-enables a stuck behaviour after 120 s
                 }
                 foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
             }

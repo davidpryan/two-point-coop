@@ -102,7 +102,9 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             Character c = Find<Character>(a.Get("char"));
             if (c == null) { refuse = "unknown character " + a.Get("char"); return false; }
-            ChallengeEpidemic ep = Game.Level.LevelScriptManager.ActiveObjectives.OfType<ChallengeEpidemic>().FirstOrDefault();
+            // the running epidemic, not one that ended and waits for its debrief answer (it stays in the list with no vaccines left)
+            var eps = Game.Level.LevelScriptManager.ActiveObjectives.OfType<ChallengeEpidemic>().ToList();
+            ChallengeEpidemic ep = eps.FirstOrDefault(e => e.State != Objective.ObjectiveState.Finished) ?? eps.FirstOrDefault();
             if (ep == null) { refuse = "no epidemic is running"; return false; }
             if (Role == CoopRole.Host && !ep.VaccinesAvailable()) { refuse = "no vaccines left"; return false; }
             ep.VaccinateCharacter(c);
@@ -130,6 +132,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (!Sim.Parked.TryGetValue(id, out c)) c = Find<Character>(id);
             Sim.Parked.Remove(id);
             Ids.Remove(id);
+            Sim.Treatments.Forget(id); Sim.Routes.Forget(id);   // the books are per patient and would only grow
             if (c == null || Game.Level == null) return;
             ApplyDepth++;
             try { Game.Level.CharacterManager.DestroyCharacter(c); }
@@ -144,6 +147,7 @@ namespace TwoPointCoop.Mod.Bridge
             Sim.Departures.Despawn(id);
             Sim.Parked.Remove(id);
             Sim.Treatments.Forget(id);
+            Sim.Routes.Forget(id);
             Sim.FrameMade.Remove(id);
         }
 
@@ -379,8 +383,11 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 // ghosts and numbered visitors (VIPs, Sim/SimChallenges.cs); patients are reported by Bridge_DestroyCharacter, staff by fire/resign
-                if (character == null || character is Patient || character is Staff || !SimGate.HostReports) return;
-                if (GameBridge.Instance.Ids.IdOf(character) != 0) GameBridge.Instance.EmitDespawn(character);
+                if (character == null || character is Patient || character is Staff) return;
+                var b = GameBridge.Instance;
+                if (SimGate.HostReports) { if (b.Ids.IdOf(character) != 0) b.EmitDespawn(character); }
+                else if (SimGate.ClientBlocks && b.Ids.IdOf(character) != 0)
+                    b.Ids.Remove(character);   // a numbered visitor (VIP) that left here first: the entity frames would keep snapping a destroyed object (Transform gone: an exception per frame)
             }
             catch (Exception ex) { Log.Error("Bridge_SimDestroyCharacter post", ex); }
         }

@@ -13,6 +13,7 @@ namespace TwoPointCoop.Mod
     internal static class LifecycleUi
     {
         static int _errors;
+        static GUIStyle _style;   // built once (OnGUI runs several times a frame; a new style each call was garbage every frame)
 
         public static void Draw(float w)
         {
@@ -35,7 +36,8 @@ namespace TwoPointCoop.Mod
                 GUI.color = new Color(0f, 0f, 0f, 0.8f);
                 GUI.DrawTexture(r, Texture2D.whiteTexture);
                 GUI.color = connected ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.6f, 0.5f);
-                var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
+                if (_style == null) _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
+                var style = _style;
                 GUI.Label(new Rect(r.x + 10f, r.y + 4f, r.width - 190f, r.height - 8f), text, style);
                 GUI.color = old;
                 if (GUI.Button(new Rect(r.xMax - 170f, r.y + 16f, 160f, 32f), "Return to the main menu")) ctl.Leave();
