@@ -7,3 +7,9 @@ docs/generated/
 # never commit game files
 TPH_Data/
 *.dll
+
+# local build inputs and outputs (never commit game or third-party DLLs)
+local/
+bin/
+obj/
+*.dll
