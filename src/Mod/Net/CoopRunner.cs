@@ -160,7 +160,8 @@ namespace TwoPointCoop.Mod.Net
             session.LoadProgress += (got, total) => { _got = got; _total = total; };
             _roster.Reset(); _nextRoster = 0;
             session.PlayerJoined += (i, n) => Log.Write("[coop] player " + i + " joined: " + n);
-            session.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; Log.Write("[coop] player " + i + " left: " + n); };
+            session.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; Log.Write("[coop] player " + i + " left: " + n); bridge.ReleaseEditLocks(i); };
+            GameBridge.PlayerNameOf = i => { if (i == session.LocalIndex) return bridge.LocalName; foreach (var p in session.Players) if (p.Index == i) return p.Name; return null; };
             session.ActionRefused += (a, r) => { Log.Write("[coop] action " + a.Kind + " refused: " + r); CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
             session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
             if (host)

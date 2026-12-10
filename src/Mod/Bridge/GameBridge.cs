@@ -152,7 +152,11 @@ namespace TwoPointCoop.Mod.Bridge
             if (!Active || Nested > 0) return false;
             try
             {
-                if (Instance.Role == CoopRole.Host) { Instance.Raise(kind, args, blob, true); return false; }
+                if (Instance.Role == CoopRole.Host)
+                {
+                    if (Instance.HostBlockedByLock(kind, args)) return true;   // a client is editing that room
+                    Instance.Raise(kind, args, blob, true); return false;
+                }
                 Instance.Raise(kind, args, blob, false);
                 return true;
             }

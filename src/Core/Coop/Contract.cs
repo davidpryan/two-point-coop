@@ -22,6 +22,9 @@ namespace TwoPointCoop.Core.Coop
         RoomCosmetic, OpenCloseRoom,
         // appended (never renumber): policy, challenge notice/debrief answers, plot challenge start
         HospitalPolicy, ChallengeResponse, PlotChallenge,
+        // appended: room edit lock (acquire/release), item repair/upgrade buttons, "who can use this room" toggles, staff resignation,
+        // staff/patient/room rename, robo-janitor kit (select = request, spawn = the host's result)
+        EditLock, ItemMaintenance, RoomWhoCanUse, StaffResign, RenameCharacter, RoboJanitor,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.

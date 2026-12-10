@@ -24,9 +24,11 @@ namespace TwoPointCoop.Mod.Bridge
             ApplyDepth++;
             string reason = null;
             bool ok = false;
+            var affected = MenuTargets(action);   // objects whose open menus must close if this succeeds (resolved before they may vanish)
             try
             {
-                switch (action.Kind)
+                if (Role == Core.Coop.Role.Host && (reason = EditGuard(action)) != null) ok = false;   // another player is editing that room
+                else switch (action.Kind)
                 {
                     case ActionKind.BuildRoom: ok = ApplyBuildRoom(action, false, out reason); break;
                     case ActionKind.EditRoom: ok = ApplyBuildRoom(action, true, out reason); break;
@@ -54,31 +56,22 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.RoomCosmetic: ok = ApplyCosmetic(action, out reason); break;
                     case ActionKind.ChallengeResponse: ok = ApplyChallengeResponse(action, out reason); break;
                     case ActionKind.PlotChallenge: ok = ApplyPlotChallenge(action, out reason); break;
+                    case ActionKind.EditLock: ok = ApplyEditLock(action, replay, out reason); break;
+                    case ActionKind.ItemMaintenance: ok = ApplyItemMaintenance(action, out reason); break;
+                    case ActionKind.RoomWhoCanUse: ok = ApplyWhoCanUse(action, out reason); break;
+                    case ActionKind.StaffResign: ok = ApplyStaffResign(action, out reason); break;
+                    case ActionKind.RenameCharacter: ok = ApplyRename(action, out reason); break;
+                    case ActionKind.RoboJanitor: ok = ApplyRoboJanitor(action, out reason); break;
                     default: reason = "not implemented: " + action.Kind; break;
                 }
             }
             catch (Exception ex) { reason = action.Kind + " failed: " + ex.GetType().Name + ": " + ex.Message; Log.Error("Apply " + action.Kind, ex); ok = false; }
             finally { ApplyDepth--; }
-            if (ok) ClearUiState(action.Kind);
+            try { EditAfter(action); } catch (Exception ex) { Log.Error("EditAfter", ex); }
+            if (ok) ClearUiState(action, affected);
             else Log.Write("BRIDGE Apply " + action.Kind + " refused: " + reason);
             refuse = ok ? null : reason;
             return ok;
-        }
-
-        /// <summary>ZooTogether lesson: after a replay, selection menus and the camera may point at objects we just changed.</summary>
-        void ClearUiState(ActionKind kind)
-        {
-            switch (kind)
-            {
-                case ActionKind.DeleteRoom: case ActionKind.EditRoom: case ActionKind.SellItem: case ActionKind.MoveItem: case ActionKind.FireStaff: case ActionKind.SellPlot:
-                    try
-                    {
-                        foreach (SelectMenuBase m in UnityEngine.Object.FindObjectsOfType<SelectMenuBase>()) m.CloseMenu();
-                        Game.Level.CameraLogic.TrackObject(null);
-                    }
-                    catch (Exception ex) { Log.Error("ClearUiState", ex); }
-                    break;
-            }
         }
 
         // ---- rooms ---------------------------------------------------------------------------------------------------
@@ -100,7 +93,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (def == null) { refuse = "unknown room definition " + plan.RoomDef; return false; }
                 room = new Room(def, level);
             }
-            FloorPlan fp = plan.Build(level, room, out refuse);
+            FloorPlan fp = plan.Build(level, room, out refuse, edit ? (Func<int, RoomItem>)(id => Find<RoomItem>(id)) : null);
             if (fp == null) return false;
 
             bool replay = Role == Core.Coop.Role.Client;
@@ -116,6 +109,7 @@ namespace TwoPointCoop.Mod.Bridge
             IWallVisualOverrideDefinition wall = Defs.AssetByName<WallVisualOverrideDefinition>(plan.WallOverride);
             IFloorVisualOverrideDefinition floor = Defs.AssetByName<FloorVisualOverrideDefinition>(plan.FloorOverride);
 
+            SellForEdit(a);   // items of other floor plans the editor sold on accept (SellInvalidItems)
             if (edit)
             {
                 // what BuildingLogic.TransitionToEditRoomBlueprintState does to the room before the blueprint is accepted
@@ -130,23 +124,9 @@ namespace TwoPointCoop.Mod.Bridge
             apply.Invoke(level.BuildingLogic, new object[] { room, fp, wall, floor });
             if (!edit) level.BuildEvents.OnNewRoomBuiltEvent.InvokeSafe(room);
 
-            // NetIds: host numbers the result and writes them into the action for the broadcast; a client binds the host's numbers.
-            Room built = room;
-            if (Role == Core.Coop.Role.Host)
-            {
-                a.Args["room"] = Inv.S(Ids.Assign(built));
-                a.Args["items"] = string.Join(",", built.FloorPlan.Items.Select(i => Inv.S(Ids.Assign(i))).ToArray());
-            }
-            else BindRoomIds(built, a);
+            // NetIds: by blob entry (RoomPlan.Built), never by position; kept items keep their NetId (see BindEditIds).
+            BindEditIds(room, a, plan);
             return true;
-        }
-
-        void BindRoomIds(Room room, PlayerAction a)
-        {
-            int rid = Inv.I(a.Get("room"));
-            if (rid > 0) Ids.Bind(rid, room);
-            string[] ids = a.Get("items").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            for (int i = 0; i < ids.Length && i < room.FloorPlan.Items.Count; i++) { int id = Inv.I(ids[i]); if (id > 0) Ids.Bind(id, room.FloorPlan.Items[i]); }
         }
 
         /// <summary>Host-side sanity check of a requested footprint: plot bought, no overlap with another built room.</summary>
@@ -293,6 +273,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Called by the runner when the host refused one of this copy's requests.</summary>
         public void OnActionRefused(PlayerAction a)
         {
+            if (EditRefused(a)) return;
             if (a == null || a.Kind != ActionKind.MoveItem || Role != Core.Coop.Role.Client || !InLevel) return;
             RoomItem item = Find<RoomItem>(a.Get("item")); MoveOrigin o;
             if (item == null || !_moveOrigins.TryGetValue(item, out o)) return;
@@ -430,6 +411,14 @@ namespace TwoPointCoop.Mod.Bridge
             Vector3 pos = a.Args.ContainsKey("pos") ? Inv.V(a.Get("pos")) : level.WorldState.GetRandomHospitalEntrance();
             Staff staff = cm.SpawnStaff(app, pos, false);
             level.CharacterEvents.OnStaffHired.InvokeSafe(staff, app, app.RecruitmentFee);   // fee, OnNewHireStaffHired, applicant leaves the pool
+            // The drop the hiring player's cursor does (CursorStaffHeld.DropComplete -> OnStaffDrop): without it the scheduler and room logics
+            // never saw the new hire arrive. jobSearch:true is what Level.SpawnStaffMember (a spawn without a cursor) passes.
+            try
+            {
+                Room dropRoom = level.WorldState.GetRoomAtWorldCoord(pos, true, false);
+                if (dropRoom != null) level.CharacterEvents.OnStaffDrop.InvokeSafe(staff, dropRoom, true);
+            }
+            catch (Exception ex) { Log.Error("hire: OnStaffDrop", ex); }
             if (Role == Core.Coop.Role.Host) { a.Args["staff"] = Inv.S(Ids.Assign(staff)); a.Args["pos"] = Inv.V(pos); }
             else { int id = Inv.I(a.Get("staff")); if (id > 0) Ids.Bind(id, staff); }
             return true;
@@ -511,7 +500,7 @@ namespace TwoPointCoop.Mod.Bridge
             Room room = Find<Room>(a.Get("room"));
             var logic = room == null ? null : room.GetComponent<RoomLogicTrainingRoom>();
             var course = Defs.Find<QualificationDefinition>(a.Get("course"));
-            Staff trainer = Find<Staff>(a.Get("trainer"));
+            Staff trainer = a.Get("guest").Length > 0 ? ResolveGuestTrainer(a, course) : Find<Staff>(a.Get("trainer"));
             if (logic == null || course == null || trainer == null) { refuse = "unknown training room, course or trainer"; return false; }
             var trainees = new List<Staff>();
             foreach (string id in a.Get("trainees").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
@@ -523,7 +512,6 @@ namespace TwoPointCoop.Mod.Bridge
             if (trainees.Count == 0) { refuse = "no trainees"; return false; }
             if (Role != Core.Coop.Role.Client)
             {
-                if (trainer is GuestTrainer) { refuse = "guest trainers are not networked"; return false; }
                 if (!room.IsOpen && !room.CanBeOpened()) { refuse = "training room cannot be opened"; return false; }
                 if (trainer.HasBeenFired() || trainees.Exists(t => t.HasBeenFired())) { refuse = "staff member is gone"; return false; }
             }
