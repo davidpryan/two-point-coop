@@ -1,0 +1,22 @@
+# Two Point Co-op (Hospital) settings. Optional: the co-op window (F8) works without this file.
+# To use it, copy it next to TPH.exe (the game folder) and rename it to coop.cfg.
+# Lines are key=value; '#' starts a comment. The window writes name, ip and port back here by itself.
+
+# Your name, shown to the other players.
+name=
+# The host's address you joined last (LAN, Tailscale/ZeroTier, or a public IP). Add :port for another port.
+ip=127.0.0.1
+# TCP port. The host listens on it; everyone else connects to it. Must match on all copies.
+port=7777
+# Key that opens the co-op window (any Unity KeyCode name: F8, F9, Insert...).
+hotkey=F8
+
+# Client: reconnect attempts after a lost link (0 = never), first wait in seconds (doubles each try), longest wait.
+retries=5
+retry_seconds=2
+retry_max_seconds=30
+# Host: seconds a joining player may take to load the hospital before they are dropped. Raise it for slow PCs.
+load_timeout=300
+
+# 1 = run on a game version the mod was not tested with (1.30.0). Things may break; everyone must have the same version anyway.
+allow_untested=0

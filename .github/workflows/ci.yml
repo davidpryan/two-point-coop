@@ -1,0 +1,63 @@
+name: CI
+
+# What can run without the games: the game-free test suite (Hospital's src/Core and tests/), the shared Core compiled the
+# way the Museum plugin compiles it, version and changelog checks, and the release-zip layout.
+# The mods themselves need the games' DLLs (Assembly-CSharp, BepInEx interop), which never go in this repo, so they are
+# built in a cloud session with the game files uploaded or on the PC (docs/RELEASING.md).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    name: Core tests (mono)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Mono
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends mono-mcs mono-runtime zip
+      - name: Versions and changelog agree
+        run: tools/version.sh --check
+      - name: Build Core (C# 6, no Steam)
+        run: NOSTEAM=1 tools/build-core.sh
+      - name: Test suite
+        run: tools/test.sh
+      - name: Release zip layout
+        run: |
+          mkdir -p /tmp/fake
+          touch /tmp/fake/TwoPointCoop.dll /tmp/fake/TpmCoop.dll /tmp/fake/TpmCoopPreloadFix.dll
+          export DIST=/tmp/dist
+          tools/package.sh hospital /tmp/fake
+          tools/package.sh museum /tmp/fake
+          v=$(tools/version.sh hospital); m=$(tools/version.sh museum)
+          unzip -Z1 "$DIST/TwoPointCoop-$v-Windows.zip" | sort > /tmp/h.txt
+          unzip -Z1 "$DIST/TwoPointMuseumCoop-$m-Windows.zip" | sort > /tmp/m.txt
+          cat /tmp/h.txt /tmp/m.txt
+          diff -u <(printf '%s\n' TwoPointCoop/Info.json TwoPointCoop/README.txt TwoPointCoop/TwoPointCoop.dll TwoPointCoop/coop.cfg.example) /tmp/h.txt
+          diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example) /tmp/m.txt
+          (cd "$DIST" && sha256sum -c SHA256SUMS.txt)
+
+  museum-core:
+    name: Core as the Museum plugin builds it (.NET)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build src/Core for net6 / latest C# / NOSTEAM
+        run: dotnet build tools/ci/CoreNet6.csproj -c Release
