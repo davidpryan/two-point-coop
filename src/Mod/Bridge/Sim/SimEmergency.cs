@@ -81,6 +81,15 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 case AmbulanceSelectionMenu.AssignButtonMode.Assign:
                     if (host && !amb.CanBeAssignedTo(em, false)) { refuse = "that ambulance cannot go there now"; return false; }
+                    if (!host && amb.CurrentState != Ambulance.State.Idle)
+                    {
+                        // The host found it idle; here it is still busy (its trip back runs on this copy's clock). SetEmergency on a busy
+                        // ambulance would replace the emergency it is serving mid-trip: queue it instead, it leaves when it is back.
+                        if (ReferenceEquals(amb.AmbulanceEmergency, em)) return true;
+                        amb.QueueNewEmergency(em);
+                        Log.Write("BRIDGE sim: the host's dispatch of ambulance item net=" + a.Get("item") + " queued here (" + amb.CurrentState + ")");
+                        return true;
+                    }
                     em.AssignAmbulance(amb);
                     amb.BeginGettingReady();
                     return true;

@@ -146,6 +146,8 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var freed = Locks.ReleaseAll(player);
             if (freed.Count > 0) Log.Write("BRIDGE edit-lock: player " + player + " gone, released " + string.Join(",", freed.Select(i => Inv.S(i)).ToArray()));
+            var items = Holds.ReleaseAll(player);
+            if (items.Count > 0) Log.Write("BRIDGE item hold: player " + player + " gone, released item(s) " + string.Join(",", items.Select(i => Inv.S(i)).ToArray()));
         }
 
         /// <summary>Every frame: follow the local BuildingLogic state. Host: hold the lock for the room the host edits (release
@@ -238,8 +240,12 @@ namespace TwoPointCoop.Mod.Bridge
         {
             try
             {
-                if (Locks.Count == 0 || args == null) return false;
-                string why = Locks.CheckAny(RoomIdsOfArgs(kind, args), 0, NameOfPlayer);
+                if (args == null) return false;
+                // a client is moving that item (or one in that room). Only for the host's sell and room delete, which are gated before
+                // the game acts; an edit accept is raised after the room was rebuilt and must still go out
+                string why = kind == ActionKind.SellItem || kind == ActionKind.DeleteRoom ? HoldConflict(kind, args, 0) : null;
+                if (why == null && Locks.Count == 0) return false;
+                if (why == null) why = Locks.CheckAny(RoomIdsOfArgs(kind, args), 0, NameOfPlayer);
                 if (why == null) return false;
                 Log.Write("BRIDGE edit-lock: host " + kind + " refused: " + why);
                 CoopUi.Toast(why, ToastKind.Warn);
@@ -254,6 +260,8 @@ namespace TwoPointCoop.Mod.Bridge
         void EditAfter(PlayerAction a, bool ok)
         {
             if (Role != Core.Coop.Role.Host) return;
+            // a client's drop (MoveItem) or cancel (SellItem) of the item it holds ends its hold, accepted or not
+            if ((a.Kind == ActionKind.MoveItem || a.Kind == ActionKind.SellItem) && Holds.Count > 0) Holds.Release(Inv.I(a.Get("item")), a.Player);
             int rid = Inv.I(a.Get("room"));
             if (a.Kind == ActionKind.EditRoom && rid > 0) Locks.Release(rid, a.Player);
             else if (a.Kind == ActionKind.DeleteRoom && rid > 0 && ok) Locks.Forget(rid);
@@ -263,6 +271,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             refuse = null;
             if (Role != Core.Coop.Role.Host) return true;   // clients keep no table
+            if (a.Args.ContainsKey("item")) return ApplyItemHold(a, out refuse);   // a client picked up / let go of a placed item (Actions.cs)
             int rid = Inv.I(a.Get("room"));
             if (a.Get("on") == "1")
             {
@@ -283,6 +292,11 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: the host refused the lock; cancel the edit this copy already started.</summary>
         bool EditRefused(PlayerAction a)
         {
+            if (a != null && a.Kind == ActionKind.EditLock && a.Args.ContainsKey("item"))
+            {
+                if (Role == Core.Coop.Role.Client && InLevel) ItemHoldRefused(a);   // a release is never retried: the hold expires
+                return true;
+            }
             if (a != null && a.Kind == ActionKind.EditLock && a.Get("on") == "0" && Role == Core.Coop.Role.Client)
             {
                 // a release refused while the host was away (level change, map flicker) would leave the room locked on the host for as

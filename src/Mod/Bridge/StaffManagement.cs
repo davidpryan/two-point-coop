@@ -184,6 +184,75 @@ namespace TwoPointCoop.Mod.Bridge
             return true;
         }
 
+        // ---- outfits: a refused change is put back ----------------------------------------------------------------------------
+
+        /// <summary>An outfit's name on the wire: "" for none, "?" for one with no asset name (UGC), never put back.</summary>
+        internal static string OutfitName(CustomisationOption o) { if (o == null) return ""; string n = Defs.AssetName(o); return n == "" ? "?" : n; }
+
+        internal static CustomisationOption DefaultOutfit(CharacterManager cm, StaffDefinition.Type t)
+        {
+            switch (t)
+            {
+                case StaffDefinition.Type.Doctor: return cm.DefaultDoctorCustomisationOption;
+                case StaffDefinition.Type.Nurse: return cm.DefaultNurseCustomisationOption;
+                case StaffDefinition.Type.Assistant: return cm.DefaultAssistantCustomisationOption;
+                case StaffDefinition.Type.Janitor: return cm.DefaultJanitorCustomisationOption;
+                default: return null;
+            }
+        }
+
+        static void SetDefaultOutfit(CharacterManager cm, StaffDefinition.Type t, CustomisationOption opt)
+        {
+            switch (t)
+            {
+                case StaffDefinition.Type.Doctor: cm.DefaultDoctorCustomisationOption = opt; break;
+                case StaffDefinition.Type.Nurse: cm.DefaultNurseCustomisationOption = opt; break;
+                case StaffDefinition.Type.Assistant: cm.DefaultAssistantCustomisationOption = opt; break;
+                case StaffDefinition.Type.Janitor: cm.DefaultJanitorCustomisationOption = opt; break;
+            }
+        }
+
+        static bool OutfitByName(string name, out CustomisationOption opt)
+        {
+            opt = null;
+            if (name == null || name == "?") return false;
+            if (name == "") return true;
+            opt = Defs.AssetByName<CustomisationOption>(name);
+            return opt != null;
+        }
+
+        /// <summary>Client, a refused StaffOutfit: put back what still shows the refused outfit. One staff member: its outfit before
+        /// (<paramref name="backTo"/>, the chain's last confirmed one). A whole type: the type's default before, and each staff member
+        /// listed in "wasstaff" (net=name;...) that still wears the refused outfit.</summary>
+        void RevertOutfit(PlayerAction a, string backTo)
+        {
+            string want = a.Get("option");
+            var cm = Game.Level.CharacterManager;
+            CustomisationOption opt;
+            if (!a.Args.ContainsKey("type"))
+            {
+                Staff s = Find<Staff>(a.Get("staff"));
+                if (s == null || s.Visual == null) return;
+                if (OutfitName(s.Visual.CustomisationOption) != want) { Log.Write("BRIDGE StaffOutfit refused, but it was changed again since: left as it is"); return; }
+                if (!OutfitByName(backTo, out opt)) { Log.Write("BRIDGE StaffOutfit refused: the outfit before (" + backTo + ") is not known here, left as it is"); return; }
+                s.Visual.SetCustomisationOption(opt, s, true);
+                Log.Write("BRIDGE StaffOutfit refused: staff " + a.Get("staff") + " put back to " + (backTo == "" ? "none" : backTo));
+                return;
+            }
+            var type = (StaffDefinition.Type)Inv.I(a.Get("type"));
+            int n = 0;
+            foreach (string pair in a.Get("wasstaff").Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eq = pair.IndexOf('='); if (eq <= 0) continue;
+                Staff s = Find<Staff>(pair.Substring(0, eq));
+                if (s == null || s.Visual == null || OutfitName(s.Visual.CustomisationOption) != want) continue;
+                if (!OutfitByName(pair.Substring(eq + 1), out opt)) continue;
+                s.Visual.SetCustomisationOption(opt, s, true); n++;
+            }
+            if (OutfitName(DefaultOutfit(cm, type)) == want && OutfitByName(backTo, out opt)) SetDefaultOutfit(cm, type, opt);
+            Log.Write("BRIDGE StaffOutfit refused: " + n + " " + type + " outfit(s) and the type's default put back");
+        }
+
         // ---- host decisions: auto-promote and training completion -----------------------------------------------------------------
 
         internal const string DomAutoPromote = "autopromote", DomQualify = "qualify";
@@ -434,9 +503,17 @@ namespace TwoPointCoop.Mod.Bridge
     static class OutfitGate
     {
         public static int Row, All;
-        public static void Raise(string k1, string v1, string option)
+        public static void Raise(string k1, string v1, string option, string was, string wasStaff = null)
         {
-            try { GameBridge.Gate(ActionKind.StaffOutfit, Intercepts.Args(k1, v1, "option", option)); }
+            try
+            {
+                var args = Intercepts.Args(k1, v1, "option", option);
+                // a refusal puts it back (GameBridge.RevertOutfit); an unnamed (UGC) outfit cannot be named on the wire, so then no "was"
+                // and a refusal asks for the host's state instead (RestorePolicy)
+                bool unnamed = was == "?" || (wasStaff != null && wasStaff.Contains("=?;"));
+                if (was != null && !unnamed) { args["was"] = was; if (wasStaff != null) args["wasstaff"] = wasStaff; }
+                GameBridge.Gate(ActionKind.StaffOutfit, args);
+            }
             catch (Exception ex) { Log.Error("OutfitGate", ex); }
         }
     }
@@ -463,7 +540,22 @@ namespace TwoPointCoop.Mod.Bridge
                 object opt = Refl.Get(__instance, "_currentCustomisationOption");
                 string name = opt == null ? "" : Defs.AssetName(opt);
                 if (opt != null && name == "") { Log.Write("BRIDGE outfit skipped: UGC/unnamed option"); return; }
-                __state = ((int)staff.Definition._type).ToString() + "\n" + name;
+                // what the type wore before, so a refusal can put it back: the type's default and each staff member's own outfit
+                string was = "", wasStaff = "";
+                if (GameBridge.IsClient && GameBridge.Active)
+                {
+                    var cm = Game.Level.CharacterManager;
+                    was = GameBridge.OutfitName(GameBridge.DefaultOutfit(cm, staff.Definition._type));
+                    var sb = new System.Text.StringBuilder();
+                    foreach (Staff s in cm.StaffMembers)
+                    {
+                        if (s.Definition._type != staff.Definition._type || s.Visual == null) continue;
+                        int id = GameBridge.Instance.Ids.IdOf(s); if (id == 0) continue;
+                        sb.Append(id).Append('=').Append(GameBridge.OutfitName(s.Visual.CustomisationOption)).Append(';');
+                    }
+                    wasStaff = sb.ToString();
+                }
+                __state = ((int)staff.Definition._type).ToString() + "\n" + name + "\n" + was + "\n" + wasStaff;
             }
             catch (Exception ex) { Log.Error("Bridge_OutfitApplyAll", ex); }
         }
@@ -472,14 +564,20 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (__state == null) return;
             string[] p = __state.Split('\n');
-            OutfitGate.Raise("type", p[0], p.Length > 1 ? p[1] : "");
+            OutfitGate.Raise("type", p[0], p.Length > 1 ? p[1] : "", p.Length > 2 ? p[2] : null, p.Length > 3 ? p[3] : null);
         }
     }
 
     [HarmonyPatch] static class Bridge_OutfitSet
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterVisual), "SetCustomisationOption"); }
-        static void Postfix(CustomisationOption newCustomisationOption, Character character, bool bForce)
+        static void Prefix(CharacterVisual __instance, out string __state)
+        {
+            __state = null;
+            try { if (OutfitGate.Row > 0 && OutfitGate.All <= 0) __state = GameBridge.OutfitName(__instance.CustomisationOption); }   // the outfit before (put back on a refusal)
+            catch (Exception ex) { Log.Error("Bridge_OutfitSet pre", ex); }
+        }
+        static void Postfix(CustomisationOption newCustomisationOption, Character character, bool bForce, string __state)
         {
             try
             {
@@ -488,7 +586,7 @@ namespace TwoPointCoop.Mod.Bridge
                 int id = GameBridge.Instance.Nid(staff); if (id == 0) return;
                 string name = newCustomisationOption == null ? "" : Defs.AssetName(newCustomisationOption);
                 if (newCustomisationOption != null && name == "") { Log.Write("BRIDGE outfit skipped: UGC/unnamed option"); return; }
-                OutfitGate.Raise("staff", Intercepts.S(id), name);
+                OutfitGate.Raise("staff", Intercepts.S(id), name, GameBridge.IsClient ? __state : null);
             }
             catch (Exception ex) { Log.Error("Bridge_OutfitSet", ex); }
         }
