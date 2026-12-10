@@ -59,8 +59,13 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 if (type == ChallengeElectricity.ElectricityType.Rooms || !GameBridge.Active || !GameBridge.Instance.InLevel) return false;
                 int cur = ch.GetElectricityAllocation(type);
-                if (delta > 0 ? !ch.HasSpareAllocation() : cur <= 0) return false;   // the game refuses: nothing to share
-                return GameBridge.Gate(ActionKind.DlcAction, Intercepts.Args("op", "elec", "type", type.ToString(), "value", Intercepts.S(cur + delta)));
+                string key = "elec." + type;
+                int from = GameBridge.StepBase(key, cur);   // quick clicks: one unit each (the absolute target already sent is the base)
+                bool can = delta > 0 ? ch.TotalElectricity - ch.AllocatedElectricity - (from - cur) > 0 : from > 0;
+                if (!can) return from != cur;   // the game refuses (nothing to share); while a target travels, never change it locally
+                bool blocked = GameBridge.Gate(ActionKind.DlcAction, Intercepts.Args("op", "elec", "type", type.ToString(), "value", Intercepts.S(from + delta)));
+                if (blocked) GameBridge.StepSent(key, from + delta);
+                return blocked;
             }
             catch (Exception ex) { Log.Error("ElectricityGate", ex); return false; }
         }

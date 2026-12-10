@@ -160,6 +160,13 @@ patches (`RemoveStatusEffect`, `ChallengeVIP.OnVisitorSpawned`, `LevelStatsDatab
 Correctness read of `src/Mod/Bridge/Sim/*.cs`, `src/Mod/Bridge/Lifecycle/*.cs`, `src/Core/SimAuthority.cs`, `src/Core/SimRemaining.cs`,
 `src/Core/Coop/CoopSession.Lifecycle.cs`, `src/Core/Coop/Lifecycle.cs` against the 1.30.0 decompile. [IL]: nothing here has run in the game.
 No new bool prefix (the one new patch, `Bridge_SimChallengeResult`, is a void prefix on `Challenge.OnChallengeFinished`, which nothing else patches).
+## Wave 3 review (actions/edit, branch review-actions)
+
+Read of the action/edit files against the decompiled 1.30.0 game: `src/Mod/Bridge/Edit/*.cs`, `{RoomSettings,StaffManagement,PatientOrders,
+Objectives,DlcActions,Intercepts,Actions,Entities,RoomBlob}.cs`, `src/Core/Coop/EditLocks.cs`. Looked for exceptions in prefixes, re-entrancy,
+optimistic writes never reconciled, double/missing charges, skipped host validation, non-NetId args, wrong overloads / lambda scans, broken
+menus, edit-lock leaks and two players on one object. [IL]: nothing here has run. New game-free code: `src/Core/Coop/PendingTargets.cs`
+(tests/PendingTargetsTest.cs).
 
 ### Fixed
 
@@ -186,3 +193,42 @@ No new bool prefix (the one new patch, `Bridge_SimChallengeResult`, is a void pr
 * A parked patient released by the 180 s timeout while the host still lists it is recreated from the next entity frame (fresh look, `FrameMade`): it converges, but looks like a new patient.
 * A client's ambulance dispatch replay (`Assign`) does not re-check `CanBeAssignedTo` on the client's copy (the host did); an ambulance in another state here takes the assignment anyway.
 * Epidemic/emergency counters still lag up to 1 s (chstate); the end's result and reward are the host's (R2, `HostChallengeScore`).
+| W1 | H | Actions.cs `ApplyCampaign` | The host's affordability check read `MarketingCampaignComponent.Cost` (`_activeCampaign.LaunchCost + ...`), null before any start: a NullReferenceException, caught by `Apply` as a refusal. **Every client's marketing campaign was refused.** | Cost from the chosen definition (`LaunchCost + months * MonthlySpend`, as `MarketingCampaignMenu`); a busy item is refused. |
+| W2 | H | Intercepts.cs scopes (`Bridge_StaffHired`, `Bridge_PromoteScope`, research/campaign scopes, cosmetic, map pause), PatientOrders.cs (`Bridge_LetterTimeoutScope`, letter answers), StaffManagement.cs (outfits), Objectives.cs | Counters raised in a prefix and lowered in a postfix: Harmony skips postfixes when the original throws. One exception in `OnStaffHiredEvent`/`Staff.Promote`/... left `Nested > 0` and every `Gate` returned false for the rest of the session (clients acting locally, unsynced); a leaked `LetterTimeout` (any throw in `Notifications.Update`) made every later letter/offer click on a client look like a time-out and be dropped. | Lowered in a `Finalizer` (runs on throw; checked with Harmony: `__state` reaches finalizers, the exception is rethrown). |
+| W3 | M | Actions.cs `HostHoldGuard`, `ReleaseHeldFor`; EditSync.cs `ApplyEditLock` | A placed item being moved is off its floor plan and owned by a `CursorRoomItem`. Another player's sell/move of it (or delete/edit of its room) destroyed or re-placed it under the cursor: the cursor kept driving a destroyed item (NREs every frame), or a later cancel sold an item already placed elsewhere. | Host refuses such actions while it holds the item ("the host is moving that item") and refuses a lock on a room it is moving an item of. A client lets go first (item back where `StartItemEdit` lifted it, cursor popped without the sell), then the replay applies. |
+| W4 | M | Actions.cs `ApplyHire` | `OnStaffHireEvent` (pickup) leaves the applicant in the pool until the drop. A client's hire of the applicant on the host's cursor succeeded; the host's drop then hired the same applicant again: two staff, two fees, on every copy. | Refused while the host places that applicant (`HeldNewApplicant`). |
+| W5 | M | Actions.cs `ApplyFire` | `Staff.Fire` ignores a second call, the ~15 other `OnStaffFired` subscribers do not: two players firing one staff member (or fire vs resignation) ran them twice. | Host refuses a fired/resigned staff member. |
+| W6 | M | Actions.cs `ApplyPlotChallenge`, `ApplyTraining`, `ApplyResearch` | No guards in the game methods: a second `HospitalPlot.StartChallenge` made a second objective and subscribed `OnObjectiveCompleted` twice; a second `StartTraining` replaced the teacher in a busy room; `AssignProject` on a busy desk left it in the old project's `Assigned` list. The menus prevent these for one player, not for two. | Host refuses `ChallengeActive`, `!IsAvailable`, an item with a project (and an item without `ResearchProjectComponent`). |
+| W7 | M | Intercepts.cs `ChallengeGate` | Challenge notices time out in `Notifications.Update` on every copy. A client's time-out was sent as a ChallengeResponse: up to 3 requests per notice, refused once the host's own answer was in (an error toast per client per challenge), or answering for the host while it was still reading. | A client's time-out sends nothing (as letters and objective offers already did). |
+| W8 | M | GameBridge.cs `ResetLevelState`, EditSync.cs `EditAfter` | (a) A client resynced while holding an edit lock: its new copy is not editing, `_lockedLocal` was cleared, no release was ever sent; the host kept the room locked (everyone else refused on it) until that player left. (b) `EditAfter` forgot a room's lock after a **refused** DeleteRoom, which is refused precisely because someone holds that lock: a third player could then edit the same room. | (a) The held room becomes a pending release (sent by `EditTick` once the copy runs, retried). (b) Only a successful delete forgets the lock. |
+| W9 | M | Intercepts.cs `Bridge_StartItemEdit`, `Bridge_PlaceItem` | Host: picking up a blueprint-mode item of a room a client is editing ran `StartItemEdit` with its `TransitionToEditRoomBlueprintState` refused by our guard, after which the game still called `RemoveFromWorld`: the item stayed invisible and unusable in a live room. Host placements in a locked room went through (the postfix raises without the lock; open item of the edit-fidelity review). | `StartItemEdit` refused on the host for a locked room (now a bool prefix; no other patch on it). `PlaceItem` on the host refused for a locked room (item stays on the cursor). |
+| W10 | M | Actions.cs `RevertOptimistic`; Intercepts.cs policy/cosmetic gates; StaffManagement.cs | Optimistic writes (policy, cosmetics, job exclusions, work-life) stayed on the requester alone when refused (lock, host away, staff gone, no answer). On the host a cosmetic blocked by a client's lock had already been written by the setter (postfix) and was never broadcast. | Raisers send `was`; a refused one is put back on the client if the value is still the one asked for; the host puts a lock-blocked cosmetic back at once. |
+| W11 | L/M | Intercepts.cs speed, DlcActions.cs, RoomSettings.cs `RoomStepGate` | Steppers send absolute targets from the client's own value, which moves only when the replay arrives: quick clicks sent the same target again (three clicks = one step on any link slower than the clicks). | `PendingTargets`: the next click builds on the target sent (2 s hold, forgotten on refusal, cleared per level). Never steps locally while a target travels. |
+| W12 | L | Actions.cs `ApplyOpenClose`, `ApplyStaffDrop`, `ApplySellItem`; Intercepts.cs `Bridge_PlaceItem`; RoomSettings.cs `Bridge_ExtraStaffAdd` | Host broadcast an open `Room.Open` silently ignored (no spare electricity); a job drop of a staff member on the host's cursor; a sell `CursorDeleteObject` ignores (blueprint item, unsellable) while the id was dropped. A client move of an item without NetId was sent as "item 0" (refused, item left off its floor plan). A reflection read outside the prefix's try. | Refused / moved locally only / wrapped. |
+
+### Checked, no change needed
+
+* **Every ActionKind has an Apply case**: all 44 kinds dispatch (`GameSpecific` refuses: Museum only). Raisers exist for all but `StaffResign`
+  (now the Sim `resign` decision) and RoomSetting `queue` (PatientOrders queue orders), both documented and kept for older peers.
+* **No action gated twice**: `SelectMenuResearch.SellButton` raises the sold/destroy events itself (not via `CursorDeleteObject`); the room
+  menu and inspector open/close are separate UI paths; promote/hire/research completion/campaign destroy inner calls run under `Nested`; the
+  letter's inner `SendHome` under `Nested`; the fire lambdas block the invoke so `Bridge_StaffFired` is host-only in practice.
+* **Overloads / lambdas**: every `P.Find(type, name)` in these files names a method with a single overload in 1.30.0. `ClosureReading`
+  finds exactly one lambda reading `OnStaffFired` in `SelectMenuStaff` and `InspectorDataStaff` (the confirm with `response == 0`).
+* **Non-NetId args**: plot index (`WorldState.HospitalPlots`, level data), loan offer index (`LoanManager` config), definition names, job
+  keys, work-life type/rank, who-can-use group/member indexes, applicant keys: all stable across copies.
+* **Charges**: place (`OnRoomItemPurchased` only when not purchased), hire (`OnStaffHired`), robo-janitor upfront cost, sells/refunds through
+  the game's sell paths; client `ModifyBalance` never writes the balance. No double charge found on the host apply paths.
+* **Harmony prefix rule**: `Bridge_StartItemEdit` became a bool prefix (sole patch on `BuildEvents.StartItemEdit`); finalizers change
+  nothing for other patches on the same methods.
+
+### Still open
+
+* Joining or resyncing while the host is moving an item: `BuildEvents._itemBeingEdited` is saved (not `[DontSave]`) and
+  `BuildEvents.Initialise` sells and destroys it on load, so the joining client loses that item (bind: host-only item, one resync).
+  Needs `SaveSnapshot` (Snapshot.cs) to put the held item back for the save.
+* Two **clients** holding the same item at once are not detected (no per-item hold lock): the second one's replay path above lets go, but
+  a client that cancels (vanilla cancel = sell) after the other's move went through sold its local copy first; the host refuses or sells.
+* A refused policy *slider drag* is put back one step (each step carries the value before it); a whole drag refused while the host was
+  away can stay a step off until the next change. Outfits (single and per-type) are still not put back on refusal.
+* Hire menu after a client's hire click: the applicant row stays until the host's `applicant.remove`; a second click is refused ("unknown applicant").

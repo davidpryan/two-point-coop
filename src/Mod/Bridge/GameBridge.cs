@@ -115,8 +115,14 @@ namespace TwoPointCoop.Mod.Bridge
         {
             SimReset(why);
             if (Locks.Count > 0) Log.Write("BRIDGE edit-lock: cleared " + Locks.Count + " lock(s) (" + why + ")");
+            // A client that held (or had asked for) a lock when its copy was reloaded (resync: same host level, same NetIds) is not
+            // editing any more, but the host still holds the room for it: nobody else could edit or touch that room until this player
+            // left. Ask the host to release it once the new copy runs (EditTick; a harmless no-op when the host's level changed).
+            int held = Role == CoopRole.Client ? (_lockedLocal != 0 ? _lockedLocal : _releaseRetry) : 0;
             Locks.Clear(); _lockedLocal = 0; _releaseRetry = 0; _releaseTries = 0;
+            if (held != 0) { _releaseRetry = held; _releaseAt = Time.realtimeSinceStartup + 2f; Log.Write("BRIDGE edit-lock: copy reloaded while holding room " + held + "; the release will be sent"); }
             EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
+            Steps.Clear();
             Bridge_SimFinishChallenge.Finishing.Clear();
             OrdersReset();
         }
