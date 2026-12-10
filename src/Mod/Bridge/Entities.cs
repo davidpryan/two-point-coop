@@ -13,36 +13,94 @@ namespace TwoPointCoop.Mod.Bridge
     public sealed partial class GameBridge
     {
         // ---- NetIds ---------------------------------------------------------------------------------------------
-        // Rooms, room items, staff and patients get host-assigned NetIds. At the start of an epoch (host: SaveSnapshot, client:
-        // after LoadSnapshot) both copies number everything in the same order (rooms, their items, staff, patients), so a
-        // freshly loaded save agrees without any messages. Later objects get their id from host messages (Args "room",
-        // "items", "staff", decisions). Cursor-preview items are never numbered: nothing walks them (they are not in a FloorPlan).
+        // Rooms, room items, staff and patients get host-assigned NetIds. The host numbers them when it makes the snapshot
+        // (HostNumber) and ships a BindManifest (NetId, kind, Entity.ID, definition, position) after the save bytes. The client
+        // loads the same save and matches its own objects to the manifest (ClientBind): first by Entity.ID, which the game
+        // serializes (Entity._ID and EntityManager._currentID are saved fields), then by kind + definition + nearest position.
+        // Nothing is bound by list order, so lists that diverge cannot mismatch; leftovers are reported and resolved.
+        // Later objects get their id from host messages (Args "room", "items", "staff", decisions). Cursor-preview items are
+        // never numbered: nothing walks them (they are not in a FloorPlan).
 
         readonly ConditionalWeakTable<JobApplicant, string> _applicantKeys = new ConditionalWeakTable<JobApplicant, string>();
         int _applicantCounter;
 
-        /// <summary>Host or client: forget everything and number the loaded level in a fixed order. On a client pass the host's epoch.</summary>
-        internal void BindByOrder(int? epoch)
+        /// <summary>Raised on a client when binding found a difference it cannot repair (host objects missing here); the runner asks the host for a resync.</summary>
+        public event Action<string> ResyncWanted;
+        int _bindFailures;
+        /// <summary>Summary of the last client bind, for logs and tests.</summary>
+        public string LastBindSummary = "";
+
+        /// <summary>Every synced object in the loaded level with what survives a save/load round trip.</summary>
+        List<BindCandidate<Entity>> CollectSynced()
         {
-            Ids.NewEpoch(epoch);
+            var list = new List<BindCandidate<Entity>>();
+            var ws = Game.WorldState; var lv = Game.Level;
+            if (ws != null)
+                foreach (Room r in ws.AllRooms.ToArray())
+                {
+                    Vector3 rp = r.FloorPlan != null ? r.FloorPlan.GetAnchorWorldPos() : Vector3.zero;
+                    list.Add(new BindCandidate<Entity> { Obj = r, Kind = "room", GameId = r.ID, Def = Defs.Name(r.Definition), X = rp.x, Y = rp.y, Z = rp.z });
+                    if (r.FloorPlan != null)
+                        foreach (RoomItem it in r.FloorPlan.Items.ToArray())
+                        {
+                            Vector3 p = it.WorldPosition;
+                            list.Add(new BindCandidate<Entity> { Obj = it, Kind = "item", GameId = it.ID, Def = Defs.Name(it.Definition), X = p.x, Y = p.y, Z = p.z });
+                        }
+                }
+            if (lv != null && lv.CharacterManager != null)
+            {
+                foreach (Staff s in lv.CharacterManager.StaffMembers.ToArray())
+                { Vector3 p = s.Position; list.Add(new BindCandidate<Entity> { Obj = s, Kind = "staff", GameId = s.ID, Def = Defs.Name(s.Definition), X = p.x, Y = p.y, Z = p.z }); }
+                foreach (Patient pt in lv.CharacterManager.Patients.ToArray())
+                { Vector3 p = pt.Position; list.Add(new BindCandidate<Entity> { Obj = pt, Kind = "patient", GameId = pt.ID, Def = Defs.Name(pt.Definition), X = p.x, Y = p.y, Z = p.z }); }
+            }
+            return list;
+        }
+
+        /// <summary>Host: new epoch, give every synced object a NetId and return the manifest for the snapshot.</summary>
+        internal BindManifest HostNumber()
+        {
+            Ids.NewEpoch(null);
+            var m = new BindManifest { Epoch = Ids.Epoch };
             try
             {
-                var ws = Game.WorldState; var lv = Game.Level;
-                if (ws != null)
-                    foreach (Room r in ws.AllRooms.ToArray())
-                    {
-                        Ids.Assign(r);
-                        if (r.FloorPlan != null) foreach (RoomItem it in r.FloorPlan.Items.ToArray()) Ids.Assign(it);
-                    }
-                if (lv != null && lv.CharacterManager != null)
-                {
-                    foreach (Staff s in lv.CharacterManager.StaffMembers.ToArray()) Ids.Assign(s);
-                    foreach (Patient p in lv.CharacterManager.Patients.ToArray()) Ids.Assign(p);
-                }
+                foreach (BindCandidate<Entity> c in CollectSynced())
+                    m.Entries.Add(new BindEntry { NetId = Ids.Assign(c.Obj), Kind = c.Kind, GameId = c.GameId, Def = c.Def, X = c.X, Y = c.Y, Z = c.Z });
                 KeyApplicantsByOrder();
-                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + Ids.Count + " objects");
+                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + Ids.Count + " objects (host)");
             }
-            catch (Exception ex) { Log.Error("BindByOrder", ex); }
+            catch (Exception ex) { Log.Error("HostNumber", ex); }
+            return m;
+        }
+
+        /// <summary>Client, right after the host's save loaded: adopt the host's epoch and bind local objects to the host's NetIds.
+        /// Differences are reported: client-only patients are destroyed, anything the host has and we lack asks for a resync.</summary>
+        internal void ClientBind(BindManifest m)
+        {
+            Ids.NewEpoch(m.Epoch);
+            try
+            {
+                BindResult<Entity> res = NetBinder.Resolve(m, CollectSynced());
+                foreach (var kv in res.Matched) Ids.Bind(kv.Key, kv.Value);
+                KeyApplicantsByOrder();
+                LastBindSummary = res.Summary();
+                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + LastBindSummary);
+                if (res.Clean) { _bindFailures = 0; return; }
+                foreach (BindEntry e in res.MissingLocal) Log.Write("BRIDGE bind: host " + e.Kind + " #" + e.NetId + " " + e.Def + " at " + e.X + "," + e.Z + " has no local match");
+                int destroyed = 0;
+                foreach (BindCandidate<Entity> c in res.Extra)
+                {
+                    Log.Write("BRIDGE bind: local " + c.Kind + " " + c.Def + " (game id " + c.GameId + ") at " + c.X + "," + c.Z + " is not on the host");
+                    var pt = c.Obj as Patient;
+                    if (pt != null && Game.Level != null) { ApplyDepth++; try { Game.Level.CharacterManager.DestroyCharacter(pt); destroyed++; } catch (Exception ex) { Log.Error("destroy extra patient", ex); } finally { ApplyDepth--; } }
+                }
+                bool unrepaired = res.MissingLocal.Count > 0 || res.Extra.Count > destroyed;
+                if (!unrepaired) return;
+                if (++_bindFailures > 2) { Log.Write("BRIDGE bind: still different after " + (_bindFailures - 1) + " resyncs; carrying on, the digest will show it"); return; }
+                var h = ResyncWanted;
+                if (h != null) h("bind: " + LastBindSummary);
+            }
+            catch (Exception ex) { Log.Error("ClientBind", ex); }
         }
 
         void KeyApplicantsByOrder()

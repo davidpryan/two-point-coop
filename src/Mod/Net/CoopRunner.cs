@@ -66,6 +66,7 @@ namespace TwoPointCoop.Mod.Net
             bridge.LocalName = name;
             Session = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Time.realtimeSinceStartup);
             GameBridge.DecisionSink = (d, s, o, p) => { if (Session != null) Session.Decide(d, s, o, p); };
+            bridge.ResyncWanted += why => { if (Session != null) Session.RequestResync(why); };
             Session.Joined += () => { bridge.LocalPlayer = Session.LocalIndex; Log.Write("[coop] joined as player " + Session.LocalIndex); };
             Session.Rejected += r => { Log.Write("[coop] rejected: " + r); _status = "rejected: " + r; };
             Session.Closed += r => { Log.Write("[coop] closed: " + r); _status = "closed: " + r; };
