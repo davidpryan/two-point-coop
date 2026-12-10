@@ -23,6 +23,7 @@ namespace TpcCoop
     ///   hotkey=F8               opens the co-op window (F1..F12)
     ///   ui=1                    0 = no IMGUI window (hotkeys and log only)
     ///   allow_other_version=0   1 = accept a peer with a different mod version
+    ///   probe=0                 1 = log which game methods fire (recon, BepInEx\campus-probe.txt; test copies only)
     ///
     /// The window writes name, ip and port back (Save): known lines are updated in place, comments and other keys stay.
     /// Role is never written, so a game only starts in co-op when the player put role= there by hand.</summary>
@@ -39,6 +40,8 @@ namespace TpcCoop
         public string Hotkey = "F8";
         public bool Ui = true;
         public bool AllowOtherVersion;
+        /// <summary>probe=1: log-only recon hooks (src/Game/Probe.cs). Test copies only.</summary>
+        public bool Probe;
         public string Path = "";
 
         /// <summary>What the player wants the session to be right now (window, hotkeys and coop.cfg role set it; Runner carries it out).</summary>
@@ -81,6 +84,7 @@ namespace TpcCoop
             if (kv.TryGetValue("max_players", out v) && TryI(v, out i)) c.MaxPlayers = Math.Max(2, Math.Min(4, i));
             if (kv.TryGetValue("hotkey", out v) && v.Length > 0) c.Hotkey = v;
             if (kv.TryGetValue("ui", out v)) c.Ui = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
+            if (kv.TryGetValue("probe", out v)) c.Probe = v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (kv.TryGetValue("allow_other_version", out v)) c.AllowOtherVersion = v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase);
             log("coop.cfg: role=" + c.Role + " ip=" + c.HostIp + " port=" + c.Port + " name=" + c.Name + " retries=" + c.Retries
                 + " retry_seconds=" + c.RetrySeconds + " retry_max_seconds=" + c.RetryMaxSeconds + " load_timeout=" + c.LoadTimeoutSeconds
