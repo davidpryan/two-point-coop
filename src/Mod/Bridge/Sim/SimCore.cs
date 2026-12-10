@@ -56,6 +56,9 @@ namespace TwoPointCoop.Mod.Bridge
     }
 
     /// <summary>Per-session state of the sim-authority layer.</summary>
+    /// <summary>A patient released while the host still has it: what the entity frame needs to bring it back as it was.</summary>
+    internal sealed class ReturningPatient { public int Sex = -1; public string First, Last, User; public byte[] Seed; }
+
     internal sealed class SimState
     {
         public readonly TreatmentBook Treatments = new TreatmentBook();
@@ -65,6 +68,12 @@ namespace TwoPointCoop.Mod.Bridge
         public readonly HashSet<int> FrameMade = new HashSet<int>();
         /// <summary>Client: parked characters by NetId (hidden, behaviour stopped), waiting for the host's despawn.</summary>
         public readonly Dictionary<int, Character> Parked = new Dictionary<int, Character>();
+        /// <summary>Client: the host's spawn seed of each stream patient (Random state of its patient decision), so a patient that is
+        /// released while the host still has it comes back from the entity frames with the same look.</summary>
+        public readonly Dictionary<int, byte[]> SpawnSeeds = new Dictionary<int, byte[]>();
+        /// <summary>Client: patients released after parking too long while the host still listed them, waiting for an entity frame to
+        /// recreate them with their identity (sex, names, seed).</summary>
+        public readonly Dictionary<int, ReturningPatient> Returning = new Dictionary<int, ReturningPatient>();
         public float NextReport, NextMirrorRead, NextParkTick;
         /// <summary>Host: the game year last seen (awards are emitted when it changes). Client: the host's award results and their year.</summary>
         public int LastYear = -1, AwardsYear = -1;
@@ -100,7 +109,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             _condBook.Clear(); _nextCond = 0f;
             if (Sim.Parked.Count > 0 || Sim.Treatments.Count > 0) Log.Write("BRIDGE sim: reset (" + why + "); " + Sim.Departures.Report() + "; " + Sim.Treatments.Report());
-            Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear();
+            Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear(); Sim.SpawnSeeds.Clear(); Sim.Returning.Clear();
             Sim.Departures.Clear(); Sim.Treatments.Clear(); Sim.ChallengeKeys.Clear();
             Sim.LastYear = -1; Sim.AwardsYear = -1; Sim.Awards.Clear();
             HostChallengeScore = null; HostChallengeResult = null; HostChallengeEnding = null; LastGhost = null;
@@ -206,7 +215,11 @@ namespace TwoPointCoop.Mod.Bridge
             var ids = new HashSet<int>();
             foreach (var e in host) ids.Add(e.NetId);
             var release = Sim.Departures.HostFrame(ids, Time.realtimeSinceStartup);
-            foreach (int id in release) ReleaseParked(id, ids.Contains(id) ? "parked too long while the host still has it" : "the host's frames no longer list it");
+            foreach (int id in release)
+            {
+                if (ids.Contains(id)) ReleaseParked(id, "parked too long while the host still has it", true);
+                else ReleaseParked(id, "the host's frames no longer list it");
+            }
         }
 
         // ---- host state: reputation, hospital level ------------------------------------------------------------------------

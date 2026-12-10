@@ -122,7 +122,7 @@ namespace TwoPointCoop.Mod.Bridge
             Locks.Clear(); _lockedLocal = 0; _releaseRetry = 0; _releaseTries = 0;
             if (held != 0) { _releaseRetry = held; _releaseAt = Time.realtimeSinceStartup + 2f; Log.Write("BRIDGE edit-lock: copy reloaded while holding room " + held + "; the release will be sent"); }
             EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
-            Steps.Clear();
+            Steps.Clear(); Optimistic.Clear(); Holds.Clear();
             Bridge_SimFinishChallenge.Finishing.Clear();
             OrdersReset();
         }
@@ -161,6 +161,7 @@ namespace TwoPointCoop.Mod.Bridge
             var a = new PlayerAction { Player = LocalPlayer, Kind = kind, Blob = blob };
             if (args != null) foreach (var kv in args) a.Args[kv.Key] = kv.Value;
             if (done) a.Args["done"] = "1";
+            else OptimisticSent(a);   // client: a refusal of a slider drag puts back where the drag began (Actions.cs)
             Log.Write("BRIDGE local action " + kind + (done ? " (done natively)" : " (blocked)") + " " + string.Join(" ", a.Args.Select(kv => kv.Key + "=" + kv.Value).ToArray()));
             var h = LocalAction;
             if (h != null) { try { h(a); } catch (Exception ex) { Log.Error("LocalAction handler", ex); } }

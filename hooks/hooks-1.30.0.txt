@@ -9,6 +9,7 @@ H	Bridge_AssignResearch	TH20.ResearchManager.AssignProject(TH20.ResearchProject;
 H	Bridge_AutoPromote	TH20.Staff.AutoPromote()	public	instance
 H	Bridge_AutoSave	TH20.App.AutoSaveDeferred()	public	instance
 H	Bridge_CampaignDestroyScope	TH20.MarketingCampaignComponent.Destroy()	public	instance
+H	Bridge_CancelEditSell	TH20.HospitalHUDManager+<>c__DisplayClass51_1.<TryQuitEditRoomPrompt>b__0(System.Int32)	nonpublic	instance
 H	Bridge_CancelMoveSell	TH20.CursorRoomItem.DestroyRoomItem()	nonpublic	instance
 H	Bridge_ChallengeDebrief	TH20.Challenge.HandleChallengeDebriefResponse(System.Int32)	nonpublic	instance
 H	Bridge_ChallengeNotice	TH20.Challenge.HandleChallengeNoticeResponse(System.Int32)	nonpublic	instance
@@ -50,6 +51,7 @@ H	Bridge_LetterSend	TH20.Notifications.Send(TH20.NotificationMessage)	public	ins
 H	Bridge_LetterTimeoutScope	TH20.Notifications.Update()	public	instance
 H	Bridge_MapOpenPause	TH20.MetagameMap.Open()	public	instance
 H	Bridge_ModifyBalance	TH20.FinanceManager.ModifyBalance(TH20.FinanceManager+ModifyBalanceParams)	nonpublic	instance
+H	Bridge_ObjectiveDismiss	TH20.ObjectiveMenuItem.OnDismissPressed()	nonpublic	instance
 H	Bridge_OpenCloseRoom	TH20.SelectMenuRoom.OpenCloseButton()	nonpublic	instance
 H	Bridge_OptionalObjectiveAnswer	TH20.NotificationOptionalObjective.OnDecision(System.Int32)	nonpublic	instance
 H	Bridge_OutfitApplyAll	TH20.StaffCustomisationMenu.ApplyToAllStaffType()	nonpublic	instance

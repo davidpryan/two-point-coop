@@ -33,6 +33,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("Lifecycle", LifecycleTest.Run),
             new KeyValuePair<string, Func<int>>("EditLocks", EditLocksTest.Run),
             new KeyValuePair<string, Func<int>>("PendingTargets", PendingTargetsTest.Run),
+            new KeyValuePair<string, Func<int>>("OpenItems", OpenItemsTest.Run),
             new KeyValuePair<string, Func<int>>("SimRemaining", SimRemainingTest.Run),
             new KeyValuePair<string, Func<int>>("Pack", PackTest.Run),
             new KeyValuePair<string, Func<int>>("PerfBench", PerfBench.Run),

@@ -331,10 +331,67 @@ namespace TwoPointCoop.Mod.Bridge
                 if (fp == null || fp is BlueprintFloorPlan) return;
                 var b = GameBridge.Instance;
                 int id = b.Ids.IdOf(item); if (id == 0) return;
+                if (GameBridge.IsClient && b.PutBackForSell(item, __instance))
+                {
+                    // Client: the item goes back where it was picked up and the host is asked to sell it; the replay sells it here
+                    // too. A refused sell (another player holds or changed the item) leaves it in place instead of sold on this copy only.
+                    GameBridge.Gate(ActionKind.SellItem, Intercepts.Args("item", Intercepts.S(id)));
+                    return;
+                }
                 GameBridge.Gate(ActionKind.SellItem, Intercepts.Args("item", Intercepts.S(id)));
                 b.Ids.Remove(item);
             }
             catch (Exception ex) { Log.Error("Bridge_CancelMoveSell", ex); }
+        }
+    }
+
+    /// <summary>The cancel-edit popup of a room blueprint edit (HospitalHUDManager.TryQuitEditRoomPrompt, the lambda answering the
+    /// "sell invalid items" variant): on "yes" it sells the hospital-floor items standing on the room's footprint through
+    /// OnRoomItemSold/OnRoomItemDestroy, a path that bypasses CursorDeleteObject. The host sold silently (clients kept the items: digest
+    /// diff, resync); a client sold only its copy. As for a cancelled move (Bridge_CancelMoveSell): the host raises SellItem done=1, a
+    /// client asks the host to sell (its copy goes as in vanilla; the replay tolerates the missing id). Void prefix: nothing else
+    /// patches the lambda.</summary>
+    [HarmonyPatch] static class Bridge_CancelEditSell
+    {
+        static MethodBase TargetMethod() { return Intercepts.ClosureReading(typeof(HospitalHUDManager), typeof(BuildEvents).GetField("OnRoomItemSold")); }
+        static void Prefix(object __instance, object[] __args)
+        {
+            try
+            {
+                if (!GameBridge.Active || __args == null || __args.Length == 0 || !(__args[0] is int) || (int)__args[0] != 0) return;
+                List<RoomItem> items = ItemsOf(__instance, 2);
+                if (items == null) { Log.Write("BRIDGE cancel-edit sell: the item list was not found in the popup's closure"); return; }
+                var b = GameBridge.Instance;
+                foreach (RoomItem it in items.ToArray())
+                {
+                    if (it == null || it.Cost == 0) continue;   // the game sells only items with a cost
+                    int id = b.Ids.IdOf(it); if (id == 0) continue;
+                    // the game sells it right after this prefix whatever we answer: the host raises it as done (no lock check, which
+                    // could only keep the sell from the clients), a client asks
+                    if (GameBridge.IsHost) b.Raise(ActionKind.SellItem, Intercepts.Args("item", Intercepts.S(id)), null, true);
+                    else GameBridge.Gate(ActionKind.SellItem, Intercepts.Args("item", Intercepts.S(id)));
+                    b.Ids.Remove(it);
+                }
+            }
+            catch (Exception ex) { Log.Error("Bridge_CancelEditSell", ex); }
+        }
+
+        /// <summary>The List&lt;RoomItem&gt; captured by the lambda's closure (or by the closure it captured, depth levels down).</summary>
+        static List<RoomItem> ItemsOf(object closure, int depth)
+        {
+            if (closure == null) return null;
+            foreach (FieldInfo f in closure.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                if (f.FieldType == typeof(List<RoomItem>)) return f.GetValue(closure) as List<RoomItem>;
+            }
+            if (depth <= 0) return null;
+            foreach (FieldInfo f in closure.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                if (!f.FieldType.Name.Contains("DisplayClass")) continue;
+                var l = ItemsOf(f.GetValue(closure), depth - 1);
+                if (l != null) return l;
+            }
+            return null;
         }
     }
 
@@ -351,9 +408,18 @@ namespace TwoPointCoop.Mod.Bridge
                 // the world (RemoveFromWorld): the item stayed invisible and unusable in a live room. For other items the host would
                 // move an item inside the client's edit. Refuse the pickup itself.
                 if (GameBridge.IsHost && !EditGuardPrefix.Allowed(room)) return false;
-                if (!GameBridge.IsClient || !GameBridge.Active || roomItem == null || room == null || room.FloorPlan == null) return true;
+                // Both roles record where the item was lifted from: a client to put it back when the host refuses the move, the host
+                // to save it there when a player joins or resyncs while it is on the cursor (SaveSnapshot, Snapshot.cs).
+                if (GameBridge.Instance == null || roomItem == null || room == null || room.FloorPlan == null) return true;
                 if (room.Definition.UseBlueprintEditMode(roomItem.Definition)) return true;
+                if (GameBridge.IsHost && GameBridge.Active)
+                {
+                    // a client is moving this item (or the host's own pickup would take it from under that client's cursor)
+                    string why = GameBridge.Instance.HostPickupConflict(roomItem);
+                    if (why != null) { Log.Write("BRIDGE host pickup refused: " + why); CoopUi.Toast(why, ToastKind.Warn); return false; }
+                }
                 GameBridge.Instance.RecordMoveOrigin(roomItem, room.FloorPlan);
+                if (GameBridge.IsClient && GameBridge.Active) GameBridge.Instance.SendItemHold(roomItem, true);   // two clients must not move one item
             }
             catch (Exception ex) { Log.Error("Bridge_StartItemEdit", ex); }
             return true;
@@ -897,6 +963,8 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var sc = inst as StaffChallenge;
             if (sc != null) { int id = sc.Staff == null ? 0 : GameBridge.Instance.Nid(sc.Staff); return id == 0 ? null : "s" + Intercepts.S(id); }
+            var c = inst as Challenge;
+            if (c != null) return GameBridge.Instance.ObjKey(c);   // "c<config>", "#<suffix>" for an emergency (two may be live at once)
             var cfg = Refl.Get(inst, "_definition") as ChallengeConfig;
             string n = cfg == null ? "" : Defs.Name(cfg);
             return n == "" ? null : "c" + n;
