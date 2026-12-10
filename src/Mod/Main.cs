@@ -68,6 +68,7 @@ namespace TwoPointCoop.Mod
                 Bridge.GameBridge.Create();
                 Net.CoopRunner.Create();   // co-op session; does nothing in Role.Solo
                 PatchedCount += Bridge.Intercepts.Install(Harmony);
+                PatchedCount += UiInput.Install(Harmony);   // keeps typing and clicks in the co-op UI away from the game
                 Active = true;
                 Status = "probe mode active, " + PatchedCount + " patches";
 
@@ -101,7 +102,7 @@ namespace TwoPointCoop.Mod
         {
             var failed = new List<string>();
             var wanted = new HashSet<Type>(ProbeSet.Expected);
-            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.Namespace != "TwoPointCoop.Mod.Bridge" && t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
+            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.Namespace != "TwoPointCoop.Mod.Bridge" && t.Namespace != "TwoPointCoop.Mod.UiPatches" && t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
             {
                 try
                 {

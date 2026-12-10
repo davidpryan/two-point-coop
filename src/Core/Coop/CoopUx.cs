@@ -1,0 +1,326 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace TwoPointCoop.Core.Coop
+{
+    /// <summary>What a player may do, as host-controlled switches (W7). Game-free; the host session checks them before it
+    /// hands a request to the bridge. The host itself is never restricted.</summary>
+    [Flags]
+    public enum PermCategory
+    {
+        None = 0,
+        /// <summary>Build, edit, sell rooms and items, buy plots, room settings and cosmetics.</summary>
+        Build = 1,
+        /// <summary>Hire, fire, train, promote and manage staff.</summary>
+        Staff = 2,
+        /// <summary>Loans, prices, salaries, marketing, research, policies.</summary>
+        Finance = 4,
+        /// <summary>Game speed and pause.</summary>
+        Speed = 8,
+        All = Build | Staff | Finance | Speed,
+    }
+
+    public static class Permissions
+    {
+        public static readonly PermCategory[] Each = { PermCategory.Build, PermCategory.Staff, PermCategory.Finance, PermCategory.Speed };
+
+        public static string Label(PermCategory c)
+        {
+            switch (c)
+            {
+                case PermCategory.Build: return "Build";
+                case PermCategory.Staff: return "Staff";
+                case PermCategory.Finance: return "Money";
+                case PermCategory.Speed: return "Speed";
+                default: return c.ToString();
+            }
+        }
+
+        /// <summary>The permission an action needs (None = always allowed: patient orders, challenge answers, edit locks of the player's own, DLC actions).</summary>
+        public static PermCategory CategoryOf(ActionKind k)
+        {
+            switch (k)
+            {
+                case ActionKind.BuildRoom: case ActionKind.EditRoom: case ActionKind.DeleteRoom:
+                case ActionKind.PlaceItem: case ActionKind.MoveItem: case ActionKind.SellItem:
+                case ActionKind.BuyPlot: case ActionKind.SellPlot:
+                case ActionKind.RoomCosmetic: case ActionKind.OpenCloseRoom: case ActionKind.RoomWhoCanUse: case ActionKind.RoomSetting:
+                case ActionKind.ItemMaintenance: case ActionKind.EditLock: case ActionKind.RoboJanitor: case ActionKind.PlotChallenge:
+                    return PermCategory.Build;
+                case ActionKind.HireStaff: case ActionKind.FireStaff: case ActionKind.TrainStaff: case ActionKind.PromoteStaff:
+                case ActionKind.AssignStaffJob: case ActionKind.StaffResign: case ActionKind.StaffJobs: case ActionKind.StaffWorkLife:
+                case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
+                    return PermCategory.Staff;
+                case ActionKind.SetPrice: case ActionKind.SetSalary: case ActionKind.TakeLoan: case ActionKind.RepayLoan:
+                case ActionKind.StartCampaign: case ActionKind.AssignResearch: case ActionKind.HospitalPolicy:
+                    return PermCategory.Finance;
+                case ActionKind.SetSpeed: case ActionKind.SetPause:
+                    return PermCategory.Speed;
+                default: return PermCategory.None;
+            }
+        }
+
+        public static string Describe(PermCategory c)
+        {
+            switch (c)
+            {
+                case PermCategory.Build: return "build, edit or sell rooms and items";
+                case PermCategory.Staff: return "hire, fire or manage staff";
+                case PermCategory.Finance: return "change loans, prices, salaries, marketing, research or policies";
+                case PermCategory.Speed: return "change the game speed or pause";
+                default: return "do that";
+            }
+        }
+
+        /// <summary>Null when <paramref name="mask"/> allows the action, else the reason the host's refusal shows.</summary>
+        public static string Deny(ActionKind k, int mask)
+        {
+            PermCategory need = CategoryOf(k);
+            if (need == PermCategory.None || (mask & (int)need) == (int)need) return null;
+            return "the host has not allowed you to " + Describe(need);
+        }
+
+        public static bool Has(int mask, PermCategory c) { return (mask & (int)c) == (int)c; }
+        public static int With(int mask, PermCategory c, bool on) { return on ? (mask | (int)c) : (mask & ~(int)c); }
+
+        /// <summary>"B S M P" style letters for the player list: what is allowed, "-" for what is not.</summary>
+        public static string Short(int mask)
+        {
+            if ((mask & (int)PermCategory.All) == (int)PermCategory.All) return "all";
+            var sb = new StringBuilder();
+            foreach (var c in Each) sb.Append(Has(mask, c) ? Label(c) : "no " + Label(c)).Append(' ');
+            return sb.ToString().TrimEnd();
+        }
+
+        /// <summary>Compact text of what is switched off ("no Build, no Money"), "" when everything is on.</summary>
+        public static string Denied(int mask)
+        {
+            var parts = new List<string>();
+            foreach (var c in Each) if (!Has(mask, c)) parts.Add("no " + Label(c));
+            return string.Join(", ", parts.ToArray());
+        }
+    }
+
+    /// <summary>The host's per-player switches, keyed by the player's stable key so they survive a reconnect.</summary>
+    public sealed class PermissionTable
+    {
+        readonly Dictionary<string, int> _mask = new Dictionary<string, int>(StringComparer.Ordinal);
+        public int DefaultMask = (int)PermCategory.All;
+
+        public int Get(string key) { int m; return key != null && _mask.TryGetValue(key, out m) ? m : DefaultMask; }
+        public void Set(string key, int mask) { if (key != null) _mask[key] = mask & (int)PermCategory.All; }
+        public void Toggle(string key, PermCategory c) { Set(key, Permissions.With(Get(key), c, !Permissions.Has(Get(key), c))); }
+        /// <summary>Null = allowed; otherwise the refusal text.</summary>
+        public string Check(string key, ActionKind k) { return Permissions.Deny(k, Get(key)); }
+    }
+
+    /// <summary>Text chat helpers: cleaning, rate limit, a bounded log. The host relays; nothing here knows the network.</summary>
+    public static class ChatText
+    {
+        public const int MaxLength = 200;
+
+        /// <summary>Control characters dropped, runs of blanks collapsed, trimmed, cut to <see cref="MaxLength"/>; "" when nothing is left.</summary>
+        public static string Clean(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new StringBuilder();
+            bool space = false;
+            foreach (char c in s)
+            {
+                if (char.IsWhiteSpace(c)) { space = sb.Length > 0; continue; }
+                if (char.IsControl(c)) continue;
+                if (space) { sb.Append(' '); space = false; }
+                sb.Append(c);
+                if (sb.Length >= MaxLength) break;
+            }
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>At most <see cref="Count"/> messages per <see cref="Window"/> seconds per sender.</summary>
+    public sealed class ChatLimiter
+    {
+        public int Count = 5; public double Window = 5;
+        readonly Dictionary<string, Queue<double>> _sent = new Dictionary<string, Queue<double>>(StringComparer.Ordinal);
+
+        public bool Allow(string sender, double now)
+        {
+            Queue<double> q;
+            if (!_sent.TryGetValue(sender ?? "", out q)) { q = new Queue<double>(); _sent[sender ?? ""] = q; }
+            while (q.Count > 0 && now - q.Peek() >= Window) q.Dequeue();
+            if (q.Count >= Count) return false;
+            q.Enqueue(now);
+            return true;
+        }
+    }
+
+    public sealed class ChatLine { public int From; public string Name = "", Text = ""; public double Born; }
+
+    public sealed class ChatLog
+    {
+        readonly List<ChatLine> _lines = new List<ChatLine>();
+        public int Max = 100;
+        public void Add(int from, string name, string text, double now)
+        {
+            _lines.Add(new ChatLine { From = from, Name = name ?? "", Text = text ?? "", Born = now });
+            while (_lines.Count > Max) _lines.RemoveAt(0);
+        }
+        public int Count { get { return _lines.Count; } }
+        public ChatLine this[int i] { get { return _lines[i]; } }
+        /// <summary>The newest lines (at most n), oldest first; with maxAge &gt; 0 only those younger than that.</summary>
+        public List<ChatLine> Recent(double now, int n, double maxAge)
+        {
+            var res = new List<ChatLine>();
+            for (int i = _lines.Count - 1; i >= 0 && res.Count < n; i--)
+            {
+                if (maxAge > 0 && now - _lines[i].Born > maxAge) break;
+                res.Insert(0, _lines[i]);
+            }
+            return res;
+        }
+        public void Clear() { _lines.Clear(); }
+    }
+
+    public sealed class ActivityEntry { public int Player; public string Name = "", Text = ""; public int Count = 1; public double Born; }
+
+    /// <summary>Who did what: the last applied actions, newest last. The same text from the same player within <see cref="CoalesceSeconds"/> becomes "x2".</summary>
+    public sealed class ActivityFeed
+    {
+        readonly List<ActivityEntry> _items = new List<ActivityEntry>();
+        public int Max = 30; public double CoalesceSeconds = 4;
+
+        public void Add(int player, string name, string text, double now)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            if (_items.Count > 0)
+            {
+                var last = _items[_items.Count - 1];
+                if (last.Player == player && last.Text == text && now - last.Born < CoalesceSeconds) { last.Count++; last.Born = now; return; }
+            }
+            _items.Add(new ActivityEntry { Player = player, Name = name ?? "", Text = text, Born = now });
+            while (_items.Count > Max) _items.RemoveAt(0);
+        }
+
+        public int Count { get { return _items.Count; } }
+
+        /// <summary>The newest entries (at most n) younger than maxAge seconds (0 = any age), oldest first.</summary>
+        public List<ActivityEntry> Recent(double now, int n, double maxAge)
+        {
+            var res = new List<ActivityEntry>();
+            for (int i = _items.Count - 1; i >= 0 && res.Count < n; i--)
+            {
+                if (maxAge > 0 && now - _items[i].Born > maxAge) break;
+                res.Insert(0, _items[i]);
+            }
+            return res;
+        }
+
+        public void Clear() { _items.Clear(); }
+
+        /// <summary>"B built GP Office" / "C hired Doctor (x2)"</summary>
+        public static string Line(ActivityEntry e) { return (string.IsNullOrEmpty(e.Name) ? "Player " + (e.Player + 1) : e.Name) + " " + e.Text + (e.Count > 1 ? " (x" + e.Count + ")" : ""); }
+    }
+
+    /// <summary>Turns an applied action into a short phrase for the feed. <c>noun</c> may name the object (the game side knows definitions); null = generic.</summary>
+    public static class ActivityText
+    {
+        /// <summary>Null = not worth a line (lock bookkeeping, slider drags, the join pause the host itself makes).</summary>
+        public static string Describe(PlayerAction a, Func<PlayerAction, string> noun = null)
+        {
+            if (a == null || a.Get("sys") == "1") return null;
+            string n = null;
+            if (noun != null) { try { n = noun(a); } catch (Exception) { n = null; } }
+            if (string.IsNullOrEmpty(n)) n = Pretty(a.Get("def"));
+            switch (a.Kind)
+            {
+                case ActionKind.EditLock: case ActionKind.StaffWorkLife: case ActionKind.StaffBreak: case ActionKind.PatientOrder: case ActionKind.ItemMaintenance:
+                case ActionKind.RoboJanitor: case ActionKind.RenameCharacter: case ActionKind.ChallengeResponse: case ActionKind.ObjectiveAccept: case ActionKind.RejectApplicant:
+                    return null;
+                case ActionKind.BuildRoom: return "built " + A(n, "a room");
+                case ActionKind.EditRoom: return "edited " + A(n, "a room");
+                case ActionKind.DeleteRoom: return "sold a room";
+                case ActionKind.PlaceItem: return "placed " + A(n, "an item");
+                case ActionKind.MoveItem: return "moved an item";
+                case ActionKind.SellItem: return "sold an item";
+                case ActionKind.BuyPlot: return "bought a plot";
+                case ActionKind.SellPlot: return "sold a plot";
+                case ActionKind.HireStaff: return "hired " + A(n, "a staff member");
+                case ActionKind.FireStaff: return "fired a staff member";
+                case ActionKind.SetSalary: return "changed a salary";
+                case ActionKind.TrainStaff: return "sent staff to train";
+                case ActionKind.PromoteStaff: return "promoted a staff member";
+                case ActionKind.AssignStaffJob: return "gave staff a job";
+                case ActionKind.StaffResign: return "had a staff member resign";
+                case ActionKind.StaffJobs: return "changed staff jobs";
+                case ActionKind.StaffOutfit: return "changed an outfit";
+                case ActionKind.SetPrice: return string.IsNullOrEmpty(n) ? "changed a price" : "changed the price of " + n;
+                case ActionKind.StartCampaign: return a.Get("cancel") == "1" ? "cancelled a campaign" : "started a campaign";
+                case ActionKind.TakeLoan: return string.IsNullOrEmpty(a.Get("amount")) ? "took a loan" : "took a loan of " + a.Get("amount");
+                case ActionKind.RepayLoan: return "repaid a loan";
+                case ActionKind.AssignResearch: return a.Get("remove") == "1" ? "removed a research project" : "queued research";
+                case ActionKind.SetSpeed: return "changed the speed";
+                case ActionKind.SetPause: return a.Get("paused") == "1" ? "paused" : "resumed";
+                case ActionKind.RoomCosmetic: return "redecorated a room";
+                case ActionKind.OpenCloseRoom: return a.Get("open") == "0" ? "closed a room" : "opened a room";
+                case ActionKind.HospitalPolicy: return string.IsNullOrEmpty(a.Get("name")) ? "changed a policy" : "changed policy " + Pretty(a.Get("name"));
+                case ActionKind.RoomWhoCanUse: return "changed who may use a room";
+                case ActionKind.RoomSetting: return "changed a room setting";
+                case ActionKind.PlotChallenge: return "started a plot challenge";
+                case ActionKind.PatientSendHome: return "sent a patient home";
+                case ActionKind.Vaccinate: return "vaccinated";
+                default: return CoopText.Nice(a.Kind.ToString());
+            }
+        }
+
+        static string A(string noun, string dflt) { return string.IsNullOrEmpty(noun) ? dflt : noun; }
+
+        /// <summary>"GPOffice" -> "GP Office", "ward_general" -> "ward general": a definition key as words.</summary>
+        public static string Pretty(string def)
+        {
+            if (string.IsNullOrEmpty(def)) return "";
+            var sb = new StringBuilder();
+            for (int i = 0; i < def.Length; i++)
+            {
+                char c = def[i];
+                if (c == '_') { sb.Append(' '); continue; }
+                if (i > 0 && char.IsUpper(c) && (char.IsLower(def[i - 1]) || (char.IsUpper(def[i - 1]) && i + 1 < def.Length && char.IsLower(def[i + 1])))) sb.Append(' ');
+                sb.Append(c);
+            }
+            return sb.ToString().Trim();
+        }
+    }
+
+    /// <summary>Optimistic local changes (the local write stays while the request is out): when the host refuses one, the copy must go back to the host's value.</summary>
+    public static class RestorePolicy
+    {
+        public static bool IsOptimistic(ActionKind k)
+        {
+            switch (k)
+            {
+                case ActionKind.HospitalPolicy: case ActionKind.RoomCosmetic: case ActionKind.PatientOrder: case ActionKind.StaffJobs:
+                case ActionKind.StaffWorkLife: case ActionKind.StaffOutfit: case ActionKind.AssignStaffJob: case ActionKind.RoomSetting: case ActionKind.RoomWhoCanUse:
+                    return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>True when a refusal of this action should make the client ask the host for fresh state: the action was optimistic and the
+        /// refusal is not "the game is being reloaded anyway".</summary>
+        public static bool NeedsRestore(PlayerAction a, string reason)
+        {
+            if (a == null || !IsOptimistic(a.Kind)) return false;
+            string r = reason ?? "";
+            if (r.StartsWith("the game was reloaded", StringComparison.Ordinal) || r.StartsWith("not in step", StringComparison.Ordinal)) return false;
+            return true;
+        }
+    }
+
+    /// <summary>How well a copy is in step, for the window and the Tab overlay.</summary>
+    public enum SyncLevel { Ok = 0, Busy = 1, Bad = 2 }
+
+    public static class SyncText
+    {
+        public static string Of(SyncLevel l) { return l == SyncLevel.Ok ? "in sync" : l == SyncLevel.Busy ? "syncing" : "out of sync"; }
+    }
+}

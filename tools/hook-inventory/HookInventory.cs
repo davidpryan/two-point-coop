@@ -39,7 +39,7 @@ static class HookInventory
                 MethodBase m = (MethodBase)tm.Invoke(null, null);
                 if (m == null) throw new Exception("TargetMethod returned null");
                 string sig = m.DeclaringType.FullName + "." + m.Name + "(" + string.Join(";", m.GetParameters().Select(p => p.ParameterType.FullName ?? p.ParameterType.Name).ToArray()) + ")";
-                bool inGame = m.DeclaringType.Assembly == game;
+                bool inGame = m.DeclaringType.Assembly == game || m.DeclaringType.Assembly.GetName().Name.StartsWith("UnityEngine", StringComparison.Ordinal);   // Unity UI types (GraphicRaycaster) are valid targets too
                 lines.Add("H\t" + t.Name + "\t" + sig + "\t" + (m.IsPublic ? "public" : "nonpublic") + "\t" + (m.IsStatic ? "static" : "instance") + (inGame ? "" : "\tNOT-IN-ASSEMBLY-CSHARP"));
                 if (!inGame) bad++;
                 // Harmony binds Prefix/Postfix parameters by name: every non-"__" parameter must exist on the target.

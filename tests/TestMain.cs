@@ -27,6 +27,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("Leave", LeaveTest.Run),
             new KeyValuePair<string, Func<int>>("CoopFour", CoopFourTest.Run),
             new KeyValuePair<string, Func<int>>("CoopUi", CoopUiTest.Run),
+            new KeyValuePair<string, Func<int>>("Ux", UxTest.Run),
             new KeyValuePair<string, Func<int>>("SimAuthority", SimAuthorityTest.Run),
             new KeyValuePair<string, Func<int>>("ItemCond", ItemCondTest.Run),
             new KeyValuePair<string, Func<int>>("Lifecycle", LifecycleTest.Run),
