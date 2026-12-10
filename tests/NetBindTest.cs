@@ -83,6 +83,58 @@ static class NetBindTest
         var b8 = BindManifest.Decode(m8.Encode());
         Check(b8.Applicants.Count == 1 && b8.Applicants[0].Key == "h2.17" && b8.Applicants[0].Index == 3 && b8.Applicants[0].Type == "Doctor", "applicant keys round trip in the manifest");
 
+        // 9. Applicant data, plots and kudosh ride in the manifest tail; a v1 manifest (keys only) still decodes.
+        var ad = new ApplicantData { Def = "Doctor", Sex = 1, Rank = 2, Happiness = 77.5f, Experience = 123.456f, FeePct = 10f, First = "Name_F_12", Last = "Name_L_3", User = "Dr Who", Flavour = "4,7" };
+        ad.Traits.Add("Lazy"); ad.Traits.Add("Tidy");
+        ad.Quals.Add(new ApplicantData.Qual { Def = "GP1", Complete = true, Points = 0f }); ad.Quals.Add(new ApplicantData.Qual { Def = "Psych2", Complete = false, Points = 12.5f });
+        var m9 = new BindManifest { Epoch = 3, HostSilver = 2500 };
+        m9.Entries.Add(E(1, "room", 10, "GP", 5, 5));
+        m9.Applicants.Add(new BindApplicant { Type = "Doctor", Index = 0, Key = "h3.1", Data = ad });
+        m9.Applicants.Add(new BindApplicant { Type = "Nurse", Index = 0, Key = "h3.2" });   // no data
+        m9.Plots.Add(new BindPlot { Index = 0, Bought = true, Built = true }); m9.Plots.Add(new BindPlot { Index = 1, Bought = true, Built = true }); m9.Plots.Add(new BindPlot { Index = 2, Bought = false, Built = false });
+        var b9 = BindManifest.Decode(m9.Encode());
+        var d9 = b9.Applicants[0].Data;
+        Check(b9.Entries.Count == 1 && b9.HostSilver == 2500 && b9.Applicants.Count == 2 && b9.Applicants[1].Data == null && d9 != null
+            && d9.Def == "Doctor" && d9.Sex == 1 && d9.Rank == 2 && d9.Happiness == 77.5f && d9.Experience == 123.456f && d9.FeePct == 10f
+            && d9.First == "Name_F_12" && d9.Last == "Name_L_3" && d9.User == "Dr Who" && d9.Flavour == "4,7"
+            && d9.Traits.SequenceEqual(new[] { "Lazy", "Tidy" }) && d9.Quals.Count == 2 && d9.Quals[1].Def == "Psych2" && !d9.Quals[1].Complete && d9.Quals[1].Points == 12.5f && d9.Quals[0].Complete,
+            "applicant data, plots and kudosh round trip in the manifest");
+        Check(b9.Plots.Count == 3 && b9.Plots[1].Bought && !b9.Plots[2].Bought && PlotDiff.Owned(b9.Plots) == "0,1", "plot ownership round trips");
+        Check(ad.Fingerprint() == ApplicantData.Decode(ad.Encode()).Fingerprint(), "applicant data round trips on its own (HireStaff blob, applicant decision)");
+        // a v1 manifest: keys only, no tail
+        var v1 = new System.IO.MemoryStream(); var w1 = new System.IO.BinaryWriter(v1);
+        w1.Write(4); w1.Write(0); w1.Write(1); w1.Write("Doctor"); w1.Write(2); w1.Write("h4.9"); w1.Flush();
+        var b1 = BindManifest.Decode(v1.ToArray());
+        Check(b1.Applicants.Count == 1 && b1.Applicants[0].Key == "h4.9" && b1.Applicants[0].Data == null && b1.Plots.Count == 0 && b1.HostSilver == -1, "a v1 manifest (keys only) still decodes");
+        bool threw9 = false; try { var junk = m9.Encode(); Array.Resize(ref junk, junk.Length - 3); BindManifest.Decode(junk); } catch (Exception) { threw9 = true; }
+        Check(threw9, "a truncated tail throws");
+
+        // 10. Applicant matching: by pool index when the data agrees, else by data; leftovers reported both ways.
+        Func<string, int, string, ApplicantData> AD = (def, rank, first) => new ApplicantData { Def = def, Rank = rank, First = first, Last = "L", Experience = 10f };
+        var hostApps = new List<BindApplicant> {
+            new BindApplicant { Type = "Doctor", Index = 0, Key = "h1.1", Data = AD("Doctor", 0, "A") },
+            new BindApplicant { Type = "Doctor", Index = 1, Key = "h1.2", Data = AD("Doctor", 1, "B") },
+            new BindApplicant { Type = "Nurse", Index = 0, Key = "h1.3", Data = AD("Nurse", 0, "C") },
+            new BindApplicant { Type = "Janitor", Index = 0, Key = "h1.4", Data = AD("Janitor", 0, "D") } };
+        Func<string, int, ApplicantData, ApplicantCandidate<Obj>> AC = (type, ix, d) => new ApplicantCandidate<Obj> { Obj = new Obj { Name = d.First }, Type = type, Index = ix, Fingerprint = d.Fingerprint() };
+        // the loaded pool: Doctor B moved to index 0, Doctor A missing, Nurse C at its index, an extra local janitor E
+        var localApps = new List<ApplicantCandidate<Obj>> { AC("Doctor", 0, AD("Doctor", 1, "B")), AC("Nurse", 0, AD("Nurse", 0, "C")), AC("Janitor", 0, AD("Janitor", 0, "E")) };
+        var am = ApplicantMatcher.Match(hostApps, localApps);
+        Check(am.ByIndex == 1 && am.ByFingerprint == 1 && am.Matched.Single(k => k.Key.Key == "h1.2").Value.Name == "B" && am.Matched.Single(k => k.Key.Key == "h1.3").Value.Name == "C",
+            "applicants match by index when the data agrees, else by data");
+        Check(am.MissingLocal.Select(h => h.Key).OrderBy(k => k).SequenceEqual(new[] { "h1.1", "h1.4" }) && am.Extra.Count == 1 && am.Extra[0].Obj.Name == "E",
+            "host-only applicants (to create) and client-only (to remove) are reported, never bound to a different person");
+        var amOld = ApplicantMatcher.Match(new List<BindApplicant> { new BindApplicant { Type = "Doctor", Index = 0, Key = "h1.1" } }, new List<ApplicantCandidate<Obj>> { AC("Doctor", 0, AD("Doctor", 1, "B")) });
+        Check(amOld.Matched.Count == 1 && amOld.ByIndex == 1, "an old manifest without data keys by pool index");
+        Check(am.Summary(4).Contains("matched 2") && am.Summary(4).Contains("host-only 2"), "applicant summary for the bind log: " + am.Summary(4));
+
+        // 11. Plot diff: what the client must buy, what is only here, build state.
+        var hp = new List<BindPlot> { new BindPlot { Index = 0, Bought = true, Built = true }, new BindPlot { Index = 1, Bought = true, Built = true }, new BindPlot { Index = 2, Bought = false }, new BindPlot { Index = 3, Bought = true, Built = true } };
+        var lp = new List<BindPlot> { new BindPlot { Index = 0, Bought = true, Built = true }, new BindPlot { Index = 1, Bought = false, Built = true }, new BindPlot { Index = 2, Bought = true, Built = true }, new BindPlot { Index = 3, Bought = true, Built = false } };
+        var pd = PlotDiff.Compare(hp, lp);
+        Check(pd.BuyHere.SequenceEqual(new[] { 1 }) && pd.OnlyHere.SequenceEqual(new[] { 2 }) && pd.BuildState.SequenceEqual(new[] { 3 }) && !pd.Clean, "plot diff: buy here, only here, build state");
+        Check(PlotDiff.Compare(hp, hp).Clean, "same plots: clean");
+
         Console.WriteLine(failed == 0 ? "NETBIND PASSED" : "NETBIND: " + failed + " FAILED");
         return failed;
     }

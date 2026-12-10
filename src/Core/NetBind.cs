@@ -19,12 +19,68 @@ namespace TwoPointCoop.Core
         public float X, Y, Z;
     }
 
-    /// <summary>A job applicant (no Entity.ID) as the host keyed it: staff type, index in that type's pool when the snapshot was made, and the key.</summary>
+    /// <summary>A job applicant (no Entity.ID) as the host keyed it: staff type, index in that type's pool when the snapshot was made,
+    /// the key, and everything the game needs to build the same applicant (null in an old manifest).</summary>
     public sealed class BindApplicant
     {
         public string Type = "";
         public int Index;
         public string Key = "";
+        public ApplicantData Data;
+    }
+
+    /// <summary>Everything random about a JobApplicant that the hire menu shows or the hired Staff inherits: staff definition, sex,
+    /// rank, happiness, experience, recruitment fee percentage, name (localisation terms + player rename), traits and qualification
+    /// slots. Salary and fee are derived from these by the game (JobApplicant.Salary / RecruitmentFee). Looks (skin, hair, modules)
+    /// are not carried: the client rolls them locally for the carried sex. Game-free so it can be tested.</summary>
+    public sealed class ApplicantData
+    {
+        public sealed class Qual { public string Def = ""; public bool Complete; public float Points; }
+
+        public string Def = "";
+        public int Sex, Rank;
+        public float Happiness, Experience, FeePct;
+        public string First = "", Last = "", User = "", Flavour = "";
+        public readonly List<string> Traits = new List<string>();
+        public readonly List<Qual> Quals = new List<Qual>();
+
+        public void Write(BinaryWriter w)
+        {
+            w.Write(Def ?? ""); w.Write(Sex); w.Write(Rank); w.Write(Happiness); w.Write(Experience); w.Write(FeePct);
+            w.Write(First ?? ""); w.Write(Last ?? ""); w.Write(User ?? ""); w.Write(Flavour ?? "");
+            w.Write(Traits.Count); foreach (string t in Traits) w.Write(t ?? "");
+            w.Write(Quals.Count); foreach (Qual q in Quals) { w.Write(q.Def ?? ""); w.Write(q.Complete); w.Write(q.Points); }
+        }
+
+        public static ApplicantData Read(BinaryReader r)
+        {
+            var d = new ApplicantData { Def = r.ReadString(), Sex = r.ReadInt32(), Rank = r.ReadInt32(), Happiness = r.ReadSingle(), Experience = r.ReadSingle(), FeePct = r.ReadSingle() };
+            d.First = r.ReadString(); d.Last = r.ReadString(); d.User = r.ReadString(); d.Flavour = r.ReadString();
+            int nt = r.ReadInt32(); if (nt < 0 || nt > 64) throw new InvalidDataException("bad trait count " + nt);
+            for (int i = 0; i < nt; i++) d.Traits.Add(r.ReadString());
+            int nq = r.ReadInt32(); if (nq < 0 || nq > 64) throw new InvalidDataException("bad qualification count " + nq);
+            for (int i = 0; i < nq; i++) d.Quals.Add(new Qual { Def = r.ReadString(), Complete = r.ReadBoolean(), Points = r.ReadSingle() });
+            return d;
+        }
+
+        public byte[] Encode() { var ms = new MemoryStream(); var w = new BinaryWriter(ms); Write(w); w.Flush(); return ms.ToArray(); }
+        public static ApplicantData Decode(byte[] data) { return Read(new BinaryReader(new MemoryStream(data))); }
+
+        /// <summary>Identity of an applicant for matching a loaded pool against the host's list: definition, sex, rank, name and
+        /// experience (to 0.01). Two applicants with the same fingerprint are interchangeable for a hire.</summary>
+        public string Fingerprint()
+        {
+            return Def + "|" + Sex + "|" + Rank + "|" + First + "|" + Last + "|" + User + "|" + Math.Round(Experience, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        public override string ToString() { return Def + " rank " + Rank + " " + First + "/" + Last + (User.Length > 0 ? " \"" + User + "\"" : "") + ", " + Traits.Count + " traits, " + Quals.Count + " quals"; }
+    }
+
+    /// <summary>One hospital plot (WorldState.HospitalPlots index) as the host has it.</summary>
+    public sealed class BindPlot
+    {
+        public int Index;
+        public bool Bought, Built;
     }
 
     /// <summary>The list of host NetIds that travels in the snapshot, after the save bytes.</summary>
@@ -34,6 +90,12 @@ namespace TwoPointCoop.Core
         public readonly List<BindEntry> Entries = new List<BindEntry>();
         /// <summary>The host's applicant keys (assigned once when the applicant appeared, never renumbered).</summary>
         public readonly List<BindApplicant> Applicants = new List<BindApplicant>();
+        /// <summary>The host's plot ownership (index in WorldState.HospitalPlots). Empty in an old manifest.</summary>
+        public readonly List<BindPlot> Plots = new List<BindPlot>();
+        /// <summary>The host metagame's kudosh (Metagame.TotalSilver); -1 = not sent.</summary>
+        public int HostSilver = -1;
+
+        const int TailMagic = 0x32444E42;   // "BND2": applicant data, plots, silver follow the v1 layout
 
         public byte[] Encode()
         {
@@ -46,6 +108,11 @@ namespace TwoPointCoop.Core
             }
             w.Write(Applicants.Count);
             foreach (BindApplicant a in Applicants) { w.Write(a.Type ?? ""); w.Write(a.Index); w.Write(a.Key ?? ""); }
+            w.Write(TailMagic);
+            foreach (BindApplicant a in Applicants) { w.Write(a.Data != null); if (a.Data != null) a.Data.Write(w); }
+            w.Write(Plots.Count);
+            foreach (BindPlot p in Plots) { w.Write(p.Index); w.Write(p.Bought); w.Write(p.Built); }
+            w.Write(HostSilver);
             w.Flush();
             return ms.ToArray();
         }
@@ -62,6 +129,13 @@ namespace TwoPointCoop.Core
             int na = r.ReadInt32();
             if (na < 0 || na > 5000000) throw new InvalidDataException("bad applicant count " + na);
             for (int i = 0; i < na; i++) m.Applicants.Add(new BindApplicant { Type = r.ReadString(), Index = r.ReadInt32(), Key = r.ReadString() });
+            if (r.BaseStream.Position >= r.BaseStream.Length) return m;   // v1 manifest: keys only
+            if (r.ReadInt32() != TailMagic) throw new InvalidDataException("bad manifest tail");
+            foreach (BindApplicant a in m.Applicants) if (r.ReadBoolean()) a.Data = ApplicantData.Read(r);
+            int np = r.ReadInt32();
+            if (np < 0 || np > 4096) throw new InvalidDataException("bad plot count " + np);
+            for (int i = 0; i < np; i++) m.Plots.Add(new BindPlot { Index = r.ReadInt32(), Bought = r.ReadBoolean(), Built = r.ReadBoolean() });
+            m.HostSilver = r.ReadInt32();
             return m;
         }
     }
@@ -162,6 +236,102 @@ namespace TwoPointCoop.Core
             }
             for (int a = 0; a < freeE.Count; a++) if (!takenE[a]) res.MissingLocal.Add(freeE[a]);
             for (int i = 0; i < candidates.Count; i++) if (!used[i]) res.Extra.Add(candidates[i]);
+            return res;
+        }
+    }
+    /// <summary>A local job applicant the client could key: its pool type, index in that pool, and its fingerprint.</summary>
+    public sealed class ApplicantCandidate<T> where T : class
+    {
+        public T Obj;
+        public string Type = "";
+        public int Index;
+        public string Fingerprint = "";
+    }
+
+    public sealed class ApplicantMatch<T> where T : class
+    {
+        /// <summary>Host entry -> local applicant.</summary>
+        public readonly List<KeyValuePair<BindApplicant, T>> Matched = new List<KeyValuePair<BindApplicant, T>>();
+        /// <summary>The host has these and this copy does not: create them from <see cref="BindApplicant.Data"/>.</summary>
+        public readonly List<BindApplicant> MissingLocal = new List<BindApplicant>();
+        /// <summary>This copy has these and the host does not: remove them (they could never be hired through the host).</summary>
+        public readonly List<ApplicantCandidate<T>> Extra = new List<ApplicantCandidate<T>>();
+        public int ByIndex, ByFingerprint;
+        public string Summary(int hostCount)
+        {
+            return "applicants host " + hostCount + ": matched " + Matched.Count + " (" + ByIndex + " by pool index, " + ByFingerprint + " by data), host-only " + MissingLocal.Count + ", client-only " + Extra.Count;
+        }
+    }
+
+    /// <summary>Plot ownership difference between the host's manifest and this copy (game-free).</summary>
+    public sealed class PlotDiff
+    {
+        /// <summary>Plots the host owns and this copy does not.</summary>
+        public readonly List<int> BuyHere = new List<int>();
+        /// <summary>Plots this copy owns and the host does not (not repaired: the host's save never sells, only logged).</summary>
+        public readonly List<int> OnlyHere = new List<int>();
+        /// <summary>Same ownership, different build state (a plot still being built on one side).</summary>
+        public readonly List<int> BuildState = new List<int>();
+        public bool Clean { get { return BuyHere.Count == 0 && OnlyHere.Count == 0 && BuildState.Count == 0; } }
+
+        public static PlotDiff Compare(IList<BindPlot> host, IList<BindPlot> local)
+        {
+            var d = new PlotDiff();
+            var here = new Dictionary<int, BindPlot>();
+            foreach (BindPlot p in local) here[p.Index] = p;
+            foreach (BindPlot h in host)
+            {
+                BindPlot l;
+                if (!here.TryGetValue(h.Index, out l)) { if (h.Bought) d.BuyHere.Add(h.Index); continue; }
+                if (h.Bought && !l.Bought) d.BuyHere.Add(h.Index);
+                else if (!h.Bought && l.Bought) d.OnlyHere.Add(h.Index);
+                else if (h.Built != l.Built) d.BuildState.Add(h.Index);
+            }
+            return d;
+        }
+
+        /// <summary>"0,1,3" for the bought plots in a list (for logs).</summary>
+        public static string Owned(IList<BindPlot> plots)
+        {
+            var s = plots.Where(p => p.Bought).Select(p => p.Index.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            return s.Length == 0 ? "none" : string.Join(",", s);
+        }
+    }
+
+    /// <summary>
+    /// Client-side keying of the loaded job applicant pools against the host's manifest. Game-free.
+    /// Pass 1: same type and pool index, and the fingerprint agrees (or the host sent no data: an old manifest keys by index).
+    /// Pass 2: what is left, same type and fingerprint anywhere in the pool. Leftovers: host-only (create from data), client-only.
+    /// </summary>
+    public static class ApplicantMatcher
+    {
+        public static ApplicantMatch<T> Match<T>(IList<BindApplicant> host, IList<ApplicantCandidate<T>> local) where T : class
+        {
+            var res = new ApplicantMatch<T>();
+            var used = new bool[local.Count];
+            var left = new List<BindApplicant>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (BindApplicant h in host)
+            {
+                if (string.IsNullOrEmpty(h.Key) || !seen.Add(h.Key)) continue;
+                int hit = -1;
+                for (int i = 0; i < local.Count; i++)
+                    if (!used[i] && local[i].Type == h.Type && local[i].Index == h.Index && (h.Data == null || h.Data.Fingerprint() == local[i].Fingerprint)) { hit = i; break; }
+                if (hit >= 0) { used[hit] = true; res.Matched.Add(new KeyValuePair<BindApplicant, T>(h, local[hit].Obj)); res.ByIndex++; }
+                else left.Add(h);
+            }
+            foreach (BindApplicant h in left)
+            {
+                int hit = -1;
+                if (h.Data != null)
+                {
+                    string fp = h.Data.Fingerprint();
+                    for (int i = 0; i < local.Count; i++) if (!used[i] && local[i].Type == h.Type && local[i].Fingerprint == fp) { hit = i; break; }
+                }
+                if (hit >= 0) { used[hit] = true; res.Matched.Add(new KeyValuePair<BindApplicant, T>(h, local[hit].Obj)); res.ByFingerprint++; }
+                else res.MissingLocal.Add(h);
+            }
+            for (int i = 0; i < local.Count; i++) if (!used[i]) res.Extra.Add(local[i]);
             return res;
         }
     }

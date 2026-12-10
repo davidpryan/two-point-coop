@@ -423,7 +423,19 @@ namespace TwoPointCoop.Mod.Bridge
         {
             _hostLevel = level;
             SandboxSettings s = SandboxSaveManager.CurrentSettings;
-            if (_join != null && _join.Sandbox && s != null && level != null) s.Apply(level, restored);
+            if (_join != null && _join.Sandbox && s != null && level != null)
+            {
+                // The host ran SandboxSettings.Apply(level, playingLevel:false) when it started this sandbox: buy all plots (if
+                // Plots == 1), balance, kudosh, Metagame.RemoveExcludedResearchProjects, then the unlocks. Plots and balance are in
+                // the level save (and HostState); kudosh comes from the manifest (SyncPlots). The research exclusion is metagame
+                // state, and this copy's sandbox metagame is fresh, so do it here, before the unlocks as the host did.
+                if (level.Metagame != null && ReferenceEquals(level.Metagame, _joinMetagame))
+                {
+                    try { level.Metagame.RemoveExcludedResearchProjects(); } catch (Exception ex) { Log.Error("join: RemoveExcludedResearchProjects", ex); }
+                }
+                s.Apply(level, restored);
+                Log.Write("BRIDGE join: sandbox settings applied (restored=" + restored + ", plots option " + s.Plots + ", rooms " + s.Rooms + ", items " + s.Items + ")");
+            }
         }
     }
 }
