@@ -8,6 +8,9 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Co-op core (all three mods): if a player pauses during someone's join, the game stays paused when the join ends.
+  Before, the end of the join resumed it.
+
 ## Hospital 0.10.0 (2026-12-10)
 
 The "Co-op core" items are in the shared networking code: Museum and Campus get them with their next versions.

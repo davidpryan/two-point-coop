@@ -361,6 +361,13 @@ namespace TwoPointCoop.Core.Coop
             if (_pausedByJoin && !_peers.Any(x => x.PausedJoin)) { _pausedByJoin = false; SetPauseInternal(false); }
         }
 
+        /// <summary>A player paused or resumed while a join had the game paused: from now on the pause is theirs, and the end of the
+        /// join leaves it as they set it (it used to resume a game a player had paused again meanwhile).</summary>
+        void PlayerPaused(PlayerAction a)
+        {
+            if (a.Kind == ActionKind.SetPause && _pausedByJoin) { _pausedByJoin = false; Say("player " + a.Player + " set the pause during a join: the join will not resume the game"); }
+        }
+
         bool SetPauseInternal(bool on)
         {
             var a = new PlayerAction { Player = 0, RequestId = ++_ridCounter, Kind = ActionKind.SetPause };
@@ -398,7 +405,7 @@ namespace TwoPointCoop.Core.Coop
         {
             string why;
             if (!_bridge.InLevel) why = "not in a hospital";
-            else if (HostApplyAndBroadcast(a, out why)) { RaiseApplied(0, _o.Name, a); return; }
+            else if (HostApplyAndBroadcast(a, out why)) { RaiseApplied(0, _o.Name, a); PlayerPaused(a); return; }
             var h = ActionRefused; if (h != null) h(a, why);
         }
 
@@ -414,7 +421,7 @@ namespace TwoPointCoop.Core.Coop
             string why;
             if (!_bridge.InLevel) why = "the host is not in a hospital";
             else if ((why = _perms.Check(p.Key, a.Kind)) != null) Say("refused " + a.Kind + " from player " + p.Index + " (" + p.Name + "): " + why);
-            else if (HostApplyAndBroadcast(a, out why)) { why = null; RaiseApplied(p.Index, p.Name, a); }
+            else if (HostApplyAndBroadcast(a, out why)) { why = null; RaiseApplied(p.Index, p.Name, a); PlayerPaused(a); }
             p.Answers[a.RequestId] = why; p.AnswerOrder.Enqueue(a.RequestId);
             while (p.AnswerOrder.Count > AnswerCache) p.Answers.Remove(p.AnswerOrder.Dequeue());
             SendAnswer(p, v, why);

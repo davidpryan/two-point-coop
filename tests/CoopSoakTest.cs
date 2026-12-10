@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame();
+            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -404,6 +404,37 @@ static class CoopSoakTest
         w.Host.Session.Resync(cs[1].Session.LocalIndex);
         Check(w.Host.Game.Saves - b2 == 1, "a later resync, after the game changed, takes a fresh save");
         Check(w.RunUntil(() => cs.All(c => w.Active(c) && c.Game.Staff.Count == 1), 30), "and every client ends up with the change");
+    }
+
+    /// <summary>A join pauses the game and resumes it when the joiner is in. A player who resumed and paused again meanwhile meant to
+    /// stay paused: the end of the join resumed their game anyway.</summary>
+    static void PauseDuringJoin()
+    {
+        var w = new SimWorld("good-wifi", 4007);
+        w.Host.Game.SpawnPatients = false;
+        var a = w.AddClient("A", "ka");
+        w.RunUntil(() => w.Active(a), 30);
+        var b = w.AddClient("B", "kb", g => g.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null, 30);
+        Check(w.Host.Game.Paused, "a join pauses the game");
+        a.Session.RequestPause(false); w.Run(1);
+        a.Session.RequestPause(true); w.Run(1);
+        b.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(b), 30); w.Run(1);
+        Check(w.Host.Game.Paused && a.Game.Paused && b.Game.Paused, "a player who paused again during the join stays paused when it ends");
+        var c = w.AddClient("C", "kc", g => g.DeferLoads = true);
+        w.RunUntil(() => c.Game.PendingLoad != null, 30);
+        c.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(c), 30); w.Run(1);
+        Check(w.Host.Game.Paused, "a join while a player has paused leaves it paused");
+        w.Hub.Drop(c.End);   // room for one more (four players at most)
+        a.Session.RequestPause(false); w.Run(1);
+        var d = w.AddClient("D", "kd", g => g.DeferLoads = true);
+        w.RunUntil(() => d.Game.PendingLoad != null, 30);
+        Check(w.Host.Game.Paused, "a join pauses a running game (" + string.Join(",", w.Host.Game.PauseLog.ToArray()) + " " + d.Session.State + ")");
+        d.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(d), 30); w.Run(1);
+        Check(!w.Host.Game.Paused && !a.Game.Paused, "and resumes it when nobody touched the pause");
     }
 
     static double Now;
