@@ -72,6 +72,7 @@ namespace TwoPointCoop.Mod.Net
             Session.PlayerJoined += (i, n) => Log.Write("[coop] player " + i + " joined: " + n);
             Session.PlayerLeft += (i, n) => Log.Write("[coop] player " + i + " left: " + n);
             Session.ActionRefused += (a, r) => Log.Write("[coop] action " + a.Kind + " refused: " + r);
+            Session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
             if (host) { t.Listen(Settings.Port); bridge.LocalPlayer = 0; _status = "host: listening on " + Settings.Port; }
             else { t.Connect(Settings.HostIp, Settings.Port); _status = "client: connecting to " + Settings.HostIp + ":" + Settings.Port; }
             Log.Write("[coop] " + _status + " as " + name);

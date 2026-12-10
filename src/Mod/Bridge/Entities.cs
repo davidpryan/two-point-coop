@@ -96,8 +96,10 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
                 if (cm == null) return list;
+                Staff held = HeldNewHire();   // host's new hire still on the cursor: not hired, not synced yet
                 foreach (Staff s in cm.StaffMembers)
                 {
+                    if (ReferenceEquals(s, held)) continue;
                     int id = Nid(s); if (id == 0) continue;
                     var e = new NetEntityState(id, "staff");
                     Vector3 p = s.Position; e.X = p.x; e.Y = p.y; e.Z = p.z;
@@ -137,6 +139,8 @@ namespace TwoPointCoop.Mod.Bridge
                     var pos = new Vector3(e.X, e.Y, e.Z);
                     if (c != null)
                     {
+                        // never yank a character the local player is carrying (CursorStaffHeld drives its position every frame)
+                        if (c is Staff && c.GetComponent<StaffPickedUpState>() != null) continue;
                         if ((c.Position - pos).sqrMagnitude > 16f) { c.Position = pos; snapped++; }
                         continue;
                     }

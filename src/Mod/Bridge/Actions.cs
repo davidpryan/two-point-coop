@@ -38,8 +38,8 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.SellPlot: ok = ApplyPlot(action, false, out reason); break;
                     case ActionKind.HireStaff: ok = ApplyHire(action, replay, out reason); break;
                     case ActionKind.FireStaff: ok = WithStaff(action, s => Game.Level.CharacterEvents.OnStaffFired.InvokeSafe(s), out reason); break;
-                    case ActionKind.SetSalary: ok = WithStaff(action, s => s.SetSalary(Inv.I(action.Get("salary")), false), out reason); break;
-                    case ActionKind.PromoteStaff: ok = WithStaff(action, s => { if (s.IsReadyForPromotion) Game.Level.CharacterEvents.OnStaffPromote.InvokeSafe(s, Inv.I(action.Get("salary"))); }, out reason); break;
+                    case ActionKind.SetSalary: ok = WithStaff(action, s => s.SetSalary(Inv.I(action.Get("salary")), action.Get("silent") == "1"), out reason); break;
+                    case ActionKind.PromoteStaff: ok = ApplyPromote(action, out reason); break;
                     case ActionKind.SetPrice: ok = ApplyPrice(action, out reason); break;
                     case ActionKind.StartCampaign: ok = ApplyCampaign(action, out reason); break;
                     case ActionKind.TakeLoan: ok = ApplyLoan(action, true, out reason); break;
@@ -194,75 +194,145 @@ namespace TwoPointCoop.Mod.Bridge
             Room room = Find<Room>(a.Get("room"));
             if (room == null || room.FloorPlan == null) { refuse = "unknown room " + a.Get("room"); return false; }
             FloorPlan fp = room.FloorPlan;
-            RoomItemDefinition def = Defs.Find<RoomItemDefinition>(a.Get("def"));
-            if (def == null) { refuse = "unknown item definition " + a.Get("def"); return false; }
             Vector3 pos = Inv.V(a.Get("pos")); float rot = Inv.F(a.Get("rot"));
+            bool host = Role != Core.Coop.Role.Client;
 
-            RoomItem old = move ? Find<RoomItem>(a.Get("item")) : null;
-            bool purchased = move;   // a moved item was already paid for
-            if (old != null)
+            // MoveItem keeps the SAME RoomItem object, as the game's own move does (BuildEvents.StartItemEdit lifts it,
+            // CursorRoomItem.PlaceItem in EditMode.Existing puts the same object back). The old code destroyed it and built a fresh
+            // RoomItem from the definition, which dropped everything the item carries (upgrades, condition/breakdown state,
+            // research project, marketing campaign, other components) on every client for every move, host moves included.
+            RoomItem item;
+            FloorPlan fromFp = null; Vector3 fromPos = Vector3.zero; float fromRot = 0f;
+            if (move)
             {
-                purchased = old.HasBeenPurchased;
-                if (old.FloorPlan != null && old.FloorPlan.Items.Contains(old))
+                item = Find<RoomItem>(a.Get("item"));
+                if (item == null) { refuse = "unknown item " + a.Get("item"); return false; }
+                fromFp = item.FloorPlan; fromPos = item.LocalPosition; fromRot = item.Rotation;
+                LiftItem(item, ws);   // a no-op for the requester's own copy, which is already off its floor plan
+                item.FloorPlan = fp; item.Rotation = rot; item.LocalPosition = pos;
+            }
+            else
+            {
+                RoomItemDefinition def = Defs.Find<RoomItemDefinition>(a.Get("def"));
+                if (def == null) { refuse = "unknown item definition " + a.Get("def"); return false; }
+                item = new RoomItem(def, fp, level) { Rotation = rot, LocalPosition = pos };
+                if (host && !level.FinanceManager.CanAfford(item.Cost))
                 {
-                    old.FloorPlan.RemoveItem(old);
-                    old.RemoveFromWorld(true);
-                    ws.RemoveNeedSatisfyingRoomItem(old);
+                    item.Destroy();
+                    refuse = "cannot afford " + item.Cost; return false;
                 }
-                Ids.Remove(old);
-                try { old.Destroy(); } catch (Exception ex) { Log.Error("destroy moved item", ex); }
             }
+            DropItem(item, fp, ws, be);
 
-            var item = new RoomItem(def, fp, level) { Rotation = rot, LocalPosition = pos };
-            if (!purchased && Role != Core.Coop.Role.Client && !level.FinanceManager.CanAfford(item.Cost))
+            if (host && !item.IsValid)
             {
-                item.Destroy();
-                refuse = "cannot afford " + item.Cost; return false;
-            }
-            item.EnableAttributes(true);
-            RoomPrestige before = GameAlgorithms.CalculateRoomPrestige(fp);
-            fp.AddItem(item);
-            if (!fp.Definition.IsHospitalOrBay)
-                be.OnFloorPlanPrestigeUpdated.InvokeSafe(fp, before, GameAlgorithms.CalculateRoomPrestige(fp));
-            RoomFloorPlanVisual visual = room.FloorPlanVisual ?? (fp.HospitalMap != null ? fp.HospitalMap.RoomVisual : null);
-            if (visual != null) visual.CreateRoomItems();
-            item.AddToWorld(true);
-            if (room.IsOpen) ws.AddNeedSatisfyingRoomItem(item);
-            RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, ws, null, null);
-
-            if (Role != Core.Coop.Role.Client && !item.IsValid)
-            {
-                // the host rejects an invalid spot: roll back (the requester's copy will be corrected by the next snapshot)
+                // the host rejects an invalid spot: roll back (a new item is destroyed, a moved one goes back where it was)
                 string why = item.InvalidReasonDebug;
-                fp.RemoveItem(item); item.RemoveFromWorld(true); ws.RemoveNeedSatisfyingRoomItem(item);
-                if (visual != null) visual.CreateRoomItems();
-                item.Destroy();
-                RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, null, fp, ws, null, null);
+                LiftItem(item, ws);
+                if (move && fromFp != null)
+                {
+                    item.FloorPlan = fromFp; item.Rotation = fromRot; item.LocalPosition = fromPos;
+                    DropItem(item, fromFp, ws, be);
+                    item.SetValid(true, item.InvalidReasonDebug, item.InvalidReasonDisplay);
+                }
+                else item.Destroy();
                 refuse = "invalid placement: " + why; return false;
             }
             item.SetValid(true, item.InvalidReasonDebug, item.InvalidReasonDisplay);
             if (!item.HasBeenPurchased)
             {
                 item.HasBeenPurchased = true;
-                if (!purchased) be.OnRoomItemPurchased.InvokeSafe(item);   // charges the item (blocked on clients, host balance wins)
+                be.OnRoomItemPurchased.InvokeSafe(item);   // charges the item (blocked on clients, host balance wins)
             }
             be.OnRoomItemPlaced.InvokeSafe(item, fp);
             RoomItemAlgorithms.RefreshInvalidItemBounds(fp);
 
-            if (Role == Core.Coop.Role.Host)
-            {
-                int id = old != null ? Inv.I(a.Get("item")) : 0;
-                if (id > 0) Ids.Bind(id, item); else id = Ids.Assign(item);
-                a.Args["item"] = Inv.S(id);
-            }
+            if (move) _moveOrigins.Remove(item);
+            if (Role == Core.Coop.Role.Host) a.Args["item"] = Inv.S(Ids.Assign(item));   // a moved item keeps its id
             else { int id = Inv.I(a.Get("item")); if (id > 0) Ids.Bind(id, item); }
             return true;
+        }
+
+        // ---- client: a refused move puts the item back ----------------------------------------------------------------
+        // A client's MoveItem leaves its own copy off the floor plan (Bridge_PlaceItem lets go of it, as vanilla PlaceItem does)
+        // until the host's replay places the same object. If the host refuses (invalid spot, item gone), put it back where
+        // BuildEvents.StartItemEdit lifted it from (recorded by Bridge_StartItemEdit), instead of leaving a ghost until a resync.
+
+        sealed class MoveOrigin { public FloorPlan Fp; public Vector3 Pos; public float Rot; }
+        readonly System.Runtime.CompilerServices.ConditionalWeakTable<RoomItem, MoveOrigin> _moveOrigins = new System.Runtime.CompilerServices.ConditionalWeakTable<RoomItem, MoveOrigin>();
+
+        internal void RecordMoveOrigin(RoomItem item, FloorPlan fp)
+        {
+            if (item == null || fp == null) return;
+            _moveOrigins.Remove(item);
+            _moveOrigins.Add(item, new MoveOrigin { Fp = fp, Pos = item.LocalPosition, Rot = item.Rotation });
+        }
+
+        /// <summary>Called by the runner when the host refused one of this copy's requests.</summary>
+        public void OnActionRefused(PlayerAction a)
+        {
+            if (a == null || a.Kind != ActionKind.MoveItem || Role != Core.Coop.Role.Client || !InLevel) return;
+            RoomItem item = Find<RoomItem>(a.Get("item")); MoveOrigin o;
+            if (item == null || !_moveOrigins.TryGetValue(item, out o)) return;
+            _moveOrigins.Remove(item);
+            if (item.FloorPlan != null && item.FloorPlan.Items.Contains(item)) return;   // already placed again
+            ApplyDepth++;
+            try
+            {
+                item.FloorPlan = o.Fp; item.Rotation = o.Rot; item.LocalPosition = o.Pos;
+                DropItem(item, o.Fp, Game.WorldState, Game.Level.BuildEvents);
+                item.SetValid(true, item.InvalidReasonDebug, item.InvalidReasonDisplay);
+                RoomItemAlgorithms.RefreshInvalidItemBounds(o.Fp);
+                Log.Write("BRIDGE MoveItem refused: item " + a.Get("item") + " put back");
+            }
+            catch (Exception ex) { Log.Error("OnActionRefused MoveItem", ex); }
+            finally { ApplyDepth--; }
+        }
+
+        static RoomFloorPlanVisual VisualOf(FloorPlan fp)
+        {
+            Room r = fp.OwningRoom;
+            RoomFloorPlanVisual v = r != null ? r.FloorPlanVisual : null;
+            return v ?? (fp.HospitalMap != null ? fp.HospitalMap.RoomVisual : null);
+        }
+
+        /// <summary>Take a placed item off its floor plan: the non-blueprint branch of BuildEvents.StartItemEdit.</summary>
+        static void LiftItem(RoomItem item, WorldState ws)
+        {
+            FloorPlan from = item.FloorPlan;
+            if (from == null || !from.Items.Contains(item)) return;
+            from.RemoveItem(item);
+            RoomFloorPlanVisual v = VisualOf(from); if (v != null) v.CreateRoomItems();
+            item.RemoveFromWorld(true);
+            ws.RemoveNeedSatisfyingRoomItem(item);
+            RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, from, ws, null, null);
+        }
+
+        /// <summary>Put an item on a floor plan: the non-blueprint branch of CursorRoomItem.PlaceItem up to the validation.</summary>
+        static void DropItem(RoomItem item, FloorPlan fp, WorldState ws, BuildEvents be)
+        {
+            item.EnableAttributes(true);
+            RoomPrestige before = GameAlgorithms.CalculateRoomPrestige(fp);
+            fp.AddItem(item);
+            if (!fp.Definition.IsHospitalOrBay)
+                be.OnFloorPlanPrestigeUpdated.InvokeSafe(fp, before, GameAlgorithms.CalculateRoomPrestige(fp));
+            RoomFloorPlanVisual visual = VisualOf(fp);
+            if (visual != null) visual.CreateRoomItems();
+            item.AddToWorld(true);
+            if (fp.OwningRoom == null || fp.OwningRoom.IsOpen) ws.AddNeedSatisfyingRoomItem(item);
+            RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, ws, null, null);
         }
 
         bool ApplySellItem(PlayerAction a, out string refuse)
         {
             refuse = null;
             RoomItem item = Find<RoomItem>(a.Get("item"));
+            if (item == null && Role == Core.Coop.Role.Client)
+            {
+                // the requester of a cancelled move (Bridge_CancelMoveSell) destroyed its own copy already and dropped the id
+                Log.Write("BRIDGE SellItem replay: item " + a.Get("item") + " already gone here");
+                return true;
+            }
             if (item == null) { refuse = "unknown item " + a.Get("item"); return false; }
             Ids.Remove(item);
             Refl.Call(Game.Level.BuildEvents, "CursorDeleteObject", item);   // the game's sell path: refund, destroy, revalidate
@@ -296,6 +366,20 @@ namespace TwoPointCoop.Mod.Bridge
             Staff s = Find<Staff>(a.Get("staff"));
             if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
             act(s);
+            return true;
+        }
+
+        /// <summary>Host: refuse unless the staff is ready (Staff.Promote is a silent no-op otherwise). Client replay: the host
+        /// already promoted, but this copy's XP/training sim may lag, and Staff.Promote checks IsReadyForPromotion itself, so the
+        /// replay used to do nothing and ranks diverged. Mark it ready first (what Staff.AutoPromote does).</summary>
+        bool ApplyPromote(PlayerAction a, out string refuse)
+        {
+            Staff s = Find<Staff>(a.Get("staff"));
+            if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
+            if (Role == Core.Coop.Role.Client) { if (!s.IsReadyForPromotion) Refl.SetProp(s, "IsReadyForPromotion", true); }
+            else if (!s.IsReadyForPromotion) { refuse = "staff is not ready for promotion"; return false; }
+            refuse = null;
+            Game.Level.CharacterEvents.OnStaffPromote.InvokeSafe(s, Inv.I(a.Get("salary")));
             return true;
         }
 
@@ -349,7 +433,16 @@ namespace TwoPointCoop.Mod.Bridge
             var lm = Game.Level.LoanManager;
             int i = Inv.I(a.Get("offer"), -1);
             if (i < 0 || i >= lm.Offers.Count) { refuse = "bad loan offer " + i; return false; }
-            if (take) lm.TakeOutLoan(lm.Offers[i]); else lm.RepayLoan(lm.Offers[i]);
+            LoanOffer o = lm.Offers[i];
+            if (Role != Core.Coop.Role.Client)
+            {
+                if (take && (o.Active || !o.Available)) { refuse = "loan offer not available"; return false; }
+                if (!take && !o.Active) { refuse = "no such active loan"; return false; }
+                if (!take && !Game.FinanceManager.CanAfford(o.OutstandingBalance)) { refuse = "cannot afford to repay"; return false; }
+            }
+            if (take && a.Args.ContainsKey("amount"))
+                o.Amount = Mathf.Clamp(Inv.I(a.Get("amount"), o.Amount), o.MinLoanAmount, o.MaxLoanAmount);   // the requester's chosen amount
+            if (take) lm.TakeOutLoan(o); else lm.RepayLoan(o);
             return true;
         }
 
