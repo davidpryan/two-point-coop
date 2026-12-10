@@ -30,7 +30,7 @@ namespace TwoPointCoop.Core.Coop
             {
                 Type = MsgType.Hello, ProtocolVersion = Protocol.Version, Text = _o.Name, GameVersion = _bridge.GameVersion ?? "",
                 HasFingerprint = true, ModVersion = _o.ModVersion, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc),
-                PlayerKey = _o.PlayerKey ?? "", JoinFacts = JoinCheck.Encode(_o.Os, "-"), Area = cur ?? "",
+                PlayerKey = _o.PlayerKey ?? "", JoinFacts = JoinCheck.Encode(_o.Os, "-") + ";" + JoinCheck.RunKey + "=" + (_o.RunId ?? "").Replace(";", "").Replace("=", ""), Area = cur ?? "",
             };
             Send(conn, hello);
         }
