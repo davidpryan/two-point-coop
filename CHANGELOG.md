@@ -8,6 +8,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Co-op core (both mods): a player whose connection dropped while their game was still loading the host's save no longer
+  shows as joined once the load finishes; they rejoin normally. Money, loans and the calendar on a joined player can no
+  longer be counted twice or wound back when updates arrive late. Found by a new long-run session simulator
+  (`tools/soak.sh`), no game needed.
 - Player guides ([Hospital](docs/players/HOSPITAL.md), [Museum](docs/players/MUSEUM.md),
   [Troubleshooting](docs/players/TROUBLESHOOTING.md)), release zips (`tools/package.sh`), version stamping
   (`tools/version.sh`) and CI. No change to either mod.

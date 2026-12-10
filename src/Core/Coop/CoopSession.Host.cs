@@ -435,6 +435,7 @@ namespace TwoPointCoop.Core.Coop
             var v = Wire.WriteState(ReadState());
             _lastHsFp = Wire.Fingerprint(v);
             v["n"] = Wire.S(++_hsCounter);
+            v["sq"] = Wire.S(_seq);   // the stream number this state already includes: a client applies it only once it has applied that far
             Send(p.Conn, Wire.HostStateTopic, v);
         }
 

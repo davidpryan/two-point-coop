@@ -198,6 +198,7 @@ namespace TwoPointCoop.Core.Coop
                 Guard(() => ApplyOrdered(item.Key, item.Value), "apply #" + first);
             }
             if (_buffer.Count > 0) { if (_gapSince < 0) _gapSince = _now; } else _gapSince = -1;
+            ApplyHeldHostState();
         }
 
         void ApplyOrdered(string topic, Dictionary<string, string> v)

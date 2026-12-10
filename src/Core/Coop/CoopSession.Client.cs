@@ -94,21 +94,43 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.ActDone: case Wire.Decision: ClientOrdered(m.Text, v); break;
                 case Wire.Life: OnLife(v); break;
                 case Wire.Meta: OnMeta(v); break;
-                case Wire.HostStateTopic:
-                    if (State == ClientState.Active && _bridge.InLevel && !_hostAway)
-                    {
-                        var s = Wire.ReadState(v);
-                        if (s.Epoch >= _epoch) { _epoch = s.Epoch; _bridge.ApplyHostState(s); }
-                    }
-                    break;
+                case Wire.HostStateTopic: OnHostState(v); break;
                 case Wire.Dig: OnDig(v); break;
                 case Wire.Scn: Raise(ScenarioMessage, 0, v); break;
                 case Wire.Players: OnPlayers(v); break;
             }
         }
 
+        // host state: the newest one seen (by its counter "n") and, when it is ahead of the ordered stream, held until the stream catches up
+        long _hsN = -1, _hsEpoch = -1; HostState _hsHeld; long _hsHeldSq;
+
+        void OnHostState(Dictionary<string, string> v)
+        {
+            if (State != ClientState.Active || !_bridge.InLevel || _hostAway) return;
+            var s = Wire.ReadState(v);
+            if (s.Epoch < _epoch) return;
+            long n = Wire.GetLong(v, "n", -1), sq = Wire.GetLong(v, "sq", -1);
+            // an older state that arrives after a newer one would put money, loans, day back until the next change
+            if (n >= 0 && s.Epoch == _hsEpoch && n <= _hsN) return;
+            if (n >= 0) { _hsN = n; _hsEpoch = s.Epoch; }
+            _epoch = s.Epoch;
+            // a state that already includes confirmed actions this copy has not replayed yet (they are late or buffered behind a gap):
+            // applying it now and replaying them afterwards would count them twice, or replay them against numbers they already changed
+            if (sq > _applied) { _hsHeld = s; _hsHeldSq = sq; return; }
+            _hsHeld = null;
+            _bridge.ApplyHostState(s);
+        }
+
+        void ApplyHeldHostState()
+        {
+            if (_hsHeld == null || _applied < _hsHeldSq) return;
+            var s = _hsHeld; _hsHeld = null;
+            if (s.Epoch >= _epoch && State == ClientState.Active && _bridge.InLevel && !_hostAway) _bridge.ApplyHostState(s);
+        }
+
         void OnJoinInfo(Dictionary<string, string> v)
         {
+            _hsHeld = null;
             _epoch = Wire.GetLong(v, "ep", _epoch);
             LocalIndex = (int)Wire.GetLong(v, "you", LocalIndex);
             long seq = Wire.GetLong(v, "seq");
@@ -146,6 +168,8 @@ namespace TwoPointCoop.Core.Coop
             _bridge.LoadSnapshot(bytes, ok =>
             {
                 if (_disposed || gen != _loadGen) return;
+                // the link died (or the host refused us) while the game was loading: the session is over, it must not come back to life
+                if (State == ClientState.Closed) { Say("the host's save finished loading after the session closed: ignored"); return; }
                 if (!ok)
                 {
                     Say("could not load the host's save");
