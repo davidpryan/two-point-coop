@@ -88,11 +88,41 @@ Build on the PC: `D:\tpm-coop-test\tools\dotnet\dotnet.exe build hello\Patcher -
 
 `TpmCoop.dll` compiles `src/Core` in as source and runs a `CoopSession` over TCP. Built on the PC with `dotnet build museum\src\TpmCoop.csproj -c Release -p:GameDir=D:\tpm-coop-test\A`; needs the preload fix in `BepInEx\patchers`. In copy A all 7 Harmony targets patched, and the `GameApp.Update` postfix pump runs every frame (the session logged "host: waiting for a museum" at the main menu).
 
-- `coop.cfg` next to `TPM.exe`: `role=host|client`, `ip=127.0.0.1`, `port=7787` (default; 7777 is used by the Kingmaker test copies), `name=A`.
-- Synced so far: pause and speed (client requests, host decides), ticket price, balance (host-owned).
-- Join is a stand-in: both players load the same museum by hand; the host sends only its level name. Streaming the host's save comes next.
+- `coop.cfg` next to `TPM.exe` (all keys optional, see [src/CoopCfg.cs](src/CoopCfg.cs)): `role=host|client|solo` (start in co-op at boot), `ip=127.0.0.1`, `port=7787` (default; 7777 is used by the Kingmaker test copies), `name=A`, `retries=5`, `retry_seconds=2`, `retry_max_seconds=30`, `load_timeout=300`, `max_players=4`, `hotkey=F8`, `ui=1`, `allow_other_version=0`. The window writes `name`, `ip`, `port` back; `role` is never written.
+- Synced so far: pause and speed (client requests, host decides), ticket price, balance (host-owned); feature files in `src/Actions/` add the rest.
+- Join streams the host's real save (below).
 - Build notes: `PlayerInfo` exists in both `Core.Coop` and `Core.Net` (alias it); the interop `UnityEngine.CoreModule.dll` must be referenced with an alias because it carries its own `NullableAttribute`.
 - The host listens on all interfaces (Core's `Transport.Listen`), so Windows Firewall may ask once.
+
+## Hosting and joining (runtime, up to 4 players) [built; not yet run]
+
+- **Window:** F8 (or the "Co-op (F8)" button at the main menu): name, port + **Host**, host IP + **Join**, **Leave / Stop hosting**, status (phase), player list with ping, toasts. Host/join/leave work at any time without a restart (same `CoopController` as Hospital 0.6.0).
+- **Hotkeys** (work with or without the window): F8 window, Ctrl+F8 host on the cfg port, Shift+F8 join the cfg ip:port, Ctrl+Shift+F8 leave.
+- **Host:** load a museum, then Host. Clients may join while you play; the game pauses while one loads (Core `PauseDuringJoin`).
+- **Client:** Join from the main menu, the career map or your own museum. Needs a career save on this copy (any slot): the host's museum is loaded inside your career context. Your own museum is saved first (normal quicksave into your slot) if you join from inside it. From then until you are back at the main menu, **nothing is saved** (autosave, quicksave, career, sandbox settings are all blocked), so neither the host's museum nor anything earned in it reaches your slots. Leave (or a host refusal, or used-up reconnects) takes you to the main menu without saving.
+- **Reconnects:** a lost link retries with backoff (`retries`, `retry_seconds`, `retry_max_seconds`); each reconnect reloads the host's save.
+
+## Save transfer (join and resync) [IL names; guess where marked]
+
+Code: [src/Join/](src/Join/). Payload = small header (magic `TPM1`, game version, level id/name, sandbox flag, `NextLevelID`) + the game's own level save file.
+
+- **Host** (synchronous, `Snapshot.HostSave`): `LevelSaveDataCreator.CreateSaveData(level, ref data)` -> `new SaveFileHeader(ref data)` -> `SaveSystem.SaveRepairedLevel(ref data, ref header)` with `SaveSystem.GetLevelFileInfo` / `GetFileInfoFromSaveName` redirected to `BepInEx\coop-scratch\coopsnap-host.*` (per copy). Only one level file is written; no slot file. [guess: `SaveRepairedLevel` writes synchronously and may also refresh the host's career header; if no file appears the join is refused with a log line.]
+- **Client** (`JoinFlow`, one step per frame, every wait has a timeout): main menu -> `GameModeFrontend.OnContinueSaveSlot(most recent slot)` -> career map -> `MetagameMapManager.ExecuteLoadLevel(host level, StartOrContinue)`; or, already in a level, `GameApp.QuickLoadRoutine(header, config)`. While it loads, `LevelManager.LoadSaveData`, `SaveSystem.GetSaveForLevel` / `GetSaveHeaderForLevelID` / `DoesLevelSaveFileExist` answer with the host's file (`SaveGuard.cs`). Done when `LevelManager.State` is Loaded and GameTime is up.
+- **Sandbox hosts:** loaded in the client's career context [guess: sandbox-only unlocks may differ on the client].
+
+## Object ids (src/Ids/GameIds.cs) [IL]
+
+Rooms, floor areas, items and all characters are `TPS.Core.Entities.ManagedEntity` with a persistent `long ID`, drawn from `ManagedEntityDirectory.NextLevelID` (public setter) and saved as `LevelSaveData.NextManagedEntityID`; lookup via `ManagedEntityDirectory.TryGetReference(long, out ManagedEntity, bool)`. Staff jobs are not entities (int ids from `StaffJobInstanceNextID`): refer to them by room + job definition. Drift strategy: the host stamps the counter into each action (`Args["nid"]`, done by `MuseumBridge.Gate`/`Apply`); a client replays creating actions inside `using (GameIds.Pin(a)) { ... }`; client-only spawns use a separate range (2^40 + counter); `GameIds.Rebind` re-keys an object as a last resort.
+
+## The co-op window without ClassInjector (src/Ui/)
+
+(a) `UiHost` adds the game's own `TPS.Core.Rendering.SRPBatcherProfiler` (a MonoBehaviour with `OnGUI`) to a DontDestroyOnLoad object and Harmony-prefixes its `OnGUI` to draw our IMGUI; its `Awake`/`Update` are skipped for our instance only (pointer check). Only IMGUI calls that survived stripping are used (`GUI.Box/Label/TextField/Button(Rect, GUIContent, GUIStyle)`); no `GUI.Window` (needs a delegate). (b) If OnGUI never fires within 10 s: hotkeys keep working and toasts also appear as the game's in-world messages (`InWorldMessages.ShowMessage`).
+
+## ClassInjector experiment (hello/Patcher)
+
+Opt-in: environment variable `TPM_COOP_CLASSINJECTOR=1` or `BepInEx\config\tpm.coop.preloadfix.cfg` `[ClassInjector] TryFix = true`. The patcher then turns Il2CppInterop's `Hook<T>.TargetMethodNotFound` into a logged no-op for the `GenericMethod_GetMethod*` hooks only, so `InjectorHelpers.Setup` carries on (only generic methods of injected classes lose their inflation hook), and leaves `SetupUnityLogging` alone. Any other missing hook still throws (then turn it off). Default stays: skip `SetupUnityLogging`.
+
+**Il2CppInterop 1.6.0** (nuget, decompiled and diffed against BepInEx be.793's 1.5.3): the Unity 6 `GenericMethod_GetMethod_Unity6_Hook` and its xref walk from `il2cpp_object_get_virtual_method` are unchanged, so 1.6.0 alone probably does not fix our error. It does add: signature scans limited to committed, readable memory regions (`VirtualQuery`; relevant to Denuvo-protected `GameAssembly.dll`), one more `Class::Init` signature, one more `GetFieldDefaultValue` signature and a Unity 6000.3 inlining case. Swapping `Il2CppInterop.Runtime.dll` + `Il2CppInterop.Common.dll` in `BepInEx\core` is plausible (same public API; also needs `TerraFX.Interop.Windows.dll`), but untested and worth trying only together with the flag above.
 
 ## Open questions for the person
 
