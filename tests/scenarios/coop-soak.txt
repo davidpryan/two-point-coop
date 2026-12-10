@@ -1,0 +1,97 @@
+# coop-soak: A=host, B=client (run-autotest.ps1 -Scenario coop-soak -Names A,B -Port 7787 -TimeoutMinutes 40).
+# Long-run stability: host and client at speed 3 for 30 game days (10 blocks of 3) with the hospital open and patients flowing.
+# Every 3 days both copies meet at a barrier and the client compares the stream-ordered digest keys with the host's. At the end the
+# game is paused for a stable compare of the patient outcome counters (cured/died/sent home/rage quit, digest key "outcomes"), and
+# expect-no-resync checks that no desync, resync or replay failure happened on either copy since the session started.
+# Expected runtime: about 30 game days = a few real minutes at speed 3 (a day is 4 game seconds at speed 1) plus ~3 min setup.
+log coop-soak starting as %role
+[host] new-sandbox balance=20000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+barrier joined timeout=600
+
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] build-room GPOffice auto 5 5 critical=0
+[host] build-room StaffRoom auto 6 6 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] hire Doctor room=GPOffice
+[host] hire Doctor
+[host] hire Nurse critical=0
+[host] hire Assistant
+[host] hire Janitor critical=0
+[host] hire Janitor critical=0
+[host] open-hospital
+barrier built timeout=600
+expect-same-digest keys=rooms,items,hospital-items,staff critical=0
+[host] speed 3
+[host] wait-until patients >= 1 timeout=400 critical=0
+barrier flowing timeout=600
+digest
+
+[host] wait-days 3 timeout=900
+barrier soak1 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak2 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak3 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak4 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak5 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak6 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak7 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak8 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak9 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+[host] wait-days 3 timeout=900
+barrier soak10 timeout=900
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+[client] expect patients >= 0 critical=0
+digest
+
+# Final: freeze the game so the counters stop moving, then compare outcomes and balance.
+[host] pause on
+barrier final timeout=300
+wait-seconds 4
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes critical=0 timeout=60
+expect-no-resync critical=0
+digest
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit

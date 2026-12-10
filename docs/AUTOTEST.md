@@ -2,7 +2,7 @@
 
 A Remote Control session on the PC can run the game, play a scripted scenario from code (no mouse, no keyboard, no window control) and collect the logs. The mod's test bot (`src/Mod/Bot`, namespace `TwoPointCoop.Mod.Bot`) reads a text scenario and calls the game's own code directly. Test copies only (`F:\tph-coop-test\A`, `B`), never the real install.
 
-Status: the single-copy and two-copy host-acts scenarios (`smoke-solo`, `coop-two`) have run in the game. The client-request steps, `coop-client-actions`, `coop-three` and the three-copy barrier are written against the decompile and compiled, **never run in the game**. Tags: [IL] = read in the decompile, [guess] = inferred. The first PC run will need fixes; the log says exactly which step failed and why.
+Status: `coop-features` and `coop-soak` and every step in "Action steps for the newer co-op actions" are written against the decompile and compiled, never run in the game. The single-copy and two-copy host-acts scenarios (`smoke-solo`, `coop-two`) have run in the game. The client-request steps, `coop-client-actions`, `coop-three` and the three-copy barrier are written against the decompile and compiled, **never run in the game**. Tags: [IL] = read in the decompile, [guess] = inferred. The first PC run will need fixes; the log says exactly which step failed and why.
 
 ## Run it
 
@@ -14,6 +14,8 @@ cd <repo>\tools\windows
 .\run-autotest.ps1 -Scenario coop-two -Names A,B -Deploy -TimeoutMinutes 30   # A=host, B=client
 .\run-autotest.ps1 -Scenario coop-client-actions -Names A,B -Deploy -TimeoutMinutes 30 -Port 7787   # the CLIENT does the actions
 .\run-autotest.ps1 -Scenario coop-three -Names A,B,C -Deploy -TimeoutMinutes 45 -Port 7787          # A=host, B and C=clients
+.\run-autotest.ps1 -Scenario coop-features -Names A,B -Deploy -TimeoutMinutes 60 -Port 7787      # the CLIENT does ~60 new actions, digest compare after each
+.\run-autotest.ps1 -Scenario coop-soak -Names A,B -Deploy -TimeoutMinutes 40 -Port 7787          # 30 game days at speed 3, digest every 3 days, no-resync check
 .\run-autotest.ps1 -Scenario smoke-solo -DryRun                       # prints what it would do
 ```
 
@@ -65,6 +67,34 @@ One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo
 
 At start the bot sets `Application.runInBackground`, turns off tutorial messages, the yearly review and bankruptcy game over, and speeds up loading fades (`DebugVars` [IL]), so the game does not wait on popups or lose focus.
 
+## Action steps for the newer co-op actions (`src/Mod/Bot/ActionOps.cs`)
+
+All go through `Steps.Requested`: host and solo run the op natively (the bridge raises the action with `done=1`), a client sends a request and waits for the host's verdict (`Requests.Await`), failing with the host's reason when refused. `<type>` words are `RoomDefinition.Type` / staff type names (`Doctor`, `Nurse`, `Assistant`, `Janitor`); `n=<k>` picks the k-th match (default 0). All [IL]-only, never run in the game.
+
+| Step | Chokepoint used (same as a human) |
+|---|---|
+| `room-setting <RoomType> high\|extra\|diag\|treat\|era.pre\|era.med\|era.pres [0\|1\|count]` | `Room.SetHighPriorityJobs`, `RoomExtraStaffJobsComponent.AddJob/RemoveJob`, setters of `RoomUseTypeComponent.Diagnosis/Treatment`, `RoomUseEraComponent.Era*` (all Harmony-patched, RoomSetting). No value = toggle (extra: +1, wraps to 0) |
+| `room-open <RoomType> open\|close` | private `InspectorDataRoom.OpenRoom/CloseRoom` invoked on an uninitialised instance with `_room` set (the inspector path, `InspectorOpenClose`) |
+| `item-maint <item\|any> repair\|cancelRepair\|upgrade\|cancelUpgrade` | `SmallGate.Item` (the gate `SelectMenuRoomItem.RepairButton/UpgradeButton` use) then the `BuildEvents.OnRoomItem*` event natively when not blocked |
+| `staff-jobs <StaffType>` | toggles the first suitable job in `Staff.JobExclusions` between `JobsGate.Snap()` and `JobsGate.Diff()` (what `StaffJobToggle.OnToggled` etc. do) |
+| `work-life <StaffType> <rank> <0..1>` | `WorkLifeBalanceManager.SetWorkLifeBalance` then `Bridge_WorkLife.Flush(true)` (skips the slider's 0.3 s coalescing) |
+| `reject-applicant <StaffType>` | client: raises `RejectApplicant` itself (the prefix only accepts a stack through `RibbonMenuHireState`); host: `JobApplicantPool.RemoveApplicant` |
+| `staff-break <StaffType>` | private `InspectorDataStaff.ToggleBreakMode` on an uninitialised instance with `_staff` set |
+| `staff-outfit <StaffType>` | `CharacterVisual.SetCustomisationOption` inside `OutfitGate.Row` (what `StaffCustomisationMenu.SelectRow` does); first unlocked other option |
+| `rename staff\|room <type> <name...>`, `rename patient <name...>` | `Character.SetUserSpecifiedName`, `Room.SetUserSpecifiedName` |
+| `promote [StaffType]` | `CharacterEvents.OnStaffPromote` (what the promotion notice raises) for the first staff member with `IsReadyForPromotion`; FAILs when nobody is ready |
+| `train-staff [course=<part of name>]` | gate `TrainStaff` with the args `TrainingMenu.OnStart`'s intercept builds, then `RoomLogicTrainingRoom.StartTraining` natively when not blocked; picks the first (trainer, trainee, course) that fits |
+| `assign-staff <StaffType> <RoomType>` | gate `AssignStaffJob` with the room centre as `pos` (what `CursorStaffHeld.DropComplete`'s intercept sends); host also stands the staff there and raises `OnStaffDrop` |
+| `research select\|shelve` | `ResearchManager.AssignProject` / `RemoveResearchProject` on the first free / assigned research item |
+| `marketing start\|cancel` | `MarketingCampaignComponent.StartCampaign` (first affordable general campaign, minimum duration) / `EndCampaign(true)` |
+| `loan take\|repay` | `LoanManager.TakeOutLoan` (minimum amount) / `RepayLoan` |
+| `policy <Name> [value]` | the `HospitalPolicy` property setters (no value = toggle bool, +1 int, +0.1 float) |
+| `cosmetic <RoomType> floor\|wall` | `RoomFloorPlanVisual.FloorVisualOverride/WallVisualOverride` setters inside `CosmeticGate.Scope` |
+| `accept-objective` | the first `NotificationOptionalObjective`'s delegate with choice 0 (SKIP when none is on offer) |
+| `expect-no-resync [allow=N]` | this copy saw no co-op notice (out of sync / resyncing / new hospital), `CoopSession.Resyncs` and `ReplayFailures` are within N (default 0). Run it on both copies |
+
+`expect-same-digest` now also takes the bridge's digest keys (`world.rooms`, `world.items`, `world.hospital-items`, `world.roomsettings`, `people.staff`, `people.staffjobs`, `people.patients`; strings or hashes, compared exactly, only once the client applied the host's stream number). New bot digest keys `outcomes`, `cured`, `died` count the copy's own `OnPatientCured/Died/SentHome/RageQuit` events since the level was first read (host outcomes are decisions, so equal at a paused moment; `outcomes` is the key to compare in the soak).
+
 ## Actions on a client (requests)
 
 The action steps `build-room`, `place-item`, `hire`, `sell-item`, `fire-staff`, `speed`, `pause` go through the same chokepoints a human uses (checked against `src/Mod/Bridge/Intercepts.cs`), so on a **client** they become requests to the host instead of changing the local game:
@@ -94,6 +124,9 @@ Verified: the project builds with 0 errors and the scenario parser and embedded 
 
 - `coop-client-actions`: host starts the sandbox and joins nothing else; the CLIENT builds a GP office, places the reception and a bench, hires a doctor and a receptionist, sets speed 2, pauses and unpauses, sells the bench. After each action: `barrier` then `expect-same-digest`. Then two refusals (a room on top of the existing one; a room the host cannot afford) with `expect=refused`, each followed by a digest compare to show nothing changed and nothing desynced. Run on the PC: `-Scenario coop-client-actions -Names A,B -Port 7787`.
 - `coop-three`: host A and clients B and C (`-Names A,B,C`). B builds a room, reception and hires; C places a bench, hires, changes speed and pauses; B unpauses and sells C's bench, then B asks for a refused overlapping room. Every step is followed by a barrier sized to all clients and a digest compare on both clients. Run on the PC: `-Scenario coop-three -Names A,B,C -Port 7787`.
+
+- `coop-features`: A host, B client. Host builds GPOffice, Pharmacy, Training, Research, StaffRoom, Marketing, reception, hires 3 doctors, 2 nurses, a receptionist, a janitor, opens the hospital. Then the client does about 55 actions, one at a time (all the steps in the table above plus a few more), each `critical=0`, each followed by `barrier` and `expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms`; a block of host-side actions, 2 game days, final compare and `expect-no-resync`. Steps that need a layout the sandbox may not give (room does not fit, nobody ready for promotion, no objective offered, no trainer/trainee pair) report FAIL/SKIP with the reason and do not stop the run. Expected runtime: about 25-35 minutes (the setup hires wait for applicants, each barrier+compare is a second or two). Run: `-Scenario coop-features -Names A,B -Port 7787 -TimeoutMinutes 60`.
+- `coop-soak`: A host, B client, three GPOffice/Pharmacy/StaffRoom rooms, reception, benches, 5-6 staff, hospital open, then 30 game days at speed 3 in 10 blocks of 3 days; after each block a barrier and `expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day`. At the end the host pauses and the copies compare the same keys plus `balance,speed,paused,outcomes`, then `expect-no-resync` runs on both. Expected runtime: about 10-20 minutes (30 game days is 2-4 real minutes at speed 3 when the game keeps up; the rest is setup and loading). Run: `-Scenario coop-soak -Names A,B -Port 7787 -TimeoutMinutes 40`.
 
 Patients: a first run saw none in 4 game days and `fire-staff` showed `staff 2 -> 2`. Per the decompile `CharacterManager.SpawnNewPatients` returns while `_stopPatientSpawning` is set (set by `OnHospitalClosed`, cleared by `OnHospitalOpened`; sandbox is not `NeverSpawnPatients`; max 250 patients). Whether the sandbox level script opens the hospital in unattended runs could not be read from code (it is asset data), hence `open-hospital`. A fired member (`Staff.Fire`) stays in `StaffMembers` until it has walked out, hence `wait-until staff <= 1` after `fire-staff`. Both are untested in the game.
 

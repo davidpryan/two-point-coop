@@ -1,0 +1,222 @@
+# coop-features: A=host, B=client (run-autotest.ps1 -Scenario coop-features -Names A,B -Port 7787 -TimeoutMinutes 60).
+# Breadth run for the co-op actions added after coop-client-actions. Setup is done by the host (sandbox, one room of each kind the
+# actions need, staff, open hospital); then the CLIENT performs one action at a time through the same chokepoint a human uses, so each
+# is a request to the host (client intercept -> request -> host Apply -> broadcast -> replay). Every client step waits for the host's
+# verdict (a refusal FAILs it). After each action both copies meet at a barrier and the client compares the digest keys
+#   world.roomsettings people.staffjobs people.patients world.items world.hospital-items balance staff rooms
+# against the host's (expect-same-digest, over the session's scenario channel).
+# Every action and compare is critical=0 so one failure (an unlucky layout, nothing ready for promotion, no objective on offer)
+# does not abort the rest; the log says which step failed and why. Steps that cannot apply report SKIP with the reason.
+log coop-features starting as %role
+[host] new-sandbox balance=5000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+barrier joined timeout=600
+
+# ---------------- setup (host): rooms, reception, staff, open hospital
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] build-room Training auto 7 7 critical=0
+[host] build-room Research auto 7 7 critical=0
+[host] build-room StaffRoom auto 6 6 critical=0
+[host] build-room Marketing auto 6 6 critical=0
+[host] place-item Reception auto 0
+[host] hire Doctor room=GPOffice
+[host] hire Doctor
+[host] hire Doctor
+[host] hire Nurse critical=0
+[host] hire Nurse critical=0
+[host] hire Assistant
+[host] hire Janitor critical=0
+[host] open-hospital
+[host] speed 2
+[host] wait-days 1 timeout=300
+barrier setup timeout=600
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0
+[client] expect rooms >= 1 critical=0
+[client] expect staff >= 4 critical=0
+
+
+# ---------------- room settings (RoomSetting: high priority, extra staff, diagnosis/treatment use)
+[client] room-setting GPOffice high critical=0
+barrier a1 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-setting GPOffice extra critical=0
+barrier a2 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-setting GPOffice diag critical=0
+barrier a3 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-setting GPOffice diag critical=0
+barrier a4 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-setting GPOffice treat critical=0
+barrier a5 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-setting GPOffice treat critical=0
+barrier a6 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-setting Pharmacy high critical=0
+barrier a7 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-setting GPOffice high 0 critical=0
+barrier a8 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- open / close a room through the inspector path (OpenCloseRoom)
+[client] room-open GPOffice close critical=0
+barrier a9 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] room-open GPOffice open critical=0
+barrier a10 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- item repair / upgrade (ItemMaintenance)
+[client] item-maint any repair critical=0
+barrier a11 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] item-maint any cancelRepair critical=0
+barrier a12 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] item-maint any upgrade critical=0
+barrier a13 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] item-maint any cancelUpgrade critical=0
+barrier a14 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- staff management: job exclusions, work-life balance, applicants, break, outfit
+[client] staff-jobs Doctor critical=0
+barrier a15 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] staff-jobs Doctor critical=0
+barrier a16 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] staff-jobs Nurse critical=0
+barrier a17 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] work-life Doctor 0 0.8 critical=0
+barrier a18 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] work-life Nurse 0 0.3 critical=0
+barrier a19 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] reject-applicant Janitor critical=0
+barrier a20 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] reject-applicant Doctor critical=0
+barrier a21 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] staff-break Doctor critical=0
+barrier a22 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] staff-break Doctor critical=0
+barrier a23 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] staff-outfit Doctor critical=0
+barrier a24 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] staff-outfit Nurse critical=0
+barrier a25 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- renames (RenameCharacter / room), promotion, training, job assignment
+[client] rename staff Doctor Dr_Coop critical=0
+barrier a26 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] rename room GPOffice Coop_Clinic critical=0
+barrier a27 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] rename patient Pat_Coop critical=0
+barrier a28 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] promote critical=0
+barrier a29 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] train-staff critical=0
+barrier a30 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] assign-staff Doctor Pharmacy critical=0
+barrier a31 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] assign-staff Doctor GPOffice critical=0
+barrier a32 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- research and marketing
+[client] research select critical=0
+barrier a33 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] research shelve critical=0
+barrier a34 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] research select critical=0
+barrier a35 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] marketing start critical=0
+barrier a36 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] marketing cancel critical=0
+barrier a37 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- finance: loans and policy
+[client] loan take critical=0
+barrier a38 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] loan repay critical=0
+barrier a39 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] policy StaffLeaveRooms critical=0
+barrier a40 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] policy StaffLeaveRooms critical=0
+barrier a41 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] policy QueueWarningLength 7 critical=0
+barrier a42 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] policy DiagnosisCertainty 0.6 critical=0
+barrier a43 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] policy AutoSendForTreatment critical=0
+barrier a44 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- cosmetics and objectives
+[client] cosmetic GPOffice floor critical=0
+barrier a45 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] cosmetic GPOffice wall critical=0
+barrier a46 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] accept-objective critical=0
+barrier a47 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- a few host-side actions (the host acts natively; the broadcast reaches the client)
+[host] room-setting Pharmacy high critical=0
+[host] loan take critical=0
+[host] policy StaffPromotion critical=0
+[host] staff-jobs Nurse critical=0
+[host] research select critical=0
+[host] rename staff Nurse Nurse_Host critical=0
+[host] hire Doctor critical=0
+[host] reject-applicant Nurse critical=0
+barrier hostside timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- let the game run, then a final compare and a check that nothing resynced
+[host] wait-days 2 timeout=600
+barrier days timeout=600
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day critical=0 timeout=40
+expect-no-resync critical=0
+digest
+
+# Neither copy quits before the other has finished its checks.
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit
