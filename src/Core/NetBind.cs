@@ -19,11 +19,21 @@ namespace TwoPointCoop.Core
         public float X, Y, Z;
     }
 
+    /// <summary>A job applicant (no Entity.ID) as the host keyed it: staff type, index in that type's pool when the snapshot was made, and the key.</summary>
+    public sealed class BindApplicant
+    {
+        public string Type = "";
+        public int Index;
+        public string Key = "";
+    }
+
     /// <summary>The list of host NetIds that travels in the snapshot, after the save bytes.</summary>
     public sealed class BindManifest
     {
         public int Epoch;
         public readonly List<BindEntry> Entries = new List<BindEntry>();
+        /// <summary>The host's applicant keys (assigned once when the applicant appeared, never renumbered).</summary>
+        public readonly List<BindApplicant> Applicants = new List<BindApplicant>();
 
         public byte[] Encode()
         {
@@ -34,6 +44,8 @@ namespace TwoPointCoop.Core
             {
                 w.Write(e.NetId); w.Write(e.Kind ?? ""); w.Write(e.GameId); w.Write(e.Def ?? ""); w.Write(e.X); w.Write(e.Y); w.Write(e.Z);
             }
+            w.Write(Applicants.Count);
+            foreach (BindApplicant a in Applicants) { w.Write(a.Type ?? ""); w.Write(a.Index); w.Write(a.Key ?? ""); }
             w.Flush();
             return ms.ToArray();
         }
@@ -47,6 +59,9 @@ namespace TwoPointCoop.Core
             if (n < 0 || n > 5000000) throw new InvalidDataException("bad manifest count " + n);
             for (int i = 0; i < n; i++)
                 m.Entries.Add(new BindEntry { NetId = r.ReadInt32(), Kind = r.ReadString(), GameId = r.ReadInt32(), Def = r.ReadString(), X = r.ReadSingle(), Y = r.ReadSingle(), Z = r.ReadSingle() });
+            int na = r.ReadInt32();
+            if (na < 0 || na > 5000000) throw new InvalidDataException("bad applicant count " + na);
+            for (int i = 0; i < na; i++) m.Applicants.Add(new BindApplicant { Type = r.ReadString(), Index = r.ReadInt32(), Key = r.ReadString() });
             return m;
         }
     }
@@ -84,6 +99,22 @@ namespace TwoPointCoop.Core
     /// </summary>
     public static class NetBinder
     {
+        /// <summary>
+        /// Host: one entry per live synced object for the snapshot manifest. Ids are assigned once per entity for the whole
+        /// session (<see cref="NetIds{T}.Assign"/> keeps an existing id): a join or resync never renumbers, so clients already
+        /// playing keep targeting the right objects. Only new objects get new ids; ids of objects no longer present are dropped
+        /// (and never reused: the counter only goes up within an epoch). Entries are in candidate order.
+        /// </summary>
+        public static List<BindEntry> HostSync<T>(NetIds<T> ids, IList<BindCandidate<T>> live) where T : class
+        {
+            var entries = new List<BindEntry>(live.Count);
+            var present = new HashSet<T>(live.Select(c => c.Obj));
+            ids.Prune(o => !present.Contains(o));
+            foreach (BindCandidate<T> c in live)
+                entries.Add(new BindEntry { NetId = ids.Assign(c.Obj), Kind = c.Kind, GameId = c.GameId, Def = c.Def, X = c.X, Y = c.Y, Z = c.Z });
+            return entries;
+        }
+
         static bool DefOk(string a, string b) { return string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || string.Equals(a, b, StringComparison.Ordinal); }
 
         public static BindResult<T> Resolve<T>(BindManifest manifest, IList<BindCandidate<T>> candidates, float tolerance = 0.75f) where T : class

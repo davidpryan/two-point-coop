@@ -23,16 +23,15 @@ state in a common situation, **L** edge case or cosmetic.
 | 13 | M | GameBridge.cs `ReadHostState`/`ApplyHostState`, Intercepts.cs `Bridge_UpdateTimeScale` | Host-local pauses (pause-time menu, map, popups: `IsPausedByMenu`, `IsSuperPaused`, `HUD.IsPauseTimeMenuOpen`; `Level.Update` also skips under the map) stop the host's sim but were not mirrored: clients kept simulating and were yanked back every 2 s. | `hs` Extra `frozen`; the client forces `Time.timeScale = 0` in a `GameTime.UpdateTimeScale` postfix while it is set (3 s watchdog if `hs` stops). |
 | 14 | L | Entities.cs `ApplyEntities` | Snapping a staff member the local player is carrying (`StaffPickedUpState`) fought `CursorStaffHeld`. | Skipped. |
 
-## Open (documented, not fixed)
+### Fixed: H1 every join or resync renumbered all NetIds
+The host assigns a NetId once per entity for the session and never renumbers (`NetBinder.HostSync`, `GameBridge.HostNumber`): a
+snapshot carries the host's existing ids in the BindManifest, only new objects are numbered, gone ones are dropped (ids never
+reused). The epoch changes only when the host's level object is replaced. Applicants (no Entity.ID) get a key once
+(`h<epoch>.<n>`, host counter) when they appear or are first seen; the manifest carries (type, pool index, key) and a client
+takes them from there. A join or a resync of one client therefore changes nothing for the others. Tests: tests/NetBindTest.cs
+(7, 8), tests/CoopSessionTest.cs `LateJoinKeepsInFlight`.
 
-### H. Every join or resync renumbers all NetIds on the host
-`SaveSnapshot` -> `BindByOrder(null)` (Snapshot.cs:31, Entities.cs `BindByOrder`/`KeyApplicantsByOrder`) clears the host's
-`NetIds` and re-keys every applicant (`e<epoch>.<type>.<i>`). Clients already in the game keep the old numbering, so after a
-second player joins, or any one client is resynced, every action and decision to and from the other clients names the wrong
-room/item/staff/patient/applicant (silent wrong targets, not just refusals). The netid-stable branch's manifest still starts
-with `Ids.NewEpoch(null)`. **Fix:** on the host, never reset: `Assign` keeps existing ids and numbers only new objects; keep
-existing applicant keys and key only new applicants; the snapshot carries the id/key table (the netid-stable manifest is the
-right vehicle) and the client binds from it. Epoch bump only on a level change.
+## Open (documented, not fixed)
 
 ### H. The client role is live before joining and after leaving
 `GameBridge()` takes `Role` from coop.cfg (GameBridge.cs:66-68). `IsClient` blocks `FinanceManager.ModifyBalance`, patient
