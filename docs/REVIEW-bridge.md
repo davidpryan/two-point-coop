@@ -41,18 +41,12 @@ it. The outcomes that make a patient leave are the host's too (treatment result,
 `people.patients` is back in the digest (stream patients only). docs/BRIDGE.md "Sim outcomes". [IL]
 Open edge: `HospitalEditEvents.StartEdit` (hospital edit mode) removes every character; clients park them until the host's despawns.
 
-### M. Room build/edit replays
-* `Bridge_ApplyRoomChanges.Postfix` puts **all** `newFloorPlan.Items` (UGC included) in `items`, but `RoomPlan.Capture` skips
-  UGC items, and `FloorPlan(RoomTemplateFloorPlan,...)` drops game-mode-excluded items: `BindRoomIds` and the
-  `HasBeenPurchased` copy (RoomBlob.cs:99) bind by index and shift. Carry item ids per blob entry instead of by position.
-* EditRoom replays rebuild every item from the blob: per-item state is lost on clients (same class of bug as fix 7).
-  Carry item NetIds in the blob and move the existing objects into the new floor plan.
-* `BuildingLogic.TryAcceptRoomChanges -> SellInvalidItems` and `HospitalHUDManager` cancel-edit (line ~505) sell items of
-  other floor plans **before** the client's accept->cancel conversion: local-only sells. Gate those sells (or skip them on
-  the client) and let the host's `ApplyRoomChanges -> MoveOverlappingItemsOutOfRoom` decide.
-* While the host has a room in EditRoomBlueprint state it is removed from `WorldState` on the host; a client's
-  PlaceItem/DeleteRoom/EditRoom for that room is applied to a room in limbo. Refuse actions on
-  `BuildingLogic` `_editRoomBlueprintState.RoomBeingEdited` on the host.
+### Fixed on branch edit-fidelity: Room build/edit replays (was M4) [IL]
+* Item ids per blob entry (`RoomPlan.Built`, `Args["items"]` aligned with the blob, 0 = dropped), not by position: UGC / mode-excluded / workshop items no longer shift the binding or the `HasBeenPurchased` copy.
+* EditRoom keeps item state: blob `RP02` carries `SrcId`; the replay builds kept items with the game's `RoomItem(RoomItem, FloorPlan)` copy constructor (upgrades, maintenance, research, attributes) and keeps their NetId. (The object is copied, not moved: the game itself copies twice on a native edit and destroys the old floor plan's items; a literal move would have to fight `FloorPlan.Destroy`.)
+* The client no longer sells anything before the host accepts: `BuildingLogic.SellInvalidItems` is skipped on a client and its list rides in `Args["sell"]`; the host sells the same items inside the edit (and the native host accept broadcasts them).
+* Per-room edit lock (`EditLocks`, tests/EditLocksTest.cs): two players cannot edit one room, the host's edit protects the room from client actions and the reverse, released on cancel / accept / leave / disconnect.
+* Still open: the cancel-edit popup (`HospitalHUDManager`, ~line 505) sells hospital-floor items standing on the room locally; host-native item moves/sells in a room only a client's blueprint edit locks are blocked at `Gate`d actions (sell, delete) but not at `PlaceItem`'s host postfix (the host would have to be in object-edit mode, which the lock refuses).
 
 ### Fixed on branch more-hooks: ModifyBalance events (was M5)
 Client `ModifyBalance` now runs the event/popup side itself and skips only the `_balance` write and `OnBalanceUpdated` (docs/BRIDGE.md, "Money events on a client"). The first idea (run the original and restore `_balance` in a postfix) was rejected: `OnBalanceUpdated` would fire with a drifting local balance for the fail state and metagame subscribers. [IL]
@@ -69,6 +63,12 @@ Still open, with the reason:
 * **Year-end awards** race: the host sends its results on its year change; a client whose review screen evaluates first keeps its own result (logged `awards evaluated locally`).
 * **Diagnosis room choice** (`GameAlgorithms.GetNextDiagnosisRoom` shuffles): copies may send a patient to different rooms; positions snap, certainty is mirrored, the treatment outcome is the host's.
 * **Staff renames, robo-janitor spawns** (`RoomItemRoboKitComponent.SpawnJanitor`: unkeyed applicant), `HospitalScenario`/`Level.SpawnStaffMember`.
+* **Guest trainers (fixed, edit-fidelity)**: the course names the guest by definition; the host picks from its pool, clients take the same definition from theirs and bind the host's NetId. Look/name of the guest object stay per copy; arrival (`TrainerOnArrival`) runs on each copy.
+* **Research completion**: `ResearchManager.CompleteResearchProject` runs from each copy's own research points, so copies finish at different moments. Needs a host decision (like challenges) and blocking the local completion.
+* **Emergencies / ambulance dispatch** (`ChallengeAmbulanceEmergency.AssignAmbulance`, `EmergencyChallengeMenu`): ambulances and rival departments have no NetIds, rivals are sim-driven and call the same methods. Not safe to gate without an ambulance id scheme.
+* **VIPs, epidemics, inspections**: the player makes no choice there; each copy rolls them. `ChallengeSchedule.Play` is blocked on clients and only its config reaches them as the `challenge` decision (logged for `play`). Challenge answers are now host-owned, but the challenge objects themselves still tick on every copy.
+* **Challenge rewards**: `RewardUtils.GiveAllRewards` runs on every copy (money through `ModifyBalance` is host-only, metagame rewards land in each player's own metagame).
+* **Staff/patient/room renames, robo-janitor spawns, staff resignation (fixed, edit-fidelity)**: `RenameCharacter`, `RoboJanitor`, `StaffResign` actions (docs/BRIDGE.md). Open: `HospitalScenario`/`Level.SpawnStaffMember` (scenario scripts only), item repair/upgrade done (ItemMaintenance), who-can-use done (RoomWhoCanUse).
 * Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.
 
 ### Fixed: client-only pauses jump the calendar (was M7)
@@ -78,11 +78,10 @@ bridge stay in force); ahead inside the same day it sets the seconds back; ahead
 difference of over 120 days (or 1.5 days ahead) writes the fields as before. See docs/LIFECYCLE.md. [IL]
 
 ### L
-* Hire replay spawns at the entrance (or the host's cursor position, with the held-staff plane offset) and never fires
-  `OnStaffDrop`; staff wait for the scheduler.
-* `ClearUiState` closes every select menu of the host whenever any client's action is applied; close only menus bound to
-  the changed object.
+* ~~Hire replay never fires `OnStaffDrop`~~ fixed (edit-fidelity): `ApplyHire` raises it with jobSearch:true.
+* ~~`ClearUiState` closes every select menu~~ fixed (edit-fidelity): only menus holding the changed object close.
 * A host-refused PlaceItem (new item) is invisible to the requester (no local preview was placed), fine; a refused SellItem
   or DeleteRoom leaves no trace either. Consider a toast on `ActionRefused`.
 * `people.staff` counts staff that are still walking out on one copy only (fire and resignation are host-owned now, the walk out
   is not); a stream-driven count (staff NetIds bound by hire/fire/resign) would be exact.
+* ~~`people.staff` counts staff that quit on one copy only~~ fixed (edit-fidelity): `Staff.Resign` is host-decided (`StaffResign`). Any other sim-side staff removal is not seen (none found in 1.30.0: `Fire` only comes from `OnStaffFired`).

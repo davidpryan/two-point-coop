@@ -1,0 +1,298 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using TH20;
+using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Mod.Probes;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // Room edit fidelity: which existing item each blueprint item continues (so an edit keeps item state and NetIds), the
+    // sells the editor does on accept, and the per-room edit lock. See docs/BRIDGE.md "Room edit".
+
+    internal static class EditSync
+    {
+        // copy -> source, filled by the RoomItem copy constructor (BlueprintFloorPlan(FloorPlan) and FloorPlan(FloorPlan, Room) both copy items)
+        static readonly ConditionalWeakTable<RoomItem, RoomItem> Origin = new ConditionalWeakTable<RoomItem, RoomItem>();
+        public static void NoteCopy(RoomItem copy, RoomItem src) { if (copy == null || src == null) return; Origin.Remove(copy); Origin.Add(copy, src); }
+
+        /// <summary>NetId of the existing item of <paramref name="edited"/> that this (blueprint or new) item descends from; 0 = none.</summary>
+        public static int SourceId(RoomItem it, Room edited)
+        {
+            var b = GameBridge.Instance; if (b == null || edited == null) return 0;
+            RoomItem cur = it;
+            for (int guard = 0; cur != null && guard < 8; guard++)
+            {
+                int id = b.Ids.IdOf(cur);
+                if (id != 0) { try { return ReferenceEquals(cur.OwningRoom, edited) ? id : 0; } catch (Exception) { return 0; } }
+                RoomItem next; if (!Origin.TryGetValue(cur, out next)) return 0; cur = next;
+            }
+            return 0;
+        }
+
+        // SellInvalidItems (the accept popup's "sell N items"): items of other floor plans to sell (NetIds) and blueprint items the
+        // editor throws away. Consumed by the next EditRoom/BuildRoom capture.
+        public static readonly List<int> PendingSell = new List<int>();
+        public static readonly List<RoomItem> PendingSkip = new List<RoomItem>();
+        public static string TakeSell() { string s = string.Join(",", PendingSell.Select(i => Inv.S(i)).ToArray()); PendingSell.Clear(); return s; }
+        public static List<RoomItem> TakeSkip() { var l = new List<RoomItem>(PendingSkip); PendingSkip.Clear(); return l; }
+
+        public static Room EditedRoom(BuildingLogic bl)
+        {
+            switch (bl.CurrentState)
+            {
+                case BuildingLogic.State.EditRoomBlueprint: return Refl.Get(Refl.Get(bl, "_editRoomBlueprintState"), "RoomBeingEdited") as Room;
+                case BuildingLogic.State.EditRoomObjects:
+                    var fp = Refl.Get(Refl.Get(bl, "_editRoomObjectsState"), "FloorPlan") as FloorPlan;
+                    return fp == null ? null : fp.OwningRoom;
+                default: return null;
+            }
+        }
+    }
+
+    /// <summary>Every RoomItem(RoomItem, FloorPlan) copy remembers its source, so the blueprint item the player edits can be traced back to the placed
+    /// item (and its NetId) it started as.</summary>
+    [HarmonyPatch] static class Bridge_RoomItemCopy
+    {
+        static MethodBase TargetMethod() { return typeof(RoomItem).GetConstructor(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(RoomItem), typeof(FloorPlan) }, null); }
+        static void Postfix(RoomItem __instance, RoomItem item) { try { EditSync.NoteCopy(__instance, item); } catch (Exception) { } }
+    }
+
+    /// <summary>The accept popup's "sell invalid items". The client must not sell anything of its own before the host has accepted
+    /// the edit (those were local-only sells); it records what would be sold and sends it with the EditRoom/BuildRoom request
+    /// (Args "sell"), and the host sells it as part of applying the edit. The host runs the original and records the same list so
+    /// its own accept carries it to the clients.</summary>
+    [HarmonyPatch] static class Bridge_SellInvalidItems
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "SellInvalidItems"); }
+        static bool Prefix(BlueprintFloorPlan floorPlan)
+        {
+            try
+            {
+                if (!GameBridge.Active || floorPlan == null) return true;
+                EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
+                var b = GameBridge.Instance;
+                foreach (RoomItem it in floorPlan.ItemsToSell.ToArray())
+                {
+                    if (it.Cost == 0) continue;
+                    if (it.FloorPlan == floorPlan) { EditSync.PendingSkip.Add(it); continue; }
+                    int id = b.Nid(it);
+                    if (id > 0) EditSync.PendingSell.Add(id);
+                }
+                return !GameBridge.IsClient;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SellInvalidItems", ex); return true; }
+        }
+    }
+
+    /// <summary>Host: a room another player is editing cannot be edited here (and the reverse is the lock request of a client).</summary>
+    [HarmonyPatch] static class Bridge_EditBlueprintStartGuard
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "TransitionToEditRoomBlueprintState"); }
+        static bool Prefix(Room room) { return EditGuardPrefix.Allowed(room); }
+    }
+
+    [HarmonyPatch] static class Bridge_EditObjectsStartGuard
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "TransitionToEditRoomObjectsState"); }
+        static bool Prefix(Room room) { return EditGuardPrefix.Allowed(room); }
+    }
+
+    static class EditGuardPrefix
+    {
+        public static bool Allowed(Room room)
+        {
+            try
+            {
+                if (!GameBridge.IsHost || !GameBridge.Active || room == null) return true;
+                var b = GameBridge.Instance;
+                int rid = b.Nid(room); if (rid == 0) return true;
+                string why = b.Locks.Check(rid, 0, GameBridge.NameOfPlayer);
+                if (why == null) return true;
+                Log.Write("BRIDGE edit-lock: host refused: " + why);
+                CoopUi.Toast(why, ToastKind.Warn);
+                return false;
+            }
+            catch (Exception ex) { Log.Error("EditGuardPrefix", ex); return true; }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_EditTick
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
+        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) b.EditTick(); } catch (Exception) { } }
+    }
+
+    public sealed partial class GameBridge
+    {
+        /// <summary>Host: who is editing which room (NetIds, peer indexes, 0 = the host).</summary>
+        internal readonly EditLocks Locks = new EditLocks();
+        /// <summary>Set by CoopRunner: the display name of a peer index (for "X is editing this room").</summary>
+        public static Func<int, string> PlayerNameOf;
+        internal static string NameOfPlayer(int p)
+        {
+            try { var f = PlayerNameOf; string n = f == null ? null : f(p); if (!string.IsNullOrEmpty(n)) return n; } catch (Exception) { }
+            return null;
+        }
+
+        int _lockedLocal;   // client: the room (NetId) the local player has asked the host to lock
+
+        /// <summary>CoopRunner: a player left or was dropped; their edit lock goes with them.</summary>
+        public void ReleaseEditLocks(int player)
+        {
+            var freed = Locks.ReleaseAll(player);
+            if (freed.Count > 0) Log.Write("BRIDGE edit-lock: player " + player + " gone, released " + string.Join(",", freed.Select(i => Inv.S(i)).ToArray()));
+        }
+
+        /// <summary>Every frame: follow the local BuildingLogic state. Host: hold the lock for the room the host edits (release
+        /// when it stops; a client got there first = cancel the host's edit). Client: ask the host for the room it starts to edit and
+        /// release it when the edit ends (accept goes through EditRoom, which also releases it on the host).</summary>
+        internal void EditTick()
+        {
+            if (Role == Core.Coop.Role.Solo || ApplyDepth > 0 || !InLevel) { if (Role == Core.Coop.Role.Solo) { if (Locks.Count > 0) Locks.Clear(); _lockedLocal = 0; } return; }
+            var bl = Game.Level.BuildingLogic; if (bl == null) return;
+            Room r = EditSync.EditedRoom(bl);
+            int rid = r == null ? 0 : Nid(r);
+            if (Role == Core.Coop.Role.Host)
+            {
+                if (rid > 0)
+                {
+                    int holder;
+                    if (!Locks.TryAcquire(rid, 0, out holder))
+                    {
+                        string why = Locks.Check(rid, 0, NameOfPlayer);
+                        Log.Write("BRIDGE edit-lock: host edit cancelled: " + why);
+                        CoopUi.Toast(why, ToastKind.Warn);
+                        try { bl.TransitionToNullState(false); } catch (Exception ex) { Log.Error("EditTick cancel", ex); }
+                    }
+                }
+                else if (Locks.RoomOf(0) != 0) Locks.ReleaseAll(0);
+                return;
+            }
+            if (rid == _lockedLocal) return;
+            if (rid > 0) { _lockedLocal = rid; Raise(ActionKind.EditLock, new Dictionary<string, string> { { "room", Inv.S(rid) }, { "on", "1" } }, null, false); }
+            else { int old = _lockedLocal; _lockedLocal = 0; Raise(ActionKind.EditLock, new Dictionary<string, string> { { "room", Inv.S(old) }, { "on", "0" } }, null, false); }
+        }
+
+        /// <summary>Host: refuse an action that touches a room another player is editing.</summary>
+        string EditGuard(PlayerAction a)
+        {
+            if (Locks.Count == 0 || a.Kind == ActionKind.EditLock) return null;
+            int rid = RoomIdOfArgs(a.Args);
+            return rid == 0 ? null : Locks.Check(rid, a.Player, NameOfPlayer);
+        }
+
+        /// <summary>The room (NetId) an action's Args name: "room", or the room of "item".</summary>
+        int RoomIdOfArgs(IDictionary<string, string> args)
+        {
+            string v;
+            if (args.TryGetValue("room", out v)) { int r = Inv.I(v); if (r > 0) return r; }
+            if (args.TryGetValue("item", out v))
+            {
+                try { RoomItem it = Find<RoomItem>(v); if (it != null && it.FloorPlan != null && it.OwningRoom != null) return Ids.IdOf(it.OwningRoom); } catch (Exception) { }
+            }
+            return 0;
+        }
+
+        /// <summary>Host-native actions (done=1 raises, Gate): true = block, a client holds the room.</summary>
+        internal bool HostBlockedByLock(ActionKind kind, Dictionary<string, string> args)
+        {
+            try
+            {
+                if (Locks.Count == 0 || args == null) return false;
+                int rid = RoomIdOfArgs(args); if (rid == 0) return false;
+                string why = Locks.Check(rid, 0, NameOfPlayer);
+                if (why == null) return false;
+                Log.Write("BRIDGE edit-lock: host " + kind + " refused: " + why);
+                CoopUi.Toast(why, ToastKind.Warn);
+                return true;
+            }
+            catch (Exception ex) { Log.Error("HostBlockedByLock", ex); return false; }
+        }
+
+        /// <summary>After an action on the host: an accepted EditRoom or a deleted room ends the lock.</summary>
+        void EditAfter(PlayerAction a)
+        {
+            if (Role != Core.Coop.Role.Host) return;
+            int rid = Inv.I(a.Get("room"));
+            if (a.Kind == ActionKind.EditRoom && rid > 0) Locks.Release(rid, a.Player);
+            else if (a.Kind == ActionKind.DeleteRoom && rid > 0) Locks.Forget(rid);
+        }
+
+        bool ApplyEditLock(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (Role != Core.Coop.Role.Host) return true;   // clients keep no table
+            int rid = Inv.I(a.Get("room"));
+            if (a.Get("on") == "1")
+            {
+                if (Find<Room>(rid) == null) { refuse = "unknown room " + rid; return false; }
+                int holder;
+                if (!Locks.TryAcquire(rid, a.Player, out holder)) { refuse = Locks.Check(rid, a.Player, NameOfPlayer); return false; }
+                Log.Write("BRIDGE edit-lock: player " + a.Player + " edits room " + rid);
+            }
+            else Locks.Release(rid, a.Player);
+            return true;
+        }
+
+        /// <summary>Client: the host refused the lock; cancel the edit this copy already started.</summary>
+        bool EditRefused(PlayerAction a)
+        {
+            if (a == null || a.Kind != ActionKind.EditLock || a.Get("on") != "1" || Role != Core.Coop.Role.Client || !InLevel) return false;
+            try
+            {
+                int rid = Inv.I(a.Get("room"));
+                var bl = Game.Level.BuildingLogic; Room r = EditSync.EditedRoom(bl);
+                _lockedLocal = 0;
+                if (r != null && Ids.IdOf(r) == rid) { Log.Write("BRIDGE edit-lock: refused, cancelling the local edit of room " + rid); bl.TransitionToNullState(false); }
+            }
+            catch (Exception ex) { Log.Error("EditRefused", ex); }
+            return true;
+        }
+
+        // ---- sell + id binding for the room edit replay ---------------------------------------------------------------------
+
+        /// <summary>The items of other floor plans the editor sold on accept (Args "sell"), the same events SellInvalidItems raises.</summary>
+        void SellForEdit(PlayerAction a)
+        {
+            string csv = a.Get("sell"); if (csv.Length == 0) return;
+            var be = Game.Level.BuildEvents;
+            foreach (string s in csv.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                RoomItem it = Find<RoomItem>(s);
+                if (it == null || it.HasBeenDestroyed() || it.Cost == 0) continue;
+                be.OnRoomItemSold.InvokeSafe(it); be.OnRoomItemDestroy.InvokeSafe(it);
+                Ids.Remove(it);
+            }
+        }
+
+        /// <summary>Host: number the result of an edit by blob entry (kept items keep their NetId); fills Args "items" aligned with the blob.
+        /// Client: bind the host's ids by the same entry order. Never by position in the floor plan.</summary>
+        void BindEditIds(Room built, PlayerAction a, RoomPlan plan)
+        {
+            if (Role == Core.Coop.Role.Host)
+            {
+                a.Args["room"] = Inv.S(Ids.Assign(built));
+                var ids = new List<string>();
+                for (int i = 0; i < plan.Items.Count; i++) ids.Add(Inv.S(AssignEntry(plan.Items[i], plan.Built[i], plan.FromSrc[i])));
+                a.Args["items"] = string.Join(",", ids.ToArray());
+            }
+            else
+            {
+                int rid = Inv.I(a.Get("room")); if (rid > 0) Ids.Bind(rid, built);
+                string[] ids = a.Get("items").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 0; i < ids.Length && i < plan.Built.Count; i++) { int id = Inv.I(ids[i]); if (id > 0 && plan.Built[i] != null) Ids.Bind(id, plan.Built[i]); }
+            }
+        }
+
+        internal int AssignEntry(RoomPlan.ItemPlan ip, RoomItem item, bool fromSrc)
+        {
+            if (item == null || item.HasBeenDestroyed()) return 0;
+            if (fromSrc && ip.SrcId > 0) { Ids.Bind(ip.SrcId, item); return ip.SrcId; }
+            return Ids.Assign(item);
+        }
+    }
+}

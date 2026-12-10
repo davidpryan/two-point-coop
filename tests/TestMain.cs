@@ -25,6 +25,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("CoopUi", CoopUiTest.Run),
             new KeyValuePair<string, Func<int>>("SimAuthority", SimAuthorityTest.Run),
             new KeyValuePair<string, Func<int>>("Lifecycle", LifecycleTest.Run),
+            new KeyValuePair<string, Func<int>>("EditLocks", EditLocksTest.Run),
         };
         int failed = 0;
         var bad = new List<string>();

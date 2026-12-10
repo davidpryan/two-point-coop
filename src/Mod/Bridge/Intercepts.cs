@@ -147,8 +147,10 @@ namespace TwoPointCoop.Mod.Bridge
                 else if (state == "EditRoomBlueprint") { st = Refl.Get(__instance, "_editRoomBlueprintState"); kind = ActionKind.EditRoom; edited = (Room)Refl.Get(st, "RoomBeingEdited"); }
                 else return;   // EditRoomObjects: items go through PlaceItem
                 var bp = (FloorPlan)Refl.Get(st, "BlueprintFloorPlan");
-                var plan = RoomPlan.Capture(bp, Refl.Get(st, "WallVisualOverride"), Refl.Get(st, "FloorVisualOverride"));
+                var plan = RoomPlan.Capture(bp, Refl.Get(st, "WallVisualOverride"), Refl.Get(st, "FloorVisualOverride"),
+                    edited == null ? null : (Func<RoomItem, int>)(it => EditSync.SourceId(it, edited)), EditSync.TakeSkip());
                 var args = new Dictionary<string, string>();
+                string sell = EditSync.TakeSell(); if (sell.Length > 0) args["sell"] = sell;   // other floor plans' items the accept sold
                 if (edited != null)
                 {
                     int rid = GameBridge.Instance.Nid(edited);
@@ -165,7 +167,7 @@ namespace TwoPointCoop.Mod.Bridge
     /// <summary>Host: after the game committed a room (its own accept, or our Apply: skipped), number it and tell the session.</summary>
     [HarmonyPatch] static class Bridge_ApplyRoomChanges
     {
-        sealed class St { public byte[] Blob; public bool Edit; public List<RoomItem> OldItems; }
+        sealed class St { public byte[] Blob; public RoomPlan Plan; public string Sell; public bool Edit; public List<RoomItem> OldItems; }
         static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "ApplyRoomChanges"); }
         static void Prefix(Room roomBeingEdited, FloorPlan newFloorPlan, object wallVisualOverride, object floorVisualOverride, out object __state)
         {
@@ -175,7 +177,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!GameBridge.IsHost || !GameBridge.Active) return;
                 var st = new St { Edit = roomBeingEdited.FloorPlan != null };
                 if (st.Edit) st.OldItems = new List<RoomItem>(roomBeingEdited.FloorPlan.Items);
-                st.Blob = RoomPlan.Capture(newFloorPlan, wallVisualOverride, floorVisualOverride).ToBytes();
+                st.Plan = RoomPlan.Capture(newFloorPlan, wallVisualOverride, floorVisualOverride,
+                    st.Edit ? (Func<RoomItem, int>)(it => EditSync.SourceId(it, roomBeingEdited)) : null, EditSync.TakeSkip());
+                st.Blob = st.Plan.ToBytes();
+                st.Sell = EditSync.TakeSell();
                 __state = st;
             }
             catch (Exception ex) { Log.Error("Bridge_ApplyRoomChanges.Prefix", ex); }
@@ -187,8 +192,12 @@ namespace TwoPointCoop.Mod.Bridge
                 var st = __state as St; if (st == null) return;
                 var b = GameBridge.Instance;
                 if (st.OldItems != null) foreach (RoomItem it in st.OldItems) b.Ids.Remove(it);
-                var args = Intercepts.Args("room", Intercepts.S(b.Ids.Assign(roomBeingEdited)),
-                    "items", string.Join(",", newFloorPlan.Items.Select(i => Intercepts.S(b.Ids.Assign(i))).ToArray()));
+                var args = Intercepts.Args("room", Intercepts.S(b.Ids.Assign(roomBeingEdited)));
+                // ids per blob entry (the captured item objects), kept items keep their NetId; never by floor-plan position
+                var ids = new List<string>();
+                for (int i = 0; i < st.Plan.Items.Count; i++) ids.Add(Intercepts.S(b.AssignEntry(st.Plan.Items[i], st.Plan.Captured[i], true)));
+                args["items"] = string.Join(",", ids.ToArray());
+                if (!string.IsNullOrEmpty(st.Sell)) { args["sell"] = st.Sell; foreach (string sid in st.Sell.Split(',')) b.Ids.Remove(Inv.I(sid)); }
                 b.Raise(st.Edit ? ActionKind.EditRoom : ActionKind.BuildRoom, args, st.Blob, true);
             }
             catch (Exception ex) { Log.Error("Bridge_ApplyRoomChanges.Postfix", ex); }
@@ -680,12 +689,16 @@ namespace TwoPointCoop.Mod.Bridge
                 var room = Refl.Get(__instance, "_room") as Room; var course = Refl.Get(__instance, "_course") as QualificationDefinition;
                 var trainer = Refl.Get(__instance, "_trainer") as Staff; var trainees = Refl.Get(__instance, "_trainees") as List<Staff>;
                 if (room == null || course == null || trainer == null || trainees == null) return true;
-                if (trainer is GuestTrainer) { Log.Write("BRIDGE training with a guest trainer is not networked"); return !GameBridge.IsClient ? true : Block(__instance); }
-                int rid = b.Nid(room), tid = b.Nid(trainer);
+                // A guest trainer is a per-copy pool object (GuestTrainers.GetTrainers builds a new random pool on every menu open): it travels
+                // as its definition name ("guest"); the host picks from ITS pool and the NetId it gives the result is what clients bind.
+                var guest = trainer as GuestTrainer;
+                int rid = b.Nid(room), tid = guest != null ? -1 : b.Nid(trainer);
                 var ids = new List<string>(); bool missing = rid == 0 || tid == 0;
                 foreach (Staff t in trainees) { int i = b.Nid(t); if (i == 0) missing = true; ids.Add(Intercepts.S(i)); }
                 if (missing) { Log.Write("BRIDGE training dropped: an object has no NetId"); return !GameBridge.IsClient ? true : Block(__instance); }
-                bool block = GameBridge.Gate(ActionKind.TrainStaff, Intercepts.Args("room", Intercepts.S(rid), "course", Defs.Name(course), "trainer", Intercepts.S(tid), "trainees", string.Join(",", ids.ToArray())));
+                var targs = Intercepts.Args("room", Intercepts.S(rid), "course", Defs.Name(course), "trainer", Intercepts.S(tid), "trainees", string.Join(",", ids.ToArray()));
+                if (guest != null) { targs["guest"] = Defs.Name(guest.Definition); targs.Remove("trainer"); }
+                bool block = GameBridge.Gate(ActionKind.TrainStaff, targs);
                 if (block) __instance.CloseMenu();   // vanilla closes it after StartTraining
                 return !block;
             }
