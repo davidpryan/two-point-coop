@@ -10,7 +10,7 @@ namespace TwoPointCoop.Mod.Bot
     /// Keys: balance, day, rooms, items, hospital-items, staff, patients, speed, paused, reputation (when readable).</summary>
     public static class Digest
     {
-        public static readonly string[] Keys = { "balance", "day", "rooms", "items", "hospital-items", "staff", "patients", "speed", "paused", "gamehours" };
+        public static readonly string[] Keys = { "balance", "day", "rooms", "items", "hospital-items", "staff", "patients", "speed", "paused", "gamehours", "outcomes", "cured", "died" };
 
         public static bool TryGet(string key, out double value)
         {
@@ -29,8 +29,53 @@ namespace TwoPointCoop.Mod.Bot
                 case "gamehours": value = GameHours(l); return true;
                 case "speed": value = l.GameTime.TimeScaleIndex; return true;
                 case "paused": value = l.GameTime.IsPausedByUser ? 1 : 0; return true;
+                case "outcomes": EnsureOutcomes(l); value = _cured + _died + _sentHome + _rageQuit; return true;
+                case "cured": EnsureOutcomes(l); value = _cured; return true;
+                case "died": EnsureOutcomes(l); value = _died; return true;
             }
             return false;
+        }
+
+        // ---- patient outcomes: counted from the level's own events on each copy (cured, died, sent home, rage quit). Host decides each
+        // outcome, so the totals agree once the stream has been applied; cheap soak check. The counters start when the level is first read.
+        static Level _outLevel; static int _cured, _died, _sentHome, _rageQuit;
+        static void EnsureOutcomes(Level l)
+        {
+            if (ReferenceEquals(_outLevel, l)) return;
+            _outLevel = l; _cured = _died = _sentHome = _rageQuit = 0;
+            CharacterEvents ce = l.CharacterEvents;
+            ce.OnPatientCured += (p, st) => _cured++;
+            ce.OnPatientDied += p => _died++;
+            ce.OnPatientSentHome += p => _sentHome++;
+            ce.OnPatientRageQuit += p => _rageQuit++;
+        }
+
+        /// <summary>Value of any key as text: a bot key (number) or a key of the bridge's own digest (world.roomsettings, people.staffjobs,
+        /// people.patients, world.items, ...; strings, hashes).</summary>
+        public static bool TryGetText(string key, out string text)
+        {
+            double d;
+            if (TryGet(key, out d)) { text = d.ToString("R", CultureInfo.InvariantCulture); return true; }
+            text = null;
+            try
+            {
+                var b = TwoPointCoop.Mod.Bridge.GameBridge.Instance;
+                if (b == null) return false;
+                string v;
+                if (b.Digest().TryGetValue(key, out v)) { text = v; return true; }
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        /// <summary>True when the key is a bridge digest key (the ordered-stream ones; compared once the client applied the host's number).</summary>
+        public static bool IsBridgeKey(string key) { return key.StartsWith("world.", StringComparison.OrdinalIgnoreCase) || key.StartsWith("people.", StringComparison.OrdinalIgnoreCase); }
+
+        public static bool TextEquals(string a, string b)
+        {
+            double x, y;
+            if (double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out x) && double.TryParse(b, NumberStyles.Float, CultureInfo.InvariantCulture, out y)) return Math.Abs(x - y) <= 0.0001;
+            return string.Equals(a, b, StringComparison.Ordinal);
         }
 
         /// <summary>Total elapsed game time in hours: whole days * 24 + the clock inside the current day.</summary>

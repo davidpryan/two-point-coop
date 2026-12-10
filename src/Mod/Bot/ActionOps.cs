@@ -1,0 +1,501 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using HarmonyLib;
+using TH20;
+using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Mod.Bridge;
+using UnityEngine;
+
+namespace TwoPointCoop.Mod.Bot
+{
+    /// <summary>Bot steps for the player actions that have no step of their own in Ops.cs (room settings, open/close, item repair/upgrade,
+    /// staff management, research, marketing, loans, policy, cosmetics, objectives, training, job assignment). Each op reaches the game
+    /// through the same chokepoint a human uses: the patched game method itself where it is public (so the Harmony prefix turns it into a
+    /// request on a client), the private UI handler invoked on an uninitialised instance (open/close, staff break), or the bridge's own
+    /// gate with the arguments the UI intercept builds (training, job assignment, reject, item repair/upgrade). On a client Steps.Requested
+    /// then waits for the host's verdict. Everything is [IL]: never run in the game. See docs/AUTOTEST.md.</summary>
+    public static class ActionOps
+    {
+        // ---------------------------------------------------------------- lookups
+        static Level Lv { get { return Game.Level; } }
+
+        static string MapStaff(string s)
+        {
+            switch ((s ?? "").ToLowerInvariant()) { case "receptionist": return "Assistant"; case "gp": return "Doctor"; case "cleaner": return "Janitor"; }
+            return s ?? "";
+        }
+
+        public static Room FindBuiltRoom(Level l, string type, int nth)
+        {
+            int n = 0;
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r.Definition == null || r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) continue;
+                if (type.Length > 0 && !string.Equals(r.Definition._type.ToString(), type, StringComparison.OrdinalIgnoreCase)) continue;
+                if (n++ == nth) return r;
+            }
+            return null;
+        }
+
+        static IEnumerable<Staff> StaffOf(Level l, string type)
+        {
+            string want = MapStaff(type);
+            foreach (Staff st in new List<Staff>(l.CharacterManager.StaffMembers))
+                if (want.Length == 0 || want == "any" || string.Equals(st.Definition._type.ToString(), want, StringComparison.OrdinalIgnoreCase)) yield return st;
+        }
+
+        static Staff FindStaff(Level l, string type, int nth)
+        {
+            int n = 0;
+            foreach (Staff st in StaffOf(l, type)) if (n++ == nth) return st;
+            return null;
+        }
+
+        static RoomItem FindItem(Level l, string key, Func<RoomItem, bool> pred)
+        {
+            RoomItemDefinition def = key.Length == 0 || key == "any" ? null : Ops.FindItem(key);
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r.FloorPlan == null) continue;
+                foreach (RoomItem it in r.FloorPlan.Items)
+                    if (it.HasBeenPurchased && (def == null || it.Definition == def) && (pred == null || pred(it))) return it;
+            }
+            return null;
+        }
+
+        static int NthOpt(StepLine s) { return (int)s.OptNum("n", 0); }
+        static bool Client { get { return GameBridge.ClientLive; } }
+        static bool Blocked(ActionKind k, params string[] kv) { return GameBridge.Gate(k, Intercepts.Args(kv)); }
+        static int Nid(Entity e) { return GameBridge.Instance == null || e == null ? 0 : GameBridge.Instance.Nid(e); }
+        static string Sent(string what) { return (Client ? "request sent: " : "") + what; }
+        static T Uninit<T>() { return (T)FormatterServices.GetUninitializedObject(typeof(T)); }
+        static void SetField(object o, string name, object v) { AccessTools.Field(o.GetType(), name).SetValue(o, v); }
+
+        // ---------------------------------------------------------------- room-setting <RoomType> high|extra|diag|treat|era.pre|era.med|era.pres [value]
+        public static StepResult RoomSetting(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Room r = FindBuiltRoom(l, s.Arg(0), NthOpt(s));
+            if (r == null) return StepResult.Fail("no built room of type '" + s.Arg(0) + "'");
+            string what = s.Arg(1).ToLowerInvariant(); string val = s.Arg(2);
+            int v;
+            switch (what)
+            {
+                case "high":
+                {
+                    bool want = val.Length > 0 ? val != "0" : !r.HighPriorityJobs;
+                    if (want == r.HighPriorityJobs) return StepResult.Skip("already " + want);
+                    r.SetHighPriorityJobs(want);   // Bridge_RoomHighPriority prefix: request on a client
+                    return StepResult.Pass(Sent(r.Definition._type + " high priority " + want));
+                }
+                case "extra":
+                {
+                    var c = r.GetComponent<RoomExtraStaffJobsComponent>();
+                    if (c == null) return StepResult.Fail(r.Definition._type + " has no extra staff slots");
+                    int max = (int)AccessTools.Field(typeof(RoomExtraStaffJobsComponent), "_maxExtraJobs").GetValue(c);
+                    int want = val.Length > 0 && int.TryParse(val, out v) ? v : (c.NumExtraStaff < max ? c.NumExtraStaff + 1 : 0);
+                    if (want == c.NumExtraStaff) return StepResult.Skip("already " + want + " extra");
+                    if (want > c.NumExtraStaff) c.AddJob(); else c.RemoveJob();   // one step at a time, as the +/- buttons do
+                    return StepResult.Pass(Sent(r.Definition._type + " extra staff step towards " + want + " (max " + max + ")"));
+                }
+                case "diag": case "treat":
+                {
+                    var c = r.GetComponent<RoomUseTypeComponent>();
+                    if (c == null) return StepResult.Fail(r.Definition._type + " has no diagnosis/treatment use type");
+                    bool cur = what == "diag" ? c.Diagnosis : c.Treatment;
+                    bool want = val.Length > 0 ? val != "0" : !cur;
+                    if (want == cur) return StepResult.Skip("already " + want);
+                    if (what == "diag") c.Diagnosis = want; else c.Treatment = want;
+                    return StepResult.Pass(Sent(r.Definition._type + " " + what + " use " + want));
+                }
+                case "era.pre": case "era.med": case "era.pres":
+                {
+                    var c = r.GetComponent<RoomUseEraComponent>();
+                    if (c == null) return StepResult.Fail(r.Definition._type + " has no era use");
+                    bool cur = what == "era.pre" ? c.EraPrehistory : what == "era.med" ? c.EraMedieval : c.EraPresent;
+                    bool want = val.Length > 0 ? val != "0" : !cur;
+                    if (want == cur) return StepResult.Skip("already " + want);
+                    if (what == "era.pre") c.EraPrehistory = want; else if (what == "era.med") c.EraMedieval = want; else c.EraPresent = want;
+                    return StepResult.Pass(Sent(r.Definition._type + " " + what + " " + want));
+                }
+            }
+            return StepResult.Fail("usage: room-setting <RoomType> high|extra|diag|treat|era.pre|era.med|era.pres [value]");
+        }
+
+        // ---------------------------------------------------------------- room-open <RoomType> open|close  (the inspector's buttons)
+        public static StepResult RoomOpen(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Room r = FindBuiltRoom(l, s.Arg(0), NthOpt(s));
+            if (r == null) return StepResult.Fail("no built room of type '" + s.Arg(0) + "'");
+            string op = s.Arg(1).ToLowerInvariant();
+            if (op != "open" && op != "close") return StepResult.Fail("usage: room-open <RoomType> open|close");
+            if ((op == "open") == r.IsOpen) return StepResult.Skip("room is already " + (r.IsOpen ? "open" : "closed"));
+            if (op == "open" && !r.CanBeOpened()) return StepResult.Fail(r.Definition._type + " cannot be opened yet (needs staff / items)");
+            // InspectorDataRoom.CloseRoom/OpenRoom (private) only touch _room, so an uninitialised instance runs the real, patched method
+            var insp = Uninit<InspectorDataRoom>();
+            SetField(insp, "_room", r);
+            AccessTools.Method(typeof(InspectorDataRoom), op == "open" ? "OpenRoom" : "CloseRoom").Invoke(insp, null);
+            return StepResult.Pass(Sent(r.Definition._type + " " + op + " via the inspector path"));
+        }
+
+        // ---------------------------------------------------------------- item-maint <item|any> repair|cancelRepair|upgrade|cancelUpgrade
+        public static StepResult ItemMaint(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            string op = s.Arg(1);
+            Func<RoomItem, bool> pred = it => op.StartsWith("upgrade") ? it.GetComponent<RoomItemUpgradeComponent>() != null || it.GetComponent<RoomItemMaintenanceComponent>() != null : it.GetComponent<RoomItemMaintenanceComponent>() != null;
+            RoomItem item = FindItem(l, s.Arg(0), pred);
+            if (item == null) return StepResult.Fail("no placed '" + s.Arg(0) + "' with a maintenance component");
+            BuildEvents be = l.BuildEvents;
+            Action<RoomItem> ev;
+            switch (op)
+            {
+                case "repair": ev = be.OnRoomItemRequestRepair; break;
+                case "cancelRepair": ev = be.OnRoomItemCancelRepair; break;
+                case "upgrade": ev = be.OnRoomItemRequestUpgrade; break;
+                case "cancelUpgrade": ev = be.OnRoomItemCancelUpgrade; break;
+                default: return StepResult.Fail("usage: item-maint <item|any> repair|cancelRepair|upgrade|cancelUpgrade");
+            }
+            // SelectMenuRoomItem.RepairButton/UpgradeButton are the only raisers; their intercept is SmallGate.Item (gate + native event)
+            bool native = GameBridge.Active ? SmallGate.Item(null, item, op) : true;
+            if (native) ev.InvokeSafe(item);
+            return StepResult.Pass(Sent(op + " on " + item.Definition.GetName() + (native ? " (native)" : "")));
+        }
+
+        // ---------------------------------------------------------------- staff-jobs <StaffType> [n=0]: toggles the first suitable job exclusion
+        public static StepResult StaffJobs(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Staff st = FindStaff(l, s.Arg(0), NthOpt(s));
+            if (st == null) return StepResult.Fail("no staff of type '" + s.Arg(0) + "'");
+            if (st.Definition._cantReassignJobs) return StepResult.Skip(st.Definition._type + " cannot be reassigned");
+            List<JobDescription> jobs = RoomAlgorithms.GetAllJobs(l.Metagame, l.WorldState, st.Definition._type);
+            JobDescription j = jobs.FirstOrDefault(x => x.IsSuitable(st));
+            if (j == null) return StepResult.Fail("no suitable job to toggle for " + st.Definition._type);
+            var snap = JobsGate.Snap();   // the UI handlers (StaffJobToggle.OnToggled and friends) snapshot before and diff after
+            bool was = st.JobExclusions.Contains(j);
+            if (was) st.JobExclusions.Remove(j); else st.JobExclusions.AddUnique(j);
+            JobsGate.Diff(snap);
+            return StepResult.Pass(Sent(st.Definition._type + " job " + GameBridge.JobKey(j) + (was ? " allowed again" : " excluded")));
+        }
+
+        // ---------------------------------------------------------------- work-life <StaffType> <rank> <0..1>
+        public static StepResult WorkLife(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            StaffDefinition.Type type;
+            try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), MapStaff(s.Arg(0)), true); }
+            catch (Exception) { return StepResult.Fail("usage: work-life <Doctor|Nurse|Assistant|Janitor> <rank> <0..1>"); }
+            int rank = (int)Num(s.Arg(1), 0); float v = (float)Num(s.Arg(2), 0.5);
+            var bd = l.WorkLifeBalanceManager.GetBalanceData(type, rank);
+            if (bd != null && Math.Abs(bd.Value - v) < 0.0001f) v = Mathf.Clamp01(v + 0.25f);
+            l.WorkLifeBalanceManager.SetWorkLifeBalance(type, rank, v);
+            Bridge_WorkLife.Flush(true);   // the slider coalesces for 0.3 s; the bot does not wait
+            return StepResult.Pass(Sent(type + " rank " + rank + " work-life " + v.ToString("0.##", CultureInfo.InvariantCulture)));
+        }
+
+        // ---------------------------------------------------------------- reject-applicant <StaffType>
+        public static StepResult RejectApplicant(StepCtx c)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            StaffDefinition.Type type;
+            try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), MapStaff(c.Line.Arg(0)), true); }
+            catch (Exception) { return StepResult.Fail("usage: reject-applicant <Doctor|Nurse|Assistant|Janitor>"); }
+            JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            if (pool.Applicants.Count == 0) return StepResult.Pending;
+            JobApplicant app = pool.Applicants[pool.Applicants.Count - 1];
+            if (Client)
+            {
+                // the prefix only turns a removal into a request when the stack shows RibbonMenuHireState; raise the same action directly
+                string key = GameBridge.Instance.ApplicantKey(app);
+                if (key == null) return StepResult.Fail("applicant has no key yet");
+                GameBridge.Instance.Raise(ActionKind.RejectApplicant, Intercepts.Args("applicant", key), null, false);
+                return StepResult.Pass("request sent: reject " + type + " applicant " + key);
+            }
+            int n = pool.Applicants.Count;
+            pool.RemoveApplicant(app);
+            return StepResult.Pass(type + " applicant rejected, pool " + n + " -> " + pool.Applicants.Count);
+        }
+
+        // ---------------------------------------------------------------- staff-break <StaffType> [n=0]
+        public static StepResult StaffBreak(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Staff st = FindStaff(l, s.Arg(0), NthOpt(s));
+            if (st == null) return StepResult.Fail("no staff of type '" + s.Arg(0) + "'");
+            var insp = Uninit<InspectorDataStaff>();
+            SetField(insp, "_staff", st);
+            string before = st.CurrentMode.ToString();
+            AccessTools.Method(typeof(InspectorDataStaff), "ToggleBreakMode").Invoke(insp, null);
+            return StepResult.Pass(Sent(st.Definition._type + " break toggle (mode " + before + ")"));
+        }
+
+        // ---------------------------------------------------------------- staff-outfit <StaffType> [n=0]: first unlocked option that is not the current one
+        public static StepResult StaffOutfit(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Staff st = FindStaff(l, s.Arg(0), NthOpt(s));
+            if (st == null) return StepResult.Fail("no staff of type '" + s.Arg(0) + "'");
+            StaffCustomisationOptions all = Resources.FindObjectsOfTypeAll<StaffCustomisationOptions>().FirstOrDefault();
+            if (all == null) return StepResult.Fail("no StaffCustomisationOptions asset loaded");
+            CustomisationOption pick = null;
+            foreach (CustomisationOption o in all.GetOptions(st.Definition._type) ?? new CustomisationOption[0])
+                if (o != null && o != st.Visual.CustomisationOption && l.Metagame.HasUnlocked(o)) { pick = o; break; }
+            if (pick == null) return StepResult.Skip("no other unlocked outfit for " + st.Definition._type);
+            OutfitGate.Row++;   // what StaffCustomisationMenu.SelectRow's prefix does
+            try { st.Visual.SetCustomisationOption(pick, st); } finally { if (OutfitGate.Row > 0) OutfitGate.Row--; }
+            return StepResult.Pass(Sent(st.Definition._type + " outfit " + pick.name));
+        }
+
+        // ---------------------------------------------------------------- rename staff|room|patient <type> <name...>
+        public static StepResult Rename(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            string what = s.Arg(0).ToLowerInvariant();
+            string name = string.Join(" ", s.Args.Skip(what == "patient" ? 1 : 2).ToArray());
+            if (name.Length == 0) return StepResult.Fail("usage: rename staff|room|patient <type|any> <new name>");
+            if (what == "room")
+            {
+                Room r = FindBuiltRoom(l, s.Arg(1) == "any" ? "" : s.Arg(1), NthOpt(s));
+                if (r == null) return StepResult.Fail("no built room '" + s.Arg(1) + "'");
+                r.SetUserSpecifiedName(name);
+                return StepResult.Pass(Sent("room " + r.Definition._type + " renamed " + name));
+            }
+            if (what == "staff")
+            {
+                Staff st = FindStaff(l, s.Arg(1), NthOpt(s));
+                if (st == null) return StepResult.Fail("no staff '" + s.Arg(1) + "'");
+                st.SetUserSpecifiedName(name);
+                return StepResult.Pass(Sent("staff " + st.Definition._type + " renamed " + name));
+            }
+            if (what == "patient")
+            {
+                foreach (Patient p in l.CharacterManager.Patients)
+                {
+                    if (p == null || p.IsLeavingHospital() || (Client && Nid(p) == 0)) continue;
+                    p.SetUserSpecifiedName(name);
+                    return StepResult.Pass(Sent("patient renamed " + name));
+                }
+                return StepResult.Fail("no patient to rename");
+            }
+            return StepResult.Fail("usage: rename staff|room|patient <type|any> <new name>");
+        }
+
+        // ---------------------------------------------------------------- promote [StaffType]: the first staff member that is ready for promotion
+        public static StepResult Promote(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            foreach (Staff st in StaffOf(l, s.Arg(0)))
+            {
+                if (!st.IsReadyForPromotion) continue;
+                int salary = st.GetSalary() + 250;
+                l.CharacterEvents.OnStaffPromote.InvokeSafe(st, salary);   // NotificationStaffPromotion's accept raises exactly this event
+                return StepResult.Pass(Sent(st.Definition._type + " promoted, salary " + salary));
+            }
+            return StepResult.Fail("no staff member is ready for promotion (xp is not full after a few days; try training first)");
+        }
+
+        // ---------------------------------------------------------------- train-staff [course=<name>]: Start button of the training menu
+        public static StepResult TrainStaff(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Room room = null;
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                var comp = r.GetComponent<RoomLogicTrainingRoom>();
+                if (comp != null && comp.IsAvailable) { room = r; break; }
+            }
+            if (room == null) return StepResult.Fail("no available training room");
+            string want = s.Opt("course");
+            var staff = new List<Staff>(l.CharacterManager.StaffMembers);
+            foreach (QualificationDefinition q in l.JobApplicantManager.Qualifications.List.Keys)
+            {
+                if (want.Length > 0 && Defs.Name(q).IndexOf(want, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                Staff trainer = staff.FirstOrDefault(x => x.HasQualifications() && x.IsReadyForTraining() && x.HasCompletedQualification(q));
+                if (trainer == null) continue;
+                Staff trainee = staff.FirstOrDefault(x => x != trainer && x.IsReadyForTraining() && q.ValidForExcludeIncomplete(x));
+                if (trainee == null) continue;
+                var trainees = new List<Staff> { trainee };
+                int rid = Nid(room), tid = Nid(trainer), eid = Nid(trainee);
+                if (GameBridge.Active && (rid == 0 || tid == 0 || eid == 0)) return StepResult.Fail("an object has no NetId (room " + rid + ", trainer " + tid + ", trainee " + eid + ")");
+                // the intercept of TrainingMenu.OnStart builds these arguments
+                bool block = GameBridge.Gate(ActionKind.TrainStaff, Intercepts.Args("room", Intercepts.S(rid), "course", Defs.Name(q), "trainer", Intercepts.S(tid), "trainees", Intercepts.S(eid)));
+                if (!block) room.GetComponent<RoomLogicTrainingRoom>().StartTraining(q, trainer, trainees);
+                return StepResult.Pass(Sent("course " + Defs.Name(q) + " in " + room.Definition._type + ", trainer " + trainer.Definition._type + ", 1 trainee"));
+            }
+            return StepResult.Fail("no (trainer, trainee, course) combination is ready" + (want.Length > 0 ? " for course '" + want + "'" : ""));
+        }
+
+        // ---------------------------------------------------------------- assign-staff <StaffType> <RoomType>: drop a staff member into a room
+        public static StepResult AssignStaff(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Staff st = FindStaff(l, s.Arg(0), NthOpt(s));
+            if (st == null) return StepResult.Fail("no staff '" + s.Arg(0) + "'");
+            Room room = FindBuiltRoom(l, s.Arg(1), (int)s.OptNum("room-n", 0));
+            if (room == null) return StepResult.Fail("no built room '" + s.Arg(1) + "'");
+            Vector3 pos = room.FloorPlan.WorldBounds.Center.ToWorldPosition();
+            int id = Nid(st);
+            if (GameBridge.Active && id == 0) return StepResult.Fail("staff has no NetId");
+            // CursorStaffHeld.DropComplete (private, needs the cursor) is intercepted by Bridge_StaffDropComplete: args staff + pos
+            bool block = GameBridge.Gate(ActionKind.AssignStaffJob, Intercepts.Args("staff", Intercepts.S(id), "pos", Inv.V(pos)));
+            if (!block)
+            {
+                st.Position = pos;   // the cursor has already put it there when DropComplete runs
+                l.CharacterEvents.OnStaffDrop.InvokeSafe(st, room, false);
+            }
+            return StepResult.Pass(Sent(st.Definition._type + " dropped into " + room.Definition._type));
+        }
+
+        // ---------------------------------------------------------------- research select|shelve
+        public static StepResult Research(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            string op = s.Arg(0).ToLowerInvariant();
+            RoomItem item = null; ResearchProjectComponent comp = null;
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r.FloorPlan == null) continue;
+                foreach (RoomItem it in r.FloorPlan.Items)
+                {
+                    var c = it.GetComponent<ResearchProjectComponent>();
+                    if (c == null || !it.HasBeenPurchased) continue;
+                    if (op == "shelve" ? c.Project == null : c.Project != null) continue;
+                    item = it; comp = c; break;
+                }
+                if (item != null) break;
+            }
+            if (item == null) return StepResult.Fail(op == "shelve" ? "no research item has a project to shelve" : "no free research item");
+            if (op == "shelve")
+            {
+                ResearchProject p = comp.Project;
+                l.ResearchManager.RemoveResearchProject(p, item);   // Bridge_RemoveResearch
+                return StepResult.Pass(Sent("shelved " + Defs.Name(p.Definition)));
+            }
+            if (op != "select") return StepResult.Fail("usage: research select|shelve");
+            ResearchProject proj = l.ResearchManager.GetAllProjectsForLevel(l).FirstOrDefault(p => !p.IsComplete() && p.Assigned.Count == 0);
+            if (proj == null) return StepResult.Fail("no research project available");
+            l.ResearchManager.AssignProject(proj, item);   // Bridge_AssignResearch
+            return StepResult.Pass(Sent("selected " + Defs.Name(proj.Definition)));
+        }
+
+        // ---------------------------------------------------------------- marketing start|cancel
+        public static StepResult Marketing(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            string op = s.Arg(0).ToLowerInvariant();
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r.FloorPlan == null) continue;
+                foreach (RoomItem it in r.FloorPlan.Items)
+                {
+                    var c = it.GetComponent<MarketingCampaignComponent>();
+                    if (c == null || !it.HasBeenPurchased) continue;
+                    if (op == "cancel")
+                    {
+                        if (c.ActiveCampaign == null) continue;
+                        c.EndCampaign(true);   // Bridge_EndCampaign
+                        return StepResult.Pass(Sent("campaign cancelled"));
+                    }
+                    if (op != "start") return StepResult.Fail("usage: marketing start|cancel");
+                    if (c.ActiveCampaign != null) continue;
+                    MarketingCampaignDefinition def = l.MarketingManager.GetCampaigns(MarketingCampaignType.General).FirstOrDefault(d => l.FinanceManager.CanAfford(d.LaunchCost + d.MinDuration * d.MonthlySpend));
+                    if (def == null) return StepResult.Fail("no affordable general marketing campaign");
+                    c.StartCampaign(def, def.MinDuration);   // Bridge_StartCampaign
+                    return StepResult.Pass(Sent("campaign " + def.GetType().Name + " for " + def.MinDuration + " month(s)"));
+                }
+            }
+            return StepResult.Fail(op == "cancel" ? "no running campaign" : "no free marketing item");
+        }
+
+        // ---------------------------------------------------------------- loan take|repay
+        public static StepResult Loan(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            string op = s.Arg(0).ToLowerInvariant();
+            LoanManager lm = l.LoanManager;
+            if (op == "take")
+            {
+                LoanOffer o = lm.Offers.FirstOrDefault(x => x.Available && !x.Active);
+                if (o == null) return StepResult.Fail("no loan offer is available");
+                o.Amount = o.MinLoanAmount;
+                lm.TakeOutLoan(o);   // Bridge_TakeLoan
+                return StepResult.Pass(Sent("loan " + lm.Offers.IndexOf(o) + " amount " + o.Amount));
+            }
+            if (op == "repay")
+            {
+                LoanOffer o = lm.Offers.FirstOrDefault(x => x.Active);
+                if (o == null) return StepResult.Fail("no active loan to repay");
+                lm.RepayLoan(o);   // Bridge_RepayLoan
+                return StepResult.Pass(Sent("repay loan " + lm.Offers.IndexOf(o)));
+            }
+            return StepResult.Fail("usage: loan take|repay");
+        }
+
+        // ---------------------------------------------------------------- policy <Name> <value>
+        public static StepResult Policy(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            PropertyInfo p = typeof(HospitalPolicy).GetProperty(s.Arg(0), BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            if (p == null || !p.CanWrite) return StepResult.Fail("unknown policy '" + s.Arg(0) + "' (DiagnosisCertainty, AutoSendForTreatment, QueueWarningLength, StaffLeaveRooms, StaffTrainingRequests, StaffPromotion)");
+            object cur = p.GetValue(l.HospitalPolicy, null), val;
+            string t = s.Arg(1);
+            if (p.PropertyType == typeof(bool)) val = t.Length > 0 ? (object)(t != "0" && t.ToLowerInvariant() != "false") : !(bool)cur;
+            else if (p.PropertyType == typeof(int)) val = (int)Num(t, (int)cur + 1);
+            else if (p.PropertyType == typeof(float)) val = (float)Num(t, Math.Min(1.0, (float)cur + 0.1));
+            else return StepResult.Fail("unsupported policy type " + p.PropertyType);
+            if (val.Equals(cur)) return StepResult.Skip(p.Name + " is already " + cur);
+            p.SetValue(l.HospitalPolicy, val, null);   // PolicyGate prefixes on the setters
+            return StepResult.Pass(Sent(p.Name + " " + cur + " -> " + val));
+        }
+
+        // ---------------------------------------------------------------- cosmetic <RoomType> floor|wall
+        public static StepResult Cosmetic(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            Room r = FindBuiltRoom(l, s.Arg(0), NthOpt(s));
+            if (r == null) return StepResult.Fail("no built room '" + s.Arg(0) + "'");
+            RoomVisualOverridesDatabase db = l.Config.GetRoomVisualOverridesDatabase();
+            if (db == null) return StepResult.Fail("no room visual overrides database");
+            bool floor = s.Arg(1).ToLowerInvariant() != "wall";
+            CosmeticGate.Scope++;   // what RoomCustomisationMenu.SelectRow's prefix does
+            try
+            {
+                if (floor)
+                {
+                    var pick = db.FloorVisualOverrideDefinitions.FirstOrDefault(d => d != null && !ReferenceEquals(d, r.FloorPlanVisual.FloorVisualOverride) && l.Metagame.HasUnlocked(d));
+                    if (pick == null) return StepResult.Skip("no other unlocked floor");
+                    r.FloorPlanVisual.FloorVisualOverride = pick;
+                    return StepResult.Pass(Sent(r.Definition._type + " floor " + pick.name));
+                }
+                var wp = db.WallVisualOverrideDefinitions.FirstOrDefault(d => d != null && !ReferenceEquals(d, r.FloorPlanVisual.WallVisualOverride) && l.Metagame.HasUnlocked(d));
+                if (wp == null) return StepResult.Skip("no other unlocked wall");
+                r.FloorPlanVisual.WallVisualOverride = wp;
+                return StepResult.Pass(Sent(r.Definition._type + " wall " + wp.name));
+            }
+            finally { if (CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
+        }
+
+        // ---------------------------------------------------------------- accept-objective: the first optional objective offer in the inbox (critical=0 in scenarios)
+        public static StepResult AcceptObjective(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            foreach (NotificationMessage m in l.Notifications.NotificationMessages)
+            {
+                var offer = m as NotificationOptionalObjective;
+                if (offer == null || offer.Delegate == null) continue;
+                offer.Delegate(0);   // OnDecision(0), patched by Bridge_OptionalObjectiveAnswer
+                if (!Client) l.Notifications.Remove(offer);
+                return StepResult.Pass(Sent("objective offer accepted: " + offer.GetType().Name));
+            }
+            return StepResult.Skip("no optional objective is on offer");
+        }
+
+        static double Num(string t, double d) { double v; return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : d; }
+    }
+}
