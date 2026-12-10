@@ -4,6 +4,8 @@ A co-op multiplayer mod for **Two Point Hospital**: two players run one shared h
 
 Status: planning. No code yet.
 
+Two Point Museum feasibility recon lives in [museum/](museum/README.md).
+
 ## Approach
 
 - Unity Mod Manager + Harmony, patching `TH20` classes in `TPH_Data/Managed/Assembly-CSharp.dll`.

@@ -1,0 +1,30 @@
+# Two Point Museum hook candidates, build 12.1.249096 (2026-11-10), from global-metadata.dat
+# (museum/tools/il2cpp-meta-dump.py). Names only: none of these has been patched or run yet [IL-names].
+# Columns: ActionKind or concern <TAB> TPS.Game type.method <TAB> note
+# Hospital equivalent in hooks/hooks-1.30.0.txt where one exists.
+
+SetSpeed	GameTime.IncreaseTimeScale / DecreaseTimeScale / set_TimeScaleIndex	same shape as TH20.GameTime
+SetPause	GameTime.TogglePause / set_IsPausedByUser	SuperPause is for menus/cutscenes; leave local
+SetPause	GameTime.SetPausedByMenu	menu pause: keep local, do not sync
+Balance	FinanceManager.ModifyBalance / ModifyBalanceAsEarned / ModifyBalanceAsExpense	host-owned; client mirrors Balance
+Balance	FinanceManager.EarnFromItem / SpendFromItem / PayStaffWages	host-only income and costs
+TakeLoan	LoanManager.TakeOutLoan
+RepayLoan	LoanManager.RepayLoan
+SetPrice	TicketPriceManager.SetTicketPrice
+PlaceItem	CursorModePlaceItem.PlaceItem / OnPlaceItem	ItemPlacementPerformed event follows
+SellItem	CursorModePlaceItem.SetForceSellItemOnCancel; CursorModeRoomBuild.OnItemSell / SellAllSellItems	find the single sell chokepoint
+BuildRoom	CursorModeRoomBuild.CompleteBuild / CompleteBuildInternal	InitAddBuilding / InitAddRenovation start it
+EditRoom	CursorModeRoomBuild.InitEditBuilding / InitEditAndMoveBuilding	
+DeleteRoom	CursorModeRoomBuild.CancelBuildInternal; GameEvent/FloorArea/*	find delete path
+HireStaff	JobApplicantManager.OnStaffHireCompleted; StaffManager.AddStaff	GameEvent/Staff/Hire, HireCompleted
+FireStaff	StaffManager.RemoveStaff	GameEvent/Staff/Fire
+AssignResearch	ResearchManager.StartProject / EndProject / CanStart
+Expedition	ExpeditionManager.AddExpedition / SelectReward / OnExpeditionComplete / OnExpeditionCancel	Museum-only: new ActionKind needed
+Spawns	CharacterManager.SpawnCharacterImplementation / SpawnCharacterImmediately / DestroyCharacter	host-only; may sit behind ECS systems
+Spawns	VisitorManager.CreateGroup / CreateVIP / CreateInspection	host-only decisions
+Applicants	JobApplicantManager.RefillAllPools / ForceApplicant	host-only decisions
+Save/Load	LevelManager.RequestSave / RequestLoad / LoadSaveData / QuickSave	join = host save streamed to client
+Save/Load	Level.LoadAndRestoreFromSaveData / FinishLoad / OnPostLoad	level-loaded signal for the bridge
+Save/Load	TPS.Game.Save.IGameSystemSave<T>.Save/Load on 45 *Manager classes	per-manager state for snapshots and digests
+Events	TPS.Core.GameEvents.AddListener / RemoveListener / Raise / RaiseImmediate	central bus, 518 GameEvent/* types; listen from the plugin rather than patch generics
+Cursor	CursorMode{PlaceItem,RoomBuild,QueueBuild,TrackRide,Landscaping,Wallpaper,StaffZone,...}	one per build tool; Museum has more than Hospital
