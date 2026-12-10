@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using TwoPointCoop.Core.Net;
+
+// The contract between the game-free session (src/Core/Coop, owned by the session code) and the
+// game side (src/Mod/Bridge, which implements IGameBridge against Two Point Hospital).
+// Keep it free of UnityEngine and game types. Change it only in its own small PR.
+namespace TwoPointCoop.Core.Coop
+{
+    public enum Role { Solo, Host, Client }
+
+    /// <summary>Every player-initiated change that must go to the host first (request first, change nothing
+    /// locally: Kingmaker lesson 1). Pause and speed are actions too: any player may ask.</summary>
+    public enum ActionKind
+    {
+        BuildRoom, EditRoom, DeleteRoom,
+        PlaceItem, MoveItem, SellItem,
+        BuyPlot, SellPlot,
+        HireStaff, FireStaff, SetSalary, TrainStaff, PromoteStaff, AssignStaffJob,
+        SetPrice, StartCampaign, TakeLoan, RepayLoan, AssignResearch,
+        SetSpeed, SetPause,
+        RoomCosmetic, OpenCloseRoom,
+    }
+
+    /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.
+    /// Args holds small typed values as strings (invariant culture); Blob carries a serialized payload such as a
+    /// room blueprint.</summary>
+    public class PlayerAction
+    {
+        public int Player;            // peer index, 0 = host
+        public long RequestId;        // unique per player, for idempotent Hostask handling
+        public ActionKind Kind;
+        public Dictionary<string, string> Args = new Dictionary<string, string>(StringComparer.Ordinal);
+        public byte[] Blob;
+
+        public string Get(string k, string dflt = "") { string v; return Args.TryGetValue(k, out v) ? v : dflt; }
+    }
+
+    /// <summary>State the host owns and every client mirrors (latest value wins, resent periodically).</summary>
+    public class HostState
+    {
+        public long Epoch;            // bumps on every level load / resync
+        public string LevelId = "";
+        public long Balance;
+        public int Year, Month, Day;
+        public int SpeedIndex;
+        public bool Paused;
+        public int Reputation;
+        public Dictionary<string, string> Extra = new Dictionary<string, string>(StringComparer.Ordinal);
+    }
+
+    /// <summary>Who each player is, for cursors, names and join checks. Up to 4 players (host + 3).</summary>
+    public class PlayerInfo
+    {
+        public int Index;             // 0 = host
+        public string Name = "";
+        public float CursorX, CursorY, CursorZ;
+    }
+
+    /// <summary>Implemented by the game side. Called on the Unity main thread only.</summary>
+    public interface IGameBridge
+    {
+        bool InLevel { get; }
+        string LevelId { get; }
+        string GameVersion { get; }
+        /// <summary>Cleaned DLC ids the save/level needs (no blanks, no duplicates), for Joincheck.</summary>
+        IList<string> InstalledDlc { get; }
+
+        /// <summary>Raised by game-side intercepts when the LOCAL player tries an action. On Solo the bridge lets
+        /// the game do it; on Host/Client the game-side prefix blocked it and the session decides.</summary>
+        event Action<PlayerAction> LocalAction;
+
+        /// <summary>Host: validate and perform an action (from any player) through the game's own code paths.
+        /// Client: replay an action the host confirmed. Returns false with a reason if refused.</summary>
+        bool Apply(PlayerAction action, bool replay, out string refuse);
+
+        HostState ReadHostState();
+        void ApplyHostState(HostState s);
+
+        /// <summary>Host-only random or AI outcomes (patient spawn, applicant, treatment result, events), as
+        /// ordered decisions keyed (domain, subject, occurrence). The client applies them in host order.</summary>
+        void ApplyDecision(string domain, string subject, int occurrence, byte[] payload);
+
+        /// <summary>Snapshot of synced entities (rooms, items, staff, patients) keyed by NetId.</summary>
+        IList<EntityState> ReadEntities();
+        void ApplyEntities(IList<EntityState> host);
+
+        /// <summary>Small digest for desync detection: key -> value (balance, day, room count, staff count...).</summary>
+        IDictionary<string, string> Digest();
+
+        /// <summary>Join and resync: host saves through the game's own save code to a scratch slot and returns the
+        /// bytes; client loads them (never into the player's real slots).</summary>
+        byte[] SaveSnapshot();
+        void LoadSnapshot(byte[] save, Action<bool> done);
+
+        void ShowCursors(IList<PlayerInfo> players);
+        PlayerInfo LocalCursor();
+    }
+}
