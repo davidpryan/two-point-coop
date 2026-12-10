@@ -8,6 +8,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.0 (2026-12-10)
+
+The "Co-op core" items are in the shared networking code: Museum and Campus get them with their next versions.
+
 - Co-op core (all three mods): when the host loads another level, or several players join at the same moment, the host
   saves its game once for all of them instead of once per player (each save of a big hospital is a visible hitch).
 - Co-op core (all three mods): a player whose reconnect reaches the host while the host is loading or saving a level, or
