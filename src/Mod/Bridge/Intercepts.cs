@@ -758,23 +758,37 @@ namespace TwoPointCoop.Mod.Bridge
 
     // ---- saving ------------------------------------------------------------------------------------------------------
 
-    /// <summary>A joined client must never save the host's hospital over its own slots (autosave on day change, quicksave key).</summary>
+    /// <summary>A client must never save the host's hospital (or a career metagame that played it) over its own slots: autosave
+    /// on day change, quicksave key, save-as, metagame saves. Blocked while the client role is live, while a join is in
+    /// progress, and for as long as the host's level or metagame stays loaded after the session ended (GameBridge.SavesBlocked).</summary>
     [HarmonyPatch] static class Bridge_AutoSave
     {
         static MethodBase TargetMethod() { return P.Find(typeof(App), "AutoSaveDeferred"); }
-        static bool Prefix() { return !GameBridge.IsClient; }
+        static bool Prefix() { return !GameBridge.SavesBlocked; }
     }
 
     [HarmonyPatch] static class Bridge_QuickSaveDeferred
     {
         static MethodBase TargetMethod() { return P.Find(typeof(App), "QuickSaveDeferred"); }
-        static bool Prefix() { return !GameBridge.IsClient; }
+        static bool Prefix() { return !GameBridge.SavesBlocked; }
     }
 
     [HarmonyPatch] static class Bridge_QuickSaveInstantly
     {
         static MethodBase TargetMethod() { return P.Find(typeof(App), "QuickSaveInstantly"); }
-        static bool Prefix() { return !GameBridge.IsClient; }
+        static bool Prefix() { return !GameBridge.SavesBlocked; }
+    }
+
+    [HarmonyPatch] static class Bridge_SaveAs
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(App), "Save", new[] { typeof(string) }); }
+        static bool Prefix() { return !GameBridge.SavesBlocked; }
+    }
+
+    [HarmonyPatch] static class Bridge_SaveMetagame
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(App), "SaveMetagameInstantly"); }
+        static bool Prefix() { return !GameBridge.SavesBlocked; }
     }
 
     /// <summary>While SaveSnapshot runs, SaveSystem writes to our scratch file instead of a Slot folder.</summary>

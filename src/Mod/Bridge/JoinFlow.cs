@@ -1,0 +1,427 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using FullInspector.Internal;
+using FullSerializerSave;
+using TH20;
+using TwoPointCoop.Core;
+using UnityEngine;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // The client side of a join, from "the host's save arrived" to "the host's level is up" (docs/BRIDGE.md, Join flow).
+    // A client can be anywhere when the save arrives: at the main menu (no Metagame at all), in the other game mode, in
+    // its own sandbox or career hospital, or already in the host's level (resync, rejoin). Each frame Pump calls
+    // AdvanceJoin, which moves one step at a time and gives every wait a timeout:
+    //
+    //   Decide -> (LeavingGame: App.QuitToMenuDontSave, after saving this copy's own hospital the game's own way)
+    //          -> (StartingMode: OpeningScreen.OnSandboxPressed / OnContinuePressed, the main menu's own buttons)
+    //          -> StartJoinLoad: App.LoadLevel(host config, scratch save header, ignoreSave:false, saveOldLevel:false)
+    //
+    // What can be written to disk on the client (nothing else is):
+    // * Application.temporaryCachePath/coop/: coopsnap.sav (the host's level save) and coopsandbox.set (its sandbox settings).
+    // * Joining a sandbox host: an empty folder Sandbox/<hash of "TwoPointCoop-join"> under the game's cloud save folder,
+    //   because SaveSystem lists the current sandbox's folder as soon as the settings become current (Directory.GetFiles
+    //   throws on a missing folder). Saves are blocked while the host's data is loaded, so it stays empty; it has no
+    //   sandbox.set, so the sandbox menu never lists it.
+    // * Before leaving its own hospital for the host's, the client saves that hospital (QuickSaveInstantly / metagame
+    //   save), into its own slot, exactly as quitting to the menu with "save" would.
+    public sealed partial class GameBridge
+    {
+        sealed class JoinPlan
+        {
+            public string LevelId;
+            public bool Sandbox;
+            public byte[] SandboxBlob;
+            public readonly List<uint> Dlc = new List<uint>();
+            public byte[] File;
+            public BindManifest Manifest;
+        }
+
+        enum JoinStep { Idle, Decide, LeavingGame, StartingMode, Loading }
+
+        /// <summary>Name given to the host's sandbox settings on a client. Its save folder (a hash of the name) is never a
+        /// sandbox of the player's.</summary>
+        internal const string JoinSandboxName = "TwoPointCoop-join";
+        const float BusySeconds = 120f, LeaveSeconds = 120f, ModeSeconds = 180f, FallbackSeconds = 20f;
+
+        JoinPlan _join;
+        JoinStep _joinStep;
+        float _joinStepAt;
+        string _joinPhase;
+        bool _modeFallbackTried;
+        /// <summary>The sandbox metagame this copy made fresh for a join (never saved).</summary>
+        Metagame _joinMetagame;
+        /// <summary>The level loaded from the host's snapshot and the metagame it was loaded into. While either is the
+        /// game's current one, no save is written (the host's hospital, or host rewards in this player's career, would land
+        /// in the player's slots).</summary>
+        Level _hostLevel;
+        Metagame _hostMetagame;
+        /// <summary>True only while the join flow saves this player's own hospital before leaving it.</summary>
+        static bool _savingOwn;
+
+        bool JoinLoading { get { return _join != null && _joinStep == JoinStep.Loading; } }
+
+        /// <summary>What the join is waiting for (null when no join is in progress), for logs and the test bot.</summary>
+        public string JoinPhase { get { return _join == null ? null : _joinPhase; } }
+
+        /// <summary>The host's hospital (or a career metagame that played it) is what the game has loaded now.</summary>
+        internal bool HostDataLoaded
+        {
+            get
+            {
+                var app = Game.App;
+                if (app == null) return false;
+                return (_hostLevel != null && app.Level == _hostLevel) || (_hostMetagame != null && app.Metagame == _hostMetagame);
+            }
+        }
+
+        internal bool HostLevelShown { get { var app = Game.App; return app != null && _hostLevel != null && app.Level == _hostLevel; } }
+
+        /// <summary>Every save path (autosave, quicksave, save-as, metagame save) is skipped while true: a live client, a join
+        /// in progress, or the host's data still loaded after the session ended.</summary>
+        internal static bool SavesBlocked
+        {
+            get
+            {
+                var b = Instance;
+                if (b == null || _savingOwn) return false;
+                return b.Role == CoopRole.Client || b._join != null || b.HostDataLoaded;
+            }
+        }
+
+        // ---- host: the sandbox settings ride in the snapshot ------------------------------------------------------------
+
+        /// <summary>The host's current SandboxSettings as the bytes of a sandbox.set file, serialised the way
+        /// SandboxSaveManager.SaveSandboxSettings does (its own fsSerializer, so asset references travel as asset ids),
+        /// without writing anything. Empty on failure (the client then falls back to default settings for the level).</summary>
+        static byte[] EncodeSandboxSettings(SandboxSettings settings)
+        {
+            try
+            {
+                var mgr = Game.App.SandboxSaveManager;
+                var ser = (fsSerializer)Refl.Get(mgr, "_serializer");
+                fsData data;
+                fsResult res;
+                try
+                {
+                    fiSerializationManager.IsInSaveOrLoad = true;
+                    fiSerializationManager.DisableAutomaticSerialization = true;
+                    res = ser.TrySerialize(settings, out data);
+                }
+                finally
+                {
+                    fiSerializationManager.DisableAutomaticSerialization = false;
+                    fiSerializationManager.IsInSaveOrLoad = false;
+                }
+                if (res.Failed || data == null) { Log.Write("BRIDGE sandbox settings: serialise failed: " + res.FormattedMessages); return new byte[0]; }
+                string json = fsJsonPrinter.CompressedJson(data);
+                var ms = new MemoryStream();
+                var w = new BinaryWriter(ms);
+                w.Write(50159747054UL);   // SandboxSaveManager.Magic
+                w.Write(5);               // SandboxSaveManager.Version (1.30.0)
+                w.Write(json);
+                w.Flush();
+                return ms.ToArray();
+            }
+            catch (Exception ex) { Log.Error("EncodeSandboxSettings", ex); return new byte[0]; }
+        }
+
+        /// <summary>Client: the host's settings, read by the game's own SandboxSaveManager.LoadSandboxSave from a scratch
+        /// file (it runs SandboxSettings.RestoreFromSave). Renamed to <see cref="JoinSandboxName"/>.</summary>
+        static SandboxSettings DecodeSandboxSettings(byte[] blob, LevelConfig cfg)
+        {
+            var app = Game.App;
+            SandboxSettings s = null;
+            if (blob != null && blob.Length > 0)
+            {
+                try
+                {
+                    string path = Path.Combine(ScratchDir(), "coopsandbox.set");
+                    File.WriteAllBytes(path, blob);
+                    s = Refl.Call(app.SandboxSaveManager, "LoadSandboxSave", path) as SandboxSettings;
+                }
+                catch (Exception ex) { Log.Error("DecodeSandboxSettings", ex); }
+            }
+            if (s == null)
+            {
+                Log.Write("BRIDGE join: the host's sandbox settings did not arrive or did not load; using the default settings for " + cfg.UniqueId
+                    + " (room/item unlocks, illnesses and arrival rate may differ from the host's)");
+                s = new SandboxSettings(app.SandboxSettingsConfig);
+                s.LevelConfig = cfg;
+            }
+            s.Name = JoinSandboxName;
+            return s;
+        }
+
+        // ---- client: the join state machine -----------------------------------------------------------------------------
+
+        void BeginJoin(JoinPlan plan)
+        {
+            _join = plan;
+            _modeFallbackTried = false;
+            Log.Write("BRIDGE join: host level " + plan.LevelId + (plan.Sandbox ? " (sandbox)" : " (career)") + ", save " + plan.File.Length + " bytes");
+            SetStep(JoinStep.Decide, "checking what this copy has loaded");
+            AdvanceJoin();
+        }
+
+        void SetStep(JoinStep step, string phase)
+        {
+            if (step != _joinStep || phase != _joinPhase) Log.Write("BRIDGE join: " + phase);
+            if (step != _joinStep) _joinStepAt = Time.realtimeSinceStartup;
+            _joinStep = step;
+            _joinPhase = phase;
+        }
+
+        float StepAge { get { return Time.realtimeSinceStartup - _joinStepAt; } }
+
+        void JoinFail(string why)
+        {
+            Log.Write("BRIDGE join failed: " + why);
+            FinishLoad(false);
+        }
+
+        /// <summary>Called by FinishLoad: the join is over either way.</summary>
+        void EndJoin(bool ok)
+        {
+            if (_join == null) return;
+            if (!ok && SandboxSaveManager.CurrentSettings != null && SandboxSaveManager.CurrentSettings.Name == JoinSandboxName && !HostLevelShown)
+            {
+                // a failed load must not leave the scratch settings current on the sandbox map
+                try { SandboxSaveManager.CurrentSettings = null; } catch (Exception) { }
+            }
+            _join = null;
+            _joinStep = JoinStep.Idle;
+            _joinPhase = null;
+        }
+
+        /// <summary>EndSession: drop a join still in progress (the session is gone, nobody waits for it).</summary>
+        void CancelJoin(string why)
+        {
+            if (_loadDone == null && _join == null) return;
+            Log.Write("BRIDGE join cancelled: " + why);
+            _loadDone = null;
+            if (Game.App != null) Game.App.OnLevelLoaded -= OnLevelLoadedForSnapshot;
+            EndJoin(false);
+        }
+
+        static bool AtMainMenu(App app) { return app.GameMode == null && app.OpeningScreen != null && !app.IsLoading && !App.IsQuitting; }
+
+        static bool SandboxMapReady(App app)
+        {
+            if (!(app.GameMode is GameModeSandbox) || app.IsLoading) return false;
+            MetagameMap m = app.MetagameMap;
+            return m != null && m.IsReadyToStart && m.StateMachine != null && m.StateMachine.TopState is SandboxStatePlayer;
+        }
+
+        static bool CareerMapReady(App app)
+        {
+            if (!(app.GameMode is GameModeCareer) || app.IsLoading) return false;
+            MetagameMap m = app.MetagameMap;
+            return app.Metagame != null && m != null && m.IsReadyToStart;
+        }
+
+        internal void AdvanceJoin()
+        {
+            if (_join == null || _loadDone == null) return;
+            try
+            {
+                switch (_joinStep)
+                {
+                    case JoinStep.Decide: Decide(); break;
+                    case JoinStep.LeavingGame: WaitLeft(); break;
+                    case JoinStep.StartingMode: WaitMode(); break;
+                }
+            }
+            catch (Exception ex) { Log.Error("join step " + _joinStep, ex); FinishLoad(false); }
+        }
+
+        void Decide()
+        {
+            var app = Game.App;
+            if (app.IsLoading || App.IsQuitting)
+            {
+                if (StepAge > BusySeconds) JoinFail("the game stayed busy (loading or quitting) for " + BusySeconds + " s");
+                else SetStep(JoinStep.Decide, "waiting for the game to finish loading");
+                return;
+            }
+            GameMode gm = app.GameMode;
+            if (_join.Sandbox)
+            {
+                if (gm == null) { StartMode(app, true); return; }
+                if (!(gm is GameModeSandbox)) { LeaveGame(app, "the host plays a sandbox and this copy is in the career"); return; }
+                if (app.Level != null)
+                {
+                    // already in the host's sandbox hospital (a resync or a rejoin): reload it in place
+                    if (app.Level == _hostLevel && _joinMetagame != null && app.Metagame == _joinMetagame) { StartJoinLoad(app); return; }
+                    LeaveGame(app, "this copy is in a sandbox hospital of its own");
+                    return;
+                }
+                if (!SandboxMapReady(app))
+                {
+                    if (StepAge > ModeSeconds) JoinFail("the sandbox map did not become ready in " + ModeSeconds + " s");
+                    else SetStep(JoinStep.Decide, "waiting for the sandbox map");
+                    return;
+                }
+                if (app.Metagame == null || app.Metagame != _joinMetagame)
+                {
+                    // what SandboxStateInHospital.Enter does for a new sandbox: a fresh metagame (not saved; GameModeSandbox writes nothing here)
+                    app.GameMode.LoadMetagame(true, 0);
+                    _joinMetagame = app.Metagame;
+                    if (_joinMetagame == null) { JoinFail("could not create a sandbox metagame"); return; }
+                    Log.Write("BRIDGE join: fresh sandbox metagame for the host's sandbox (never saved)");
+                }
+                StartJoinLoad(app);
+                return;
+            }
+            // career host: this player's own career must be loaded (any slot); its unlocks decide the build menu
+            if (gm == null)
+            {
+                if (app.SaveSystem.MostRecentMetagameSaveSlotIndex < 0) { JoinFail("the host plays the career and this copy has no career save to continue: start a career once on this copy, then join"); return; }
+                StartMode(app, false);
+                return;
+            }
+            if (!(gm is GameModeCareer)) { LeaveGame(app, "the host plays the career and this copy is in a sandbox"); return; }
+            if (app.Level == null && !CareerMapReady(app))
+            {
+                if (StepAge > ModeSeconds) JoinFail("the career map did not become ready in " + ModeSeconds + " s");
+                else SetStep(JoinStep.Decide, "waiting for the career map");
+                return;
+            }
+            if (app.Metagame == null) { JoinFail("career mode has no metagame"); return; }
+            StartJoinLoad(app);
+        }
+
+        /// <summary>Save this player's own hospital (never the host's), the way quitting to the menu with save does.</summary>
+        void SaveOwnGame(App app)
+        {
+            if (HostDataLoaded || app.Metagame == null) return;
+            try
+            {
+                if (app.GameMode != null && !app.GameMode.AllowGameToBeSaved()) return;
+                _savingOwn = true;
+                if (app.Level != null)
+                {
+                    if (app.Level.FinanceManager != null && app.Level.FinanceManager.IsBankrupt) return;
+                    app.QuickSaveInstantly();
+                    Log.Write("BRIDGE join: saved this copy's own hospital " + app.Level.Config.UniqueId + " before leaving it");
+                }
+                else
+                {
+                    app.SaveMetagameInstantly();
+                    Log.Write("BRIDGE join: saved this copy's own metagame before leaving it");
+                }
+            }
+            catch (Exception ex) { Log.Error("join: own save", ex); }
+            finally { _savingOwn = false; }
+        }
+
+        void LeaveGame(App app, string why)
+        {
+            SaveOwnGame(app);
+            app.QuitToMenuDontSave();
+            SetStep(JoinStep.LeavingGame, "leaving the current game for the main menu (" + why + ")");
+        }
+
+        void WaitLeft()
+        {
+            var app = Game.App;
+            if (AtMainMenu(app)) { SetStep(JoinStep.Decide, "at the main menu"); Decide(); return; }
+            if (StepAge > LeaveSeconds) JoinFail("did not get back to the main menu in " + LeaveSeconds + " s");
+        }
+
+        void StartMode(App app, bool sandbox)
+        {
+            if (!AtMainMenu(app))
+            {
+                if (StepAge > BusySeconds) JoinFail("no game mode is loaded and the main menu is not up after " + BusySeconds + " s");
+                else SetStep(JoinStep.Decide, "waiting for the main menu");
+                return;
+            }
+            // the main menu's own buttons: they fade the menu out and run GameMode.LoadAsync (sandbox: fresh metagame,
+            // nothing saved; career "Continue": the most recent slot, loaded, not overwritten)
+            string button = sandbox ? "OnSandboxPressed" : "OnContinuePressed";
+            try { if (sandbox) Refl.Call(app.OpeningScreen, "OnSandboxPressed"); else Refl.Call(app.OpeningScreen, "OnContinuePressed"); }
+            catch (Exception ex) { Log.Write("BRIDGE join: OpeningScreen." + button + " failed (" + ex.Message + "); starting the mode directly"); StartModeDirect(app, sandbox); }
+            SetStep(JoinStep.StartingMode, sandbox ? "starting sandbox mode from the main menu" : "continuing this copy's career (slot " + (app.SaveSystem.MostRecentMetagameSaveSlotIndex + 1) + ") from the main menu");
+        }
+
+        /// <summary>Fallback when the menu button did not start anything: what OpeningScreen.StartSandbox/StartGame do after their fade.</summary>
+        static void StartModeDirect(App app, bool sandbox)
+        {
+            if (app.GameMode != null) return;
+            if (sandbox) { app.SetGameMode<GameModeSandbox>(); app.StartCoroutine(app.GameMode.LoadAsync(true, 0)); }
+            else { app.SetGameMode<GameModeCareer>(); app.StartCoroutine(app.GameMode.LoadAsync(false, app.SaveSystem.MostRecentMetagameSaveSlotIndex)); }
+        }
+
+        void WaitMode()
+        {
+            var app = Game.App;
+            bool ready = _join.Sandbox ? SandboxMapReady(app) : CareerMapReady(app);
+            if (ready)
+            {
+                if (_join.Sandbox) _joinMetagame = app.Metagame;   // LoadAsync(ignoreSave:true) made it fresh
+                SetStep(JoinStep.Decide, _join.Sandbox ? "sandbox map is up" : "career map is up");
+                Decide();
+                return;
+            }
+            if (app.GameMode == null && !app.IsLoading && StepAge > FallbackSeconds)
+            {
+                if (_modeFallbackTried) { JoinFail("the game mode did not start (back at the main menu; a broken career save?)"); return; }
+                _modeFallbackTried = true;
+                Log.Write("BRIDGE join: the main menu did not start the mode in " + FallbackSeconds + " s; starting it directly");
+                StartModeDirect(app, _join.Sandbox);
+                _joinStepAt = Time.realtimeSinceStartup;
+                return;
+            }
+            if (StepAge > ModeSeconds) JoinFail("the " + (_join.Sandbox ? "sandbox" : "career") + " map did not become ready in " + ModeSeconds + " s");
+        }
+
+        /// <summary>The context is right: check what the load needs, then App.LoadLevel with the host's file. Each refusal is a
+        /// clean done(false) with a log line, never a half-started load.</summary>
+        void StartJoinLoad(App app)
+        {
+            JoinPlan plan = _join;
+            // No career check is made by App.LoadLevel itself (those live in the world-map menus), so a level this career has
+            // not unlocked loads fine. What it does need is checked here.
+            if (app.Metagame == null) { JoinFail("no metagame is loaded"); return; }
+            LevelConfig cfg = app.Metagame.LevelList.GetLevelConfigByID(plan.LevelId);
+            if (cfg == null) { JoinFail("this copy has no level " + plan.LevelId); return; }
+            foreach (uint d in plan.Dlc)
+                if (!DLCUtils.IsDLCInstalled(d)) { JoinFail("the save needs DLC " + d + " which is not installed here"); return; }
+            if (Application.CanStreamedLevelBeLoaded(cfg.SceneName) == false) { JoinFail("scene " + cfg.SceneName + " is not in this install"); return; }
+
+            SaveOwnGame(app);   // a career client in its own level: keep that level, as switching levels in the game would
+
+            if (plan.Sandbox)
+            {
+                SandboxSettings s = DecodeSandboxSettings(plan.SandboxBlob, cfg);
+                Directory.CreateDirectory(SandboxSaveManager.SavePathForSettings(s));   // SaveSystem lists it when the settings become current
+                SandboxSaveManager.CurrentSettings = s;   // Level.IsSandbox() and the sandbox configs read this static during the restore
+            }
+            if (plan.Sandbox != (SandboxSaveManager.CurrentSettings != null)) { JoinFail("host " + (plan.Sandbox ? "plays a sandbox" : "plays the career") + " and this copy does not (Level.IsSandbox() reads a static)"); return; }
+
+            string path = Path.Combine(ScratchDir(), SnapshotName + ".sav");
+            File.WriteAllBytes(path, plan.File);
+            var header = new SaveFileHeader();
+            header.SetFilePath(path, SnapshotName + ".sav");
+            Role = CoopRole.Client;   // from here on the client role is live: the restore must not spawn, hire or save on its own
+            _hostMetagame = app.Metagame;
+            _sawLoading = false; _loadStarted = Time.realtimeSinceStartup;
+            SetStep(JoinStep.Loading, "loading the host's level " + plan.LevelId);
+            app.OnLevelLoaded += OnLevelLoadedForSnapshot;
+            app.LoadLevel(cfg, header, false, false);
+            if (app.MetagameMap != null && app.MetagameMap.IsVisible) app.MetagameMap.CloseAfterLoad();
+        }
+
+        /// <summary>OnLevelLoaded of the host's level: what SandboxStateInHospital.OnLevelLoaded does (apply the sandbox settings:
+        /// unlocks, illnesses, arrival rate, income multiplier), and remember the level so it is never saved here.</summary>
+        void OnHostLevelLoaded(Level level, bool restored)
+        {
+            _hostLevel = level;
+            SandboxSettings s = SandboxSaveManager.CurrentSettings;
+            if (_join != null && _join.Sandbox && s != null && level != null) s.Apply(level, restored);
+        }
+    }
+}

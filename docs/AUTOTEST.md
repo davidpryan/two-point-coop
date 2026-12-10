@@ -52,7 +52,8 @@ One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo
 | `digest` | logs all keys on one `DIGEST` line (diff host and client logs with it) | | high |
 | `dump-defs` | logs sandbox level ids, room types, item names and asset ids, plot sizes. Run once to learn the real ids | `Metagame.RoomDatabase`, `RoomItemDatabase` [IL] | medium |
 | `quit` | writes DONE then `Application.Quit()` | | high |
-| `wait-session`, `expect-peer`, `expect-same-digest keys=a,b` | co-op steps: always `SKIP: co-op session not available yet` until the session code exists | | stub |
+| `wait-session` | host: passes once at least one client is Active (loaded the save, in step); client: passes once it is Active and in the host's level. Fails at once when `CoopRunner.FatalError` is set (port in use, refused by the host, reconnects exhausted). A timeout (default 600 s) names the phase that stalled (`CoopRunner.Phase`: listening / handshake / clients loading; connecting, receiving the save, `join: <step>` of the client's join flow) | `CoopRunner.Session`, `CoopRunner.Phase` | IL |
+| `expect-peer N`, `expect-same-digest keys=a,b` | `expect-peer`: at least N players, host included. `expect-same-digest`: client compares against the host's latest digest | | IL |
 
 At start the bot sets `Application.runInBackground`, turns off tutorial messages, the yearly review and bankruptcy game over, and speeds up loading fades (`DebugVars` [IL]), so the game does not wait on popups or lose focus.
 
