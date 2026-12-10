@@ -266,6 +266,13 @@ namespace TwoPointCoop.Mod.Bridge
                 var args = Intercepts.Args("room", Intercepts.S(rid), "def", Defs.Name(def), "pos", Inv.V(item.LocalPosition), "rot", Inv.S(item.Rotation));
                 ActionKind kind = existing ? ActionKind.MoveItem : ActionKind.PlaceItem;
                 if (existing) args["item"] = Intercepts.S(b.Nid(item));
+                if (GameBridge.IsClient && existing && args["item"] == "0")
+                {
+                    // an item the host never numbered for us (failed bind): a request for "item 0" is refused and the item would stay off
+                    // its floor plan here for good. Let the move happen locally (the digest/resync brings the copies together).
+                    Log.Write("BRIDGE move not sent: the item has no NetId here; moved locally only");
+                    return true;
+                }
                 if (GameBridge.IsClient)
                 {
                     GameBridge.Gate(kind, args);
@@ -283,6 +290,9 @@ namespace TwoPointCoop.Mod.Bridge
                     __result = existing || single;
                     return false;
                 }
+                // Host: a client is editing that room. The postfix raises directly (no Gate), so the lock was never asked and the host's
+                // item landed inside the client's edit. Refuse the placement (the item stays on the cursor, as for an invalid spot).
+                if (b.HostBlockedByLock(kind, args)) { __result = false; return false; }
                 __state = new St { Kind = kind, Args = args, Cursor = item, Plan = fp, Before = fp.Items.Count };
             }
             catch (Exception ex) { Log.Error("Bridge_PlaceItem.Prefix", ex); }
@@ -332,15 +342,21 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_StartItemEdit
     {
         static MethodBase TargetMethod() { return P.Find(typeof(BuildEvents), "StartItemEdit"); }
-        static void Prefix(RoomItem roomItem, Room room)
+        static bool Prefix(RoomItem roomItem, Room room)
         {
             try
             {
-                if (!GameBridge.IsClient || !GameBridge.Active || roomItem == null || room == null || room.FloorPlan == null) return;
-                if (room.Definition.UseBlueprintEditMode(roomItem.Definition)) return;
+                // Host: picking up an item of a room a client is editing. For a blueprint-mode item StartItemEdit calls
+                // TransitionToEditRoomBlueprintState (refused by Bridge_EditBlueprintStartGuard) and then still takes the item out of
+                // the world (RemoveFromWorld): the item stayed invisible and unusable in a live room. For other items the host would
+                // move an item inside the client's edit. Refuse the pickup itself.
+                if (GameBridge.IsHost && !EditGuardPrefix.Allowed(room)) return false;
+                if (!GameBridge.IsClient || !GameBridge.Active || roomItem == null || room == null || room.FloorPlan == null) return true;
+                if (room.Definition.UseBlueprintEditMode(roomItem.Definition)) return true;
                 GameBridge.Instance.RecordMoveOrigin(roomItem, room.FloorPlan);
             }
             catch (Exception ex) { Log.Error("Bridge_StartItemEdit", ex); }
+            return true;
         }
     }
 
@@ -430,10 +446,12 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_StaffHired
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterEvents), "OnStaffHiredEvent"); }
-        static void Prefix() { GameBridge.Nested++; }
+        static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
+        // Scopes (Nested, CosmeticGate.Scope, LocalPauseScope, LetterTimeout, OutfitGate) close in a Finalizer, which Harmony runs also
+        // when the original throws: a postfix does not, and one leaked Nested switched every Gate off for the rest of the session.
+        static void Finalizer(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
         static void Postfix(Staff staff, JobApplicant applicant)
         {
-            GameBridge.Nested--;
             try
             {
                 if (!GameBridge.IsHost || !GameBridge.Active) return;
@@ -539,7 +557,7 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(Staff), "Promote"); }
         static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
-        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
+        static void Finalizer(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
     }
 
     [HarmonyPatch] static class Bridge_SetPrice
@@ -623,14 +641,14 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "CompleteResearchProject"); }
         static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
-        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
+        static void Finalizer(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
     }
 
     [HarmonyPatch] static class Bridge_ResearchItemDestroyedScope
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "OnRoomItemDestroyed"); }
         static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
-        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
+        static void Finalizer(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
     }
 
     [HarmonyPatch] static class Bridge_RemoveResearch
@@ -654,7 +672,7 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return AccessTools.Method(typeof(MarketingCampaignComponent), "Destroy"); }
         static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
-        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
+        static void Finalizer(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
     }
 
     [HarmonyPatch] static class Bridge_EndCampaign
@@ -736,13 +754,13 @@ namespace TwoPointCoop.Mod.Bridge
     /// broadcast. A no-change write is ignored.</summary>
     static class PolicyGate
     {
-        public static void Raise(HospitalPolicy p, string name, string value)
+        public static void Raise(HospitalPolicy p, string name, string value, string was)
         {
             try
             {
                 if (!GameBridge.Active) return;
                 var lvl = Game.Level; if (lvl == null || !ReferenceEquals(lvl.HospitalPolicy, p)) return;
-                GameBridge.Gate(ActionKind.HospitalPolicy, Intercepts.Args("name", name, "value", value));
+                GameBridge.Gate(ActionKind.HospitalPolicy, Intercepts.Args("name", name, "value", value, "was", was));   // was: put back if refused
             }
             catch (Exception ex) { Log.Error("PolicyGate", ex); }
         }
@@ -751,32 +769,32 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_PolicyDiagnosis
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "DiagnosisCertainty"); }
-        static void Prefix(HospitalPolicy __instance, float value) { if (Math.Abs(value - __instance.DiagnosisCertainty) > 0.0001f) PolicyGate.Raise(__instance, "DiagnosisCertainty", Inv.S(value)); }
+        static void Prefix(HospitalPolicy __instance, float value) { if (Math.Abs(value - __instance.DiagnosisCertainty) > 0.0001f) PolicyGate.Raise(__instance, "DiagnosisCertainty", Inv.S(value), Inv.S(__instance.DiagnosisCertainty)); }
     }
     [HarmonyPatch] static class Bridge_PolicyAutoSend
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "AutoSendForTreatment"); }
-        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.AutoSendForTreatment) PolicyGate.Raise(__instance, "AutoSendForTreatment", value ? "1" : "0"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.AutoSendForTreatment) PolicyGate.Raise(__instance, "AutoSendForTreatment", value ? "1" : "0", value ? "0" : "1"); }
     }
     [HarmonyPatch] static class Bridge_PolicyQueue
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "QueueWarningLength"); }
-        static void Prefix(HospitalPolicy __instance, int value) { if (value != __instance.QueueWarningLength) PolicyGate.Raise(__instance, "QueueWarningLength", Intercepts.S(value)); }
+        static void Prefix(HospitalPolicy __instance, int value) { if (value != __instance.QueueWarningLength) PolicyGate.Raise(__instance, "QueueWarningLength", Intercepts.S(value), Intercepts.S(__instance.QueueWarningLength)); }
     }
     [HarmonyPatch] static class Bridge_PolicyLeaveRooms
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "StaffLeaveRooms"); }
-        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffLeaveRooms) PolicyGate.Raise(__instance, "StaffLeaveRooms", value ? "1" : "0"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffLeaveRooms) PolicyGate.Raise(__instance, "StaffLeaveRooms", value ? "1" : "0", value ? "0" : "1"); }
     }
     [HarmonyPatch] static class Bridge_PolicyTrainingRequests
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "StaffTrainingRequests"); }
-        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffTrainingRequests) PolicyGate.Raise(__instance, "StaffTrainingRequests", value ? "1" : "0"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffTrainingRequests) PolicyGate.Raise(__instance, "StaffTrainingRequests", value ? "1" : "0", value ? "0" : "1"); }
     }
     [HarmonyPatch] static class Bridge_PolicyPromotion
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "StaffPromotion"); }
-        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffPromotion) PolicyGate.Raise(__instance, "StaffPromotion", value ? "1" : "0"); }
+        static void Prefix(HospitalPolicy __instance, bool value) { if (value != __instance.StaffPromotion) PolicyGate.Raise(__instance, "StaffPromotion", value ? "1" : "0", value ? "0" : "1"); }
     }
 
     // ---- room cosmetics -----------------------------------------------------------------------------------------------------
@@ -787,11 +805,11 @@ namespace TwoPointCoop.Mod.Bridge
     static class CosmeticGate
     {
         public static int Scope;
-        public static void Raise(RoomFloorPlanVisual v, string part, object def)
+        public static void Raise(RoomFloorPlanVisual v, string part, object def, object was)
         {
             try
             {
-                if (Scope <= 0 || !GameBridge.Active || v == null) return;
+                if (Scope <= 0 || !GameBridge.Active || v == null || ReferenceEquals(def, was)) return;
                 string name = def == null ? "" : Defs.AssetName(def);
                 if (def != null && name == "") { Log.Write("BRIDGE cosmetic skipped: UGC/unnamed override"); return; }
                 var ws = Game.WorldState; if (ws == null) return;
@@ -799,7 +817,18 @@ namespace TwoPointCoop.Mod.Bridge
                     if (ReferenceEquals(r.FloorPlanVisual, v))
                     {
                         int id = GameBridge.Instance.Nid(r); if (id == 0) return;
-                        GameBridge.Gate(ActionKind.RoomCosmetic, Intercepts.Args("room", Intercepts.S(id), "part", part, "def", name));
+                        var args = Intercepts.Args("room", Intercepts.S(id), "part", part, "def", name);
+                        string wasName = was == null ? "" : Defs.AssetName(was);
+                        if (was == null || wasName != "") args["was"] = wasName;   // a client puts it back if refused
+                        bool blocked = GameBridge.Gate(ActionKind.RoomCosmetic, args);
+                        // The setter already ran (postfix). On the host a block means a client holds the room's edit lock: the style
+                        // must not stay on the host's copy alone (it was never broadcast), so put the old one back.
+                        if (blocked && GameBridge.IsHost)
+                        {
+                            GameBridge.ApplyDepth++;
+                            try { if (part == "floor") v.FloorVisualOverride = (IFloorVisualOverrideDefinition)was; else v.WallVisualOverride = (IWallVisualOverrideDefinition)was; }
+                            finally { GameBridge.ApplyDepth--; }
+                        }
                         return;
                     }
             }
@@ -811,26 +840,28 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(RoomCustomisationMenu), "SelectRow"); }
         static void Prefix(out bool __state) { CosmeticGate.Scope++; __state = true; }
-        static void Postfix(bool __state) { if (__state && CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
+        static void Finalizer(bool __state) { if (__state && CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
     }
 
     [HarmonyPatch] static class Bridge_CosmeticApplyAll
     {
         static MethodBase TargetMethod() { return P.Find(typeof(RoomCustomisationMenu), "ApplyToAllRoomType"); }
         static void Prefix(out bool __state) { CosmeticGate.Scope++; __state = true; }
-        static void Postfix(bool __state) { if (__state && CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
+        static void Finalizer(bool __state) { if (__state && CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
     }
 
     [HarmonyPatch] static class Bridge_CosmeticFloor
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(RoomFloorPlanVisual), "FloorVisualOverride"); }
-        static void Postfix(RoomFloorPlanVisual __instance, IFloorVisualOverrideDefinition value) { CosmeticGate.Raise(__instance, "floor", value); }
+        static void Prefix(RoomFloorPlanVisual __instance, out object __state) { __state = null; if (CosmeticGate.Scope > 0) { try { __state = __instance.FloorVisualOverride; } catch (Exception) { } } }
+        static void Postfix(RoomFloorPlanVisual __instance, IFloorVisualOverrideDefinition value, object __state) { CosmeticGate.Raise(__instance, "floor", value, __state); }
     }
 
     [HarmonyPatch] static class Bridge_CosmeticWall
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(RoomFloorPlanVisual), "WallVisualOverride"); }
-        static void Postfix(RoomFloorPlanVisual __instance, IWallVisualOverrideDefinition value) { CosmeticGate.Raise(__instance, "wall", value); }
+        static void Prefix(RoomFloorPlanVisual __instance, out object __state) { __state = null; if (CosmeticGate.Scope > 0) { try { __state = __instance.WallVisualOverride; } catch (Exception) { } } }
+        static void Postfix(RoomFloorPlanVisual __instance, IWallVisualOverrideDefinition value, object __state) { CosmeticGate.Raise(__instance, "wall", value, __state); }
     }
 
     // ---- challenges: the player's answers to notices; plot challenge start ----------------------------------------------------
@@ -848,6 +879,15 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 if (!GameBridge.Active) return true;
                 string key = ChallengeKey(inst); if (key == null) return true;
+                // A notice that timed out here (Notifications.Update answers it with its default choice) is not a player's answer: the
+                // host's own notice times out by itself and its answer is broadcast. Sending it made every client ask for the same
+                // default (refused as "not waiting" once the host's arrived: an error toast per client per challenge), or answer for
+                // the host while it was still deciding.
+                if (GameBridge.IsClient && GameBridge.LetterTimeout > 0)
+                {
+                    Log.Write("BRIDGE challenge " + stage + " " + key + " timed out here; the host's notice decides");
+                    return false;
+                }
                 return !GameBridge.Gate(ActionKind.ChallengeResponse, Intercepts.Args("stage", stage, "key", key, "resp", Intercepts.S(response)));
             }
             catch (Exception ex) { Log.Error("ChallengeGate", ex); return true; }
@@ -904,7 +944,7 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Bridge_PlotChallenge", ex); return true; }
         }
-        static void Postfix() { GameBridge.ObjectiveNameOverride = null; }
+        static void Finalizer() { GameBridge.ObjectiveNameOverride = null; }
     }
 
     // ---- time: only the user pause and the speed index are shared (menus, popups and the map pause locally and stay local) -------
@@ -916,6 +956,16 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (!GameBridge.IsClient || !GameBridge.Active) return false;
             return GameBridge.Gate(kind, Intercepts.Args(kv));
+        }
+
+        /// <summary>The speed index the next +/- step starts from: on a client the target already asked for while it travels.</summary>
+        public static int SpeedBase(GameTime gt) { return GameBridge.StepBase("speed", gt.TimeScaleIndex); }
+
+        public static bool Speed(int target, string unpause)
+        {
+            bool b = Block(ActionKind.SetSpeed, "index", Intercepts.S(target), "unpause", unpause);
+            if (b) GameBridge.StepSent("speed", target);
+            return b;
         }
     }
 
@@ -943,7 +993,7 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MetagameMap), "Open"); }
         static void Prefix(out bool __state) { GameBridge.LocalPauseScope++; __state = true; }
-        static void Postfix(bool __state) { if (__state && GameBridge.LocalPauseScope > 0) GameBridge.LocalPauseScope--; }
+        static void Finalizer(bool __state) { if (__state && GameBridge.LocalPauseScope > 0) GameBridge.LocalPauseScope--; }
     }
 
     /// <summary>Client: while the host's simulation is frozen by something other than the shared user pause (host's pause-time
@@ -962,8 +1012,9 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (__instance.IsPausedByUser) return !TimeGate.Block(ActionKind.SetPause, "paused", "0");
             int max = useDevSpeeds ? 6 : __instance.ReleaseMaxTimeScaleIndex;
-            if (__instance.TimeScaleIndex >= max) return true;
-            return !TimeGate.Block(ActionKind.SetSpeed, "index", Intercepts.S(__instance.TimeScaleIndex + 1), "unpause", "1");
+            int from = TimeGate.SpeedBase(__instance);   // quick presses: one step each, not the same target again
+            if (from >= max) return __instance.TimeScaleIndex >= max;   // nothing more to ask (never step locally while a target travels)
+            return !TimeGate.Speed(from + 1, "1");
         }
     }
 
@@ -972,7 +1023,8 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(GameTime), "DecreaseTimeScale"); }
         static bool Prefix(GameTime __instance)
         {
-            if (__instance.CanDecreaseTimeScale()) return !TimeGate.Block(ActionKind.SetSpeed, "index", Intercepts.S(__instance.TimeScaleIndex - 1), "unpause", "1");
+            int from = TimeGate.SpeedBase(__instance);
+            if (from > 0) return !TimeGate.Speed(from - 1, "1");
             return !TimeGate.Block(ActionKind.SetPause, "paused", "1");
         }
     }
@@ -983,7 +1035,7 @@ namespace TwoPointCoop.Mod.Bridge
         static bool Prefix(GameTime __instance, int value)
         {
             if (value == __instance.TimeScaleIndex) return true;
-            return !TimeGate.Block(ActionKind.SetSpeed, "index", Intercepts.S(value), "unpause", "0");
+            return !TimeGate.Speed(value, "0");
         }
     }
 

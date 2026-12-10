@@ -248,13 +248,15 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("HostBlockedByLock", ex); return false; }
         }
 
-        /// <summary>After an action on the host: an accepted EditRoom or a deleted room ends the lock.</summary>
-        void EditAfter(PlayerAction a)
+        /// <summary>After an action on the host: the editor's EditRoom (accepted or refused: its copy left the editor either way) ends its
+        /// lock; a room really deleted forgets its lock. A REFUSED delete must not: it was refused because another player is editing that
+        /// room, and forgetting the lock then let a third player (or the host) into the same room while the editor was still at it.</summary>
+        void EditAfter(PlayerAction a, bool ok)
         {
             if (Role != Core.Coop.Role.Host) return;
             int rid = Inv.I(a.Get("room"));
             if (a.Kind == ActionKind.EditRoom && rid > 0) Locks.Release(rid, a.Player);
-            else if (a.Kind == ActionKind.DeleteRoom && rid > 0) Locks.Forget(rid);
+            else if (a.Kind == ActionKind.DeleteRoom && rid > 0 && ok) Locks.Forget(rid);
         }
 
         bool ApplyEditLock(PlayerAction a, bool replay, out string refuse)
@@ -264,7 +266,12 @@ namespace TwoPointCoop.Mod.Bridge
             int rid = Inv.I(a.Get("room"));
             if (a.Get("on") == "1")
             {
-                if (Find<Room>(rid) == null) { refuse = "unknown room " + rid; return false; }
+                Room room = Find<Room>(rid);
+                if (room == null) { refuse = "unknown room " + rid; return false; }
+                // The host is moving an item of that room (picked up before the lock existed): its drop or cancel (a cancel sells) would
+                // then be blocked by the lock at the Gate after the game had already done it, on the host's copy only.
+                CursorRoomItem cur; RoomItem held = HeldItem(out cur);
+                if (held != null && held.FloorPlan != null && ReferenceEquals(held.FloorPlan.OwningRoom, room)) { refuse = "the host is moving an item in this room"; return false; }
                 int holder;
                 if (!Locks.TryAcquire(rid, a.Player, out holder)) { refuse = Locks.Check(rid, a.Player, NameOfPlayer); return false; }
                 Log.Write("BRIDGE edit-lock: player " + a.Player + " edits room " + rid);
