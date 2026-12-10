@@ -16,7 +16,8 @@ namespace TpmCoop
     ///   op tour.edit: item (tour item GameItemInstanceID), what (toggle|up|down|break|perm), x, on   (Tour.*)
     /// Decisions (seeded replay): visitor.vip, visitor.inspection, visitor.start, visitor.permanent, event.start, event.stop,
     ///   adopt.generate, adopt.pool; objective.add (definition id).
-    /// HostState.Extra: rating (MuseumRatingManager.Rating), act (ActManager.CurrentAct), care (AnimalAdoptionManager.TotalCarePoints).</summary>
+    /// HostState.Extra: rating (MuseumRatingManager.Rating), act (ActManager.CurrentAct), care (AnimalAdoptionManager.TotalCarePoints),
+    ///   pools (applicant pool fingerprint; a lasting mismatch makes the client ask for op applicant.resync).</summary>
     public static class MuseumSystems
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -126,6 +127,7 @@ namespace TpmCoop
                 if (am != null) x["act"] = am.CurrentAct.ToString(Inv);
                 var ad = AnimalAdoptionManager.Instance;
                 if (ad != null) x["care"] = ad.TotalCarePoints.ToString(Inv);
+                x["pools"] = StaffSync.Fingerprint();
             }
             catch (Exception ex) { CoopPlugin.Error("host extras read", ex); }
         }
@@ -146,6 +148,7 @@ namespace TpmCoop
                 }
                 var ad = AnimalAdoptionManager.Instance;
                 if (ad != null && x.TryGetValue("care", out v)) { int c = Sys.I(v, ad.TotalCarePoints); if (c != ad.TotalCarePoints) ad.TotalCarePoints = c; }
+                if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v);
             }
             catch (Exception ex) { CoopPlugin.Error("host extras apply", ex); }
         }

@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -49,6 +50,13 @@ namespace TpmCoop
             DecisionHub.On("applicant.remove", OnApplicantRemove);
             DecisionHub.On("applicant.clear", OnApplicantClear);
             DecisionHub.On("staff.hired", OnStaffHired);
+            DecisionHub.On("applicant.full", OnApplicantFull);
+            ActionRegistry.OnOp("applicant.resync", Sys.H((PlayerAction a, bool replay, out string refuse) =>
+            {
+                refuse = null;
+                if (!replay) EmitFull();
+                return true;
+            }));
         }
 
         // ================================================================ applicants
@@ -182,6 +190,11 @@ namespace TpmCoop
             int p = r.I(), list = r.I(); bool advert = r.B();
             var pool = Pool(p);
             if (pool == null) { CoopPlugin.Say("[coop] applicant.add: no pool " + p); return; }
+            AddFrom(pool, list, advert, r);
+        }
+
+        static void AddFrom(JobApplicantPool pool, int list, bool advert, Sys.R r)
+        {
             long defId = r.L(); double t = r.D(); int salary = r.I(); int sex = r.I();
             string first = r.S(), last = r.S(), user = r.S();
             int nt = r.I(); var traits = new Il2Gen.List<CharacterTraitDefinition>();
@@ -195,6 +208,7 @@ namespace TpmCoop
                 long id = r.L(); float v = r.F();
                 try { attrs.Add(new Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>(new GenericAttributeDefinitionID(id), v)); } catch (Exception) { }
             }
+            if (pool == null) return;   // the payload was read; nothing to add it to
             var def = Sys.Def<StaffDefinition>(defId) ?? pool.StaffDefinition;
             pool.AddApplicant(def, spec, quals.Cast<Il2Gen.IReadOnlyList<Qualification>>(), advert, attrs);
             var ls = List(pool, list);
@@ -212,6 +226,81 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("applicant.add identity", ex); }
         }
+
+        // ---- full pool resync: a client whose pools differ from the host's fingerprint asks; the host sends every pool
+
+        /// <summary>FNV-1a over every applicant's name key, pool by pool (HostState.Extra["pools"]).</summary>
+        public static string Fingerprint()
+        {
+            var m = JobApplicantManager.Instance;
+            if (m == null || m.Pools == null) return "";
+            uint h = 2166136261;
+            for (int p = 0; p < m.Pools.Count; p++)
+                for (int l = 0; l < 2; l++)
+                {
+                    var ls = List(m.Pools[p], l);
+                    string part = p + "/" + l + ":";
+                    if (ls != null) for (int i = 0; i < ls.Count; i++) part += NameKey(ls[i].Name) + ";";
+                    foreach (char c in part) { h ^= c; h *= 16777619; }
+                }
+            return h.ToString("x8");
+        }
+
+        static void EmitFull()
+        {
+            var m = JobApplicantManager.Instance;
+            if (m == null || m.Pools == null || !DecisionHub.HostLive) return;
+            var w = new Sys.W().I(m.Pools.Count);
+            for (int p = 0; p < m.Pools.Count; p++)
+                for (int l = 0; l < 2; l++)
+                {
+                    var ls = List(m.Pools[p], l);
+                    int n = ls != null ? ls.Count : 0;
+                    w.I(n);
+                    for (int i = 0; i < n; i++) WriteApplicant(w, ls[i]);
+                }
+            DecisionHub.Emit("applicant.full", "all", w.ToArray());
+        }
+
+        static void OnApplicantFull(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            int pools = r.I();
+            for (int p = 0; p < pools; p++)
+            {
+                var pool = Pool(p);
+                if (pool != null) { pool.RemoveAllApplicants(); if (pool._jobAdvertApplicants != null) pool._jobAdvertApplicants.Clear(); }
+                for (int l = 0; l < 2; l++)
+                {
+                    int n = r.I();
+                    for (int i = 0; i < n; i++)
+                    {
+                        if (pool == null) { AddFrom(null, l, l == 1, r); continue; }
+                        AddFrom(pool, l, l == 1, r);
+                    }
+                }
+            }
+            CoopPlugin.Say("[coop] applicant pools resynced from the host (" + Fingerprint() + ")");
+        }
+
+        static double _lastResyncAsk = -1e9, _mismatchSince = -1;
+
+        /// <summary>Client, from ApplyHostState: ask for a full pool resync after a lasting fingerprint mismatch (at most every 20 s).</summary>
+        public static void CheckFingerprint(string host)
+        {
+            if (!Runner.IsClient || string.IsNullOrEmpty(host)) return;
+            double now = UnityTime();
+            if (Fingerprint() == host) { _mismatchSince = -1; return; }
+            if (_mismatchSince < 0) { _mismatchSince = now; return; }
+            if (now - _mismatchSince < 3 || now - _lastResyncAsk < 20) return;
+            _lastResyncAsk = now;
+            bool was = MuseumBridge.Applying;
+            MuseumBridge.Applying = false;   // ApplyHostState runs with Applying set; this request is ours, not a replay
+            try { Sys.Op("applicant.resync"); }
+            finally { MuseumBridge.Applying = was; }
+        }
+
+        static double UnityTime() { return unitycore::UnityEngine.Time.realtimeSinceStartupAsDouble; }
 
         internal static void EmitRemove(JobApplicantPool pool, JobApplicant a)
         {
@@ -669,11 +758,28 @@ namespace TpmCoop
     [HarmonyPatch(typeof(StaffZonesManager), nameof(StaffZonesManager.DestroyZone))]
     static class Staff_DestroyZone
     {
-        static bool Prefix(StaffZone zone)
+        static bool Prefix(StaffZone zone, out bool __state)
         {
+            __state = false;
             if (zone == null) return true;
-            return !Sys.Op("zone.destroy", "zone", Sys.S(zone.ZoneID));
+            return Sys.RunOp(out __state, "zone.destroy", "zone", Sys.S(zone.ZoneID));   // the staff it unassigns are part of it
         }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    /// <summary>A new hire is put in a zone by every copy's own HireCompleted handling: simulation, not a player action [guess].</summary>
+    [HarmonyPatch(typeof(StaffZonesManager), nameof(StaffZonesManager.OnHireCompleted))]
+    static class Staff_ZoneHireScope
+    {
+        static void Prefix() { Sys.SimDepth++; }
+        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+    }
+
+    [HarmonyPatch(typeof(StaffZonesManager), nameof(StaffZonesManager.OnStaffDestroyed))]
+    static class Staff_ZoneDestroyedScope
+    {
+        static void Prefix() { Sys.SimDepth++; }
+        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     /// <summary>The job assignment grid edits StaffInstance.JobExclusions directly and raises JobExclusionChanged; its own listener
