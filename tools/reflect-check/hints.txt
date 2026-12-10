@@ -22,3 +22,5 @@ GameBridge.cs | s.Day | int
 GameBridge.cs | s.Month | int
 GameBridge.cs | s.Year | int
 GameBridge.cs | hostElapsed | float
+Intercepts.cs | owner | SelectMenuStaff,InspectorDataStaff
+GameBridge.cs | gt | GameTime
