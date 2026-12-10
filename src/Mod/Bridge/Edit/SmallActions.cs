@@ -153,8 +153,21 @@ namespace TwoPointCoop.Mod.Bridge
             foreach (GuestTrainer g in Game.Level.GuestTrainers.GetTrainers(course))
                 if (Defs.Name(g.Definition) == def)
                 {
-                    if (Role == Core.Coop.Role.Host) a.Args["trainer"] = Inv.S(Ids.Assign(g));
-                    else { int id = Inv.I(a.Get("trainer")); if (id > 0) Ids.Bind(id, g); }
+                    if (Role == Core.Coop.Role.Host)
+                    {
+                        a.Args["trainer"] = Inv.S(Ids.Assign(g));
+                        CharacterName hn = g.CharacterName;   // the name the host's pool rolled: every copy shows the same guest
+                        a.Args["gfirst"] = hn.FirstName.Term ?? ""; a.Args["glast"] = hn.LastName.Term ?? "";
+                    }
+                    else
+                    {
+                        int id = Inv.I(a.Get("trainer")); if (id > 0) Ids.Bind(id, g);
+                        if (a.Get("gfirst").Length > 0)
+                        {
+                            try { Refl.Set(g, "_name", new CharacterName { FirstName = new LocalisedString(a.Get("gfirst")), LastName = new LocalisedString(a.Get("glast")) }); }
+                            catch (Exception ex) { Log.Error("guest trainer name", ex); }
+                        }
+                    }
                     return g;
                 }
             Log.Write("BRIDGE guest trainer " + def + " is not in this copy's pool for " + Defs.Name(course));

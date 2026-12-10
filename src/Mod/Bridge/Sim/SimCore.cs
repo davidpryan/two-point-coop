@@ -70,6 +70,17 @@ namespace TwoPointCoop.Mod.Bridge
         public int LastYear = -1, AwardsYear = -1;
         public readonly Dictionary<int, KeyValuePair<bool, int>> Awards = new Dictionary<int, KeyValuePair<bool, int>>();
         public readonly Dictionary<string, string> MirrorCache = new Dictionary<string, string>(StringComparer.Ordinal);
+        // second wave (SimRouting.cs, SimChallenges.cs, SimEmergency.cs, SimStats.cs)
+        public readonly RouteBook Routes = new RouteBook();
+        public readonly SentBook Sent = new SentBook();
+        public readonly AmbulanceLoads Loads = new AmbulanceLoads();
+        public readonly PendingStats PendingStats = new PendingStats();
+        /// <summary>Client: the host's VIP NetId and name per challenge key, for a VIP that has not arrived on this copy yet.</summary>
+        public readonly Dictionary<string, byte[]> PendingVip = new Dictionary<string, byte[]>(StringComparer.Ordinal);
+        /// <summary>Host: the room in blueprint limbo (NetId), 0 = none. Client: room NetId -> it was open before the host's limbo closed it.</summary>
+        public int LimboRoom;
+        public readonly Dictionary<int, bool> LimboHere = new Dictionary<int, bool>();
+        public float NextChState, NextStats;
     }
 
     public sealed partial class GameBridge
@@ -87,6 +98,7 @@ namespace TwoPointCoop.Mod.Bridge
             Sim.Departures.Clear(); Sim.Treatments.Clear();
             Sim.LastYear = -1; Sim.AwardsYear = -1; Sim.Awards.Clear();
             HostChallengeScore = null;
+            SimMoreReset();
         }
 
         // ---- decisions -------------------------------------------------------------------------------------------------------
@@ -111,7 +123,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimDomains.ItemFire: ApplyItemFireDecision(payload); return true;
                 case SimDomains.ItemExplode: ApplyItemExplodeDecision(payload); return true;
                 case SimDomains.ItemWreck: ApplyItemWreckDecision(payload); return true;
-                default: return false;
+                default: return ApplyMoreSimDecision(domain, subject, payload);   // SimChallenges.cs, SimEmergency.cs, SimStats.cs
             }
         }
 
@@ -145,6 +157,7 @@ namespace TwoPointCoop.Mod.Bridge
                 {
                     if (pt.Health != null) props["hp"] = StatMirror.Q(pt.Health.Value(), 1f);
                     props["dx"] = StatMirror.Q(pt.DiagnosisCertainty, 1f);
+                    RouteProps(pt, props);   // SimRouting.cs
                 }
             }
             catch (Exception ex) { Log.Error("SimProps", ex); }
@@ -166,6 +179,7 @@ namespace TwoPointCoop.Mod.Bridge
                     string v; float host;
                     if (props.TryGetValue("dx", out v) && StatMirror.TryParse(v, out host) && Math.Abs(host - pt.DiagnosisCertainty) >= 1f)
                         Refl.SetProp(pt, "DiagnosisCertainty", Mathf.Clamp(host, 0f, 100f));
+                    ApplyRouteProps(pt, props);   // SimRouting.cs
                 }
             }
             catch (Exception ex) { Log.Error("ApplySimProps", ex); }
@@ -278,11 +292,12 @@ namespace TwoPointCoop.Mod.Bridge
                 foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
             }
             if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); }
+            SimMoreTick(now);   // SimChallenges.cs: challenge counters, limbo rooms, stats, ambulance loads
             if (now >= Sim.NextReport)
             {
                 Sim.NextReport = now + 120f;
                 string c = Sim.Counters.Report();
-                if (c.Length > 0) Log.Write("BRIDGE sim summary: " + c + (Role == CoopRole.Client ? "; " + Sim.Treatments.Report() + "; " + Sim.Departures.Report() : ""));
+                if (c.Length > 0) Log.Write("BRIDGE sim summary: " + c + (Role == CoopRole.Client ? "; " + Sim.Treatments.Report() + "; " + Sim.Departures.Report() + "; " + Sim.Routes.Report() + "; " + Sim.Loads.Report() : ""));
             }
         }
     }

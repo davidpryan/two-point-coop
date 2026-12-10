@@ -322,6 +322,7 @@ namespace TwoPointCoop.Mod.Bridge
                     SimProps(pt, e.Props);
                     list.Add(e);
                 }
+                SimVisitorEntities(cm, list);   // VIPs the host numbered (Sim/SimChallenges.cs)
             }
             catch (Exception ex) { Log.Error("ReadEntities", ex); }
             return list;
@@ -619,15 +620,20 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         // challenge: config name (CreateNewChallenge) or active challenge type name (ChallengeSchedule.Play)
-        internal void EmitChallenge(string kind, string name) { Decide("challenge", kind, new W().S(name).ToArray()); }
+        // (config: config name, then the host's UnityEngine.Random state; sched: see Sim/SimChallenges.cs EmitSchedulePlay)
+        internal void EmitChallenge(string kind, string name) { Decide("challenge", kind, new W().S(name).Bytes(TakeChallengeSeed()).ToArray()); }
 
         void ApplyChallengeDecision(string subject, byte[] payload)
         {
-            string name = new R(payload).S();
+            var r = new R(payload);
+            string name = r.S();
+            if (subject == "sched") { string sched = r.S(); ApplySchedulePlay(name, sched, r.More ? r.Bytes() : null); return; }
             if (subject != "config") { Log.Write("BRIDGE challenge decision (not replayed): " + subject + " " + name); return; }
             var cfg = Defs.Find<ChallengeConfig>(name);
             if (cfg == null) { Log.Write("BRIDGE challenge: unknown config " + name); return; }
-            Game.Level.ChallengeManager.CreateNewChallenge(cfg);
+            object prev = RandSeed.Set(r.More ? r.Bytes() : null);   // the challenge's constructor rolls (an emergency's patient count...)
+            try { Game.Level.ChallengeManager.CreateNewChallenge(cfg); }
+            finally { RandSeed.Restore(prev); }
         }
     }
 }
