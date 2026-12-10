@@ -1,0 +1,15 @@
+#!/bin/bash
+# The game-free test suite: builds bin/test.exe from tools/test-files.sh with mcs (-d:NOSTEAM) and runs it with mono.
+# Run it from anywhere. Set COOP_TEST_PORT_OFFSET (1000, 2000, ...) to run several copies at once.
+#
+#   tools/test.sh            build and run the whole suite
+#   tools/test.sh --build    build bin/test.exe only
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p bin
+FILES=()
+while IFS= read -r __l; do FILES+=("$__l"); done < <(tools/test-files.sh)
+[ ${#FILES[@]} -gt 0 ] || { echo "test.sh: tools/test-files.sh listed no files" >&2; exit 2; }
+mcs -nowarn:0162,0168,0219,0414,0649,0169 -d:NOSTEAM -out:bin/test.exe "${FILES[@]}"
+[ "${1:-}" = "--build" ] && exit 0
+exec mono bin/test.exe

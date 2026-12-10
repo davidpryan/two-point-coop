@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+
+/// <summary>Runs every game-free test class. Each Run() prints "ok"/"FAIL" lines and returns its failure count.</summary>
+static class TestMain
+{
+    static int Main(string[] args)
+    {
+        var suites = new List<KeyValuePair<string, Func<int>>>
+        {
+            new KeyValuePair<string, Func<int>>("Hostask", HostaskTest.Run),
+            new KeyValuePair<string, Func<int>>("Decisions", DecisionsTest.Run),
+            new KeyValuePair<string, Func<int>>("Snapdelta", SnapdeltaTest.Run),
+            new KeyValuePair<string, Func<int>>("StateHash", StateHashTest.Run),
+            new KeyValuePair<string, Func<int>>("Digestbuckets", DigestbucketsTest.Run),
+            new KeyValuePair<string, Func<int>>("Joincheck", JoincheckTest.Run),
+            new KeyValuePair<string, Func<int>>("Pairing", PairingTest.Run),
+            new KeyValuePair<string, Func<int>>("Netprofile", NetprofileTest.Run),
+            new KeyValuePair<string, Func<int>>("Loadlimit", LoadlimitTest.Run),
+            new KeyValuePair<string, Func<int>>("Logfile", LogfileTest.Run),
+            new KeyValuePair<string, Func<int>>("NetIds", NetIdsTest.Run),
+        };
+        int failed = 0;
+        var bad = new List<string>();
+        foreach (var s in suites)
+        {
+            int f;
+            try { f = s.Value(); }
+            catch (Exception ex) { Console.WriteLine("FAIL suite " + s.Key + " threw " + ex); f = 1; }
+            if (f != 0) { failed += f; bad.Add(s.Key + " (" + f + ")"); }
+        }
+        Console.WriteLine(failed == 0 ? "ALL SUITES PASSED (" + suites.Count + ")" : "FAILED: " + string.Join(", ", bad.ToArray()));
+        return failed == 0 ? 0 : 1;
+    }
+}
