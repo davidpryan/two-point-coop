@@ -414,6 +414,7 @@ namespace TwoPointCoop.Core.Coop
             var a = Wire.ReadAction(v);
             if (a == null) { SendAnswer(p, v, "unknown action"); return; }
             a.Player = p.Index;
+            a.Args.Remove("sys");   // only the host's own bookkeeping is kept out of "who did what": a client's action always shows
             if (!p.Active) { SendAnswer(p, v, "you are not in step with the host yet"); return; }
             if (_levelAway) { SendAnswer(p, v, "the host is changing level (" + _awayWhy + ")"); return; }
             string cached;
