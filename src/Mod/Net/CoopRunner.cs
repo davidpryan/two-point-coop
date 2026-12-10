@@ -20,6 +20,7 @@ namespace TwoPointCoop.Mod.Net
         ITransport _transport;
         float _nextTry;
         string _status = "off";
+        int _leftCount; string _lastLeft;   // clients that joined and left, for Phase
         string _fatal;
         /// <summary>Client: attempts since the last successful join (0 = the first connection).</summary>
         int _attempt;
@@ -118,7 +119,7 @@ namespace TwoPointCoop.Mod.Net
             session.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
             session.LoadProgress += (got, total) => { _got = got; _total = total; };
             session.PlayerJoined += (i, n) => Log.Write("[coop] player " + i + " joined: " + n);
-            session.PlayerLeft += (i, n) => Log.Write("[coop] player " + i + " left: " + n);
+            session.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; Log.Write("[coop] player " + i + " left: " + n); };
             session.ActionRefused += (a, r) => Log.Write("[coop] action " + a.Kind + " refused: " + r);
             session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
             if (host) { bridge.LocalPlayer = 0; _status = "host: listening on " + Settings.Port; }
@@ -214,6 +215,7 @@ namespace TwoPointCoop.Mod.Net
                     if (s.ActivePlayers.Count > 0) return s.ActivePlayers.Count + " client(s) active";
                     if (loading > 0) return loading + " client(s) getting their game ready / loading the save (host waits up to " + Settings.LoadTimeoutSeconds + " s)";
                     if (connected > 0) return connected + " client(s) connected, in the handshake";
+                    if (r._leftCount > 0) return "listening on " + Settings.Port + ", no client now; " + r._leftCount + " joined and left (last: " + r._lastLeft + "; see the [coop] ... left: lines for why)";
                     return "listening on " + Settings.Port + ", no client connected yet";
                 }
                 if (s == null) return r._status;
