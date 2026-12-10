@@ -17,8 +17,9 @@ namespace TpmCoop
     /// player's pause/speed/price changes and turns them into requests; the host applies them through the game's own
     /// methods and the result comes back in HostState.
     ///
-    /// Join is a stand-in: SaveSnapshot sends only a marker naming the host's level, and the client must already be in a
-    /// museum (both players load the same save by hand). Streaming the host's real save is the next milestone.
+    /// Join: the host's level is saved through the game's own save code to a scratch file and streamed (Join/Snapshot.cs);
+    /// the client loads it through the game's own level load from wherever it is (Join/JoinFlow.cs) without touching its
+    /// own career or slots (Join/SaveGuard.cs).
     ///
     /// Singletons: managers derive from TPS.Core.StaticGameSystem&lt;T&gt; (static Instance). GameTime is not one; it is
     /// cached by the GameTime.Init / Destroy postfixes.</summary>
@@ -33,22 +34,49 @@ namespace TpmCoop
         readonly string _version;
         public int LocalPlayer = -1;
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
-        const string SnapMarker = "TPM-COOP-NOSAVE-1\n";
+
+        /// <summary>Host: report one host-only random outcome to the session (set by Runner while a session runs; null otherwise).
+        /// Args: domain, subject, occurrence (per domain+subject, counted by the caller), payload.</summary>
+        public static Action<string, string, int, byte[]> DecisionSink;
+
+        /// <summary>Raised by game-side code that sees the client drifted (Runner wires it to Session.RequestResync).</summary>
+        public event Action<string> ResyncWanted;
+
+        public void RequestResync(string why)
+        {
+            var h = ResyncWanted;
+            if (h != null) { try { h(why); } catch (Exception ex) { CoopPlugin.Error("ResyncWanted", ex); } }
+        }
 
         MuseumBridge(string version) { _version = version; }
         public static void Create(string version) { if (Instance == null) Instance = new MuseumBridge(version); }
 
         public event Action<PlayerAction> LocalAction;
 
-        /// <summary>Client intercepts call this: returns true when the local change must be blocked (it became a request).</summary>
+        /// <summary>Every action intercept calls this. Returns true when the game's own code must be skipped.
+        /// Solo / bridge applying: false, nothing raised. Host (as Hospital's GameBridge.Gate): the game runs natively and the
+        /// action is raised flagged done=1 (Apply is then a no-op on the host, the session only broadcasts it), stamped with the
+        /// id counter (GameIds.HostStamp) so clients create the same ids. Client: raised as a request, game code skipped.</summary>
         public bool Gate(ActionKind kind, params string[] kv)
         {
-            if (Applying || !Runner.IsClient || LocalAction == null) return false;
+            if (Applying || LocalAction == null) return false;
+            bool host = Runner.IsHost && InLevel;
+            if (!host && !Runner.IsClient) return false;
             var a = new PlayerAction { Kind = kind, Player = LocalPlayer };
             for (int i = 0; i + 1 < kv.Length; i += 2) a.Args[kv[i]] = kv[i + 1];
-            CoopPlugin.Say("[coop] request " + kind + " " + string.Join(",", kv));
-            LocalAction(a);
-            return true;
+            if (host) { a.Args["done"] = "1"; GameIds.HostStamp(a); }
+            CoopPlugin.Say("[coop] " + (host ? "host action " : "request ") + kind + " " + string.Join(",", kv));
+            try { LocalAction(a); } catch (Exception ex) { CoopPlugin.Error("LocalAction", ex); }
+            return !host;
+        }
+
+        /// <summary>Gate for a GameSpecific op (Args["op"] = op).</summary>
+        public bool GateOp(string op, params string[] kv)
+        {
+            var all = new string[kv.Length + 2];
+            all[0] = "op"; all[1] = op;
+            Array.Copy(kv, 0, all, 2, kv.Length);
+            return Gate(ActionKind.GameSpecific, all);
         }
 
         // ---- level
@@ -70,7 +98,7 @@ namespace TpmCoop
         {
             get
             {
-                try { var lm = LevelManager.Instance; return lm != null && lm.Level != null ? lm.Level.ToString() : ""; }
+                try { var lm = LevelManager.Instance; return lm != null && lm.Level != null && lm.LevelConfig != null ? lm.LevelConfig.LevelID.ID.ToString(Inv) : ""; }
                 catch (Exception) { return ""; }
             }
         }
@@ -86,33 +114,19 @@ namespace TpmCoop
         {
             refuse = null;
             if (!InLevel) { refuse = "not in a museum"; return false; }
+            // host, its own action already done natively by the game (Gate): nothing to apply, the session broadcasts it
+            if (!replay && a.Get("done") == "1" && a.Player == LocalPlayer) return true;
+            if (!replay && Runner.IsHost && !a.Args.ContainsKey(GameIds.ArgKey)) GameIds.HostStamp(a);
             Applying = true;
             try
             {
-                switch (a.Kind)
+                ActionHandler h;
+                if (!ActionRegistry.TryGet(a, out h))
                 {
-                    case ActionKind.SetPause:
-                        Time.IsPausedByUser = a.Get("paused") == "1";
-                        return true;
-                    case ActionKind.SetSpeed:
-                    {
-                        int idx = I(a.Get("index", a.Get("speed")), Time.TimeScaleIndex);
-                        int max = Time.TimeScales != null ? Time.TimeScales.Length - 1 : idx;
-                        Time.TimeScaleIndex = Math.Max(0, Math.Min(max, idx));
-                        if (a.Get("unpause") == "1" && Time.IsPausedByUser) Time.IsPausedByUser = false;
-                        return true;
-                    }
-                    case ActionKind.SetPrice:
-                    {
-                        var tp = TicketPriceManager.Instance;
-                        if (tp == null) { refuse = "no ticket price manager"; return false; }
-                        tp.SetTicketPrice(I(a.Get("price"), tp.TicketPrice));
-                        return true;
-                    }
-                    default:
-                        refuse = a.Kind + " is not supported in Two Point Museum co-op yet";
-                        return false;
+                    refuse = (a.Kind == ActionKind.GameSpecific ? "op '" + a.Get("op") + "'" : a.Kind.ToString()) + " is not supported in Two Point Museum co-op yet";
+                    return false;
                 }
+                return h(a, replay, out refuse);
             }
             catch (Exception ex) { refuse = "threw: " + ex.Message; CoopPlugin.Error("apply " + a.Kind, ex); return false; }
             finally { Applying = false; }
@@ -131,12 +145,15 @@ namespace TpmCoop
             var tp = TicketPriceManager.Instance;
             if (tp != null) s.Extra["ticket"] = tp.TicketPrice.ToString(Inv);
             s.Extra["t"] = GameTime.time.ToString("R", Inv);
+            GameIds.WriteHostState(s);
+            MuseumSystems.ReadExtra(s.Extra);
             return s;
         }
 
         public void ApplyHostState(HostState s)
         {
             if (!InLevel) return;
+            GameIds.ReadHostState(s);
             Applying = true;
             try
             {
@@ -151,6 +168,7 @@ namespace TpmCoop
                     int price = I(v, tp.TicketPrice);
                     if (price != tp.TicketPrice) tp.SetTicketPrice(price);
                 }
+                MuseumSystems.ApplyExtra(s.Extra);
             }
             catch (Exception ex) { CoopPlugin.Error("apply host state", ex); }
             finally { Applying = false; }
@@ -158,7 +176,19 @@ namespace TpmCoop
 
         // ---- not yet: decisions, entities
 
-        public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload) { }
+        public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload)
+        {
+            if (Runner.IsHost || !InLevel) return;
+            bool was = Applying;
+            Applying = true;
+            try
+            {
+                if (!DecisionHub.Dispatch(domain, subject, occurrence, payload))
+                    CoopPlugin.Say("[coop] decision: unknown domain " + domain);
+            }
+            catch (Exception ex) { CoopPlugin.Error("decision " + domain, ex); }
+            finally { Applying = was; }
+        }
         public IList<EntityState> ReadEntities() { return new List<EntityState>(); }
         public void ApplyEntities(IList<EntityState> host) { }
 
@@ -175,34 +205,23 @@ namespace TpmCoop
             return d;
         }
 
-        // ---- join (stand-in, see class summary)
+        // ---- join (Join/Snapshot.cs, Join/JoinFlow.cs)
 
-        public byte[] SaveSnapshot() { return Encoding.UTF8.GetBytes(SnapMarker + LevelId); }
-
-        public void LoadSnapshot(byte[] save, Action<bool> done)
+        public byte[] SaveSnapshot()
         {
-            string text = save == null ? "" : Encoding.UTF8.GetString(save);
-            if (!text.StartsWith(SnapMarker, StringComparison.Ordinal))
-            {
-                CoopPlugin.Say("[coop] join: unknown snapshot format");
-                done(false); return;
-            }
-            string hostLevel = text.Substring(SnapMarker.Length);
-            if (!InLevel)
-            {
-                CoopPlugin.Say("[coop] join: load the same museum as the host first (host is in '" + hostLevel + "'); save streaming is not built yet");
-                done(false); return;
-            }
-            if (LevelId != hostLevel) CoopPlugin.Say("[coop] join: warning, host is in '" + hostLevel + "' and this copy is in '" + LevelId + "'");
-            done(true);
+            if (!InLevel) return null;
+            try { return Snapshot.HostSave(); }
+            catch (Exception ex) { CoopPlugin.Error("SaveSnapshot", ex); Snapshot.SaveRedirect = null; return null; }
         }
+
+        public void LoadSnapshot(byte[] save, Action<bool> done) { JoinFlow.Begin(save, done); }
 
         // ---- cursors (not yet)
 
         public void ShowCursors(IList<PlayerInfo> players) { }
         public PlayerInfo LocalCursor() { return new PlayerInfo { Index = LocalPlayer }; }
 
-        static int I(string s, int dflt)
+        public static int I(string s, int dflt)
         {
             int v;
             return int.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : dflt;

@@ -1,14 +1,24 @@
 using System;
 using System.Diagnostics;
+using TPS.Game;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
 
 namespace TpmCoop
 {
-    /// <summary>Owns the co-op session: creates it from coop.cfg and pumps it once per frame from the GameApp.Update
-    /// postfix (no MonoBehaviour: ClassInjector is broken on this Unity build). Host: listens once a museum is loaded.
-    /// Client: connects and retries every few seconds. Solo: never created.
-    /// Simplified from the Hospital CoopRunner (src/Mod/Net/CoopRunner.cs): no reconnect backoff or give-up yet.</summary>
+    /// <summary>Owns the co-op session in the game. Port of the Hospital CoopRunner (src/Mod/Net/CoopRunner.cs, 0.6.0) without
+    /// a MonoBehaviour (ClassInjector is broken on this Unity build): <see cref="Tick"/> runs once per frame from the
+    /// GameApp.Update postfix.
+    ///
+    /// Always present. What to do comes from <see cref="CoopCfg.Ctl"/> (the co-op window, the hotkeys, or coop.cfg role= at
+    /// boot); every change bumps its Generation and the runner tears the old session down and starts the new one, so hosting,
+    /// joining and leaving work at runtime without a restart.
+    /// * Host: listens once a museum is loaded (the join sends a save). A port that cannot be opened stops hosting (fatal).
+    /// * Client: connects from anywhere (main menu included: the join flow brings up the host's museum). After a lost link it
+    ///   reconnects with backoff (coop.cfg retries / retry_seconds / retry_max_seconds); a host refusal or used-up retries
+    ///   stop it and take it back to the main menu without saving.
+    /// * Off: nothing; the game stays vanilla.</summary>
     public sealed class Runner
     {
         public static Runner Instance { get; private set; }
@@ -18,22 +28,46 @@ namespace TpmCoop
         readonly Stopwatch _clock = Stopwatch.StartNew();
         Transport _transport;
         double _nextTry;
+        string _status = "off";
         string _fatal;
-        string _closeWhy;   // set from session events, acted on after Session.Update returns
-        public string Status = "off";
+        string _closeWhy;
+        bool _closeRejected;
+        int _gen = -1;
+        CoopMode _prevMode;
+        int _attempt;
+        bool _reached;
+        int _leftCount; string _lastLeft;
+        long _got, _total;
+        double _nextRoster;
+        readonly RosterWatcher _roster = new RosterWatcher();
+        Action<string> _resync;
+        bool _hosting;   // the running session is a host session
+
+        static CoopController Ctl { get { return CoopCfg.Ctl; } }
 
         Runner(CoopCfg cfg) { _cfg = cfg; }
 
-        public static bool IsClient { get { return Instance != null && Instance._cfg.Role == CfgRole.Client && Session != null; } }
-        public static bool IsHost { get { return Instance != null && Instance._cfg.Role == CfgRole.Host && Session != null; } }
-
         public static void Create(CoopCfg cfg)
         {
-            if (cfg.Role == CfgRole.Solo || Instance != null) return;
+            if (Instance != null) return;
             Instance = new Runner(cfg);
         }
 
-        double Now { get { return _clock.Elapsed.TotalSeconds; } }
+        public static double Now { get { return Instance == null ? 0 : Instance._clock.Elapsed.TotalSeconds; } }
+        public static string Status { get { return Instance == null ? "off" : Instance._status; } }
+        public static string FatalError { get { return Instance == null ? null : Instance._fatal; } }
+
+        /// <summary>A client session that is getting or has the host's game (local actions become requests).</summary>
+        public static bool IsClient
+        {
+            get
+            {
+                var s = Session;
+                return s != null && s.Role == CoopRole.Client && (s.State == ClientState.Loading || s.State == ClientState.Active);
+            }
+        }
+
+        public static bool IsHost { get { var s = Session; return s != null && s.Role == CoopRole.Host; } }
 
         /// <summary>Called on the Unity main thread every frame.</summary>
         public void Tick()
@@ -42,50 +76,169 @@ namespace TpmCoop
             {
                 var bridge = MuseumBridge.Instance;
                 if (bridge == null) return;
+                Ui.CoopUi.Tick();
+                JoinFlow.Pump();
+                if (_gen != Ctl.Generation) ApplyIntent(bridge);
+                if (Ctl.Mode == CoopMode.Off) return;
                 if (Session == null)
                 {
                     if (_fatal != null || Now < _nextTry) return;
                     _nextTry = Now + 2;
-                    bool host = _cfg.Role == CfgRole.Host;
-                    if (host && !bridge.InLevel) { SetStatus("host: waiting for a museum"); return; }
+                    bool host = Ctl.Mode == CoopMode.Host;
+                    if (host && !bridge.InLevel) { SetStatus("host: waiting for a museum (load a save)"); return; }
+                    if (!host && GameBusy()) return;
                     Begin(bridge, host);
                 }
-                if (Session != null) Session.Update();
-                if (_closeWhy != null) { string why = _closeWhy; _closeWhy = null; Stop(why); }
+                if (Session != null) { Session.Update(); WatchRoster(); }
+                if (_closeWhy != null)
+                {
+                    string why = _closeWhy; bool rejected = _closeRejected;
+                    _closeWhy = null; _closeRejected = false;
+                    AfterClose(why, rejected);
+                }
             }
-            catch (Exception ex) { CoopPlugin.Error("coop tick", ex); Status = "error: " + ex.Message; }
+            catch (Exception ex) { CoopPlugin.Error("coop tick", ex); _status = "error: " + ex.Message; }
         }
 
-        void SetStatus(string s) { if (s != Status) { Status = s; CoopPlugin.Say("[coop] " + s); } }
+        static bool GameBusy()
+        {
+            try { var app = GameApp.Instance; return app == null || app.IsLoading; } catch (Exception) { return true; }
+        }
+
+        void SetStatus(string s) { if (s != _status) { _status = s; CoopPlugin.Say("[coop] " + s); } }
 
         void Begin(MuseumBridge bridge, bool host)
         {
+            if (Ctl.Link != LinkKind.Tcp) { Fail("Steam links are not built for Two Point Museum yet (the game's Steamworks has no networking); use LAN / VPN", bridge); return; }
             var t = new Transport();
             if (host)
             {
-                try { t.Listen(_cfg.Port); }
+                try { t.Listen(Ctl.Port); }
                 catch (Exception ex)
                 {
                     try { t.Dispose(); } catch (Exception) { }
-                    _fatal = "cannot listen on " + _cfg.Port + ": " + ex.Message;
-                    SetStatus("host: " + _fatal);
+                    Fail("cannot listen on port " + Ctl.Port + ": " + ex.Message + " (is another copy or program using it? pick another port)", bridge);
                     return;
                 }
             }
             _transport = t;
+            _hosting = host;
             string name = string.IsNullOrEmpty(_cfg.Name) ? (host ? "Host" : "Player") : _cfg.Name;
-            var opt = new SessionOptions { Name = name, ModVersion = CoopPlugin.Version, Log = CoopPlugin.Say, Os = "Windows" };
-            var s = new CoopSession(bridge, t, host ? Role.Host : Role.Client, opt, () => Now);
+            var opt = new SessionOptions
+            {
+                Name = name, ModVersion = CoopPlugin.Version, Log = CoopPlugin.Say, Os = "Windows",
+                MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
+            };
+            var s = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Now);
             Session = s;
             bridge.LocalPlayer = host ? 0 : -1;
-            s.Joined += () => { bridge.LocalPlayer = s.LocalIndex; SetStatus("client: joined as player " + s.LocalIndex); };
-            s.Rejected += r => { _fatal = "host refused: " + r; _closeWhy = _fatal; };
-            s.Closed += r => { if (_closeWhy == null) _closeWhy = "closed: " + r; };
+            MuseumBridge.DecisionSink = (d, subj, o, p) => { var cur = Session; if (cur != null && cur.Role == CoopRole.Host) cur.Decide(d, subj, o, p); };
+            _resync = why => { var cur = Session; if (cur != null) cur.RequestResync(why); };
+            bridge.ResyncWanted += _resync;
+            _got = _total = 0;
+            s.Joined += () =>
+            {
+                bridge.LocalPlayer = s.LocalIndex;
+                _attempt = 0;
+                SetStatus("client: joined as player " + s.LocalIndex);
+                Ui.CoopUi.Toast("Joined the host's museum as player " + (s.LocalIndex + 1), ToastKind.Good);
+            };
+            s.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; Ui.CoopUi.Toast("The host refused you: " + r, ToastKind.Error); };
+            s.Notice += n => Ui.CoopUi.Toast(n, ToastKind.Warn);
+            s.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
+            s.LoadProgress += (got, total) => { _got = got; _total = total; };
+            _roster.Reset(); _nextRoster = 0;
             s.PlayerJoined += (i, n) => CoopPlugin.Say("[coop] player " + i + " joined: " + n);
-            s.PlayerLeft += (i, n) => CoopPlugin.Say("[coop] player " + i + " left: " + n);
-            s.ActionRefused += (a, r) => CoopPlugin.Say("[coop] action " + a.Kind + " refused: " + r);
-            if (host) SetStatus("host: listening on " + _cfg.Port + " as " + name);
-            else { t.Connect(_cfg.HostIp, _cfg.Port); SetStatus("client: connecting to " + _cfg.HostIp + ":" + _cfg.Port + " as " + name); }
+            s.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; CoopPlugin.Say("[coop] player " + i + " left: " + n); };
+            s.ActionRefused += (a, r) => { CoopPlugin.Say("[coop] action " + a.Kind + " refused: " + r); Ui.CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
+            if (host)
+            {
+                SetStatus("host: listening on port " + Ctl.Port + " as " + name);
+                Ui.CoopUi.Toast("Hosting on port " + Ctl.Port, ToastKind.Good);
+            }
+            else
+            {
+                t.Connect(Ctl.Address, Ctl.Port);
+                SetStatus("client: connecting to " + Ctl.Address + ":" + Ctl.Port + " as " + name + AttemptText());
+            }
+        }
+
+        string AttemptText()
+        {
+            if (_attempt == 0) return "";
+            return _reached ? " (retry " + _attempt + "/" + _cfg.Retries + ")" : " (attempt " + (_attempt + 1) + ", waiting for the host)";
+        }
+
+        /// <summary>The session closed (link lost, host dropped us, load failed) or the host refused us.</summary>
+        void AfterClose(string why, bool rejected)
+        {
+            var bridge = MuseumBridge.Instance;
+            if (Session != null && Session.LocalIndex >= 0) _reached = true;
+            bool wasHost = _hosting;
+            Stop(why);
+            if (wasHost || Ctl.Mode == CoopMode.Host) return;
+            if (rejected)
+            {
+                SetFatal("the host refused this client: " + why);
+                GiveUp();
+                return;
+            }
+            _attempt++;
+            if (_reached && _attempt > _cfg.Retries)
+            {
+                SetFatal("gave up after " + _cfg.Retries + " reconnect attempt(s); last: " + why);
+                GiveUp();
+                return;
+            }
+            double wait = _cfg.RetryDelay(_attempt);
+            _nextTry = Now + wait;
+            _status = "client: " + why + "; reconnecting in " + wait.ToString("0.#") + " s" + AttemptText();
+            CoopPlugin.Say("[coop] client: connection closed (" + why + "); " + (_reached ? "retry " + _attempt + "/" + _cfg.Retries : "the host has not answered yet, trying again") + " in " + wait.ToString("0.#") + " s");
+        }
+
+        /// <summary>No more attempts: a client in the host's museum goes back to the main menu without saving.</summary>
+        static void GiveUp()
+        {
+            try { JoinFlow.LeaveHostGame(); } catch (Exception ex) { CoopPlugin.Error("coop give up", ex); }
+        }
+
+        /// <summary>Carry out the player's latest choice: drop whatever runs now and start fresh from the controller's state.</summary>
+        void ApplyIntent(MuseumBridge bridge)
+        {
+            _gen = Ctl.Generation;
+            CoopMode was = _prevMode; _prevMode = Ctl.Mode;
+            if (Session != null || _transport != null) Stop("changed by the player");
+            if (was == CoopMode.Join && Ctl.Mode != CoopMode.Join) GiveUp();   // leaving a host's game: back to the menu, nothing saved
+            _fatal = null; _attempt = 0; _reached = false; _leftCount = 0; _lastLeft = null;
+            _closeWhy = null; _closeRejected = false; _nextTry = 0; _got = _total = 0;
+            _roster.Reset();
+            _status = Ctl.Mode == CoopMode.Off ? "off" : Ctl.Describe();
+            CoopPlugin.Say("[coop] " + (Ctl.Mode == CoopMode.Off ? "solo (co-op off)" : Ctl.Describe()));
+            if (Ctl.Mode == CoopMode.Off && was != CoopMode.Off) Ui.CoopUi.Toast("Left co-op", ToastKind.Info);
+        }
+
+        void SetFatal(string reason)
+        {
+            _fatal = reason;
+            Ctl.ReportStopped(reason);
+            CoopPlugin.Say("[coop] stopped: " + reason);
+            Ui.CoopUi.Toast(reason, ToastKind.Error);
+        }
+
+        void Fail(string reason, MuseumBridge bridge)
+        {
+            CoopPlugin.Say("[coop] " + (Ctl.Mode == CoopMode.Host ? "host: " : "client: ") + reason);
+            _status = "error: " + reason;
+            SetFatal(reason);
+        }
+
+        void WatchRoster()
+        {
+            if (Now < _nextRoster) return;
+            _nextRoster = Now + 0.5;
+            var s = Session;
+            if (s == null || s.State == ClientState.Closed || (s.Role == CoopRole.Client && s.LocalIndex < 0)) return;
+            foreach (var kv in _roster.Observe(s.Players, s.LocalIndex)) Ui.CoopUi.Toast(kv.Key, kv.Value);
         }
 
         void Stop(string why)
@@ -93,11 +246,62 @@ namespace TpmCoop
             var s = Session;
             Session = null;
             try { if (s != null) s.Dispose(); } catch (Exception ex) { CoopPlugin.Error("session dispose", ex); }
+            var bridge = MuseumBridge.Instance;
+            if (bridge != null)
+            {
+                if (_resync != null) bridge.ResyncWanted -= _resync;
+                bridge.LocalPlayer = -1;
+            }
+            _resync = null;
+            MuseumBridge.DecisionSink = null;
+            JoinFlow.Cancel("session ended: " + why);
             try { if (_transport != null) _transport.Dispose(); } catch (Exception) { }
             _transport = null;
-            if (MuseumBridge.Instance != null) MuseumBridge.Instance.LocalPlayer = -1;
-            _nextTry = Now + 3;
-            SetStatus("stopped: " + why);
+            _hosting = false;
+            _status = "stopped: " + why;
+        }
+
+        /// <summary>What the session is doing or waiting for (window, status line, logs).</summary>
+        public static string Phase
+        {
+            get
+            {
+                var r = Instance;
+                if (r == null) return "no co-op runner";
+                if (Ctl.Mode == CoopMode.Off) return "solo (co-op off)";
+                if (r._fatal != null) return "stopped: " + r._fatal;
+                var s = Session;
+                if (Ctl.Mode == CoopMode.Host)
+                {
+                    if (s == null) return r._status;
+                    int loading = s.LoadingCount, connected = s.Players.Count - 1;
+                    if (s.ActivePlayers.Count > 0) return s.ActivePlayers.Count + " client(s) playing" + (loading > 0 ? ", " + loading + " loading" : "");
+                    if (loading > 0) return loading + " client(s) loading the save (host waits up to " + r._cfg.LoadTimeoutSeconds + " s)";
+                    if (connected > 0) return connected + " client(s) connected, in the handshake";
+                    if (r._leftCount > 0) return "listening on port " + Ctl.Port + ", no client now; " + r._leftCount + " joined and left (last: " + r._lastLeft + ")";
+                    return "listening on port " + Ctl.Port + ", no client connected yet";
+                }
+                if (s == null) return r._status;
+                switch (s.State)
+                {
+                    case ClientState.Connecting: return "connecting to " + Ctl.Address + ":" + Ctl.Port + r.AttemptText();
+                    case ClientState.Handshake: return "connected, handshake with the host";
+                    case ClientState.Loading:
+                    {
+                        string jp = JoinFlow.Phase;
+                        if (jp != null) return "join: " + jp;
+                        if (r._total > 0 && r._got < r._total) return "receiving the host's save (" + r._got / 1024 + "/" + r._total / 1024 + " KB)";
+                        return "waiting for the host's save";
+                    }
+                    case ClientState.Active:
+                    {
+                        var b = MuseumBridge.Instance;
+                        return b != null && b.InLevel ? "in the host's museum as player " + (s.LocalIndex + 1) : "joined, waiting for the museum to be up";
+                    }
+                    case ClientState.Closed: return "closed: " + (s.RejectReason ?? r._status);
+                    default: return s.State.ToString();
+                }
+            }
         }
     }
 }

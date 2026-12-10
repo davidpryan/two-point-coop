@@ -1,0 +1,331 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using TPS.Core;
+using TPS.Game;
+using TPS.Game.Save;
+
+namespace TpmCoop
+{
+    /// <summary>
+    /// The client side of a join (and of a resync), from "the host's save arrived" to "the host's museum is up". Ported from
+    /// the Hospital JoinFlow (src/Mod/Bridge/JoinFlow.cs): one step per frame (Runner.Tick calls <see cref="Pump"/>), every
+    /// wait has a timeout, every failure is a clean done(false) with a log line.
+    ///
+    ///   Decide -> (SavingOwn: this copy's own museum is saved the normal way, LevelManager.QuickSave, before it is left)
+    ///          -> (LeavingMode: a sandbox menu or other mode -> GameApp.SwitchGameModeToFrontEnd)
+    ///          -> (StartingCareer: main menu -> GameModeFrontend.OnContinueSaveSlot(most recent slot), the menu's own Continue)
+    ///          -> Loading: career map  -> MetagameMapManager.ExecuteLoadLevel(host level, StartOrContinue)
+    ///                      in a level  -> GameApp.QuickLoadRoutine(header of the host's file, host level)
+    ///             with LevelManager.LoadSaveData / SaveSystem.GetSaveForLevel / DoesLevelSaveFileExist answering with the host's
+    ///             file (SaveGuard.cs), so the game restores the HOST's museum, not this copy's save of that level.
+    ///          -> done(true) once LevelManager has the level up (State Loaded, GameTime ready).
+    ///
+    /// What the client may write to disk: BepInEx\coop-scratch\coopsnap.* (the host's file) and, when it joins from inside its
+    /// own museum, that museum's normal save into its own slot (as the game's quicksave would). Nothing else: from the moment
+    /// a join starts until the game is back at the main menu, every save path is blocked (SaveGuard.SavesBlocked), because
+    /// the host's museum and any career progress made in it live in this copy's metagame in memory. Leaving co-op takes the
+    /// client to the main menu without saving (<see cref="LeaveHostGame"/>). The career and its slots are never overwritten.
+    ///
+    /// Sandbox hosts: the client loads the host's museum inside its own career context [guess: the level save carries the
+    /// museum; sandbox-only unlocks may show differently on the client]. A client with no career save cannot join.
+    /// </summary>
+    public static class JoinFlow
+    {
+        enum Step { Idle, Decide, SavingOwn, LeavingMode, StartingCareer, Loading }
+
+        const double BusySeconds = 120, SaveSeconds = 60, ModeSeconds = 180, LoadSeconds = 300, SettleSeconds = 1.5;
+
+        static readonly Stopwatch Clock = Stopwatch.StartNew();
+        static Snapshot.Parsed _plan;
+        static Action<bool> _done;
+        static Step _step;
+        static double _stepAt;
+        static string _phase;
+        static bool _savedOwn, _sawLoading;
+        static IntPtr _prevLevel;
+        static IntPtr _hostLevel;
+        /// <summary>A host museum was loaded into this game mode; saves stay blocked until the main menu.</summary>
+        static bool _tainted;
+        /// <summary>True only while this player's own museum is being saved before the join leaves it.</summary>
+        public static bool SavingOwn;
+
+        // load redirect, read by SaveGuard while a join loads
+        public static IPlatformFileInfo RedirectFile;
+        public static SaveFileHeader RedirectHeader;
+        public static int RedirectLevel;
+
+        static double Now { get { return Clock.Elapsed.TotalSeconds; } }
+        static double StepAge { get { return Now - _stepAt; } }
+
+        public static bool InProgress { get { return _plan != null; } }
+        public static string Phase { get { return _plan == null ? null : _phase; } }
+
+        public static bool HostDataLoaded
+        {
+            get
+            {
+                if (_hostLevel == IntPtr.Zero) return false;
+                try { var lm = LevelManager.Instance; return lm != null && lm.Level != null && lm.Level.Pointer == _hostLevel; }
+                catch (Exception) { return false; }
+            }
+        }
+
+        /// <summary>Every save path is skipped while true (SaveGuard).</summary>
+        public static bool SavesBlocked
+        {
+            get
+            {
+                if (SavingOwn) return false;
+                return InProgress || _tainted || HostDataLoaded || Runner.IsClient;
+            }
+        }
+
+        public static void Begin(byte[] save, Action<bool> done)
+        {
+            if (done == null) done = ok => { };
+            if (_plan != null) { CoopPlugin.Say("[coop] join: refused, a load is already in progress"); done(false); return; }
+            string why;
+            var p = Snapshot.Parse(save, out why);
+            if (p == null) { CoopPlugin.Say("[coop] join: " + why); done(false); return; }
+            if (MuseumBridge.Instance != null && p.GameVersion != MuseumBridge.Instance.GameVersion)
+                CoopPlugin.Say("[coop] join: host game version " + p.GameVersion + ", here " + MuseumBridge.Instance.GameVersion + " (the save may not load)");
+            try
+            {
+                string dir = Snapshot.ScratchDir();
+                foreach (var f in Directory.GetFiles(dir, Snapshot.ClientName + ".*")) { try { File.Delete(f); } catch (Exception) { } }
+                string fileName = Snapshot.ClientName + Snapshot.Ext();
+                File.WriteAllBytes(Path.Combine(dir, fileName), p.File);
+                RedirectFile = Snapshot.FileInfo(dir, fileName);
+                RedirectHeader = ReadHeader(RedirectFile, p);
+                RedirectLevel = p.LevelId;
+            }
+            catch (Exception ex) { CoopPlugin.Error("join: scratch file", ex); done(false); return; }
+            _plan = p; _done = done; _savedOwn = false; _sawLoading = false;
+            _tainted = true;
+            CoopPlugin.Say("[coop] join: host level " + p.LevelId + " (" + p.LevelName + (p.Sandbox ? ", sandbox" : "") + "), save " + p.File.Length + " bytes");
+            SetStep(Step.Decide, "checking what this copy has loaded");
+        }
+
+        static SaveFileHeader ReadHeader(IPlatformFileInfo fi, Snapshot.Parsed p)
+        {
+            SaveFileHeader h = null;
+            try { h = GameApp.Instance.SaveSystem.LoadLevelSaveFileHeader(fi); } catch (Exception ex) { CoopPlugin.Say("[coop] join: LoadLevelSaveFileHeader: " + ex.Message); }
+            if (h == null) { h = new SaveFileHeader(fi); h.LevelID = p.LevelId; }
+            try { h.SetFilePath(fi, Snapshot.ClientName); } catch (Exception) { }
+            return h;
+        }
+
+        static void SetStep(Step s, string phase)
+        {
+            if (s != _step || phase != _phase) CoopPlugin.Say("[coop] join: " + phase);
+            if (s != _step) _stepAt = Now;
+            _step = s; _phase = phase;
+        }
+
+        static void Finish(bool ok, string why)
+        {
+            var d = _done;
+            if (!ok)
+            {
+                CoopPlugin.Say("[coop] join failed: " + why);
+                // nothing of the host's reached the game (no load started): this copy's own game may save again
+                bool touched = _hostLevel != IntPtr.Zero || (_step == Step.Loading && (_sawLoading || StepAge > 2));
+                if (!touched) _tainted = false;
+            }
+            _plan = null; _done = null; _step = Step.Idle; _phase = null;
+            RedirectFile = null; RedirectHeader = null; RedirectLevel = 0;
+            if (d != null) { try { d(ok); } catch (Exception ex) { CoopPlugin.Error("join callback", ex); } }
+        }
+
+        /// <summary>The session went away: drop a join still in progress.</summary>
+        public static void Cancel(string why)
+        {
+            if (_plan == null) return;
+            CoopPlugin.Say("[coop] join cancelled: " + why);
+            _done = null;
+            Finish(false, why);
+        }
+
+        /// <summary>Per frame (Runner.Tick, main thread).</summary>
+        public static void Pump()
+        {
+            try
+            {
+                if (_tainted && _plan == null && AtFrontend()) { _tainted = false; _hostLevel = IntPtr.Zero; CoopPlugin.Say("[coop] back at the main menu: saves allowed again"); }
+                if (_plan == null) return;
+                switch (_step)
+                {
+                    case Step.Decide: Decide(); break;
+                    case Step.SavingOwn: WaitSaved(); break;
+                    case Step.LeavingMode: if (AtFrontend()) SetStep(Step.Decide, "at the main menu"); else if (StepAge > ModeSeconds) Finish(false, "did not reach the main menu in " + ModeSeconds + " s"); break;
+                    case Step.StartingCareer: WaitCareer(); break;
+                    case Step.Loading: WaitLoaded(); break;
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("join step " + _step, ex); Finish(false, "threw: " + ex.Message); }
+        }
+
+        static GameMode Mode { get { var app = GameApp.Instance; return app == null ? null : app.GameMode; } }
+
+        static bool AtFrontend()
+        {
+            var app = GameApp.Instance;
+            if (app == null || app.IsLoading) return false;
+            var gm = app.GameMode;
+            return gm != null && gm.TryCast<GameModeFrontend>() != null;
+        }
+
+        static bool Busy(GameApp app, LevelManager lm)
+        {
+            return app.IsLoading || app.IsQuitting || (lm != null && lm.LoadingLevel);
+        }
+
+        static void Decide()
+        {
+            var app = GameApp.Instance;
+            if (app == null) { if (StepAge > BusySeconds) Finish(false, "the game is not up"); return; }
+            var lm = LevelManager.Instance;
+            if (Busy(app, lm))
+            {
+                if (StepAge > BusySeconds) Finish(false, "the game stayed busy (loading or quitting) for " + BusySeconds + " s");
+                else SetStep(Step.Decide, "waiting for the game to finish loading");
+                return;
+            }
+            var gm = app.GameMode;
+            if (lm != null && lm.Level != null)
+            {
+                if (!HostDataLoaded && !_savedOwn) { SaveOwn(lm); return; }
+                StartInLevel(app, lm);
+                return;
+            }
+            if (gm != null && gm.TryCast<GameModeCareer>() != null)
+            {
+                var mm = MetagameMapManager.Instance;
+                if (mm == null || lm == null || StepAge < SettleSeconds)
+                {
+                    if (StepAge > ModeSeconds) Finish(false, "the career map did not come up in " + ModeSeconds + " s");
+                    else SetStep(Step.Decide, "waiting for the career map");
+                    return;
+                }
+                StartFromMap(mm, lm);
+                return;
+            }
+            if (gm != null && gm.TryCast<GameModeFrontend>() != null)
+            {
+                int slot = app.SaveSystem.MostRecentMetagameSaveSlotIndex;
+                if (slot < 0) { Finish(false, "this copy has no career save: start a career once (any slot), then join"); return; }
+                gm.Cast<GameModeFrontend>().OnContinueSaveSlot(slot);
+                SetStep(Step.StartingCareer, "continuing this copy's career (slot " + (slot + 1) + ") from the main menu");
+                return;
+            }
+            if (gm != null)
+            {
+                app.SwitchGameModeToFrontEnd();
+                SetStep(Step.LeavingMode, "leaving " + gm.GetIl2CppType().Name + " for the main menu");
+                return;
+            }
+            if (StepAge > BusySeconds) Finish(false, "no game mode after " + BusySeconds + " s");
+        }
+
+        /// <summary>This player's own museum: save it the game's way before leaving it (its own slot, as quicksave does).</summary>
+        static void SaveOwn(LevelManager lm)
+        {
+            _savedOwn = true;
+            try
+            {
+                SavingOwn = true;
+                lm.QuickSave();
+                SetStep(Step.SavingOwn, "saving this copy's own museum before leaving it");
+            }
+            catch (Exception ex) { SavingOwn = false; CoopPlugin.Error("join: own save", ex); SetStep(Step.Decide, "own save failed; continuing"); }
+        }
+
+        static void WaitSaved()
+        {
+            var ss = GameApp.Instance.SaveSystem;
+            bool busy = ss.IsSaveInProgress || ss.IsSavePending;
+            if (!busy && StepAge > 1) { SavingOwn = false; SetStep(Step.Decide, "own museum saved"); return; }
+            if (StepAge > SaveSeconds) { SavingOwn = false; CoopPlugin.Say("[coop] join: own save still busy after " + SaveSeconds + " s; continuing"); SetStep(Step.Decide, "continuing"); }
+        }
+
+        static void WaitCareer()
+        {
+            var app = GameApp.Instance;
+            var gm = app.GameMode;
+            if (gm != null && gm.TryCast<GameModeCareer>() != null && MetagameMapManager.Instance != null && !Busy(app, LevelManager.Instance))
+            {
+                SetStep(Step.Decide, "career map is up");
+                return;
+            }
+            if (StepAge > ModeSeconds) Finish(false, "the career did not load in " + ModeSeconds + " s");
+        }
+
+        static LevelConfig Config(LevelManager lm)
+        {
+            LevelConfig cfg = null;
+            try { cfg = lm.GetLevelConfig(new LevelID(_plan.LevelId)); } catch (Exception) { }
+            if (cfg == null) Finish(false, "this copy has no level " + _plan.LevelId + " (" + _plan.LevelName + "); DLC missing?");
+            return cfg;
+        }
+
+        static void BeginLoad(LevelManager lm, string phase)
+        {
+            _sawLoading = false;
+            _prevLevel = lm.Level == null ? IntPtr.Zero : lm.Level.Pointer;
+            SetStep(Step.Loading, phase);
+        }
+
+        static void StartFromMap(MetagameMapManager mm, LevelManager lm)
+        {
+            var cfg = Config(lm); if (cfg == null) return;
+            BeginLoad(lm, "loading the host's museum " + _plan.LevelName + " from the career map");
+            mm.ExecuteLoadLevel(cfg, LevelLoadMode.StartOrContinue);
+        }
+
+        static void StartInLevel(GameApp app, LevelManager lm)
+        {
+            var cfg = Config(lm); if (cfg == null) return;
+            BeginLoad(lm, "loading the host's museum " + _plan.LevelName + " in place");
+            app.StartCoroutine(app.QuickLoadRoutine(RedirectHeader, cfg));
+        }
+
+        static void WaitLoaded()
+        {
+            var app = GameApp.Instance;
+            var lm = LevelManager.Instance;
+            if (app.IsLoading || (lm != null && lm.LoadingLevel)) _sawLoading = true;
+            if (lm != null && lm.State == LevelLoadState.Failed) { Finish(false, "the game could not load the host's save (LevelManager state Failed)"); return; }
+            bool up = lm != null && lm.Level != null && !lm.LoadingLevel && !app.IsLoading && MuseumBridge.Time != null
+                      && (lm.State == LevelLoadState.Loaded || lm.State == LevelLoadState.AutoSavePending)
+                      && (_sawLoading || lm.Level.Pointer != _prevLevel);
+            if (up && StepAge > SettleSeconds)
+            {
+                int id = 0; try { id = lm.LevelConfig.LevelID.ID; } catch (Exception) { }
+                if (id != _plan.LevelId) { Finish(false, "a different level came up (" + id + ", wanted " + _plan.LevelId + ")"); return; }
+                _hostLevel = lm.Level.Pointer;
+                GameIds.Reset();
+                GameIds.HostCounter = _plan.NextId;
+                GameIds.EnterClientRange();
+                CoopPlugin.Say("[coop] join: the host's museum is up");
+                Finish(true, null);
+                return;
+            }
+            if (StepAge > LoadSeconds) Finish(false, "the level did not come up in " + LoadSeconds + " s");
+        }
+
+        /// <summary>Leaving co-op as a client (or giving up): back to the main menu without saving, so neither the host's museum
+        /// nor anything earned in it reaches this player's slots.</summary>
+        public static void LeaveHostGame()
+        {
+            Cancel("left co-op");
+            if (!_tainted && !HostDataLoaded) return;
+            var app = GameApp.Instance;
+            if (app == null || app.IsQuitting || AtFrontend()) return;
+            CoopPlugin.Say("[coop] client: leaving the host's museum for the main menu without saving");
+            try { app.Debug_QuitToMenuDontSave(); return; }
+            catch (Exception ex) { CoopPlugin.Say("[coop] Debug_QuitToMenuDontSave failed (" + ex.Message + "); using QuitToFrontend (saves stay blocked)"); }
+            try { app.QuitToFrontend(false, null); } catch (Exception ex) { CoopPlugin.Error("quit to frontend", ex); }
+        }
+    }
+}

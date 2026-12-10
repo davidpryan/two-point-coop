@@ -1,0 +1,89 @@
+using System;
+using HarmonyLib;
+using TPS.Core.Entities;
+using TPS.Game;
+using TwoPointCoop.Core.Coop;
+
+namespace TpmCoop
+{
+    /// <summary>Shop/cafe/donation prices and cafe menus (the ticket price is TimeAndPrice's SetPrice).
+    ///
+    /// Actions:
+    ///   op price.global: cfg (GeneralPricingConfig id), price                     (GlobalPrices.SetPrice)
+    ///   op price.item: cfg, item (ManagedEntity id of the priced item), price     (ECIndividualPricing.SetPrice)
+    ///   op cafe.slot: room (RoomInstance id), slot, food (CafeFoodOptionDefinition id)  (CafeUtils.SetFoodOptionDefinitionInSlot)
+    /// Entities are carried as their ManagedEntity id [IL: ManagedEntityDirectory.TryGetReference(Entity) / TryGetEntity(long)].</summary>
+    public static class Pricing
+    {
+        public static void Register()
+        {
+            ActionRegistry.OnOp("price.global", Sys.H((PlayerAction a, bool replay, out string refuse) =>
+            {
+                refuse = null;
+                var fm = FinanceManager.Instance;
+                var cfg = Sys.Def<GeneralPricingConfig>(Sys.L(a.Get("cfg")));
+                if (fm == null || fm.GlobalPrices == null || cfg == null) { refuse = "unknown price"; return false; }
+                fm.GlobalPrices.SetPrice(cfg, Sys.I(a.Get("price")));
+                return true;
+            }));
+            ActionRegistry.OnOp("price.item", Sys.H((PlayerAction a, bool replay, out string refuse) =>
+            {
+                refuse = null;
+                var cfg = Sys.Def<GeneralPricingConfig>(Sys.L(a.Get("cfg")));
+                Unity.Entities.Entity e;
+                if (cfg == null || !ManagedEntityDirectory.TryGetEntity(Sys.L(a.Get("item")), out e, false)) { refuse = "unknown item price"; return false; }
+                ECIndividualPricing.SetPrice(cfg, e, Sys.I(a.Get("price")));
+                return true;
+            }));
+            ActionRegistry.OnOp("cafe.slot", Sys.H((PlayerAction a, bool replay, out string refuse) =>
+            {
+                refuse = null;
+                var food = Sys.Def<CafeFoodOptionDefinition>(Sys.L(a.Get("food")));
+                Unity.Entities.Entity e;
+                if (!ManagedEntityDirectory.TryGetEntity(Sys.L(a.Get("room")), out e, false)) { refuse = "unknown cafe"; return false; }
+                CafeUtils.SetFoodOptionDefinitionInSlot(e, Sys.I(a.Get("slot")), food);
+                return true;
+            }));
+        }
+
+        internal static long IdOfEntity(Unity.Entities.Entity e)
+        {
+            try { ManagedEntity me; return ManagedEntityDirectory.TryGetReference(e, out me) && me != null ? me.ID : 0; }
+            catch (Exception) { return 0; }
+        }
+    }
+
+    [HarmonyPatch(typeof(GlobalPrices), nameof(GlobalPrices.SetPrice))]
+    static class Price_Global
+    {
+        static bool Prefix(GeneralPricingConfig config, int price)
+        {
+            if (config == null) return true;
+            return !Sys.Op("price.global", "cfg", Sys.S(Sys.DefId(config)), "price", Sys.S(price));
+        }
+    }
+
+    [HarmonyPatch(typeof(ECIndividualPricing), nameof(ECIndividualPricing.SetPrice))]
+    static class Price_Item
+    {
+        static bool Prefix(GeneralPricingConfig config, Unity.Entities.Entity entity, int price)
+        {
+            if (config == null || !Sys.Active) return true;
+            long id = Pricing.IdOfEntity(entity);
+            if (id == 0) return true;
+            return !Sys.Op("price.item", "cfg", Sys.S(Sys.DefId(config)), "item", Sys.S(id), "price", Sys.S(price));
+        }
+    }
+
+    [HarmonyPatch(typeof(CafeUtils), nameof(CafeUtils.SetFoodOptionDefinitionInSlot))]
+    static class Price_CafeSlot
+    {
+        static bool Prefix(Unity.Entities.Entity roomEntity, int slotIndex, CafeFoodOptionDefinition definition)
+        {
+            if (!Sys.Active) return true;
+            long id = Pricing.IdOfEntity(roomEntity);
+            if (id == 0) return true;
+            return !Sys.Op("cafe.slot", "room", Sys.S(id), "slot", Sys.S(slotIndex), "food", Sys.S(Sys.DefId(definition)));
+        }
+    }
+}
