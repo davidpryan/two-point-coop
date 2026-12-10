@@ -126,13 +126,26 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>Client: give up waiting for a parked character and remove it locally.</summary>
-        internal void ReleaseParked(int id, string why)
+        /// <param name="hostHasIt">the host's frames still list it: the next frame recreates it, with the identity and spawn seed kept
+        /// here, as the same stream patient (not a fresh frame-made one with a new look and name)</param>
+        internal void ReleaseParked(int id, string why, bool hostHasIt = false)
         {
             Character c;
             if (!Sim.Parked.TryGetValue(id, out c)) c = Find<Character>(id);
             Sim.Parked.Remove(id);
             Ids.Remove(id);
             Sim.Treatments.Forget(id); Sim.Routes.Forget(id);   // the books are per patient and would only grow
+            byte[] seed; Sim.SpawnSeeds.TryGetValue(id, out seed); Sim.SpawnSeeds.Remove(id);
+            var pt = c as Patient;
+            if (hostHasIt && pt != null)
+            {
+                try
+                {
+                    CharacterName n = pt.CharacterName;
+                    Sim.Returning[id] = new ReturningPatient { Sex = (int)pt.Gender, First = n.FirstName.Term ?? "", Last = n.LastName.Term ?? "", User = n.GetUserSpecifiedName() ?? "", Seed = seed };
+                }
+                catch (Exception ex) { Log.Error("ReleaseParked identity", ex); }
+            }
             if (c == null || Game.Level == null) return;
             ApplyDepth++;
             try { Game.Level.CharacterManager.DestroyCharacter(c); }
@@ -146,6 +159,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             Sim.Departures.Despawn(id);
             Sim.Parked.Remove(id);
+            Sim.SpawnSeeds.Remove(id); Sim.Returning.Remove(id);
             Sim.Treatments.Forget(id);
             Sim.Routes.Forget(id);
             Sim.FrameMade.Remove(id);

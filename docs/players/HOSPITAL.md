@@ -72,7 +72,7 @@ The joining players must be able to reach the host's port 7777 (TCP). Pick one:
 
 ## Settings file (optional)
 
-The window saves your name, last address and port to `coop.cfg` in the game folder. The zip includes `coop.cfg.example` with every setting explained (port, hotkey, reconnects, how long the host waits for a slow loader). Copy it next to `TPH.exe` and rename it to `coop.cfg` if you want to change those. Every player must use the same port.
+The window saves your name, last address and port to `coop.cfg` in the game folder (next to `TPH.exe`). The zip carries a documented template `TwoPointCoop\coop.cfg` (only the settings a player needs: port, hotkey, reconnects, how long the host waits for a slow loader); copy it next to `TPH.exe` if you want to change those. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
 
 ## Reporting a bug
 

@@ -29,6 +29,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 if (Role == Core.Coop.Role.Host && (reason = EditGuard(action)) != null) ok = false;   // another player is editing that room
                 else if (Role == Core.Coop.Role.Host && (reason = HostHoldGuard(action, affected)) != null) ok = false;   // the host is moving that item
+                else if (Role == Core.Coop.Role.Host && (reason = ItemHoldGuard(action)) != null) ok = false;   // another client is moving that item
                 else
                 {
                     if (Role == Core.Coop.Role.Client) ReleaseHeldFor(action, affected);   // this player is moving the item the replay changes
@@ -79,6 +80,7 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { reason = action.Kind + " failed: " + ex.GetType().Name + ": " + ex.Message; Log.Error("Apply " + action.Kind, ex); ok = false; }
             finally { ApplyDepth--; }
             try { EditAfter(action, ok); } catch (Exception ex) { Log.Error("EditAfter", ex); }
+            if (ok && replay && Role == Core.Coop.Role.Client && action.Player == LocalPlayer) OptimisticAccepted(action);
             if (ok) ClearUiState(action, affected);
             else Log.Write("BRIDGE Apply " + action.Kind + " refused: " + reason);
             refuse = ok ? null : reason;
@@ -335,22 +337,62 @@ namespace TwoPointCoop.Mod.Bridge
         // write on the requester's copy only, with nothing to bring it back. Their raisers carry the old value ("was"); a refused one is put
         // back, but only if the value is still the one this request asked for (a later accepted change of the same thing wins).
 
+        // A slider drag sends one request per step, each with the step before it as "was": the chain (src/Core/Coop/OptimisticChain.cs)
+        // puts back the last value the host confirmed, so a whole refused drag returns to where it began, not one step short of it.
+        internal static readonly OptimisticChain Optimistic = new OptimisticChain();
+
+        /// <summary>The arg that carries the asked-for value of an optimistic action, or null when the action is not optimistic.</summary>
+        static string OptimisticField(ActionKind k)
+        {
+            switch (k)
+            {
+                case ActionKind.RoomCosmetic: return "def";
+                case ActionKind.StaffJobs: return "excl";
+                case ActionKind.StaffOutfit: return "option";
+                case ActionKind.HospitalPolicy: case ActionKind.StaffWorkLife: return "value";
+                default: return null;
+            }
+        }
+
+        /// <summary>What an optimistic action changes (its kind and every arg but the values), or null.</summary>
+        static string OptimisticKey(PlayerAction a)
+        {
+            string field = a == null ? null : OptimisticField(a.Kind);
+            if (field == null || !a.Args.ContainsKey("was")) return null;
+            var parts = a.Args.Where(kv => kv.Key != field && kv.Key != "was" && kv.Key != "wasstaff" && kv.Key != "done").OrderBy(kv => kv.Key, StringComparer.Ordinal)
+                .Select(kv => kv.Key + "=" + kv.Value);
+            return a.Kind + "|" + string.Join("|", parts.ToArray());
+        }
+
+        /// <summary>Client: an optimistic request leaves (called from Raise).</summary>
+        void OptimisticSent(PlayerAction a)
+        {
+            string key = OptimisticKey(a);
+            if (key != null) Optimistic.Sent(key, a.Get("was"), Time.realtimeSinceStartup);
+        }
+
+        /// <summary>Client: the replay of one of this player's own optimistic requests.</summary>
+        void OptimisticAccepted(PlayerAction a)
+        {
+            string key = OptimisticKey(a);
+            if (key != null) Optimistic.Accepted(key, a.Get(OptimisticField(a.Kind)));
+        }
+
         bool RevertOptimistic(PlayerAction a)
         {
             if (a == null || Role != Core.Coop.Role.Client || !InLevel || !a.Args.ContainsKey("was")) return false;
-            switch (a.Kind)
-            {
-                case ActionKind.HospitalPolicy: case ActionKind.RoomCosmetic: case ActionKind.StaffJobs: case ActionKind.StaffWorkLife: break;
-                default: return false;
-            }
+            string field = OptimisticField(a.Kind);
+            if (field == null) return false;
+            string backTo = Optimistic.Refused(OptimisticKey(a), a.Get("was"));
             ApplyDepth++;
             try
             {
-                string want = a.Kind == ActionKind.RoomCosmetic ? a.Get("def") : a.Kind == ActionKind.StaffJobs ? a.Get("excl") : a.Get("value");
+                if (a.Kind == ActionKind.StaffOutfit) { RevertOutfit(a, backTo); return true; }
+                string want = a.Get(field);
                 if (OptimisticNow(a) != want) { Log.Write("BRIDGE " + a.Kind + " refused, but it was changed again since: left as it is"); return true; }
                 var back = new PlayerAction { Player = a.Player, Kind = a.Kind };
                 foreach (var kv in a.Args) back.Args[kv.Key] = kv.Value;
-                back.Args[a.Kind == ActionKind.RoomCosmetic ? "def" : a.Kind == ActionKind.StaffJobs ? "excl" : "value"] = a.Get("was");
+                back.Args[field] = backTo;
                 string why; bool ok;
                 switch (a.Kind)
                 {
@@ -359,7 +401,7 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.StaffJobs: ok = ApplyStaffJobs(back, out why); break;
                     default: ok = ApplyWorkLife(back, out why); break;
                 }
-                Log.Write("BRIDGE " + a.Kind + " refused: local change " + (ok ? "put back" : "not put back (" + why + ")"));
+                Log.Write("BRIDGE " + a.Kind + " refused: local change " + (ok ? "put back to " + backTo : "not put back (" + why + ")"));
             }
             catch (Exception ex) { Log.Error("RevertOptimistic " + a.Kind, ex); }
             finally { ApplyDepth--; }
@@ -476,13 +518,30 @@ namespace TwoPointCoop.Mod.Bridge
             if (cur == null || !TouchesHeld(a, affected, item)) return;
             try
             {
+                LetGoOfHeld(item, cur, true);
+                Log.Write("BRIDGE " + a.Kind + " from player " + a.Player + " touches the item held here: let go of it first");
+                CoopUi.Toast("Another player changed the item you were moving", ToastKind.Warn);
+                SendItemHold(item, false);
+            }
+            catch (Exception ex) { Log.Error("ReleaseHeldFor", ex); }
+        }
+
+        /// <summary>Let go of the item on this copy's cursor and put it back where StartItemEdit lifted it (no sell). popCursor false:
+        /// the cursor is being destroyed anyway (its DestroyRoomItem, which then finds no item). False when the origin is unknown.</summary>
+        bool LetGoOfHeld(RoomItem item, CursorRoomItem cur, bool popCursor)
+        {
+            MoveOrigin o;
+            if (!_moveOrigins.TryGetValue(item, out o)) o = null;
+            if (o == null && !popCursor) return false;   // nowhere to put it: leave the vanilla cancel alone
+            ApplyDepth++;
+            try
+            {
                 Game.Level.BuildingLogic.StopEditingRoomObject(item);
                 if (item.Visual != null) item.Visual.DisableAndDestroyEditingVisuals();
                 Refl.Set(cur, "_roomItem", null);   // the cursor's Destroy would otherwise sell it (DestroyRoomItem)
-                Refl.Set(Game.Level.BuildEvents, "_itemBeingEdited", null);
-                Game.CursorManager.PopMode<CursorRoomItem>();
-                MoveOrigin o;
-                if (_moveOrigins.TryGetValue(item, out o))
+                if (ReferenceEquals(Refl.Get(Game.Level.BuildEvents, "_itemBeingEdited"), item)) Refl.Set(Game.Level.BuildEvents, "_itemBeingEdited", null);
+                if (popCursor) Game.CursorManager.PopMode<CursorRoomItem>();
+                if (o != null)
                 {
                     _moveOrigins.Remove(item);
                     if (!o.Fp.Items.Contains(item))
@@ -493,10 +552,102 @@ namespace TwoPointCoop.Mod.Bridge
                         RoomItemAlgorithms.RefreshInvalidItemBounds(o.Fp);
                     }
                 }
-                Log.Write("BRIDGE " + a.Kind + " from player " + a.Player + " touches the item held here: let go of it first");
-                CoopUi.Toast("Another player changed the item you were moving", ToastKind.Warn);
+                return o != null;
             }
-            catch (Exception ex) { Log.Error("ReleaseHeldFor", ex); }
+            finally { ApplyDepth--; }
+        }
+
+        // ---- per-item holds: two clients moving one item (src/Core/Coop/ItemHolds.cs) ----------------------------------------------
+
+        /// <summary>Host: which client is moving which item.</summary>
+        internal readonly ItemHolds Holds = new ItemHolds();
+
+        static string HolderName(int p) { string n = NameOfPlayer(p); return string.IsNullOrEmpty(n) ? (p == 0 ? "the host" : "player " + (p + 1)) : n; }
+
+        /// <summary>Client: tell the host this player picked up (on) or let go of (off) a placed item. Moves and sells end a hold on
+        /// the host by themselves.</summary>
+        internal void SendItemHold(RoomItem item, bool on)
+        {
+            if (Role != Core.Coop.Role.Client || item == null) return;
+            int id = Ids.IdOf(item); if (id == 0) return;
+            Raise(ActionKind.EditLock, new Dictionary<string, string> { { "item", Inv.S(id) }, { "on", on ? "1" : "0" } }, null, false);
+        }
+
+        /// <summary>Host: a client's pickup (on=1) or let-go (on=0) of an item.</summary>
+        bool ApplyItemHold(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            int iid = Inv.I(a.Get("item"));
+            if (a.Get("on") != "1") { Holds.Release(iid, a.Player); return true; }
+            RoomItem it = Find<RoomItem>(iid);
+            if (it == null) { refuse = "unknown item " + iid; return false; }
+            CursorRoomItem cur;
+            if (ReferenceEquals(HeldItem(out cur), it)) { refuse = "the host is moving that item"; return false; }
+            string why = Locks.CheckAny(new[] { RoomIdOfArgs(a.Args) }, a.Player, NameOfPlayer);
+            if (why != null) { refuse = why; return false; }
+            int holder;
+            if (!Holds.TryAcquire(iid, a.Player, Time.realtimeSinceStartup, out holder)) { refuse = HolderName(holder) + " is moving that item"; return false; }
+            return true;
+        }
+
+        /// <summary>Host: the client this hold belongs to, when another player's action would sell/move the item or delete/edit its room.</summary>
+        string ItemHoldGuard(PlayerAction a) { return HoldConflict(a.Kind, a.Args, a.Player); }
+
+        string HoldConflict(ActionKind kind, IDictionary<string, string> args, int player)
+        {
+            if (Holds.Count == 0 || args == null) return null;
+            double now = Time.realtimeSinceStartup;
+            switch (kind)
+            {
+                case ActionKind.MoveItem: case ActionKind.SellItem:
+                {
+                    int h = Holds.HolderOf(Inv.I(args.ContainsKey("item") ? args["item"] : "0"), now);
+                    return h >= 0 && h != player ? HolderName(h) + " is moving that item" : null;
+                }
+                case ActionKind.DeleteRoom: case ActionKind.EditRoom:
+                {
+                    int rid = Inv.I(args.ContainsKey("room") ? args["room"] : "0");
+                    if (rid <= 0) return null;
+                    foreach (var kv in Holds.All)
+                    {
+                        if (kv.Value == player || Holds.HolderOf(kv.Key, now) < 0) continue;
+                        RoomItem it = Find<RoomItem>(kv.Key);
+                        Room r = it == null || it.FloorPlan == null ? null : it.FloorPlan.OwningRoom;
+                        if (r != null && Ids.IdOf(r) == rid) return HolderName(kv.Value) + " is moving an item in this room";
+                    }
+                    return null;
+                }
+                default: return null;
+            }
+        }
+
+        /// <summary>Host, picking up an item: the client moving it, or null.</summary>
+        internal string HostPickupConflict(RoomItem item)
+        {
+            int id = Ids.IdOf(item); if (id == 0 || Holds.Count == 0) return null;
+            int h = Holds.HolderOf(id, Time.realtimeSinceStartup);
+            return h > 0 ? HolderName(h) + " is moving that item" : null;
+        }
+
+        /// <summary>Client, cancelling a move (CursorRoomItem.DestroyRoomItem, which would sell the item on this copy): put the item back
+        /// where it was picked up instead. False when the origin is unknown (the vanilla sell goes ahead).</summary>
+        internal bool PutBackForSell(RoomItem item, object cursor)
+        {
+            var cur = cursor as CursorRoomItem;
+            if (cur == null) return false;
+            try { return LetGoOfHeld(item, cur, false); }
+            catch (Exception ex) { Log.Error("PutBackForSell", ex); return false; }
+        }
+
+        /// <summary>Client: the host refused this player's pickup: someone else holds the item. Let go of it (put back, no sell).</summary>
+        void ItemHoldRefused(PlayerAction a)
+        {
+            if (a.Get("on") != "1") return;
+            CursorRoomItem cur;
+            RoomItem held = HeldItem(out cur);
+            if (held == null || Ids.IdOf(held) != Inv.I(a.Get("item"))) return;
+            try { LetGoOfHeld(held, cur, true); Log.Write("BRIDGE item hold refused: let go of item " + a.Get("item")); }
+            catch (Exception ex) { Log.Error("ItemHoldRefused", ex); }
         }
 
         static RoomFloorPlanVisual VisualOf(FloorPlan fp)
@@ -842,14 +993,6 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             string key = a.Get("key"), stage = a.Get("stage");
             int resp = Inv.I(a.Get("resp"));
-            object ch = null;
-            foreach (LevelObjective o in Game.Level.LevelScriptManager.ActiveObjectives.ToArray())
-            {
-                var sc = o as StaffChallenge; var c = o as Challenge;
-                if (key.StartsWith("s") && sc != null) { if (sc.Staff != null && Nid(sc.Staff) == Inv.I(key.Substring(1))) { ch = sc; break; } }
-                else if (key.StartsWith("c") && c != null) { if (Defs.Name(Refl.Get(c, "_definition")) == key.Substring(1)) { ch = c; break; } }
-            }
-            if (ch == null) { refuse = "no such active challenge"; return false; }
             string field, method;
             switch (stage)
             {
@@ -859,6 +1002,25 @@ namespace TwoPointCoop.Mod.Bridge
                 case "outro": field = "_outroMessage"; method = "OutroMessageResponse"; break;
                 default: refuse = "bad challenge stage"; return false;
             }
+            // Several challenges can answer to one config (a finished one waiting for its debrief next to a newer live one, two
+            // emergencies): the one with the same key that is waiting for this answer wins, then the same key, then the same config.
+            object ch = null; int best = 0;
+            foreach (LevelObjective o in Game.Level.LevelScriptManager.ActiveObjectives.ToArray())
+            {
+                var sc = o as StaffChallenge; var c = o as Challenge;
+                int rank = 0;
+                if (key.StartsWith("s") && sc != null) { if (sc.Staff != null && Nid(sc.Staff) == Inv.I(key.Substring(1))) rank = 2; }
+                else if (key.StartsWith("c") && c != null && sc == null)
+                {
+                    string k = ObjKey(c);
+                    if (k == key) rank = 2;
+                    else if (k != null && Core.ObjectiveKey.Base(k) == Core.ObjectiveKey.Base(key)) rank = 1;
+                }
+                if (rank == 0) continue;
+                if (Refl.Get(o, field) != null) rank += 2;
+                if (rank > best) { best = rank; ch = o; }
+            }
+            if (ch == null) { refuse = "no such active challenge"; return false; }
             var notice = Refl.Get(ch, field) as NotificationMessage;
             if (notice == null && Role != Core.Coop.Role.Client) { refuse = "challenge is not waiting for that answer"; return false; }
             if (notice != null) Game.Level.Notifications.Remove(notice);

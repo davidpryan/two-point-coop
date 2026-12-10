@@ -363,10 +363,19 @@ namespace TwoPointCoop.Mod.Bridge
                         var illness = Defs.Find<IllnessDefinition>(ill);
                         if (illness == null) continue;
                         Patient p;
+                        ReturningPatient back;
+                        Sim.Returning.TryGetValue(e.NetId, out back);
+                        object prevSeed = back != null ? RandSeed.Set(back.Seed) : null;   // the host's spawn seed: the same look again
                         PatientFactory++;
                         try { p = cm.CreatePatient(illness, pos, Defs.Find<PatientDefinition>(def), false, false, -1, ""); }
-                        finally { PatientFactory--; }
-                        if (p != null) { Ids.Bind(e.NetId, p); Sim.FrameMade.Add(e.NetId); created++; }
+                        finally { PatientFactory--; if (back != null) RandSeed.Restore(prevSeed); }
+                        if (p == null) continue;
+                        Ids.Bind(e.NetId, p); created++;
+                        if (back == null) { Sim.FrameMade.Add(e.NetId); continue; }
+                        // a stream patient this copy released after parking it too long: it stays a stream patient (digest), same name
+                        Sim.Returning.Remove(e.NetId);
+                        if (back.Seed != null) Sim.SpawnSeeds[e.NetId] = back.Seed;
+                        Log.Write("BRIDGE patient net=" + e.NetId + " back from the host's frames after parking: " + ForceIdentity(p, back.Sex, back.First, back.Last, back.User));
                     }
                 }
             }
@@ -471,6 +480,7 @@ namespace TwoPointCoop.Mod.Bridge
             finally { PatientFactory--; RandSeed.Restore(prev); }
             if (p == null) return;
             Ids.Bind(id, p);
+            if (seed != null && seed.Length > 0) Sim.SpawnSeeds[id] = seed;   // kept until its despawn: see ReleaseParked
             if (sex >= 0)
                 Log.Write("BRIDGE patient net=" + id + " seeded=" + (prev != null) + " " + ForceIdentity(p, sex, first, last, user) + " name=" + p.Name + " charId here " + p.ID + " (host " + hostCharId + "; game counters differ by design)");
         }
