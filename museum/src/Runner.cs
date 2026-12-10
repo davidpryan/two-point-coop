@@ -180,8 +180,15 @@ namespace TpmCoop
             var bridge = MuseumBridge.Instance;
             if (Session != null && Session.LocalIndex >= 0) _reached = true;
             bool wasHost = _hosting;
+            bool hostLeft = Session != null && Session.HostSaidBye;   // the host stopped on purpose: don't retry
             Stop(why);
             if (wasHost || Ctl.Mode == CoopMode.Host) return;
+            if (hostLeft)
+            {
+                SetFatal("the host ended the co-op session");
+                GiveUp();
+                return;
+            }
             if (rejected)
             {
                 SetFatal("the host refused this client: " + why);
