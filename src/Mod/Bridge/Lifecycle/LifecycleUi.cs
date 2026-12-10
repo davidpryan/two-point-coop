@@ -29,9 +29,11 @@ namespace TwoPointCoop.Mod
                 if (!connected) text = CoopRunner.Phase;
                 if (string.IsNullOrEmpty(text)) return;
                 if (!connected) text = "Not connected to the host. This hospital is paused and nothing here is saved.  " + text;
-                float h = Screen.height / Mathf.Clamp(Screen.height / 1080f, 1f, 2.5f);
+                float scale = Mathf.Clamp(Screen.height / 1080f, 1f, 2.5f);
+                float h = Screen.height / scale;
                 float bw = Mathf.Min(720f, w - 20f), bh = 64f;
                 var r = new Rect((w - bw) / 2f, h - bh - 14f, bw, bh);
+                UiInput.AddRect(r, scale);   // the banner's button: its click is not a click on the hospital below
                 var old = GUI.color;
                 GUI.color = new Color(0f, 0f, 0f, 0.8f);
                 GUI.DrawTexture(r, Texture2D.whiteTexture);

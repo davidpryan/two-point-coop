@@ -46,6 +46,16 @@ namespace TwoPointCoop.Mod.Testing
             }
             catch (Exception ex) { log?.Invoke("[LowMemory] cannot read the flag file: " + ex.Message); return false; }
             if (!Enabled) return false;
+            // the game saves these settings to persistentDataPath, which is per copy only because make-test-copies.ps1 patched the product
+            // name ("TPH-Coop-Test-<name>"). A flag copied by hand into the real install must not lower (and mute) the owner's settings.
+            string product = "";
+            try { product = UnityEngine.Application.productName ?? ""; } catch (Exception) { }
+            if (!product.StartsWith("TPH-Coop-Test", StringComparison.Ordinal))
+            {
+                Enabled = false;
+                log?.Invoke("[LowMemory] lowmem=1 ignored: product name '" + product + "' is not a test copy's (its settings are the real install's)");
+                return false;
+            }
             var t = AccessTools.TypeByName("TH20.LocalPreferences");
             var m = t == null ? null : AccessTools.Method(t, "LoadOrCreateNew");
             if (m == null) { log?.Invoke("[LowMemory] NOT FOUND: TH20.LocalPreferences.LoadOrCreateNew (game build changed?)"); return false; }
