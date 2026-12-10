@@ -176,6 +176,6 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Bridge_OptionalObjectiveAnswer", ex); return true; }
         }
-        static void Postfix(bool __state) { if (__state) GameBridge.ObjectiveNameOverride = null; }
+        static void Finalizer(bool __state) { if (__state) GameBridge.ObjectiveNameOverride = null; }
     }
 }

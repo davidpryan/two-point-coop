@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TwoPointCoop.Core.Net;
+
+namespace TwoPointCoop.Core.Coop
+{
+    // W7 multiplayer UX on the session: who-did-what events, text chat relayed by the host, host-controlled permissions, sync status.
+    public sealed partial class CoopSession
+    {
+        /// <summary>An action was applied on this copy (host: after its own game took it, local or from a client; client: replayed from the host's stream, own actions included).
+        /// Arguments: player index, that player's name, the action. Bookkeeping actions made by the session itself (join pause) are not reported.</summary>
+        public event Action<int, string, PlayerAction> ActionApplied;
+        /// <summary>A chat line arrived (host: from a client or the host's own SendChat; client: relayed by the host). From = -1 is a notice from the host to this player only.</summary>
+        public event Action<int, string, string> ChatReceived;
+
+        readonly PermissionTable _perms = new PermissionTable();
+        readonly ChatLimiter _chatLimit = new ChatLimiter();
+
+        void RaiseApplied(int player, string name, PlayerAction a)
+        {
+            var h = ActionApplied;
+            if (h == null || a == null || a.Get("sys") == "1") return;
+            try { h(player, name, a); } catch (Exception) { }
+        }
+
+        void RaiseChat(int from, string name, string text)
+        {
+            var h = ChatReceived;
+            if (h != null) { try { h(from, name, text); } catch (Exception) { } }
+        }
+
+        /// <summary>The name shown for a player index (a player who has left keeps "Player N").</summary>
+        public string NameOfPlayer(int index)
+        {
+            if (_role == Role.Host)
+            {
+                if (index == 0) return _o.Name;
+                var p = _peers.FirstOrDefault(x => x.Index == index);
+                if (p != null && !string.IsNullOrEmpty(p.Name)) return p.Name;
+            }
+            else
+            {
+                var pl = _clientPlayers.FirstOrDefault(x => x.Index == index);
+                if (pl != null && !string.IsNullOrEmpty(pl.Name)) return pl.Name;
+                if (index == LocalIndex) return _o.Name;
+            }
+            return "Player " + (index + 1);
+        }
+
+        // ------------------------------------------------------------ permissions (host decides, everyone sees)
+
+        /// <summary>What this player may do. The host is always everything; a client sees the host's list.</summary>
+        public int PermissionsOf(int index)
+        {
+            if (index == 0) return (int)PermCategory.All;
+            if (_role == Role.Host)
+            {
+                var p = _peers.FirstOrDefault(x => x.Index == index && !x.Dropped);
+                return p == null ? (int)PermCategory.All : _perms.Get(p.Key);
+            }
+            var pl = _clientPlayers.FirstOrDefault(x => x.Index == index);
+            return pl == null ? (int)PermCategory.All : pl.Perms;
+        }
+
+        /// <summary>Host: set a connected client's permissions (kept by player key across reconnects). False for the host's own index, a client, or an unknown player.</summary>
+        public bool SetPermissions(int index, int mask)
+        {
+            if (_role != Role.Host || index == 0) return false;
+            var p = _peers.FirstOrDefault(x => x.Index == index && !x.Dropped);
+            if (p == null) return false;
+            _perms.Set(p.Key, mask);
+            Say("permissions of player " + index + " (" + p.Name + ") set to " + (_perms.Get(p.Key) == (int)PermCategory.All ? "all" : Permissions.Denied(_perms.Get(p.Key))));
+            BroadcastPlayers();
+            return true;
+        }
+
+        public bool TogglePermission(int index, PermCategory c)
+        {
+            return SetPermissions(index, Permissions.With(PermissionsOf(index), c, !Permissions.Has(PermissionsOf(index), c)));
+        }
+
+        // ------------------------------------------------------------ chat
+
+        /// <summary>Send a chat line as the local player. Host: relayed to everyone (and raised here); client: sent to the host, which relays it back to everyone including the sender. False when the text is empty or there is no link.</summary>
+        public bool SendChat(string text)
+        {
+            text = ChatText.Clean(text);
+            if (text.Length == 0 || _disposed) return false;
+            if (_role == Role.Host) { HostChat(0, _o.Name, text); return true; }
+            if (State != ClientState.Active || _hostConn < 0) return false;
+            Send(_hostConn, Wire.Chat, new Dictionary<string, string> { { "t", text } });
+            return true;
+        }
+
+        void HostChat(int from, string name, string text)
+        {
+            var v = new Dictionary<string, string> { { "f", Wire.S(from) }, { "n", name ?? "" }, { "t", text } };
+            var data = Wire.Encode(Wire.Chat, v);
+            foreach (var p in _peers) if (p.Active && !p.Dropped) _t.Send(p.Conn, data);
+            RaiseChat(from, name, text);
+        }
+
+        void HostOnChat(Peer p, Dictionary<string, string> v)
+        {
+            if (!p.Active) return;
+            string text = ChatText.Clean(Wire.Get(v, "t"));
+            if (text.Length == 0) return;
+            if (!_chatLimit.Allow(p.Key, _now))
+            {
+                Send(p.Conn, Wire.Chat, new Dictionary<string, string> { { "f", "-1" }, { "n", "" }, { "t", "Slow down: too many chat messages." } });
+                return;
+            }
+            Say("chat " + p.Name + ": " + text);
+            HostChat(p.Index, p.Name, text);
+        }
+
+        void ClientOnChat(Dictionary<string, string> v)
+        {
+            string text = ChatText.Clean(Wire.Get(v, "t"));
+            if (text.Length == 0) return;
+            RaiseChat((int)Wire.GetLong(v, "f", -1), Wire.Get(v, "n"), text);
+        }
+
+        // ------------------------------------------------------------ sync status
+
+        int PeerStatus(Peer p) { return p.Loading ? 1 : p.Mismatch > 0 ? 2 : 0; }
+
+        /// <summary>How well this copy is in step. Client: its own link and digest checks; host: the worst of its clients.</summary>
+        public SyncLevel Sync
+        {
+            get
+            {
+                if (_role == Role.Host)
+                {
+                    int worst = 0;
+                    foreach (var p in _peers) if (!p.Dropped) worst = Math.Max(worst, PeerStatus(p));
+                    return worst == 2 ? SyncLevel.Bad : worst == 1 ? SyncLevel.Busy : SyncLevel.Ok;
+                }
+                switch (State)
+                {
+                    case ClientState.Closed: return SyncLevel.Bad;
+                    case ClientState.Active: break;
+                    default: return SyncLevel.Busy;
+                }
+                if (LastDigestStatus == "diff") return SyncLevel.Bad;
+                if (_hostAway || _hostBusy || _buffer.Count > 0) return SyncLevel.Busy;
+                return SyncLevel.Ok;
+            }
+        }
+
+        /// <summary>One line the window and overlay show next to the sync level ("Resyncing with the host", "Out of sync with the host: checking", "In sync").</summary>
+        public string SyncDetail
+        {
+            get
+            {
+                if (_role == Role.Host)
+                {
+                    var bad = _peers.Where(p => !p.Dropped && PeerStatus(p) == 2).Select(p => p.Name).ToList();
+                    if (bad.Count > 0) return "Out of sync: " + string.Join(", ", bad.ToArray());
+                    var load = _peers.Where(p => !p.Dropped && p.Loading).Select(p => p.Name).ToList();
+                    if (load.Count > 0) return "Loading: " + string.Join(", ", load.ToArray());
+                    return "All players in sync";
+                }
+                switch (State)
+                {
+                    case ClientState.Closed: return "Disconnected from the host";
+                    case ClientState.Connecting: return "Connecting to the host";
+                    case ClientState.Handshake: return "Joining";
+                    case ClientState.Loading: return _joinFlag ? "Loading the host's game" : "Resyncing with the host";
+                    case ClientState.Idle: return "Idle";
+                }
+                if (_hostAway) return "The host is away: " + _hostAwayWhy;
+                if (_hostBusy) return "The host is busy (saving)";
+                if (LastDigestStatus == "diff") return "Out of sync with the host: checking, a resync may follow";
+                if (_buffer.Count > 0) return "Catching up with the host";
+                return "In sync";
+            }
+        }
+    }
+}

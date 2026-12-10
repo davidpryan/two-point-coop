@@ -30,6 +30,8 @@ namespace TwoPointCoop.Core.Coop
         public long MaxBacklogBytes = 8L * 1024 * 1024;
         public bool AllowOtherModVersion;
         public bool PauseDuringJoin = true;
+        /// <summary>Host: send the join snapshot deflated when it gets much smaller (protocol 2 peers only; always, there is no other kind).</summary>
+        public bool PackSave = true;
         public int ChunkBytes = Protocol_ChunkBytes;
         public int ChunksPerUpdate = 4;
         public const int Protocol_ChunkBytes = 64 * 1024;

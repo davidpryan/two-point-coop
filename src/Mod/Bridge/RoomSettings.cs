@@ -19,7 +19,7 @@ namespace TwoPointCoop.Mod.Bridge
     public sealed partial class GameBridge
     {
 
-        static int MaxExtraJobs(RoomExtraStaffJobsComponent c) { try { return (int)Refl.Get(c, "_maxExtraJobs"); } catch (Exception) { return 0; } }
+        internal static int MaxExtraJobs(RoomExtraStaffJobsComponent c) { try { return (int)Refl.Get(c, "_maxExtraJobs"); } catch (Exception) { return 0; } }
 
         bool ApplyRoomSetting(PlayerAction a, out string refuse)
         {
@@ -119,6 +119,27 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    static class RoomStepGate
+    {
+        /// <summary>A +1/-1 room setting (extra staff). True = skip the game's own change. Quick clicks on a client build on the target
+        /// already sent (GameBridge.Steps); out of range = nothing to ask (the game refuses too), but never a local change while a target travels.</summary>
+        public static bool Step(Room room, string setting, int current, int delta, int min, int max)
+        {
+            try
+            {
+                if (room == null || !GameBridge.Active || !GameBridge.Instance.InLevel) return false;
+                int id = GameBridge.Instance.Nid(room); if (id == 0) return GameBridge.IsClient;
+                string key = setting + "." + Intercepts.S(id);
+                int from = GameBridge.StepBase(key, current), target = from + delta;
+                if (target < min || target > max) return from != current;
+                bool blocked = RoomSettingGate.Raise(room, setting, target);
+                if (blocked) GameBridge.StepSent(key, target);
+                return blocked;
+            }
+            catch (Exception ex) { Log.Error("RoomStepGate " + setting, ex); return false; }
+        }
+    }
+
     // ---- G3: inspector open / close (the room menu's button is Bridge_OpenCloseRoom) -------------------------------------------
 
     static class InspectorOpenClose
@@ -169,9 +190,8 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(RoomExtraStaffJobsComponent), "AddJob"); }
         static bool Prefix(RoomExtraStaffJobsComponent __instance)
         {
-            int max = (int)Refl.Get(__instance, "_maxExtraJobs");
-            if (__instance.NumExtraStaff >= max) return true;
-            return !RoomSettingGate.Raise(__instance.GetOwner<Room>(), "extra", __instance.NumExtraStaff + 1);
+            // a prefix must not throw into the game (the reflection read was outside any try)
+            return !RoomStepGate.Step(__instance.GetOwner<Room>(), "extra", __instance.NumExtraStaff, 1, 0, GameBridge.MaxExtraJobs(__instance));
         }
     }
 
@@ -180,8 +200,7 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(RoomExtraStaffJobsComponent), "RemoveJob"); }
         static bool Prefix(RoomExtraStaffJobsComponent __instance)
         {
-            if (__instance.NumExtraStaff <= 0) return true;
-            return !RoomSettingGate.Raise(__instance.GetOwner<Room>(), "extra", __instance.NumExtraStaff - 1);
+            return !RoomStepGate.Step(__instance.GetOwner<Room>(), "extra", __instance.NumExtraStaff, -1, 0, int.MaxValue);
         }
     }
 

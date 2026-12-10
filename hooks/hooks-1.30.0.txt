@@ -94,6 +94,7 @@ H	Bridge_SetPrice	TH20.PriceModifiers.SetModifier(TH20.IPriceModifier;System.Int
 H	Bridge_SetSalary	TH20.Staff.SetSalary(System.Int32;System.Boolean)	public	instance
 H	Bridge_SimAmbulancePatientsReport	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_SimAwardStar	TH20.Metagame.AwardStar(TH20.MetagameHospitalRecord+StarIndex;TH20.LevelConfig;System.Boolean)	public	instance
+H	Bridge_SimChallengeResult	TH20.Challenge.OnChallengeFinished()	nonpublic	instance
 H	Bridge_SimChallengeReward	TH20.ChallengeReward.FindRewardForScore(System.Int32)	public	instance
 H	Bridge_SimDeath	TH20.Patient.Death()	nonpublic	instance
 H	Bridge_SimDestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Character)	public	instance
@@ -174,3 +175,16 @@ H	Probe_SpawnStaff	TH20.CharacterManager.SpawnStaff(TH20.JobApplicant;UnityEngin
 H	Probe_StaffFire	TH20.Staff.Fire()	public	instance
 H	Probe_TimelineUpdate	TH20.TimelineManager.Update(System.Single)	public	instance
 H	Probe_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance
+H	GateGetAxis	TH20.InputManager.GetAxis(System.Int32)	public	instance
+H	GateGetButton	TH20.InputManager.GetButton(System.Int32)	public	instance
+H	GateGetButtonDown	TH20.InputManager.GetButtonDown(System.Int32)	public	instance
+H	GateGetButtonUp	TH20.InputManager.GetButtonUp(System.Int32)	public	instance
+H	GateGetKey	TH20.InputManager.GetKey(UnityEngine.KeyCode)	public	instance
+H	GateGetKeyDown	TH20.InputManager.GetKeyDown(UnityEngine.KeyCode)	public	instance
+H	GateGetKeyUp	TH20.InputManager.GetKeyUp(UnityEngine.KeyCode)	public	instance
+H	GateMouseDown	TH20.InputManager.GetMouseDown(TH20.MouseButton)	public	instance
+H	GateMouseHeld	TH20.InputManager.GetMouse(TH20.MouseButton)	public	instance
+H	GateMouseQuick	TH20.InputManager.GetMouseQuick(TH20.MouseButton)	public	instance
+H	GateMouseUp	TH20.InputManager.GetMouseUp(TH20.MouseButton)	public	instance
+H	GateOverGui	TH20.InputManager.get_IsMouseOverGui()	public	instance
+H	GateRaycast	UnityEngine.UI.GraphicRaycaster.Raycast(UnityEngine.EventSystems.PointerEventData;System.Collections.Generic.List`1[[UnityEngine.EventSystems.RaycastResult, UnityEngine.UI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]])	public	instance

@@ -291,9 +291,11 @@ namespace TwoPointCoop.Mod.Bridge
 
         // ---- entities (staff and patients) ---------------------------------------------------------------------------
 
+        int _entityCapacity = 64;   // last frame's size: the list is made once at the right size (300 patients + 80 staff would regrow it 4 times)
+
         public IList<NetEntityState> ReadEntities()
         {
-            var list = new List<NetEntityState>();
+            var list = new List<NetEntityState>(_entityCapacity);
             try
             {
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
@@ -323,6 +325,7 @@ namespace TwoPointCoop.Mod.Bridge
                     list.Add(e);
                 }
                 SimVisitorEntities(cm, list);   // VIPs the host numbered (Sim/SimChallenges.cs)
+                _entityCapacity = list.Count + 16;
             }
             catch (Exception ex) { Log.Error("ReadEntities", ex); }
             return list;

@@ -161,6 +161,13 @@ namespace TwoPointCoop.Mod.Net
                     else if (k == "back") CoopUi.Toast("The host is back", ToastKind.Good);
                 };
             }
+            CoopUi.ResetSession();
+            session.ActionApplied += (pl, nm, a) =>
+            {
+                string line = ActivityText.Describe(a, ActionNoun);
+                if (line != null) CoopUi.Activity(pl, nm, line);
+            };
+            session.ChatReceived += (from, nm, text) => CoopUi.ChatIn(from, nm, text);
             Bot.Sync.Attach(session);
             Bot.Requests.Attach(session, bridge);
             _got = _total = 0;
@@ -182,6 +189,7 @@ namespace TwoPointCoop.Mod.Net
             GameBridge.PlayerNameOf = i => { if (i == session.LocalIndex) return bridge.LocalName; foreach (var p in session.Players) if (p.Index == i) return p.Name; return null; };
             session.ActionRefused += (a, r) => { Log.Write("[coop] action " + a.Kind + " refused: " + r); CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
             session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
+            session.ActionRefused += (a, r) => RestoreIfOptimistic(session, a, r);
             if (host)
             {
                 bridge.LocalPlayer = 0;
@@ -195,6 +203,35 @@ namespace TwoPointCoop.Mod.Net
                 _status = "client: connecting to " + Ctl.Address + ":" + Ctl.Port + AttemptText();
             }
             Log.Write("[coop] " + _status + " as " + name);
+        }
+
+        /// <summary>The object an action is about, for the who-did-what feed: the room type of a build (the plan in the blob). Null = generic text.</summary>
+        static string ActionNoun(PlayerAction a)
+        {
+            if ((a.Kind == ActionKind.BuildRoom || a.Kind == ActionKind.EditRoom) && a.Blob != null)
+            {
+                var plan = RoomPlan.FromBytes(a.Blob);
+                return plan == null ? null : ActivityText.Pretty(plan.RoomDef);
+            }
+            return null;
+        }
+
+        float _lastRestore = -100f;
+
+        /// <summary>Optimistic local changes (policy, cosmetics, queue moves, staff jobs and sliders) stay on screen while the request is out. When the
+        /// host refuses one (permission, a stale object, no answer), this copy's value is wrong: ask the host for a fresh snapshot, which puts every
+        /// host value back (generic: it needs no per-setting undo). At most one every 15 s; the host rate-limits too, and the digest check is the net.</summary>
+        void RestoreIfOptimistic(CoopSession session, PlayerAction a, string reason)
+        {
+            try
+            {
+                if (session == null || session.Role != CoopRole.Client || !RestorePolicy.NeedsRestore(a, reason)) return;
+                if (Time.realtimeSinceStartup - _lastRestore < 15f) return;
+                _lastRestore = Time.realtimeSinceStartup;
+                CoopUi.Toast("Putting back the host's settings...", ToastKind.Info);
+                session.RequestResync("the host refused our " + a.Kind + ": " + reason);
+            }
+            catch (Exception ex) { Log.Error("restore after refusal", ex); }
         }
 
         string AttemptText()

@@ -28,52 +28,57 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (Role == Core.Coop.Role.Host && (reason = EditGuard(action)) != null) ok = false;   // another player is editing that room
-                else switch (action.Kind)
+                else if (Role == Core.Coop.Role.Host && (reason = HostHoldGuard(action, affected)) != null) ok = false;   // the host is moving that item
+                else
                 {
-                    case ActionKind.BuildRoom: ok = ApplyBuildRoom(action, false, out reason); break;
-                    case ActionKind.EditRoom: ok = ApplyBuildRoom(action, true, out reason); break;
-                    case ActionKind.DeleteRoom: ok = ApplyDeleteRoom(action, out reason); break;
-                    case ActionKind.PlaceItem: ok = ApplyPlaceItem(action, false, out reason); break;
-                    case ActionKind.MoveItem: ok = ApplyPlaceItem(action, true, out reason); break;
-                    case ActionKind.SellItem: ok = ApplySellItem(action, out reason); break;
-                    case ActionKind.BuyPlot: ok = ApplyPlot(action, true, out reason); break;
-                    case ActionKind.SellPlot: ok = ApplyPlot(action, false, out reason); break;
-                    case ActionKind.HireStaff: ok = ApplyHire(action, replay, out reason); break;
-                    case ActionKind.FireStaff: ok = WithStaff(action, s => Game.Level.CharacterEvents.OnStaffFired.InvokeSafe(s), out reason); break;
-                    case ActionKind.SetSalary: ok = WithStaff(action, s => s.SetSalary(Inv.I(action.Get("salary")), action.Get("silent") == "1"), out reason); break;
-                    case ActionKind.PromoteStaff: ok = ApplyPromote(action, out reason); break;
-                    case ActionKind.SetPrice: ok = ApplyPrice(action, out reason); break;
-                    case ActionKind.StartCampaign: ok = ApplyCampaign(action, out reason); break;
-                    case ActionKind.TakeLoan: ok = ApplyLoan(action, true, out reason); break;
-                    case ActionKind.RepayLoan: ok = ApplyLoan(action, false, out reason); break;
-                    case ActionKind.AssignResearch: ok = ApplyResearch(action, out reason); break;
-                    case ActionKind.SetSpeed: ok = ApplySpeed(action, out reason); break;
-                    case ActionKind.SetPause: ok = ApplyPause(action, out reason); break;
-                    case ActionKind.OpenCloseRoom: ok = ApplyOpenClose(action, out reason); break;
-                    case ActionKind.TrainStaff: ok = ApplyTraining(action, out reason); break;
-                    case ActionKind.AssignStaffJob: ok = ApplyStaffDrop(action, out reason); break;
-                    case ActionKind.HospitalPolicy: ok = ApplyPolicy(action, out reason); break;
-                    case ActionKind.RoomCosmetic: ok = ApplyCosmetic(action, out reason); break;
-                    case ActionKind.ChallengeResponse: ok = ApplyChallengeResponse(action, out reason); break;
-                    case ActionKind.PlotChallenge: ok = ApplyPlotChallenge(action, out reason); break;
-                    case ActionKind.EditLock: ok = ApplyEditLock(action, replay, out reason); break;
-                    case ActionKind.ItemMaintenance: ok = ApplyItemMaintenance(action, out reason); break;
-                    case ActionKind.RoomWhoCanUse: ok = ApplyWhoCanUse(action, out reason); break;
-                    case ActionKind.StaffResign: ok = ApplyStaffResign(action, out reason); break;
-                    case ActionKind.RenameCharacter: ok = ApplyRename(action, out reason); break;
-                    case ActionKind.RoboJanitor: ok = ApplyRoboJanitor(action, out reason); break;
-                    case ActionKind.PatientOrder: ok = ApplyPatientOrder(action, replay, out reason); break;   // src/Mod/Bridge/PatientOrders.cs
-                    case ActionKind.ObjectiveAccept: ok = ApplyObjectiveAccept(action, replay, out reason); break;   // src/Mod/Bridge/Objectives.cs
-                    case ActionKind.RoomSetting: ok = ApplyRoomSetting(action, out reason); break;
-                    case ActionKind.DlcAction: ok = ApplyDlcAction(action, out reason); break;
-                    case ActionKind.StaffJobs: case ActionKind.StaffWorkLife: case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
-                        ok = ApplyStaffManagement(action, replay, out reason); break;
-                    default: ok = ApplySimAction(action, replay, out reason); break;   // src/Mod/Bridge/Sim
+                    if (Role == Core.Coop.Role.Client) ReleaseHeldFor(action, affected);   // this player is moving the item the replay changes
+                    switch (action.Kind)
+                    {
+                        case ActionKind.BuildRoom: ok = ApplyBuildRoom(action, false, out reason); break;
+                        case ActionKind.EditRoom: ok = ApplyBuildRoom(action, true, out reason); break;
+                        case ActionKind.DeleteRoom: ok = ApplyDeleteRoom(action, out reason); break;
+                        case ActionKind.PlaceItem: ok = ApplyPlaceItem(action, false, out reason); break;
+                        case ActionKind.MoveItem: ok = ApplyPlaceItem(action, true, out reason); break;
+                        case ActionKind.SellItem: ok = ApplySellItem(action, out reason); break;
+                        case ActionKind.BuyPlot: ok = ApplyPlot(action, true, out reason); break;
+                        case ActionKind.SellPlot: ok = ApplyPlot(action, false, out reason); break;
+                        case ActionKind.HireStaff: ok = ApplyHire(action, replay, out reason); break;
+                        case ActionKind.FireStaff: ok = ApplyFire(action, out reason); break;
+                        case ActionKind.SetSalary: ok = WithStaff(action, s => s.SetSalary(Inv.I(action.Get("salary")), action.Get("silent") == "1"), out reason); break;
+                        case ActionKind.PromoteStaff: ok = ApplyPromote(action, out reason); break;
+                        case ActionKind.SetPrice: ok = ApplyPrice(action, out reason); break;
+                        case ActionKind.StartCampaign: ok = ApplyCampaign(action, out reason); break;
+                        case ActionKind.TakeLoan: ok = ApplyLoan(action, true, out reason); break;
+                        case ActionKind.RepayLoan: ok = ApplyLoan(action, false, out reason); break;
+                        case ActionKind.AssignResearch: ok = ApplyResearch(action, out reason); break;
+                        case ActionKind.SetSpeed: ok = ApplySpeed(action, out reason); break;
+                        case ActionKind.SetPause: ok = ApplyPause(action, out reason); break;
+                        case ActionKind.OpenCloseRoom: ok = ApplyOpenClose(action, out reason); break;
+                        case ActionKind.TrainStaff: ok = ApplyTraining(action, out reason); break;
+                        case ActionKind.AssignStaffJob: ok = ApplyStaffDrop(action, out reason); break;
+                        case ActionKind.HospitalPolicy: ok = ApplyPolicy(action, out reason); break;
+                        case ActionKind.RoomCosmetic: ok = ApplyCosmetic(action, out reason); break;
+                        case ActionKind.ChallengeResponse: ok = ApplyChallengeResponse(action, out reason); break;
+                        case ActionKind.PlotChallenge: ok = ApplyPlotChallenge(action, out reason); break;
+                        case ActionKind.EditLock: ok = ApplyEditLock(action, replay, out reason); break;
+                        case ActionKind.ItemMaintenance: ok = ApplyItemMaintenance(action, out reason); break;
+                        case ActionKind.RoomWhoCanUse: ok = ApplyWhoCanUse(action, out reason); break;
+                        case ActionKind.StaffResign: ok = ApplyStaffResign(action, out reason); break;
+                        case ActionKind.RenameCharacter: ok = ApplyRename(action, out reason); break;
+                        case ActionKind.RoboJanitor: ok = ApplyRoboJanitor(action, out reason); break;
+                        case ActionKind.PatientOrder: ok = ApplyPatientOrder(action, replay, out reason); break;   // src/Mod/Bridge/PatientOrders.cs
+                        case ActionKind.ObjectiveAccept: ok = ApplyObjectiveAccept(action, replay, out reason); break;   // src/Mod/Bridge/Objectives.cs
+                        case ActionKind.RoomSetting: ok = ApplyRoomSetting(action, out reason); break;
+                        case ActionKind.DlcAction: ok = ApplyDlcAction(action, out reason); break;
+                        case ActionKind.StaffJobs: case ActionKind.StaffWorkLife: case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
+                            ok = ApplyStaffManagement(action, replay, out reason); break;
+                        default: ok = ApplySimAction(action, replay, out reason); break;   // src/Mod/Bridge/Sim
+                    }
                 }
             }
             catch (Exception ex) { reason = action.Kind + " failed: " + ex.GetType().Name + ": " + ex.Message; Log.Error("Apply " + action.Kind, ex); ok = false; }
             finally { ApplyDepth--; }
-            try { EditAfter(action); } catch (Exception ex) { Log.Error("EditAfter", ex); }
+            try { EditAfter(action, ok); } catch (Exception ex) { Log.Error("EditAfter", ex); }
             if (ok) ClearUiState(action, affected);
             else Log.Write("BRIDGE Apply " + action.Kind + " refused: " + reason);
             refuse = ok ? null : reason;
@@ -173,6 +178,8 @@ namespace TwoPointCoop.Mod.Bridge
             Room room = Find<Room>(a.Get("room"));
             if (room == null) { refuse = "unknown room " + a.Get("room"); return false; }
             bool open = a.Get("open") == "1";
+            // Room.Open does nothing without spare electricity (Off the Grid): say so instead of broadcasting an open that did not happen
+            if (open && !room.IsOpen && Role != Core.Coop.Role.Client && !room.CanBeOpened()) { refuse = "the room cannot be opened (no spare electricity)"; return false; }
             if (open != room.IsOpen) { if (open) room.Open(); else room.Close(); }
             return true;
         }
@@ -279,7 +286,9 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Called by the runner when the host refused one of this copy's requests.</summary>
         public void OnActionRefused(PlayerAction a)
         {
+            StepRefused(a);
             if (EditRefused(a)) return;
+            if (RevertOptimistic(a)) return;
             if (a == null || a.Kind != ActionKind.MoveItem || Role != Core.Coop.Role.Client || !InLevel) return;
             RoomItem item = Find<RoomItem>(a.Get("item")); MoveOrigin o;
             if (item == null || !_moveOrigins.TryGetValue(item, out o)) return;
@@ -296,6 +305,198 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("OnActionRefused MoveItem", ex); }
             finally { ApplyDepth--; }
+        }
+
+        // ---- client: quick +1/-1 clicks (speed, electricity units, extra staff) ---------------------------------------------------
+        /// <summary>The last absolute target sent per stepper, so a second click before the host's replay asks for one more step
+        /// instead of the same target again (src/Core/Coop/PendingTargets.cs). Client only.</summary>
+        internal static readonly PendingTargets Steps = new PendingTargets(2.0);
+
+        /// <summary>Client: the value the next +1/-1 click of this stepper starts from.</summary>
+        internal static int StepBase(string key, int current) { return IsClient ? Steps.Base(key, current, Time.realtimeSinceStartup) : current; }
+        internal static void StepSent(string key, int target) { if (IsClient) Steps.Note(key, target, Time.realtimeSinceStartup); }
+
+        static string StepKey(PlayerAction a)
+        {
+            switch (a.Kind)
+            {
+                case ActionKind.SetSpeed: return "speed";
+                case ActionKind.DlcAction: return a.Get("op") == "elec" ? "elec." + a.Get("type") : null;
+                case ActionKind.RoomSetting: return a.Get("setting") == "extra" ? "extra." + a.Get("room") : null;
+                default: return null;
+            }
+        }
+
+        void StepRefused(PlayerAction a) { if (a != null && Role == Core.Coop.Role.Client) Steps.Forget(StepKey(a)); }
+
+        // ---- client: optimistic changes the host refused ------------------------------------------------------------------
+        // Policy, room cosmetics, staff job exclusions and work-life sliders keep the local write while the request travels (smooth UI).
+        // A refusal (the room is being edited by someone else, the host is changing level, the staff member is gone, no answer) left that
+        // write on the requester's copy only, with nothing to bring it back. Their raisers carry the old value ("was"); a refused one is put
+        // back, but only if the value is still the one this request asked for (a later accepted change of the same thing wins).
+
+        bool RevertOptimistic(PlayerAction a)
+        {
+            if (a == null || Role != Core.Coop.Role.Client || !InLevel || !a.Args.ContainsKey("was")) return false;
+            switch (a.Kind)
+            {
+                case ActionKind.HospitalPolicy: case ActionKind.RoomCosmetic: case ActionKind.StaffJobs: case ActionKind.StaffWorkLife: break;
+                default: return false;
+            }
+            ApplyDepth++;
+            try
+            {
+                string want = a.Kind == ActionKind.RoomCosmetic ? a.Get("def") : a.Kind == ActionKind.StaffJobs ? a.Get("excl") : a.Get("value");
+                if (OptimisticNow(a) != want) { Log.Write("BRIDGE " + a.Kind + " refused, but it was changed again since: left as it is"); return true; }
+                var back = new PlayerAction { Player = a.Player, Kind = a.Kind };
+                foreach (var kv in a.Args) back.Args[kv.Key] = kv.Value;
+                back.Args[a.Kind == ActionKind.RoomCosmetic ? "def" : a.Kind == ActionKind.StaffJobs ? "excl" : "value"] = a.Get("was");
+                string why; bool ok;
+                switch (a.Kind)
+                {
+                    case ActionKind.HospitalPolicy: ok = ApplyPolicy(back, out why); break;
+                    case ActionKind.RoomCosmetic: ok = ApplyCosmetic(back, out why); break;
+                    case ActionKind.StaffJobs: ok = ApplyStaffJobs(back, out why); break;
+                    default: ok = ApplyWorkLife(back, out why); break;
+                }
+                Log.Write("BRIDGE " + a.Kind + " refused: local change " + (ok ? "put back" : "not put back (" + why + ")"));
+            }
+            catch (Exception ex) { Log.Error("RevertOptimistic " + a.Kind, ex); }
+            finally { ApplyDepth--; }
+            return true;
+        }
+
+        /// <summary>The current local value of what an optimistic action changed, in the action's own format.</summary>
+        string OptimisticNow(PlayerAction a)
+        {
+            switch (a.Kind)
+            {
+                case ActionKind.HospitalPolicy:
+                {
+                    var p = Game.Level.HospitalPolicy;
+                    switch (a.Get("name"))
+                    {
+                        case "DiagnosisCertainty": return Inv.S(p.DiagnosisCertainty);
+                        case "QueueWarningLength": return Inv.S(p.QueueWarningLength);
+                        case "AutoSendForTreatment": return p.AutoSendForTreatment ? "1" : "0";
+                        case "StaffLeaveRooms": return p.StaffLeaveRooms ? "1" : "0";
+                        case "StaffTrainingRequests": return p.StaffTrainingRequests ? "1" : "0";
+                        case "StaffPromotion": return p.StaffPromotion ? "1" : "0";
+                        default: return null;
+                    }
+                }
+                case ActionKind.RoomCosmetic:
+                {
+                    Room room = Find<Room>(a.Get("room")); var vis = room == null ? null : room.FloorPlanVisual;
+                    if (vis == null) return null;
+                    object cur = a.Get("part") == "floor" ? (object)vis.FloorVisualOverride : vis.WallVisualOverride;
+                    return cur == null ? "" : Defs.AssetName(cur);
+                }
+                case ActionKind.StaffJobs:
+                {
+                    Staff s = Find<Staff>(a.Get("staff"));
+                    return s == null ? null : ExclusionCsv(s);
+                }
+                case ActionKind.StaffWorkLife:
+                {
+                    var mgr = Game.Level.WorkLifeBalanceManager;
+                    var bd = mgr == null ? null : mgr.GetBalanceData((StaffDefinition.Type)Inv.I(a.Get("type")), Inv.I(a.Get("rank")));
+                    if (bd == null) return null;
+                    return Math.Abs(bd.Value - Inv.F(a.Get("value"))) < 0.0001f ? a.Get("value") : Inv.S(bd.Value);
+                }
+                default: return null;
+            }
+        }
+
+        // ---- what the local player holds on the cursor -----------------------------------------------------------------
+        // A placed item being moved is off its floor plan and owned by a CursorRoomItem (EditMode.Existing); a new hire is a spawned
+        // Staff on a CursorStaffHeld whose applicant is still in the pool. Another player's action on the same object must not pull it
+        // out from under the cursor: the cursor kept driving a destroyed item (sold, or its room deleted/edited) every frame.
+
+        /// <summary>The applicant the local player is placing as a new hire (CursorStaffHeld), or null.</summary>
+        internal static JobApplicant HeldNewApplicant()
+        {
+            try
+            {
+                var cm = Game.CursorManager; CursorStaffHeld held;
+                if (cm == null || !cm.TryGetActiveMode<CursorStaffHeld>(out held) || held == null) return null;
+                return Refl.Get(held, "_applicant") as JobApplicant;
+            }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>The placed (non-blueprint) item the local player is moving, and its cursor; null when none.</summary>
+        static RoomItem HeldItem(out CursorRoomItem cursor)
+        {
+            cursor = null;
+            try
+            {
+                var cm = Game.CursorManager; if (cm == null) return null;
+                var modes = new List<object> { Refl.Get(cm, "_mode") };
+                var stack = Refl.Get(cm, "_modeStack") as System.Collections.IEnumerable;
+                if (stack != null) foreach (object m in stack) modes.Add(m);
+                foreach (object m in modes)
+                {
+                    var itemCursor = m as CursorRoomItem; if (itemCursor == null) continue;
+                    if (Refl.Get(itemCursor, "_editMode").ToString() != "Existing" || Refl.Get(itemCursor, "_floorPlan") is BlueprintFloorPlan) continue;
+                    var it = Refl.Get(itemCursor, "_roomItem") as RoomItem;
+                    if (it != null) { cursor = itemCursor; return it; }
+                }
+            }
+            catch (Exception ex) { Log.Error("HeldItem", ex); }
+            return null;
+        }
+
+        static bool TouchesHeld(PlayerAction a, List<object> affected, RoomItem held)
+        {
+            if (held == null || affected == null) return false;
+            switch (a.Kind)
+            {
+                case ActionKind.SellItem: case ActionKind.MoveItem: case ActionKind.DeleteRoom: case ActionKind.EditRoom: break;
+                default: return false;
+            }
+            if (affected.Contains(held)) return true;
+            FloorPlan fp = held.FloorPlan;   // a lifted item keeps its floor plan reference (it is only out of Items)
+            return fp != null && fp.OwningRoom != null && affected.Contains(fp.OwningRoom);
+        }
+
+        /// <summary>Host: refuse another player's sell/move of the item the host is moving, or a delete/edit of its room.</summary>
+        string HostHoldGuard(PlayerAction a, List<object> affected)
+        {
+            CursorRoomItem cur;
+            return TouchesHeld(a, affected, HeldItem(out cur)) ? "the host is moving that item" : null;
+        }
+
+        /// <summary>Client, before a replay sells/moves the item this player is moving (or deletes/edits its room): let go of it and put
+        /// it back where it was picked up (as a cancelled move would without the sell), then the replay changes it as on every copy.</summary>
+        void ReleaseHeldFor(PlayerAction a, List<object> affected)
+        {
+            CursorRoomItem cur;
+            RoomItem item = HeldItem(out cur);
+            if (cur == null || !TouchesHeld(a, affected, item)) return;
+            try
+            {
+                Game.Level.BuildingLogic.StopEditingRoomObject(item);
+                if (item.Visual != null) item.Visual.DisableAndDestroyEditingVisuals();
+                Refl.Set(cur, "_roomItem", null);   // the cursor's Destroy would otherwise sell it (DestroyRoomItem)
+                Refl.Set(Game.Level.BuildEvents, "_itemBeingEdited", null);
+                Game.CursorManager.PopMode<CursorRoomItem>();
+                MoveOrigin o;
+                if (_moveOrigins.TryGetValue(item, out o))
+                {
+                    _moveOrigins.Remove(item);
+                    if (!o.Fp.Items.Contains(item))
+                    {
+                        item.FloorPlan = o.Fp; item.Rotation = o.Rot; item.LocalPosition = o.Pos;
+                        DropItem(item, o.Fp, Game.WorldState, Game.Level.BuildEvents);
+                        item.SetValid(true, item.InvalidReasonDebug, item.InvalidReasonDisplay);
+                        RoomItemAlgorithms.RefreshInvalidItemBounds(o.Fp);
+                    }
+                }
+                Log.Write("BRIDGE " + a.Kind + " from player " + a.Player + " touches the item held here: let go of it first");
+                CoopUi.Toast("Another player changed the item you were moving", ToastKind.Warn);
+            }
+            catch (Exception ex) { Log.Error("ReleaseHeldFor", ex); }
         }
 
         static RoomFloorPlanVisual VisualOf(FloorPlan fp)
@@ -343,6 +544,12 @@ namespace TwoPointCoop.Mod.Bridge
                 return true;
             }
             if (item == null) { refuse = "unknown item " + a.Get("item"); return false; }
+            if (Role != Core.Coop.Role.Client)
+            {
+                // CursorDeleteObject silently ignores these (and the id would have been dropped while the item stayed)
+                Room owner = item.OwningRoom;
+                if (owner != null && (owner.Definition.UseBlueprintEditMode(item.Definition) || !item.Definition.CanBeSold())) { refuse = "that item cannot be sold on its own"; return false; }
+            }
             Ids.Remove(item);
             Refl.Call(Game.Level.BuildEvents, "CursorDeleteObject", item);   // the game's sell path: refund, destroy, revalidate
             return true;
@@ -375,6 +582,19 @@ namespace TwoPointCoop.Mod.Bridge
             Staff s = Find<Staff>(a.Get("staff"));
             if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
             act(s);
+            return true;
+        }
+
+        /// <summary>OnStaffFired is a multicast event (~15 subscribers: schedulers, work-life balance, training rooms, staff challenges,
+        /// hospital events, menus). Staff.Fire ignores a second call, the other subscribers do not: two players firing the same staff
+        /// member (or a fire racing a resignation) ran all of them twice. The host refuses a staff member already leaving.</summary>
+        bool ApplyFire(PlayerAction a, out string refuse)
+        {
+            Staff s = Find<Staff>(a.Get("staff"));
+            if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
+            if (Role != Core.Coop.Role.Client && (s.HasBeenFired() || s.HasResigned())) { refuse = "that staff member is already leaving"; return false; }
+            refuse = null;
+            Game.Level.CharacterEvents.OnStaffFired.InvokeSafe(s);
             return true;
         }
 
@@ -411,6 +631,9 @@ namespace TwoPointCoop.Mod.Bridge
                 app = FindApplicant(a.Get("applicant"));
                 if (app == null) { refuse = "unknown applicant " + a.Get("applicant"); return false; }
                 if (!cm.CanSpawnMoreStaff) { refuse = "staff limit reached"; return false; }
+                // The host's own pickup (OnStaffHireEvent) leaves the applicant in the pool until the drop: hiring it for a client now
+                // made a second staff member from the same applicant when the host dropped its own (two staff, two fees, on every copy).
+                if (ReferenceEquals(HeldNewApplicant(), app)) { refuse = "the host is placing that applicant"; return false; }
                 if (!level.FinanceManager.CanAfford(app.RecruitmentFee)) { refuse = "cannot afford fee"; return false; }
                 try { a.Blob = CaptureApplicant(app).Encode(); } catch (Exception ex) { Log.Error("hire: applicant data", ex); }
             }
@@ -456,8 +679,17 @@ namespace TwoPointCoop.Mod.Bridge
             }
             var def = Defs.Find<MarketingCampaignDefinition>(a.Get("def"));
             if (comp == null || def == null) { refuse = "unknown marketing item or campaign"; return false; }
-            if (Role != Core.Coop.Role.Client && !Game.FinanceManager.CanAfford(comp.Cost)) { /* cost depends on the pending campaign; the game charges via OnCampaignStarted */ }
-            comp.StartCampaign(def, Inv.I(a.Get("duration"), 1));
+            int months = Inv.I(a.Get("duration"), 1);
+            if (Role != Core.Coop.Role.Client)
+            {
+                // MarketingCampaignComponent.Cost reads _activeCampaign, which is null before a start: reading it threw a
+                // NullReferenceException here, so every client's campaign was refused. The menu's own check (MarketingCampaignMenu): launch
+                // cost + months * monthly spend of the chosen campaign. A second start on a busy item (two players) is refused.
+                if (comp.ActiveCampaign != null) { refuse = "a campaign is already running there"; return false; }
+                int cost = def.LaunchCost + months * def.MonthlySpend;
+                if (!Game.FinanceManager.CanAfford(cost)) { refuse = "cannot afford the campaign (" + cost + ")"; return false; }
+            }
+            comp.StartCampaign(def, months);
             return true;
         }
 
@@ -494,6 +726,11 @@ namespace TwoPointCoop.Mod.Bridge
                 Game.Level.ResearchManager.RemoveResearchProject(proj, item);
                 return true;
             }
+            var assigned = item.GetComponent<ResearchProjectComponent>();
+            if (assigned == null) { refuse = "that item cannot research"; return false; }
+            // The research menus assign only to an idle item; AssignProject itself does not clear the old project, whose Assigned list
+            // then kept the item (two players assigning to the same desk). The host refuses a busy item.
+            if (Role != Core.Coop.Role.Client && assigned.Project != null) { refuse = "that item is already researching"; return false; }
             Game.Level.ResearchManager.AssignProject(proj, item);
             return true;
         }
@@ -519,6 +756,8 @@ namespace TwoPointCoop.Mod.Bridge
             if (Role != Core.Coop.Role.Client)
             {
                 if (!room.IsOpen && !room.CanBeOpened()) { refuse = "training room cannot be opened"; return false; }
+                // StartTraining has no guard: a second course in a busy room (two players) replaced the teacher and kept the old pupils
+                if (!logic.IsAvailable) { refuse = "that training room is already in use"; return false; }
                 if (trainer.HasBeenFired() || trainees.Exists(t => t.HasBeenFired())) { refuse = "staff member is gone"; return false; }
             }
             logic.StartTraining(course, trainer, trainees);
@@ -534,6 +773,8 @@ namespace TwoPointCoop.Mod.Bridge
             Staff s = Find<Staff>(a.Get("staff"));
             if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
             if (s.HasBeenFired()) { refuse = "staff member is gone"; return false; }
+            // the host's player is carrying that staff member: its own drop decides (a job given while on the cursor would be dropped again)
+            if (Role == Core.Coop.Role.Host && s.GetComponent<StaffPickedUpState>() != null) { refuse = "the host is moving that staff member"; return false; }
             Vector3 pos = Inv.V(a.Get("pos"));
             var ws = Game.WorldState;
             Room room = ws.GetRoomAtWorldCoord(pos, true, false);
@@ -632,6 +873,9 @@ namespace TwoPointCoop.Mod.Bridge
             int idx = Inv.I(a.Get("plot"), -1);
             if (idx < 0 || idx >= plots.Count) { refuse = "bad plot index " + idx; return false; }
             // one objective name on every copy (the game would make up a Guid per copy; src/Mod/Bridge/Objectives.cs)
+            // HospitalPlot.StartChallenge has no guard of its own: a second start (two players on the plot menu) made a second objective
+            // and subscribed OnObjectiveCompleted twice. The menu hides the button while the challenge runs; the host refuses the same.
+            if (Role != Core.Coop.Role.Client && plots[idx].ChallengeActive) { refuse = "that plot's challenge is already running"; return false; }
             string name = a.Get("objname");
             if (name.Length == 0 && Role == Core.Coop.Role.Host) a.Args["objname"] = name = NewObjectiveName("Plot");
             WithObjectiveName(name, () => plots[idx].StartChallenge());

@@ -69,6 +69,17 @@ Definition names: `Defs` maps a game definition to the asset name of its `Shared
 
 Items in a room blueprint that is still being drawn are never networked; the whole blueprint goes in one BuildRoom/EditRoom blob.
 
+**Concurrency and refusals (wave 3, docs/REVIEW-bridge.md "Wave 3 review").** The host refuses what two players would otherwise both do: a second
+fire of a leaving staff member, a second plot challenge, a second course in a busy training room, research on a busy item, a campaign on a
+busy item (and checks its cost: launch + months x monthly), a client's hire of the applicant the host is placing, a client's job drop of a
+staff member the host carries, sell/move of the item the host is moving (or delete/edit of its room), an edit lock on a room the host is
+moving an item of, an open without spare electricity, an unsellable item. A client whose held item (a move in progress) is changed by a
+replay lets go of it first (put back where it was picked up), then the replay applies. Optimistic writes carry `was` (HospitalPolicy,
+RoomCosmetic, StaffJobs, StaffWorkLife) and are put back on the requester when refused, if still unchanged. Steppers (speed +/-,
+electricity units, extra staff) build a quick second click on the target already sent (`PendingTargets`, 2 s). A client's challenge
+notice/debrief/intro/outro that times out sends nothing (the host's own notice decides). Scope counters (`Nested`, cosmetic/outfit
+scopes, `LocalPauseScope`, `LetterTimeout`) close in Harmony finalizers.
+
 ## HostState
 
 `ReadHostState`: `FinanceManager.Balance`, `TimelineManager` day/month/year (+ `Extra`: totalDays/Months/Years, `elapsed` seconds into the day), `GameTime.TimeScaleIndex`, `IsPausedByUser`, reputation (`OverallReputation * 1000`), and (refreshed once a second, `SimReadState`) `Extra["rep.<field>"]`: the `ReputationTracker` totals (`_totalMedicalReputation`, `_totalPatientReputation`, `_desiredTotalPatientReputation`, `_totalStaffReputation`, `_desiredTotalStaffReputation`, `_totalPricesReputation`, `_totalSpecialReputation`, `_normalisedMedicalReputation`, `_normalisedStaffReputation`) and `Extra["prestige"]` (`PrestigeTracker._totalPoints`, the hospital level). `ApplyHostState` (client): balance through the `Balance` setter (fires `OnBalanceUpdated` only), date by reflection on the private fields (corrects the clock when absolute game time differs by over 2 s, so a client a moment past midnight is not set back a day), speed and user pause through the setters under the apply flag. Reputation: the totals are written and the game's own `CalculateOverallHospitalReputation` runs (fires `OnReputationChangedEvent` when the overall value moved); hospital level: the private `PrestigeTracker.Modify(difference)` (recomputes the level and progress, fires `OnPrestigeChangedEvent`, plays the level-up sound) when the points differ by 0.5 or more. `FinanceManager.ModifyBalance` never changes a client's balance, but on a client it still runs the presentation/statistics side (see below). Host-local pauses (menus, popups, map) reach clients as `Extra["frozen"]`: the client holds `Time.timeScale` at 0 while it is set. A client's own local pauses stay local; the map's fade pause is never sent as a SetPause.

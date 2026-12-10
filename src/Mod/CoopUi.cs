@@ -14,6 +14,12 @@ namespace TwoPointCoop.Mod
     public class CoopUi : MonoBehaviour
     {
         static readonly ToastQueue Toasts = new ToastQueue();
+        /// <summary>Who did what (applied actions of every player) and the chat log; filled by CoopRunner, drawn here.</summary>
+        public static readonly ActivityFeed Feed = new ActivityFeed();
+        public static readonly ChatLog Chat = new ChatLog();
+        static bool _showFeed = true, _showChat = true;
+        static bool _chatOpen, _focusChat; static string _chatText = ""; static int _chatOpenFrame = -10;
+        static int _lastPerms = (int)PermCategory.All;
         static Rect _rect = new Rect(40, 60, 400, 10);
         static bool _open;
         static KeyCode _key = KeyCode.F8;
@@ -33,6 +39,21 @@ namespace TwoPointCoop.Mod
         }
 
         public static void Toggle() { _open = !_open; }
+
+        /// <summary>An action of any player was applied: one line in the feed (main thread).</summary>
+        public static void Activity(int player, string name, string text)
+        {
+            try { Feed.Add(player, name, text, Time.realtimeSinceStartup); } catch (Exception) { }
+        }
+
+        /// <summary>A chat line arrived (from = -1: a notice for us only).</summary>
+        public static void ChatIn(int from, string name, string text)
+        {
+            try { Chat.Add(from, name, text, Time.realtimeSinceStartup); } catch (Exception) { }
+        }
+
+        /// <summary>A new session starts or ends: forget the old feed and chat.</summary>
+        public static void ResetSession() { Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
 
         void Init()
         {
@@ -54,26 +75,152 @@ namespace TwoPointCoop.Mod
                 try
                 {
                     Event e = Event.current;
-                    if (e != null && e.type == EventType.KeyDown && e.keyCode == _key) { _open = !_open; e.Use(); }
-                    float w = Screen.width / _scale;
+                    float w = Screen.width / _scale, h = Screen.height / _scale;
                     var bridge = GameBridge.Instance;
                     bool inLevel = bridge != null && bridge.InLevel;
+                    var session = CoopRunner.Session;
+                    bool live = session != null && session.State == ClientState.Active && inLevel;
+                    if (e.type == EventType.Repaint) UiInput.BeginFrame();
+                    if (e.type == EventType.MouseDown && !UiInput.OverWindow()) { GUI.FocusControl(""); if (_chatOpen && Time.frameCount > _chatOpenFrame + 1) _chatOpen = false; }
+                    if (e.type == EventType.KeyDown && e.keyCode == _key) { _open = !_open; e.Use(); }
+                    else if (e.type == EventType.KeyDown && live && !_chatOpen && !UiInput.Typing && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.T))
+                    { _chatOpen = true; _focusChat = true; _chatText = ""; _chatOpenFrame = Time.frameCount; e.Use(); }
                     if (!_open)
                     {
-                        if (!inLevel && GUI.Button(new Rect(w - 150, 10, 140, 30), "Co-op (" + _key + ")")) _open = true;
-                        else if (Settings.Ctl.Active) GUI.Label(new Rect(10, Screen.height / _scale - 28, 420, 24), "Co-op: " + CoopRunner.Phase + "  (" + _key + ")");
+                        var menuBtn = new Rect(w - 150, 10, 140, 30);
+                        if (!inLevel) { UiInput.AddRect(menuBtn, _scale); if (GUI.Button(menuBtn, "Co-op (" + _key + ")")) _open = true; }
+                        else if (Settings.Ctl.Active) GUI.Label(new Rect(10, h - 28, 420, 24), "Co-op: " + CoopRunner.Phase + "  (" + _key + ")");
                     }
                     else
                     {
                         _rect = GUILayout.Window(0x7C0, _rect, DrawWindow, "Two Point Co-op   (" + _key + " to close)", GUILayout.Width(400));
-                        _rect.x = Mathf.Clamp(_rect.x, 0, Mathf.Max(0, w - 100)); _rect.y = Mathf.Clamp(_rect.y, 0, Mathf.Max(0, Screen.height / _scale - 40));
+                        _rect.x = Mathf.Clamp(_rect.x, 0, Mathf.Max(0, w - 100)); _rect.y = Mathf.Clamp(_rect.y, 0, Mathf.Max(0, h - 40));
+                        UiInput.AddRect(_rect, _scale);
                     }
+                    if (session != null) { WatchPermissions(session); DrawSyncBadge(session, w); } else _lastPerms = (int)PermCategory.All;
+                    if (live && _showFeed) DrawFeed(w);
+                    if (live && _showChat) DrawChat(w, h, session);
                     DrawToasts(w);
                     LifecycleUi.Draw(w);
+                    if (live && !_chatOpen && Input.GetKey(KeyCode.Tab) && !UiInput.Typing) DrawPlayersOverlay(w, h, session);
+                    // keys belong to the game unless a co-op text field has focus
+                    string focus = GUI.GetNameOfFocusedControl();
+                    UiInput.Typing = _chatOpen || (!string.IsNullOrEmpty(focus) && focus.StartsWith("coop", StringComparison.Ordinal));
                 }
                 finally { GUI.matrix = old; }
             }
             catch (Exception ex) { if (_errorCount++ < 3) Log.Error("coop ui", ex); }
+        }
+
+        static Color PlayerCol(int index) { var c = CoopText.PlayerColor(index); return new Color(c[0], c[1], c[2]); }
+
+        static void Shadowed(Rect r, string text, Color c, GUIStyle st)
+        {
+            var old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, c.a); GUI.Label(new Rect(r.x + 1, r.y + 1, r.width, r.height), text, st);
+            GUI.color = c; GUI.Label(r, text, st);
+            GUI.color = old;
+        }
+
+        /// <summary>The last few applied actions at the top right: "B built GP Office", coloured per player, fading out.</summary>
+        void DrawFeed(float w)
+        {
+            const double MaxAge = 14, Fade = 3;
+            double now = Time.realtimeSinceStartup;
+            var list = Feed.Recent(now, 6, MaxAge);
+            if (list.Count == 0) return;
+            var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleRight, wordWrap = false, fontSize = 13 };
+            float y = 50;
+            foreach (var en in list)
+            {
+                double left = MaxAge - (now - en.Born);
+                float a = left >= Fade ? 1f : (float)Math.Max(0, left / Fade);
+                var c = PlayerCol(en.Player); c.a = a;
+                Shadowed(new Rect(w - 420, y, 410, 20), ActivityFeed.Line(en), c, st);
+                y += 20;
+            }
+        }
+
+        /// <summary>Chat lines above the badge (fade after a while), and the input line while open.</summary>
+        void DrawChat(float w, float h, CoopSession s)
+        {
+            double now = Time.realtimeSinceStartup;
+            var lines = Chat.Recent(now, _chatOpen ? 12 : 7, _chatOpen ? 0 : 18);
+            var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = false, fontSize = 13 };
+            float y = h - 62 - 20 * lines.Count;
+            foreach (var l in lines)
+            {
+                double left = 18 - (now - l.Born);
+                float a = _chatOpen || left >= 3 ? 1f : (float)Math.Max(0, left / 3);
+                var c = l.From < 0 ? new Color(1f, 0.9f, 0.45f, a) : PlayerCol(l.From); c.a = a;
+                string text = l.From < 0 ? l.Text : l.Name + ": " + l.Text;
+                Shadowed(new Rect(10, y, 640, 20), text, c, st);
+                y += 20;
+            }
+            if (!_chatOpen) return;
+            var r = new Rect(10, h - 56, 520, 26);
+            UiInput.AddRect(r, _scale);
+            Event e = Event.current;
+            if (e.type == EventType.KeyDown)
+            {
+                if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+                {
+                    if (!string.IsNullOrEmpty((_chatText ?? "").Trim()) && !s.SendChat(_chatText)) Toast("Chat is not connected", ToastKind.Warn);
+                    _chatOpen = false; _chatText = ""; GUI.FocusControl(""); e.Use(); return;
+                }
+                if (e.keyCode == KeyCode.Escape) { _chatOpen = false; _chatText = ""; GUI.FocusControl(""); e.Use(); return; }
+                if (e.keyCode == KeyCode.None && Time.frameCount <= _chatOpenFrame + 1) e.Use();   // the typed character of the key that opened the chat
+            }
+            GUI.SetNextControlName("coopchat");
+            _chatText = GUI.TextField(r, _chatText ?? "", ChatText.MaxLength);
+            if (_focusChat) { GUI.FocusControl("coopchat"); if (e.type == EventType.Repaint) _focusChat = false; }
+            GUI.Label(new Rect(10, h - 30, 520, 20), "Enter sends, Esc cancels");
+        }
+
+        /// <summary>Hold Tab: everybody in the game with ping, state and what the host lets them do.</summary>
+        void DrawPlayersOverlay(float w, float h, CoopSession s)
+        {
+            IList<TwoPointCoop.Core.Coop.PlayerInfo> list;
+            try { list = s.Players; } catch (Exception) { return; }
+            float rw = 520, rh = 70 + 26 * list.Count;
+            var r = new Rect((w - rw) / 2f, h * 0.2f, rw, rh);
+            var old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.8f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = old;
+            var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = false, fontSize = 15 };
+            GUI.Label(new Rect(r.x + 14, r.y + 6, rw - 28, 24), "Players", st);
+            float y = r.y + 34;
+            foreach (var p in list)
+            {
+                var c = PlayerCol(p.Index);
+                string perms = Permissions.Denied(p.Perms);
+                Shadowed(new Rect(r.x + 14, y, rw - 28, 24), CoopText.Row(p, s.LocalIndex) + (perms.Length > 0 ? "   [" + perms + "]" : ""), c, st);
+                y += 26;
+            }
+            var sc = s.Sync == SyncLevel.Ok ? new Color(0.55f, 1f, 0.6f) : s.Sync == SyncLevel.Busy ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.55f, 0.5f);
+            Shadowed(new Rect(r.x + 14, y + 4, rw - 28, 24), s.SyncDetail, sc, st);
+        }
+
+        /// <summary>A small badge while this copy is not in step (loading, resyncing, out of sync, host away).</summary>
+        void DrawSyncBadge(CoopSession s, float w)
+        {
+            if (s.Sync == SyncLevel.Ok) return;
+            var c = s.Sync == SyncLevel.Busy ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.55f, 0.5f);
+            var st = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, wordWrap = false, fontSize = 14 };
+            string text = (s.Sync == SyncLevel.Bad ? "! " : "") + s.SyncDetail;
+            float bw = Mathf.Min(560f, 40f + text.Length * 7.5f);
+            var r = new Rect((w - bw) / 2f, Screen.height / _scale - 60f, bw, 26f);
+            var old = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.7f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = old;
+            Shadowed(r, text, c, st);
+        }
+
+        /// <summary>A client is told when the host changes what it may do.</summary>
+        void WatchPermissions(CoopSession s)
+        {
+            if (s.Role != TwoPointCoop.Core.Coop.Role.Client || s.State != ClientState.Active || s.LocalIndex < 0) return;
+            int now = s.PermissionsOf(s.LocalIndex);
+            if (now == _lastPerms) return;
+            _lastPerms = now;
+            Toast(now == (int)PermCategory.All ? "The host lets you do everything" : "The host changed your permissions: " + Permissions.Denied(now), ToastKind.Warn);
         }
 
         void DrawToasts(float w)
@@ -104,6 +251,13 @@ namespace TwoPointCoop.Mod
             {
                 var ctl = Settings.Ctl;
                 GUILayout.Label("Status: " + CoopRunner.Phase);
+                var ses = CoopRunner.Session;
+                if (ses != null && ctl.Active)
+                {
+                    var c0 = GUI.color;
+                    GUI.color = ses.Sync == SyncLevel.Ok ? new Color(0.55f, 1f, 0.6f) : ses.Sync == SyncLevel.Busy ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.55f, 0.5f);
+                    GUILayout.Label("Sync: " + SyncText.Of(ses.Sync) + " - " + ses.SyncDetail); GUI.color = c0;
+                }
                 if (!string.IsNullOrEmpty(ctl.LastError))
                 {
                     var c = GUI.color; GUI.color = new Color(1f, 0.55f, 0.5f);
@@ -131,7 +285,7 @@ namespace TwoPointCoop.Mod
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label("Your name", GUILayout.Width(80));
-            _nameText = GUILayout.TextField(_nameText ?? "", 24);
+            GUI.SetNextControlName("coop.name"); _nameText = GUILayout.TextField(_nameText ?? "", 24);
             GUILayout.EndHorizontal();
             _linkSel = GUILayout.Toolbar(_linkSel, new[] { "LAN / VPN (TCP)", "Steam (experimental)" });
             var link = _linkSel == 1 ? LinkKind.Steam : LinkKind.Tcp;
@@ -143,7 +297,7 @@ namespace TwoPointCoop.Mod
             {
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Port", GUILayout.Width(80));
-                _portText = GUILayout.TextField(_portText ?? "", 5, GUILayout.Width(70));
+                GUI.SetNextControlName("coop.port"); _portText = GUILayout.TextField(_portText ?? "", 5, GUILayout.Width(70));
                 if (GUILayout.Button(inLevel ? "Host this game" : "Host (after loading a save)"))
                 {
                     Commit();
@@ -153,7 +307,7 @@ namespace TwoPointCoop.Mod
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Host IP", GUILayout.Width(80));
-                _ipText = GUILayout.TextField(_ipText ?? "");
+                GUI.SetNextControlName("coop.ip"); _ipText = GUILayout.TextField(_ipText ?? "");
                 if (GUILayout.Button("Join", GUILayout.Width(70)))
                 {
                     Commit();
@@ -172,7 +326,7 @@ namespace TwoPointCoop.Mod
                 }
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Lobby code", GUILayout.Width(80));
-                _codeText = GUILayout.TextField(_codeText ?? "", 24);
+                GUI.SetNextControlName("coop.code"); _codeText = GUILayout.TextField(_codeText ?? "", 24);
                 if (GUILayout.Button("Join", GUILayout.Width(70)))
                 {
                     Commit();
@@ -241,10 +395,28 @@ namespace TwoPointCoop.Mod
             var old = GUI.color;
             foreach (var p in list)
             {
-                var c = CoopText.PlayerColor(p.Index);
-                GUI.color = new Color(c[0], c[1], c[2]);
-                GUILayout.Label(CoopText.Row(p, s.LocalIndex));
+                GUI.color = PlayerCol(p.Index);
+                string perms = Permissions.Denied(p.Perms);
+                GUILayout.Label(CoopText.Row(p, s.LocalIndex) + (perms.Length > 0 ? "   [" + perms + "]" : ""));
+                if (s.Role == TwoPointCoop.Core.Coop.Role.Host && p.Index != 0)
+                {
+                    GUI.color = old;
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("  may:", GUILayout.Width(44));
+                    foreach (var cat in Permissions.Each)
+                    {
+                        bool has = Permissions.Has(p.Perms, cat);
+                        if (GUILayout.Toggle(has, Permissions.Label(cat), "Button") != has) s.TogglePermission(p.Index, cat);
+                    }
+                    GUILayout.EndHorizontal();
+                }
             }
+            GUI.color = old;
+            GUILayout.BeginHorizontal();
+            _showFeed = GUILayout.Toggle(_showFeed, "Show who did what");
+            _showChat = GUILayout.Toggle(_showChat, "Show chat");
+            GUILayout.EndHorizontal();
+            GUILayout.Label("Enter or T: chat.  Hold Tab: players and ping.");
             GUI.color = old;
         }
     }

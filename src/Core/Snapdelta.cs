@@ -28,6 +28,12 @@ namespace TwoPointCoop.Core
         public List<string> RemovedProps = new List<string>();
         /// <summary>The values of the fields in Mask (Make: the current frame's entity; ReadBody: a partial one: Props holds only the changed ones).</summary>
         public EntityState Values;
+        /// <summary>With FPos: 0 = the position travels whole (Values.X/Y/Z), 1 or 2 = as steps of PosStep from the base frame's position
+        /// (Qx/Qy/Qz; 1: a byte each, 2: a short each). Only a moving entity's position is ever stepped: a stopped one is exact.</summary>
+        public byte PosMode;
+        /// <summary>ReadBody: the mask as it came off the wire.</summary>
+        internal byte Wire;
+        public int Qx, Qy, Qz;
     }
 
     /// <summary>The body of a SnapDelta message: NetIds of the base frame that are gone, entities changed or new.</summary>
@@ -58,8 +64,9 @@ namespace TwoPointCoop.Core
         public const byte SeqBlockTag = 0x53;
         /// <summary>A moving entity's position is resent when it is more than this far (m) from what the joined copy has.</summary>
         public const float PosMetres = 0.02f;
-        /// <summary>A keyframe at least this often (s), whatever happens.</summary>
-        public const double KeyEverySeconds = 10;
+        /// <summary>A keyframe at least this often (s), whatever happens. The host keeps each player's frames exactly as that player rebuilds
+        /// them, so this is a safety net, not a repair: at 300 patients and 80 staff a keyframe is 12 KB.</summary>
+        public const double KeyEverySeconds = 30;
         /// <summary>No acknowledgement for this long (s) while sending: the next one is a keyframe.</summary>
         public const double AckWindowSeconds = 2;
         /// <summary>Frames each side keeps per player.</summary>
@@ -71,6 +78,10 @@ namespace TwoPointCoop.Core
         /// <summary>Set on an entity the base does not have; the other fields follow in full.</summary>
         public const byte FNew = 8;
         const byte AllFields = FPos | FKind | FProps | FNew;
+        // The wire mask also carries (protocol 2): how the position is written, the moving flag, and whether property names are gone.
+        const byte WQ8 = 16, WQ16 = 32, WMoving = 64, WRemoved = 128;
+        /// <summary>A moving entity's position travels as whole steps of this many metres from the base frame's (error at most half of it).</summary>
+        public const float PosStep = 0.02f;
 
         // ---------------------------------------------------------------- comparing
 
@@ -101,45 +112,70 @@ namespace TwoPointCoop.Core
 
         // ---------------------------------------------------------------- the wire (called from Protocol)
 
-        static void WriteFields(BinaryWriter w, byte mask, EntityState e, List<string> removed)
+        static void WriteFields(BinaryWriter w, byte mask, DeltaEntity du, Dictionary<string, int> table)
         {
-            if ((mask & FPos) != 0) { w.Write(e.X); w.Write(e.Y); w.Write(e.Z); w.Write(e.Moving); }
-            if ((mask & FKind) != 0) w.Write(e.Kind ?? "");
+            EntityState e = du.Values;
+            if ((mask & FPos) != 0)
+            {
+                if (du.PosMode == 1) { w.Write((sbyte)du.Qx); w.Write((sbyte)du.Qy); w.Write((sbyte)du.Qz); }
+                else if (du.PosMode == 2) { w.Write((short)du.Qx); w.Write((short)du.Qy); w.Write((short)du.Qz); }
+                else { w.Write(e.X); w.Write(e.Y); w.Write(e.Z); }
+            }
+            if ((mask & FKind) != 0) EntityWire.WriteWord(w, e.Kind ?? "");
             if ((mask & FProps) != 0)
             {
-                // a new entity carries all its properties; a changed one only the set or changed ones, then the gone names
-                w.Write((ushort)e.Props.Count);
-                foreach (var kv in e.Props) { w.Write(kv.Key ?? ""); w.Write(kv.Value ?? ""); }
-                w.Write((ushort)removed.Count);
-                foreach (string k in removed) w.Write(k ?? "");
+                // a new entity carries all its properties; a changed one only the set or changed ones, then (when the mask says so) the gone names
+                EntityWire.WriteProps(w, e.Props, table);
+                if (du.RemovedProps.Count > 0)
+                {
+                    EntityWire.WriteVar(w, (uint)du.RemovedProps.Count);
+                    foreach (string k in du.RemovedProps) EntityWire.WriteWord(w, k ?? "");
+                }
             }
         }
 
-        static void ReadFields(BinaryReader r, byte mask, DeltaEntity du, Func<string> readText)
+        static void ReadFields(BinaryReader r, byte mask, DeltaEntity du, Func<string> readText, List<string> table)
         {
             EntityState e = du.Values;
-            if ((mask & FPos) != 0) { e.X = r.ReadSingle(); e.Y = r.ReadSingle(); e.Z = r.ReadSingle(); e.Moving = r.ReadBoolean(); }
-            if ((mask & FKind) != 0) e.Kind = readText();
+            if ((mask & FPos) != 0)
+            {
+                if (du.PosMode == 1) { du.Qx = r.ReadSByte(); du.Qy = r.ReadSByte(); du.Qz = r.ReadSByte(); }
+                else if (du.PosMode == 2) { du.Qx = r.ReadInt16(); du.Qy = r.ReadInt16(); du.Qz = r.ReadInt16(); }
+                else { e.X = r.ReadSingle(); e.Y = r.ReadSingle(); e.Z = r.ReadSingle(); }
+            }
+            if ((mask & FKind) != 0) e.Kind = EntityWire.ReadWord(r, readText);
             if ((mask & FProps) != 0)
             {
-                int n = r.ReadUInt16();
-                for (int i = 0; i < n; i++) { string k = readText(); e.Props[k] = readText(); }
-                int gone = r.ReadUInt16();
-                for (int i = 0; i < gone; i++) du.RemovedProps.Add(readText());
+                EntityWire.ReadProps(r, readText, table, e.Props);
+                if ((du.Wire & WRemoved) != 0)
+                {
+                    int gone = EntityWire.ReadCount(r, EntityWire.MaxProps);
+                    for (int i = 0; i < gone; i++) du.RemovedProps.Add(EntityWire.ReadWord(r, readText));
+                }
             }
         }
 
         public static void WriteBody(BinaryWriter w, DeltaBody d)
         {
-            w.Write(d.Removed.Count);
-            foreach (int id in d.Removed) w.Write(id);
-            w.Write(d.Entities.Count);
+            var table = new Dictionary<string, int>(StringComparer.Ordinal);
+            EntityWire.WriteVar(w, (uint)d.Removed.Count);
+            int prev = 0;
+            foreach (int id in d.Removed) EntityWire.WriteId(w, id, ref prev);
+            EntityWire.WriteVar(w, (uint)d.Entities.Count);
+            prev = 0;
             foreach (DeltaEntity du in d.Entities)
             {
-                w.Write(du.NetId);
+                EntityWire.WriteId(w, du.NetId, ref prev);
                 byte mask = (du.Mask & FNew) != 0 ? AllFields : du.Mask;
-                w.Write(mask);
-                WriteFields(w, mask, du.Values, du.RemovedProps);
+                byte wire = mask;
+                if ((mask & FPos) != 0)
+                {
+                    if (du.PosMode == 1) wire |= WQ8; else if (du.PosMode == 2) wire |= WQ16;
+                    if (du.Values.Moving) wire |= WMoving;
+                }
+                if ((mask & FProps) != 0 && du.RemovedProps.Count > 0) wire |= WRemoved;
+                w.Write(wire);
+                WriteFields(w, mask, du, table);
             }
         }
 
@@ -148,18 +184,23 @@ namespace TwoPointCoop.Core
         public static DeltaBody ReadBody(BinaryReader r, Func<string> readText)
         {
             var d = new DeltaBody();
-            int removed = r.ReadInt32();
-            if (removed < 0 || removed > MaxBody) throw new InvalidDataException("Bad list length " + removed);
-            for (int i = 0; i < removed; i++) d.Removed.Add(r.ReadInt32());
-            int n = r.ReadInt32();
-            if (n < 0 || n > MaxBody) throw new InvalidDataException("Bad list length " + n);
+            var table = new List<string>();
+            int removed = EntityWire.ReadCount(r, MaxBody);
+            int prev = 0;
+            for (int i = 0; i < removed; i++) d.Removed.Add(EntityWire.ReadId(r, ref prev));
+            int n = EntityWire.ReadCount(r, MaxBody);
+            prev = 0;
             for (int i = 0; i < n; i++)
             {
-                var du = new DeltaEntity { NetId = r.ReadInt32() };
-                du.Mask = r.ReadByte();
-                if ((du.Mask & ~AllFields) != 0) throw new InvalidDataException("Unknown snapshot delta fields " + du.Mask);
-                du.Values = new EntityState { NetId = du.NetId };
-                ReadFields(r, du.Mask, du, readText);
+                var du = new DeltaEntity { NetId = EntityWire.ReadId(r, ref prev) };
+                byte wire = r.ReadByte();
+                du.Wire = wire;
+                du.Mask = (byte)(wire & AllFields);
+                if ((wire & WQ8) != 0) du.PosMode = 1; else if ((wire & WQ16) != 0) du.PosMode = 2;
+                if (du.PosMode != 0 && (wire & FPos) == 0) throw new InvalidDataException("Position steps without a position in snapshot delta");
+                if ((wire & WRemoved) != 0 && (wire & FProps) == 0) throw new InvalidDataException("Removed properties without properties in snapshot delta");
+                du.Values = new EntityState { NetId = du.NetId, Moving = (wire & WMoving) != 0 };
+                ReadFields(r, du.Mask, du, readText, table);
                 d.Entities.Add(du);
             }
             return d;
@@ -177,6 +218,17 @@ namespace TwoPointCoop.Core
                 b.Index = dup ? null : map; b.IndexOf = b.Entities; b.IndexCount = b.Entities.Count;
             }
             return b.Index;
+        }
+
+        /// <summary>A moving entity's new position as whole steps from the base's, when they fit in a byte or a short each.</summary>
+        static void StepPosition(DeltaEntity du, EntityState old, EntityState c)
+        {
+            if (!c.Moving) return;
+            double qx = Math.Round((c.X - old.X) / PosStep), qy = Math.Round((c.Y - old.Y) / PosStep), qz = Math.Round((c.Z - old.Z) / PosStep);
+            double big = Math.Max(Math.Abs(qx), Math.Max(Math.Abs(qy), Math.Abs(qz)));
+            if (double.IsNaN(big) || big > short.MaxValue) return;
+            du.Qx = (int)qx; du.Qy = (int)qy; du.Qz = (int)qz;
+            du.PosMode = (byte)(big <= sbyte.MaxValue ? 1 : 2);
         }
 
         /// <summary>
@@ -198,6 +250,7 @@ namespace TwoPointCoop.Core
                     byte mask = Diff(old, c);
                     if (mask == 0) continue;
                     var du = new DeltaEntity { NetId = c.NetId, Mask = mask, Values = c };
+                    if ((mask & FPos) != 0) StepPosition(du, old, c);
                     if ((mask & FProps) != 0)
                     {
                         // only the changed or new properties travel; the gone ones are named
@@ -239,7 +292,12 @@ namespace TwoPointCoop.Core
                 if (!changed.TryGetValue(e.NetId, out du)) { result.Add(e); continue; }
                 EntityState u = e.Copy();
                 EntityState v = du.Values;
-                if ((du.Mask & FPos) != 0) { u.X = v.X; u.Y = v.Y; u.Z = v.Z; u.Moving = v.Moving; }
+                if ((du.Mask & FPos) != 0)
+                {
+                    if (du.PosMode == 0) { u.X = v.X; u.Y = v.Y; u.Z = v.Z; }
+                    else { u.X = e.X + du.Qx * PosStep; u.Y = e.Y + du.Qy * PosStep; u.Z = e.Z + du.Qz * PosStep; }
+                    u.Moving = v.Moving;
+                }
                 if ((du.Mask & FKind) != 0) u.Kind = v.Kind;
                 if ((du.Mask & FProps) != 0)
                 {
