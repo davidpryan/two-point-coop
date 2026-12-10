@@ -221,7 +221,7 @@ namespace TpmCoop
             __state = null;
             try
             {
-                if (bPlacementCancelled || !BuildNet.HostCapture || Items.InRoomBuild()) return;
+                if (bPlacementCancelled || !BuildNet.HostCapture || Items.InRoomOp > 0 || Items.InRoomBuild()) return;
                 var it = __instance.Item;
                 if (it == null) return;
                 bool inv = __instance._placedFromInventory;

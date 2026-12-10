@@ -132,9 +132,9 @@ namespace TpmCoop
             var p = RoomPlan.Read(a.Blob);
             if (p == null) { refuse = "bad room plan"; return false; }
             if (replay && BuildNet.Area(p.AreaId) != null) return Reconcile(a, p, true, out refuse);   // a repeat
-            var room = Create(p, replay, out refuse);
-            if (room == null && refuse != null) return false;
-            var fa = room != null ? room.FloorArea : BuildNet.Area(p.AreaId);
+            FloorAreaInstance fa;
+            var room = Create(p, replay, out fa, out refuse);
+            if (fa == null) return false;
             if (!replay)
             {
                 BuildNet.Charge(Math.Max(p.Cost, BuildNet.I(a.Get("cost"))), FinanceManager.BudgetType.Building);
@@ -168,8 +168,9 @@ namespace TpmCoop
                 try { if (old != null) BuildLogic.DeleteBuilding(old, true, false); }
                 catch (Exception ex) { CoopPlugin.Error("replace edited room", ex); }
                 finally { Items.InRoomOp--; }
-                Create(p, true, out refuse);
-                return refuse == null;
+                FloorAreaInstance made;
+                Create(p, true, out made, out refuse);
+                return made != null;
             }
             return Reconcile(a, p, replay, out refuse);
         }
@@ -201,9 +202,10 @@ namespace TpmCoop
         // ---- game-side operations
 
         /// <summary>Create the floor area, room and items of a plan [guess, see class summary].</summary>
-        static RoomInstance Create(RoomPlan p, bool replay, out string refuse)
+        static RoomInstance Create(RoomPlan p, bool replay, out FloorAreaInstance fa, out string refuse)
         {
             refuse = null;
+            fa = null;
             var fdef = BuildNet.Def<FloorAreaDefinition>(p.FaDef);
             if (fdef == null) { refuse = "unknown floor area definition " + p.FaDef; return null; }
             var rdef = p.RoomDef != 0 ? BuildNet.Def<RoomDefinition>(p.RoomDef) : null;
@@ -213,7 +215,7 @@ namespace TpmCoop
             var tiles = BuildNet.Tiles(p.Tiles);
             if (tiles == null) { refuse = "no tiles"; return null; }
 
-            var fa = new FloorAreaInstance(fdef, p.Lp, tiles, parent, p.Construction, BuildNet.SavedId(replay ? p.AreaId : 0));
+            fa = new FloorAreaInstance(fdef, p.Lp, tiles, parent, p.Construction, BuildNet.SavedId(replay ? p.AreaId : 0));
             BuildNet.Bind(replay ? p.AreaId : 0, fa);
             try
             {
@@ -397,6 +399,7 @@ namespace TpmCoop
                 if (BuildNet.HostCapture)
                 {
                     __state = new St { Before = Building.RoomIds(), Edited = orig, EditedId = BuildNet.Id(orig) };
+                    Items.InRoomOp++;   // the completion's own item sells/placements are part of this action
                     return true;
                 }
                 if (!BuildNet.ClientGate) return true;
@@ -438,6 +441,7 @@ namespace TpmCoop
         {
             var st = __state as St;
             if (st == null) return;
+            Items.InRoomOp--;
             try
             {
                 RoomInstance room = st.Edited, replaced = null;
