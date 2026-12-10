@@ -44,8 +44,8 @@ Zip layouts:
 |---|---|
 | `TwoPointCoop/TwoPointCoop.dll` | `BepInEx/plugins/TpmCoop/TpmCoop.dll` |
 | `TwoPointCoop/Info.json` | `BepInEx/patchers/TpmCoopPreloadFix.dll` |
-| `TwoPointCoop/coop.cfg.example` | `coop.cfg.example` |
-| `TwoPointCoop/README.txt` | `README-coop.txt` |
+| `TwoPointCoop/coop.cfg` | `coop.cfg.example` |
+| `TwoPointCoop/README-PLAYERS.txt` | `README-coop.txt` |
 
 The README and coop.cfg templates live in [packaging/](../packaging/); `@VERSION@` and `@DATE@` are filled in.
 

@@ -3,8 +3,9 @@
 #
 #   tools/package.sh hospital [dir]   dir holds TwoPointCoop.dll (default bin/, what tools/build-mod.sh writes)
 #       -> dist/TwoPointCoop-<v>-Windows.zip     (the name the host's "update your mod" message tells players to get)
-#          TwoPointCoop/TwoPointCoop.dll, TwoPointCoop/Info.json, TwoPointCoop/coop.cfg.example, TwoPointCoop/README.txt
-#          Install it with Unity Mod Manager's Mods tab (drop the zip in) or unzip into <game>\Mods\.
+#          TwoPointCoop/TwoPointCoop.dll, TwoPointCoop/Info.json, TwoPointCoop/coop.cfg (documented template, player keys only),
+#          TwoPointCoop/README-PLAYERS.txt. Install it with Unity Mod Manager's "Install Mod" (the zip has the mod folder as its
+#          top level) or unzip into <game>\Mods\. No game files, no test flags, no 0Harmony.dll (UMM ships Harmony 2.x itself).
 #
 #   tools/package.sh museum <dir>     dir holds TpmCoop.dll and TpmCoopPreloadFix.dll (dotnet build -c Release output)
 #       -> dist/TwoPointMuseumCoop-<v>-Windows.zip
@@ -27,8 +28,13 @@ case "$WHAT" in
     M="$STAGE/TwoPointCoop"; mkdir -p "$M"
     cp "$SRC/TwoPointCoop.dll" "$M/"
     cp "$ROOT/Info.json" "$M/Info.json"     # always the repo's, so the zip and the DLL's version agree with version.sh
-    cp "$ROOT/packaging/hospital/coop.cfg.example" "$M/"
-    stamp "$ROOT/packaging/hospital/README.txt" "$M/README.txt"
+    cp "$ROOT/packaging/hospital/coop.cfg" "$M/coop.cfg"
+    stamp "$ROOT/packaging/hospital/README-PLAYERS.txt" "$M/README-PLAYERS.txt"
+    # Safety net: nothing that belongs to tests, the game or Unity Mod Manager may ship, and the cfg stays player-facing.
+    bad="$(find "$STAGE" -type f \( -iname '*.flag' -o -iname '0Harmony*.dll' -o -iname 'UnityModManager*' -o -iname 'Assembly-CSharp*' -o -iname '*.log' -o -iname 'winhttp*' \))"
+    [ -z "$bad" ] || { echo "package.sh: refusing to package forbidden files: $bad" >&2; exit 1; }
+    if grep -Eiq '^[[:space:]]*(autotest|role|own_cursor|probe)[[:space:]]*=' "$M/coop.cfg"; then
+      echo "package.sh: coop.cfg template has a test/developer key (autotest, role, own_cursor, probe)" >&2; exit 1; fi
     ZIP="TwoPointCoop-$VER-Windows.zip" ;;
   museum)
     SRC="${2:?usage: package.sh museum <dir with TpmCoop.dll and TpmCoopPreloadFix.dll>}"; VER="$("$ROOT/tools/version.sh" museum)"
@@ -61,3 +67,4 @@ SUMS="$DIST/SHA256SUMS.txt"; touch "$SUMS"
 grep -v "  $ZIP\$" "$SUMS" > "$SUMS.tmp" || true; mv "$SUMS.tmp" "$SUMS"
 (cd "$DIST" && sha256sum "$ZIP" >> SHA256SUMS.txt)
 echo "$DIST/$ZIP"
+(cd "$DIST" && sha256sum "$ZIP" | sed 's/^/SHA-256: /')

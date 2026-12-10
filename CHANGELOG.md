@@ -4,18 +4,24 @@ Player-facing changes for both mods. Every player in a game must run the same ve
 version is the one everyone installs.
 
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
-`## Museum X.Y.Z (date)`), build, then `tools/package.sh`. CI fails when the versions disagree or the entry is missing.
+`## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.10.0 (2026-12-10)
 
-- Co-op core (all three mods): when the host loads another level, or several players join at the same moment, the host
+- Four players: the join, resync and reconnect paths are tested with four copies at once; a resync no longer misfires
+  while a player is away.
+- Late-game bandwidth: a more compact update stream, a compressed join snapshot and less idle traffic, so big
+  hospitals stay smooth and join faster.
+- A refusal that is only for now (the host is loading, saving or on the menu) lets the player try again instead of giving up.
+- A change the host refuses and that the client had already shown is put back by the host without a full resync.
+- Co-op core: when the host loads another level, or several players join at the same moment, the host
   saves its game once for all of them instead of once per player (each save of a big hospital is a visible hitch).
-- Co-op core (all three mods): a player whose reconnect reaches the host while the host is loading or saving a level, or
+- Co-op core: a player whose reconnect reaches the host while the host is loading or saving a level, or
   is still on the main menu, now tries again a moment later. Before, that answer counted as a final refusal and the
   player gave up for good.
-- Co-op core (all three mods): two players with the same name (for example both left as "Player") no longer throw each
+- Co-op core: two players with the same name (for example both left as "Player") no longer throw each
   other out of the game in turn; both join, and the player list tells them apart ("Player", "Player 3").
-- Co-op core (both mods): when the host presses Stop hosting or quits, players now see "the host left" and stop,
+- Co-op core: when the host presses Stop hosting or quits, players now see "the host left" and stop,
   instead of "connection lost" and a string of reconnect attempts; a player who leaves shows as leaving rather than
   lost. Over TCP the goodbye was cut off by the connection closing almost every time; over Steam it was thrown away
   with the send queue.
@@ -24,7 +30,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
   a clear sync status (loading, resyncing, out of sync, host away) and a players overlay with ping (hold Tab). Typing in
   co-op fields no longer triggers game hotkeys and clicks on the co-op windows no longer reach the game. A refused
   optimistic change (policy, cosmetics, queue moves, staff jobs) is put back from the host. Same mod version on every copy.
-- Co-op core (both mods): a player whose connection dropped while their game was still loading the host's save no longer
+- Co-op core: a player whose connection dropped while their game was still loading the host's save no longer
   shows as joined once the load finishes; they rejoin normally. Money, loans and the calendar on a joined player can no
   longer be counted twice or wound back when updates arrive late. Found by a new long-run session simulator
   (`tools/soak.sh`), no game needed.
@@ -73,8 +79,19 @@ First pass, built but not yet played in a real museum.
 - Notices for refused requests, joins, leaves and resyncs; other players' cursors with names; ping.
 - Steam lobbies and invites (experimental: not yet tried between two real accounts).
 
-## Hospital 0.5.x and earlier (2026-12-09 to 2026-12-10)
+## Hospital 0.5.1 and 0.5.0
 
-- Co-op session over TCP for up to 4 players: join by streaming the host's save, host-owned money, time and goals,
-  shared building, hiring and research, reconnects.
-- 0.5.1: client builds fixed after the local check refused them. 0.3.1: fixed a crash while joining.
+- 0.5.1: builds by a joined player no longer fail because the local check refused them.
+- 0.5.0: scripted multi-copy tests (three players) drive the same paths as real clicks; no player-visible change.
+
+## Hospital 0.4.x
+
+- 0.4.1: identity of patients is the same on every copy, a clean quit, the host's Kudosh is mirrored.
+- 0.4.0: a joined player's room builds and hires are no longer refused after the join (plot lookup, applicant data).
+
+## Hospital 0.3.x and earlier (2026-12-09 to 2026-12-10)
+
+- 0.3.1: fixed a crash while joining.
+- 0.3.0: the first working co-op session: join by streaming the host's save over TCP (up to 4 players), host-owned
+  money, time and goals, shared building, hiring and research, reconnects; host and join from a config file.
+- 0.1 to 0.2: the Unity Mod Manager + Harmony probe build: loads in the game, logs, changes nothing.
