@@ -24,6 +24,13 @@ namespace TwoPointCoop.Mod
         public static int Retries = 5;
         public static float RetrySeconds = 2f, RetryMaxSeconds = 30f;
         public static float LoadTimeoutSeconds = 300f;
+        /// <summary>Key that opens the co-op window ("hotkey=F8" in coop.cfg; any UnityEngine.KeyCode name).</summary>
+        public static string Hotkey = "F8";
+        /// <summary>Draw a marker at our own cursor too (cfg "own_cursor=1"; for checking the overlay alignment).</summary>
+        public static bool ShowOwnCursor;
+        /// <summary>What the player wants the co-op session to be right now (the window and coop.cfg set it; CoopRunner carries it out).
+        /// Role above mirrors it for the test bot; HostIp/Port above are only the saved defaults.</summary>
+        public static readonly TwoPointCoop.Core.Coop.CoopController Ctl = new TwoPointCoop.Core.Coop.CoopController();
 
         public static void LoadCfg()
         {
@@ -47,12 +54,46 @@ namespace TwoPointCoop.Mod
                     else if (k == "retry_seconds") { float f; if (TryF(v, out f) && f > 0f) RetrySeconds = f; }
                     else if (k == "retry_max_seconds") { float f; if (TryF(v, out f) && f > 0f) RetryMaxSeconds = f; }
                     else if (k == "load_timeout") { float f; if (TryF(v, out f) && f >= 10f) LoadTimeoutSeconds = f; }
+                    else if (k == "hotkey") { if (v.Length > 0) Hotkey = v; }
+                    else if (k == "own_cursor") ShowOwnCursor = v == "1" || v.ToLowerInvariant() == "true";
                     else if (k == "allow_untested") AllowUntestedVersion = v == "1" || v.ToLowerInvariant() == "true";
                 }
                 Log.Write("coop.cfg read from " + path + ": role=" + Role + " ip=" + HostIp + " port=" + Port + " allow_untested=" + AllowUntestedVersion
                     + " retries=" + Retries + " retry_seconds=" + RetrySeconds + " retry_max_seconds=" + RetryMaxSeconds + " load_timeout=" + LoadTimeoutSeconds);
             }
             catch (Exception ex) { Log.Error("coop.cfg", ex); }
+        }
+
+        /// <summary>Writes name, ip and port back to coop.cfg: lines already there are updated in place (comments and every other
+        /// setting stay as they are), missing ones are appended, and a missing file is created. Role is never written: a game
+        /// starts solo unless the file says otherwise. Returns an error text or null.</summary>
+        public static string Save()
+        {
+            try
+            {
+                string path = Path.Combine(Directory.GetCurrentDirectory(), "coop.cfg");
+                var values = new Dictionary<string, string> { { "name", PlayerName ?? "" }, { "ip", HostIp ?? "" }, { "port", Port.ToString() } };
+                var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path)) : new List<string>();
+                var done = new HashSet<string>();
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    string raw = lines[i];
+                    int h = raw.IndexOf('#');
+                    string code = h >= 0 ? raw.Substring(0, h) : raw, comment = h >= 0 ? raw.Substring(h) : "";
+                    int eq = code.IndexOf('='); if (eq <= 0) continue;
+                    string k = code.Substring(0, eq).Trim().ToLowerInvariant();
+                    string val;
+                    if (!values.TryGetValue(k, out val) || done.Contains(k)) continue;
+                    done.Add(k);
+                    lines[i] = k + "=" + val + (comment.Length > 0 ? "   " + comment : "");
+                }
+                foreach (var kv in values) if (!done.Contains(kv.Key)) lines.Add(kv.Key + "=" + kv.Value);
+                File.WriteAllLines(path, lines.ToArray());
+                CfgSource = path;
+                Log.Write("coop.cfg saved: name=" + PlayerName + " ip=" + HostIp + " port=" + Port);
+                return null;
+            }
+            catch (Exception ex) { Log.Error("coop.cfg save", ex); return ex.Message; }
         }
 
         static bool TryF(string v, out float f) { return float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f); }

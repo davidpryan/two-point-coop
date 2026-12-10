@@ -22,6 +22,10 @@ namespace TwoPointCoop.Mod.Net
         string _status = "off";
         int _leftCount; string _lastLeft;   // clients that joined and left, for Phase
         string _fatal;
+        int _gen = -1;                 // the CoopController generation this runner is carrying out
+        float _nextRoster; readonly RosterWatcher _roster = new RosterWatcher();
+        CoopMode _prevMode;
+        static CoopController Ctl { get { return Settings.Ctl; } }
         /// <summary>Client: attempts since the last successful join (0 = the first connection).</summary>
         int _attempt;
         /// <summary>Client: this run has reached the host at least once (before that, a refused connection is not counted
@@ -32,6 +36,11 @@ namespace TwoPointCoop.Mod.Net
         long _got, _total;
         Action<string> _resync;
 
+        /// <summary>Steam host: the lobby id (0 until Steam has opened it, or when not hosting via Steam).</summary>
+        public static ulong LobbyId { get { var r = Instance; var p = r == null ? null : r._transport as P2PTransport; return p == null || !p.LobbyReady ? 0UL : p.LobbyId; } }
+        /// <summary>Steam host: opens Steam's overlay invite dialog for the lobby.</summary>
+        public static void InviteFriends() { var r = Instance; var p = r == null ? null : r._transport as P2PTransport; if (p != null) p.InviteFriends(); }
+
         public static string Status { get { return Instance == null ? "off" : Instance._status; } }
 
         /// <summary>Set when the runner stopped for good (the host port cannot be opened, the host refused this client, or
@@ -40,7 +49,7 @@ namespace TwoPointCoop.Mod.Net
 
         public static void Create()
         {
-            if (Instance != null || Settings.Role == Role.Solo) return;
+            if (Instance != null) return;   // always present: the co-op window starts and stops sessions at runtime
             var go = new GameObject("TwoPointCoopRunner");
             DontDestroyOnLoad(go);
             Instance = go.AddComponent<CoopRunner>();
@@ -70,16 +79,20 @@ namespace TwoPointCoop.Mod.Net
             {
                 var bridge = GameBridge.Instance;
                 if (bridge == null || Game.App == null) return;
+                SteamLink.Tick(Time.unscaledTime);
+                if (Ctl.Mode == CoopMode.Off) { TakeSteamInvite(); }
+                if (_gen != Ctl.Generation) ApplyIntent(bridge);
+                if (Ctl.Mode == CoopMode.Off) return;
                 if (Session == null)
                 {
                     if (_fatal != null || Time.unscaledTime < _nextTry) return;
                     _nextTry = Time.unscaledTime + 2f;
-                    bool host = Settings.Role == Role.Host;
+                    bool host = Ctl.Mode == CoopMode.Host;
                     if (host && !bridge.InLevel) { _status = "host: waiting for a level"; return; }
                     if (!host && Game.App.IsLoading) return;
                     Begin(bridge, host);
                 }
-                if (Session != null) Session.Update();
+                if (Session != null) { Session.Update(); WatchRoster(); }
                 if (_closeWhy != null)
                 {
                     string why = _closeWhy; bool rejected = _closeRejected;
@@ -92,24 +105,37 @@ namespace TwoPointCoop.Mod.Net
 
         void Begin(GameBridge bridge, bool host)
         {
-            var t = new Transport();
-            if (host)
+            bool steam = Ctl.Link == LinkKind.Steam;
+            ITransport t;
+            string key = "";
+            if (steam)
             {
-                try { t.Listen(Settings.Port); }
-                catch (Exception ex)
+                if (!SteamLink.Ready) { _status = "waiting for Steam: " + SteamLink.Why; return; }   // retried in 2 s; Steam may still be starting
+                try { t = host ? (ITransport)SteamLink.CreateHost() : SteamLink.CreateJoin(Ctl.Lobby); }
+                catch (Exception ex) { Fail("Steam: " + ex.Message, bridge); return; }
+                key = SteamLink.MyKey();
+            }
+            else
+            {
+                var tcp = new Transport();
+                if (host)
                 {
-                    try { t.Dispose(); } catch (Exception) { }
-                    _fatal = "cannot listen on " + Settings.Port + ": " + ex.Message;
-                    Log.Write("[coop] host: " + _fatal + " (is another copy or program using the port? change port= in coop.cfg)");
-                    bridge.EndSession("listen failed");
-                    _status = "error: " + _fatal;
-                    return;
+                    try { tcp.Listen(Ctl.Port); }
+                    catch (Exception ex)
+                    {
+                        try { tcp.Dispose(); } catch (Exception) { }
+                        Fail("cannot listen on port " + Ctl.Port + ": " + ex.Message + " (is another copy or program using it? pick another port)", bridge);
+                        return;
+                    }
                 }
+                t = tcp;
             }
             _transport = t;
-            string name = string.IsNullOrEmpty(Settings.PlayerName) ? (host ? "Host" : "Player") : Settings.PlayerName;
+            string name = Settings.PlayerName;
+            if (string.IsNullOrEmpty(name) && steam) name = SteamLink.PersonaName();
+            if (string.IsNullOrEmpty(name)) name = host ? "Host" : "Player";
             // the session prefixes its own lines with "[coop] host <name>: " / "[coop] client <name>: "
-            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds };
+            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key };
             bridge.LocalName = name;
             if (host) bridge.BeginHosting();   // a client becomes Client only when it starts loading the host's save
             Session = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Time.realtimeSinceStartup);
@@ -125,20 +151,29 @@ namespace TwoPointCoop.Mod.Net
                 bridge.LocalPlayer = session.LocalIndex;
                 _attempt = 0;
                 _status = "client: joined as player " + session.LocalIndex;
+                CoopUi.Toast("Joined the host's game as player " + (session.LocalIndex + 1), ToastKind.Good);
                 Log.Write("[coop] joined as player " + session.LocalIndex);
             };
-            session.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; };
+            session.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; CoopUi.Toast("The host refused you: " + r, ToastKind.Error); };
+            session.Notice += n => CoopUi.Toast(n, ToastKind.Warn);
             session.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
             session.LoadProgress += (got, total) => { _got = got; _total = total; };
+            _roster.Reset(); _nextRoster = 0;
             session.PlayerJoined += (i, n) => Log.Write("[coop] player " + i + " joined: " + n);
             session.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; Log.Write("[coop] player " + i + " left: " + n); };
-            session.ActionRefused += (a, r) => Log.Write("[coop] action " + a.Kind + " refused: " + r);
+            session.ActionRefused += (a, r) => { Log.Write("[coop] action " + a.Kind + " refused: " + r); CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
             session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
-            if (host) { bridge.LocalPlayer = 0; _status = "host: listening on " + Settings.Port; }
+            if (host)
+            {
+                bridge.LocalPlayer = 0;
+                _status = steam ? "host: opening a Steam lobby" : "host: listening on " + Ctl.Port;
+                CoopUi.Toast(steam ? "Hosting via Steam" : "Hosting on port " + Ctl.Port, ToastKind.Good);
+            }
+            else if (steam) _status = "client: joining Steam lobby " + P2PTransport.LobbyCode(Ctl.Lobby) + AttemptText();
             else
             {
-                t.Connect(Settings.HostIp, Settings.Port);
-                _status = "client: connecting to " + Settings.HostIp + ":" + Settings.Port + AttemptText();
+                ((Transport)t).Connect(Ctl.Address, Ctl.Port);
+                _status = "client: connecting to " + Ctl.Address + ":" + Ctl.Port + AttemptText();
             }
             Log.Write("[coop] " + _status + " as " + name);
         }
@@ -158,7 +193,7 @@ namespace TwoPointCoop.Mod.Net
             if (Settings.Role == Role.Host) return;
             if (rejected)
             {
-                _fatal = "the host refused this client: " + why;
+                SetFatal("the host refused this client: " + why);
                 Log.Write("[coop] client: " + _fatal + " (not retrying)");
                 GiveUp(bridge);
                 return;
@@ -166,7 +201,7 @@ namespace TwoPointCoop.Mod.Net
             _attempt++;
             if (_reached && _attempt > Settings.Retries)
             {
-                _fatal = "gave up after " + Settings.Retries + " reconnect attempt(s); last: " + why;
+                SetFatal("gave up after " + Settings.Retries + " reconnect attempt(s); last: " + why);
                 Log.Write("[coop] client: " + _fatal);
                 GiveUp(bridge);
                 return;
@@ -193,6 +228,59 @@ namespace TwoPointCoop.Mod.Net
             catch (Exception ex) { Log.Error("coop give up", ex); }
         }
 
+        /// <summary>Carry out the player's latest choice: drop whatever runs now and start fresh from the controller's state.</summary>
+        void ApplyIntent(GameBridge bridge)
+        {
+            _gen = Ctl.Generation;
+            CoopMode was = _prevMode; _prevMode = Ctl.Mode;
+            bool hadSession = Session != null || _transport != null;
+            if (hadSession) Stop("changed by the player");
+            if (was == CoopMode.Join && Ctl.Mode != CoopMode.Join) GiveUp(bridge);   // leaving a host's game: back to the menu, nothing saved
+            _fatal = null; _attempt = 0; _reached = false; _leftCount = 0; _lastLeft = null;
+            _closeWhy = null; _closeRejected = false; _nextTry = 0; _got = _total = 0;
+            _roster.Reset();
+            Settings.Role = Ctl.Mode == CoopMode.Host ? Role.Host : Ctl.Mode == CoopMode.Join ? Role.Client : Role.Solo;
+            _status = Ctl.Mode == CoopMode.Off ? "off" : Ctl.Describe();
+            Log.Write("[coop] " + (Ctl.Mode == CoopMode.Off ? "solo (co-op off)" : Ctl.Describe()));
+            if (Ctl.Mode == CoopMode.Off && was != CoopMode.Off) CoopUi.Toast("Left co-op", ToastKind.Info);
+        }
+
+        /// <summary>The runner stops for good: remember it for the window and the bot.</summary>
+        void SetFatal(string reason)
+        {
+            _fatal = reason;
+            Ctl.ReportStopped(reason);
+            CoopUi.Toast(reason, ToastKind.Error);
+        }
+
+        void Fail(string reason, GameBridge bridge)
+        {
+            Log.Write("[coop] " + (Settings.Role == Role.Host ? "host: " : "client: ") + reason);
+            try { bridge.EndSession("start failed"); } catch (Exception) { }
+            _status = "error: " + reason;
+            SetFatal(reason);
+        }
+
+        /// <summary>A Steam invite accepted in the overlay (or the game started with +connect_lobby): join that lobby.</summary>
+        void TakeSteamInvite()
+        {
+            ulong lobby = SteamLink.TakePendingLobby();
+            if (lobby == 0) return;
+            string err;
+            if (Ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(lobby), Ctl.Port, out err)) CoopUi.Toast("Joining the invited Steam lobby", ToastKind.Info);
+            else CoopUi.Toast(err, ToastKind.Error);
+        }
+
+        /// <summary>Joins and leaves of other players as toasts (from the player list, so clients see them too).</summary>
+        void WatchRoster()
+        {
+            if (Time.unscaledTime < _nextRoster) return;
+            _nextRoster = Time.unscaledTime + 0.5f;
+            var s = Session;
+            if (s == null || s.State == ClientState.Closed || (s.Role == CoopRole.Client && s.LocalIndex < 0)) return;
+            foreach (var kv in _roster.Observe(s.Players, s.LocalIndex)) CoopUi.Toast(kv.Key, kv.Value);
+        }
+
         void Stop(string why)
         {
             try { if (Session != null) Session.Dispose(); } catch (Exception ex) { Log.Error("coop dispose", ex); }
@@ -216,24 +304,28 @@ namespace TwoPointCoop.Mod.Net
             get
             {
                 var r = Instance;
-                if (r == null) return "no co-op runner (role=solo?)";
+                if (r == null) return "no co-op runner";
+                if (Ctl.Mode == CoopMode.Off) return "solo (co-op off)";
                 if (r._fatal != null) return "stopped: " + r._fatal;
                 var s = Session;
                 var bridge = GameBridge.Instance;
                 if (Settings.Role == Role.Host)
                 {
                     if (s == null) return r._status;
+                    var p2p = r._transport as P2PTransport;
+                    if (p2p != null && !p2p.LobbyReady) return "opening a Steam lobby";
+                    string where = p2p != null ? "Steam lobby " + P2PTransport.LobbyCode(p2p.LobbyId) : "port " + Ctl.Port;
                     int loading = s.LoadingCount, connected = s.Players.Count - 1;
                     if (s.ActivePlayers.Count > 0) return s.ActivePlayers.Count + " client(s) active";
                     if (loading > 0) return loading + " client(s) getting their game ready / loading the save (host waits up to " + Settings.LoadTimeoutSeconds + " s)";
                     if (connected > 0) return connected + " client(s) connected, in the handshake";
-                    if (r._leftCount > 0) return "listening on " + Settings.Port + ", no client now; " + r._leftCount + " joined and left (last: " + r._lastLeft + "; see the [coop] ... left: lines for why)";
-                    return "listening on " + Settings.Port + ", no client connected yet";
+                    if (r._leftCount > 0) return "listening on " + where + ", no client now; " + r._leftCount + " joined and left (last: " + r._lastLeft + "; see the [coop] ... left: lines for why)";
+                    return "listening on " + where + ", no client connected yet";
                 }
                 if (s == null) return r._status;
                 switch (s.State)
                 {
-                    case ClientState.Connecting: return "connecting to " + Settings.HostIp + ":" + Settings.Port + r.AttemptText();
+                    case ClientState.Connecting: return Ctl.Link == LinkKind.Steam ? "joining the Steam lobby" + r.AttemptText() : "connecting to " + Ctl.Address + ":" + Ctl.Port + r.AttemptText();
                     case ClientState.Handshake: return "connected, handshake with the host";
                     case ClientState.Loading:
                     {

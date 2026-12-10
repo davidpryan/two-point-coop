@@ -40,6 +40,9 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Client: the host took one of this copy's requests (answer or confirmed action). The replay may follow a moment later.</summary>
         public event Action<PlayerAction> ActionAccepted;
         public event Action<int, string> PlayerJoined, PlayerLeft;
+        /// <summary>Player-facing notices: a desync was found, a resync started (text for a toast).</summary>
+        public event Action<string> Notice;
+        void RaiseNotice(string s) { var h = Notice; if (h != null) { try { h(s); } catch (Exception) { } } }
         /// <summary>Client: save bytes received so far, total. Host: (player index, sent, total) via <see cref="SendProgress"/>.</summary>
         public event Action<long, long> LoadProgress;
         public event Action<int, long, long> SendProgress;

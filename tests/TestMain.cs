@@ -22,6 +22,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("NetBind", NetBindTest.Run),
             new KeyValuePair<string, Func<int>>("CoopSession", CoopSessionTest.Run),
             new KeyValuePair<string, Func<int>>("CoopHarden", CoopHardenTest.Run),
+            new KeyValuePair<string, Func<int>>("CoopUi", CoopUiTest.Run),
         };
         int failed = 0;
         var bad = new List<string>();

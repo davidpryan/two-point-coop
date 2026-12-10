@@ -12,6 +12,7 @@ namespace TwoPointCoop.Core.Coop
         int _hostConn = -1;
         byte[] _save; int _saveAt; long _loadGen, _loadNo;
         bool _joinFlag;
+        int _rttMs = -1;   // measured from the host's echo in the player list
         List<PlayerInfo> _clientPlayers = new List<PlayerInfo>();
         SnapdeltaClient _snapC = new SnapdeltaClient();
         Hostask _ask = new Hostask();
@@ -120,6 +121,7 @@ namespace TwoPointCoop.Core.Coop
             _pend.Clear();
             _snapC.Clear();
             _save = null; _saveAt = 0;
+            if (!_joinFlag) RaiseNotice("Resyncing with the host...");
             Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
         }
 
@@ -214,7 +216,9 @@ namespace TwoPointCoop.Core.Coop
             if (_now >= _nextCurC)
             {
                 _nextCurC = _now + 1.0 / _o.CursorHz;
-                Send(_hostConn, Wire.Cursor, ReadCursorValues(LocalCursorSafe()));
+                var cv = ReadCursorValues(LocalCursorSafe());
+                cv["t"] = Wire.S((long)(_now * 1000.0)); cv["r"] = Wire.S(_rttMs);
+                Send(_hostConn, Wire.Cursor, cv);
             }
             if (_gapSince >= 0 && _now - _gapSince > _o.GapSeconds)
             {
@@ -268,7 +272,13 @@ namespace TwoPointCoop.Core.Coop
             int n = (int)Wire.GetLong(v, "n");
             var list = new List<PlayerInfo>();
             for (int i = 0; i < n && i < 16; i++)
-                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i) });
+                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1" });
+            for (int i = 0; i < list.Count; i++)
+                if (list[i].Index == LocalIndex && v.ContainsKey("e" + i))
+                {
+                    long rtt = (long)(_now * 1000.0) - Wire.GetLong(v, "e" + i) - Wire.GetLong(v, "h" + i);
+                    if (rtt >= 0 && rtt < 60000) _rttMs = (int)rtt;
+                }
             _clientPlayers = list;
             if (State == ClientState.Active) ShowOthers(list, LocalIndex);
         }
