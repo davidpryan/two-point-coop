@@ -14,5 +14,4 @@ mcs -nowarn:0162,0168,0219,0414,0649,0169 -d:NOSTEAM -out:bin/test.exe "${FILES[
 [ "${1:-}" = "--build" ] && exit 0
 mono bin/test.exe "$@"
 # Reflection check of the bridge against the real game DLLs (TPH_MANAGED or the usual cloud path); skips quietly without them.
-[ $# -eq 0 ] && tools/reflect-check/run.sh --skip-if-missing
-exit 0
+if [ $# -eq 0 ]; then tools/reflect-check/run.sh --skip-if-missing; fi
