@@ -404,7 +404,9 @@ namespace TwoPointCoop.Mod.Bridge
 
             string path = Path.Combine(ScratchDir(), SnapshotName + ".sav");
             File.WriteAllBytes(path, plan.File);
-            var header = new SaveFileHeader();
+            // SetFilePath computes a display name from Name with a regex, so Name must be set first (null threw ArgumentNullException
+            // in the first in-game run). App.LoadLevelCoroutine only reads FilePath from a manually chosen header.
+            var header = new SaveFileHeader { Name = "TwoPointCoop", LevelID = plan.LevelId };
             header.SetFilePath(path, SnapshotName + ".sav");
             Role = CoopRole.Client;   // from here on the client role is live: the restore must not spawn, hire or save on its own
             _hostMetagame = app.Metagame;
