@@ -245,6 +245,12 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 | G3 | Room inspector open/close bypasses the intercept | P1 |
 | G4 | Room settings: who-can-use, janitor priority, extra staff, use type (era P2) | P1 |
 | G5 | Item repair priority and upgrade requests | P1 |
+|---|---|
+| G1 | Digest counts sim-spawned transient items (litter, vomit, ectoplasm, debris, wreckage): forced resyncs in longer sessions | **P0** |
+| G2 | Machine fire / explosion / wreckage runs per copy (item destroyed on one copy only) | **P0** |
+| G3 | Room inspector open/close bypasses the intercept | P1 **done** (W2: `RoomSettings.cs`, OpenCloseRoom) |
+| G4 | Room settings: who-can-use, janitor priority, extra staff, use type (era P2) | P1 **done** (W2: kind `RoomSetting`, digest `world.roomsettings`; who-can-use was `RoomWhoCanUse`) |
+| G5 | Item repair priority and upgrade requests | P1 **done** (`ItemMaintenance`, verified every UI path, state checks added) |
 | G6 | Staff job assignment (job exclusions) | P1 |
 | G7 | Work-life balance sliders | P1 |
 | G8 | Client cannot reject applicants | P1 |
@@ -256,6 +262,9 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 | G14 | ~~Vaccination (after a's epidemic)~~ done (a) | P1 |
 | G15 | Electricity allocation (DLC) | P2/P1 on DLC levels |
 | G16 | P2 set: staff break toggle, outfits, room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 |
+| G14 | Vaccination (after a's epidemic) | P1 |
+| G15 | Electricity allocation (DLC) | P2/P1 on DLC levels **done** (W8: `DlcActions.cs`, kind `DlcAction` op elec; mono-beast shots not done) |
+| G16 | P2 set: staff break toggle, outfits, room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 (room soft lock done; queue reorder done in `RoomSetting`, moving a queued patient to another room not) |
 
 ---
 

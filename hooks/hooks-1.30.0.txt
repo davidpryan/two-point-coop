@@ -26,11 +26,17 @@ H	Bridge_DiagnosisLetterAnswer	TH20.NotificationDiagnosisDecision.OnDiagnosisDec
 H	Bridge_EditBlueprintStartGuard	TH20.BuildingLogic.TransitionToEditRoomBlueprintState(TH20.Room)	public	instance
 H	Bridge_EditObjectsStartGuard	TH20.BuildingLogic.TransitionToEditRoomObjectsState(TH20.Room)	public	instance
 H	Bridge_EditTick	TH20.MainScript.Update()	nonpublic	instance
+H	Bridge_ElectricityDecrement	TH20.ChallengeElectricity.DecrementAllocation(TH20.ChallengeElectricity+ElectricityType)	public	instance
+H	Bridge_ElectricityIncrement	TH20.ChallengeElectricity.IncrementAllocation(TH20.ChallengeElectricity+ElectricityType)	public	instance
 H	Bridge_EndCampaign	TH20.MarketingCampaignComponent.EndCampaign(System.Boolean)	public	instance
+H	Bridge_ExtraStaffAdd	TH20.RoomExtraStaffJobsComponent.AddJob()	public	instance
+H	Bridge_ExtraStaffRemove	TH20.RoomExtraStaffJobsComponent.RemoveJob()	public	instance
 H	Bridge_FireStaffInspector	TH20.InspectorDataStaff.<Fire>b__44_0(System.Int32)	nonpublic	instance
 H	Bridge_FireStaffSelectMenu	TH20.SelectMenuStaff+<>c__DisplayClass31_0.<FireButton>b__0(System.Int32)	nonpublic	instance
 H	Bridge_HireStart	TH20.CharacterEvents.OnStaffHireEvent(TH20.JobApplicant)	public	instance
 H	Bridge_IncreaseSpeed	TH20.GameTime.IncreaseTimeScale(System.Boolean)	public	instance
+H	Bridge_InspectorCloseRoom	TH20.InspectorDataRoom.CloseRoom()	nonpublic	instance
+H	Bridge_InspectorOpenRoom	TH20.InspectorDataRoom.OpenRoom()	nonpublic	instance
 H	Bridge_ItemRepairButton	TH20.SelectMenuRoomItem.RepairButton()	nonpublic	instance
 H	Bridge_ItemUpgradeButton	TH20.SelectMenuRoomItem.UpgradeButton()	nonpublic	instance
 H	Bridge_LetterRemove	TH20.Notifications.Remove(TH20.NotificationMessage;System.Boolean)	public	instance
@@ -57,6 +63,7 @@ H	Bridge_QueueDragInRoom	TH20.InspectorSubItemRoomQueue.OnQueueItemDragEnd()	pub
 H	Bridge_QueueInspector	TH20.InspectorSubItemPatientInfo.ChangeQueuePositionButton(System.Int32)	nonpublic	instance
 H	Bridge_QueueMoveCursor	TH20.CursorMovePatientToQueue.CursorUpdate(TH20.InputManager)	public	instance
 H	Bridge_QueueSelectMenu	TH20.SelectMenuPatient.ChangeQueuePositionButton(System.Int32)	nonpublic	instance
+H	Bridge_QueueReorder	TH20.Room.AddToQueue(TH20.Character;System.Int32)	public	instance
 H	Bridge_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance
 H	Bridge_QuickSaveInstantly	TH20.App.QuickSaveInstantly()	public	instance
 H	Bridge_RemoveApplicant	TH20.JobApplicantPool.RemoveApplicant(TH20.JobApplicant)	public	instance
@@ -69,6 +76,7 @@ H	Bridge_ResearchItemDestroyedScope	TH20.ResearchManager.OnRoomItemDestroyed(TH2
 H	Bridge_ResearchSell	TH20.SelectMenuResearch.SellButton()	nonpublic	instance
 H	Bridge_RoboSelect	TH20.RoomItemRoboKitComponent.SelectJanitor(TH20.RoboJanitorDefinition)	public	instance
 H	Bridge_RoboSpawn	TH20.RoomItemRoboKitComponent.SpawnJanitor()	nonpublic	instance
+H	Bridge_RoomHighPriority	TH20.Room.SetHighPriorityJobs(System.Boolean)	public	instance
 H	Bridge_RoomItemCopy	TH20.RoomItem..ctor(TH20.RoomItem;TH20.FloorPlan)	public	instance
 H	Bridge_SaveAs	TH20.App.Save(System.String)	public	instance
 H	Bridge_SaveMetagame	TH20.App.SaveMetagameInstantly()	public	instance
@@ -121,6 +129,11 @@ H	Bridge_TrainingStart	TH20.TrainingMenu.OnStart()	nonpublic	instance
 H	Bridge_TransitionToNullState	TH20.BuildingLogic.TransitionToNullState(System.Boolean)	public	instance
 H	Bridge_TreatmentLetterAnswer	TH20.NotificationTreatmentDecision.OnTreatmentDecision(System.Int32)	nonpublic	instance
 H	Bridge_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance
+H	Bridge_UseEraMedieval	TH20.RoomUseEraComponent.set_EraMedieval(System.Boolean)	public	instance
+H	Bridge_UseEraPrehistory	TH20.RoomUseEraComponent.set_EraPrehistory(System.Boolean)	public	instance
+H	Bridge_UseEraPresent	TH20.RoomUseEraComponent.set_EraPresent(System.Boolean)	public	instance
+H	Bridge_UseTypeDiagnosis	TH20.RoomUseTypeComponent.set_Diagnosis(System.Boolean)	public	instance
+H	Bridge_UseTypeTreatment	TH20.RoomUseTypeComponent.set_Treatment(System.Boolean)	public	instance
 H	Bridge_WhoCanUseToggle	TH20.WhoCanUseRoom.ToggleMember(System.Int32;System.Int32)	public	instance
 H	Life_AutoSave	TH20.App.AutoSaveDeferred()	public	instance
 H	Life_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance

@@ -64,6 +64,8 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.RoboJanitor: ok = ApplyRoboJanitor(action, out reason); break;
                     case ActionKind.PatientOrder: ok = ApplyPatientOrder(action, replay, out reason); break;   // src/Mod/Bridge/PatientOrders.cs
                     case ActionKind.ObjectiveAccept: ok = ApplyObjectiveAccept(action, replay, out reason); break;   // src/Mod/Bridge/Objectives.cs
+                    case ActionKind.RoomSetting: ok = ApplyRoomSetting(action, out reason); break;
+                    case ActionKind.DlcAction: ok = ApplyDlcAction(action, out reason); break;
                     default: ok = ApplySimAction(action, replay, out reason); break;   // src/Mod/Bridge/Sim
                 }
             }

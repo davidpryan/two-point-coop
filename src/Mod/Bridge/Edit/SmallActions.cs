@@ -86,7 +86,15 @@ namespace TwoPointCoop.Mod.Bridge
             RoomItem item = Find<RoomItem>(a.Get("item"));
             if (item == null || item.HasBeenDestroyed()) { refuse = "unknown item " + a.Get("item"); return false; }
             var be = Game.Level.BuildEvents;
-            switch (a.Get("op"))
+            // state checks (a request can arrive stale): the host refuses, a client replay skips what no longer applies
+            string op0 = a.Get("op"); var maint = item.GetComponent<RoomItemMaintenanceComponent>();
+            string stale = null;
+            if (item.FloorPlan is BlueprintFloorPlan) stale = "item is in a blueprint";
+            else if ((op0 == "repair" || op0 == "cancelRepair") && maint == null) stale = "item cannot be repaired";
+            else if (op0 == "cancelRepair" && (maint.Job == null || !maint.Job.HighPriority)) stale = "no priority repair to cancel";
+            else if (op0 == "cancelUpgrade" && item.GetComponent<RoomItemUpgradeComponent>() == null) stale = "no upgrade to cancel";
+            if (stale != null) { if (Role == Core.Coop.Role.Host) { refuse = stale; return false; } return true; }
+            switch (op0)
             {
                 case "repair": be.OnRoomItemRequestRepair.InvokeSafe(item); break;
                 case "cancelRepair": be.OnRoomItemCancelRepair.InvokeSafe(item); break;
