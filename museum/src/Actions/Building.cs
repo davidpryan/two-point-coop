@@ -132,6 +132,7 @@ namespace TpmCoop
             var p = RoomPlan.Read(a.Blob);
             if (p == null) { refuse = "bad room plan"; return false; }
             if (replay && BuildNet.Area(p.AreaId) != null) return Reconcile(a, p, true, out refuse);   // a repeat
+            if (!replay && !Funds.Check(Math.Max(p.Cost, BuildNet.I(a.Get("cost"))), "the room", out refuse)) return false;
             FloorAreaInstance fa;
             var room = Create(p, replay, out fa, out refuse);
             if (fa == null) return false;
@@ -152,12 +153,7 @@ namespace TpmCoop
         {
             refuse = null;
             if (BuildNet.AlreadyDone(a, replay)) return true;
-            if (!replay && a.Get("reno") == "1")
-            {
-                // a client's renovation blueprint holds only the added/removed part, not the resulting room
-                refuse = "renovations by a client are not supported yet (the host can renovate)";
-                return false;
-            }
+            if (!replay && a.Get("reno") == "1") return Renovations.ApplyRequest(a, out refuse);   // Renovations.cs
             var p = RoomPlan.Read(a.Blob);
             if (p == null) { refuse = "bad room plan"; return false; }
             if (replay && a.Get("old") != "" && BuildNet.Room(p.RoomId) == null)
@@ -202,7 +198,7 @@ namespace TpmCoop
         // ---- game-side operations
 
         /// <summary>Create the floor area, room and items of a plan [guess, see class summary].</summary>
-        static RoomInstance Create(RoomPlan p, bool replay, out FloorAreaInstance fa, out string refuse)
+        internal static RoomInstance Create(RoomPlan p, bool replay, out FloorAreaInstance fa, out string refuse)
         {
             refuse = null;
             fa = null;
@@ -261,7 +257,7 @@ namespace TpmCoop
         }
 
         /// <summary>Make an existing room match a plan: footprint, position/parent (moves), items.</summary>
-        static bool Reconcile(PlayerAction a, RoomPlan p, bool replay, out string refuse)
+        internal static bool Reconcile(PlayerAction a, RoomPlan p, bool replay, out string refuse)
         {
             refuse = null;
             var room = BuildNet.Room(p.RoomId != 0 ? p.RoomId : BuildNet.L(a.Get("room")));
@@ -425,7 +421,7 @@ namespace TpmCoop
                     }
                     catch (Exception ex) { CoopPlugin.Error("room edit: sell list", ex); }
                 }
-                if (reno) a.Args["reno"] = "1";
+                if (reno) { a.Args["reno"] = "1"; Renovations.DescribeRequest(__instance, orig, plan, a); }
                 a.Args["cost"] = BuildNet.S(plan.Cost);
                 a.Blob = plan.ToBytes();
                 if (!BuildNet.Request(a)) return true;
