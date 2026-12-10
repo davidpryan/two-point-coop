@@ -22,25 +22,17 @@ state in a common situation, **L** edge case or cosmetic.
 | 12 | H | Intercepts.cs `Bridge_PausedByUserSetter`, `Bridge_MapOpenPause` | `MetagameMap.Open` sets `IsPausedByUser = true` for its fade and restores it in a callback. On a client that became a SetPause(1) request; the restore was a local no-op (the pause had been blocked), so opening the map paused the host for good. | Inside `MetagameMap.Open` the client skips the setter (local fade pause only). |
 | 13 | M | GameBridge.cs `ReadHostState`/`ApplyHostState`, Intercepts.cs `Bridge_UpdateTimeScale` | Host-local pauses (pause-time menu, map, popups: `IsPausedByMenu`, `IsSuperPaused`, `HUD.IsPauseTimeMenuOpen`; `Level.Update` also skips under the map) stop the host's sim but were not mirrored: clients kept simulating and were yanked back every 2 s. | `hs` Extra `frozen`; the client forces `Time.timeScale = 0` in a `GameTime.UpdateTimeScale` postfix while it is set (3 s watchdog if `hs` stops). |
 | 14 | L | Entities.cs `ApplyEntities` | Snapping a staff member the local player is carrying (`StaffPickedUpState`) fought `CursorStaffHeld`. | Skipped. |
+| 15 | H | GameBridge.cs ctor, CoopRunner | The client role was live before joining and after leaving: `Role` came from coop.cfg, so `IsClient` blocked money, spawns, applicants, challenges and saves in the player's own game, and `Gate` raised actions nobody handled; `CoopRunner` never reset anything on `Closed`. | `Role` starts `Solo`; Host from `BeginHosting` (port open), Client from the start of the host-save load; `EndSession` on close/reject/give-up/stop resets role, decision sink, frozen clock, cursors, pending join. Saves stay blocked while the host's level or the metagame that loaded it is current (`SavesBlocked`, now also `App.Save(name)` and `SaveMetagameInstantly`); the client is paused there, and quits to the menu unsaved when it gives up reconnecting. |
+
+### Fixed: H1 every join or resync renumbered all NetIds
+The host assigns a NetId once per entity for the session and never renumbers (`NetBinder.HostSync`, `GameBridge.HostNumber`): a
+snapshot carries the host's existing ids in the BindManifest, only new objects are numbered, gone ones are dropped (ids never
+reused). The epoch changes only when the host's level object is replaced. Applicants (no Entity.ID) get a key once
+(`h<epoch>.<n>`, host counter) when they appear or are first seen; the manifest carries (type, pool index, key) and a client
+takes them from there. A join or a resync of one client therefore changes nothing for the others. Tests: tests/NetBindTest.cs
+(7, 8), tests/CoopSessionTest.cs `LateJoinKeepsInFlight`.
 
 ## Open (documented, not fixed)
-
-### H. Every join or resync renumbers all NetIds on the host
-`SaveSnapshot` -> `BindByOrder(null)` (Snapshot.cs:31, Entities.cs `BindByOrder`/`KeyApplicantsByOrder`) clears the host's
-`NetIds` and re-keys every applicant (`e<epoch>.<type>.<i>`). Clients already in the game keep the old numbering, so after a
-second player joins, or any one client is resynced, every action and decision to and from the other clients names the wrong
-room/item/staff/patient/applicant (silent wrong targets, not just refusals). The netid-stable branch's manifest still starts
-with `Ids.NewEpoch(null)`. **Fix:** on the host, never reset: `Assign` keeps existing ids and numbers only new objects; keep
-existing applicant keys and key only new applicants; the snapshot carries the id/key table (the netid-stable manifest is the
-right vehicle) and the client binds from it. Epoch bump only on a level change.
-
-### H. The client role is live before joining and after leaving
-`GameBridge()` takes `Role` from coop.cfg (GameBridge.cs:66-68). `IsClient` blocks `FinanceManager.ModifyBalance`, patient
-spawns, applicants, challenges and autosave whatever the session state, and `Gate` raises actions that no live session
-handles. So a client player's own game is crippled until it joins, and after a disconnect (`CoopRunner` never resets on
-`Closed`) it is stuck in the host's hospital with nothing working. **Fix:** a `Joined` flag set on `Session.Joined`, cleared on
-`Closed`; intercepts that block sim (spawns, money) act only while joined; save blocks stay while the host's level is loaded;
-on `Closed` offer quit-to-menu without saving.
 
 ### H/M. Patient departures are local
 Patients leave/die/tunnel through local `CharacterManager.DestroyCharacter` (CharacterEvents.DestroyCharacter,
@@ -62,19 +54,20 @@ then a stream-driven patient count can return to the digest.
   PlaceItem/DeleteRoom/EditRoom for that room is applied to a room in limbo. Refuse actions on
   `BuildingLogic` `_editRoomBlueprintState.RoomBeingEdited` on the host.
 
-### M. Blocking `ModifyBalance` on clients drops its events
-`FinanceManager.ModifyBalance` also fires `OnMoneyEarned`, `OnMoneyEarnedInRoom`, `Room.OnRevenueEarned`, `OnRegularExpense`,
-`OnSporadicExpense` and the in-world +/- popups. On clients these never fire: finance history, room revenue, money objectives
-and popups stay empty. **Fix:** let it run on clients and restore `_balance` in a postfix (the mirrored value wins anyway).
+### Fixed on branch more-hooks: ModifyBalance events (was M5)
+Client `ModifyBalance` now runs the event/popup side itself and skips only the `_balance` write and `OnBalanceUpdated` (docs/BRIDGE.md, "Money events on a client"). The first idea (run the original and restore `_balance` in a postfix) was rejected: `OnBalanceUpdated` would fire with a drifting local balance for the fail state and metagame subscribers. [IL]
 
-### M. State changed by sim or UI without a chokepoint
-Staff training choice (`TrainingMenu`), job assignment/drops (`OnStaffDrop`/`OnRequestStaffDrop`), hospital policy
-(`HospitalPolicy`), room cosmetics, staff renames, research completion (`ResearchManager.CompleteResearchProject` from local
-research points), emergencies/epidemics/VIPs/inspections (each copy rolls; only the client's ambulance patients are blocked),
-challenge rewards (`ChallengeSchedule.Play` only logged on clients), plot challenges (`SelectMenuHospitalPlot.StartChallengePressed`),
-robo-janitor spawns (`RoomItemRoboKitComponent.SpawnJanitor` invokes `OnStaffHired` with an unkeyed applicant on both
-copies: the client's janitor never gets a NetId), `HospitalScenario`/`Level.SpawnStaffMember`. Each needs an action or a
-host decision.
+### M. State changed by sim or UI without a chokepoint (was M6; partly done)
+Done on branch more-hooks (see docs/BRIDGE.md): staff training start, staff drop into a room (job assignment), hospital policy, room cosmetics, research shelve, marketing cancel, challenge notice/debrief and staff-challenge intro/outro answers, plot challenge start.
+
+Still open, with the reason:
+* **Guest trainers**: `GuestTrainers` pool is per-copy random (`_pool`, arrival through `TrainerOnArrival`, `AddSpecialCharacter`), no NetId. Needs a host decision for the pool plus keyed trainers. A client's guest-trainer course is refused with a log line; the host's runs natively but is not broadcast.
+* **Research completion**: `ResearchManager.CompleteResearchProject` runs from each copy's own research points, so copies finish at different moments. Needs a host decision (like challenges) and blocking the local completion.
+* **Emergencies / ambulance dispatch** (`ChallengeAmbulanceEmergency.AssignAmbulance`, `EmergencyChallengeMenu`): ambulances and rival departments have no NetIds, rivals are sim-driven and call the same methods. Not safe to gate without an ambulance id scheme.
+* **VIPs, epidemics, inspections**: the player makes no choice there; each copy rolls them. `ChallengeSchedule.Play` is blocked on clients and only its config reaches them as the `challenge` decision (logged for `play`). Challenge answers are now host-owned, but the challenge objects themselves still tick on every copy.
+* **Challenge rewards**: `RewardUtils.GiveAllRewards` runs on every copy (money through `ModifyBalance` is host-only, metagame rewards land in each player's own metagame).
+* **Staff renames, robo-janitor spawns** (`RoomItemRoboKitComponent.SpawnJanitor`: unkeyed applicant), `HospitalScenario`/`Level.SpawnStaffMember`.
+* Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.
 
 ### M. Client-only pauses jump the calendar
 A client's own pause-time menu stops only its sim; `ApplyHostClock` then writes the host's date, skipping the client's

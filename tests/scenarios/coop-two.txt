@@ -11,7 +11,7 @@ log coop-two starting as %role
 [client] wait-until in-level timeout=300
 
 [host] build-room GPOffice auto 5 5
-[host] place-item Reception_Desk auto 0
+[host] place-item Reception auto 0
 [host] hire Doctor room=GPOffice
 [host] digest
 

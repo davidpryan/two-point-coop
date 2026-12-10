@@ -57,17 +57,26 @@ namespace TwoPointCoop.Mod.Bridge
             return list;
         }
 
-        /// <summary>Host: new epoch, give every synced object a NetId and return the manifest for the snapshot.</summary>
+        object _numberedLevel;
+
+        /// <summary>Host: manifest for the snapshot. Ids are stable for the whole session: an object keeps its NetId (and an applicant its
+        /// key) across joins and resyncs, only new objects are numbered, and the epoch changes only when the level itself is replaced.
+        /// Clients already in the game are therefore not affected by another player's join or a resync of someone else.</summary>
         internal BindManifest HostNumber()
         {
-            Ids.NewEpoch(null);
+            object lv = Game.Level;
+            if (Ids.Epoch == 0 || !ReferenceEquals(lv, _numberedLevel)) { Ids.NewEpoch(null); _numberedLevel = lv; }
             var m = new BindManifest { Epoch = Ids.Epoch };
             try
             {
-                foreach (BindCandidate<Entity> c in CollectSynced())
-                    m.Entries.Add(new BindEntry { NetId = Ids.Assign(c.Obj), Kind = c.Kind, GameId = c.GameId, Def = c.Def, X = c.X, Y = c.Y, Z = c.Z });
-                KeyApplicantsByOrder();
-                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + Ids.Count + " objects (host)");
+                m.Entries.AddRange(NetBinder.HostSync(Ids, CollectSynced()));
+                KeyNewApplicants();
+                foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
+                {
+                    JobApplicantPool pool = Game.Level.JobApplicantManager.GetJobApplicantPool(t);
+                    for (int i = 0; i < pool.Applicants.Count; i++) m.Applicants.Add(new BindApplicant { Type = t.ToString(), Index = i, Key = ApplicantKey(pool.Applicants[i]) ?? "" });
+                }
+                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + Ids.Count + " objects, " + m.Applicants.Count + " applicants (host, stable)");
             }
             catch (Exception ex) { Log.Error("HostNumber", ex); }
             return m;
@@ -82,7 +91,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 BindResult<Entity> res = NetBinder.Resolve(m, CollectSynced());
                 foreach (var kv in res.Matched) Ids.Bind(kv.Key, kv.Value);
-                KeyApplicantsByOrder();
+                KeyApplicantsFromManifest(m);
                 LastBindSummary = res.Summary();
                 Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + LastBindSummary);
                 if (res.Clean) { _bindFailures = 0; return; }
@@ -103,14 +112,32 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("ClientBind", ex); }
         }
 
-        void KeyApplicantsByOrder()
+        /// <summary>Host: key applicants that have none yet (the ones the level started with); existing keys are never changed.</summary>
+        void KeyNewApplicants()
+        {
+            var jam = Game.Level == null ? null : Game.Level.JobApplicantManager;
+            if (jam == null) return;
+            foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
+                foreach (JobApplicant a in jam.GetJobApplicantPool(t).Applicants)
+                    if (ApplicantKey(a) == null) SetApplicantKey(a, NewApplicantKey());
+        }
+
+        string NewApplicantKey() { return "h" + Ids.Epoch + "." + (++_applicantCounter); }
+
+        /// <summary>Client: take the host's applicant keys (type + pool index in the loaded save); any applicant the manifest lacks gets a local fallback key.</summary>
+        void KeyApplicantsFromManifest(BindManifest m)
         {
             var jam = Game.Level == null ? null : Game.Level.JobApplicantManager;
             if (jam == null) return;
             foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
             {
                 JobApplicantPool pool = jam.GetJobApplicantPool(t);
-                for (int i = 0; i < pool.Applicants.Count; i++) SetApplicantKey(pool.Applicants[i], "e" + Ids.Epoch + "." + t + "." + i);
+                string ts = t.ToString();
+                for (int i = 0; i < pool.Applicants.Count; i++)
+                {
+                    BindApplicant ba = m.Applicants.FirstOrDefault(x => x.Index == i && x.Type == ts && x.Key.Length > 0);
+                    SetApplicantKey(pool.Applicants[i], ba != null ? ba.Key : "e" + Ids.Epoch + "." + ts + "." + i);
+                }
             }
         }
 
@@ -293,7 +320,7 @@ namespace TwoPointCoop.Mod.Bridge
         // applicant: key, staffDef, sex, rank, happiness, experience, feePct, firstTerm, lastTerm, userName, flavourTraits, traits[], quals[(def, complete, points)]
         internal void EmitApplicant(JobApplicantPool pool, JobApplicant a)
         {
-            string key = "h" + Ids.Epoch + "." + (++_applicantCounter);
+            string key = NewApplicantKey();
             SetApplicantKey(a, key);
             var w = new W().S(key).S(Defs.Name(a.Definition)).I((int)a.Sex).I(a.Rank).F(a.Happiness).F(a.Experience);
             w.F((float)Refl.Get(a, "_recruitmentFeePercentage"));
