@@ -61,13 +61,48 @@ namespace TwoPointCoop.Mod.Bridge
 
         GameBridge()
         {
-            switch (Settings.Role)
-            {
-                case TwoPointCoop.Mod.Role.Host: Role = CoopRole.Host; break;
-                case TwoPointCoop.Mod.Role.Client: Role = CoopRole.Client; break;
-                default: Role = CoopRole.Solo; break;
-            }
+            // Solo until a session is live (docs/REVIEW-bridge.md, H "client role live before joining"): CoopRunner makes this
+            // copy Host once it listens; a client becomes Client when it starts loading the host's save (StartJoinLoad).
+            // EndSession puts it back to Solo. coop.cfg's role only says which kind of session CoopRunner starts.
+            Role = CoopRole.Solo;
             LocalName = "Player";
+        }
+
+        // ---- session lifecycle ------------------------------------------------------------------------------------
+
+        /// <summary>CoopRunner: this copy listens as the host from now on.</summary>
+        public void BeginHosting()
+        {
+            Role = CoopRole.Host;
+            LocalPlayer = 0;
+        }
+
+        /// <summary>CoopRunner, when a session ends (closed, rejected, given up, listen failed, mod stopped): nothing of the
+        /// co-op role stays live. Role back to Solo, no decision sink, no frozen clock, no remote cursors, a pending join load is
+        /// dropped. A client still showing the host's hospital is paused (its own sim would run on unsynced) and keeps its
+        /// saves blocked for as long as that hospital is loaded (<see cref="SavesBlocked"/>).</summary>
+        public void EndSession(string why)
+        {
+            CoopRole was = Role;
+            CancelJoin(why);
+            Role = CoopRole.Solo;
+            LocalPlayer = 0;
+            DecisionSink = null;
+            Nested = 0;
+            if (HostFrozen)
+            {
+                HostFrozen = false;
+                try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
+            }
+            try { Overlay.RetainRemoteCursors(new HashSet<int>()); } catch (Exception) { }
+            if (was == CoopRole.Client && HostLevelShown && InLevel)
+            {
+                ApplyDepth++;
+                try { var gt = Game.GameTime; if (gt != null && !gt.IsPausedByUser) gt.IsPausedByUser = true; }
+                catch (Exception ex) { Log.Error("EndSession pause", ex); }
+                finally { ApplyDepth--; }
+                Log.Write("BRIDGE session ended (" + why + "): the host's hospital stays loaded here, paused and never saved");
+            }
         }
 
         // ---- basic facts ----------------------------------------------------------------------------------------

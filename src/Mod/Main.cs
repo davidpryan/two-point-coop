@@ -71,7 +71,7 @@ namespace TwoPointCoop.Mod
                 _overlayGo = new GameObject("TwoPointCoopOverlay");
                 UnityEngine.Object.DontDestroyOnLoad(_overlayGo);
                 _overlayGo.AddComponent<Overlay>();
-                Log.Write(Status + "; role=" + Settings.Role + " (networking not implemented yet)");
+                Log.Write(Status + "; role=" + Settings.Role);
                 // AUTOTEST: scripted run from code when coop.cfg has autotest=<name> (docs/AUTOTEST.md)
                 if (!string.IsNullOrEmpty(Settings.AutoTest))
                 {

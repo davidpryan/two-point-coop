@@ -25,6 +25,7 @@ namespace TwoPointCoop.Mod.Bot
         public bool First;                       // true on the first poll of this step
         public float Elapsed;                    // real seconds since the step started
         public Dictionary<string, object> State = new Dictionary<string, object>();
+        public string Note;                      // what a pending step is waiting for; a timeout failure names it
         public T Get<T>(string k, T dflt = default(T)) { object o; return State.TryGetValue(k, out o) && o is T ? (T)o : dflt; }
     }
 
@@ -130,7 +131,7 @@ namespace TwoPointCoop.Mod.Bot
                 StepResult r = Steps.Run(_ctx);
                 _ctx.First = false;
                 if (r.Outcome == Outcome.Pending && _ctx.Elapsed > _stepTimeout)
-                    r = StepResult.Fail("timed out after " + _stepTimeout.ToString("0") + "s");
+                    r = StepResult.Fail("timed out after " + _stepTimeout.ToString("0") + "s" + (string.IsNullOrEmpty(_ctx.Note) ? "" : "; stalled at: " + _ctx.Note));
                 if (r.Outcome == Outcome.Pending) return;
                 Record(_ctx.Line, r);
                 if (_ctx.Line.Verb == "quit" && r.Outcome != Outcome.Fail) { _ctx = null; Finish(); Application.Quit(); return; }

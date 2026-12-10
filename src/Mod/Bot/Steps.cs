@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using TH20;
 using UnityEngine;
 
@@ -16,6 +17,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-until": return 180f;
                 case "wait-days": return 900f;
                 case "hire": return 120f;
+                case "wait-session": return 600f;
                 case "wait-seconds": return 100000f;
                 default: return 30f;
             }
@@ -158,21 +160,32 @@ namespace TwoPointCoop.Mod.Bot
 
         // ---- co-op steps (src/Mod/Net/CoopRunner owns the session)
 
+        /// <summary>Host: passes once at least one client is Active (loaded the save and in step). Client: passes once it is
+        /// Active and in the host's level. Fails at once when the runner stopped for good (port in use, refused, gave up);
+        /// a timeout names the phase that stalled (CoopRunner.Phase).</summary>
         static StepResult WaitSession(StepCtx c)
         {
-            var s = Net.CoopRunner.Session;
             if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
+            string fatal = Net.CoopRunner.FatalError;
+            if (fatal != null) return StepResult.Fail("co-op session stopped: " + fatal);
+            c.Note = Net.CoopRunner.Phase;
+            var s = Net.CoopRunner.Session;
             if (s == null) return StepResult.Pending;
-            if (Settings.Role == Role.Host) return s.ActivePlayers.Count >= 2 ? StepResult.Pass(s.ActivePlayers.Count + " players active") : StepResult.Pending;
-            return s.State == TwoPointCoop.Core.Coop.ClientState.Active ? StepResult.Pass("joined as player " + s.LocalIndex) : StepResult.Pending;
+            if (Settings.Role == Role.Host)
+                return s.ActivePlayers.Count >= 1 ? StepResult.Pass(s.ActivePlayers.Count + " client(s) active: players " + string.Join(",", s.ActivePlayers.Select(i => i.ToString()).ToArray())) : StepResult.Pending;
+            return s.State == TwoPointCoop.Core.Coop.ClientState.Active && Ops.InLevel() ? StepResult.Pass("joined as player " + s.LocalIndex + ", in level " + Game.Level.UniqueID) : StepResult.Pending;
         }
 
+        /// <summary>expect-peer N: at least N players in the game, host included (host: itself + Active clients; client: the
+        /// host's player list).</summary>
         static StepResult ExpectPeer(StepCtx c)
         {
             var s = Net.CoopRunner.Session;
             if (s == null) return StepResult.Fail("no co-op session");
             int want = (int)ParseNum(c.Line.Arg(0), 2);
-            return s.ActivePlayers.Count >= want ? StepResult.Pass(s.ActivePlayers.Count + " active") : StepResult.Pending;
+            int have = Settings.Role == Role.Host ? s.ActivePlayers.Count + 1 : s.Players.Count;
+            c.Note = have + " player(s); " + Net.CoopRunner.Phase;
+            return have >= want ? StepResult.Pass(have + " players") : StepResult.Pending;
         }
 
         static StepResult ExpectSameDigest(StepCtx c)

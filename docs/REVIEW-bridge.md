@@ -22,6 +22,7 @@ state in a common situation, **L** edge case or cosmetic.
 | 12 | H | Intercepts.cs `Bridge_PausedByUserSetter`, `Bridge_MapOpenPause` | `MetagameMap.Open` sets `IsPausedByUser = true` for its fade and restores it in a callback. On a client that became a SetPause(1) request; the restore was a local no-op (the pause had been blocked), so opening the map paused the host for good. | Inside `MetagameMap.Open` the client skips the setter (local fade pause only). |
 | 13 | M | GameBridge.cs `ReadHostState`/`ApplyHostState`, Intercepts.cs `Bridge_UpdateTimeScale` | Host-local pauses (pause-time menu, map, popups: `IsPausedByMenu`, `IsSuperPaused`, `HUD.IsPauseTimeMenuOpen`; `Level.Update` also skips under the map) stop the host's sim but were not mirrored: clients kept simulating and were yanked back every 2 s. | `hs` Extra `frozen`; the client forces `Time.timeScale = 0` in a `GameTime.UpdateTimeScale` postfix while it is set (3 s watchdog if `hs` stops). |
 | 14 | L | Entities.cs `ApplyEntities` | Snapping a staff member the local player is carrying (`StaffPickedUpState`) fought `CursorStaffHeld`. | Skipped. |
+| 15 | H | GameBridge.cs ctor, CoopRunner | The client role was live before joining and after leaving: `Role` came from coop.cfg, so `IsClient` blocked money, spawns, applicants, challenges and saves in the player's own game, and `Gate` raised actions nobody handled; `CoopRunner` never reset anything on `Closed`. | `Role` starts `Solo`; Host from `BeginHosting` (port open), Client from the start of the host-save load; `EndSession` on close/reject/give-up/stop resets role, decision sink, frozen clock, cursors, pending join. Saves stay blocked while the host's level or the metagame that loaded it is current (`SavesBlocked`, now also `App.Save(name)` and `SaveMetagameInstantly`); the client is paused there, and quits to the menu unsaved when it gives up reconnecting. |
 
 ## Open (documented, not fixed)
 
@@ -33,14 +34,6 @@ room/item/staff/patient/applicant (silent wrong targets, not just refusals). The
 with `Ids.NewEpoch(null)`. **Fix:** on the host, never reset: `Assign` keeps existing ids and numbers only new objects; keep
 existing applicant keys and key only new applicants; the snapshot carries the id/key table (the netid-stable manifest is the
 right vehicle) and the client binds from it. Epoch bump only on a level change.
-
-### H. The client role is live before joining and after leaving
-`GameBridge()` takes `Role` from coop.cfg (GameBridge.cs:66-68). `IsClient` blocks `FinanceManager.ModifyBalance`, patient
-spawns, applicants, challenges and autosave whatever the session state, and `Gate` raises actions that no live session
-handles. So a client player's own game is crippled until it joins, and after a disconnect (`CoopRunner` never resets on
-`Closed`) it is stuck in the host's hospital with nothing working. **Fix:** a `Joined` flag set on `Session.Joined`, cleared on
-`Closed`; intercepts that block sim (spawns, money) act only while joined; save blocks stay while the host's level is loaded;
-on `Closed` offer quit-to-menu without saving.
 
 ### H/M. Patient departures are local
 Patients leave/die/tunnel through local `CharacterManager.DestroyCharacter` (CharacterEvents.DestroyCharacter,
