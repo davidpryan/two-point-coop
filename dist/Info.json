@@ -1,0 +1,10 @@
+{
+  "Id": "TwoPointCoop",
+  "DisplayName": "Two Point Co-op",
+  "Author": "",
+  "Version": "0.0.1",
+  "ManagerVersion": "0.25.0",
+  "AssemblyName": "TwoPointCoop.dll",
+  "EntryMethod": "TwoPointCoop.Mod.Main.Load",
+  "HomePage": "https://github.com/davidpryan/two-point-coop"
+}
