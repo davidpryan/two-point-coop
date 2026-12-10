@@ -435,7 +435,11 @@ static class CoopSessionTest
             hg.Local(Act(ActionKind.BuildRoom, "kind", "lab"));
             Pump(sess, games, () => games.All(g => g.Rooms.Count == 3 && g.Staff.Count == 1), 10);
             Check(games.All(g => g.Rooms.Count == 3 && g.Staff.Count == 1), "tcp: actions from three players reach everyone");
-            Pump(sess, games, () => false, 3.5);
+            Pump(sess, games, () => false, 3.5);   // let the host decide and the entity frames flow for a while
+            // The host is still deciding: its digest is compared with clients that may be one in-flight decision behind.
+            // Stop the host's life, then wait for the real condition: every client has applied the host's whole stream.
+            hg.Frozen = true;
+            Pump(sess, games, () => sess.Skip(1).All(x => x.Seq == hs.Seq) && games.Skip(1).All(g => g.DigestText() == hg.DigestText()), 10);
             string diff = string.Join(",", games.Skip(1).Where(g => g.DigestText() != hg.DigestText()).Select(g => g.Name).ToArray());
             Check(diff == "" && hg.Patients.Count > 0 && games.Skip(1).All(g => g.Patients.Count == hg.Patients.Count), "tcp: decisions and entities keep the patients in step (" + hg.Patients.Count + " patients)" + diff);
             var fifth = new Transport(); clients.Add(fifth); fifth.Connect("127.0.0.1", 12993);
