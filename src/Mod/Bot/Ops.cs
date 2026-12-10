@@ -271,6 +271,13 @@ namespace TwoPointCoop.Mod.Bot
                 bp.Validate();
                 if (!bp.CanBeBuilt && !force) { string why = "ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + " ValidRoomItems=" + bp.ValidRoomItems + " ValidRequiredItems=" + bp.ValidRequiredItems + " CanAfford=" + bp.CanAfford; Cancel(bl); return StepResult.Fail("blueprint cannot be built: " + why); }
                 bl.TryAcceptRoomChanges();     // client: Bridge_TransitionToNullState sends BuildRoom and cancels locally; the room arrives with the host's replay
+                if (bl.CurrentState != BuildingLogic.State.Null && force && client)
+                {
+                    // The game's own accept refused locally (e.g. can't afford with the mirrored balance). force=1 stands in for a client whose
+                    // local view was stale: commit through the same chokepoint so the request reaches the host and the host's check is tested.
+                    TestBot.Out("build-room: force=1, local accept refused (CanAfford=" + bp.CanAfford + "); committing through the intercept");
+                    bl.TransitionToNullState(true);
+                }
                 if (bl.CurrentState != BuildingLogic.State.Null) { Cancel(bl); return StepResult.Fail("accept did not leave build state (a sell-items popup?)"); }
             }
             catch (Exception ex) { Cancel(bl); return StepResult.Fail("exception " + ex.GetType().Name + ": " + ex.Message); }
