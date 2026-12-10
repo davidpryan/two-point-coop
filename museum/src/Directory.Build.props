@@ -1,0 +1,4 @@
+<Project>
+  <!-- Same game references as the hello plugin (GameDir = a test copy with BepInEx run once). -->
+  <Import Project="..\hello\Directory.Build.props" />
+</Project>

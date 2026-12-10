@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>TpmCoop</AssemblyName>
+    <RootNamespace>TpmCoop</RootNamespace>
+    <!-- The shared Core is game-free C# 6; NOSTEAM leaves out its Steamworks.NET transport (the game's Steamworks.dll has no networking classes). -->
+    <DefineConstants>$(DefineConstants);NOSTEAM</DefineConstants>
+    <NoWarn>$(NoWarn);CS0162;CS0168;CS0219;CS0414;CS0649;CS0169;CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- GameApp derives from UnityEngine.MonoBehaviour, so patching it needs the interop CoreModule.
+         Aliased so its public System.Runtime.CompilerServices.NullableAttribute copy does not hijack lambda codegen (CS0656). -->
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll" Private="false" Aliases="unitycore" />
+    <!-- Shared co-op core from the Hospital mod, compiled in as source (no game references). -->
+    <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
+  </ItemGroup>
+</Project>
