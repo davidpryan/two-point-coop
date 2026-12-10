@@ -421,7 +421,7 @@ namespace TpmCoop
     static class Zone_CullScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     // ---- Twitch viewer staff: generated only where Twitch is connected; clients never generate them

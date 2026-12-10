@@ -45,6 +45,11 @@ namespace TpmCoop
         static bool _savedOwn, _sawLoading;
         static IntPtr _prevLevel;
         static IntPtr _hostLevel;
+        /// <summary>The client's id counter was moved to the client range for the level that is coming up (WaitLoaded).</summary>
+        static bool _rangeSet;
+        /// <summary>A newer host save that arrived while the game was loading the previous one; it starts when that load ends.</summary>
+        static byte[] _queuedSave;
+        static Action<bool> _queuedDone;
         /// <summary>A host museum was loaded into this game mode; saves stay blocked until the main menu.</summary>
         static bool _tainted;
         /// <summary>True only while this player's own museum is being saved before the join leaves it.</summary>
@@ -81,13 +86,45 @@ namespace TpmCoop
             }
         }
 
+        /// <summary>Start loading the host's save. A newer save (a resync while a join or resync still runs) replaces the running
+        /// plan: the old plan's done is dropped without a call (the session already moved to the new load and ignores it), the new
+        /// done is the one that will be called, exactly once. If the game is in the middle of loading the old file, the new plan waits
+        /// for that load to end (the scratch file must not change under it) and then starts with no own-museum save (whatever is
+        /// loaded by then is the host's, never this player's).</summary>
         public static void Begin(byte[] save, Action<bool> done)
         {
             if (done == null) done = ok => { };
-            if (_plan != null) { CoopPlugin.Say("[coop] join: refused, a load is already in progress"); done(false); return; }
+            if (_plan != null)
+            {
+                _done = null;   // the old plan ends silently
+                if (_queuedDone != null) CoopPlugin.Say("[coop] join: an even newer host save arrived; the waiting one is dropped");
+                if (_step == Step.Loading)
+                {
+                    CoopPlugin.Say("[coop] join: a newer host save arrived while the previous one loads; it starts when that load ends");
+                    _queuedSave = save; _queuedDone = done;
+                    return;
+                }
+                CoopPlugin.Say("[coop] join: a newer host save arrived; it replaces the running join (" + _phase + ")");
+                _queuedSave = null; _queuedDone = null;
+                Start(save, done, true);
+                return;
+            }
+            Start(save, done, false);
+        }
+
+        /// <param name="replace">True: a plan is running and not loading; the new one takes over its step (its own-museum save, mode
+        /// changes and waits carry on as they are).</param>
+        static void Start(byte[] save, Action<bool> done, bool replace)
+        {
             string why;
             var p = Snapshot.Parse(save, out why);
-            if (p == null) { CoopPlugin.Say("[coop] join: " + why); done(false); return; }
+            if (p == null)
+            {
+                CoopPlugin.Say("[coop] join: " + why);
+                if (replace) { _done = null; Finish(false, "replaced by an unreadable save"); }
+                done(false);
+                return;
+            }
             if (MuseumBridge.Instance != null && p.GameVersion != MuseumBridge.Instance.GameVersion)
                 CoopPlugin.Say("[coop] join: host game version " + p.GameVersion + ", here " + MuseumBridge.Instance.GameVersion + " (the save may not load)");
             try
@@ -100,10 +137,21 @@ namespace TpmCoop
                 RedirectHeader = ReadHeader(RedirectFile, p);
                 RedirectLevel = p.LevelId;
             }
-            catch (Exception ex) { CoopPlugin.Error("join: scratch file", ex); done(false); return; }
-            _plan = p; _done = done; _savedOwn = false; _sawLoading = false;
+            catch (Exception ex)
+            {
+                CoopPlugin.Error("join: scratch file", ex);
+                if (replace) { _done = null; Finish(false, "scratch file for the newer save failed"); }
+                done(false);
+                return;
+            }
             _tainted = true;
             CoopPlugin.Say("[coop] join: host level " + p.LevelId + " (" + p.LevelName + (p.Sandbox ? ", sandbox" : "") + "), save " + p.File.Length + " bytes");
+            if (replace && _plan != null)
+            {
+                _plan = p; _done = done;   // same step, same waits; the new file is what the coming load reads
+                return;
+            }
+            _plan = p; _done = done; _savedOwn = false; _sawLoading = false; _rangeSet = false;
             SetStep(Step.Decide, "checking what this copy has loaded");
         }
 
@@ -133,9 +181,18 @@ namespace TpmCoop
                 bool touched = _hostLevel != IntPtr.Zero || (_step == Step.Loading && (_sawLoading || StepAge > 2));
                 if (!touched) _tainted = false;
             }
-            _plan = null; _done = null; _step = Step.Idle; _phase = null;
+            _plan = null; _done = null; _step = Step.Idle; _phase = null; _rangeSet = false;
             RedirectFile = null; RedirectHeader = null; RedirectLevel = 0;
             if (d != null) { try { d(ok); } catch (Exception ex) { CoopPlugin.Error("join callback", ex); } }
+            if (_queuedSave != null)
+            {
+                // a newer host save waited for this load: start it now. The old load reached the game, so there is no own museum to
+                // save any more (only the host's data, or a failed load of it, is loaded)
+                var s = _queuedSave; var qd = _queuedDone;
+                _queuedSave = null; _queuedDone = null;
+                Start(s, qd, false);
+                if (_plan != null) _savedOwn = true;
+            }
         }
 
         /// <summary>The session went away: drop a join still in progress.</summary>
@@ -144,6 +201,7 @@ namespace TpmCoop
             if (_plan == null) return;
             CoopPlugin.Say("[coop] join cancelled: " + why);
             _done = null;
+            _queuedSave = null; _queuedDone = null;
             Finish(false, why);
         }
 
@@ -299,17 +357,26 @@ namespace TpmCoop
             bool up = lm != null && lm.Level != null && !lm.LoadingLevel && !app.IsLoading && MuseumBridge.Time != null
                       && (lm.State == LevelLoadState.Loaded || lm.State == LevelLoadState.AutoSavePending)
                       && (_sawLoading || lm.Level.Pointer != _prevLevel);
-            if (up && StepAge > SettleSeconds)
+            if (up)
             {
                 int id = 0; try { id = lm.LevelConfig.LevelID.ID; } catch (Exception) { }
-                if (id != _plan.LevelId) { Finish(false, "a different level came up (" + id + ", wanted " + _plan.LevelId + ")"); return; }
-                _hostLevel = lm.Level.Pointer;
-                GameIds.Reset();
-                GameIds.HostCounter = _plan.NextId;
-                GameIds.EnterClientRange();
-                CoopPlugin.Say("[coop] join: the host's museum is up");
-                Finish(true, null);
-                return;
+                if (!_rangeSet && id == _plan.LevelId)
+                {
+                    // at once, not after the settle wait: anything this copy spawns from its first simulated frame (visitors...) must
+                    // draw from the client range, or it takes ids the host will hand out
+                    _rangeSet = true;
+                    _hostLevel = lm.Level.Pointer;
+                    GameIds.Reset();
+                    GameIds.HostCounter = _plan.NextId;
+                    GameIds.EnterClientRange();
+                }
+                if (StepAge > SettleSeconds)
+                {
+                    if (id != _plan.LevelId) { Finish(false, "a different level came up (" + id + ", wanted " + _plan.LevelId + ")"); return; }
+                    CoopPlugin.Say("[coop] join: the host's museum is up");
+                    Finish(true, null);
+                    return;
+                }
             }
             if (StepAge > LoadSeconds) Finish(false, "the level did not come up in " + LoadSeconds + " s");
         }

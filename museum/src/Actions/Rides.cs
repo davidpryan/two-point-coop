@@ -208,6 +208,7 @@ namespace TpmCoop
                     var e = new GameEvent.TrackRide.TrackStartEdit();
                     e.TrackRideEntity = station.Entity;
                     e.TriggerSnapshot = a.Get("snap") != "0";
+                    Echo.Expect(EchoKey(true, station.ID));   // Raise is deferred: SessionEvent sees it after Applying (Sys.Echo)
                     GameEvents.Instance.Raise(ref e);
                     return true;
                 }
@@ -220,6 +221,7 @@ namespace TpmCoop
                         var e = new GameEvent.TrackRide.TrackEndEdit();
                         e.TrackRideEntity = station.Entity;
                         e.Revert = revert;
+                        Echo.Expect(EchoKey(false, station.ID));
                         GameEvents.Instance.Raise(ref e);
                     }
                     if (!replay)
@@ -246,6 +248,8 @@ namespace TpmCoop
             return true;
         }
 
+        static string EchoKey(bool start, long localStation) { return (start ? "track.start:" : "track.end:") + localStation.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+
         internal static void SessionEvent(ECPTrackRide.__c__DisplayClass15_0 c, Entity ride, bool start, bool revert, bool snap)
         {
             try
@@ -253,6 +257,7 @@ namespace TpmCoop
                 if (c == null || !Eq(c.trackRideEntity, ride)) return;   // one closure per ride listens to every ride's event
                 var station = c.trackRideItem;
                 if (station == null) return;
+                if (Echo.Take(EchoKey(start, station.ID))) return;   // the event our own replay raised: not a new session
                 if (!BuildNet.HostCapture && !BuildNet.ClientGate) return;
                 var a = Op(start ? "start" : "end");
                 a.Args["station"] = BuildNet.S(station.ID);

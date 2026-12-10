@@ -253,7 +253,7 @@ namespace TpmCoop
     /// <summary>Shared by SellItem/ExecuteSellItem and ReleaseAnimal/ExecuteReleaseAnimal. The game may show a prompt in the
     /// outer method and run the Execute one from its callback, or call one inside the other [guess: no IL bodies], so: only
     /// the outermost call counts, the client gates it, and the host reports only once the item really left the world.</summary>
-    static class SellGate
+    internal static class SellGate
     {
         static int _depth;
 
@@ -283,10 +283,16 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("SellGate", ex); return true; }
         }
 
+        /// <summary>Finalizer body: ends what <see cref="Prefix"/> counted (runs even when the sell throws).</summary>
+        public static void Unwind(object state)
+        {
+            if (state != null && _depth > 0) _depth--;
+        }
+
+        public static void ResetDepth() { _depth = 0; }
+
         public static void Postfix(object state, string mode)
         {
-            _depth--;
-            if (_depth < 0) _depth = 0;
             var st = state as St;
             if (st == null || st.Id == 0) return;
             try
@@ -307,6 +313,7 @@ namespace TpmCoop
     {
         static bool Prefix(GameItemInstance item, bool soldByPlayer, out object __state) { return SellGate.Prefix(item, soldByPlayer, null, out __state); }
         static void Postfix(object __state) { SellGate.Postfix(__state, null); }
+        static void Finalizer(object __state) { SellGate.Unwind(__state); }
     }
 
     [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.ExecuteSellItem))]
@@ -314,6 +321,7 @@ namespace TpmCoop
     {
         static bool Prefix(GameItemInstance item, bool soldByPlayer, out object __state) { return SellGate.Prefix(item, soldByPlayer, null, out __state); }
         static void Postfix(object __state) { SellGate.Postfix(__state, null); }
+        static void Finalizer(object __state) { SellGate.Unwind(__state); }
     }
 
     [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.ReleaseAnimal))]
@@ -321,6 +329,7 @@ namespace TpmCoop
     {
         static bool Prefix(GameItemInstance item, bool soldByPlayer, out object __state) { return SellGate.Prefix(item, soldByPlayer, "release", out __state); }
         static void Postfix(object __state) { SellGate.Postfix(__state, "release"); }
+        static void Finalizer(object __state) { SellGate.Unwind(__state); }
     }
 
     [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.ExecuteReleaseAnimal))]
@@ -328,5 +337,6 @@ namespace TpmCoop
     {
         static bool Prefix(GameItemInstance item, bool soldByPlayer, out object __state) { return SellGate.Prefix(item, soldByPlayer, "release", out __state); }
         static void Postfix(object __state) { SellGate.Postfix(__state, "release"); }
+        static void Finalizer(object __state) { SellGate.Unwind(__state); }
     }
 }

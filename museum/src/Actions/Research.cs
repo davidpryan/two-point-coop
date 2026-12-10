@@ -192,7 +192,7 @@ namespace TpmCoop
             if (room == null || project == null) return true;
             return Sys.Run(out __state, ActionKind.AssignResearch, "room", Sys.S(GameIds.HostId(room)), "project", Sys.S(project.DefinitionID.ID));
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.EndProject))]
@@ -204,7 +204,7 @@ namespace TpmCoop
             if (room == null) return true;
             return Sys.Run(out __state, ActionKind.AssignResearch, "room", Sys.S(GameIds.HostId(room)), "end", "1");
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.Greenlight))]
@@ -243,9 +243,7 @@ namespace TpmCoop
         }
         static void Postfix(ResearchManager __instance, float points, RoomInstance room, St __state)
         {
-            if (!__state.On) return;
-            if (Sys.SimDepth > 0) Sys.SimDepth--;
-            if (__state.P == null) return;
+            if (!__state.On || __state.P == null) return;
             try
             {
                 ResearchProjectDefinition def;
@@ -255,13 +253,15 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("research done", ex); }
         }
+        /// <summary>The sim scope ends here, not in the postfix: a finalizer also runs when Contribute throws.</summary>
+        static void Finalizer(St __state) { if (__state.On && Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.OnRoomDestroyed))]
     static class Res_RoomScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.TryStartProject))]
@@ -275,7 +275,7 @@ namespace TpmCoop
             __result = true;
             return false;
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.RemoveProject))]
@@ -289,27 +289,27 @@ namespace TpmCoop
             __result = true;
             return false;
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.UpdateActiveProjects))]
     static class Work_UpdateScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.OnRoomDestroyed))]
     static class Work_RoomScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.OnItemDestroyed))]
     static class Work_ItemScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 }

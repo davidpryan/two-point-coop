@@ -73,7 +73,21 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("request " + a.Kind, ex); return false; }
         }
 
-        /// <summary>Host: broadcast something the game already did natively.</summary>
+        /// <summary>Host prefix of an intercept whose native run creates objects: the id counter before that run. Keep it (e.g. in
+        /// __state) and pass it to <see cref="Report(PlayerAction, long)"/>; the handler replays under GameIds.Pin(a).</summary>
+        public static long Stamp() { return GameIds.Next; }
+
+        /// <summary>Host: broadcast something the game already did natively, with the id counter <paramref name="nid"/> taken in the
+        /// prefix (<see cref="Stamp"/>), so the clients' replay creates the same ids. A report built in a postfix cannot stamp itself
+        /// (the counter has moved by then), and MuseumBridge.Apply returns for done=1 before it would stamp.</summary>
+        public static void Report(PlayerAction a, long nid)
+        {
+            if (nid > 0 && !a.Args.ContainsKey(GameIds.ArgKey)) a.Args[GameIds.ArgKey] = S(nid);
+            Report(a);
+        }
+
+        /// <summary>Host: broadcast something the game already did natively. Actions whose replay creates objects must carry the
+        /// counter from before the native run: use <see cref="Report(PlayerAction, long)"/>.</summary>
         public static void Report(PlayerAction a)
         {
             if (!HostCapture) return;

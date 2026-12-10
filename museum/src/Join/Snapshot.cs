@@ -31,8 +31,41 @@ namespace TpmCoop
         public const string HostName = "coopsnap-host";
         public const string ClientName = "coopsnap";
 
-        /// <summary>Set only while HostSave runs: the file the game must write instead of a slot file.</summary>
+        /// <summary>Set while HostSave runs, and after it for as long as the game's save system is still busy with that save: the
+        /// file the game must write instead of a slot file. Clearing it while a write is still pending could send that write to the
+        /// player's real slot, so it stays until the scratch file exists or the save system is idle (<see cref="HoldTick"/>, at most
+        /// <see cref="HoldSeconds"/>). Side effect while held: another save the game starts in that window also lands in the scratch
+        /// folder (a lost save, never an overwritten slot).</summary>
         public static IPlatformFileInfo SaveRedirect;
+
+        const float HoldSeconds = 60f;
+        static float _holdSince = -1f;
+        static string _holdPath;
+        static bool _holdTick;
+
+        /// <summary>Per frame while a redirect is held past HostSave: release it once the file is written or the save system is idle.</summary>
+        static void HoldTick()
+        {
+            if (_holdSince < 0f) return;
+            bool busy = false;
+            try { var app = GameApp.Instance; busy = app != null && (app.SaveSystem.IsSaveInProgress || app.SaveSystem.IsSavePending); } catch (Exception) { }
+            float age = Sys.Now - _holdSince;
+            bool written = _holdPath != null && File.Exists(_holdPath);
+            if (!busy || age > HoldSeconds || age < 0f)
+            {
+                CoopPlugin.Say("[coop] snapshot: save redirect released after " + age.ToString("0.0") + " s" + (written ? " (the late file arrived; the next join or resync uses a fresh save)" : busy ? " (still busy: gave up waiting)" : ""));
+                SaveRedirect = null; _holdSince = -1f; _holdPath = null;
+            }
+        }
+
+        /// <summary>After an error in HostSave: drop the redirect unless a pending write still needs it.</summary>
+        public static void AbortRedirect() { if (_holdSince < 0f) SaveRedirect = null; }
+
+        static void Hold(string path)
+        {
+            if (!_holdTick) { _holdTick = true; Sys.OnTick(HoldTick); }
+            _holdSince = Sys.Now; _holdPath = path;
+        }
 
         public static string ScratchDir()
         {
@@ -75,6 +108,7 @@ namespace TpmCoop
             string dir = ScratchDir();
             string fileName = HostName + Ext();
             string path = Path.Combine(dir, fileName);
+            if (_holdSince >= 0f) { CoopPlugin.Say("[coop] snapshot: the previous snapshot's save is still being written; try again in a moment"); return null; }
             foreach (var f in Directory.GetFiles(dir, HostName + "*")) { try { File.Delete(f); } catch (Exception) { } }
             Level level = lm.Level;
             int levelId = 0; string levelName = ""; bool sandbox = false;
@@ -85,20 +119,26 @@ namespace TpmCoop
             LevelSaveDataCreator.CreateSaveData(level, ref data);
             var header = new SaveFileHeader(ref data);
             try { header.SetFilePath(fi, HostName); } catch (Exception ex) { CoopPlugin.Say("[coop] snapshot: SetFilePath: " + ex.Message); }
-            SaveResult res;
+            SaveResult res = SaveResult.Success;
             SaveRedirect = fi;
-            try { res = ss.SaveRepairedLevel(ref data, ref header); }
-            finally { SaveRedirect = null; }
-            // [guess] if the write went to a worker, give it a moment (bounded; the host pauses for joins anyway)
-            for (int i = 0; i < 100 && !File.Exists(path); i++)
+            bool release = true;
+            try
             {
-                bool busy = false; try { busy = ss.IsSaveInProgress; } catch (Exception) { }
-                if (!busy && i > 5) break;
-                Thread.Sleep(30);
+                res = ss.SaveRepairedLevel(ref data, ref header);
+                // [guess] SaveRepairedLevel writes synchronously. If the write went to a worker instead, wait a little on this (main)
+                // thread: IGameBridge.SaveSnapshot must return the bytes at once. Short polls only (at most ~0.5 s; the host is paused
+                // for joins anyway); the redirect stays set while the save system is busy, so a late write still goes to scratch.
+                for (int i = 0; i < 20 && !File.Exists(path); i++)
+                {
+                    if (!SaveBusy(ss) && i >= 2) break;
+                    Thread.Sleep(25);
+                }
+                if (!File.Exists(path) && SaveBusy(ss)) { release = false; Hold(path); }
             }
+            finally { if (release) SaveRedirect = null; }
             if (!File.Exists(path))
             {
-                CoopPlugin.Say("[coop] snapshot: the game wrote no file (SaveRepairedLevel returned " + res + "); the join is refused");
+                CoopPlugin.Say("[coop] snapshot: the game wrote no file (SaveRepairedLevel returned " + res + (release ? "" : ", the save is still running") + "); the join is refused");
                 return null;
             }
             byte[] file = File.ReadAllBytes(path);
@@ -112,6 +152,11 @@ namespace TpmCoop
             w.Flush();
             CoopPlugin.Say("[coop] snapshot: level " + levelId + " (" + levelName + "), save " + file.Length + " bytes, result " + res + ", next id " + GameIds.Next);
             return ms.ToArray();
+        }
+
+        static bool SaveBusy(SaveSystem ss)
+        {
+            try { return ss.IsSaveInProgress || ss.IsSavePending; } catch (Exception) { return false; }
         }
 
         public static Parsed Parse(byte[] bytes, out string why)

@@ -586,10 +586,15 @@ namespace TpmCoop
             if (!replay || Runner.IsClient)
             {
                 var e = new TPS.Game.GameEvent.Staff.JobExclusionChanged(); e.Staff = s;
-                TPS.Core.GameEvents.Instance.Raise(ref e);   // refreshes the job UI and job scoring [guess]; the listener re-captures nothing (Applying)
+                // refreshes the job UI and job scoring [guess]. Raise is deferred, so the listener runs after Applying: the token tells
+                // Staff_JobExclusions this event is our replay's, not a new edit (else request/echo loop while the job grid is open)
+                Echo.Expect(StaffSync.JobsEchoKey(s));
+                TPS.Core.GameEvents.Instance.Raise(ref e);
             }
             return true;
         }
+
+        internal static string JobsEchoKey(StaffInstance s) { return "staff.jobs:" + Sys.S(GameIds.Id(s)); }
 
         internal static string JobsCsv(StaffInstance s)
         {
@@ -804,7 +809,7 @@ namespace TpmCoop
             if (Runner.IsHost && Sys.Active) { Sys.SimDepth++; __state = true; }   // the nested SetSalary is part of this action
             return true;
         }
-        static void Postfix(bool __state) { if (__state && Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer(bool __state) { if (__state && Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     /// <summary>Rank recalculation and save restore set salaries as part of the simulation, not as a player action.</summary>
@@ -812,7 +817,7 @@ namespace TpmCoop
     static class Staff_RankScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     // ---- training
@@ -897,7 +902,7 @@ namespace TpmCoop
             if (zone == null) return true;
             return Sys.RunOp(out __state, "zone.destroy", "zone", Sys.S(zone.ZoneID));   // the staff it unassigns are part of it
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     /// <summary>A new hire is put in a zone by every copy's own HireCompleted handling: simulation, not a player action [guess].</summary>
@@ -905,14 +910,14 @@ namespace TpmCoop
     static class Staff_ZoneHireScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     [HarmonyPatch(typeof(StaffZonesManager), nameof(StaffZonesManager.OnStaffDestroyed))]
     static class Staff_ZoneDestroyedScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     /// <summary>The job assignment grid edits StaffInstance.JobExclusions directly and raises JobExclusionChanged; its own listener
@@ -922,11 +927,12 @@ namespace TpmCoop
     {
         static void Postfix(ref TPS.Game.GameEvent.Staff.JobExclusionChanged e)
         {
-            if (!Sys.Active) return;
             try
             {
                 var s = e.Staff;
                 if (s == null) return;
+                if (Echo.Take(StaffSync.JobsEchoKey(s))) return;   // our own replay's event (taken even when inactive: no stale token)
+                if (!Sys.Active) return;
                 Sys.Op("staff.jobs", "staff", Sys.S(GameIds.HostId(s)), "ex", StaffSync.JobsCsv(s));
             }
             catch (Exception ex) { CoopPlugin.Error("job exclusion intercept", ex); }

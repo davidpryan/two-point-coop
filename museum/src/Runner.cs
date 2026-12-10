@@ -128,6 +128,7 @@ namespace TpmCoop
             }
             _transport = t;
             _hosting = host;
+            Sys.ResetCounters();   // nesting counters and echo tokens start clean with every session
             string name = string.IsNullOrEmpty(_cfg.Name) ? (host ? "Host" : "Player") : _cfg.Name;
             var opt = new SessionOptions
             {
@@ -180,8 +181,15 @@ namespace TpmCoop
             var bridge = MuseumBridge.Instance;
             if (Session != null && Session.LocalIndex >= 0) _reached = true;
             bool wasHost = _hosting;
+            bool hostLeft = Session != null && Session.HostSaidBye;   // the host stopped on purpose: don't retry
             Stop(why);
             if (wasHost || Ctl.Mode == CoopMode.Host) return;
+            if (hostLeft)
+            {
+                SetFatal("the host ended the co-op session");
+                GiveUp();
+                return;
+            }
             if (rejected)
             {
                 SetFatal("the host refused this client: " + why);
@@ -259,6 +267,7 @@ namespace TpmCoop
             }
             _resync = null;
             MuseumBridge.DecisionSink = null;
+            Sys.ResetCounters();
             JoinFlow.Cancel("session ended: " + why);
             try { if (_transport != null) _transport.Dispose(); } catch (Exception) { }
             _transport = null;

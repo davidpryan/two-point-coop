@@ -271,19 +271,36 @@ namespace TpmCoop
         /// (for deferred game paths whose counter the host reports in a decision, e.g. staff hires).</summary>
         public static IDisposable PinCounter(long hostNext) { return new PinToken(hostNext); }
 
+        /// <summary>True while a pin is active (the counter is the host's).</summary>
+        public static bool Pinned { get { return _pins > 0; } }
+        static int _pins;
+
+        /// <summary>Pins nest: an inner pin (a replay inside a replay) only moves the counter to its own host value, and only the
+        /// outermost one restores the client's counter, so an inner Dispose never jumps to the client range in the middle of the
+        /// outer replay.</summary>
         sealed class PinToken : IDisposable
         {
-            readonly long _saved; readonly bool _on;
+            readonly long _saved; readonly bool _on, _outer;
             public PinToken(long hostNext)
             {
                 if (hostNext <= 0) return;
+                if (_pins > 0)
+                {
+                    _on = true;
+                    if (Next != hostNext && Find(hostNext) == null) Next = hostNext;
+                    _pins++;
+                    return;
+                }
                 if (Find(hostNext) != null) { CoopPlugin.Say("[coop] ids: host counter " + hostNext + " is taken here; not pinned"); return; }
-                _saved = Next; _on = true;
+                _saved = Next; _on = true; _outer = true;
+                _pins++;
                 Next = hostNext;
             }
             public void Dispose()
             {
                 if (!_on) return;
+                if (_pins > 0) _pins--;
+                if (!_outer) return;
                 long after = Next;
                 if (after > HostCounter) HostCounter = after;
                 Next = InClientRange ? Math.Max(_saved, ClientLocalBase + after) : Math.Max(_saved, after);
@@ -306,7 +323,7 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("ids: client range", ex); }
         }
 
-        public static void Reset() { HostCounter = 0; InClientRange = false; _drift = 0; ResetMap(); ClearDefs(); }
+        public static void Reset() { HostCounter = 0; InClientRange = false; _drift = 0; _pins = 0; ResetMap(); ClearDefs(); }
 
         /// <summary>Re-key one object: it is looked up under <paramref name="id"/> from now on. For replays that made an object with the
         /// wrong id. Refuses when another object already holds the id. Not for characters or anything with an ECS entity that is already
