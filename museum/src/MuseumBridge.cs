@@ -227,7 +227,7 @@ namespace TpmCoop
         {
             if (!InLevel) return null;
             try { return Snapshot.HostSave(); }
-            catch (Exception ex) { CoopPlugin.Error("SaveSnapshot", ex); Snapshot.SaveRedirect = null; return null; }
+            catch (Exception ex) { CoopPlugin.Error("SaveSnapshot", ex); Snapshot.AbortRedirect(); return null; }
         }
 
         public void LoadSnapshot(byte[] save, Action<bool> done) { JoinFlow.Begin(save, done); }

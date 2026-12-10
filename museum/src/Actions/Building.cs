@@ -191,7 +191,7 @@ namespace TpmCoop
             if (plot == null) { refuse = "no plot " + a.Get("plot"); return false; }
             var bl = BuildLogic.Instance;
             if (bl == null) { refuse = "no build logic"; return false; }
-            bl.StartBuildPlot(plot, a.Get("up") == "1");
+            using (GameIds.Pin(a)) bl.StartBuildPlot(plot, a.Get("up") == "1");   // the host's id counter (stamped before its own run)
             return true;
         }
 
@@ -437,7 +437,6 @@ namespace TpmCoop
         {
             var st = __state as St;
             if (st == null) return;
-            Items.InRoomOp--;
             try
             {
                 RoomInstance room = st.Edited, replaced = null;
@@ -459,6 +458,9 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("Room_Complete.Postfix", ex); }
         }
+
+        /// <summary>Ends the prefix's InRoomOp scope; a finalizer runs even when the completion throws.</summary>
+        static void Finalizer(object __state) { if (__state is St && Items.InRoomOp > 0) Items.InRoomOp--; }
     }
 
     /// <summary>Room move (pick up and place a whole room).</summary>
@@ -526,24 +528,28 @@ namespace TpmCoop
         static void Postfix(long __state)
         {
             if (__state == 0) return;
-            Items.InRoomOp--;
             var a = BuildNet.New(ActionKind.DeleteRoom);
             a.Args["room"] = BuildNet.S(__state);
             BuildNet.Report(a);
         }
+
+        static void Finalizer(long __state) { if (__state != 0 && Items.InRoomOp > 0) Items.InRoomOp--; }
     }
 
     /// <summary>Buy/build a plot (expansion).</summary>
     [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.StartBuildPlot))]
     static class Plot_StartBuild
     {
-        static bool Prefix(RoomInstance plotRoom, bool builtUp, out long __state)
+        public struct St { public long Plot, Nid; }
+
+        static bool Prefix(RoomInstance plotRoom, bool builtUp, out St __state)
         {
-            __state = 0;
+            __state = default(St);
             try
             {
                 if (plotRoom == null) return true;
-                if (BuildNet.HostCapture) { __state = plotRoom.ID; return true; }
+                // the id counter BEFORE the native run: the clients' replay pins to it, so the plot's new rooms/areas get the host's ids
+                if (BuildNet.HostCapture) { __state.Plot = plotRoom.ID; __state.Nid = BuildNet.Stamp(); return true; }
                 if (BuildNet.ClientGate)
                 {
                     var a = BuildNet.New(ActionKind.BuyPlot);
@@ -556,13 +562,13 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("Plot_StartBuild", ex); return true; }
         }
 
-        static void Postfix(long __state, bool builtUp)
+        static void Postfix(St __state, bool builtUp)
         {
-            if (__state == 0) return;
+            if (__state.Plot == 0) return;
             var a = BuildNet.New(ActionKind.BuyPlot);
-            a.Args["plot"] = BuildNet.S(__state);
+            a.Args["plot"] = BuildNet.S(__state.Plot);
             a.Args["up"] = builtUp ? "1" : "0";
-            BuildNet.Report(a);
+            BuildNet.Report(a, __state.Nid);
         }
     }
 }

@@ -134,6 +134,7 @@ namespace TpmCoop
 
         static readonly Dictionary<long, byte[]> _dilemmaSeed = new Dictionary<long, byte[]>();
         static readonly Dictionary<long, byte[]> _rewardSeed = new Dictionary<long, byte[]>();
+        static readonly Dictionary<long, long> _dilemmaId = new Dictionary<long, long>();
         internal static readonly HashSet<long> RanLocally = new HashSet<long>();
         internal static readonly Dictionary<long, long> LastDilemma = new Dictionary<long, long>();
 
@@ -149,6 +150,7 @@ namespace TpmCoop
                 return;
             }
             _dilemmaSeed[poi] = seed;
+            _dilemmaId[poi] = dilemma;
         }
 
         static void OnRewardDecision(string subject, int occ, byte[] payload)
@@ -159,13 +161,17 @@ namespace TpmCoop
             _rewardSeed[poi] = seed;
         }
 
-        /// <summary>Client prefix: swap in the host's Random state if its decision is here. Returns the state to restore.</summary>
-        internal static byte[] UseSeed(bool reward, long poi)
+        /// <summary>Client prefix (also during our own replays: an exped.start or exped.dilemma replay can reach the pick, and the
+        /// host's decision must be used by that pick, not left for a later one): swap in the host's Random state if its decision is
+        /// here. Returns the state to restore; <paramref name="hostId"/> = the host's pick (dilemmas), 0 if unknown.</summary>
+        internal static byte[] UseSeed(bool reward, long poi, out long hostId)
         {
+            hostId = 0;
             var map = reward ? _rewardSeed : _dilemmaSeed;
             byte[] seed;
             if (!map.TryGetValue(poi, out seed)) { RanLocally.Add(reward ? -poi : poi); return null; }
             map.Remove(poi);
+            if (!reward && _dilemmaId.TryGetValue(poi, out hostId)) _dilemmaId.Remove(poi);
             byte[] saved = HostOnly.Seed();
             HostOnly.SetSeed(seed);
             return saved;
@@ -192,7 +198,7 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("expedition start intercept", ex); return true; }
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.RemoveExpedition))]
@@ -217,28 +223,38 @@ namespace TpmCoop
     [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.ChooseDilemma))]
     static class Exp_ChooseDilemma
     {
-        static void Prefix(WorldMapLocationPOIDefinition definition, out byte[] __state)
+        public sealed class St { public byte[] Seed; public long HostId; }
+
+        static void Prefix(WorldMapLocationPOIDefinition definition, out St __state)
         {
             __state = null;
             long poi = GameIds.DefId(definition);
-            if (DecisionHub.HostLive) { __state = HostOnly.Seed(); return; }
-            if (!DecisionHub.BlockLocal) return;
-            __state = Expeditions.UseSeed(false, poi);
+            if (DecisionHub.HostLive) { __state = new St { Seed = HostOnly.Seed() }; return; }
+            if (!DecisionHub.ClientLive) return;   // not BlockLocal: replays (Applying) must use the host's pick too
+            long hostId;
+            var saved = Expeditions.UseSeed(false, poi, out hostId);
+            if (saved != null) __state = new St { Seed = saved, HostId = hostId };
         }
-        static void Postfix(WorldMapLocationPOIDefinition definition, ExpeditionDilemmaID __result, byte[] __state)
+        static void Postfix(WorldMapLocationPOIDefinition definition, ref ExpeditionDilemmaID __result, St __state)
         {
-            if (__state == null) return;
+            if (__state == null || __state.Seed == null) return;
             if (DecisionHub.HostLive)
             {
                 long last;   // UpdateDilemma may ask again for the same expedition: announce changes only
                 if (Expeditions.LastDilemma.TryGetValue(GameIds.DefId(definition), out last) && last == __result.ID) return;
                 Expeditions.LastDilemma[GameIds.DefId(definition)] = __result.ID;
                 var w = new Sys.W().L(GameIds.DefId(definition));
-                var r = new Sys.R(__state); w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
+                var r = new Sys.R(__state.Seed); w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
                 DecisionHub.Emit("exped.dilemma", Sys.S(GameIds.DefId(definition)), w.L(__result.ID).ToArray());
                 return;
             }
-            HostOnly.SetSeed(__state);   // give the client its own Random state back
+            HostOnly.SetSeed(__state.Seed);   // give the client its own Random state back
+            // the host's pick wins even if the seeded run picked differently here (inputs that differ between copies)
+            if (__state.HostId != 0 && __result.ID != __state.HostId)
+            {
+                CoopPlugin.Say("[coop] expedition " + GameIds.DefId(definition) + ": dilemma " + __result.ID + " replaced by the host's " + __state.HostId);
+                __result = new ExpeditionDilemmaID(__state.HostId);
+            }
         }
     }
 
@@ -250,8 +266,9 @@ namespace TpmCoop
             __state = null;
             long id = poi != null ? GameIds.DefId(poi.Definition) : 0;
             if (DecisionHub.HostLive) { __state = HostOnly.Seed(); return; }
-            if (!DecisionHub.BlockLocal || id == 0) return;
-            __state = Expeditions.UseSeed(true, id);
+            if (!DecisionHub.ClientLive || id == 0) return;   // not BlockLocal: replays (Applying) must use the host's seed too
+            long unused;
+            __state = Expeditions.UseSeed(true, id, out unused);
         }
         static void Postfix(WorldMapLocationPOI poi, IExpeditionRewardInstance __result, byte[] __state)
         {
@@ -280,7 +297,7 @@ namespace TpmCoop
             if (__instance.POI == null) return true;
             return Sys.RunOp(out __state, "exped.cancel", "poi", Sys.S(GameIds.DefId(__instance.POI)));
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     /// <summary>The player claims an expedition reward (the reward scene raises RewardClaimed; this listener applies it).</summary>
@@ -299,6 +316,6 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("expedition claim intercept", ex); return true; }
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 }

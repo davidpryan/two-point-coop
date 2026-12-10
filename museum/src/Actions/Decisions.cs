@@ -34,6 +34,17 @@ namespace TpmCoop
             }
         }
 
+        /// <summary>True on a client in a live level, whether or not we are applying the host's result (replays included).</summary>
+        public static bool ClientLive
+        {
+            get
+            {
+                if (!Runner.IsClient) return false;
+                var b = MuseumBridge.Instance;
+                return b != null && b.InLevel;
+            }
+        }
+
         public static void Emit(string domain, string subject, byte[] payload)
         {
             if (!HostLive) return;
@@ -60,7 +71,14 @@ namespace TpmCoop
     /// UnityEngine.Random's state before the outermost generator call and the postfix emits it with the call's arguments.
     /// Client: its own call is skipped; the decision handler sets the host's Random state, calls the same method (Applying=true,
     /// so it runs) and restores the client's state. Same seed and the same inputs give the same result [guess: these managed
-    /// generators use UnityEngine.Random and the definition lists every copy has; inputs that depend on visitors may differ].</summary>
+    /// generators use UnityEngine.Random and the definition lists every copy has; inputs that depend on visitors may differ].
+    ///
+    /// The seed record also carries the host's level id counter (GameIds.Next) from before the call: the client replays inside
+    /// GameIds.PinCounter, so whatever the generator creates (VIPs, inspectors, guest groups, events, adoptions) gets the host's ids
+    /// and not client-range ones. Record: int s0..s3, long nid, then the domain's own fields.
+    ///
+    /// Patch classes: Prefix = <see cref="Pre"/>, Postfix = <see cref="Post"/> (emits), Finalizer = <see cref="End"/> (lowers the depth;
+    /// a finalizer also runs when the generator throws, so the depth cannot stay raised and silence every later decision).</summary>
     public static class HostOnly
     {
         static int _depth;
@@ -74,16 +92,19 @@ namespace TpmCoop
             if (DecisionHub.BlockLocal) return false;
             if (!DecisionHub.HostLive) return true;
             st.Counted = true;
-            if (_depth++ == 0) { st.Emit = true; st.Seed = Seed(); }
+            if (_depth++ == 0) { st.Emit = true; st.Seed = SeedWithCounter(); }
             return true;
         }
+
+        /// <summary>Finalizer body: ends what <see cref="Pre"/> counted.</summary>
+        public static void End(St st) { if (st.Counted && _depth > 0) _depth--; }
+
+        public static void ResetDepth() { _depth = 0; }
 
         /// <summary>Postfix body: emits domain/subject with the seed followed by <paramref name="extra"/>.</summary>
         public static void Post(St st, string domain, string subject, Sys.W extra = null)
         {
-            if (!st.Counted) return;
-            if (_depth > 0) _depth--;
-            if (!st.Emit || st.Seed == null) return;
+            if (!st.Counted || !st.Emit || st.Seed == null) return;
             byte[] tail = extra != null ? extra.ToArray() : new byte[0];
             var all = new byte[st.Seed.Length + tail.Length];
             Buffer.BlockCopy(st.Seed, 0, all, 0, st.Seed.Length);
@@ -98,6 +119,13 @@ namespace TpmCoop
             return w.ToArray();
         }
 
+        /// <summary>Random state followed by the level id counter (the record <see cref="Replay"/> reads).</summary>
+        static byte[] SeedWithCounter()
+        {
+            var s = unitycore::UnityEngine.Random.state;
+            return new Sys.W().I(s.s0).I(s.s1).I(s.s2).I(s.s3).L(GameIds.Next).ToArray();
+        }
+
         /// <summary>Sets UnityEngine.Random's state from a <see cref="Seed"/> record (no restore).</summary>
         public static void SetSeed(byte[] seed)
         {
@@ -105,14 +133,16 @@ namespace TpmCoop
             unitycore::UnityEngine.Random.state = new unitycore::UnityEngine.Random.State { s0 = r.I(), s1 = r.I(), s2 = r.I(), s3 = r.I() };
         }
 
-        /// <summary>Client: run <paramref name="call"/> under the host's Random state. The reader is positioned after the seed.</summary>
+        /// <summary>Client: run <paramref name="call"/> under the host's Random state and id counter. The reader is positioned after
+        /// the seed record.</summary>
         public static void Replay(byte[] payload, Action<Sys.R> call)
         {
             var r = new Sys.R(payload);
             var host = new unitycore::UnityEngine.Random.State { s0 = r.I(), s1 = r.I(), s2 = r.I(), s3 = r.I() };
+            long nid = r.L();
             var mine = unitycore::UnityEngine.Random.state;
             unitycore::UnityEngine.Random.state = host;
-            try { call(r); }
+            try { using (GameIds.PinCounter(nid)) call(r); }
             finally { unitycore::UnityEngine.Random.state = mine; }
         }
 

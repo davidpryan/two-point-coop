@@ -158,6 +158,11 @@ static class UxTest
         w.RunUntil(() => w.Active(late) && w.Host.Session.ActivePlayers.Count == 2, 30);
         w.Run(2);
         Check(onHost.Count == cnt && !onClient.Any(s => s.EndsWith("SetPause")), "the join pause is not reported as an action");
+        // a client cannot hide what it does by marking its action as the host's bookkeeping
+        cnt = onHost.Count; int cc = onClient.Count;
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp", "sys", "1"));
+        w.Run(2);
+        Check(onHost.Count == cnt + 1 && onHost.Last() == annBuild && onClient.Count == cc + 1 && onClient.Last() == annBuild, "a client's action marked as bookkeeping is still reported: " + string.Join(",", onHost.ToArray()));
     }
 
     static void SessionSync()

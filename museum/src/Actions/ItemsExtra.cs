@@ -31,6 +31,8 @@ namespace TpmCoop
     /// (StaffWorkSchedule.AddUpgradeJob is skipped on a client); the host's completion is replayed instead.</summary>
     public static class ItemsExtra
     {
+        internal static string EchoKey(string op, long localItemId) { return op + ":" + localItemId.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+
         public static void Register()
         {
             ActionRegistry.OnOp("tint", ApplyTint);
@@ -144,6 +146,7 @@ namespace TpmCoop
             {
                 var e = new GameEvent.Item.CancelUpgrade();
                 e.Item = it;
+                Echo.Expect(ItemsExtra.EchoKey("upgrade.cancel", it.ID));   // Raise is deferred: its listener runs after Applying (Sys.Echo)
                 GameEvents.Instance.Raise(ref e);
                 return true;
             }
@@ -156,6 +159,7 @@ namespace TpmCoop
             }
             var r = new GameEvent.Item.RequestUpgrade();
             r.Item = it;
+            Echo.Expect(ItemsExtra.EchoKey("upgrade", it.ID));   // Raise is deferred: its listener runs after Applying (Sys.Echo)
             GameEvents.Instance.Raise(ref r);
             return true;
         }
@@ -336,6 +340,7 @@ namespace TpmCoop
             {
                 var it = e == null ? null : e.Item;
                 if (it == null) return true;
+                if (Echo.Take(ItemsExtra.EchoKey("upgrade", it.ID))) return true;   // our own replay's event: run, do not capture
                 if (BuildNet.HostCapture) { __state = it.ID; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op("upgrade");
@@ -364,6 +369,7 @@ namespace TpmCoop
             {
                 var it = e == null ? null : e.Item;
                 if (it == null) return true;
+                if (Echo.Take(ItemsExtra.EchoKey("upgrade.cancel", it.ID))) return true;   // our own replay's event: run, do not capture
                 if (BuildNet.HostCapture) { __state = it.ID; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op("upgrade.cancel");

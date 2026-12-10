@@ -173,7 +173,7 @@ namespace TpmCoop
     static class Eco_LoanMonthScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     // ---- marketing
@@ -191,7 +191,7 @@ namespace TpmCoop
             __result = true;
             return false;
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.RemoveCampaign))]
@@ -215,7 +215,7 @@ namespace TpmCoop
             if (marketingRoom == null) return true;
             return Sys.RunOp(out __state, "marketing.autooff", "room", Sys.S(GameIds.HostId(marketingRoom)));
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     /// <summary>Campaign completion, the per-frame update and room destruction end/remove campaigns as simulation.</summary>
@@ -223,21 +223,21 @@ namespace TpmCoop
     static class Eco_CampaignCompleteScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.UpdateActiveCampaigns))]
     static class Eco_CampaignUpdateScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.OnRoomDestroyed))]
     static class Eco_CampaignRoomScope
     {
         static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
     // ---- inbox answers
@@ -268,7 +268,7 @@ namespace TpmCoop
     static class Eco_AuctionAccept
     {
         static bool Prefix(out bool __state) { return Sys.RunOp(out __state, "auction.accept"); }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     // ---- host-only generation (seeded replay)
@@ -278,6 +278,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "tempexhibit.offer", ""); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(TemporaryExhibitManager), nameof(TemporaryExhibitManager.EndOffer))]
@@ -285,6 +286,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state, bool success) { HostOnly.Post(__state, "tempexhibit.end", success ? "ok" : "fail", new Sys.W().B(success)); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.GenerateRandomOffer))]
@@ -292,6 +294,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state, ref bool __result) { if (HostOnly.Pre(out __state)) return true; __result = false; return false; }
         static void Postfix(HostOnly.St __state, float timeUntilAvailable) { HostOnly.Post(__state, "sponsor.random", "", new Sys.W().F(timeUntilAvailable)); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.GenerateInitialOffers))]
@@ -299,6 +302,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "sponsor.initial", ""); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.GenerateBankruptcyOffer))]
@@ -306,6 +310,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state, float timeUntilAvailable) { HostOnly.Post(__state, "sponsor.bankrupt", "", new Sys.W().F(timeUntilAvailable)); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(AuctionsManager), nameof(AuctionsManager.StartAuction))]
@@ -317,5 +322,6 @@ namespace TpmCoop
             if (!__result) __state.Emit = false;   // nothing started: release the depth, emit nothing
             HostOnly.Post(__state, "auction.start", "", new Sys.W().B(firstAuction));
         }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 }

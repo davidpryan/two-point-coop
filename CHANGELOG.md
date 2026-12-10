@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Co-op core (all three mods): every action a player takes shows in the activity feed. A modified client could hide
+  its actions by marking them as the host's own bookkeeping.
+
 ## Hospital 0.10.1 (2026-12-10)
 
 - Two Point Hospital: a player who joins or resyncs while the host is moving an item no longer loses that item (the
@@ -20,8 +25,6 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
   host makes while a player's copy of that ambulance is still on its way back now waits for it instead of rerouting it.
 - Two Point Hospital: a patient a player's copy hid for a long time while the host still had it comes back with the
   same look and name.
-
-- Co-op core (all three mods): when the host loads another level, or several players join at the same moment, the host
 
 ## Hospital 0.10.0 (2026-12-10)
 
