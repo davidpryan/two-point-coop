@@ -12,7 +12,7 @@ static class WindowTest
 
     public static int Run()
     {
-        try { Rows(); Clicks(); Keys(); }
+        try { Rows(); Clicks(); Keys(); Cfg(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "WINDOW PASSED" : "WINDOW: " + failed + " FAILED");
         return failed;
@@ -68,6 +68,20 @@ static class WindowTest
             Check(m.Rows().Any(r => r.Text.Contains("without saving")), "joining: the leave warning shows");
         }
         finally { File.Delete(path); }
+    }
+
+    static void Cfg()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "tpc-cfg-" + Guid.NewGuid().ToString("N") + ".cfg");
+        try
+        {
+            var none = CoopCfg.Load(path, s => { });
+            Check(none.Port == 7797 && !none.Probe && none.Role == CfgRole.Solo, "no coop.cfg: solo, port 7797, probe off");
+            File.WriteAllText(path, "role=client\nip=10.1.1.1:7000\nport=7801\nprobe=1\nmax_players=9\n");
+            var c = CoopCfg.Load(path, s => { });
+            Check(c.Role == CfgRole.Client && c.Port == 7801 && c.Probe && c.MaxPlayers == 4, "coop.cfg keys parse (max_players capped at 4)");
+        }
+        finally { if (File.Exists(path)) File.Delete(path); }
     }
 
     static void Keys()

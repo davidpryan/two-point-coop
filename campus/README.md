@@ -57,9 +57,13 @@ campus/
   src/TpcCoop.csproj   PC build: dotnet build campus\src\TpcCoop.csproj -c Release -p:GameDir=D:\tpc-coop-test\A
   tests/        FakeCampus + CampusTest (bridge), RunnerTest, WindowTest, JoinTest
   tools/test.sh runs the tests and type-checks src/Game against API stand-ins (tools/typecheck)
+  tools/il2cpp-names.py   every type and method name from global-metadata.dat, metadata v24.2 to v31
+                          (layout auto-detected and validated; tested on synthetic files only)
   scripts/make-test-copy.ps1   test copy with steam_appid 1649080 and single-instance removed [not run]
   hooks/candidates.md          the name map to confirm on the PC
 ```
+
+Recon aids: the plugin always writes `BepInEx\campus-recon.txt`; with `probe=1` in coop.cfg it also writes `BepInEx\campus-probe.txt`, listing which candidate game methods fire (and how often) while someone plays, which is how to find the chokepoints for courses, tuition, hiring and building in one session. Test copies only.
 
 Design choice: **the plugin references no game assembly.** Every game type and member is looked up by name at runtime (`src/Game/Names.cs`). That lets it build before anyone has seen Campus's types, a renamed member costs one feature instead of the build, and the first PC run writes `BepInEx\campus-recon.txt` listing what resolved, what did not, and the members of every candidate type. Once names are confirmed, hot paths can move to typed references.
 
@@ -68,7 +72,7 @@ Run the cloud checks: `campus/tools/test.sh` (needs `mono-mcs` and `mono-runtime
 ## Plan
 
 1. **Loader spike (PC, ~1 hour):** test copy (`scripts/make-test-copy.ps1`), BepInEx 6 IL2CPP bleeding edge, start once. Confirms IL2CPP, whether Denuvo accepts the proxy DLL, whether ClassInjector works on Unity 2020, and whether Entities is present. Then build and drop in `TpcCoop.dll`: read `campus-recon.txt`, fix `Names.cs`.
-   *Shortcut without PC sessions:* if `GameAssembly.dll` and `TPC_Data/il2cpp_data/Metadata/global-metadata.dat` are uploaded to the project, the cloud can generate the interop assemblies and full signatures (Museum's `tools/cloud-setup.sh`) and fill in `hooks/candidates.md` before anyone touches the PC.
+   *Shortcut without PC sessions:* if `global-metadata.dat` (and ideally `GameAssembly.dll`) is uploaded to the project, `tools/il2cpp-names.py` lists every type and method name in the cloud, enough to fix `Names.cs` and fill in `hooks/candidates.md` before anyone touches the PC. Full signatures need Cpp2IL (Museum's `tools/cloud-setup.sh`), which needs nuget.org; this cloud environment cannot reach it.
 2. **Skeleton:** co-op window and hotkeys, runtime host/join/leave with reconnects, pause and speed shared, balance mirrored. **Done in the cloud** (tested game-free); needs a two-copy run on the PC to confirm.
 3. **Join:** the client half is done game-free (`JoinMachine`: own campus saved first, main menu to career to the host's level, timeouts, saves blocked until the main menu; tested). Still to do once names are known: the game steps (`IJoinSteps` on the real game), the host's save to a scratch file, and the save-guard patches (redirect loads of the host's level, block every save while joined).
 4. **Building and money (1 to 2 weeks):** rooms, buildings (Campus lets you draw whole buildings), items, outdoor decor and paths, plots, loans, marketing. Object ids by host stamp (Museum `GameIds`).

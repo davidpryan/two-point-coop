@@ -41,7 +41,9 @@ namespace TpcCoop.Game
             if (cfg.Ui) CoopWindow.Model = new CoopWindowModel(cfg, CoopCfg.Ctl, () => Bridge.InLevel, () => RunnerImpl.Phase,
                 () => RunnerImpl.Session, () => clock.Elapsed.TotalSeconds);
             cfg.ApplyStartupRole(CampusLog.Say);
-            Patches.Apply(new Harmony("tpc.coop"));
+            var harmony = new Harmony("tpc.coop");
+            Patches.Apply(harmony);
+            if (cfg.Probe) Probe.Install(harmony, Path.Combine(Paths.BepInExRootPath, "campus-probe.txt"));
             try { AddComponent<CampusPump>(); CampusLog.Say("[coop] pump component added"); }
             catch (Exception ex) { CampusLog.Error("AddComponent (ClassInjector); the session will not tick", ex); }
         }
@@ -70,6 +72,7 @@ namespace TpcCoop.Game
         void Update()
         {
             CoopWindow.Keys();
+            Probe.Tick();
             var r = CampusPlugin.RunnerImpl;
             if (r != null) r.Tick();
         }
