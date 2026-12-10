@@ -19,6 +19,7 @@ namespace TwoPointCoop.Mod
         public static int PatchedCount;
         public static string Status = "not loaded";
         static GameObject _overlayGo;
+        static GameObject _botGo;   // AUTOTEST
         static string _portText = "7777";
 
         public static bool Load(UnityModManager.ModEntry entry)
@@ -66,6 +67,13 @@ namespace TwoPointCoop.Mod
                 UnityEngine.Object.DontDestroyOnLoad(_overlayGo);
                 _overlayGo.AddComponent<Overlay>();
                 Log.Write(Status + "; role=" + Settings.Role + " (networking not implemented yet)");
+                // AUTOTEST: scripted run from code when coop.cfg has autotest=<name> (docs/AUTOTEST.md)
+                if (!string.IsNullOrEmpty(Settings.AutoTest))
+                {
+                    _botGo = new GameObject("TwoPointCoopTestBot");
+                    UnityEngine.Object.DontDestroyOnLoad(_botGo);
+                    Bot.TestBot.Begin(Settings.AutoTest, Entry.Path, _botGo);
+                }
             }
             catch (Exception ex)
             {
@@ -111,6 +119,7 @@ namespace TwoPointCoop.Mod
             try { if (Harmony != null) Harmony.UnpatchAll(HarmonyId); } catch (Exception ex) { Log.Error("unpatch", ex); }
             Harmony = null;
             if (_overlayGo != null) { UnityEngine.Object.Destroy(_overlayGo); _overlayGo = null; }
+            if (_botGo != null) { UnityEngine.Object.Destroy(_botGo); _botGo = null; }   // AUTOTEST
             Active = false;
             Status = "stopped";
             Log.Write("stopped (patches removed)");
