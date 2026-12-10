@@ -116,8 +116,12 @@ namespace TpmCoop
 
         /// <summary>host id -> local id, only for objects that could not get the host's id on this copy.</summary>
         static readonly Dictionary<long, long> _map = new Dictionary<long, long>();
-        public static void Map(long hostId, long localId) { if (hostId != localId && hostId != 0) _map[hostId] = localId; }
+        static readonly Dictionary<long, long> _back = new Dictionary<long, long>();
+        public static void Map(long hostId, long localId) { if (hostId != localId && hostId != 0) { _map[hostId] = localId; _back[localId] = hostId; } }
         public static long Local(long hostId) { long l; return _map.TryGetValue(hostId, out l) ? l : hostId; }
+        public static long HostOf(long localId) { long h; return _back.TryGetValue(localId, out h) ? h : localId; }
+        /// <summary>Forget the id map (a new level or a resync from the host's save makes all ids equal again).</summary>
+        public static void ResetIds() { _map.Clear(); _back.Clear(); _defs.Clear(); }
 
         public static long Id(ManagedEntity e) { return e == null ? 0 : e.ID; }
         public static string S(long v) { return v.ToString(Inv); }
@@ -191,6 +195,18 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("scan entities", ex); }
             return res;
+        }
+
+        /// <summary>Walk an interop collection through reflection (for collection types from assemblies we do not reference).</summary>
+        public static IEnumerable<object> Enumerate(object coll)
+        {
+            if (coll == null) yield break;
+            var e = coll.GetType().GetMethod("GetEnumerator", Type.EmptyTypes).Invoke(coll, null);
+            if (e == null) yield break;
+            var t = e.GetType();
+            var move = t.GetMethod("MoveNext", Type.EmptyTypes);
+            var cur = t.GetProperty("Current");
+            while ((bool)move.Invoke(e, null)) yield return cur.GetValue(e);
         }
 
         // ---- definitions (ScriptableObjectWithID.ID)
@@ -298,6 +314,13 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("charge " + amount, ex); }
         }
+    }
+
+    /// <summary>A new level: ids and definition caches start over.</summary>
+    [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.OnLevelLoad))]
+    static class Build_LevelLoad
+    {
+        static void Postfix() { BuildNet.ResetIds(); Decor.ResetCache(); Items.InRoomOp = 0; Decor.Depth = 0; }
     }
 
     /// <summary>Runs <see cref="BuildNet.Later"/> work once per frame (a second postfix on the same per-frame method the

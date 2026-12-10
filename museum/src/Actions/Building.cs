@@ -1,0 +1,548 @@
+extern alias unitycore;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using HarmonyLib;
+using TPS.Core;
+using TPS.Core.Grid;
+using TPS.Game;
+using TwoPointCoop.Core.Coop;
+using V3 = unitycore::UnityEngine.Vector3;
+
+namespace TpmCoop
+{
+    /// <summary>A room (or building) as both copies can rebuild it: its floor area, room, footprint and top-level items.
+    /// Ids are ManagedEntity.ID; definitions are ScriptableObjectWithID.ID. Sent as PlayerAction.Blob.
+    /// Full=true: the item list is the whole truth (host captures); false: a client's blueprint, where only listed
+    /// additions/moves and the explicit Removed list count.</summary>
+    public sealed class RoomPlan
+    {
+        public sealed class It { public long Id, Def; public V3 Lp; public float Rot; public int Var; }
+
+        public long AreaId, ParentId, FaDef, RoomId, RoomDef;
+        public V3 Lp;
+        public GridCoord Anchor;
+        public string Tiles = "";
+        public bool Construction, Full;
+        public int Cost;
+        public List<It> Items = new List<It>();
+        public List<long> Removed = new List<long>();
+
+        const int Version = 1;
+
+        /// <summary>Capture a real or blueprint floor area. For a blueprint pass the target definitions/parent explicitly.</summary>
+        public static RoomPlan Capture(FloorAreaInstance fa, RoomInstance room, FloorAreaInstance parent = null, FloorAreaDefinition faDef = null, RoomDefinition roomDef = null)
+        {
+            var p = new RoomPlan
+            {
+                AreaId = BuildNet.Id(fa),
+                ParentId = BuildNet.Id(parent ?? fa.ParentFloorArea),
+                FaDef = BuildNet.DefId(faDef ?? fa.Definition),
+                RoomId = BuildNet.Id(room),
+                RoomDef = BuildNet.DefId(roomDef ?? (room != null ? room.Definition : fa.OwnerRoomDefinition)),
+                Lp = fa.LocalPosition,
+                Anchor = fa.LocalAnchorGrid,
+                Tiles = BuildNet.Tiles(fa.TilesSelf),
+            };
+            try { p.Construction = fa.UsesConstructionOverTime; } catch (Exception) { }
+            var seen = new HashSet<long>();
+            AddItems(p, fa.Items, seen);
+            try { AddItems(p, fa.OwnedDoors, seen); } catch (Exception) { }
+            try { AddItems(p, fa.OwnedWindows, seen); } catch (Exception) { }
+            return p;
+        }
+
+        static void AddItems(RoomPlan p, Il2CppSystem.Collections.Generic.List<GameItemInstance> list, HashSet<long> seen)
+        {
+            if (list == null) return;
+            foreach (var it in list)
+            {
+                if (it == null || it.ParentItem != null || !seen.Add(it.ID)) continue;   // children come with their parent
+                p.Items.Add(new It { Id = it.ID, Def = BuildNet.DefId(it.Definition), Lp = it.LocalPosition, Rot = it.LocalRotation, Var = it.VariationID });
+            }
+        }
+
+        public byte[] ToBytes()
+        {
+            var ms = new MemoryStream();
+            var w = new BinaryWriter(ms);
+            w.Write(Version);
+            w.Write(AreaId); w.Write(ParentId); w.Write(FaDef); w.Write(RoomId); w.Write(RoomDef);
+            W(w, Lp); w.Write(Anchor.X); w.Write(Anchor.Y);
+            w.Write(Tiles ?? ""); w.Write(Construction); w.Write(Full); w.Write(Cost);
+            w.Write(Items.Count);
+            foreach (var i in Items) { w.Write(i.Id); w.Write(i.Def); W(w, i.Lp); w.Write(i.Rot); w.Write(i.Var); }
+            w.Write(Removed.Count);
+            foreach (var r in Removed) w.Write(r);
+            w.Flush();
+            return ms.ToArray();
+        }
+
+        public static RoomPlan Read(byte[] b)
+        {
+            if (b == null || b.Length < 4) return null;
+            var r = new BinaryReader(new MemoryStream(b));
+            if (r.ReadInt32() != Version) return null;
+            var p = new RoomPlan();
+            p.AreaId = r.ReadInt64(); p.ParentId = r.ReadInt64(); p.FaDef = r.ReadInt64(); p.RoomId = r.ReadInt64(); p.RoomDef = r.ReadInt64();
+            p.Lp = Rv(r); p.Anchor = new GridCoord(r.ReadInt32(), r.ReadInt32());
+            p.Tiles = r.ReadString(); p.Construction = r.ReadBoolean(); p.Full = r.ReadBoolean(); p.Cost = r.ReadInt32();
+            int n = r.ReadInt32();
+            for (int k = 0; k < n; k++) p.Items.Add(new It { Id = r.ReadInt64(), Def = r.ReadInt64(), Lp = Rv(r), Rot = r.ReadSingle(), Var = r.ReadInt32() });
+            n = r.ReadInt32();
+            for (int k = 0; k < n; k++) p.Removed.Add(r.ReadInt64());
+            return p;
+        }
+
+        static void W(BinaryWriter w, V3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }
+        static V3 Rv(BinaryReader r) { return new V3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); }
+    }
+
+    /// <summary>Rooms and plots.
+    ///
+    /// Actions:
+    ///  * BuildRoom  room=&lt;RoomInstance.ID&gt; area=&lt;FloorAreaInstance.ID&gt; cost=&lt;client's room value&gt;, Blob=RoomPlan
+    ///  * EditRoom   room, Blob=RoomPlan (resize / re-furnish in build mode); GameSpecific op=room.move: area, Blob=RoomPlan
+    ///  * DeleteRoom room (sell)
+    ///  * BuyPlot    plot=&lt;plot RoomInstance.ID&gt; up=0|1 (BuildLogic.StartBuildPlot)
+    ///
+    /// Intercepts [IL names]: CursorModeRoomBuild.CompleteBuildInternal (client: send blueprint and cancel locally; host:
+    /// report the finished room), CursorModeRoomMove.Place, BuildLogic.SellBuilding, BuildLogic.StartBuildPlot.
+    ///
+    /// Replay builds the room without the cursor: FloorAreaInstance and RoomInstance constructors with the host's ids,
+    /// Register, tile refresh, then the items through Items.Spawn [guess: CompleteBuildInternal's real sequence is
+    /// unknown without IL bodies; the result should be checked against a natively built room on the first live test].</summary>
+    public static class Building
+    {
+        public static void Register()
+        {
+            ActionRegistry.On(ActionKind.BuildRoom, ApplyBuild);
+            ActionRegistry.On(ActionKind.EditRoom, ApplyEdit);
+            ActionRegistry.OnOp("room.move", ApplyEdit);
+            ActionRegistry.On(ActionKind.DeleteRoom, ApplyDelete);
+            ActionRegistry.On(ActionKind.BuyPlot, ApplyPlot);
+        }
+
+        // ---- handlers
+
+        static bool ApplyBuild(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (BuildNet.AlreadyDone(a, replay)) return true;
+            var p = RoomPlan.Read(a.Blob);
+            if (p == null) { refuse = "bad room plan"; return false; }
+            if (replay && BuildNet.Area(p.AreaId) != null) return Reconcile(a, p, true, out refuse);   // a repeat
+            var room = Create(p, replay, out refuse);
+            if (room == null && refuse != null) return false;
+            var fa = room != null ? room.FloorArea : BuildNet.Area(p.AreaId);
+            if (!replay)
+            {
+                BuildNet.Charge(Math.Max(p.Cost, BuildNet.I(a.Get("cost"))), FinanceManager.BudgetType.Building);
+                // clients rebuild the host's result, with the host's ids
+                var final = RoomPlan.Capture(fa, room);
+                final.Full = true;
+                a.Blob = final.ToBytes();
+                a.Args["room"] = BuildNet.S(BuildNet.Id(room));
+                a.Args["area"] = BuildNet.S(BuildNet.Id(fa));
+            }
+            return true;
+        }
+
+        static bool ApplyEdit(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (BuildNet.AlreadyDone(a, replay)) return true;
+            var p = RoomPlan.Read(a.Blob);
+            if (p == null) { refuse = "bad room plan"; return false; }
+            return Reconcile(a, p, replay, out refuse);
+        }
+
+        static bool ApplyDelete(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (BuildNet.AlreadyDone(a, replay)) return true;
+            var room = BuildNet.Room(BuildNet.L(a.Get("room")));
+            if (room == null) { if (replay) return true; refuse = "no room " + a.Get("room"); return false; }
+            Items.InRoomOp++;
+            try { BuildLogic.SellBuilding(room, true, true); }
+            finally { Items.InRoomOp--; }
+            return true;
+        }
+
+        static bool ApplyPlot(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (BuildNet.AlreadyDone(a, replay)) return true;
+            var plot = BuildNet.Room(BuildNet.L(a.Get("plot")));
+            if (plot == null) { refuse = "no plot " + a.Get("plot"); return false; }
+            var bl = BuildLogic.Instance;
+            if (bl == null) { refuse = "no build logic"; return false; }
+            bl.StartBuildPlot(plot, a.Get("up") == "1");
+            return true;
+        }
+
+        // ---- game-side operations
+
+        /// <summary>Create the floor area, room and items of a plan [guess, see class summary].</summary>
+        static RoomInstance Create(RoomPlan p, bool replay, out string refuse)
+        {
+            refuse = null;
+            var fdef = BuildNet.Def<FloorAreaDefinition>(p.FaDef);
+            if (fdef == null) { refuse = "unknown floor area definition " + p.FaDef; return null; }
+            var rdef = p.RoomDef != 0 ? BuildNet.Def<RoomDefinition>(p.RoomDef) : null;
+            if (p.RoomDef != 0 && rdef == null) { refuse = "unknown room definition " + p.RoomDef; return null; }
+            var parent = BuildNet.Area(p.ParentId);
+            if (p.ParentId != 0 && parent == null) { refuse = "unknown parent area " + p.ParentId; return null; }
+            var tiles = BuildNet.Tiles(p.Tiles);
+            if (tiles == null) { refuse = "no tiles"; return null; }
+
+            var fa = new FloorAreaInstance(fdef, p.Lp, tiles, parent, p.Construction, BuildNet.SavedId(replay ? p.AreaId : 0));
+            BuildNet.Bind(replay ? p.AreaId : 0, fa);
+            try
+            {
+                if (fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y) fa.SetAnchor(p.Anchor);
+                fa.HasBeenPurchased = true;
+                fa.Register();
+                if (parent != null && !Contains(parent.OwnedFloorAreas, fa)) parent.AddOwnedFloorArea(fa);
+                fa.RefreshTileData(true, true, true, false, true, false);
+                fa.RebuildVisual(true, true, false, true, false);
+            }
+            catch (Exception ex) { CoopPlugin.Error("create floor area", ex); }
+
+            RoomInstance room = null;
+            if (rdef != null)
+            {
+                room = fa.OwnerRoomInstance;
+                if (room == null)
+                {
+                    room = new RoomInstance(rdef, fa, false, BuildNet.SavedId(replay ? p.RoomId : 0));
+                    BuildNet.Bind(replay ? p.RoomId : 0, room);
+                    try
+                    {
+                        fa.OwnerRoomDefinition = rdef;
+                        fa.OwnerRoomInstance = room;
+                        room.Register();
+                    }
+                    catch (Exception ex) { CoopPlugin.Error("create room", ex); }
+                }
+            }
+
+            ReconcileItems(fa, p, replay, false);
+
+            try
+            {
+                if (room != null) { var built = new GameEvent.Room.Built(); built.Room = room; GameEvents.Instance.Raise(ref built); }
+                var done = new GameEvent.FloorArea.CompleteBuild();
+                done.FloorArea = fa; done.ParentFloorArea = parent; done.BuiltRoomDefinition = rdef;
+                GameEvents.Instance.Raise(ref done);
+            }
+            catch (Exception ex) { CoopPlugin.Error("room built events", ex); }
+            CoopPlugin.Say("[coop] built room " + BuildNet.Id(room) + " area " + fa.ID + " (" + p.Items.Count + " items)");
+            return room;
+        }
+
+        /// <summary>Make an existing room match a plan: footprint, position/parent (moves), items.</summary>
+        static bool Reconcile(PlayerAction a, RoomPlan p, bool replay, out string refuse)
+        {
+            refuse = null;
+            var room = BuildNet.Room(p.RoomId != 0 ? p.RoomId : BuildNet.L(a.Get("room")));
+            var fa = room != null ? room.FloorArea : BuildNet.Area(p.AreaId != 0 ? p.AreaId : BuildNet.L(a.Get("area")));
+            if (fa == null) { refuse = "no such room or area"; return false; }
+
+            var tiles = BuildNet.Tiles(p.Tiles);
+            bool moved = false;
+            var parent = BuildNet.Area(p.ParentId);
+            if (parent != null && (fa.ParentFloorArea == null || fa.ParentFloorArea.Pointer != parent.Pointer)) { fa.SetParent(parent, false); moved = true; }
+            if ((fa.LocalPosition - p.Lp).sqrMagnitude > 1e-6f) { fa.LocalPosition = p.Lp; moved = true; }
+            if (fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y) { fa.SetAnchor(p.Anchor); moved = true; }
+            bool reshaped = tiles != null && !BuildNet.SameTiles(fa.TilesSelf, tiles);
+            if (reshaped) fa.TilesSelf = tiles;
+            try
+            {
+                if (moved) fa.OnMoved();
+                if (moved || reshaped)
+                {
+                    fa.RefreshTileData(true, true, true, false, true, false);
+                    fa.RebuildVisual(true, true, false, true, false);
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("reshape area " + fa.ID, ex); }
+
+            ReconcileItems(fa, p, replay, true);
+            if (moved) { try { fa.SyncItemsPositionWithGameObject(); } catch (Exception) { } }
+
+            if (!replay)
+            {
+                var final = RoomPlan.Capture(fa, room);
+                final.Full = true;
+                a.Blob = final.ToBytes();
+            }
+            return true;
+        }
+
+        /// <summary>Items: add the missing, move the misplaced, remove what the plan drops (Full) or lists (Removed).
+        /// A plan id that matches a local item of another definition is treated as new (a client's blueprint ids are its
+        /// own temporary ids).</summary>
+        static void ReconcileItems(FloorAreaInstance fa, RoomPlan p, bool replay, bool chargeNew)
+        {
+            var want = new HashSet<long>();
+            foreach (var w in p.Items) want.Add(w.Id);
+            if (p.Full || p.Removed.Count > 0)
+            {
+                var drop = new List<GameItemInstance>();
+                var have = fa.Items;
+                if (have != null)
+                    foreach (var it in have)
+                    {
+                        if (it == null || it.ParentItem != null) continue;
+                        long hid = BuildNet.HostOf(it.ID);
+                        if ((p.Full && !want.Contains(hid)) || p.Removed.Contains(hid)) drop.Add(it);
+                    }
+                foreach (var it in drop)
+                {
+                    try { BuildLogic.SellItem(it, true, false, false, false); }
+                    catch (Exception ex) { CoopPlugin.Error("reconcile: sell " + it.ID, ex); }
+                }
+            }
+            var claimed = new HashSet<long>();
+            foreach (var w in p.Items)
+            {
+                try
+                {
+                    var it = BuildNet.Item(w.Id);
+                    if (it != null && BuildNet.DefId(it.Definition) != w.Def) it = null;
+                    if (it == null && !p.Full) it = SamePlace(fa, w, claimed);   // a blueprint copy of an unchanged item
+                    if (it != null) claimed.Add(it.ID);
+                    if (it == null)
+                    {
+                        var def = BuildNet.Def<GameItemDefinition>(w.Def);
+                        if (def == null) { CoopPlugin.Say("[coop] room item skipped: unknown definition " + w.Def); continue; }
+                        Items.Spawn(def, fa, w.Lp, w.Rot, w.Var, replay ? w.Id : 0, chargeNew && !replay);
+                        continue;
+                    }
+                    bool sameArea = it.FloorArea != null && it.FloorArea.Pointer == fa.Pointer;
+                    if (!sameArea || (it.LocalPosition - w.Lp).sqrMagnitude > 1e-4f || Math.Abs(it.LocalRotation - w.Rot) > 0.01f)
+                        Items.MoveTo(it, fa, w.Lp, w.Rot);
+                }
+                catch (Exception ex) { CoopPlugin.Error("reconcile: item " + w.Id, ex); }
+            }
+        }
+
+        /// <summary>An unclaimed item of the same definition at (almost) the same spot in this area: how a client's blueprint
+        /// item is matched when the blueprint holds copies with new ids [guess: whether it does is unknown].</summary>
+        static GameItemInstance SamePlace(FloorAreaInstance fa, RoomPlan.It w, HashSet<long> claimed)
+        {
+            var have = fa.Items;
+            if (have == null) return null;
+            foreach (var it in have)
+            {
+                if (it == null || it.ParentItem != null || claimed.Contains(it.ID)) continue;
+                if (BuildNet.DefId(it.Definition) != w.Def) continue;
+                if ((it.LocalPosition - w.Lp).sqrMagnitude < 0.0025f && Math.Abs(it.LocalRotation - w.Rot) < 0.01f) return it;
+            }
+            return null;
+        }
+
+        static bool Contains(Il2CppSystem.Collections.Generic.List<FloorAreaInstance> list, FloorAreaInstance fa)
+        {
+            if (list == null) return false;
+            foreach (var x in list) if (x != null && x.Pointer == fa.Pointer) return true;
+            return false;
+        }
+
+        internal static HashSet<long> RoomIds()
+        {
+            var s = new HashSet<long>();
+            foreach (var r in BuildNet.All<RoomInstance>()) s.Add(r.ID);
+            return s;
+        }
+    }
+
+    // ---- intercepts
+
+    /// <summary>The build-mode accept (after the game's own confirmation). Client: send the blueprint, then leave build mode
+    /// without building (the room arrives with the host's replay; an edited room is restored until then). Host: report the
+    /// finished room.</summary>
+    [HarmonyPatch(typeof(CursorModeRoomBuild), nameof(CursorModeRoomBuild.CompleteBuildInternal))]
+    static class Room_Complete
+    {
+        sealed class St { public HashSet<long> Before; public RoomInstance Edited; }
+
+        static bool Prefix(CursorModeRoomBuild __instance, out object __state)
+        {
+            __state = null;
+            try
+            {
+                bool edit = __instance.IsInEditModeEdit || __instance.IsInRenovationEditMode;
+                RoomInstance orig = null;
+                try { orig = edit ? (__instance.OriginalRoomInstance ?? __instance.RenovationMainRoomInstance) : null; } catch (Exception) { }
+                if (BuildNet.HostCapture)
+                {
+                    __state = new St { Before = edit ? null : Building.RoomIds(), Edited = orig };
+                    return true;
+                }
+                if (!BuildNet.ClientGate) return true;
+                var bp = __instance.FloorAreaBP;
+                if (bp == null) return true;
+                var plan = RoomPlan.Capture(bp, orig, bp.TargetParentFloorArea, bp.TargetFloorAreaDefinition ?? __instance.BuildingDefinition, __instance.RoomDefinition);
+                try { plan.Cost = __instance.RoomCurrentTotalValue; } catch (Exception) { }
+                var a = BuildNet.New(edit ? ActionKind.EditRoom : ActionKind.BuildRoom);
+                if (orig != null)
+                {
+                    a.Args["room"] = BuildNet.S(orig.ID);
+                    plan.RoomId = orig.ID;
+                    plan.AreaId = BuildNet.Id(orig.FloorArea);
+                    // items sold in build mode are only marked; the game sells them on completion (SellAllSellItems) [guess]
+                    try
+                    {
+                        // via reflection: its type (Il2CppSystem HashSet) lives in Il2CppSystem.Core, which this project does not reference
+                        foreach (var o in BuildNet.Enumerate(typeof(CursorModeRoomBuild).GetProperty("_sellItems").GetValue(__instance)))
+                        {
+                            var it = o as GameItemInstance;
+                            if (it != null) plan.Removed.Add(it.ID);
+                        }
+                    }
+                    catch (Exception ex) { CoopPlugin.Error("room edit: sell list", ex); }
+                }
+                if (renovation(__instance)) a.Args["reno"] = "1";
+                a.Args["cost"] = BuildNet.S(plan.Cost);
+                a.Blob = plan.ToBytes();
+                if (!BuildNet.Request(a)) return true;
+                BuildNet.Later(() => BuildLogic.CancelBuildNoPrompt());
+                return false;
+            }
+            catch (Exception ex) { CoopPlugin.Error("Room_Complete.Prefix", ex); return true; }
+        }
+
+        static bool renovation(CursorModeRoomBuild c) { try { return c.IsInRenovationEditMode || c.IsInRenovationEditModeNew; } catch (Exception) { return false; } }
+
+        static void Postfix(object __state)
+        {
+            var st = __state as St;
+            if (st == null) return;
+            try
+            {
+                RoomInstance room = st.Edited;
+                if (room == null && st.Before != null)
+                {
+                    foreach (var r in BuildNet.All<RoomInstance>())
+                        if (!st.Before.Contains(r.ID) && (room == null || r.ID > room.ID)) room = r;
+                }
+                if (room == null || room.FloorArea == null) { CoopPlugin.Say("[coop] build: finished room not found, not shared [guess: built later]"); return; }
+                var plan = RoomPlan.Capture(room.FloorArea, room);
+                plan.Full = true;
+                var a = BuildNet.New(st.Edited != null ? ActionKind.EditRoom : ActionKind.BuildRoom);
+                a.Args["room"] = BuildNet.S(room.ID);
+                a.Args["area"] = BuildNet.S(room.FloorArea.ID);
+                a.Blob = plan.ToBytes();
+                BuildNet.Report(a);
+            }
+            catch (Exception ex) { CoopPlugin.Error("Room_Complete.Postfix", ex); }
+        }
+    }
+
+    /// <summary>Room move (pick up and place a whole room).</summary>
+    [HarmonyPatch(typeof(CursorModeRoomMove), nameof(CursorModeRoomMove.Place))]
+    static class Room_MovePlace
+    {
+        static bool Prefix(CursorModeRoomMove __instance, out FloorAreaInstance __state)
+        {
+            __state = null;
+            try
+            {
+                var fa = __instance.FloorArea;
+                if (fa == null) return true;
+                if (BuildNet.HostCapture) { __state = fa; return true; }
+                if (!BuildNet.ClientGate) return true;
+                var a = BuildNet.Op("room.move");
+                var plan = RoomPlan.Capture(fa, fa.OwnerRoomInstance);
+                a.Args["area"] = BuildNet.S(fa.ID);
+                a.Blob = plan.ToBytes();
+                if (!BuildNet.Request(a)) return true;
+                BuildNet.Later(() => __instance.Cancel());
+                return false;
+            }
+            catch (Exception ex) { CoopPlugin.Error("Room_MovePlace.Prefix", ex); return true; }
+        }
+
+        static void Postfix(FloorAreaInstance __state)
+        {
+            if (__state == null) return;
+            try
+            {
+                var plan = RoomPlan.Capture(__state, __state.OwnerRoomInstance);
+                plan.Full = true;
+                var a = BuildNet.Op("room.move");
+                a.Args["area"] = BuildNet.S(__state.ID);
+                a.Blob = plan.ToBytes();
+                BuildNet.Report(a);
+            }
+            catch (Exception ex) { CoopPlugin.Error("Room_MovePlace.Postfix", ex); }
+        }
+    }
+
+    /// <summary>Sell a room (after the game's sell prompt).</summary>
+    [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.SellBuilding))]
+    static class Room_Sell
+    {
+        static bool Prefix(RoomInstance room, out long __state)
+        {
+            __state = 0;
+            try
+            {
+                if (room == null) return true;
+                if (BuildNet.HostCapture) { __state = room.ID; Items.InRoomOp++; return true; }
+                if (BuildNet.ClientGate)
+                {
+                    var a = BuildNet.New(ActionKind.DeleteRoom);
+                    a.Args["room"] = BuildNet.S(room.ID);
+                    if (BuildNet.Request(a)) return false;
+                }
+                return true;
+            }
+            catch (Exception ex) { CoopPlugin.Error("Room_Sell", ex); return true; }
+        }
+
+        static void Postfix(long __state)
+        {
+            if (__state == 0) return;
+            Items.InRoomOp--;
+            var a = BuildNet.New(ActionKind.DeleteRoom);
+            a.Args["room"] = BuildNet.S(__state);
+            BuildNet.Report(a);
+        }
+    }
+
+    /// <summary>Buy/build a plot (expansion).</summary>
+    [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.StartBuildPlot))]
+    static class Plot_StartBuild
+    {
+        static bool Prefix(RoomInstance plotRoom, bool builtUp, out long __state)
+        {
+            __state = 0;
+            try
+            {
+                if (plotRoom == null) return true;
+                if (BuildNet.HostCapture) { __state = plotRoom.ID; return true; }
+                if (BuildNet.ClientGate)
+                {
+                    var a = BuildNet.New(ActionKind.BuyPlot);
+                    a.Args["plot"] = BuildNet.S(plotRoom.ID);
+                    a.Args["up"] = builtUp ? "1" : "0";
+                    if (BuildNet.Request(a)) return false;
+                }
+                return true;
+            }
+            catch (Exception ex) { CoopPlugin.Error("Plot_StartBuild", ex); return true; }
+        }
+
+        static void Postfix(long __state, bool builtUp)
+        {
+            if (__state == 0) return;
+            var a = BuildNet.New(ActionKind.BuyPlot);
+            a.Args["plot"] = BuildNet.S(__state);
+            a.Args["up"] = builtUp ? "1" : "0";
+            BuildNet.Report(a);
+        }
+    }
+}
