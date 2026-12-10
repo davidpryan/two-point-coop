@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core.Coop
         sealed class Peer
         {
             public int Conn, Index;
-            public string Name = "", Key = "";
+            public string Name = "", Key = "", Run = "";
             public bool Loading, Active, Dropped, PausedJoin;
             public double LoadStart, LastLoad = -1000;
             public byte[] Save; public int SaveAt; public bool EndSent;
@@ -196,7 +196,15 @@ namespace TwoPointCoop.Core.Coop
             if (!string.IsNullOrEmpty(m.Area) && m.Area != _bridge.LevelId) Say(name + " is in level '" + m.Area + "'; it will load the host's '" + _bridge.LevelId + "'");
 
             // a returning player (same key) gets the same index; a stale connection of theirs is replaced
+            string run; facts.TryGetValue(JoinCheck.RunKey, out run); run = run ?? "";
             var old = _peers.FirstOrDefault(x => x.Key == key && !x.Dropped);
+            if (old != null && string.IsNullOrEmpty(m.PlayerKey) && run != "" && old.Run != "" && run != old.Run)
+            {
+                // no player key, so the key is the name: this is someone else with the same name (another computer), not that
+                // player reconnecting. Replacing would throw the first out, whose reconnect would throw this one out, and so on.
+                key = name + "#" + run;
+                old = _peers.FirstOrDefault(x => x.Key == key && !x.Dropped);
+            }
             if (old != null) { Say(name + " came back before the old connection was noticed lost; replacing it"); DropPeer(old, "replaced by a new connection", true); }
             int index;
             if (!_slotOf.TryGetValue(key, out index))
@@ -221,7 +229,8 @@ namespace TwoPointCoop.Core.Coop
                 foreach (var k in _slotOf.Where(kv => kv.Value == index).Select(kv => kv.Key).ToList()) _slotOf.Remove(k);
                 _slotOf[key] = index;
             }
-            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key };
+            if (name == _o.Name || _peers.Any(x => !x.Dropped && x.Name == name)) name = name + " " + (index + 1);   // two of the same name: tell them apart in the player list
+            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run };
             _peers.Add(p); _byConn[conn] = p;
             Say(name + " joins as player " + index);
             Send(conn, new Message { Type = MsgType.Welcome, PlayerId = index, Text = "welcome" });

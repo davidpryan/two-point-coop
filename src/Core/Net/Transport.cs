@@ -246,8 +246,15 @@ namespace TwoPointCoop.Core.Net
             }
         }
 
+        /// <summary>How long Dispose waits for priority messages already queued (a goodbye) to reach the sockets. 0 = not at all.</summary>
+        public int DisposeFlushMilliseconds = 300;
+
         public void Dispose()
         {
+            if (_disposed) return;
+            // A session's goodbye (Bye: "the host left") was queued just before; without this the socket closed under it most
+            // of the time and the other side saw a lost connection (and reconnected) instead of a deliberate leave.
+            if (DisposeFlushMilliseconds > 0) { try { Flush(DisposeFlushMilliseconds); } catch (Exception) { } }
             _disposed = true;
             try { if (_listener != null) _listener.Stop(); } catch { }
             foreach (var kv in _conns) Close(kv.Value, false, true);

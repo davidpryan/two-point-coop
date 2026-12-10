@@ -14,7 +14,8 @@ namespace TpcCoop.Game
     /// reflection and the co-op logic lives in the game-free src/Shared (tested in the cloud by campus/tools/test.sh).
     ///
     /// First PC run: writes BepInEx\campus-recon.txt (which names resolved, and the members of every candidate type) and
-    /// logs which patches applied. With coop.cfg role=host|client, pause and speed are shared once a level runs.</summary>
+    /// logs which patches applied. Host, join and leave from the co-op window (F8, or the Co-op button at the main menu) or
+    /// coop.cfg role=; pause and speed are shared once a level runs.</summary>
     [BepInPlugin("tpc.coop", "Two Point Campus co-op", Version)]
     public class CampusPlugin : BasePlugin
     {
@@ -22,7 +23,7 @@ namespace TpcCoop.Game
         internal static ManualLogSource L;
         public static CampusBridge Bridge { get; private set; }
         public static ReflectGame GameImpl { get; private set; }
-        public static Runner RunnerImpl { get; private set; }
+        public static CampusRunner RunnerImpl { get; private set; }
 
         public override void Load()
         {
@@ -35,8 +36,14 @@ namespace TpcCoop.Game
             var cfg = CoopCfg.Load(Path.Combine(root, "coop.cfg"), CampusLog.Say);
             GameImpl = new ReflectGame(ReadGameVersion(root));
             Bridge = new CampusBridge(GameImpl);
-            RunnerImpl = new Runner(cfg, Bridge);
-            Patches.Apply(new Harmony("tpc.coop"));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            RunnerImpl = new CampusRunner(cfg, CoopCfg.Ctl, Bridge, new GameRunnerPort(), Version, null, () => clock.Elapsed.TotalSeconds);
+            if (cfg.Ui) CoopWindow.Model = new CoopWindowModel(cfg, CoopCfg.Ctl, () => Bridge.InLevel, () => RunnerImpl.Phase,
+                () => RunnerImpl.Session, () => clock.Elapsed.TotalSeconds);
+            cfg.ApplyStartupRole(CampusLog.Say);
+            var harmony = new Harmony("tpc.coop");
+            Patches.Apply(harmony);
+            if (cfg.Probe) Probe.Install(harmony, Path.Combine(Paths.BepInExRootPath, "campus-probe.txt"));
             try { AddComponent<CampusPump>(); CampusLog.Say("[coop] pump component added"); }
             catch (Exception ex) { CampusLog.Error("AddComponent (ClassInjector); the session will not tick", ex); }
         }
@@ -64,8 +71,12 @@ namespace TpcCoop.Game
 
         void Update()
         {
+            CoopWindow.Keys();
+            Probe.Tick();
             var r = CampusPlugin.RunnerImpl;
             if (r != null) r.Tick();
         }
+
+        void OnGUI() { CoopWindow.Draw(); }
     }
 }

@@ -35,6 +35,8 @@ jobs:
         run: NOSTEAM=1 tools/build-core.sh
       - name: Test suite
         run: tools/test.sh
+      - name: Campus tests and plugin type-check
+        run: campus/tools/test.sh
       - name: Release zip layout
         run: |
           mkdir -p /tmp/fake

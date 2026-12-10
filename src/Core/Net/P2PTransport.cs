@@ -137,7 +137,8 @@ namespace TwoPointCoop.Core.Net
         public ulong HostSteamId { get { return _hostAnswered ? _host : 0; } }
         public int ConnectionCount { get { return _byConn.Count; } }
         /// <summary>For tests: seconds on this transport's clock.</summary>
-        double Now { get { return _clock.Elapsed.TotalSeconds; } }
+        double Now { get { return _now != null ? _now() : _clock.Elapsed.TotalSeconds; } }
+        readonly Func<double> _now;   // tests: a simulated clock (seconds); null = real time
 
         // Issue #121: the lobby carries the host's mod version and whether other versions are let in, so a joiner
         // with another version is told before it contacts the host. Plain strings: this file stays free of game types.
@@ -177,8 +178,9 @@ namespace TwoPointCoop.Core.Net
             return Protocol.ModVersionRefusalText(host, mine);
         }
 
-        P2PTransport(IP2PBackend steam, bool isHost, string modTag, string modVersion = "", bool allowOtherVersions = false, ulong expectedHost = 0)
+        P2PTransport(IP2PBackend steam, bool isHost, string modTag, string modVersion = "", bool allowOtherVersions = false, ulong expectedHost = 0, Func<double> clock = null)
         {
+            _now = clock;
             _steam = steam;
             _expectedHost = expectedHost;
             _isHost = isHost;
@@ -189,9 +191,9 @@ namespace TwoPointCoop.Core.Net
             _startedAt = Now;
         }
 
-        public static P2PTransport Host(IP2PBackend steam, string modTag, string modVersion = "", bool allowOtherVersions = false)
+        public static P2PTransport Host(IP2PBackend steam, string modTag, string modVersion = "", bool allowOtherVersions = false, Func<double> clock = null)
         {
-            var t = new P2PTransport(steam, true, modTag, modVersion, allowOtherVersions);
+            var t = new P2PTransport(steam, true, modTag, modVersion, allowOtherVersions, 0, clock);
             steam.CreateLobby(MaxPlayers);
             return t;
         }
@@ -201,9 +203,9 @@ namespace TwoPointCoop.Core.Net
         /// a lobby owned by anyone else is given up with an ordinary error, so a reconnect never takes another player
         /// for the host.
         /// </summary>
-        public static P2PTransport Join(IP2PBackend steam, ulong lobby, string modTag, string modVersion = "", ulong expectedHost = 0)
+        public static P2PTransport Join(IP2PBackend steam, ulong lobby, string modTag, string modVersion = "", ulong expectedHost = 0, Func<double> clock = null)
         {
-            var t = new P2PTransport(steam, false, modTag, modVersion, false, expectedHost);
+            var t = new P2PTransport(steam, false, modTag, modVersion, false, expectedHost, clock);
             steam.JoinLobby(lobby);
             return t;
         }
@@ -666,10 +668,17 @@ namespace TwoPointCoop.Core.Net
             return p.BulkBytes + p.BulkInSteam;
         }
 
+        /// <summary>Hands the queued priority packets to Steam now, as far as it takes them (Steam sends them in order, ahead of a bye).</summary>
+        void FlushOutbox(Peer p)
+        {
+            while (p.Outbox.Count > 0 && _steam.Send(p.Id, p.Outbox.Peek())) { int n = p.Outbox.Dequeue().Length; p.OutboxBytes -= n; }
+        }
+
         public void Disconnect(int connId)
         {
             Peer p;
             if (!_byConn.TryGetValue(connId, out p)) return;
+            FlushOutbox(p);   // a Reject or Bye queued just before goes first
             Raw(p.Id, KBye, p.Run, null);
             Drop(p, true);
         }
@@ -678,7 +687,9 @@ namespace TwoPointCoop.Core.Net
         {
             if (_disposed) return;
             _disposed = true;
-            foreach (Peer p in _peers.Values.ToList()) { Raw(p.Id, KBye, p.Run, null); _steam.Close(p.Id); }
+            // What the session queued last (its goodbye: "the host left", or a client's "left") goes to Steam before the transport's
+            // own bye; it was thrown away with the queue, so the other side saw a lost connection and tried to reconnect.
+            foreach (Peer p in _peers.Values.ToList()) { FlushOutbox(p); Raw(p.Id, KBye, p.Run, null); _steam.Close(p.Id); }
             _peers.Clear();
             _byConn.Clear();
             if (_lobby != 0) _steam.LeaveLobby(_lobby);
@@ -714,6 +725,8 @@ namespace TwoPointCoop.Core.Net
         public ulong Lobby { get; private set; }
         /// <summary>The host's Steam id once it has answered (0 before).</summary>
         public ulong Host { get; private set; }
+        /// <summary>Tests: the simulated clock handed to every transport this makes (null = real time).</summary>
+        public Func<double> Clock;
 
         public P2PRejoin(Func<IP2PBackend> backend, Func<ulong, ulong> friendLobby, string modTag, string modVersion, ulong lobby)
         {
@@ -729,7 +742,7 @@ namespace TwoPointCoop.Core.Net
         /// <summary>The first join (from a code, an invite or "Join Game"): any owner of that lobby is the host.</summary>
         public P2PTransport First()
         {
-            _last = P2PTransport.Join(_backend(), Lobby, _modTag, _modVersion);
+            _last = P2PTransport.Join(_backend(), Lobby, _modTag, _modVersion, 0, Clock);
             return _last;
         }
 
@@ -749,7 +762,7 @@ namespace TwoPointCoop.Core.Net
             if (lobby != 0 && lobby != Lobby && Log != null) Log("Co-op: the host is in another Steam lobby now (" + lobby + ", found by its " + (by == "search" ? "lobby search" : "presence") + "); joining that one");
             if (lobby != 0) Lobby = lobby;
             FoundBy = by;
-            _last = P2PTransport.Join(_backend(), Lobby, _modTag, _modVersion, Host);
+            _last = P2PTransport.Join(_backend(), Lobby, _modTag, _modVersion, Host, Clock);
             return _last;
         }
     }

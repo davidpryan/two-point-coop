@@ -36,6 +36,11 @@ namespace TpcCoop.Game
         public static readonly string[] LevelProp = { "Level", "CurrentLevel" };
         public static readonly string[] LevelConfigProp = { "LevelConfig", "Config" };
         public static readonly string[] Instance = { "Instance", "instance", "Current" };
+        public static readonly string[] LoadingProp = { "LoadingLevel", "IsLoading", "Loading" };
+
+        // a client leaving the host's campus goes back to the main menu without saving (Hospital: QuitGame; Museum: JoinFlow.LeaveHostGame)
+        public static readonly string[] QuitToMenuTypes = { "GameApp", "App", "LevelManager", "GameModeManager", "QuitGame" };
+        public static readonly string[] QuitToMenu = { "ReturnToFrontend", "QuitToMainMenu", "GoToMainMenu", "LoadFrontend", "ReturnToMainMenu" };
 
         // per-frame pump fallback if BasePlugin.AddComponent fails (ClassInjector broke on Museum's Unity 6, not expected on Unity 2020)
         public static readonly string[] AppUpdate = { "GameApp", "App" };
@@ -48,6 +53,7 @@ namespace TpcCoop.Game
             "JobApplicantManager", "StaffManager", "CharacterManager", "ResearchManager", "LoanManager", "MarketingManager",
             "BuildingLogic", "CursorModePlaceItem", "CursorModeRoomBuild", "SaveSystem", "SaveManager", "LevelSaveDataCreator",
             "KudoshManager", "ObjectiveManager", "WorldState", "ManagedEntityDirectory", "InWorldMessages",
+            "MetagameMapManager", "GameModeFrontend", "GameModeManager", "SaveFileHeader", "LevelSaveData", "QuitGame", "GameEvents",
         };
 
         static List<Type> _all;
