@@ -191,8 +191,21 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("decision " + domain, ex); }
             finally { Applying = was; }
         }
-        public IList<EntityState> ReadEntities() { return new List<EntityState>(); }
-        public void ApplyEntities(IList<EntityState> host) { }
+        /// <summary>Host: guests (and staff positions) for the entity stream (Sync/Guests.cs).</summary>
+        public IList<EntityState> ReadEntities()
+        {
+            var list = new List<EntityState>();
+            if (!InLevel) return list;
+            GuestSync.Read(list);
+            return list;
+        }
+
+        /// <summary>Client: host guests become puppets, missing ones are made, gone ones removed (Sync/Guests.cs).</summary>
+        public void ApplyEntities(IList<EntityState> host)
+        {
+            if (Runner.IsHost || !InLevel) return;
+            GuestSync.Apply(host);
+        }
 
         public IDictionary<string, string> Digest()
         {
