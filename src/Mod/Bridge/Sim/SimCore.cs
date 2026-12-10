@@ -81,6 +81,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>A new level/bind or the end of a session: nothing about the old objects is kept.</summary>
         internal void SimReset(string why)
         {
+            _condBook.Clear(); _nextCond = 0f;
             if (Sim.Parked.Count > 0 || Sim.Treatments.Count > 0) Log.Write("BRIDGE sim: reset (" + why + "); " + Sim.Departures.Report() + "; " + Sim.Treatments.Report());
             Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear();
             Sim.Departures.Clear(); Sim.Treatments.Clear();
@@ -106,6 +107,10 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimDomains.Objective: ApplyObjectiveDecision(payload); return true;
                 case SimDomains.Star: ApplyStarDecision(payload); return true;
                 case SimDomains.Awards: ApplyAwardsDecision(payload); return true;
+                case SimDomains.ItemCond: ApplyItemCondDecision(payload); return true;
+                case SimDomains.ItemFire: ApplyItemFireDecision(payload); return true;
+                case SimDomains.ItemExplode: ApplyItemExplodeDecision(payload); return true;
+                case SimDomains.ItemWreck: ApplyItemWreckDecision(payload); return true;
                 default: return false;
             }
         }
@@ -272,7 +277,7 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
             }
-            if (Role == CoopRole.Host) SimHostYearWatch();
+            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); }
             if (now >= Sim.NextReport)
             {
                 Sim.NextReport = now + 120f;
@@ -285,7 +290,8 @@ namespace TwoPointCoop.Mod.Bridge
     internal static class SimDomains
     {
         public const string Treat = "ptreat", Death = "pdeath", RageQuit = "pragequit", Ghost = "ghost", Resign = "resign", StaffChallenge = "staffch",
-            Research = "research", ChallengeEnd = "chend", Objective = "objective", Star = "star", Awards = "awards";
+            Research = "research", ChallengeEnd = "chend", Objective = "objective", Star = "star", Awards = "awards",
+            ItemCond = "icond", ItemFire = "ifire", ItemExplode = "iexpl", ItemWreck = "iwreck";
     }
 
     [HarmonyPatch] static class Bridge_SimTick

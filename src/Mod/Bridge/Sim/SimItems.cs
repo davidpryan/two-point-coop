@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using TH20;
+using TwoPointCoop.Mod.Probes;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
+using TwoPointCoop.Core;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // Item outcomes (docs/BRIDGE.md, "Sim outcomes"): machine fire, explosion and wreckage are host decisions keyed by item NetId; the
+    // wreckage item takes the host's NetId. Item condition (RoomItem.MaintenanceLevel: breakdown, repair, fire and earthquake damage)
+    // is mirrored from the host every 10 s for the items that moved. The digest counts only persistent items (HasBeenPurchased):
+    // transient clutter spawned by RoomItemAlgorithms.SpawnItem (litter, vomit, ectoplasm, debris, splats) stays local, the janitors
+    // of each copy clean it, and it is not worth the bandwidth or the NetIds. [IL] only.
+
+    internal static class SimItems
+    {
+        /// <summary>Items the digest counts: the ones the player bought or placed. SpawnItem (litter, vomit, ectoplasm, earthquake and
+        /// explosion debris, mono-beast splats, racoon litter, ghost capture items) leaves HasBeenPurchased false; wreckage is the one
+        /// SpawnItem result that sets it to true (a persistent, sellable item, numbered by the host).</summary>
+        public static bool Persistent(RoomItem it) { return it != null && ItemRules.CountsInDigest(it.HasBeenPurchased); }
+
+        public static int CountPersistent(FloorPlan fp)
+        {
+            if (fp == null) return 0;
+            int n = 0;
+            foreach (RoomItem it in fp.Items) if (Persistent(it)) n++;
+            return n;
+        }
+
+        /// <summary>The condition mirror is writing an attribute: the callbacks it triggers (fire, explosion) are the host's decisions.</summary>
+        public static bool Mirroring;
+        public static bool Blocks { get { return Mirroring || SimGate.ClientBlocks; } }
+
+        /// <summary>Wreckage capture: the item SpawnItem returned while a SwitchToWreckage is running (host and client).</summary>
+        public static bool Capturing;
+        public static RoomItem Captured;
+
+        public static RoomItem ItemOf(RoomItemFlammableComponent c) { return Refl.Get(c, "_roomItem") as RoomItem; }
+    }
+
+    public sealed partial class GameBridge
+    {
+        readonly ItemCondBook _condBook = new ItemCondBook();
+        float _nextCond;
+
+        /// <summary>Host, every frame (SimTick): the condition of the items that moved since the last send.</summary>
+        internal void SimItemsTick(float now)
+        {
+            if (now < _nextCond || Game.WorldState == null) return;
+            _nextCond = now + 10f;
+            try
+            {
+                var alive = new HashSet<int>();
+                var changed = new List<KeyValuePair<int, int>>();
+                foreach (Room r in Game.WorldState.AllRooms)
+                {
+                    if (r.FloorPlan == null) continue;
+                    foreach (RoomItem it in r.FloorPlan.Items)
+                    {
+                        var m = it.MaintenanceLevel;
+                        if (m == null || !SimItems.Persistent(it)) continue;
+                        int id = Ids.IdOf(it);
+                        if (id == 0) continue;
+                        alive.Add(id);
+                        float v = m.Value();
+                        if (_condBook.Changed(id, v)) changed.Add(new KeyValuePair<int, int>(id, ItemCondBook.Encode(v)));
+                    }
+                }
+                _condBook.Keep(alive);
+                for (int i = 0; i < changed.Count; i += 200)
+                {
+                    var w = new W(); int n = Math.Min(200, changed.Count - i);
+                    w.I(n);
+                    for (int k = 0; k < n; k++) w.I(changed[i + k].Key).I(changed[i + k].Value);
+                    SimGate.HostEmit(SimDomains.ItemCond, "c", w.ToArray());
+                }
+            }
+            catch (Exception ex) { Log.Error("SimItemsTick", ex); }
+        }
+
+        // icond: count, then (item NetId, quantised condition)
+        void ApplyItemCondDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            int n = r.I(), applied = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int id = r.I(); float host = ItemCondBook.Decode(r.I());
+                RoomItem it = Find<RoomItem>(id);
+                var m = it == null ? null : it.MaintenanceLevel;
+                if (m == null || it.FloorPlan is BlueprintFloorPlan) continue;
+                float d = ItemCondBook.Delta(m.Value(), host);
+                if (d == 0f) continue;
+                SimItems.Mirroring = true;
+                try { m.Modify(d, 1f); applied++; }
+                finally { SimItems.Mirroring = false; }
+            }
+            if (applied > 0) Sim.Counters.Applied(SimDomains.ItemCond);
+        }
+
+        RoomItemFlammableComponent FlammableOf(int id)
+        {
+            RoomItem it = Find<RoomItem>(id);
+            return it == null ? null : it.GetComponent<RoomItemFlammableComponent>();
+        }
+
+        // ifire: item NetId, on
+        void ApplyItemFireDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            int id = r.I(); bool on = r.B();
+            var c = FlammableOf(id);
+            if (c == null || c.IsOnFire == on) { Sim.Counters.Skipped(SimDomains.ItemFire); return; }
+            Refl.Call(c, on ? "StartFire" : "StopFire");
+            Sim.Counters.Applied(SimDomains.ItemFire);
+            Log.Write("BRIDGE sim: item net=" + id + (on ? " on fire" : " fire out") + " (host)");
+        }
+
+        // iexpl: item NetId
+        void ApplyItemExplodeDecision(byte[] payload)
+        {
+            int id = new R(payload).I();
+            var c = FlammableOf(id);
+            if (c == null) { Sim.Counters.Skipped(SimDomains.ItemExplode); return; }
+            Refl.Call(c, "Explode");
+            Sim.Counters.Applied(SimDomains.ItemExplode);
+            Log.Write("BRIDGE sim: item net=" + id + " exploded (host)");
+        }
+
+        // iwreck: item NetId, wreckage item NetId (0 = none spawned)
+        void ApplyItemWreckDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            int id = r.I(), wid = r.I();
+            RoomItem it = Find<RoomItem>(id);
+            var c = it == null ? null : it.GetComponent<RoomItemFlammableComponent>();
+            if (c == null) { Sim.Counters.Skipped(SimDomains.ItemWreck); Log.Write("BRIDGE sim: wreckage for item net=" + id + ": item unknown here"); return; }
+            SimItems.Capturing = true; SimItems.Captured = null;
+            try { Refl.Call(c, "SwitchToWreckage"); }
+            finally { SimItems.Capturing = false; }
+            var w = SimItems.Captured; SimItems.Captured = null;
+            Ids.Remove(it);
+            if (w != null && wid > 0) Ids.Bind(wid, w);
+            else if (wid > 0) Log.Write("BRIDGE sim: wreckage net=" + wid + " was not spawned here");
+            Sim.Counters.Applied(SimDomains.ItemWreck);
+            Log.Write("BRIDGE sim: item net=" + id + " became wreckage net=" + wid + " (host)");
+        }
+    }
+
+    /// <summary>Common shape of the four flammable-component chokepoints. Client: blocked (unless the host's decision is being applied);
+    /// host: reported by the postfix.</summary>
+    static class ItemFlow
+    {
+        public static bool Blocked(RoomItemFlammableComponent c, string domain, bool only = true)
+        {
+            if (!SimItems.Blocks || !only) return false;
+            var it = SimItems.ItemOf(c);
+            if (it == null || GameBridge.Instance.Ids.IdOf(it) == 0) return false;   // an item the host never numbered (local only): runs as vanilla
+            SimGate.Blocked(domain, "item net=" + GameBridge.Instance.Ids.IdOf(it));
+            return true;
+        }
+
+        public static int HostId(RoomItemFlammableComponent c)
+        {
+            if (!SimGate.HostReports) return 0;
+            var it = SimItems.ItemOf(c);
+            return it == null || it.FloorPlan is BlueprintFloorPlan ? 0 : GameBridge.Instance.Ids.IdOf(it);
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_SimItemStartFire
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomItemFlammableComponent), "StartFire"); }
+        static bool Prefix(RoomItemFlammableComponent __instance, out bool __state)
+        {
+            __state = false;
+            try { if (ItemFlow.Blocked(__instance, SimDomains.ItemFire)) return false; __state = __instance.IsOnFire; }
+            catch (Exception ex) { Log.Error("Bridge_SimItemStartFire", ex); }
+            return true;
+        }
+        static void Postfix(RoomItemFlammableComponent __instance, bool __state)
+        {
+            try
+            {
+                int id = ItemFlow.HostId(__instance);
+                if (id != 0 && !__state && __instance.IsOnFire) SimGate.HostEmit(SimDomains.ItemFire, "i", new W().I(id).B(true).ToArray());
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimItemStartFire post", ex); }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_SimItemStopFire
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomItemFlammableComponent), "StopFire"); }
+        static bool Prefix(RoomItemFlammableComponent __instance, out bool __state)
+        {
+            // StopFire also runs once per item when its maintenance callbacks are bound (checkCallback): only a fire that is on matters
+            __state = false;
+            try { __state = __instance.IsOnFire; if (__state && ItemFlow.Blocked(__instance, SimDomains.ItemFire)) return false; }
+            catch (Exception ex) { Log.Error("Bridge_SimItemStopFire", ex); }
+            return true;
+        }
+        static void Postfix(RoomItemFlammableComponent __instance, bool __state)
+        {
+            try
+            {
+                int id = ItemFlow.HostId(__instance);
+                if (id != 0 && __state && !__instance.IsOnFire) SimGate.HostEmit(SimDomains.ItemFire, "i", new W().I(id).B(false).ToArray());
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimItemStopFire post", ex); }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_SimItemExplode
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomItemFlammableComponent), "Explode"); }
+        static bool Prefix(RoomItemFlammableComponent __instance)
+        {
+            try { if (ItemFlow.Blocked(__instance, SimDomains.ItemExplode)) return false; }
+            catch (Exception ex) { Log.Error("Bridge_SimItemExplode", ex); }
+            return true;
+        }
+        static void Postfix(RoomItemFlammableComponent __instance)
+        {
+            try
+            {
+                int id = ItemFlow.HostId(__instance);
+                if (id != 0) SimGate.HostEmit(SimDomains.ItemExplode, "i", new W().I(id).ToArray());
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimItemExplode post", ex); }
+        }
+    }
+
+    /// <summary>The explosion's timer ends: the machine is replaced by its wreckage item. Host: reports the old item and the wreckage's
+    /// new NetId (what SpawnItem returned). Client: blocked; the decision runs the same method and binds the host's NetId.</summary>
+    [HarmonyPatch] static class Bridge_SimItemWreck
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomItemFlammableComponent), "SwitchToWreckage"); }
+        struct St { public int Id; public bool Host; }
+        static bool Prefix(RoomItemFlammableComponent __instance, out St __state)
+        {
+            __state = new St();
+            try
+            {
+                if (ItemFlow.Blocked(__instance, SimDomains.ItemWreck)) return false;
+                __state.Id = ItemFlow.HostId(__instance);
+                if (__state.Id != 0) { __state.Host = true; SimItems.Capturing = true; SimItems.Captured = null; }
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimItemWreck", ex); }
+            return true;
+        }
+        static void Postfix(RoomItemFlammableComponent __instance, St __state)
+        {
+            try
+            {
+                if (!__state.Host) return;
+                SimItems.Capturing = false;
+                var w = SimItems.Captured; SimItems.Captured = null;
+                var b = GameBridge.Instance;
+                int wid = w == null ? 0 : b.Nid(w);
+                var old = SimItems.ItemOf(__instance);
+                SimGate.HostEmit(SimDomains.ItemWreck, "i", new W().I(__state.Id).I(wid).ToArray());
+                if (old != null) b.Ids.Remove(old);
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimItemWreck post", ex); }
+        }
+    }
+
+    /// <summary>Remembers what SpawnItem returned while a SwitchToWreckage runs (the wreckage item).</summary>
+    [HarmonyPatch] static class Bridge_SimSpawnItemCapture
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomItemAlgorithms), "SpawnItem"); }
+        static void Postfix(RoomItem __result) { if (SimItems.Capturing && __result != null) SimItems.Captured = __result; }
+    }
+}
