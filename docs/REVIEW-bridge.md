@@ -1,0 +1,92 @@
+# Bridge review (game 1.30.0, branch bridge-review)
+
+Read of `src/Mod/Bridge/*.cs` and `src/Mod/Net/CoopRunner.cs` against the decompiled game (`TH20/*.cs`, reference only).
+Everything is **[IL]**: nothing here has been run in the game. Severity: **H** breaks co-op in normal play, **M** wrong
+state in a common situation, **L** edge case or cosmetic.
+
+## Fixed on this branch
+
+| # | Sev | Where | Problem (game evidence) | Fix |
+|---|---|---|---|---|
+| 1 | H | Intercepts.cs `FireUi`, `Bridge_FireStaff*` | `CharacterEvents.OnStaffFired` is a multicast delegate with ~15 subscribers (StaffWorkScheduler, WorkLifeBalanceManager, RoomLogicTrainingRoom, FinanceManager, LevelStatsDatabase, objectives...). `Bridge_StaffFired` blocked only the `StaffFired` subscriber, so a client's fire click ran every other subscriber locally, and again on the host's replay. | Client blocks the invoke itself: the confirmation lambdas in `SelectMenuStaff.FireButton` and `InspectorDataStaff.Fire` (found by an IL scan for `ldfld OnStaffFired`; names are compiler-generated). `Bridge_StaffFired` stays as host raise / backstop. |
+| 2 | H | GameBridge.cs `ApplyHostClock` | The `hs` a client holds is always a little old, so right after each midnight the client is on day N+1 while `hs` says N. "Date differs -> copy it" rewound the client across midnight every day, and `TimelineManager.Update` fired `OnTimelineUpdated` twice for the same day. | Compare absolute game time (`totalDays * SecondsPerDay + elapsed`); correct only beyond 2 s either way. |
+| 3 | H | GameBridge.cs `Digest` | `people.patients` depends on each copy's own sim (patients leave/die through local `CharacterManager.DestroyCharacter`; only spawns are host-owned), breaking SESSION.md rule 5: 3 diffs in a row forced a full snapshot resync (everyone paused) during normal play. The host's held new hire (spawned into `StaffMembers` by `OnStaffHireEvent` at pickup, hired only at the drop) also skewed `people.staff` for as long as it was on the cursor. | Patient count dropped from the digest; held new hire excluded from the digest and from `ReadEntities` (`HeldNewHire`, via `CursorStaffHeld._newCharacter`). |
+| 4 | H | Intercepts.cs `Bridge_RepayLoan` | `LoanOffer.MakeMonthlyPayment` (monthly sim, every copy) calls `LoanManager.RepayLoan` itself when `RemainingMonths` hits 0. Each client sent that as a RepayLoan request (host repaid twice: `FinanceManager.OnRepayLoan` charges `OutstandingBalance` again) and kept its own loan open. | `RemainingMonths <= 0` passes natively, never gated. Host `ApplyLoan` now refuses inactive/unavailable offers and unaffordable repays. |
+| 5 | M | Intercepts.cs `Bridge_TakeLoan`, Actions.cs `ApplyLoan` | The player picks the loan amount (`LoanOffer.Amount`, min..max); TakeLoan sent only the offer index, so the host used its own copy's amount and every client replayed with its own. | `amount` arg, clamped and set before `TakeOutLoan`. |
+| 6 | H | Intercepts.cs `Bridge_PlaceItem` (client, Existing) | Vanilla `PlaceItem` for EditMode.Existing calls `StopEditingRoomObject` and nulls `_roomItem`. Skipping it left `_roomItem` set, so the cancel that follows popped the cursor and `CursorRoomItem.Destroy -> DestroyRoomItem` **sold and destroyed** the item locally while the move request was in flight (later the replay destroyed it again). | Client branch does those two steps (and drops the editing visuals). A refused move puts the item back where `BuildEvents.StartItemEdit` lifted it (`Bridge_StartItemEdit`, `GameBridge.OnActionRefused`, wired in CoopRunner). |
+| 7 | M | Actions.cs `ApplyPlaceItem` (MoveItem) | The replay destroyed the moved item and built a new `RoomItem` from the definition: upgrades, condition, research/marketing assignment and other components were lost on every client for every move (host moves included). | Moves keep the same object: `LiftItem` (= `StartItemEdit`) then `DropItem` (= `PlaceItem` Existing); an invalid spot on the host puts it back. |
+| 8 | M | Intercepts.cs `Bridge_CancelMoveSell` | Cancelling a move (right-click, or leaving the tool) sells the item in `CursorRoomItem.DestroyRoomItem`, a path that bypasses `CursorDeleteObject`: the host sold silently (clients kept it: digest diff, resync), a client sold only its copy. | Host raises SellItem done=1; client asks the host to sell (its copy is gone as in vanilla; `ApplySellItem` tolerates the missing id on the replay). |
+| 9 | M | Intercepts.cs `Bridge_PromoteScope`, `Bridge_StaffPromote` | `Staff.Promote` calls `SetSalary(silent:false)` and is also reached from the sim (`Staff.AutoPromote`, auto-promote policy), not only from `OnStaffPromote`. A client's AutoPromote sent a SetSalary request to the host (and lost its local salary). The old postfix also decremented `Nested` even when its prefix had skipped the original. | `Nested` scope around `Staff.Promote` itself (prefix/postfix with `__state`). |
+| 10 | M | Actions.cs `ApplyPromote` | `Staff.Promote` checks `IsReadyForPromotion` itself; a client whose XP/training sim lagged ignored the host's promotion (rank diverged). Host did not refuse a not-ready promote either. | Host refuses when not ready; client replay marks the staff ready first (what `AutoPromote` does). |
+| 11 | M | Intercepts.cs `Bridge_SetSalary`, Actions.cs | `silent:true` was never gated, but its only caller is `StaffMenuPayReviewRow.Revert` (undo of a pay rise): a real change that stayed local. | Gated with `silent` arg; replay keeps the flag. |
+| 12 | H | Intercepts.cs `Bridge_PausedByUserSetter`, `Bridge_MapOpenPause` | `MetagameMap.Open` sets `IsPausedByUser = true` for its fade and restores it in a callback. On a client that became a SetPause(1) request; the restore was a local no-op (the pause had been blocked), so opening the map paused the host for good. | Inside `MetagameMap.Open` the client skips the setter (local fade pause only). |
+| 13 | M | GameBridge.cs `ReadHostState`/`ApplyHostState`, Intercepts.cs `Bridge_UpdateTimeScale` | Host-local pauses (pause-time menu, map, popups: `IsPausedByMenu`, `IsSuperPaused`, `HUD.IsPauseTimeMenuOpen`; `Level.Update` also skips under the map) stop the host's sim but were not mirrored: clients kept simulating and were yanked back every 2 s. | `hs` Extra `frozen`; the client forces `Time.timeScale = 0` in a `GameTime.UpdateTimeScale` postfix while it is set (3 s watchdog if `hs` stops). |
+| 14 | L | Entities.cs `ApplyEntities` | Snapping a staff member the local player is carrying (`StaffPickedUpState`) fought `CursorStaffHeld`. | Skipped. |
+
+## Open (documented, not fixed)
+
+### H. Every join or resync renumbers all NetIds on the host
+`SaveSnapshot` -> `BindByOrder(null)` (Snapshot.cs:31, Entities.cs `BindByOrder`/`KeyApplicantsByOrder`) clears the host's
+`NetIds` and re-keys every applicant (`e<epoch>.<type>.<i>`). Clients already in the game keep the old numbering, so after a
+second player joins, or any one client is resynced, every action and decision to and from the other clients names the wrong
+room/item/staff/patient/applicant (silent wrong targets, not just refusals). The netid-stable branch's manifest still starts
+with `Ids.NewEpoch(null)`. **Fix:** on the host, never reset: `Assign` keeps existing ids and numbers only new objects; keep
+existing applicant keys and key only new applicants; the snapshot carries the id/key table (the netid-stable manifest is the
+right vehicle) and the client binds from it. Epoch bump only on a level change.
+
+### H. The client role is live before joining and after leaving
+`GameBridge()` takes `Role` from coop.cfg (GameBridge.cs:66-68). `IsClient` blocks `FinanceManager.ModifyBalance`, patient
+spawns, applicants, challenges and autosave whatever the session state, and `Gate` raises actions that no live session
+handles. So a client player's own game is crippled until it joins, and after a disconnect (`CoopRunner` never resets on
+`Closed`) it is stuck in the host's hospital with nothing working. **Fix:** a `Joined` flag set on `Session.Joined`, cleared on
+`Closed`; intercepts that block sim (spawns, money) act only while joined; save blocks stay while the host's level is loaded;
+on `Closed` offer quit-to-menu without saving.
+
+### H/M. Patient departures are local
+Patients leave/die/tunnel through local `CharacterManager.DestroyCharacter` (CharacterEvents.DestroyCharacter,
+DepartureMethodTunnel/Subway, GhostComponent) on each copy; host `despawn` decisions only remove what the client still has.
+Counts and `ReadEntities` frames diverge for minutes. **Fix:** block client-side patient `DestroyCharacter` unless applying
+(and hide/park the patient at its exit), after checking that departure behaviours tolerate a character that is not destroyed;
+then a stream-driven patient count can return to the digest.
+
+### M. Room build/edit replays
+* `Bridge_ApplyRoomChanges.Postfix` puts **all** `newFloorPlan.Items` (UGC included) in `items`, but `RoomPlan.Capture` skips
+  UGC items, and `FloorPlan(RoomTemplateFloorPlan,...)` drops game-mode-excluded items: `BindRoomIds` and the
+  `HasBeenPurchased` copy (RoomBlob.cs:99) bind by index and shift. Carry item ids per blob entry instead of by position.
+* EditRoom replays rebuild every item from the blob: per-item state is lost on clients (same class of bug as fix 7).
+  Carry item NetIds in the blob and move the existing objects into the new floor plan.
+* `BuildingLogic.TryAcceptRoomChanges -> SellInvalidItems` and `HospitalHUDManager` cancel-edit (line ~505) sell items of
+  other floor plans **before** the client's accept->cancel conversion: local-only sells. Gate those sells (or skip them on
+  the client) and let the host's `ApplyRoomChanges -> MoveOverlappingItemsOutOfRoom` decide.
+* While the host has a room in EditRoomBlueprint state it is removed from `WorldState` on the host; a client's
+  PlaceItem/DeleteRoom/EditRoom for that room is applied to a room in limbo. Refuse actions on
+  `BuildingLogic` `_editRoomBlueprintState.RoomBeingEdited` on the host.
+
+### M. Blocking `ModifyBalance` on clients drops its events
+`FinanceManager.ModifyBalance` also fires `OnMoneyEarned`, `OnMoneyEarnedInRoom`, `Room.OnRevenueEarned`, `OnRegularExpense`,
+`OnSporadicExpense` and the in-world +/- popups. On clients these never fire: finance history, room revenue, money objectives
+and popups stay empty. **Fix:** let it run on clients and restore `_balance` in a postfix (the mirrored value wins anyway).
+
+### M. State changed by sim or UI without a chokepoint
+Staff training choice (`TrainingMenu`), job assignment/drops (`OnStaffDrop`/`OnRequestStaffDrop`), hospital policy
+(`HospitalPolicy`), room cosmetics, staff renames, research completion (`ResearchManager.CompleteResearchProject` from local
+research points), emergencies/epidemics/VIPs/inspections (each copy rolls; only the client's ambulance patients are blocked),
+challenge rewards (`ChallengeSchedule.Play` only logged on clients), plot challenges (`SelectMenuHospitalPlot.StartChallengePressed`),
+robo-janitor spawns (`RoomItemRoboKitComponent.SpawnJanitor` invokes `OnStaffHired` with an unkeyed applicant on both
+copies: the client's janitor never gets a NetId), `HospitalScenario`/`Level.SpawnStaffMember`. Each needs an action or a
+host decision.
+
+### M. Client-only pauses jump the calendar
+A client's own pause-time menu stops only its sim; `ApplyHostClock` then writes the host's date, skipping the client's
+`OnTimelineUpdated` for the missed days (daily/monthly logic never runs there). Either make any player's pause-time menu
+pause everyone, or advance the client by calling `TimelineManager.Update` with the difference instead of writing fields.
+
+### L
+* Hire replay spawns at the entrance (or the host's cursor position, with the held-staff plane offset) and never fires
+  `OnStaffDrop`; staff wait for the scheduler.
+* `ClearUiState` closes every select menu of the host whenever any client's action is applied; close only menus bound to
+  the changed object.
+* A host-refused PlaceItem (new item) is invisible to the requester (no local preview was placed), fine; a refused SellItem
+  or DeleteRoom leaves no trace either. Consider a toast on `ActionRefused`.
+* `people.staff` still counts staff that quit through the sim on one copy only; a stream-driven count (staff NetIds bound by
+  hire/fire actions) would be exact.

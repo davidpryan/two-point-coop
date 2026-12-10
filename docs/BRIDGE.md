@@ -21,15 +21,15 @@ Confidence tags: **[IL]** built from decompile reading, never run in the game (n
 | DeleteRoom | `BuildEvents.DeleteRoomInternal` (after the popup; hospital rooms ignored) | `room` | private `DeleteRoomInternal`; ids of room and items dropped | high |
 | OpenCloseRoom | `SelectMenuRoom.OpenCloseButton` | `room`, `open` | `Room.Open/Close` | high |
 | PlaceItem | `CursorRoomItem.PlaceItem` (only non-blueprint floor plans, not landscape) | `room` (floor-plan owner NetId), `def`, `pos` (local), `rot`; reply `item` | rebuilds the non-blueprint half of `PlaceItem`: `RoomItem`, `AddItem`, `CreateRoomItems`, `AddToWorld`, validate, `OnRoomItemPurchased` (charge), `OnRoomItemPlaced`. Host rolls back an invalid spot. | med |
-| MoveItem | same prefix, cursor mode Existing | as PlaceItem plus `item` | old item removed silently and destroyed (a client's copy is already gone, the game cancels a blocked move), new one placed, same NetId, no charge | med |
-| SellItem | `BuildEvents.CursorDeleteObject`, `SelectMenuResearch.SellButton` | `item` | private `CursorDeleteObject` (refund, destroy, revalidate) | high |
+| MoveItem | same prefix, cursor mode Existing (client lets go of the item as vanilla does; a refused move puts it back) | as PlaceItem plus `item` | the same `RoomItem` is lifted (`StartItemEdit`) and dropped at the new spot (`PlaceItem` Existing): upgrades and components survive; same NetId, no charge | med |
+| SellItem | `BuildEvents.CursorDeleteObject`, `SelectMenuResearch.SellButton`, `CursorRoomItem.DestroyRoomItem` (cancelled move = sell) | `item` | private `CursorDeleteObject` (refund, destroy, revalidate) | high |
 | BuyPlot, SellPlot | `HospitalPlot.Buy()`, `Sell()` | `plot` = index in `WorldState.HospitalPlots` | `plot.Buy()/Sell()` | high |
 | HireStaff | Client: `CharacterEvents.OnStaffHireEvent` (blocks the pickup). Host: postfix of `OnStaffHiredEvent` | `applicant` (key, see below); reply `staff`, `pos` | `SpawnStaff(applicant, entrance or pos)` then `OnStaffHired` (fee, applicant leaves pool). No drop-into-room step: staff spawn at the entrance and pick jobs themselves. | low-med |
-| FireStaff | `CharacterEvents.StaffFired` | `staff` | `OnStaffFired` event | high |
-| SetSalary | `Staff.SetSalary(.., silent:false)` | `staff`, `salary` | `SetSalary` | high |
-| PromoteStaff | `CharacterEvents.StaffPromote` | `staff`, `salary` | `OnStaffPromote` event | high |
+| FireStaff | Client: the confirm lambdas of `SelectMenuStaff`/`InspectorDataStaff` (blocks the whole `OnStaffFired` invoke). Host: `CharacterEvents.StaffFired` | `staff` | `OnStaffFired` event | high |
+| SetSalary | `Staff.SetSalary` (silent too: pay-rise revert); not inside `Staff.Promote` | `staff`, `salary`, `silent` | `SetSalary` | high |
+| PromoteStaff | `CharacterEvents.StaffPromote` (AutoPromote stays sim-local) | `staff`, `salary` | `OnStaffPromote` event; host refuses if not ready, client replay marks ready | high |
 | SetPrice | `PriceModifiers.SetModifier` (level's own instance only) | `type` (CLR type), `def` (definition name), `value` | `SetModifier` | med |
-| TakeLoan, RepayLoan | `LoanManager.TakeOutLoan/RepayLoan` | `offer` = index in `Offers` | same methods | high |
+| TakeLoan, RepayLoan | `LoanManager.TakeOutLoan/RepayLoan` (the final monthly auto-repay passes natively) | `offer` = index in `Offers`, `amount` (take) | same methods; host checks offer state and affordability | high |
 | StartCampaign | `MarketingCampaignComponent.StartCampaign` | `item`, `def`, `duration` | same method | med |
 | AssignResearch | `ResearchManager.AssignProject` | `item`, `project` (definition name) | `GetProject` + `AssignProject` | med |
 | SetPause, SetSpeed | Client only: `GameTime.TogglePause/IncreaseTimeScale/DecreaseTimeScale`, setters of `IsPausedByUser` and `TimeScaleIndex`. Host and Solo run natively (host state reaches clients in `HostState`). | `paused` / `index`, `unpause` | `IsPausedByUser`, `TimeScaleIndex` setters | high |
@@ -41,7 +41,7 @@ Items in a room blueprint that is still being drawn are never networked; the who
 
 ## HostState
 
-`ReadHostState`: `FinanceManager.Balance`, `TimelineManager` day/month/year (+ `Extra`: totalDays/Months/Years, `elapsed` seconds into the day), `GameTime.TimeScaleIndex`, `IsPausedByUser`, reputation (`OverallReputation * 1000`). `ApplyHostState` (client): balance through the `Balance` setter (fires `OnBalanceUpdated` only), date by reflection on the private fields (corrects the clock when the day differs or drift is over 2 s), speed and user pause through the setters under the apply flag. Reputation is not written (each copy's sim computes it). `FinanceManager.ModifyBalance` is blocked on clients, always. Local UI pauses (menus, popups, map) stay local.
+`ReadHostState`: `FinanceManager.Balance`, `TimelineManager` day/month/year (+ `Extra`: totalDays/Months/Years, `elapsed` seconds into the day), `GameTime.TimeScaleIndex`, `IsPausedByUser`, reputation (`OverallReputation * 1000`). `ApplyHostState` (client): balance through the `Balance` setter (fires `OnBalanceUpdated` only), date by reflection on the private fields (corrects the clock when absolute game time differs by over 2 s, so a client a moment past midnight is not set back a day), speed and user pause through the setters under the apply flag. Reputation is not written (each copy's sim computes it). `FinanceManager.ModifyBalance` is blocked on clients, always. Host-local pauses (menus, popups, map) reach clients as `Extra["frozen"]`: the client holds `Time.timeScale` at 0 while it is set. A client's own local pauses stay local; the map's fade pause is never sent as a SetPause.
 
 ## NetIds and entities
 
@@ -63,7 +63,7 @@ Applicant keys: `e<epoch>.<type>.<index>` for pools at epoch start (`KeyApplican
 
 ## Digest
 
-`world.rooms`, `world.items` (built rooms only), `people.staff`, `people.patients`. Host-mirrored values (balance, day, speed, reputation) are left out on purpose: they lag by design and would read as desyncs (docs/SESSION.md rule 5).
+`world.rooms`, `world.items` (built rooms only), `people.staff` (without the host's new hire still on the cursor). No patient count: departures run on each copy's own sim. Host-mirrored values (balance, day, speed, reputation) are left out on purpose: they lag by design and would read as desyncs (docs/SESSION.md rule 5).
 
 ## Snapshot
 
@@ -75,7 +75,10 @@ Applicant keys: `e<epoch>.<type>.<index>` for pools at epoch start (`KeyApplican
 
 ## Known gaps and risks
 
-* Client cancelling a move (right-click) destroys its local copy of the item; the host still has it (fixed by the next snapshot).
+See docs/REVIEW-bridge.md for the review of this layer against the game code (fixed and open findings).
+
+
+* Cancelling a move sells the item (vanilla); that sell is now networked as SellItem.
 * `StaffDropped`/room assignment, training choice, job assignment, cosmetics are not synced.
 * Visitors, staff leaving, and every sim-internal random roll (treatment outcome, diagnosis) run locally on both copies; only the listed decisions are host-owned.
 * Room NetIds by list order assume the loaded save keeps `WorldState.AllRooms`, floor-plan item and character list order.

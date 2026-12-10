@@ -33,6 +33,11 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>>0 while the game runs a native action whose inner calls must not raise actions of their own (hire -> SetSalary, promote -> SetSalary).</summary>
         internal static int Nested;
         internal static bool Applying { get { return ApplyDepth > 0; } }
+        /// <summary>>0 inside MetagameMap.Open: its IsPausedByUser=true is a local fade pause, never a shared SetPause request.</summary>
+        internal static int LocalPauseScope;
+        /// <summary>Client: the host's sim is stopped by a local pause of the host (menu, map, popup), see Bridge_UpdateTimeScale.</summary>
+        internal static bool HostFrozen;
+        static float _hostStateAt;
         /// <summary>True when a game intercept should act (networked role and not inside our own apply).</summary>
         internal static bool Active { get { return Instance != null && Instance.Role != CoopRole.Solo && ApplyDepth == 0; } }
         internal static bool IsClient { get { return Instance != null && Instance.Role == CoopRole.Client; } }
@@ -137,7 +142,12 @@ namespace TwoPointCoop.Mod.Bridge
                     s.Extra["elapsed"] = Inv.S((float)Refl.Get(tm, "_elapsedTime"));
                 }
                 var gt = Game.GameTime;
-                if (gt != null) { s.SpeedIndex = gt.TimeScaleIndex; s.Paused = gt.IsPausedByUser; }
+                if (gt != null)
+                {
+                    s.SpeedIndex = gt.TimeScaleIndex; s.Paused = gt.IsPausedByUser;
+                    // stopped for a reason other than the shared user pause (pause-time menu, map, popup): clients must stop too
+                    s.Extra["frozen"] = !gt.IsPausedByUser && Time.timeScale == 0f ? "1" : "0";
+                }
                 var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
                 if (rep != null) s.Reputation = Mathf.RoundToInt(rep.OverallReputation * 1000f);
             }
@@ -157,34 +167,67 @@ namespace TwoPointCoop.Mod.Bridge
                 if (fm != null && fm.Balance != s.Balance) fm.Balance = (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, s.Balance));
 
                 var tm = Game.TimelineManager;
-                if (tm != null)
-                {
-                    bool dateDiffers = tm.Day != s.Day || tm.Month != s.Month || tm.Year != s.Year;
-                    if (dateDiffers)
-                    {
-                        Refl.Set(tm, "_day", s.Day); Refl.Set(tm, "_month", s.Month); Refl.Set(tm, "_year", s.Year);
-                        string v;
-                        if (s.Extra.TryGetValue("totalDays", out v)) Refl.Set(tm, "_totalGameDaysPassed", Inv.I(v));
-                        if (s.Extra.TryGetValue("totalMonths", out v)) Refl.Set(tm, "_totalGameMonthsPassed", Inv.I(v));
-                        if (s.Extra.TryGetValue("totalYears", out v)) Refl.Set(tm, "_totalGameYearsPassed", Inv.I(v));
-                    }
-                    string el;
-                    if (s.Extra.TryGetValue("elapsed", out el))
-                    {
-                        float hostElapsed = Inv.F(el), mine = (float)Refl.Get(tm, "_elapsedTime");
-                        if (dateDiffers || Mathf.Abs(hostElapsed - mine) > 2f) Refl.Set(tm, "_elapsedTime", hostElapsed);
-                    }
-                }
-
+                if (tm != null) ApplyHostClock(tm, s);
                 var gt = Game.GameTime;
                 if (gt != null)
                 {
                     if (gt.TimeScaleIndex != s.SpeedIndex) gt.TimeScaleIndex = s.SpeedIndex;
                     if (gt.IsPausedByUser != s.Paused) gt.IsPausedByUser = s.Paused;
+                    bool frozen = s.Extra.ContainsKey("frozen") && s.Extra["frozen"] == "1";
+                    _hostStateAt = Time.realtimeSinceStartup;
+                    if (frozen != HostFrozen) { HostFrozen = frozen; Refl.Call(gt, "UpdateTimeScale"); }
                 }
             }
             catch (Exception ex) { Log.Error("ApplyHostState", ex); }
             finally { ApplyDepth--; }
+        }
+
+        /// <summary>Correct the client's calendar from the host's. The comparison is on absolute game time (total days * seconds
+        /// per day + seconds into the day), not on the date: the hs a client holds is always a little old, so right after each
+        /// midnight the client is on day N+1 while the last hs still says day N. The old "date differs -> copy it" rule set the client
+        /// back across midnight every day, so TimelineManager fired OnTimelineUpdated (daily/monthly logic) twice for the same day.
+        /// Now a small lead or lag (under 2 s of game time) is left alone in both directions.</summary>
+        static void ApplyHostClock(TimelineManager tm, HostState s)
+        {
+            string td, el;
+            float hostElapsed = s.Extra.TryGetValue("elapsed", out el) ? Inv.F(el) : 0f;
+            float mine = (float)Refl.Get(tm, "_elapsedTime");
+            bool correct;
+            if (s.Extra.TryGetValue("totalDays", out td))
+            {
+                double spd = GameAlgorithms.Config.SecondsPerDay;
+                double hostAbs = Inv.I(td) * spd + hostElapsed, myAbs = tm.TotalGameDaysPassed * spd + mine;
+                correct = Math.Abs(hostAbs - myAbs) > 2.0;
+            }
+            else correct = tm.Day != s.Day || tm.Month != s.Month || tm.Year != s.Year || Mathf.Abs(hostElapsed - mine) > 2f;
+            if (!correct) return;
+            Refl.Set(tm, "_day", s.Day); Refl.Set(tm, "_month", s.Month); Refl.Set(tm, "_year", s.Year);
+            string v;
+            if (s.Extra.TryGetValue("totalDays", out v)) Refl.Set(tm, "_totalGameDaysPassed", Inv.I(v));
+            if (s.Extra.TryGetValue("totalMonths", out v)) Refl.Set(tm, "_totalGameMonthsPassed", Inv.I(v));
+            if (s.Extra.TryGetValue("totalYears", out v)) Refl.Set(tm, "_totalGameYearsPassed", Inv.I(v));
+            if (el != null) Refl.Set(tm, "_elapsedTime", hostElapsed);
+        }
+
+        /// <summary>Client, once per frame: a frozen flag must not outlive the host's messages (session closed while the host sat in a menu).</summary>
+        internal void HostFrozenWatchdog()
+        {
+            if (!HostFrozen || Time.realtimeSinceStartup - _hostStateAt < 3f) return;
+            HostFrozen = false;
+            try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
+        }
+
+        /// <summary>The host's new hire while it is still on the cursor (CharacterEvents.OnStaffHireEvent spawns it into StaffMembers
+        /// at pickup; HireStaff is raised only at the drop). Not yet a synced object: kept out of the digest and the entity frames.</summary>
+        internal static Staff HeldNewHire()
+        {
+            try
+            {
+                var cm = Game.CursorManager; CursorStaffHeld held;
+                if (cm == null || !cm.TryGetActiveMode<CursorStaffHeld>(out held) || held == null) return null;
+                return (bool)Refl.Get(held, "_newCharacter") ? Refl.Get(held, "_staff") as Staff : null;
+            }
+            catch (Exception) { return null; }
         }
 
         // ---- digest ---------------------------------------------------------------------------------------------
@@ -208,8 +251,12 @@ namespace TwoPointCoop.Mod.Bridge
                     }
                     d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
                 }
+                // people.patients is NOT digested: patients leave/die by each copy's own sim (CharacterManager.DestroyCharacter runs
+                // locally on clients; only spawns are host-owned), so the count differs for minutes at a time and 3 diffs in a row
+                // forced a full snapshot resync (pausing everyone) over normal play. Staff count follows hire/fire actions; the
+                // host's held new hire (on the cursor, not hired yet) is left out.
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
-                if (cm != null) { d["people.staff"] = Inv.S(cm.StaffMembers.Count); d["people.patients"] = Inv.S(cm.Patients.Count); }
+                if (cm != null) d["people.staff"] = Inv.S(cm.StaffMembers.Count - (HeldNewHire() != null ? 1 : 0));
             }
             catch (Exception ex) { Log.Error("Digest", ex); }
             return d;
