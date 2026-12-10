@@ -194,8 +194,8 @@ namespace TwoPointCoop.Mod.Bridge
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
             try
             {
-                var fm = Game.FinanceManager; if (fm != null) d["balance"] = Inv.S(fm.Balance);
-                var tm = Game.TimelineManager; if (tm != null) d["day"] = Inv.S(tm.TotalGameDaysPassed);
+                // Only values that follow the ordered action/decision stream (docs/SESSION.md rule 5): no balance,
+                // day, speed, reputation or positions, which lag on purpose and would read as false desyncs.
                 var ws = Game.WorldState;
                 if (ws != null)
                 {
@@ -206,12 +206,10 @@ namespace TwoPointCoop.Mod.Bridge
                         rooms++;
                         if (r.FloorPlan != null) items += r.FloorPlan.Items.Count;
                     }
-                    d["rooms"] = Inv.S(rooms); d["items"] = Inv.S(items);
+                    d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
                 }
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
-                if (cm != null) { d["staff"] = Inv.S(cm.StaffMembers.Count); d["patients"] = Inv.S(cm.Patients.Count); }
-                var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
-                if (rep != null) d["rep"] = Inv.S(Mathf.RoundToInt(rep.OverallReputation * 1000f));
+                if (cm != null) { d["people.staff"] = Inv.S(cm.StaffMembers.Count); d["people.patients"] = Inv.S(cm.Patients.Count); }
             }
             catch (Exception ex) { Log.Error("Digest", ex); }
             return d;

@@ -204,6 +204,10 @@ namespace TwoPointCoop.Core.Coop
 
         // ---- digest, players, entities
 
+        /// <summary>Client: result of the last digest compare with the host ("ok", "diff" or "skip"); "" before the first.</summary>
+        public string LastDigestStatus = "";
+        public long LastDigestSeq = -1;
+
         void OnDig(Dictionary<string, string> v)
         {
             if (State != ClientState.Active || !_bridge.InLevel) return;
@@ -226,6 +230,7 @@ namespace TwoPointCoop.Core.Coop
                 res["st"] = diffs.Count == 0 ? "ok" : "diff";
                 foreach (string d in diffs) { int bar = d.IndexOf('|'); res["d." + d.Substring(0, bar)] = d.Substring(bar + 1); }
             }
+            LastDigestStatus = res["st"]; LastDigestSeq = seq;
             Send(_hostConn, Wire.DigRes, res);
         }
 

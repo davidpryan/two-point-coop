@@ -1,12 +1,13 @@
 # Two-copy scenario: A runs role=host, B runs role=client, both with autotest=coop-two.
-# Lines starting with [host] / [client] run only on that role. Everything that needs the co-op session is
-# skipped until the session exists (wait-session, expect-peer, expect-same-digest all answer SKIP today).
+# Lines starting with [host] / [client] run only on that role. The co-op session (src/Mod/Net/CoopRunner) starts
+# listening on the host once its level is loaded; the client connects, receives the host's save and loads it.
 log coop-two starting as %role
 [host] new-sandbox balance=1000000 timeout=300
 [host] wait-until in-level timeout=60
+[host] wait-session timeout=600
 
-# The client joins the host's level. Until the session exists this is SKIP, then the client has nothing to load.
-[client] wait-session timeout=120
+# The client joins the host's level: connect, receive the save, load it.
+[client] wait-session timeout=600
 [client] wait-until in-level timeout=300
 
 [host] build-room GPOffice auto 5 5

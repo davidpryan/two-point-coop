@@ -13,6 +13,7 @@ namespace TwoPointCoop.Mod
     public static class Main
     {
         public const string HarmonyId = "com.davidpryan.twopointcoop";
+        public const string ModVersion = "0.2.0";
         public static UnityModManager.ModEntry Entry;
         public static Harmony Harmony;
         public static bool Active;
@@ -62,6 +63,7 @@ namespace TwoPointCoop.Mod
                 PatchedCount = PatchProbes(Harmony);
                 // Co-op bridge: game intercepts (pass-through in Role.Solo) and the IGameBridge instance the session uses.
                 Bridge.GameBridge.Create();
+                Net.CoopRunner.Create();   // co-op session; does nothing in Role.Solo
                 PatchedCount += Bridge.Intercepts.Install(Harmony);
                 Active = true;
                 Status = "probe mode active, " + PatchedCount + " patches";
@@ -121,6 +123,7 @@ namespace TwoPointCoop.Mod
         {
             try { if (Harmony != null) Harmony.UnpatchAll(HarmonyId); } catch (Exception ex) { Log.Error("unpatch", ex); }
             Harmony = null;
+            Net.CoopRunner.Shutdown();
             Bridge.GameBridge.Dispose();
             if (_overlayGo != null) { UnityEngine.Object.Destroy(_overlayGo); _overlayGo = null; }
             if (_botGo != null) { UnityEngine.Object.Destroy(_botGo); _botGo = null; }   // AUTOTEST

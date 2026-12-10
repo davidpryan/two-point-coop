@@ -63,7 +63,7 @@ Applicant keys: `e<epoch>.<type>.<index>` for pools at epoch start (`KeyApplican
 
 ## Digest
 
-`balance`, `day` (total game days), `rooms`, `items` (built rooms only), `staff`, `patients`, `rep`.
+`world.rooms`, `world.items` (built rooms only), `people.staff`, `people.patients`. Host-mirrored values (balance, day, speed, reputation) are left out on purpose: they lag by design and would read as desyncs (docs/SESSION.md rule 5).
 
 ## Snapshot
 

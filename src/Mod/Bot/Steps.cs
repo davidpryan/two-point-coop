@@ -54,8 +54,9 @@ namespace TwoPointCoop.Mod.Bot
                 case "dump-defs": Ops.DumpDefs(); return StepResult.Pass();
                 case "quit": return StepResult.Pass("quitting the game");
                 // Steps that need the co-op session (owned by src/Core/Coop). Skipped until it exists.
-                case "wait-session": case "expect-peer": case "expect-same-digest":
-                    return StepResult.Skip("co-op session not available yet");
+                case "wait-session": return WaitSession(c);
+                case "expect-peer": return ExpectPeer(c);
+                case "expect-same-digest": return ExpectSameDigest(c);
                 default: return StepResult.Fail("unknown step '" + s.Verb + "'");
             }
         }
@@ -90,7 +91,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "in-level": return Ops.InLevel() ? StepResult.Pass() : StepResult.Pending;
                 case "main-menu": return Ops.AtMainMenu() ? StepResult.Pass() : StepResult.Pending;
                 case "sandbox-ready": return Ops.SandboxMapReady() ? StepResult.Pass() : StepResult.Pending;
-                case "session": return StepResult.Skip("co-op session not available yet");
+                case "session": return WaitSession(c);
             }
             // "<digest key> <op> <value>"
             double have;
@@ -153,6 +154,36 @@ namespace TwoPointCoop.Mod.Bot
             try { ok = Digest.Compare(have, op, want); } catch (ArgumentException ex) { return StepResult.Fail(ex.Message); }
             string m = key + "=" + have.ToString("0.##", CultureInfo.InvariantCulture) + " " + op + " " + want.ToString("0.##", CultureInfo.InvariantCulture);
             return ok ? StepResult.Pass(m) : StepResult.Fail(m);
+        }
+
+        // ---- co-op steps (src/Mod/Net/CoopRunner owns the session)
+
+        static StepResult WaitSession(StepCtx c)
+        {
+            var s = Net.CoopRunner.Session;
+            if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
+            if (s == null) return StepResult.Pending;
+            if (Settings.Role == Role.Host) return s.ActivePlayers.Count >= 2 ? StepResult.Pass(s.ActivePlayers.Count + " players active") : StepResult.Pending;
+            return s.State == TwoPointCoop.Core.Coop.ClientState.Active ? StepResult.Pass("joined as player " + s.LocalIndex) : StepResult.Pending;
+        }
+
+        static StepResult ExpectPeer(StepCtx c)
+        {
+            var s = Net.CoopRunner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            int want = (int)ParseNum(c.Line.Arg(0), 2);
+            return s.ActivePlayers.Count >= want ? StepResult.Pass(s.ActivePlayers.Count + " active") : StepResult.Pending;
+        }
+
+        static StepResult ExpectSameDigest(StepCtx c)
+        {
+            var s = Net.CoopRunner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            if (Settings.Role == Role.Host) return StepResult.Skip("checked on the client");
+            if (c.First) c.State["seq"] = s.LastDigestSeq;
+            if (s.LastDigestSeq == c.Get<long>("seq")) return StepResult.Pending;
+            if (s.LastDigestStatus == "ok") return StepResult.Pass("digest matches host at #" + s.LastDigestSeq);
+            return StepResult.Pending;   // keep waiting for a matching compare until the step times out
         }
     }
 }
