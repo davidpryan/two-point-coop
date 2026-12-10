@@ -222,6 +222,9 @@ static class LifecycleTest
         w.Host.Session.HostLevelChanging("loading");
         var b = w.AddClient("B");
         w.Run(3);
-        Check(b.RejectedWith != null && b.RejectedWith.Contains("changing level"), "a joiner while the host changes level is told to try again (" + b.RejectedWith + ")");
+        Check(b.RejectedWith == null && b.ClosedWith != null && b.ClosedWith.Contains("changing level"), "a joiner while the host changes level is told to try again: closed, not rejected, so its runner retries (" + b.ClosedWith + ")");
+        w.Host.Session.HostLevelReady(true);
+        var b2 = w.AddClient("B");
+        Check(w.RunUntil(() => w.Active(b2), 20), "and the next try joins once the host is back");
     }
 }

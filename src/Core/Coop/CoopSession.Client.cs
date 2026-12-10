@@ -63,6 +63,8 @@ namespace TwoPointCoop.Core.Coop
             {
                 case MsgType.Welcome: LocalIndex = m.PlayerId; break;
                 case MsgType.Reject:
+                    // a refusal for now (the host is loading or saving its level): closed like a lost link, so the runner tries again
+                    if (m.Retry) { Say("refused for now: " + m.Text); CloseClient(m.Text); break; }
                     RejectReason = m.Text; State = ClientState.Closed; Say("rejected: " + m.Text); Raise(Rejected, m.Text); break;
                 case MsgType.Bye: HostSaidBye = true; CloseClient(string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
                 case MsgType.SaveBegin:

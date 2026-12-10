@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects();
+            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -359,6 +359,15 @@ static class CoopSoakTest
         w.RunUntil(() => w.Active(again), 30);
         w.Run(1);
         Check(w.Active(again) && again.Session.LocalIndex == index && w.Host.Session.ActivePlayers.Count == 1, "the same game reconnecting replaces its stale connection and keeps its slot (" + again.Session.LocalIndex + ", " + w.Host.Session.ActivePlayers.Count + " active)");
+    }
+
+    /// <summary>The Reject's "for now" flag is optional and last: an older host's Reject (no flag) reads as final.</summary>
+    static void RejectRetryOnWire()
+    {
+        var m = Protocol.Decode(Protocol.Encode(new Message { Type = MsgType.Reject, Text = "later", Retry = true }));
+        var bytes = Protocol.Encode(new Message { Type = MsgType.Reject, Text = "no" });
+        var old = Protocol.Decode(bytes.Take(bytes.Length - 1).ToArray());   // what a build without the flag sends
+        Check(m.Retry && m.Text == "later" && !old.Retry && old.Text == "no", "Reject carries \"for now\"; one without the flag is final");
     }
 
     static void Send(SimWorld.Member m, PlayerAction a, Dictionary<SimWorld.Member, Ledger> ledgers)
