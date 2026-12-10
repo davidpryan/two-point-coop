@@ -23,6 +23,7 @@ param(
     [int] $Port = 7777,
     [int] $TimeoutMinutes = 20,
     [int] $GapSeconds = 25,
+    [int] $ExitGraceSeconds = 30,
     [int] $Width = 1280,
     [int] $Height = 720,
     [switch] $Deploy,
@@ -123,7 +124,17 @@ while ($true) {
     if ((Get-Date) -gt $deadline) { $timedOut = $true; Say 'TIMEOUT: stopping the copies.'; break }
     Start-Sleep -Seconds 5
 }
-Start-Sleep -Seconds 3
+# The quit step only starts the game's own shutdown (EOS, UMM and Unity teardown take several seconds). Give each copy
+# up to -ExitGraceSeconds to exit by itself before stop-two.ps1 kills what is left, and say which ones did.
+if (-not $timedOut) {
+    $graceEnd = (Get-Date).AddSeconds($ExitGraceSeconds)
+    while ((Get-Date) -lt $graceEnd -and @($procs.Values | Where-Object { -not $_.HasExited }).Count -gt 0) { Start-Sleep -Milliseconds 500 }
+}
+foreach ($c in $copies) {
+    $pr = $procs[$c.Name]
+    if ($pr.HasExited) { Say ($c.Name + ': exited by itself (exit code ' + $pr.ExitCode + ')') }
+    else { Say ($c.Name + ': still running' + $(if ($timedOut) { '' } else { ' ' + $ExitGraceSeconds + ' s after the run' }) + '; stopping it') }
+}
 
 & (Join-Path $PSScriptRoot 'stop-two.ps1') -Root $Root
 
