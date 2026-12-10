@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core.Coop
         sealed class PendAct { public PlayerAction Action; public int Tries; }
 
         int _hostConn = -1;
-        byte[] _save; int _saveAt; long _loadGen;
+        byte[] _save; int _saveAt; long _loadGen, _loadNo;
         bool _joinFlag;
         List<PlayerInfo> _clientPlayers = new List<PlayerInfo>();
         SnapdeltaClient _snapC = new SnapdeltaClient();
@@ -36,9 +36,19 @@ namespace TwoPointCoop.Core.Coop
 
         void ClientDisconnected(int conn)
         {
+            CloseClient("the connection to the host was lost");
+        }
+
+        /// <summary>The session is over (link lost, host left, load failed): pending requests are reported, then Closed is raised once.</summary>
+        void CloseClient(string why)
+        {
             if (State == ClientState.Closed) return;
             State = ClientState.Closed;
-            Raise(Closed, "the connection to the host was lost");
+            var pending = _pend.Values.ToList();
+            _pend.Clear();
+            var h = ActionRefused;
+            if (h != null) foreach (var pa in pending) h(pa.Action, why + "; the request may or may not have been applied");
+            Raise(Closed, why);
         }
 
         void ClientBye()
@@ -53,7 +63,7 @@ namespace TwoPointCoop.Core.Coop
                 case MsgType.Welcome: LocalIndex = m.PlayerId; break;
                 case MsgType.Reject:
                     RejectReason = m.Text; State = ClientState.Closed; Say("rejected: " + m.Text); Raise(Rejected, m.Text); break;
-                case MsgType.Bye: State = ClientState.Closed; Raise(Closed, string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
+                case MsgType.Bye: CloseClient(string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
                 case MsgType.SaveBegin:
                     if (m.Size < 0 || m.Size > Protocol.MaxSaveBytes) { Say("host announced a save of " + m.Size + " bytes: refused"); return; }
                     _save = new byte[m.Size]; _saveAt = 0; break;
@@ -99,6 +109,7 @@ namespace TwoPointCoop.Core.Coop
             LocalIndex = (int)Wire.GetLong(v, "you", LocalIndex);
             long seq = Wire.GetLong(v, "seq");
             _joinFlag = Wire.Get(v, "join") == "1";
+            _loadNo = Wire.GetLong(v, "ld");
             _applied = seq;
             foreach (long k in _buffer.Keys.Where(k => k <= seq).ToList()) _buffer.Remove(k);
             _gapSince = -1;
@@ -123,10 +134,10 @@ namespace TwoPointCoop.Core.Coop
                 {
                     Say("could not load the host's save");
                     Send(_hostConn, new Message { Type = MsgType.Bye, Text = "load failed" });
-                    State = ClientState.Closed; Raise(Closed, "could not load the host's save"); return;
+                    CloseClient("could not load the host's save"); return;
                 }
                 State = ClientState.Active;
-                Send(_hostConn, new Message { Type = MsgType.Ready });
+                Send(_hostConn, Wire.Ready, new Dictionary<string, string> { { "ld", Wire.S(_loadNo) } });
                 Say("loaded the host's save; in step from #" + _applied);
                 DrainOrdered();
                 if (_joinFlag) { _joinFlag = false; var j = Joined; if (j != null) j(); }
