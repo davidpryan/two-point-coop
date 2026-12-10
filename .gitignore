@@ -14,3 +14,6 @@ local/
 bin/
 obj/
 *.dll
+
+# release zips (tools/package.sh)
+dist/

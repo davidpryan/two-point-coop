@@ -1,0 +1,104 @@
+# Co-op troubleshooting
+
+For both mods. Hospital uses **TCP port 7777**, Museum **TCP port 7787** (both can be changed with `port=` in `coop.cfg`; then everyone must change it). Guides: [Hospital](HOSPITAL.md), [Museum](MUSEUM.md).
+
+Logs: Hospital `<game folder>\Mods\TwoPointCoop\probe.log`; Museum `<game folder>\BepInEx\LogOutput.log` (lines start with `[coop]`). Most problems are named there in plain words.
+
+## Quick checklist
+
+1. Same game version on every computer, no Steam beta branch (Steam: game Properties > Betas > None).
+2. Same co-op mod version on every computer (Hospital: shown in the Unity Mod Manager window, Ctrl+F10).
+3. Same DLC turned on.
+4. The host is in a level and pressed Host.
+5. The joining player can reach the host's port (VPN, LAN, or a forwarded port). See below.
+
+## Cannot connect
+
+### "Could not connect", or the join times out
+
+Work through these in order:
+
+1. **Is the host hosting?** The host's co-op window must show it is hosting and waiting for players. Hosting from the main menu starts only once a level is loaded.
+2. **Right address?** On a LAN use the host's `192.168.x.x` address (`ipconfig`), not `127.0.0.1` (that is your own computer). Over Tailscale use the host's `100.x.y.z` address. With port forwarding use the host's public IP.
+3. **Right port?** Hospital 7777, Museum 7787, unless you changed it. To give a port with the address: `100.64.0.5:7780`.
+4. **Windows Firewall on the host.** The first time the host hosts, Windows asks whether to allow the game (`TPH.exe` or `TPM.exe`) on networks. Tick **Private** (and **Public** if your network is marked Public, which includes some VPNs), then Allow. If you clicked Cancel, the firewall now blocks it silently. Fix:
+   - Start > "Allow an app through Windows Firewall" > Change settings > find Two Point Hospital / TPH (or TPM) > tick Private and Public > OK. Not in the list: "Allow another app..." and pick `TPH.exe` or `TPM.exe` in the game folder.
+   - Or, in an administrator PowerShell on the host (use 7787 for Museum):
+     ```powershell
+     New-NetFirewallRule -DisplayName "Two Point Co-op" -Direction Inbound -Protocol TCP -LocalPort 7777 -Action Allow
+     ```
+     Remove it later with `Remove-NetFirewallRule -DisplayName "Two Point Co-op"`.
+   - Other antivirus suites (Norton, Bitdefender, Kaspersky...) have their own firewall; allow the game there too.
+5. **Over the internet without a VPN:** the host's router must forward TCP 7777 (or 7787) to the host's computer, and the host's internet provider must give a public address. If the router's WAN address differs from what "what is my IP" shows, or starts with `100.64`–`100.127`, you are behind CGNAT and forwarding cannot work: use Tailscale or ZeroTier instead.
+6. **Test the port** from the joining computer in PowerShell: `Test-NetConnection <host address> -Port 7777`. `TcpTestSucceeded : True` means the network is fine and the problem is in the game; `False` means firewall, address or forwarding.
+
+### The host cannot host (a listen error in the window or the log)
+
+Usually something else already uses the port, often a second copy of the game or another co-op tool. Close it, or set another `port=` in `coop.cfg` on every computer.
+
+### Steam join does not work (Hospital)
+
+Steam lobbies are experimental and not yet tested between two real accounts. Both players must be logged in to Steam, be Steam friends, and run the same mod version. If it fails, use TCP over Tailscale instead and send both logs.
+
+## Refused at join
+
+The host's checks turn a player away with a message that lists everything to change. Common ones:
+
+### Version mismatch: "the host runs co-op mod X, you run Y"
+
+Everyone installs the same zip as the host (`TwoPointCoop-X-Windows.zip` or `TwoPointMuseumCoop-X-Windows.zip`), restarts the game, and joins again. "Cannot talk to it ... protocol" means the versions are too far apart to even talk: same fix. Museum hosts can let another version in with `allow_other_version=1` in `coop.cfg`, but expect things to go out of step.
+
+### "the game: the host has release X, player 2 Y"
+
+The game versions differ. Steam updates games on its own; restart Steam, make sure no one is on a beta branch (Properties > Betas > None), and check the update finished. A player who blocked updates must allow them.
+
+### "DLC ...: on for the host, off for you" (Hospital)
+
+Install or enable the same DLC (Steam: the game's Properties > DLC), or both play without it.
+
+### "the game is full"
+
+At most 4 players including the host (Museum: `max_players=` on the host). Someone has to leave first.
+
+### "The host is not in a hospital yet" / "The host is changing level"
+
+The host must have a level loaded before anyone can join, and joins wait while the host changes level. Try again in a moment.
+
+## Problems in game
+
+### Hospital: the mod says "REFUSED: game ... is not a tested version"
+
+The mod is tested on game version 1.30.0 and does not start on others, to protect your saves. If the game has updated, wait for a mod update. To try anyway, put `allow_untested=1` in `coop.cfg` next to `TPH.exe` on **every** computer (they still all need the same game version).
+
+### Hospital: the mod does not show up in Unity Mod Manager
+
+- Check the folder: `<game folder>\Mods\TwoPointCoop\Info.json` and `TwoPointCoop.dll`. A zip unpacked one level too deep (`Mods\TwoPointCoop\TwoPointCoop\...`) is not found.
+- After a game update, open `UnityModManager.exe` and press Install again for Two Point Hospital.
+
+### Museum: the game stops loading, or no Co-op button
+
+- `BepInEx\patchers\TpmCoopPreloadFix.dll` must be there. Without it BepInEx stops with `Required target method GenericMethod::GetMethod not found` in `LogOutput.log`.
+- Use BepInEx 6 **IL2CPP** build **793**. BepInEx 5, the Mono build, or other bleeding-edge builds are not tested.
+- After a game update BepInEx regenerates its files at the next start (several minutes). If the log then shows patch errors, the game changed under the mod: wait for a mod update.
+- No Co-op button but the log shows `[coop] TpmCoop ... loading`: press F8 or use the hotkeys (Ctrl+F8 host, Shift+F8 join); set `ui=0` in `coop.cfg` if the window misbehaves.
+
+### Museum: "this copy has no career save" when joining
+
+Start a career on your own copy once (any slot), go back to the main menu, then join.
+
+### The game resyncs often
+
+A resync reloads the host's game on a client to fix a difference; a few during a long session are normal. Many in a row point to a bug: keep playing if you can, then send everyone's logs.
+
+### Lag or slow joining
+
+- Pings over about 150 ms make requests feel slow; a VPN with a direct connection (Tailscale shows "direct" rather than "relay") helps.
+- The host's whole save is sent at join. Large hospitals or museums on slow uploads take a while; raise `load_timeout=` on the host if players are dropped while loading.
+
+### Visitors or staff walk differently on each screen (Museum)
+
+Expected for now: each copy runs its own visitor and staff AI. Money, ratings, buildings and exhibits come from the host.
+
+## Still stuck
+
+Open an issue at [github.com/davidpryan/two-point-coop/issues](https://github.com/davidpryan/two-point-coop/issues) with every player's log, the mod and game versions, who was host, and how you connect (LAN, Tailscale, port forward, Steam).

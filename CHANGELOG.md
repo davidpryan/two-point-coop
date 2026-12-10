@@ -1,0 +1,52 @@
+# Changelog
+
+Player-facing changes for both mods. Every player in a game must run the same version of the mod, so the host's
+version is the one everyone installs.
+
+Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
+`## Museum X.Y.Z (date)`), build, then `tools/package.sh`. CI fails when the versions disagree or the entry is missing.
+
+## Unreleased
+
+- Player guides ([Hospital](docs/players/HOSPITAL.md), [Museum](docs/players/MUSEUM.md),
+  [Troubleshooting](docs/players/TROUBLESHOOTING.md)), release zips (`tools/package.sh`), version stamping
+  (`tools/version.sh`) and CI. No change to either mod.
+
+## Museum 0.1.0 (2026-12-10)
+
+First pass, built but not yet played in a real museum.
+
+- BepInEx 6 IL2CPP plugin with a preloader fix that lets BepInEx finish loading on this game.
+- Co-op window (F8) and hotkeys: host, join by IP, leave; up to 4 players; TCP port 7787.
+- Join streams the host's museum; nothing is saved on a joining player's copy while they are in it.
+- Synced player actions: time and prices, items and exhibits, rooms and plots, decor, staff, loans and marketing,
+  research and workshop, expeditions, animal adoption and tours. Host decides applicants, events, auctions, VIPs.
+- Not synced yet: visitor and staff movement (each copy runs its own), queues, rides, item customisation, perks.
+
+## Hospital 0.8.0 (2026-12-10)
+
+- Room settings, inspector, queue reorder and electricity allocation go through the host.
+- Staff management: job exclusions, work-life balance, rejecting applicants, breaks, outfits, training completion;
+  the host decides automatic promotions.
+- Patient orders (send for treatment, diagnosis and missing-room letters, queue moves), optional objectives and
+  qualifications synced.
+- Machine fires, explosions and wreckage decided by the host; item condition mirrored.
+
+## Hospital 0.7.0 (2026-12-10)
+
+- The host decides patient, staff, research, objective and challenge outcomes.
+- Host level changes and saves carry everyone along; the career map is mirrored; a banner shows when the host leaves.
+- Room editing keeps item state; one player edits a room at a time; item repair and upgrade, renames,
+  staff resignation, robo-janitor and guest trainers synced.
+
+## Hospital 0.6.0 (2026-12-10)
+
+- Co-op window (F8, or "Co-op" on the main menu): host, join and leave at any time without restarting.
+- Notices for refused requests, joins, leaves and resyncs; other players' cursors with names; ping.
+- Steam lobbies and invites (experimental: not yet tried between two real accounts).
+
+## Hospital 0.5.x and earlier (2026-12-09 to 2026-12-10)
+
+- Co-op session over TCP for up to 4 players: join by streaming the host's save, host-owned money, time and goals,
+  shared building, hiring and research, reconnects.
+- 0.5.1: client builds fixed after the local check refused them. 0.3.1: fixed a crash while joining.

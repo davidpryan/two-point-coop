@@ -21,6 +21,8 @@ Each player must own the game. This repo never contains game files.
 
 ## How to play
 
+Player guides: **[Hospital](docs/players/HOSPITAL.md)**, **[Museum (experimental)](docs/players/MUSEUM.md)**, **[Troubleshooting](docs/players/TROUBLESHOOTING.md)**. Changes: [CHANGELOG.md](CHANGELOG.md). Making a release: [docs/RELEASING.md](docs/RELEASING.md).
+
 Everyone needs their own copy of the game with Unity Mod Manager and this mod installed (same mod version: the host refuses others).
 
 1. **Open the co-op window**: press **F8** (change it with `hotkey=` in `coop.cfg`), or click **Co-op** at the top right of the main menu. Enter your name.

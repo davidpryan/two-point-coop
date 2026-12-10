@@ -1,0 +1,83 @@
+# Playing Two Point Hospital in co-op
+
+Two to four players run one hospital together. One player hosts: their game is the real one, and everyone else's copy follows it. Requests from the other players (build a room, hire someone, take a loan) go to the host, who accepts or refuses them.
+
+Mod version: see [CHANGELOG.md](../../CHANGELOG.md). Problems: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
+
+## What every player needs
+
+- **Their own copy of Two Point Hospital on Steam, game version 1.30.0.** The mod refuses to start on other versions (see [Troubleshooting](TROUBLESHOOTING.md#the-mod-says-refused-game-is-not-a-tested-version)).
+- **The same DLC as the host.** If the host has a DLC turned on and you do not (or the other way round), the host turns you away and says which one.
+- **Unity Mod Manager** (once per computer).
+- **The same co-op mod version as the host**: `TwoPointCoop-<version>-Windows.zip`. Any other version is refused at join.
+- Windows. The mod has only been run on Windows.
+
+## Install
+
+### 1. Unity Mod Manager (once)
+
+1. Download Unity Mod Manager from [Nexus Mods](https://www.nexusmods.com/site/mods/21) (free login) or the [GitHub page](https://github.com/newman55/unity-mod-manager).
+2. Unzip it anywhere and run `UnityModManager.exe`.
+3. Pick **Two Point Hospital** in the game list. Point it at your game folder (in Steam: right-click the game > Manage > Browse local files).
+4. Keep the suggested install method (Doorstop proxy) and press **Install**.
+
+Unity Mod Manager only adds files to the game folder; it does not change game files or saves. Steam's "Verify integrity of game files" will not remove it, but a game update may need you to press Install again.
+
+### 2. The co-op mod
+
+1. In Unity Mod Manager, open the **Mods** tab and drag `TwoPointCoop-<version>-Windows.zip` onto it (or press Install Mod and pick the zip).
+   By hand instead: unzip it into `<game folder>\Mods\`, so that you end up with `Mods\TwoPointCoop\TwoPointCoop.dll` and `Mods\TwoPointCoop\Info.json`.
+2. Start the game. In the Unity Mod Manager window (Ctrl+F10 in game) the mod shows a green light and "Status: ...". If it says REFUSED, see Troubleshooting.
+
+To update, install the new zip the same way; it replaces the old one. To uninstall, remove it in the Mods tab (or delete `Mods\TwoPointCoop`).
+
+## Play
+
+Press **F8** in game (or click **Co-op** at the top right of the main menu) to open the co-op window. Type your name first.
+
+### Host
+
+1. Load a save or start a hospital.
+2. Press **Host this game**. The window shows who has joined, their ping, and whether they are still loading.
+3. Tell your friends your address (see "Connecting over the internet" below). The default port is **7777** (TCP).
+
+You can also press Host at the main menu; hosting starts as soon as a hospital is loaded. The game pauses while someone is loading in and carries on when they are ready. Saving works as normal and only happens on your computer.
+
+### Join
+
+1. At the main menu or in any game, type the host's address in the window, such as `192.168.1.20`, or `100.64.0.5:7780` for another port.
+2. Press **Join**. The host's hospital is sent to you and loaded. "Joined the host's game" means it worked.
+3. **Leave** takes you back to the main menu.
+
+Your own saves are never touched. Nothing you do in the host's hospital is saved on your computer; the hospital lives in the host's save.
+
+### While playing
+
+- Everything you do is a request to the host. If the host refuses (not enough money, a room in the way...), a red notice explains why and nothing changes.
+- Only one player edits a room at a time.
+- Other players' cursors show as coloured markers with their names.
+- Notices tell you when someone joins, leaves, or when the game resyncs (it reloads the host's hospital to fix a difference; that is normal and takes a few seconds).
+- If the host stops hosting, a banner says so and offers **Return to the main menu**. If the connection drops or the host's game crashes, the mod tries to reconnect by itself (5 times by default) before showing the banner.
+- When the host changes level, everyone follows; the game pauses with a banner until the host is back.
+- Time speed and pause are the host's: other players' speed buttons send a request.
+
+## Connecting over the internet
+
+The joining players must be able to reach the host's port 7777 (TCP). Pick one:
+
+- **Tailscale or ZeroTier (easiest, recommended).** Everyone installs it, joins the same network (Tailscale: the host shares their machine or invites the others to the tailnet), and joins using the host's VPN address (Tailscale shows a `100.x.y.z` address). No router changes. Windows Firewall may still ask on the host (see Troubleshooting).
+- **Same house (LAN).** Use the host's local address (`ipconfig` in a command prompt, the "IPv4 Address" line, usually `192.168.x.x`).
+- **Port forwarding.** On the host's router, forward TCP 7777 to the host's computer, then give out the host's public IP (search "what is my IP"). Some internet providers (CGNAT, many mobile connections) make this impossible; use a VPN then.
+- **Steam (experimental).** Choose "Steam (experimental)" in the window. The host presses **Host via Steam** and either sends the lobby code or presses **Invite friends**. Friends type the code, pick the host in the friends list, or accept the Steam invite. This has not yet been tested between two real Steam accounts; if it does not connect, use one of the options above.
+
+## Settings file (optional)
+
+The window saves your name, last address and port to `coop.cfg` in the game folder. The zip includes `coop.cfg.example` with every setting explained (port, hotkey, reconnects, how long the host waits for a slow loader). Copy it next to `TPH.exe` and rename it to `coop.cfg` if you want to change those. Every player must use the same port.
+
+## Reporting a bug
+
+Send:
+
+- `Mods\TwoPointCoop\probe.log` from **every** player (the host's matters most), taken right after the problem,
+- what you were doing, and who was host,
+- the mod version (in the Unity Mod Manager window) and game version.
