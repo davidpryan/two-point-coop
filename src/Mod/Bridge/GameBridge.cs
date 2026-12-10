@@ -89,6 +89,7 @@ namespace TwoPointCoop.Mod.Bridge
             LocalPlayer = 0;
             DecisionSink = null;
             Nested = 0;
+            SimReset("session ended: " + why);
             if (HostFrozen)
             {
                 HostFrozen = false;
@@ -187,6 +188,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (mg0 != null) s.Extra["kudosh"] = Inv.S(mg0.TotalSilver());
                 var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
                 if (rep != null) s.Reputation = Mathf.RoundToInt(rep.OverallReputation * 1000f);
+                SimReadState(s);   // reputation totals, hospital level points (src/Mod/Bridge/Sim)
             }
             catch (Exception ex) { Log.Error("ReadHostState", ex); }
             return s;
@@ -217,6 +219,7 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("ApplyHostState", ex); }
             try { MirrorKudosh(s); } catch (Exception ex) { Log.Error("MirrorKudosh", ex); }
+            try { SimApplyState(s); } catch (Exception ex) { Log.Error("SimApplyState", ex); }
             finally { ApplyDepth--; }
         }
 
@@ -306,12 +309,13 @@ namespace TwoPointCoop.Mod.Bridge
                         if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += r.FloorPlan.Items.Count;
                     d["world.hospital-items"] = Inv.S(hosp);
                 }
-                // people.patients is NOT digested: patients leave/die by each copy's own sim (CharacterManager.DestroyCharacter runs
-                // locally on clients; only spawns are host-owned), so the count differs for minutes at a time and 3 diffs in a row
-                // forced a full snapshot resync (pausing everyone) over normal play. Staff count follows hire/fire actions; the
-                // host's held new hire (on the cursor, not hired yet) is left out.
+                // Staff count follows hire/fire actions; the host's held new hire (on the cursor, not hired yet) is left out.
+                // people.patients used to be left out (local departures made it differ for minutes and forced resyncs); see below.
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
                 if (cm != null) d["people.staff"] = Inv.S(cm.StaffMembers.Count - (HeldNewHire() != null ? 1 : 0));
+                // Patients follow the stream now: spawns and despawns are host decisions, a client parks what its own sim removes
+                // first (src/Mod/Bridge/Sim/SimPatients.cs), and outcomes (treatment, death, rage quit, send home) are the host's.
+                if (cm != null) d["people.patients"] = Inv.S(StreamPatientCount());
             }
             catch (Exception ex) { Log.Error("Digest", ex); }
             return d;

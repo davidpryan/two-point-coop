@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using TwoPointCoop.Core;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
 using CoopPlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
@@ -11,7 +12,7 @@ using CoopPlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
 /// copy's own seeded RNG, so two copies left alone would drift: only the host's decisions and entity frames keep them together.</summary>
 sealed class FakeHospital : IGameBridge
 {
-    public sealed class Patient { public int Id; public float X, Y; public int Mood; public string Illness = ""; public bool Treated; }
+    public sealed class Patient { public int Id; public float X, Y; public int Mood; public string Illness = ""; public bool Treated; public int Outcome, Pending; public bool Parked; }
 
     public string Name, Level = "hospital-1", Version = "1.30.0 (Windows 1)";
     public bool InLevelFlag = true;
@@ -30,6 +31,13 @@ sealed class FakeHospital : IGameBridge
     public int Loads;
     public IList<CoopPlayerInfo> LastCursors; public CoopPlayerInfo Cursor = new CoopPlayerInfo();
     public bool SpawnPatients = true, Frozen;
+    /// <summary>Client: run this copy's own patient sim too (local treatment rolls and departures), as the real game does. Without
+    /// <see cref="Authority"/> those local outcomes stand (the copies drift); with it they go through the core books of
+    /// src/Core/SimAuthority.cs the way the bridge uses them (outcome = the host's, departures parked until the host's despawn).</summary>
+    public bool LocalSim, Authority;
+    public readonly TreatmentBook Book = new TreatmentBook();
+    public readonly DepartureBook Departures = new DepartureBook();
+    public int LocalOutcomes, LocalDepartures, Released;
     double _acc, _dayAcc;
 
     public FakeHospital(string name, int seed) { Name = name; Rng = new Random(seed); }
@@ -145,14 +153,63 @@ sealed class FakeHospital : IGameBridge
             case "patient.spawn":
                 Patients[id] = new Patient { Id = id, X = float.Parse(f[1], CultureInfo.InvariantCulture), Y = float.Parse(f[2], CultureInfo.InvariantCulture), Illness = f[3] };
                 if (id >= NextId) NextId = id + 1; break;
-            case "patient.treated": Patient p; if (Patients.TryGetValue(id, out p)) p.Treated = true; else Orphans++; break;
-            case "patient.leave": if (!Patients.Remove(id)) Orphans++; break;
+            case "patient.treated":
+            {
+                Patient p; int outcome = f.Length > 1 ? int.Parse(f[1]) : 0;
+                if (!Patients.TryGetValue(id, out p)) { if (!Authority) Orphans++; break; }
+                p.Treated = true;
+                if (!Authority) { if (p.Outcome == 0) p.Outcome = outcome; break; }   // a local outcome stands: drift
+                switch (Book.OnHost(id, outcome))
+                {
+                    case TreatFix.SetPending: p.Pending = outcome; break;
+                    default: p.Outcome = outcome; break;   // None/Kill/Survive/Relabel: the host's result
+                }
+                if (p.Outcome == 0 && p.Pending != 0) p.Outcome = p.Pending;   // the fake has no treatment duration: the end comes now
+                break;
+            }
+            case "patient.leave":
+                if (Authority) { Departures.Despawn(id); Book.Forget(id); Patients.Remove(id); break; }
+                if (!Patients.Remove(id)) Orphans++;
+                break;
         }
     }
+
+    static int HostOutcomeOf(int id) { return 1 + id % 3; }
+
+    /// <summary>Client with LocalSim: its own rolls, as every copy of the real game runs them.</summary>
+    void ClientLocalSim()
+    {
+        foreach (var p in Patients.Values.ToList())
+        {
+            if (p.Parked) continue;
+            if (p.Outcome == 0 && Rng.NextDouble() < 0.1)
+            {
+                int local = 1 + Rng.Next(3);
+                LocalOutcomes++;
+                // with authority the local roll is only provisional (the real game: it picks the animation at treatment start; the
+                // outcome applied at the end is the host's, Patient.PendingTreatmentOutcome); the host's decision ends the treatment
+                if (Authority) { if (Book.RolledOutcome(p.Id) < 0 && Book.HostOutcome(p.Id) < 0) Book.Rolled(p.Id, local); }
+                else { p.Outcome = local; p.Treated = true; }
+            }
+            else if (p.Outcome != 0 && Rng.NextDouble() < 0.15)
+            {
+                LocalDepartures++;
+                if (Authority) { if (Departures.Park(p.Id, Session == null ? 0 : _clock, "left")) p.Parked = true; }
+                else Patients.Remove(p.Id);
+            }
+        }
+    }
+    double _clock;
 
     /// <summary>Host only: the game's own, non-deterministic life. Everything the clients must share goes through Session.Decide.</summary>
     public void Tick(double dt)
     {
+        _clock += dt;
+        if (Session != null && Session.Role == Role.Client && LocalSim && !Paused && !Frozen && InLevelFlag && Session.State == ClientState.Active)
+        {
+            _acc += dt; if (_acc >= 0.25) { _acc -= 0.25; ClientLocalSim(); }
+            return;
+        }
         if (Session == null || Session.Role != Role.Host || Paused || Frozen || !InLevelFlag) return;
         _acc += dt; _dayAcc += dt;
         if (_dayAcc >= 1.0) { _dayAcc -= 1.0; Day++; }
@@ -169,7 +226,8 @@ sealed class FakeHospital : IGameBridge
         if (untreated.Count > 0 && Rng.NextDouble() < 0.3)
         {
             var p = untreated[Rng.Next(untreated.Count)]; p.Treated = true; Money += 100;
-            Session.Decide("patient.treated", "p" + p.Id, -1, Pl(p.Id));
+            p.Outcome = HostOutcomeOf(p.Id);
+            Session.Decide("patient.treated", "p" + p.Id, -1, Pl(p.Id, p.Outcome));
         }
         var treated = Patients.Values.Where(x => x.Treated).ToList();
         if (treated.Count > 0 && Rng.NextDouble() < 0.25)
@@ -196,9 +254,11 @@ sealed class FakeHospital : IGameBridge
         foreach (var e in host)
         {
             Patient p;
-            if (e.Kind != "patient" || !Patients.TryGetValue(e.NetId, out p)) continue;
+            if (e.Kind != "patient" || !Patients.TryGetValue(e.NetId, out p)) continue;   // parked ones too: hidden in the real game, harmless here
             p.X = e.X; p.Y = e.Y; p.Mood = int.Parse(e.Props["mood"]); p.Treated = e.Props["treated"] == "1";
         }
+        if (Authority && Departures.ParkedCount > 0)
+            foreach (int id in Departures.HostFrame(new HashSet<int>(host.Where(e => e.Kind == "patient").Select(e => e.NetId)), _clock)) { Patients.Remove(id); Released++; }
     }
 
     public IDictionary<string, string> Digest()
@@ -208,6 +268,7 @@ sealed class FakeHospital : IGameBridge
         d["items.count"] = I(Items.Count); d["items.ids"] = string.Join(",", Items.Select(kv => kv.Key + kv.Value).ToArray());
         d["staff.count"] = I(Staff.Count); d["staff.ids"] = string.Join(",", Staff.Select(kv => kv.Key + kv.Value).ToArray());
         d["patients.count"] = I(Patients.Count); d["patients.ids"] = string.Join(",", Patients.Values.Select(p => p.Id + p.Illness).ToArray());
+        d["patients.outcomes"] = string.Join(",", Patients.Values.Where(p => p.Outcome != 0).Select(p => p.Id + ":" + p.Outcome).ToArray());
         d["prices.all"] = string.Join(",", Prices.Select(kv => kv.Key + "=" + kv.Value).ToArray());
         return d;
     }
@@ -224,7 +285,7 @@ sealed class FakeHospital : IGameBridge
             w.Write(Items.Count); foreach (var kv in Items) { w.Write(kv.Key); w.Write(kv.Value); }
             w.Write(Staff.Count); foreach (var kv in Staff) { w.Write(kv.Key); w.Write(kv.Value); }
             w.Write(Prices.Count); foreach (var kv in Prices) { w.Write(kv.Key); w.Write(kv.Value); }
-            w.Write(Patients.Count); foreach (var p in Patients.Values) { w.Write(p.Id); w.Write(p.X); w.Write(p.Y); w.Write(p.Mood); w.Write(p.Illness); w.Write(p.Treated); }
+            w.Write(Patients.Count); foreach (var p in Patients.Values) { w.Write(p.Id); w.Write(p.X); w.Write(p.Y); w.Write(p.Mood); w.Write(p.Illness); w.Write(p.Treated); w.Write(p.Outcome); }
             w.Write(new byte[PadBytes]);
             w.Flush();
             return ms.ToArray();
@@ -249,10 +310,11 @@ sealed class FakeHospital : IGameBridge
             for (int n = r.ReadInt32(); n > 0; n--) { int k = r.ReadInt32(); Items[k] = r.ReadString(); }
             for (int n = r.ReadInt32(); n > 0; n--) { int k = r.ReadInt32(); Staff[k] = r.ReadString(); }
             for (int n = r.ReadInt32(); n > 0; n--) { string k = r.ReadString(); Prices[k] = r.ReadInt32(); }
-            for (int n = r.ReadInt32(); n > 0; n--) { var p = new Patient { Id = r.ReadInt32(), X = r.ReadSingle(), Y = r.ReadSingle(), Mood = r.ReadInt32(), Illness = r.ReadString(), Treated = r.ReadBoolean() }; Patients[p.Id] = p; }
+            for (int n = r.ReadInt32(); n > 0; n--) { var p = new Patient { Id = r.ReadInt32(), X = r.ReadSingle(), Y = r.ReadSingle(), Mood = r.ReadInt32(), Illness = r.ReadString(), Treated = r.ReadBoolean(), Outcome = r.ReadInt32() }; Patients[p.Id] = p; }
         }
         InLevelFlag = true; Loads++;
         DecisionLog.Clear();
+        Book.Clear(); Departures.Clear();
     }
 
     public void ShowCursors(IList<CoopPlayerInfo> players) { LastCursors = players; }

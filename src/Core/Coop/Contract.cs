@@ -22,6 +22,8 @@ namespace TwoPointCoop.Core.Coop
         RoomCosmetic, OpenCloseRoom,
         // appended (never renumber): policy, challenge notice/debrief answers, plot challenge start
         HospitalPolicy, ChallengeResponse, PlotChallenge,
+        // appended (never renumber): player choices on sim objects (src/Mod/Bridge/Sim)
+        PatientSendHome, Vaccinate,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.

@@ -54,7 +54,7 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.RoomCosmetic: ok = ApplyCosmetic(action, out reason); break;
                     case ActionKind.ChallengeResponse: ok = ApplyChallengeResponse(action, out reason); break;
                     case ActionKind.PlotChallenge: ok = ApplyPlotChallenge(action, out reason); break;
-                    default: reason = "not implemented: " + action.Kind; break;
+                    default: ok = ApplySimAction(action, replay, out reason); break;   // src/Mod/Bridge/Sim
                 }
             }
             catch (Exception ex) { reason = action.Kind + " failed: " + ex.GetType().Name + ": " + ex.Message; Log.Error("Apply " + action.Kind, ex); ok = false; }

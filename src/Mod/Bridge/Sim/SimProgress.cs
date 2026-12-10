@@ -1,0 +1,309 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using HarmonyLib;
+using TH20;
+using TwoPointCoop.Mod.Probes;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
+using TwoPointCoop.Core;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // Progress outcomes (docs/BRIDGE.md, "Sim outcomes"): research completion, objective/level-goal completion, challenge ends
+    // (VIP visits, epidemics, emergencies, disasters...) with their reward, and stars. [IL] only.
+
+    public sealed partial class GameBridge
+    {
+        // ---- research --------------------------------------------------------------------------------------------------
+
+        void ApplyResearchDecision(byte[] payload)
+        {
+            string def = new R(payload).S();
+            var rm = Game.Level.ResearchManager;
+            ResearchProjectDefinition d = Defs.Find<ResearchProjectDefinition>(def);
+            ResearchProject p = d == null ? null : rm.GetProject(d);
+            if (p == null) { Sim.Counters.Skipped(SimDomains.Research); Log.Write("BRIDGE sim: research " + def + " is not a project here"); return; }
+            p.SetComplete();
+            rm.CompleteResearchProject(p);
+            if (d.Repeatable) p.ResearchedPoints = 0f;
+            Sim.Counters.Applied(SimDomains.Research);
+            Log.Write("BRIDGE sim: research " + def + " completed (host)");
+        }
+
+        // ---- objectives and challenges ---------------------------------------------------------------------------------
+
+        /// <summary>The key that names this objective on every copy, or null when it is not a level objective we can name.</summary>
+        internal string ObjKey(Objective o)
+        {
+            var lo = o as LevelObjective;
+            if (lo == null || lo is OnlineChallengeObjective) return null;
+            var sc = o as StaffChallenge;
+            var c = o as Challenge;
+            string cfg = c == null ? null : Defs.Name(Refl.Get(c, "_definition"));
+            return ObjectiveKey.Make(sc != null, sc == null || sc.Staff == null ? 0 : Nid(sc.Staff), c != null, cfg, o.UniqueReference, Defs.Name(o.Definition));
+        }
+
+        internal LevelObjective FindObjective(string key)
+        {
+            var lsm = Game.Level == null ? null : Game.Level.LevelScriptManager;
+            if (lsm == null || key == null) return null;
+            foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()).ToArray())
+                if (ObjKey(o) == key) return o;
+            return null;
+        }
+
+        // objective: key, completion type
+        void ApplyObjectiveDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            string key = r.S(); int ct = r.I();
+            LevelObjective o = FindObjective(key);
+            if (o == null || o.State == Objective.ObjectiveState.Finished) { Sim.Counters.Skipped(SimDomains.Objective); if (o == null) Log.Write("BRIDGE sim: objective " + key + " is not active here"); return; }
+            o.Finish((Objective.CompletionType)ct);
+            Sim.Counters.Applied(SimDomains.Objective);
+            Log.Write("BRIDGE sim: objective " + key + " finished (host: " + (Objective.CompletionType)ct + ")");
+        }
+
+        // chend: key, completion type, score
+        void ApplyChallengeEndDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            string key = r.S(); int ct = r.I(), score = r.I();
+            var c = FindObjective(key) as Challenge;
+            if (c == null || (bool)Refl.Call(c, "IsComplete")) { Sim.Counters.Skipped(SimDomains.ChallengeEnd); if (c == null) Log.Write("BRIDGE sim: challenge " + key + " is not active here"); return; }
+            Refl.SetProp(c, "CompletionResult", (Objective.CompletionType)ct);
+            HostChallengeScore = score;
+            try { Refl.Call(c, "FinishChallenge"); }
+            finally { HostChallengeScore = null; }
+            Sim.Counters.Applied(SimDomains.ChallengeEnd);
+            Log.Write("BRIDGE sim: challenge " + key + " ended (host: " + (Objective.CompletionType)ct + ", score " + score + ")");
+        }
+
+        // ---- year-end awards ---------------------------------------------------------------------------------------------
+
+        /// <summary>Host: when the game year changes, evaluate every award once (DidWinAward is a pure query over last year's records) and
+        /// send the results, so a client's yearly review and awards tab show the host's awards, not ones from its own statistics.</summary>
+        void SimHostYearWatch()
+        {
+            var tm = Game.TimelineManager; var am = Game.Level == null ? null : Game.Level.HospitalAwardsManager;
+            if (tm == null || am == null || !SimGate.HostReports) return;
+            int y = tm.TotalGameYearsPassed;
+            if (Sim.LastYear == y) return;
+            bool first = Sim.LastYear < 0;
+            Sim.LastYear = y;
+            if (first || y == 0) return;
+            var w = new W().I(y);
+            var keys = am.AwardsConfig.AwardData.Keys.ToList();
+            w.I(keys.Count);
+            foreach (HospitalAwardsManager.AwardType t in keys)
+            {
+                Staff best; bool won = false;
+                try { won = am.DidWinAward(t, out best, true); } catch (Exception ex) { best = null; Log.Error("award " + t, ex); }
+                w.I((int)t).B(won).I(best == null ? 0 : Nid(best));
+            }
+            SimGate.HostEmit(SimDomains.Awards, "year", w.ToArray());
+        }
+
+        // awards: year, n, (type, won, staff NetId)*n
+        void ApplyAwardsDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            int y = r.I(), n = r.I();
+            Sim.Awards.Clear(); Sim.AwardsYear = y;
+            for (int i = 0; i < n; i++) { int t = r.I(); bool won = r.B(); int s = r.I(); Sim.Awards[t] = new KeyValuePair<bool, int>(won, s); }
+            Sim.Counters.Applied(SimDomains.Awards);
+            Log.Write("BRIDGE sim: the host's awards for year " + y + ": " + Sim.Awards.Count(kv => kv.Value.Key) + " won of " + n);
+        }
+
+        /// <summary>Client: the host's result for an award this year, or false when it has not arrived.</summary>
+        internal bool HostAward(HospitalAwardsManager.AwardType t, out bool won, out Staff best)
+        {
+            won = false; best = null;
+            var tm = Game.TimelineManager;
+            KeyValuePair<bool, int> v;
+            if (tm == null || Sim.AwardsYear != tm.TotalGameYearsPassed || !Sim.Awards.TryGetValue((int)t, out v)) return false;
+            won = v.Key; best = v.Value > 0 ? Find<Staff>(v.Value) : null;
+            return true;
+        }
+
+        // ---- stars -----------------------------------------------------------------------------------------------------
+
+        // star: index, level id
+        void ApplyStarDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            int idx = r.I(); string level = r.S();
+            var mg = Game.Level.Metagame;
+            if (mg == null || Game.Level.Config == null || Game.Level.Config.UniqueId != level) { Sim.Counters.Skipped(SimDomains.Star); return; }
+            object recsObj = Refl.Get(mg, "_hospitalRecordsByLevelID");
+            var recs = recsObj as Dictionary<string, MetagameHospitalRecord>;
+            MetagameHospitalRecord rec = null;
+            if (recs != null) recs.TryGetValue(level, out rec);
+            if (rec == null) { Sim.Counters.Skipped(SimDomains.Star); Log.Write("BRIDGE sim: star " + idx + " for " + level + ": this metagame has no record of the level"); return; }
+            if (rec.HasStarBeenAwarded(idx)) { Sim.Counters.Skipped(SimDomains.Star); return; }
+            mg.AwardStar((MetagameHospitalRecord.StarIndex)idx, Game.Level.Config, false);
+            Sim.Counters.Applied(SimDomains.Star);
+            Log.Write("BRIDGE sim: star " + idx + " awarded (host)");
+        }
+    }
+
+    // ---- patches -------------------------------------------------------------------------------------------------------
+
+    /// <summary>Client research points: this copy's own sim still adds them (the bar moves), but never past just under the total:
+    /// the completion is the host's (research decision).</summary>
+    [HarmonyPatch] static class Bridge_SimResearchPoints
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ResearchProject), "AddPoints"); }
+        static bool Prefix(ResearchProject __instance, float points, ref bool __result)
+        {
+            try
+            {
+                if (!SimGate.ClientBlocks || __instance.IsComplete()) return true;
+                float before = __instance.ResearchedPoints;
+                bool held;
+                float after = ResearchHold.Add(before, points, __instance.Definition.ResearchPoints, out held);
+                __instance.ResearchedPoints = after;
+                var h = __instance.OnPointsAdded;
+                if (h != null && after > before) h(after - before, __instance);
+                __result = false;
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimResearchPoints", ex); return true; }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_SimResearchComplete
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "CompleteResearchProject"); }
+        static bool Prefix(ResearchProject project)
+        {
+            if (!SimGate.ClientBlocks) return true;
+            SimGate.Blocked(SimDomains.Research, Defs.Name(project.Definition));
+            return false;
+        }
+        static void Postfix(ResearchProject project)
+        {
+            try
+            {
+                if (!SimGate.HostReports || project == null) return;
+                string def = Defs.Name(project.Definition);
+                if (def != "") SimGate.HostEmit(SimDomains.Research, def, new W().S(def).ToArray());
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimResearchComplete", ex); }
+        }
+    }
+
+    /// <summary>Every objective ends here (level goals, staff challenges, plot challenges, a challenge's final step). Client: a level
+    /// objective's end is blocked; host: reported with the completion type.</summary>
+    [HarmonyPatch] static class Bridge_SimObjectiveFinish
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(Objective), "Finish"); }
+        static bool Prefix(Objective __instance, Objective.CompletionType completionType, out bool __state)
+        {
+            __state = true;
+            try
+            {
+                if (SimGate.HostReports) { __state = __instance.State == Objective.ObjectiveState.Finished; return true; }
+                if (!SimGate.ClientBlocks) return true;
+                string key = GameBridge.Instance.ObjKey(__instance);
+                if (key == null) return true;
+                SimGate.Blocked(SimDomains.Objective, key + " " + completionType);
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimObjectiveFinish", ex); return true; }
+        }
+        static void Postfix(Objective __instance, Objective.CompletionType completionType, bool __state)
+        {
+            try
+            {
+                if (__state || !SimGate.HostReports) return;
+                string key = GameBridge.Instance.ObjKey(__instance);
+                if (key != null) SimGate.HostEmit(SimDomains.Objective, key, new W().S(key).I((int)completionType).ToArray());
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimObjectiveFinish post", ex); }
+        }
+    }
+
+    /// <summary>A challenge's end (time up, VIP left, epidemic contained, emergency over, abandoned, invalid): the result and the score
+    /// that picks the reward are the host's.</summary>
+    [HarmonyPatch] static class Bridge_SimFinishChallenge
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(Challenge), "FinishChallenge"); }
+        static bool Prefix(Challenge __instance, out bool __state)
+        {
+            __state = true;
+            try
+            {
+                if (SimGate.HostReports) { __state = (bool)Refl.Call(__instance, "IsComplete"); return true; }
+                if (!SimGate.ClientBlocks) return true;
+                string key = GameBridge.Instance.ObjKey(__instance);
+                if (key == null) return true;
+                SimGate.Blocked(SimDomains.ChallengeEnd, key);
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimFinishChallenge", ex); return true; }
+        }
+        static void Postfix(Challenge __instance, bool __state)
+        {
+            try
+            {
+                if (__state || !SimGate.HostReports) return;
+                string key = GameBridge.Instance.ObjKey(__instance);
+                if (key == null) return;
+                int score = 0;
+                try { score = (int)Refl.Call(__instance, "CalculateChallengeScore"); } catch (Exception ex) { Log.Error("challenge score", ex); }
+                SimGate.HostEmit(SimDomains.ChallengeEnd, key, new W().S(key).I((int)__instance.CompletionResult).I(score).ToArray());
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimFinishChallenge post", ex); }
+        }
+    }
+
+    /// <summary>Client replay of a challenge end: the reward is picked with the host's score.</summary>
+    [HarmonyPatch] static class Bridge_SimChallengeReward
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeReward), "FindRewardForScore"); }
+        static void Prefix(ref int score) { var h = GameBridge.HostChallengeScore; if (h.HasValue && GameBridge.Applying) score = h.Value; }
+    }
+
+    /// <summary>Award results (yearly review, awards tab): a client uses the host's results for this year once they arrived.</summary>
+    [HarmonyPatch] static class Bridge_SimDidWinAward
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(HospitalAwardsManager), "DidWinAward"); }
+        static bool Prefix(HospitalAwardsManager.AwardType awardType, ref Staff highestScorer, bool useLastYearsRecords, ref bool __result)
+        {
+            try
+            {
+                if (!useLastYearsRecords || !SimGate.ClientBlocks) return true;
+                bool won; Staff best;
+                if (!GameBridge.Instance.HostAward(awardType, out won, out best)) { SimGate.Blocked(SimDomains.Awards, awardType + " evaluated locally: the host's results have not arrived"); return true; }
+                highestScorer = best; __result = won;
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimDidWinAward", ex); return true; }
+        }
+    }
+
+    /// <summary>Stars (level goals' rewards, the level script's AwardGold). Client: blocked unless replayed; host: reported.</summary>
+    [HarmonyPatch] static class Bridge_SimAwardStar
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(Metagame), "AwardStar"); }
+        static bool Prefix(MetagameHospitalRecord.StarIndex index, bool debug)
+        {
+            if (debug || !SimGate.ClientBlocks) return true;
+            SimGate.Blocked(SimDomains.Star, index.ToString());
+            return false;
+        }
+        static void Postfix(MetagameHospitalRecord.StarIndex index, LevelConfig levelConfig, bool debug)
+        {
+            try
+            {
+                if (debug || !SimGate.HostReports || levelConfig == null) return;
+                if (Game.Level == null || !ReferenceEquals(Game.Level.Config, levelConfig)) return;
+                SimGate.HostEmit(SimDomains.Star, "s" + (int)index, new W().I((int)index).S(levelConfig.UniqueId ?? "").ToArray());
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimAwardStar", ex); }
+        }
+    }
+}
