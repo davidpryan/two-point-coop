@@ -152,8 +152,25 @@ namespace TpmCoop
         {
             refuse = null;
             if (BuildNet.AlreadyDone(a, replay)) return true;
+            if (!replay && a.Get("reno") == "1")
+            {
+                // a client's renovation blueprint holds only the added/removed part, not the resulting room
+                refuse = "renovations by a client are not supported yet (the host can renovate)";
+                return false;
+            }
             var p = RoomPlan.Read(a.Blob);
             if (p == null) { refuse = "bad room plan"; return false; }
+            if (replay && a.Get("old") != "" && BuildNet.Room(p.RoomId) == null)
+            {
+                // the host's edit replaced the room object: drop the old one, build the new one with the host's ids
+                var old = BuildNet.Room(BuildNet.L(a.Get("old")));
+                Items.InRoomOp++;
+                try { if (old != null) BuildLogic.DeleteBuilding(old, true, false); }
+                catch (Exception ex) { CoopPlugin.Error("replace edited room", ex); }
+                finally { Items.InRoomOp--; }
+                Create(p, true, out refuse);
+                return refuse == null;
+            }
             return Reconcile(a, p, replay, out refuse);
         }
 
@@ -366,19 +383,20 @@ namespace TpmCoop
     [HarmonyPatch(typeof(CursorModeRoomBuild), nameof(CursorModeRoomBuild.CompleteBuildInternal))]
     static class Room_Complete
     {
-        sealed class St { public HashSet<long> Before; public RoomInstance Edited; }
+        sealed class St { public HashSet<long> Before; public RoomInstance Edited; public long EditedId; }
 
         static bool Prefix(CursorModeRoomBuild __instance, out object __state)
         {
             __state = null;
             try
             {
-                bool edit = __instance.IsInEditModeEdit || __instance.IsInRenovationEditMode;
+                bool reno = renovation(__instance);
+                bool edit = __instance.IsInEditModeEdit || reno;
                 RoomInstance orig = null;
                 try { orig = edit ? (__instance.OriginalRoomInstance ?? __instance.RenovationMainRoomInstance) : null; } catch (Exception) { }
                 if (BuildNet.HostCapture)
                 {
-                    __state = new St { Before = edit ? null : Building.RoomIds(), Edited = orig };
+                    __state = new St { Before = Building.RoomIds(), Edited = orig, EditedId = BuildNet.Id(orig) };
                     return true;
                 }
                 if (!BuildNet.ClientGate) return true;
@@ -404,7 +422,7 @@ namespace TpmCoop
                     }
                     catch (Exception ex) { CoopPlugin.Error("room edit: sell list", ex); }
                 }
-                if (renovation(__instance)) a.Args["reno"] = "1";
+                if (reno) a.Args["reno"] = "1";
                 a.Args["cost"] = BuildNet.S(plan.Cost);
                 a.Blob = plan.ToBytes();
                 if (!BuildNet.Request(a)) return true;
@@ -422,7 +440,8 @@ namespace TpmCoop
             if (st == null) return;
             try
             {
-                RoomInstance room = st.Edited;
+                RoomInstance room = st.Edited, replaced = null;
+                if (room != null && !TPS.Core.Entities.ManagedEntity.Exists(room)) { replaced = room; room = null; }   // the edit rebuilt the room [guess]
                 if (room == null && st.Before != null)
                 {
                     foreach (var r in BuildNet.All<RoomInstance>())
@@ -434,6 +453,7 @@ namespace TpmCoop
                 var a = BuildNet.New(st.Edited != null ? ActionKind.EditRoom : ActionKind.BuildRoom);
                 a.Args["room"] = BuildNet.S(room.ID);
                 a.Args["area"] = BuildNet.S(room.FloorArea.ID);
+                if (replaced != null) a.Args["old"] = BuildNet.S(st.EditedId);
                 a.Blob = plan.ToBytes();
                 BuildNet.Report(a);
             }

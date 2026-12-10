@@ -229,7 +229,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaTileMaterials), nameof(FloorAreaTileMaterials.ModifyRectangleDiagonal))]
@@ -249,7 +249,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaTileMaterials), nameof(FloorAreaTileMaterials.ModifyTileTriangle))]
@@ -268,7 +268,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     // ---- wallpaper
@@ -295,7 +295,7 @@ namespace TpmCoop
             var wc = wallCoord;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("add", Decor.WallpaperOwner(__instance), wc, wallpaper, side, isInternal), out __state);
         }
-        static void Postfix(int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaWallpaper), nameof(FloorAreaWallpaper.AddSingle))]
@@ -307,7 +307,7 @@ namespace TpmCoop
             var wc = wallCoord;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("single", floorArea ?? Decor.WallpaperOwner(__instance), wc, wallpaper, side, isInternal), out __state);
         }
-        static void Postfix(int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaWallpaper), nameof(FloorAreaWallpaper.ModifyFill))]
@@ -318,7 +318,7 @@ namespace TpmCoop
             totalChanged = 0;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("fill", floorArea ?? Decor.WallpaperOwner(__instance), wallCoord, wallpaper, startSide, isInternal), out __state);
         }
-        static void Postfix(int totalChanged, PlayerAction __state) { Decor.Done(__state, totalChanged); }
+        static void Postfix(ref int totalChanged, PlayerAction __state) { Decor.Done(__state, totalChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaWallpaper), nameof(FloorAreaWallpaper.Remove))]
@@ -330,7 +330,7 @@ namespace TpmCoop
             var wc = wallCoord;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("remove", Decor.WallpaperOwner(__instance), wc, null, WallCustomisationSide.None, isInternal), out __state);
         }
-        static void Postfix(int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     // ---- landscaping (the cursor mode's own methods: they only run for the player)

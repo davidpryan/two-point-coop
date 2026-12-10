@@ -55,7 +55,7 @@ namespace TpmCoop
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
             var it = Spawn(def, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), hostId, !replay);
             if (it == null) { refuse = "the game could not create the item"; return false; }
-            if (!replay) a.Args["item"] = BuildNet.S(it.ID);   // clients create it with the host's id
+            Final(a, it, replay);   // clients create it with the host's id and final position
             return true;
         }
 
@@ -68,7 +68,24 @@ namespace TpmCoop
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
             MoveTo(it, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")));
+            Final(a, it, replay);
             return true;
+        }
+
+        /// <summary>A client's request names the area under its cursor, and its local position may be relative to another
+        /// area (usewp=1): place by world position then. On the host, rewrite the args with the final result.</summary>
+        static void Final(PlayerAction a, GameItemInstance it, bool replay)
+        {
+            if (a.Get("usewp") == "1")
+            {
+                try { it.WorldPosition = BuildNet.V(a.Get("wp")); it.SyncItemGameObjectWithPosition(); }
+                catch (Exception ex) { CoopPlugin.Error("place by world position", ex); }
+            }
+            if (replay) return;
+            string inv = a.Get("inv");
+            Describe(it, null, a);
+            a.Args.Remove("usewp");
+            if (inv != "") a.Args["inv"] = inv;
         }
 
         static bool ApplySell(PlayerAction a, bool replay, out string refuse)
@@ -182,6 +199,7 @@ namespace TpmCoop
                 FloorAreaInstance area = null;
                 try { area = __instance.GetAreaPlacingIn(it.WorldPosition); } catch (Exception) { }
                 Items.Describe(it, area, a);
+                if (area != null && (it.FloorArea == null || it.FloorArea.Pointer != area.Pointer)) a.Args["usewp"] = "1";
                 if (!existing) a.Args.Remove("item");   // the host assigns the id
                 if (inv) a.Args["inv"] = "1";
                 if (!BuildNet.Request(a)) return true;
