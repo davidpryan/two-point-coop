@@ -246,7 +246,9 @@ namespace TwoPointCoop.Mod.Bridge
             if (m.HostSilver >= 0 && mg != null && _join != null && _join.Sandbox && ReferenceEquals(mg, _joinMetagame))
             {
                 int diff = m.HostSilver - mg.TotalSilver();
-                if (diff > 0) { mg.AwardSilver(diff); silver = ", kudosh +" + diff + " to the host's " + m.HostSilver; }
+                int had = mg.TotalSilver();
+                if (diff != 0) mg.AwardSilver(diff);
+                silver = ", kudosh " + had + " here before, " + (diff >= 0 ? "+" : "") + diff + ", now " + mg.TotalSilver() + " (host " + m.HostSilver + (mg.TotalSilver() == m.HostSilver ? ", equal" : ", NOT equal") + "; set to the host's, not added)";
             }
             return "plots bought host " + PlotDiff.Owned(m.Plots) + ", here " + PlotDiff.Owned(LocalPlots()) + (fixedN > 0 ? " (bought " + fixedN + " here)" : "") + silver;
         }
@@ -394,12 +396,37 @@ namespace TwoPointCoop.Mod.Bridge
             finally { ApplyDepth--; }
         }
 
-        // patient: netId, illness, patientDef, pos, ambulanceId, emergencyId, navDisabled, delayedVisual
+        /// <summary>UnityEngine.Random state the host captured just before the creation now being reported (patient/applicant).</summary>
+        internal static byte[] PendingSeed;
+
+        static byte[] TakeSeed() { byte[] s = PendingSeed; PendingSeed = null; return s ?? new byte[0]; }
+
+        // patient: netId, illness, patientDef, pos, ambulanceId, emergencyId, navDisabled, delayedVisual, then the identity:
+        // sex, first/last name term, user name, host character id, random-state seed
         internal void EmitPatient(Patient p, int ambulanceId, string emergencyId, bool nav, bool delayed)
         {
             int id = Nid(p); if (id == 0) return;
-            byte[] pl = new W().I(id).S(Defs.Name(p.Illness)).S(Defs.Name(p.Definition)).V3(p.Position).I(ambulanceId).S(emergencyId).B(nav).B(delayed).ToArray();
+            CharacterName n = p.CharacterName;
+            byte[] pl = new W().I(id).S(Defs.Name(p.Illness)).S(Defs.Name(p.Definition)).V3(p.Position).I(ambulanceId).S(emergencyId).B(nav).B(delayed)
+                .I((int)p.Gender).S(n.FirstName.Term ?? "").S(n.LastName.Term ?? "").S(n.GetUserSpecifiedName() ?? "").I(p.ID).Bytes(TakeSeed()).ToArray();
+            Log.Write("BRIDGE patient emit net=" + id + " charId=" + p.ID + " name=" + p.Name + " sex=" + p.Gender + " illness=" + Defs.Name(p.Illness));
             Decide("patient", Defs.Name(p.Illness), pl);
+        }
+
+        /// <summary>Make a client patient the host's: sex cannot change after the visuals exist (logged), the name is overwritten.</summary>
+        static string ForceIdentity(Patient p, int sex, string first, string last, string user)
+        {
+            var notes = new List<string>();
+            if ((int)p.Gender != sex) notes.Add("sex differs (host " + (Character.Sex)sex + ", here " + p.Gender + "; body not rebuilt)");
+            CharacterName cur = p.CharacterName;
+            if ((cur.FirstName.Term ?? "") != first || (cur.LastName.Term ?? "") != last || (cur.GetUserSpecifiedName() ?? "") != user)
+            {
+                var name = new CharacterName { FirstName = new LocalisedString(first), LastName = new LocalisedString(last) };
+                if (!string.IsNullOrEmpty(user)) name.SetUserSpecifiedName(user);
+                Refl.Set(p, "_name", name);
+                notes.Add("name forced");
+            }
+            return notes.Count == 0 ? "identity matched" : string.Join("; ", notes.ToArray());
         }
 
         void ApplyPatientDecision(byte[] payload)
@@ -408,10 +435,22 @@ namespace TwoPointCoop.Mod.Bridge
             int id = r.I(); string ill = r.S(), def = r.S(); Vector3 pos = r.V3(); int amb = r.I(); string emerg = r.S(); bool nav = r.B(), delayed = r.B();
             var illness = Defs.Find<IllnessDefinition>(ill);
             if (illness == null) { Log.Write("BRIDGE patient decision: unknown illness " + ill); return; }
+            int sex = -1, hostCharId = 0; string first = null, last = null, user = null; byte[] seed = null;
+            if (r.More) { sex = r.I(); first = r.S(); last = r.S(); user = r.S(); hostCharId = r.I(); seed = r.Bytes(); }
             Patient existing = Find<Patient>(id);
-            if (existing != null) return;   // already created (ApplyEntities) or duplicate
-            Patient p = Game.Level.CharacterManager.CreatePatient(illness, pos, Defs.Find<PatientDefinition>(def), nav, delayed, amb, emerg ?? "");
-            if (p != null) Ids.Bind(id, p);
+            if (existing != null)   // already created (ApplyEntities) or duplicate: still make it the host's patient
+            {
+                if (sex >= 0) Log.Write("BRIDGE patient net=" + id + " (made by entity frame) " + ForceIdentity(existing, sex, first, last, user) + " name=" + existing.Name);
+                return;
+            }
+            object prev = RandSeed.Set(seed);
+            Patient p;
+            try { p = Game.Level.CharacterManager.CreatePatient(illness, pos, Defs.Find<PatientDefinition>(def), nav, delayed, amb, emerg ?? ""); }
+            finally { RandSeed.Restore(prev); }
+            if (p == null) return;
+            Ids.Bind(id, p);
+            if (sex >= 0)
+                Log.Write("BRIDGE patient net=" + id + " seeded=" + (prev != null) + " " + ForceIdentity(p, sex, first, last, user) + " name=" + p.Name + " charId here " + p.ID + " (host " + hostCharId + "; game counters differ by design)");
         }
 
         // despawn: kind, netId
@@ -455,7 +494,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: put the host's applicant in this copy's pool under its key. The pool's own AddApplicant makes it (random),
         /// then every field the hire menu shows or the Staff inherits is overwritten with the host's values, and the looks are rolled
         /// again for the host's sex (JobApplicant.SetupVisuals) so the body matches. Caller holds the apply flag.</summary>
-        JobApplicant MakeApplicant(ApplicantData d, string key, out string why)
+        JobApplicant MakeApplicant(ApplicantData d, string key, out string why, byte[] seed = null)
         {
             why = null;
             var staffDef = Defs.Find<StaffDefinition>(d.Def);
@@ -476,8 +515,9 @@ namespace TwoPointCoop.Mod.Bridge
             float[] fees = (float[])Refl.Get(cfg, "RecruitmentFeePercentage");
             int before = pool.Applicants.Count;
             ApplyDepth++;
+            object prevSeed = RandSeed.Set(seed);   // same rolls as the host's AddApplicant: looks included
             try { pool.AddApplicant(fees, (WeightedList<QualificationDefinition>)Refl.Get(jam, "_qualifications"), (CharacterTraitsManager)Refl.Get(jam, "_characterTraitsManager"), Game.Level.Metagame, Game.Level); }
-            finally { ApplyDepth--; }
+            finally { RandSeed.Restore(prevSeed); ApplyDepth--; }
             if (pool.Applicants.Count <= before) { why = "the pool did not add an applicant"; return null; }
             JobApplicant a = pool.Applicants[pool.Applicants.Count - 1];
             Character.Sex rolled = a.Sex;
@@ -506,7 +546,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             string key = NewApplicantKey();
             SetApplicantKey(a, key);
-            Decide("applicant", Defs.Name(a.Definition), new W().S(key).Bytes(CaptureApplicant(a).Encode()).ToArray());
+            Decide("applicant", Defs.Name(a.Definition), new W().S(key).Bytes(CaptureApplicant(a).Encode()).Bytes(TakeSeed()).ToArray());
         }
 
         void ApplyApplicantDecision(byte[] payload)
@@ -514,9 +554,10 @@ namespace TwoPointCoop.Mod.Bridge
             var r = new R(payload);
             string key = r.S();
             ApplicantData d = ApplicantData.Decode(r.Bytes());
+            byte[] seed = r.More ? r.Bytes() : null;
             if (FindApplicant(key) != null) return;
             string why;
-            if (MakeApplicant(d, key, out why) == null) Log.Write("BRIDGE applicant " + key + " not created: " + why);
+            if (MakeApplicant(d, key, out why, seed) == null) Log.Write("BRIDGE applicant " + key + " not created: " + why);
         }
 
         internal void EmitApplicantRemoved(JobApplicant a)

@@ -183,6 +183,8 @@ namespace TwoPointCoop.Mod.Bridge
                     // stopped for a reason other than the shared user pause (pause-time menu, map, popup): clients must stop too
                     s.Extra["frozen"] = !gt.IsPausedByUser && Time.timeScale == 0f ? "1" : "0";
                 }
+                var mg0 = Game.Level == null ? null : Game.Level.Metagame;
+                if (mg0 != null) s.Extra["kudosh"] = Inv.S(mg0.TotalSilver());
                 var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
                 if (rep != null) s.Reputation = Mathf.RoundToInt(rep.OverallReputation * 1000f);
             }
@@ -214,7 +216,21 @@ namespace TwoPointCoop.Mod.Bridge
                 }
             }
             catch (Exception ex) { Log.Error("ApplyHostState", ex); }
+            try { MirrorKudosh(s); } catch (Exception ex) { Log.Error("MirrorKudosh", ex); }
             finally { ApplyDepth--; }
+        }
+
+        /// <summary>Client in a sandbox join: keep the join metagame's kudosh equal to the host's (it is host state: earned at level
+        /// end or spent on unlocks there). Only the number; unlocks the host bought are not carried (see docs/BRIDGE.md).</summary>
+        void MirrorKudosh(HostState s)
+        {
+            string v; if (!s.Extra.TryGetValue("kudosh", out v)) return;
+            var mg = Game.Level == null ? null : Game.Level.Metagame;
+            if (mg == null || _join == null || !_join.Sandbox || !ReferenceEquals(mg, _joinMetagame)) return;
+            int host = Inv.I(v), diff = host - mg.TotalSilver();
+            if (diff == 0) return;
+            mg.AwardSilver(diff);
+            Log.Write("BRIDGE kudosh mirrored from the host: " + (diff > 0 ? "+" : "") + diff + " -> " + mg.TotalSilver() + " (host " + host + ")");
         }
 
         /// <summary>Correct the client's calendar from the host's. The comparison is on absolute game time (total days * seconds
@@ -285,6 +301,10 @@ namespace TwoPointCoop.Mod.Bridge
                         if (r.FloorPlan != null) items += r.FloorPlan.Items.Count;
                     }
                     d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
+                    int hosp = 0;   // items on the hospital (corridor) floor plans: reception desk, benches, plants... all placed by actions
+                    foreach (Room r in ws.AllRooms)
+                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += r.FloorPlan.Items.Count;
+                    d["world.hospital-items"] = Inv.S(hosp);
                 }
                 // people.patients is NOT digested: patients leave/die by each copy's own sim (CharacterManager.DestroyCharacter runs
                 // locally on clients; only spawns are host-owned), so the count differs for minutes at a time and 3 diffs in a row

@@ -193,7 +193,49 @@ namespace TwoPointCoop.Mod.Bridge
         public bool B() { return _r.ReadBoolean(); }
         public string S() { return _r.ReadString(); }
         public byte[] Bytes() { int n = _r.ReadInt32(); return _r.ReadBytes(n); }
+        public bool More { get { return _r.BaseStream.Position < _r.BaseStream.Length; } }
         public Vector3 V3() { return new Vector3(_r.ReadSingle(), _r.ReadSingle(), _r.ReadSingle()); }
+    }
+
+    /// <summary>UnityEngine.Random state as 16 bytes (the four private ints of Random.State). The host captures it just before a
+    /// random creation (patient, applicant); the client sets it before running the same creation, so every UnityEngine.Random roll
+    /// inside (sex, name terms, illness variant, modular look and materials) comes out the same.</summary>
+    internal static class RandSeed
+    {
+        static System.Reflection.FieldInfo[] _f;
+        static System.Reflection.FieldInfo[] Fields()
+        {
+            if (_f != null) return _f;
+            var l = new List<System.Reflection.FieldInfo>(typeof(UnityEngine.Random.State).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public));
+            l.Sort((a, b) => string.CompareOrdinal(a.Name, b.Name));
+            return _f = l.ToArray();
+        }
+        public static byte[] Capture()
+        {
+            try
+            {
+                object st = UnityEngine.Random.state; var w = new W();
+                foreach (var f in Fields()) w.I((int)f.GetValue(st));
+                return w.ToArray();
+            }
+            catch (Exception ex) { Log.Error("RandSeed.Capture", ex); return new byte[0]; }
+        }
+        /// <summary>Set the state from <paramref name="seed"/>; returns the previous state (pass to Restore) or null when not applied.</summary>
+        public static object Set(byte[] seed)
+        {
+            try
+            {
+                var f = Fields();
+                if (seed == null || seed.Length != 4 * f.Length) return null;
+                object prev = UnityEngine.Random.state;
+                var r = new R(seed); object box = new UnityEngine.Random.State();
+                foreach (var fi in f) fi.SetValue(box, r.I());
+                UnityEngine.Random.state = (UnityEngine.Random.State)box;
+                return prev;
+            }
+            catch (Exception ex) { Log.Error("RandSeed.Set", ex); return null; }
+        }
+        public static void Restore(object prev) { if (prev != null) UnityEngine.Random.state = (UnityEngine.Random.State)prev; }
     }
 
     internal static class Inv

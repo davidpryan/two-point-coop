@@ -27,7 +27,7 @@ barrier built
 [client] wait-until in-level timeout=120
 [client] expect rooms = 1
 [client] expect staff >= 2
-expect-same-digest keys=balance,rooms,items,staff
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
 [host] speed 2
 [host] wait-days 2 timeout=600
 barrier days
@@ -35,7 +35,8 @@ expect-same-digest keys=day,speed
 
 # Patients arrive on the host only (spawns are host decisions); the client must see them too.
 [host] wait-until patients >= 1 timeout=300 critical=0
-wait-seconds 3
+barrier patients
+wait-seconds 1
 [client] expect patients >= 1
 [host] quicksave
 digest

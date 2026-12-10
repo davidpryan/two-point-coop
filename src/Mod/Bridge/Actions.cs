@@ -193,6 +193,22 @@ namespace TwoPointCoop.Mod.Bridge
 
         // ---- items ---------------------------------------------------------------------------------------------------
 
+        /// <summary>For code that places an item without the cursor (the test bot): report it as the host's PlaceItem (done natively),
+        /// the same arguments Bridge_PlaceItem raises. Solo and clients: nothing.</summary>
+        public static void NotifyItemPlaced(RoomItem item, FloorPlan fp)
+        {
+            try
+            {
+                if (!Active || !IsHost || item == null || fp == null) return;
+                var def = item.Definition as RoomItemDefinition; if (def == null) return;
+                var b = Instance; int rid = b.Nid(fp.OwningRoom);
+                if (rid == 0) { Log.Write("BRIDGE bot place not sent: floor plan owner has no NetId"); return; }
+                var args = Intercepts.Args("room", Intercepts.S(rid), "def", Defs.Name(def), "pos", Inv.V(item.LocalPosition), "rot", Inv.S(item.Rotation), "item", Intercepts.S(b.Nid(item)));
+                Gate(ActionKind.PlaceItem, args);
+            }
+            catch (Exception ex) { Log.Error("NotifyItemPlaced", ex); }
+        }
+
         bool ApplyPlaceItem(PlayerAction a, bool move, out string refuse)
         {
             refuse = null;
