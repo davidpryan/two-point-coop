@@ -64,6 +64,28 @@ namespace TpmCoop
             return Capture(ActionKind.GameSpecific, all);
         }
 
+        /// <summary>Prefix helper for methods that may call other gated methods: returns true when the game may run. On the host,
+        /// a captured native call raises <see cref="SimDepth"/> until <see cref="Unnest"/> (postfix) so nested gated calls are
+        /// not broadcast a second time.</summary>
+        public static bool Run(out bool nest, ActionKind kind, params string[] kv)
+        {
+            nest = false;
+            bool live = Active;
+            if (Capture(kind, kv)) return false;
+            if (live && Runner.IsHost) { SimDepth++; nest = true; }
+            return true;
+        }
+
+        public static bool RunOp(out bool nest, string op, params string[] kv)
+        {
+            var all = new string[kv.Length + 2];
+            all[0] = "op"; all[1] = op;
+            Array.Copy(kv, 0, all, 2, kv.Length);
+            return Run(out nest, ActionKind.GameSpecific, all);
+        }
+
+        public static void Unnest(bool nest) { if (nest && SimDepth > 0) SimDepth--; }
+
         /// <summary>Host: the action came from the host's own UI and already ran natively.</summary>
         public static bool Done(PlayerAction a, bool replay) { return !replay && Runner.IsHost && a.Get("done") == "1"; }
 

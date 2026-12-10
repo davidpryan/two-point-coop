@@ -1,0 +1,321 @@
+using System;
+using HarmonyLib;
+using TPS.Game;
+using TwoPointCoop.Core.Coop;
+
+namespace TpmCoop
+{
+    /// <summary>Money-side systems: loans, marketing campaigns, inbox offers (temporary exhibits, sponsorships, auction invites),
+    /// sponsorship/temporary-exhibit/auction generation (host-only, seeded replay), auction acceptance.
+    ///
+    /// Actions:
+    ///   TakeLoan: offer (index in LoanManager.Offers), amount        (LoanManager.TakeOutLoan)
+    ///   RepayLoan: offer                                            (LoanManager.RepayLoan; the month-end auto repay is sim)
+    ///   StartCampaign: room, def (MarketingCampaignDefinition id), size, auto   (MarketingCampaignManager.StartCampaign, Player only)
+    ///   StartCampaign with cancel=1: room                            (RemoveCampaign(cancelled:true))
+    ///   op marketing.autooff: room                                   (EndRoomAutoCampaign)
+    ///   op inbox: which (tempexhibit.choice | tempexhibit.result | sponsor | auction), choice
+    ///   op sponsor.cancel: def (SponsorshipDefinition id)            (SponsorshipManager.CancelOffer)
+    ///   op auction.accept                                            (AuctionsManager.AcceptAuction)
+    /// Decisions (seeded replay): tempexhibit.offer, tempexhibit.end, sponsor.random, sponsor.initial, sponsor.bankrupt, auction.start.
+    /// Rooms are named by ManagedEntity id [IL: RoomInstance : ManagedEntity]; rooms built during the session need worker A's id map.</summary>
+    public static class Economy
+    {
+        public static void Register()
+        {
+            ActionRegistry.On(ActionKind.TakeLoan, Sys.H(ApplyTakeLoan));
+            ActionRegistry.On(ActionKind.RepayLoan, Sys.H(ApplyRepayLoan));
+            ActionRegistry.On(ActionKind.StartCampaign, Sys.H(ApplyCampaign));
+            ActionRegistry.OnOp("marketing.autooff", Sys.H(ApplyAutoOff));
+            ActionRegistry.OnOp("inbox", Sys.H(ApplyInbox));
+            ActionRegistry.OnOp("sponsor.cancel", Sys.H(ApplySponsorCancel));
+            ActionRegistry.OnOp("auction.accept", Sys.H((PlayerAction a, bool replay, out string refuse) =>
+            {
+                refuse = null;
+                var m = AuctionsManager.Instance;
+                if (m == null || !m.HasActiveAuction) { refuse = "no auction is running"; return false; }
+                m.AcceptAuction();
+                return true;
+            }));
+
+            HostOnly.On("tempexhibit.offer", (sub, r) => { var m = TemporaryExhibitManager.Instance; if (m != null) m.GenerateOffer(); });
+            HostOnly.On("tempexhibit.end", (sub, r) => { var m = TemporaryExhibitManager.Instance; if (m != null) m.EndOffer(r.B()); });
+            HostOnly.On("sponsor.random", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateRandomOffer(r.F()); });
+            HostOnly.On("sponsor.initial", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateInitialOffers(); });
+            HostOnly.On("sponsor.bankrupt", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateBankruptcyOffer(r.F()); });
+            HostOnly.On("auction.start", (sub, r) => { var m = AuctionsManager.Instance; if (m != null) m.StartAuction(r.B()); });
+        }
+
+        // ---- loans
+
+        static Loan Offer(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            var lm = LoanManager.Instance;
+            int i = Sys.I(a.Get("offer"), -1);
+            if (lm == null || lm.Offers == null || i < 0 || i >= lm.Offers.Count) { refuse = "no such loan offer"; return null; }
+            return lm.Offers[i];
+        }
+
+        static bool ApplyTakeLoan(PlayerAction a, bool replay, out string refuse)
+        {
+            var o = Offer(a, out refuse);
+            if (o == null) return false;
+            if (!replay && o.Active) { refuse = "that loan is already taken"; return false; }
+            int amount = Sys.I(a.Get("amount"), o.Amount);
+            if (amount > 0) o.Amount = Math.Max(o.AmountMin, Math.Min(o.AmountMax, amount));
+            LoanManager.Instance.TakeOutLoan(o);
+            return true;
+        }
+
+        static bool ApplyRepayLoan(PlayerAction a, bool replay, out string refuse)
+        {
+            var o = Offer(a, out refuse);
+            if (o == null) return false;
+            if (!replay && !o.Active) { refuse = "that loan is not active"; return false; }
+            LoanManager.Instance.RepayLoan(o);
+            return true;
+        }
+
+        // ---- marketing
+
+        static bool ApplyCampaign(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var mm = MarketingCampaignManager.Instance;
+            var room = Sys.Ref<RoomInstance>(Sys.L(a.Get("room")));
+            if (mm == null || room == null) { refuse = "no such marketing room"; return false; }
+            if (a.Get("cancel") == "1") { mm.RemoveCampaign(room, true); return true; }
+            var def = Sys.Def<MarketingCampaignDefinition>(Sys.L(a.Get("def")));
+            if (def == null) { refuse = "unknown campaign"; return false; }
+            var size = (MarketingCampaignSize)Sys.I(a.Get("size"));
+            if (!replay && !mm.CanStartCampaign(room, def, size, false)) { refuse = "that campaign cannot start now"; return false; }
+            bool ok = mm.StartCampaign(room, def, size, MarketingCampaignInvocationType.Player, Sys.B(a.Get("auto")));
+            if (!ok && !replay) { refuse = "the campaign did not start"; return false; }
+            return true;
+        }
+
+        static bool ApplyAutoOff(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var mm = MarketingCampaignManager.Instance;
+            var room = Sys.Ref<RoomInstance>(Sys.L(a.Get("room")));
+            if (mm == null || room == null) { refuse = "no such marketing room"; return false; }
+            mm.EndRoomAutoCampaign(room);
+            return true;
+        }
+
+        // ---- inbox answers
+
+        static bool ApplyInbox(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            int c = Sys.I(a.Get("choice"));
+            switch (a.Get("which"))
+            {
+                case "tempexhibit.choice": { var m = TemporaryExhibitManager.Instance; if (m == null) break; m.OnOfferChoice(c); return true; }
+                case "tempexhibit.result": { var m = TemporaryExhibitManager.Instance; if (m == null) break; m.OnOfferResult(c); return true; }
+                case "sponsor": { var m = SponsorshipManager.Instance; if (m == null) break; m.OnSponsorOfferInboxResponse(c); return true; }
+                case "auction": { var m = AuctionsManager.Instance; if (m == null) break; m.OnAuctionInviteMessageResponse(c); return true; }
+            }
+            refuse = "unknown inbox answer " + a.Get("which");
+            return false;
+        }
+
+        internal static bool Inbox(string which, int choice, ref bool result)
+        {
+            if (!Sys.Op("inbox", "which", which, "choice", Sys.S(choice))) return true;
+            result = true;   // the message closes; the host's answer arrives as the replay
+            return false;
+        }
+
+        static bool ApplySponsorCancel(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var m = SponsorshipManager.Instance;
+            SponsorshipDefinition def;
+            if (m == null || !m.TryGetSponsorshipDefinition(new SponsorshipDefinitionID(Sys.L(a.Get("def"))), out def) || def == null) { refuse = "unknown sponsorship"; return false; }
+            SponsorshipOffer offer;
+            if (m._offers == null || !m._offers.TryGetValue(def, out offer) || offer == null) { refuse = "no such sponsorship offer"; return false; }
+            m.CancelOffer(offer);
+            return true;
+        }
+    }
+
+    // ==================================================================== intercepts
+
+    // ---- loans
+
+    [HarmonyPatch(typeof(LoanManager), nameof(LoanManager.TakeOutLoan))]
+    static class Eco_TakeLoan
+    {
+        static bool Prefix(LoanManager __instance, Loan offer)
+        {
+            int i = __instance.Offers != null ? __instance.Offers.IndexOf(offer) : -1;
+            if (i < 0) return true;
+            return !Sys.Capture(ActionKind.TakeLoan, "offer", Sys.S(i), "amount", Sys.S(offer.Amount));
+        }
+    }
+
+    [HarmonyPatch(typeof(LoanManager), nameof(LoanManager.RepayLoan))]
+    static class Eco_RepayLoan
+    {
+        static bool Prefix(LoanManager __instance, Loan offer)
+        {
+            int i = __instance.Offers != null ? __instance.Offers.IndexOf(offer) : -1;
+            if (i < 0) return true;
+            return !Sys.Capture(ActionKind.RepayLoan, "offer", Sys.S(i));
+        }
+    }
+
+    /// <summary>Month end repays finished loans (sim, every copy): not a player action.</summary>
+    [HarmonyPatch(typeof(LoanManager), nameof(LoanManager.OnMonthEnd))]
+    static class Eco_LoanMonthScope
+    {
+        static void Prefix() { Sys.SimDepth++; }
+        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+    }
+
+    // ---- marketing
+
+    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.StartCampaign))]
+    static class Eco_StartCampaign
+    {
+        static bool Prefix(RoomInstance marketingRoom, MarketingCampaignDefinition campaignDefinition, MarketingCampaignSize campaignSize,
+            MarketingCampaignInvocationType invocationType, bool bAutoRepeat, ref bool __result, out bool __state)
+        {
+            __state = false;
+            if (invocationType != MarketingCampaignInvocationType.Player || marketingRoom == null || campaignDefinition == null) return true;
+            if (Sys.Run(out __state, ActionKind.StartCampaign, "room", Sys.S(Sys.IdOf(marketingRoom)), "def", Sys.S(Sys.DefId(campaignDefinition)),
+                "size", Sys.S((int)campaignSize), "auto", Sys.S(bAutoRepeat))) return true;
+            __result = true;
+            return false;
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.RemoveCampaign))]
+    static class Eco_CancelCampaign
+    {
+        static bool Prefix(RoomInstance marketingRoom, bool cancelled, ref bool __result)
+        {
+            if (!cancelled || marketingRoom == null) return true;
+            if (!Sys.Capture(ActionKind.StartCampaign, "room", Sys.S(Sys.IdOf(marketingRoom)), "cancel", "1")) return true;
+            __result = true;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.EndRoomAutoCampaign))]
+    static class Eco_AutoOff
+    {
+        static bool Prefix(RoomInstance marketingRoom, out bool __state)
+        {
+            __state = false;
+            if (marketingRoom == null) return true;
+            return Sys.RunOp(out __state, "marketing.autooff", "room", Sys.S(Sys.IdOf(marketingRoom)));
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    /// <summary>Campaign completion, the per-frame update and room destruction end/remove campaigns as simulation.</summary>
+    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.CompleteCampaign))]
+    static class Eco_CampaignCompleteScope
+    {
+        static void Prefix() { Sys.SimDepth++; }
+        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+    }
+
+    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.UpdateActiveCampaigns))]
+    static class Eco_CampaignUpdateScope
+    {
+        static void Prefix() { Sys.SimDepth++; }
+        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+    }
+
+    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.OnRoomDestroyed))]
+    static class Eco_CampaignRoomScope
+    {
+        static void Prefix() { Sys.SimDepth++; }
+        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+    }
+
+    // ---- inbox answers
+
+    [HarmonyPatch(typeof(TemporaryExhibitManager), nameof(TemporaryExhibitManager.OnOfferChoice))]
+    static class Eco_TempChoice { static bool Prefix(int choice, ref bool __result) { return Economy.Inbox("tempexhibit.choice", choice, ref __result); } }
+
+    [HarmonyPatch(typeof(TemporaryExhibitManager), nameof(TemporaryExhibitManager.OnOfferResult))]
+    static class Eco_TempResult { static bool Prefix(int choice, ref bool __result) { return Economy.Inbox("tempexhibit.result", choice, ref __result); } }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnSponsorOfferInboxResponse))]
+    static class Eco_SponsorAnswer { static bool Prefix(int choice, ref bool __result) { return Economy.Inbox("sponsor", choice, ref __result); } }
+
+    [HarmonyPatch(typeof(AuctionsManager), nameof(AuctionsManager.OnAuctionInviteMessageResponse))]
+    static class Eco_AuctionAnswer { static bool Prefix(int choice, ref bool __result) { return Economy.Inbox("auction", choice, ref __result); } }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.CancelOffer))]
+    static class Eco_SponsorCancel
+    {
+        static bool Prefix(SponsorshipOffer offer)
+        {
+            if (offer == null || offer.Definition == null) return true;
+            return !Sys.Op("sponsor.cancel", "def", Sys.S(Sys.DefId(offer.Definition)));
+        }
+    }
+
+    [HarmonyPatch(typeof(AuctionsManager), nameof(AuctionsManager.AcceptAuction))]
+    static class Eco_AuctionAccept
+    {
+        static bool Prefix(out bool __state) { return Sys.RunOp(out __state, "auction.accept"); }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    // ---- host-only generation (seeded replay)
+
+    [HarmonyPatch(typeof(TemporaryExhibitManager), nameof(TemporaryExhibitManager.GenerateOffer))]
+    static class Eco_TempOffer
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "tempexhibit.offer", ""); }
+    }
+
+    [HarmonyPatch(typeof(TemporaryExhibitManager), nameof(TemporaryExhibitManager.EndOffer))]
+    static class Eco_TempEnd
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state, bool success) { HostOnly.Post(__state, "tempexhibit.end", success ? "ok" : "fail", new Sys.W().B(success)); }
+    }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.GenerateRandomOffer))]
+    static class Eco_SponsorRandom
+    {
+        static bool Prefix(out HostOnly.St __state, ref bool __result) { if (HostOnly.Pre(out __state)) return true; __result = false; return false; }
+        static void Postfix(HostOnly.St __state, float timeUntilAvailable) { HostOnly.Post(__state, "sponsor.random", "", new Sys.W().F(timeUntilAvailable)); }
+    }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.GenerateInitialOffers))]
+    static class Eco_SponsorInitial
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "sponsor.initial", ""); }
+    }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.GenerateBankruptcyOffer))]
+    static class Eco_SponsorBankrupt
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state, float timeUntilAvailable) { HostOnly.Post(__state, "sponsor.bankrupt", "", new Sys.W().F(timeUntilAvailable)); }
+    }
+
+    [HarmonyPatch(typeof(AuctionsManager), nameof(AuctionsManager.StartAuction))]
+    static class Eco_AuctionStart
+    {
+        static bool Prefix(out HostOnly.St __state, ref bool __result) { if (HostOnly.Pre(out __state)) return true; __result = false; return false; }
+        static void Postfix(HostOnly.St __state, bool firstAuction, bool __result)
+        {
+            if (!__result) __state.Emit = false;   // nothing started: release the depth, emit nothing
+            HostOnly.Post(__state, "auction.start", "", new Sys.W().B(firstAuction));
+        }
+    }
+}
