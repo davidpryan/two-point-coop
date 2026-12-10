@@ -24,7 +24,7 @@ static class CampusTest
         if (failed > 0) { lock (log) foreach (var l in log.Skip(Math.Max(0, log.Count - 40))) Console.WriteLine("  log: " + l); }
         Console.WriteLine(failed == 0 ? "CAMPUS PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "CAMPUS: " + failed + " FAILED");
         int more = 0;
-        foreach (var suite in new Func<int>[] { RunnerTest.Run })
+        foreach (var suite in new Func<int>[] { RunnerTest.Run, WindowTest.Run })
         {
             int f = suite();
             if (f > 0) { lock (log) foreach (var l in log.Skip(Math.Max(0, log.Count - 40))) Console.WriteLine("  log: " + l); }
