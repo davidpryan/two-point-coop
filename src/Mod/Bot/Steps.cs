@@ -16,7 +16,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "new-sandbox": case "load-level": return 240f;
                 case "wait-until": return 180f;
                 case "wait-days": return 900f;
-                case "hire": return 120f;
+                case "hire": case "reject-applicant": return 120f;
                 case "wait-session": return 600f;
                 case "barrier": return 300f;
                 case "expect": return 120f;      // waits through a join/resync load
@@ -67,6 +67,25 @@ namespace TwoPointCoop.Mod.Bot
                 case "expect-peer": return ExpectPeer(c);
                 case "expect-same-digest": return ExpectSameDigest(c);
                 case "barrier": return Sync.Barrier(c);
+                case "expect-no-resync": return Sync.NoResync(c);
+                case "room-setting": return Requested(c, () => ActionOps.RoomSetting(s), null, 0, false);
+                case "room-open": return Requested(c, () => ActionOps.RoomOpen(s), null, 0, false);
+                case "item-maint": return Requested(c, () => ActionOps.ItemMaint(s), null, 0, false);
+                case "staff-jobs": return Requested(c, () => ActionOps.StaffJobs(s), null, 0, false);
+                case "work-life": return Requested(c, () => ActionOps.WorkLife(s), null, 0, false);
+                case "reject-applicant": return Requested(c, () => ActionOps.RejectApplicant(c), null, 0, false);
+                case "staff-break": return Requested(c, () => ActionOps.StaffBreak(s), null, 0, false);
+                case "staff-outfit": return Requested(c, () => ActionOps.StaffOutfit(s), null, 0, false);
+                case "rename": return Requested(c, () => ActionOps.Rename(s), null, 0, false);
+                case "promote": return Requested(c, () => ActionOps.Promote(s), null, 0, false);
+                case "train-staff": return Requested(c, () => ActionOps.TrainStaff(s), null, 0, false);
+                case "assign-staff": return Requested(c, () => ActionOps.AssignStaff(s), null, 0, false);
+                case "research": return Requested(c, () => ActionOps.Research(s), null, 0, false);
+                case "marketing": return Requested(c, () => ActionOps.Marketing(s), null, 0, false);
+                case "loan": return Requested(c, () => ActionOps.Loan(s), null, 0, false);
+                case "policy": return Requested(c, () => ActionOps.Policy(s), null, 0, false);
+                case "cosmetic": return Requested(c, () => ActionOps.Cosmetic(s), null, 0, false);
+                case "accept-objective": return Requested(c, () => ActionOps.AcceptObjective(s), null, 0, false);
                 case "open-hospital": return NeedLevel(s, Ops.OpenHospital);
                 default: return StepResult.Fail("unknown step '" + s.Verb + "'");
             }

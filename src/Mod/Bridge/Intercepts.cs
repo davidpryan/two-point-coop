@@ -1010,10 +1010,10 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_AmbulancePatients
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "CreateAmbulancePatients"); }
-        static bool Prefix(ref List<Patient> __result)
+        static bool Prefix(ref List<Patient> __result, int ambulanceID)
         {
             if (!GameBridge.ClientNoPatients) return true;
-            __result = new List<Patient>();
+            __result = GameBridge.Instance.ClientAmbulancePatients(ambulanceID);   // the host's patients for this ambulance (Sim/SimEmergency.cs)
             return false;
         }
     }
@@ -1080,14 +1080,24 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_ChallengePlay
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ChallengeSchedule), "Play"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
-        static void Postfix(object __instance)
+        static bool Prefix(ChallengeSchedule __instance, out Challenge __state)
+        {
+            __state = null;
+            if (GameBridge.IsHost && GameBridge.Active)
+            {
+                try { __state = __instance.ActiveChallenge; GameBridge.PendingChallengeSeed = RandSeed.Capture(); }
+                catch (Exception ex) { Log.Error("Bridge_ChallengePlay", ex); }
+            }
+            return !(GameBridge.IsClient && !GameBridge.Applying);
+        }
+        static void Postfix(ChallengeSchedule __instance, Challenge __state)
         {
             try
             {
                 if (!GameBridge.IsHost || !GameBridge.Active) return;
-                object c = Refl.Get(__instance, "_activeChallenge");
-                GameBridge.Instance.EmitChallenge("play", c == null ? "" : c.GetType().Name);
+                Challenge c = __instance.ActiveChallenge;
+                if (c != null && !ReferenceEquals(c, __state)) GameBridge.Instance.EmitSchedulePlay(__instance, c);   // Sim/SimChallenges.cs: clients create the same one
+                GameBridge.PendingChallengeSeed = null;
             }
             catch (Exception ex) { Log.Error("Bridge_ChallengePlay", ex); }
         }
@@ -1096,7 +1106,11 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_CreateNewChallenge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ChallengeManager), "CreateNewChallenge"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
+        static bool Prefix()
+        {
+            if (GameBridge.IsHost && GameBridge.Active) GameBridge.PendingChallengeSeed = RandSeed.Capture();   // the constructor's rolls are replayed on clients
+            return !(GameBridge.IsClient && !GameBridge.Applying);
+        }
         static void Postfix(ChallengeConfig config)
         {
             try { if (GameBridge.IsHost && GameBridge.Active) GameBridge.Instance.EmitChallenge("config", Defs.Name(config)); }

@@ -36,3 +36,10 @@ SimCore.cs | pr | PrestigeTracker
 SimCore.cs | rep | ReputationTracker
 SimProgress.cs | c | Challenge
 SimProgress.cs | mg | Metagame
+SimStats.cs | stats | LevelStatsDatabase.MonthStats,LevelStatsDatabase.YearStats
+SimStats.cs | db | LevelStatsDatabase
+SimChallenges.cs | cm | ChallengeManager
+SimChallenges.cs | s | ChallengeSchedule
+SimChallenges.cs | old | Challenge
+SimChallenges.cs | ep | ChallengeEpidemic
+SimChallenges.cs | v | Visitor

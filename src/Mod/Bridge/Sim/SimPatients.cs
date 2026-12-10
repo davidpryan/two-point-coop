@@ -378,7 +378,8 @@ namespace TwoPointCoop.Mod.Bridge
         {
             try
             {
-                if (character == null || character is Patient || character is Staff || character is Visitor || !SimGate.HostReports) return;
+                // ghosts and numbered visitors (VIPs, Sim/SimChallenges.cs); patients are reported by Bridge_DestroyCharacter, staff by fire/resign
+                if (character == null || character is Patient || character is Staff || !SimGate.HostReports) return;
                 if (GameBridge.Instance.Ids.IdOf(character) != 0) GameBridge.Instance.EmitDespawn(character);
             }
             catch (Exception ex) { Log.Error("Bridge_SimDestroyCharacter post", ex); }

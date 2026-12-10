@@ -51,6 +51,17 @@ namespace TwoPointCoop.Core.Coop
         public void Forget(int room) { _holder.Remove(room); }
         public void Clear() { _holder.Clear(); }
 
+        /// <summary>The rooms held now (a copy).</summary>
+        public List<int> Rooms { get { return new List<int>(_holder.Keys); } }
+
+        /// <summary>The first refusal over several rooms an action touches (its room, queue room, items' rooms, a drop spot), or null.</summary>
+        public string CheckAny(IEnumerable<int> rooms, int player, Func<int, string> nameOf)
+        {
+            if (rooms == null || _holder.Count == 0) return null;
+            foreach (int r in rooms) { if (r <= 0) continue; string why = Check(r, player, nameOf); if (why != null) return why; }
+            return null;
+        }
+
         /// <summary>Null when the player may act on the room; otherwise the refusal ("Ann is editing this room").</summary>
         public string Check(int room, int player, Func<int, string> nameOf)
         {
