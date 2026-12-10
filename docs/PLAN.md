@@ -2,6 +2,10 @@
 
 Full write-ups: "Two Point co-op feasibility" and "Two Point Hospital co-op: modding plan" (Claude Docs in the project).
 
+## Player count
+
+Target: up to **four players** (host + up to three clients). Design everything N-player from the start: per-peer request ids and ack baselines, cursors and names per player, pause/speed requests from any peer, join and rejoin for each client. Lobby size is 4 (the P2P transport's current `MaxPlayers` of 8 is an upper bound). Early tests use two copies; three- and four-player tests come later.
+
 ## Build order
 
 1. Recon (1 to 3 days): decompile; find chokepoints for build/place/sell, hire/fire, money, time/speed, patient spawn, save/load. Check single-instance behaviour and whether Steamworks.NET ships in Managed.
