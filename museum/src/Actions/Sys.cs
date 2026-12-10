@@ -17,7 +17,11 @@ namespace TpmCoop
     ///  * Client: the intercept raises a request (MuseumBridge.Gate) and skips the game's code.
     ///  * Host: the game runs natively; the action is submitted flagged done=1, so the host's Apply is a no-op
     ///    (<see cref="Done"/>) and the session only broadcasts it to the clients, who replay it.
-    /// TODO(reconcile with worker C): if MuseumBridge.Gate gains host-side capture, route <see cref="Capture"/> through it.</summary>
+    ///
+    /// Nesting counters (<see cref="SimDepth"/>, HostOnly's depth, SellGate's depth, Items.InRoomOp...) are raised in a prefix and
+    /// lowered in a Harmony <c>Finalizer</c>, never a postfix: a finalizer also runs when the original throws, so a counter cannot
+    /// stay raised (which would silently stop all capture). <see cref="ResetCounters"/> clears them all on every level load and when a
+    /// session starts or stops.</summary>
     public static class Sys
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -44,7 +48,7 @@ namespace TpmCoop
                 if (b == null) return false;
                 if (Runner.IsClient) return b.Gate(kind, kv);
                 var s = Runner.Session;
-                if (s == null) return false;
+                if (s == null || !b.InLevel) return false;   // same rule as MuseumBridge.Gate: no host capture while a level loads
                 var a = new PlayerAction { Kind = kind, Player = 0 };
                 for (int i = 0; i + 1 < kv.Length; i += 2) a.Args[kv[i]] = kv[i + 1];
                 a.Args["done"] = "1";
@@ -85,7 +89,21 @@ namespace TpmCoop
             return Run(out nest, ActionKind.GameSpecific, all);
         }
 
+        /// <summary>Finalizer body for <see cref="Run"/>/<see cref="RunOp"/> prefixes (a finalizer runs even when the original throws).</summary>
         public static void Unnest(bool nest) { if (nest && SimDepth > 0) SimDepth--; }
+
+        /// <summary>Every capture nesting counter back to zero, and pending echo tokens dropped (level load, session start/stop).</summary>
+        public static void ResetCounters()
+        {
+            SimDepth = 0;
+            HostOnly.ResetDepth();
+            SellGate.ResetDepth();
+            Items.InRoomOp = 0;
+            Rides.Depth = 0;
+            Decor.Depth = 0;
+            Echo.Clear();
+            MuseumSystems.ObjectiveDispatch = false;
+        }
 
         /// <summary>Host: the action came from the host's own UI and already ran natively.</summary>
         public static bool Done(PlayerAction a, bool replay) { return !replay && Runner.IsHost && a.Get("done") == "1"; }
@@ -262,13 +280,49 @@ namespace TpmCoop
         }
     }
 
+    /// <summary>Expected echoes of game events our own Apply raised.
+    ///
+    /// TPS.Core.GameEvents.Raise is deferred: the event is queued (_raisedEvents) and its listeners run later in ProcessEvents, after
+    /// MuseumBridge.Applying is false again. A handler that replays an action by raising the game's event would otherwise have its own
+    /// event re-captured by the listener intercept (client: a new request; host: a new report) and loop forever. The handler calls
+    /// <see cref="Expect"/> right before Raise; the listener intercept calls <see cref="Take"/> first and, when it gets a token, lets the
+    /// game's code run without capturing. Tokens expire after <see cref="Seconds"/> (an event that was never processed must not swallow
+    /// a later real player action for long).</summary>
+    public static class Echo
+    {
+        public const float Seconds = 3f;
+        sealed class Tok { public int N; public float At; }
+        static readonly Dictionary<string, Tok> _tok = new Dictionary<string, Tok>(StringComparer.Ordinal);
+
+        public static void Expect(string key)
+        {
+            Tok t;
+            if (!_tok.TryGetValue(key, out t) || Expired(t)) { t = new Tok(); _tok[key] = t; }
+            t.N++; t.At = Sys.Now;
+        }
+
+        /// <summary>True (and the token is used up) when this event is the echo of our own replay.</summary>
+        public static bool Take(string key)
+        {
+            Tok t;
+            if (!_tok.TryGetValue(key, out t)) return false;
+            if (Expired(t) || t.N <= 0) { _tok.Remove(key); return false; }
+            if (--t.N == 0) _tok.Remove(key);
+            return true;
+        }
+
+        static bool Expired(Tok t) { float now = Sys.Now; return now - t.At > Seconds || now < t.At; }
+
+        public static void Clear() { _tok.Clear(); }
+    }
+
     /// <summary>A new level: worker-B per-level state starts over (the id map itself is reset by BuildNet's / GameIds' own hooks).</summary>
     [HarmonyLib.HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.OnLevelLoad))]
     static class Sys_LevelLoad
     {
         static void Postfix()
         {
-            try { Research.ResetForeign(); StaffSync.ResetHires(); DigestCounts.Invalidate(); }
+            try { Sys.ResetCounters(); Research.ResetForeign(); StaffSync.ResetHires(); DigestCounts.Invalidate(); }
             catch (Exception ex) { CoopPlugin.Error("level load reset", ex); }
         }
     }

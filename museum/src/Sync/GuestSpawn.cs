@@ -40,11 +40,9 @@ namespace TpmCoop
                 var gm = GuestsManager.Instance;
                 var def = Sys.Def<GuestGroupDefinition>(defId);
                 if (gm == null || def == null) { CoopPlugin.Say("[coop] guests: group " + defId + " not found here"); return; }
-                var pin = new PlayerAction { Kind = ActionKind.GameSpecific };
-                pin.Args[GameIds.ArgKey] = nid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                // HostOnly.Replay already pins the id counter to the host's (its seed record carries it; nid here is the same value)
                 GuestGroup group;
-                bool ok;
-                using (GameIds.Pin(pin)) ok = gm.TryCreateGroup(def, schedule, ignoreLimit, out group);
+                bool ok = gm.TryCreateGroup(def, schedule, ignoreLimit, out group);
                 if (!ok) CoopPlugin.Say("[coop] guests: replayed group " + defId + " was refused here (the host's guests come as fallbacks)");
             }));
         }
@@ -88,6 +86,8 @@ namespace TpmCoop
             long def = Sys.DefId(groupDefinition);
             HostOnly.Post(__state.H, GuestSpawn.Domain, Sys.S(def), new Sys.W().L(def).B(scheduleArrival).B(ignoreSpawnLimit).L(__state.Nid));
         }
+
+        static void Finalizer(GuestSpawn.GroupSt __state) { HostOnly.End(__state.H); }
     }
 
     [HarmonyPatch(typeof(GuestsManager), nameof(GuestsManager.SpawnGuest), new[] { typeof(GuestInstance), typeof(V3), typeof(Q), typeof(bool) })]

@@ -128,6 +128,7 @@ namespace TpmCoop
             }
             _transport = t;
             _hosting = host;
+            Sys.ResetCounters();   // nesting counters and echo tokens start clean with every session
             string name = string.IsNullOrEmpty(_cfg.Name) ? (host ? "Host" : "Player") : _cfg.Name;
             var opt = new SessionOptions
             {
@@ -266,6 +267,7 @@ namespace TpmCoop
             }
             _resync = null;
             MuseumBridge.DecisionSink = null;
+            Sys.ResetCounters();
             JoinFlow.Cancel("session ended: " + why);
             try { if (_transport != null) _transport.Dispose(); } catch (Exception) { }
             _transport = null;

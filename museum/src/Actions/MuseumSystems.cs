@@ -23,6 +23,11 @@ namespace TpmCoop
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+        /// <summary>Client: true only while the objective.add decision adds the host's objective. Every other new objective on a client
+        /// is blocked (Sys_AddObjective), also inside our own replays (an event or act start replayed with Applying=true would add the
+        /// objectives the host already sends as objective.add, some of them before the outer replay arrives) and SkipToAct.</summary>
+        public static bool ObjectiveDispatch;
+
         public static void Register()
         {
             HostOnly.On("visitor.vip", (s, r) => { var m = VisitorManager.Instance; if (m != null) m.CreateVIP(); });
@@ -44,10 +49,14 @@ namespace TpmCoop
             DecisionHub.On("objective.add", (s, occ, payload) =>
             {
                 var m = LevelObjectivesManager.Instance;
-                var d = GameIds.Def<ObjectiveDefinition>(new Sys.R(payload).L());
+                var r = new Sys.R(payload);
+                var d = GameIds.Def<ObjectiveDefinition>(r.L());
+                long nid = r.More ? r.L() : 0;
                 if (m == null || d == null) { CoopPlugin.Say("[coop] objective " + s + " not found"); return; }
                 var none = new Il2CppSystem.Nullable<ObjectiveSaveData>();
-                m.AddObjective(d, ref none);
+                ObjectiveDispatch = true;
+                try { using (GameIds.PinCounter(nid)) m.AddObjective(d, ref none); }
+                finally { ObjectiveDispatch = false; }
             });
 
             ActionRegistry.OnOp("adopt.animal", Sys.H(ApplyAdopt));
@@ -166,6 +175,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "visitor.vip", ""); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(VisitorManager), nameof(VisitorManager.CreateInspection))]
@@ -173,6 +183,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "visitor.inspection", ""); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(VisitorManager), nameof(VisitorManager.Start))]
@@ -183,6 +194,7 @@ namespace TpmCoop
         {
             HostOnly.Post(__state, "visitor.start", Sys.S(visitorDefinitionID.ID), new Sys.W().L(visitorDefinitionID.ID));
         }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(VisitorManager), nameof(VisitorManager.TryCreateParkPermanentInspection))]
@@ -194,6 +206,7 @@ namespace TpmCoop
             if (!__result) __state.Emit = false;
             HostOnly.Post(__state, "visitor.permanent", "", new Sys.W().I(totalMonths));
         }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     // ---- level-wide events
@@ -207,6 +220,7 @@ namespace TpmCoop
             long id = GameIds.DefId(definition);
             HostOnly.Post(__state, "event.start", Sys.S(id), new Sys.W().L(id));
         }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(LevelWideEventsManager), nameof(LevelWideEventsManager.Stop))]
@@ -218,6 +232,7 @@ namespace TpmCoop
             long id = GameIds.DefId(definition);
             HostOnly.Post(__state, "event.stop", Sys.S(id), new Sys.W().L(id));
         }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     // ---- animal adoption
@@ -231,6 +246,7 @@ namespace TpmCoop
             if (!__result) __state.Emit = false;
             HostOnly.Post(__state, "adopt.generate", "");
         }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(AnimalAdoptionManager), nameof(AnimalAdoptionManager.RegeneratePool))]
@@ -238,6 +254,7 @@ namespace TpmCoop
     {
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "adopt.pool", ""); }
+        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 
     [HarmonyPatch(typeof(AnimalAdoptionManager), nameof(AnimalAdoptionManager.AdoptAnimal))]
@@ -250,7 +267,7 @@ namespace TpmCoop
             return Sys.RunOp(out __state, "adopt.animal", "def", Sys.S(adoption.DefinitionID.ID), "seed", Sys.S(adoption.Seed), "sex", Sys.S((int)adoption.Sex),
                 "quality", Sys.S((int)adoption.Quality), "care", Sys.S(adoption.CarePoints), "advert", Sys.S(adoption.IsAdvert), "sick", Sys.S(adoption.IsSick));
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(AnimalAdoptionManager), nameof(AnimalAdoptionManager.RequestAdvert))]
@@ -273,7 +290,7 @@ namespace TpmCoop
             if (MuseumSystems.TourEdit(__instance, "toggle", exhibitID.ID, false, out __state)) return true;
             __result = true; return false;
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(Tour), nameof(Tour.MoveExhibitUp))]
@@ -284,7 +301,7 @@ namespace TpmCoop
             if (MuseumSystems.TourEdit(__instance, "up", exhibitID.ID, false, out __state)) return true;
             __result = true; return false;
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(Tour), nameof(Tour.MoveExhibitDown))]
@@ -295,14 +312,14 @@ namespace TpmCoop
             if (MuseumSystems.TourEdit(__instance, "down", exhibitID.ID, false, out __state)) return true;
             __result = true; return false;
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(Tour), nameof(Tour.AllowStaffOnBreak))]
     static class Sys_TourBreak
     {
         static bool Prefix(Tour __instance, bool allowBreak, out bool __state) { return MuseumSystems.TourEdit(__instance, "break", 0, allowBreak, out __state); }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(Tour), nameof(Tour.SetExpertPermission))]
@@ -312,28 +329,35 @@ namespace TpmCoop
         {
             return MuseumSystems.TourEdit(__instance, "perm", permission.ID, enabled, out __state);
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     // ---- objectives: new objectives are picked on the host (GetNewConcurrentObjective is random); loads pass saveData
 
+    /// <summary>Host: every new objective (not from a save) goes out as objective.add with the id counter from before it was made.
+    /// Client: only that decision adds objectives (<see cref="MuseumSystems.ObjectiveDispatch"/>); local and replayed paths are blocked.
+    /// A blocked add inside a pinned replay moves the counter by one, as the host's objective did [guess: one id per Objective], so the
+    /// rest of the replay keeps the host's ids.</summary>
     [HarmonyPatch(typeof(LevelObjectivesManager), nameof(LevelObjectivesManager.AddObjective))]
     static class Sys_AddObjective
     {
-        static bool Prefix(ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData, ref Objective __result)
+        static bool Prefix(ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData, ref Objective __result, out long __state)
         {
+            __state = 0;
             bool fromSave = false;
             try { fromSave = saveData != null && saveData.HasValue; } catch (Exception) { }
-            if (fromSave || !DecisionHub.BlockLocal) return true;
+            if (fromSave) return true;
+            if (DecisionHub.HostLive) { __state = GameIds.Next; return true; }
+            if (!DecisionHub.ClientLive || MuseumSystems.ObjectiveDispatch) return true;
+            if (GameIds.Pinned) GameIds.Next = GameIds.Next + 1;
             __result = null;
             return false;
         }
-        static void Postfix(ObjectiveDefinition definition, ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData)
+        static void Postfix(ObjectiveDefinition definition, ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData, long __state)
         {
-            if (!DecisionHub.HostLive || definition == null) return;
-            try { if (saveData != null && saveData.HasValue) return; } catch (Exception) { }
+            if (!DecisionHub.HostLive || definition == null || __state == 0) return;
             long id = GameIds.DefId(definition);
-            DecisionHub.Emit("objective.add", Sys.S(id), new Sys.W().L(id).ToArray());
+            DecisionHub.Emit("objective.add", Sys.S(id), new Sys.W().L(id).L(__state).ToArray());
         }
     }
 }

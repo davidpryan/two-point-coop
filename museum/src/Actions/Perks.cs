@@ -73,7 +73,7 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("perk add intercept", ex); return true; }
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(PerksManager), nameof(PerksManager.OnRemovePerk))]
@@ -91,6 +91,6 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("perk remove intercept", ex); return true; }
         }
-        static void Postfix(bool __state) { Sys.Unnest(__state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 }
