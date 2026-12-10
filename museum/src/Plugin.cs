@@ -28,6 +28,7 @@ namespace TpmCoop
             string root = Paths.GameRootPath;
             var cfg = CoopCfg.Load(Path.Combine(root, "coop.cfg"), s => L.LogMessage("[coop] " + s));
             MuseumBridge.Create(ReadGameVersion(root));
+            ActionRegistry.RegisterAll();
             Runner.Create(cfg);
             try
             {

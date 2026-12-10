@@ -89,30 +89,13 @@ namespace TpmCoop
             Applying = true;
             try
             {
-                switch (a.Kind)
+                ActionHandler h;
+                if (!ActionRegistry.TryGet(a, out h))
                 {
-                    case ActionKind.SetPause:
-                        Time.IsPausedByUser = a.Get("paused") == "1";
-                        return true;
-                    case ActionKind.SetSpeed:
-                    {
-                        int idx = I(a.Get("index", a.Get("speed")), Time.TimeScaleIndex);
-                        int max = Time.TimeScales != null ? Time.TimeScales.Length - 1 : idx;
-                        Time.TimeScaleIndex = Math.Max(0, Math.Min(max, idx));
-                        if (a.Get("unpause") == "1" && Time.IsPausedByUser) Time.IsPausedByUser = false;
-                        return true;
-                    }
-                    case ActionKind.SetPrice:
-                    {
-                        var tp = TicketPriceManager.Instance;
-                        if (tp == null) { refuse = "no ticket price manager"; return false; }
-                        tp.SetTicketPrice(I(a.Get("price"), tp.TicketPrice));
-                        return true;
-                    }
-                    default:
-                        refuse = a.Kind + " is not supported in Two Point Museum co-op yet";
-                        return false;
+                    refuse = (a.Kind == ActionKind.GameSpecific ? "op '" + a.Get("op") + "'" : a.Kind.ToString()) + " is not supported in Two Point Museum co-op yet";
+                    return false;
                 }
+                return h(a, replay, out refuse);
             }
             catch (Exception ex) { refuse = "threw: " + ex.Message; CoopPlugin.Error("apply " + a.Kind, ex); return false; }
             finally { Applying = false; }
@@ -202,7 +185,7 @@ namespace TpmCoop
         public void ShowCursors(IList<PlayerInfo> players) { }
         public PlayerInfo LocalCursor() { return new PlayerInfo { Index = LocalPlayer }; }
 
-        static int I(string s, int dflt)
+        public static int I(string s, int dflt)
         {
             int v;
             return int.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : dflt;
