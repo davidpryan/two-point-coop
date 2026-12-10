@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 mkdir -p bin
 MANAGED="${GAME_MANAGED:-/mnt/user-data/uploads/TPH/TPH_Data/Managed}"
 STEAM_DLL="$MANAGED/com.rlabrecque.steamworks.net.dll"
-FILES=(src/Core/*.cs src/Core/Net/*.cs)
+FILES=(src/Core/*.cs src/Core/Net/*.cs src/Core/Coop/*.cs)
 ARGS=(-target:library -out:bin/TwoPointCoop.Core.dll -nowarn:0162,0168,0219,0414,0649,0169)
 if [ "${NOSTEAM:-}" = "1" ]; then
   ARGS+=(-d:NOSTEAM)

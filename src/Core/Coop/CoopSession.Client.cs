@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TwoPointCoop.Core.Net;
+
+namespace TwoPointCoop.Core.Coop
+{
+    public sealed partial class CoopSession
+    {
+        sealed class PendAct { public PlayerAction Action; public int Tries; }
+
+        int _hostConn = -1;
+        byte[] _save; int _saveAt; long _loadGen;
+        bool _joinFlag;
+        List<PlayerInfo> _clientPlayers = new List<PlayerInfo>();
+        SnapdeltaClient _snapC = new SnapdeltaClient();
+        Hostask _ask = new Hostask();
+        readonly Dictionary<string, PendAct> _pend = new Dictionary<string, PendAct>(StringComparer.Ordinal);
+        double _nextCurC;
+
+        void ClientInit() { State = ClientState.Connecting; }
+
+        void ClientConnected(int conn)
+        {
+            _hostConn = conn;
+            State = ClientState.Handshake;
+            var cur = _bridge.InLevel ? _bridge.LevelId : "";
+            var hello = new Message
+            {
+                Type = MsgType.Hello, ProtocolVersion = Protocol.Version, Text = _o.Name, GameVersion = _bridge.GameVersion ?? "",
+                HasFingerprint = true, ModVersion = _o.ModVersion, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc),
+                PlayerKey = _o.PlayerKey ?? "", JoinFacts = JoinCheck.Encode(_o.Os, "-"), Area = cur ?? "",
+            };
+            Send(conn, hello);
+        }
+
+        void ClientDisconnected(int conn)
+        {
+            if (State == ClientState.Closed) return;
+            State = ClientState.Closed;
+            Raise(Closed, "the connection to the host was lost");
+        }
+
+        void ClientBye()
+        {
+            if (_hostConn >= 0 && State != ClientState.Closed) Send(_hostConn, new Message { Type = MsgType.Bye, Text = "left" });
+        }
+
+        void ClientMessage(Message m)
+        {
+            switch (m.Type)
+            {
+                case MsgType.Welcome: LocalIndex = m.PlayerId; break;
+                case MsgType.Reject:
+                    RejectReason = m.Text; State = ClientState.Closed; Say("rejected: " + m.Text); Raise(Rejected, m.Text); break;
+                case MsgType.Bye: State = ClientState.Closed; Raise(Closed, string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
+                case MsgType.SaveBegin:
+                    if (m.Size < 0 || m.Size > Protocol.MaxSaveBytes) { Say("host announced a save of " + m.Size + " bytes: refused"); return; }
+                    _save = new byte[m.Size]; _saveAt = 0; break;
+                case MsgType.SaveChunk:
+                    if (_save == null) return;
+                    if (_saveAt + m.PieceLength > _save.Length) { Say("save chunk past the announced size: dropped"); _save = null; return; }
+                    Buffer.BlockCopy(m.Bytes, m.BytesCount >= 0 ? m.BytesOffset : 0, _save, _saveAt, m.PieceLength);
+                    _saveAt += m.PieceLength;
+                    Raise2(LoadProgress, _saveAt, _save.Length);
+                    break;
+                case MsgType.SaveEnd: ClientLoad(); break;
+                case MsgType.Snapshot: OnEntityKey(m); break;
+                case MsgType.SnapDelta: OnEntityDelta(m); break;
+                case MsgType.Game: ClientGame(m); break;
+            }
+        }
+
+        static void Raise2(Action<long, long> h, long a, long b) { if (h != null) h(a, b); }
+
+        void ClientGame(Message m)
+        {
+            var v = m.Values;
+            switch (m.Text)
+            {
+                case Wire.JoinInfo: OnJoinInfo(v); break;
+                case Wire.ActAns: OnAnswer(v); break;
+                case Wire.ActDone: case Wire.Decision: ClientOrdered(m.Text, v); break;
+                case Wire.HostStateTopic:
+                    if (State == ClientState.Active && _bridge.InLevel)
+                    {
+                        var s = Wire.ReadState(v);
+                        if (s.Epoch >= _epoch) { _epoch = s.Epoch; _bridge.ApplyHostState(s); }
+                    }
+                    break;
+                case Wire.Dig: OnDig(v); break;
+                case Wire.Players: OnPlayers(v); break;
+            }
+        }
+
+        void OnJoinInfo(Dictionary<string, string> v)
+        {
+            _epoch = Wire.GetLong(v, "ep", _epoch);
+            LocalIndex = (int)Wire.GetLong(v, "you", LocalIndex);
+            long seq = Wire.GetLong(v, "seq");
+            _joinFlag = Wire.Get(v, "join") == "1";
+            _applied = seq;
+            foreach (long k in _buffer.Keys.Where(k => k <= seq).ToList()) _buffer.Remove(k);
+            _gapSince = -1;
+            _loadGen++;
+            State = ClientState.Loading;
+            foreach (var d in _ask.NewEpoch()) { PendAct pa; if (_pend.TryGetValue(d.Key, out pa)) { var h = ActionRefused; if (h != null) h(pa.Action, "the game was reloaded; ask again"); } }
+            _pend.Clear();
+            _snapC.Clear();
+            _save = null; _saveAt = 0;
+            Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
+        }
+
+        void ClientLoad()
+        {
+            if (_save == null || _saveAt != _save.Length) { Say("save incomplete (" + _saveAt + "/" + (_save == null ? 0 : _save.Length) + "): asking again"); Send(_hostConn, new Message { Type = MsgType.Resync }); return; }
+            byte[] bytes = _save; _save = null;
+            long gen = _loadGen;
+            _bridge.LoadSnapshot(bytes, ok =>
+            {
+                if (_disposed || gen != _loadGen) return;
+                if (!ok)
+                {
+                    Say("could not load the host's save");
+                    Send(_hostConn, new Message { Type = MsgType.Bye, Text = "load failed" });
+                    State = ClientState.Closed; Raise(Closed, "could not load the host's save"); return;
+                }
+                State = ClientState.Active;
+                Send(_hostConn, new Message { Type = MsgType.Ready });
+                Say("loaded the host's save; in step from #" + _applied);
+                DrainOrdered();
+                if (_joinFlag) { _joinFlag = false; var j = Joined; if (j != null) j(); }
+            });
+        }
+
+        // ---- actions
+
+        void ClientSubmit(PlayerAction a)
+        {
+            if (State != ClientState.Active) { var h = ActionRefused; if (h != null) h(a, "not in step with the host"); return; }
+            a.Player = LocalIndex;
+            if (a.RequestId == 0) a.RequestId = ++_ridCounter;
+            var pa = new PendAct { Action = a, Tries = 1 };
+            if (!SendAsk(pa)) { var h = ActionRefused; if (h != null) h(a, "that request is already waiting"); }
+        }
+
+        bool SendAsk(PendAct pa)
+        {
+            var v = new Dictionary<string, string>();
+            Wire.WriteAction(pa.Action, v);
+            string key = "a" + pa.Action.RequestId;
+            var ask = _ask.Ask(key, pa.Action.Kind.ToString(), _now, _o.ActionSeconds, v);
+            if (ask == null) return false;
+            _pend[key] = pa;
+            Send(_hostConn, Wire.ActReq, ask);
+            return true;
+        }
+
+        void OnAnswer(Dictionary<string, string> v)
+        {
+            string key = Wire.Get(v, Hostask.KeyField);
+            PendAct pa; _pend.TryGetValue(key, out pa);
+            var o = _ask.OnAnswer(v);
+            if (o.Verdict == Hostask.Verdict.Ignored) return;
+            _pend.Remove(key);
+            if (o.Verdict == Hostask.Verdict.Refused && pa != null) { var h = ActionRefused; if (h != null) h(pa.Action, o.Why); }
+        }
+
+        void ClientTick()
+        {
+            if (State == ClientState.Closed || State == ClientState.Connecting) return;
+            foreach (var p in _ask.Expire(_now))
+            {
+                PendAct pa;
+                if (!_pend.TryGetValue(p.Key, out pa)) continue;
+                _pend.Remove(p.Key);
+                if (pa.Tries < 2 && State == ClientState.Active) { pa.Tries++; Say("no answer for " + p.What + "; asking again"); SendAsk(pa); }
+                else { var h = ActionRefused; if (h != null) h(pa.Action, "the host did not answer; nothing changed here"); }
+            }
+            if (State != ClientState.Active) return;
+            if (_now >= _nextCurC)
+            {
+                _nextCurC = _now + 1.0 / _o.CursorHz;
+                Send(_hostConn, Wire.Cursor, ReadCursorValues(LocalCursorSafe()));
+            }
+            if (_gapSince >= 0 && _now - _gapSince > _o.GapSeconds)
+            {
+                Say("the host's stream has a gap at #" + (_applied + 1) + "; asking for a fresh snapshot");
+                _gapSince = _now;
+                Send(_hostConn, new Message { Type = MsgType.Resync });
+            }
+            DrainOrdered();
+        }
+
+        // ---- digest, players, entities
+
+        void OnDig(Dictionary<string, string> v)
+        {
+            if (State != ClientState.Active || !_bridge.InLevel) return;
+            long seq = Wire.GetLong(v, "seq");
+            var res = new Dictionary<string, string> { { "seq", Wire.S(seq) } };
+            if (seq != _applied || _buffer.Count > 0) res["st"] = "skip";
+            else
+            {
+                var host = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var kv in v) if (kv.Key.StartsWith("k.", StringComparison.Ordinal)) host[kv.Key.Substring(2)] = kv.Value;
+                var mine = _bridge.Digest();
+                var diffs = new List<string>();
+                foreach (var kv in host)
+                {
+                    string x;
+                    if (mine == null || !mine.TryGetValue(kv.Key, out x)) diffs.Add(kv.Key + "|host=" + kv.Value + " here=(missing)");
+                    else if (x != kv.Value) diffs.Add(kv.Key + "|host=" + kv.Value + " here=" + x);
+                }
+                if (mine != null) foreach (var kv in mine) if (!host.ContainsKey(kv.Key)) diffs.Add(kv.Key + "|host=(missing) here=" + kv.Value);
+                res["st"] = diffs.Count == 0 ? "ok" : "diff";
+                foreach (string d in diffs) { int bar = d.IndexOf('|'); res["d." + d.Substring(0, bar)] = d.Substring(bar + 1); }
+            }
+            Send(_hostConn, Wire.DigRes, res);
+        }
+
+        void OnPlayers(Dictionary<string, string> v)
+        {
+            int n = (int)Wire.GetLong(v, "n");
+            var list = new List<PlayerInfo>();
+            for (int i = 0; i < n && i < 16; i++)
+                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i) });
+            _clientPlayers = list;
+            if (State == ClientState.Active) ShowOthers(list, LocalIndex);
+        }
+
+        void AckEntities(int seq) { Send(_hostConn, Snapdelta.AckTopic, new Dictionary<string, string> { { "seq", Wire.S(seq) } }); }
+
+        void OnEntityKey(Message m)
+        {
+            if (State != ClientState.Active || !_bridge.InLevel) return;
+            if (!_snapC.OnKey(m)) return;
+            _bridge.ApplyEntities(m.Entities);
+            AckEntities(m.Seq);
+        }
+
+        void OnEntityDelta(Message m)
+        {
+            if (State != ClientState.Active || !_bridge.InLevel) return;
+            bool askKey;
+            var f = _snapC.OnDelta(m, out askKey);
+            if (askKey) { Send(_hostConn, Snapdelta.KeyTopic, new Dictionary<string, string>()); return; }
+            if (f == null) return;
+            _bridge.ApplyEntities(f.Entities);
+            AckEntities(f.Seq);
+        }
+    }
+}

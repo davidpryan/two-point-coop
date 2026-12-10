@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using TwoPointCoop.Core.Net;
+
+namespace TwoPointCoop.Core.Coop
+{
+    /// <summary>Topic names and encoders for the Game messages the co-op session sends. See docs/SESSION.md.</summary>
+    public static class Wire
+    {
+        public const string JoinInfo = "join.info", ActReq = "act.req", ActAns = "act.ans", ActDone = "act.done", HostStateTopic = "hs",
+            Decision = "dec", Dig = "dig", DigRes = "dig.res", Cursor = "cur", Players = "players";
+
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        public static byte[] Encode(string topic, Dictionary<string, string> values)
+        {
+            return Protocol.Encode(new Message { Type = MsgType.Game, Text = topic, Values = values ?? new Dictionary<string, string>() });
+        }
+
+        public static string B64(byte[] b) { return b == null ? "" : Convert.ToBase64String(b); }
+        public static byte[] FromB64(string s) { return string.IsNullOrEmpty(s) ? null : Convert.FromBase64String(s); }
+
+        public static string Get(Dictionary<string, string> v, string k, string dflt = "") { string s; return v != null && v.TryGetValue(k, out s) && s != null ? s : dflt; }
+        public static long GetLong(Dictionary<string, string> v, string k, long dflt = 0) { long n; return long.TryParse(Get(v, k), NumberStyles.Integer, Inv, out n) ? n : dflt; }
+        public static float GetFloat(Dictionary<string, string> v, string k) { float n; return float.TryParse(Get(v, k), NumberStyles.Float, Inv, out n) ? n : 0f; }
+        public static string S(long n) { return n.ToString(Inv); }
+        public static string S(float n) { return n.ToString("R", Inv); }
+
+        public static void WriteAction(PlayerAction a, Dictionary<string, string> v)
+        {
+            v["p"] = S(a.Player); v["rid"] = S(a.RequestId); v["kind"] = a.Kind.ToString();
+            foreach (var kv in a.Args) v["a." + kv.Key] = kv.Value ?? "";
+            if (a.Blob != null) v["blob"] = B64(a.Blob);
+        }
+
+        public static PlayerAction ReadAction(Dictionary<string, string> v)
+        {
+            ActionKind kind;
+            if (!Enum.TryParse(Get(v, "kind"), out kind)) return null;
+            var a = new PlayerAction { Player = (int)GetLong(v, "p"), RequestId = GetLong(v, "rid"), Kind = kind };
+            foreach (var kv in v) if (kv.Key.StartsWith("a.", StringComparison.Ordinal)) a.Args[kv.Key.Substring(2)] = kv.Value;
+            if (v.ContainsKey("blob")) a.Blob = FromB64(v["blob"]);
+            return a;
+        }
+
+        public static Dictionary<string, string> WriteState(HostState s)
+        {
+            var v = new Dictionary<string, string>
+            {
+                { "ep", S(s.Epoch) }, { "lv", s.LevelId ?? "" }, { "bal", S(s.Balance) }, { "y", S(s.Year) }, { "m", S(s.Month) }, { "d", S(s.Day) },
+                { "sp", S(s.SpeedIndex) }, { "pa", s.Paused ? "1" : "0" }, { "rep", S(s.Reputation) },
+            };
+            if (s.Extra != null) foreach (var kv in s.Extra) v["x." + kv.Key] = kv.Value ?? "";
+            return v;
+        }
+
+        public static HostState ReadState(Dictionary<string, string> v)
+        {
+            var s = new HostState
+            {
+                Epoch = GetLong(v, "ep"), LevelId = Get(v, "lv"), Balance = GetLong(v, "bal"), Year = (int)GetLong(v, "y"), Month = (int)GetLong(v, "m"), Day = (int)GetLong(v, "d"),
+                SpeedIndex = (int)GetLong(v, "sp"), Paused = Get(v, "pa") == "1", Reputation = (int)GetLong(v, "rep"),
+            };
+            foreach (var kv in v) if (kv.Key.StartsWith("x.", StringComparison.Ordinal)) s.Extra[kv.Key.Substring(2)] = kv.Value;
+            return s;
+        }
+
+        public static string Fingerprint(Dictionary<string, string> v)
+        {
+            return string.Join("\u0001", v.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + kv.Value).ToArray());
+        }
+
+        /// <summary>DLC ids for the handshake: trimmed, blanks dropped, duplicates removed, sorted. The real game reports one blank name and one duplicate.</summary>
+        public static List<string> CleanDlc(IEnumerable<string> dlc)
+        {
+            if (dlc == null) return new List<string>();
+            return dlc.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x.Trim()).Distinct(StringComparer.Ordinal).OrderBy(x => x, StringComparer.Ordinal).ToList();
+        }
+    }
+}
