@@ -13,7 +13,7 @@ namespace TwoPointCoop.Mod
     public static class Main
     {
         public const string HarmonyId = "com.davidpryan.twopointcoop";
-        public const string ModVersion = "0.10.0";
+        public const string ModVersion = "0.10.1";
         public static UnityModManager.ModEntry Entry;
         public static Harmony Harmony;
         public static bool Active;
