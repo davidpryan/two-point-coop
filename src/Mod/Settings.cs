@@ -15,6 +15,9 @@ namespace TwoPointCoop.Mod
         public static int Port = 7777;
         public static bool AllowUntestedVersion;
         public static string CfgSource = "(none)";
+        // AUTOTEST (test bot, src/Mod/Bot): scenario name from "autotest=<name>" in coop.cfg; empty = bot off.
+        public static string AutoTest = "";
+        public static string PlayerName = "";
 
         public static void LoadCfg()
         {
@@ -32,6 +35,8 @@ namespace TwoPointCoop.Mod
                     if (k == "role") { try { Role = (Role)Enum.Parse(typeof(Role), v, true); } catch (Exception) { Log.Write("coop.cfg: bad role '" + v + "'"); } }
                     else if (k == "ip") HostIp = v;
                     else if (k == "port") { int p; if (int.TryParse(v, out p)) Port = p; }
+                    else if (k == "autotest") AutoTest = v;
+                    else if (k == "name") PlayerName = v;
                     else if (k == "allow_untested") AllowUntestedVersion = v == "1" || v.ToLowerInvariant() == "true";
                 }
                 Log.Write("coop.cfg read from " + path + ": role=" + Role + " ip=" + HostIp + " port=" + Port + " allow_untested=" + AllowUntestedVersion);

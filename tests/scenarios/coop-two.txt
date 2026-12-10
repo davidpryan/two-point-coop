@@ -1,0 +1,29 @@
+# Two-copy scenario: A runs role=host, B runs role=client, both with autotest=coop-two.
+# Lines starting with [host] / [client] run only on that role. The co-op session (src/Mod/Net/CoopRunner) starts
+# listening on the host once its level is loaded; the client connects, receives the host's save and loads it.
+log coop-two starting as %role
+[host] new-sandbox balance=1000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+
+# The client joins the host's level: connect, receive the save, load it.
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+
+[host] build-room GPOffice auto 5 5
+[host] place-item Reception_Desk auto 0
+[host] hire Doctor room=GPOffice
+[host] digest
+
+# Both copies must now agree on the shared state. 'expect-same-digest' compares our digest with the peer's latest.
+wait-seconds 5
+[client] expect rooms = 1
+[client] expect staff >= 1
+expect-same-digest keys=balance,rooms,items,staff
+[host] speed 2
+[host] wait-days 2 timeout=600
+expect-same-digest keys=day,speed
+[host] quicksave
+digest
+[client] quit
+[host] quit

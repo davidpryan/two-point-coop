@@ -1,0 +1,30 @@
+using System;
+
+namespace TwoPointCoop.Core.Coop
+{
+    public enum ClientState { Idle, Connecting, Handshake, Loading, Active, Closed }
+
+    public sealed class SessionOptions
+    {
+        public string Name = "Player";
+        /// <summary>Stable id of this player across reconnects (Steam id); "" = use the name. The same key gets the same player index back.</summary>
+        public string PlayerKey = "";
+        public string ModVersion = "0.1.0";
+        public string Os = "";
+        /// <summary>Host + clients. The plan targets 4.</summary>
+        public int MaxPlayers = 4;
+        public double HostStateHz = 4, EntityHz = 2, CursorHz = 10, DigestSeconds = 1;
+        /// <summary>Consecutive digest mismatches of one client before the host sends it a fresh snapshot.</summary>
+        public int DesyncLimit = 3;
+        public double MinResyncSeconds = 5;
+        public double ActionSeconds = 10, LoadTimeoutSeconds = 120;
+        /// <summary>A client asks the host for a resync when the ordered stream has a gap this long.</summary>
+        public double GapSeconds = 5;
+        public bool AllowOtherModVersion;
+        public bool PauseDuringJoin = true;
+        public int ChunkBytes = Protocol_ChunkBytes;
+        public int ChunksPerUpdate = 4;
+        public const int Protocol_ChunkBytes = 64 * 1024;
+        public Action<string> Log;
+    }
+}

@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using FullInspector;
+using UnityEngine;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    /// <summary>Reflection helpers for private game members (all failures throw with the member name).</summary>
+    internal static class Refl
+    {
+        const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        public static FieldInfo Field(Type t, string name)
+        {
+            for (Type c = t; c != null; c = c.BaseType)
+            {
+                FieldInfo f = c.GetField(name, All | BindingFlags.DeclaredOnly);
+                if (f != null) return f;
+            }
+            throw new MissingFieldException(t.FullName, name);
+        }
+
+        public static object Get(object o, string name) { return Field(o.GetType(), name).GetValue(o); }
+        public static void Set(object o, string name, object v) { Field(o.GetType(), name).SetValue(o, v); }
+
+        public static T TryGet<T>(object o, string name) where T : class
+        {
+            try { return Get(o, name) as T; } catch (Exception) { return null; }
+        }
+
+        public static PropertyInfo Prop(Type t, string name)
+        {
+            for (Type c = t; c != null; c = c.BaseType)
+            {
+                PropertyInfo p = c.GetProperty(name, All | BindingFlags.DeclaredOnly);
+                if (p != null) return p;
+            }
+            throw new MissingMemberException(t.FullName, name);
+        }
+
+        public static void SetProp(object o, string name, object v) { Prop(o.GetType(), name).SetValue(o, v, null); }
+
+        public static MethodInfo Method(Type t, string name, params Type[] args)
+        {
+            for (Type c = t; c != null; c = c.BaseType)
+            {
+                MethodInfo m = args == null || args.Length == 0 && false
+                    ? c.GetMethod(name, All | BindingFlags.DeclaredOnly)
+                    : c.GetMethod(name, All | BindingFlags.DeclaredOnly, null, args, null);
+                if (m != null) return m;
+            }
+            throw new MissingMethodException(t.FullName, name);
+        }
+
+        public static object Call(object o, string name, params object[] args)
+        {
+            Type[] types = new Type[args.Length];
+            for (int i = 0; i < args.Length; i++) types[i] = args[i] == null ? typeof(object) : args[i].GetType();
+            for (Type c = o.GetType(); c != null; c = c.BaseType)
+            {
+                foreach (MethodInfo m in c.GetMethods(All | BindingFlags.DeclaredOnly))
+                {
+                    if (m.Name != name) continue;
+                    ParameterInfo[] ps = m.GetParameters();
+                    if (ps.Length != args.Length) continue;
+                    bool ok = true;
+                    for (int i = 0; i < ps.Length && ok; i++) ok = args[i] == null ? !ps[i].ParameterType.IsValueType : ps[i].ParameterType.IsAssignableFrom(types[i]);
+                    if (ok) return m.Invoke(o, args);
+                }
+            }
+            throw new MissingMethodException(o.GetType().FullName, name);
+        }
+    }
+
+    /// <summary>Stable names for game definitions. Definitions are plain classes wrapped in SharedInstance&lt;T&gt;
+    /// ScriptableObjects; the asset name of the wrapper is the cross-machine key (unique per type, "#id" appended on a clash).</summary>
+    internal static class Defs
+    {
+        static readonly Dictionary<Type, Dictionary<string, object>> ByName = new Dictionary<Type, Dictionary<string, object>>();
+        static readonly Dictionary<Type, Dictionary<object, string>> ByObj = new Dictionary<Type, Dictionary<object, string>>();
+        static readonly Dictionary<Type, Dictionary<string, object>> Wrappers = new Dictionary<Type, Dictionary<string, object>>();
+
+        public static void Reset() { ByName.Clear(); ByObj.Clear(); Wrappers.Clear(); }
+
+        /// <summary>The SharedInstance&lt;T&gt; wrapper object for a definition name (needed by APIs that take SharedInstance).</summary>
+        public static object Wrapper(Type defType, string name)
+        {
+            Find(defType, name);
+            object o;
+            return Wrappers.ContainsKey(defType) && Wrappers[defType].TryGetValue(name, out o) ? o : null;
+        }
+
+        /// <summary>Wall/floor visual overrides are ScriptableObjects themselves (UGC ones have no name and sync as empty).</summary>
+        public static string AssetName(object so) { var u = so as UnityEngine.Object; return u == null ? "" : u.name; }
+        public static T AssetByName<T>(string name) where T : UnityEngine.Object
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            foreach (T t in Resources.FindObjectsOfTypeAll<T>()) if (t != null && t.name == name) return t;
+            return null;
+        }
+
+        static void Build(Type defType)
+        {
+            var names = new Dictionary<string, object>(StringComparer.Ordinal);
+            var objs = new Dictionary<object, string>();
+            var wr = new Dictionary<string, object>(StringComparer.Ordinal);
+            try
+            {
+                Type si = typeof(SharedInstance<>).MakeGenericType(defType);
+                foreach (UnityEngine.Object o in Resources.FindObjectsOfTypeAll(si))
+                {
+                    if (o == null) continue;
+                    object inst = Refl.Prop(o.GetType(), "GetInstance").GetValue(o, null);
+                    if (inst == null || objs.ContainsKey(inst)) continue;
+                    string n = o.name ?? "";
+                    if (names.ContainsKey(n))
+                    {
+                        object id = Refl.Prop(o.GetType(), "GetID").GetValue(o, null);
+                        n = n + "#" + id;
+                    }
+                    names[n] = inst; objs[inst] = n; wr[n] = o;
+                }
+            }
+            catch (Exception ex) { Log.Error("Defs.Build " + defType.Name, ex); }
+            ByName[defType] = names; ByObj[defType] = objs; Wrappers[defType] = wr;
+        }
+
+        static void Ensure(Type t) { if (!ByName.ContainsKey(t)) Build(t); }
+
+        /// <summary>The key of a definition object ("" when it has none, e.g. a UGC definition).</summary>
+        public static string Name(object def)
+        {
+            if (def == null) return "";
+            Type t = def.GetType();
+            Ensure(t);
+            string n;
+            if (ByObj[t].TryGetValue(def, out n)) return n;
+            // the object may be a subclass of a registered base; try the base types once
+            for (Type b = t.BaseType; b != null && b != typeof(object); b = b.BaseType)
+            {
+                Ensure(b);
+                if (ByObj[b].TryGetValue(def, out n)) return n;
+            }
+            return "";
+        }
+
+        public static T Find<T>(string name) where T : class
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            Ensure(typeof(T));
+            object o;
+            if (ByName[typeof(T)].TryGetValue(name, out o)) return o as T;
+            // cache may predate a late-loaded asset: rebuild once
+            Build(typeof(T));
+            return ByName[typeof(T)].TryGetValue(name, out o) ? o as T : null;
+        }
+
+        public static object Find(Type t, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            Ensure(t);
+            object o;
+            if (ByName[t].TryGetValue(name, out o)) return o;
+            Build(t);
+            return ByName[t].TryGetValue(name, out o) ? o : null;
+        }
+    }
+
+    /// <summary>Tiny typed binary encoding for blobs and decision payloads (little-endian, via BinaryWriter).</summary>
+    internal sealed class W
+    {
+        public readonly MemoryStream Ms = new MemoryStream();
+        readonly BinaryWriter _w;
+        public W() { _w = new BinaryWriter(Ms); }
+        public W I(int v) { _w.Write(v); return this; }
+        public W F(float v) { _w.Write(v); return this; }
+        public W B(bool v) { _w.Write(v); return this; }
+        public W S(string v) { _w.Write(v ?? ""); return this; }
+        public W Bytes(byte[] v) { _w.Write(v.Length); _w.Write(v); return this; }
+        public W V3(Vector3 v) { _w.Write(v.x); _w.Write(v.y); _w.Write(v.z); return this; }
+        public byte[] ToArray() { _w.Flush(); return Ms.ToArray(); }
+    }
+
+    internal sealed class R
+    {
+        readonly BinaryReader _r;
+        public R(byte[] data) { _r = new BinaryReader(new MemoryStream(data)); }
+        public int I() { return _r.ReadInt32(); }
+        public float F() { return _r.ReadSingle(); }
+        public bool B() { return _r.ReadBoolean(); }
+        public string S() { return _r.ReadString(); }
+        public byte[] Bytes() { int n = _r.ReadInt32(); return _r.ReadBytes(n); }
+        public Vector3 V3() { return new Vector3(_r.ReadSingle(), _r.ReadSingle(), _r.ReadSingle()); }
+    }
+
+    internal static class Inv
+    {
+        public static string S(int v) { return v.ToString(CultureInfo.InvariantCulture); }
+        public static string S(long v) { return v.ToString(CultureInfo.InvariantCulture); }
+        public static string S(float v) { return v.ToString("R", CultureInfo.InvariantCulture); }
+        public static int I(string s, int d = 0) { int v; return int.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out v) ? v : d; }
+        public static float F(string s, float d = 0f) { float v; return float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : d; }
+        public static string V(Vector3 v) { return S(v.x) + "," + S(v.y) + "," + S(v.z); }
+        public static Vector3 V(string s)
+        {
+            string[] p = (s ?? "").Split(',');
+            return p.Length == 3 ? new Vector3(F(p[0]), F(p[1]), F(p[2])) : Vector3.zero;
+        }
+    }
+}

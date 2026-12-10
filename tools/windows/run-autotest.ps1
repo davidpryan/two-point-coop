@@ -1,0 +1,135 @@
+<#
+.SYNOPSIS
+  Run a scripted test scenario in the test copies with no human at the PC, then collect the logs.
+.DESCRIPTION
+  1. Writes <copy>\coop.cfg with autotest=<scenario> (role=solo for one copy; host then client for two copies).
+  2. Optionally (-Deploy) copies bin\TwoPointCoop.dll and Info.json into <copy>\Mods\TwoPointCoop\.
+  3. Starts the copies (same way as launch-two.ps1; pids go to <Root>\pids.json so stop-two.ps1 works), windowed.
+  4. Waits until every copy's Mods\TwoPointCoop\autotest.log has an "AUTOTEST DONE" line, or -TimeoutMinutes.
+  5. Stops only the pids it started (stop-two.ps1), runs check-owner-untouched.ps1 -Compare, runs collect-results.ps1
+     into <Root>\results\<timestamp>\ and prints the summary. Exit code 0 only when every copy finished with fail=0
+     and the owner install/saves are unchanged.
+  The game is driven by the mod's test bot (src/Mod/Bot) from code: no mouse, no keyboard. See docs/AUTOTEST.md.
+  Run it from a Remote Control session on the PC. Steam must be running and signed in. Quit the real game first.
+.EXAMPLE
+  .\run-autotest.ps1 -Scenario smoke-solo -Deploy
+  .\run-autotest.ps1 -Scenario coop-two -Names A,B -Deploy -TimeoutMinutes 30
+#>
+param(
+    [string] $Scenario = 'smoke-solo',
+    [string[]] $Names = @('A'),
+    [string] $Root = 'F:\tph-coop-test',
+    [string] $Source = 'F:\TPH',
+    [int] $Port = 7777,
+    [int] $TimeoutMinutes = 20,
+    [int] $GapSeconds = 25,
+    [int] $Width = 1280,
+    [int] $Height = 720,
+    [switch] $Deploy,
+    [string] $BinDir = '',
+    [switch] $SkipOwnerCheck,
+    [switch] $DryRun
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'common.ps1')
+$Root = Get-Full $Root; $Source = Get-Full $Source
+if ($Scenario -notmatch '^[A-Za-z0-9_.-]+$') { Fail 'scenario name may only contain letters, digits, _ . -' }
+if (-not $BinDir) { $BinDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'bin' }
+$pidFile = Join-Path $Root 'pids.json'
+if (-not $DryRun) {
+    if (Test-Path -LiteralPath $pidFile) { Fail ($pidFile + ' exists: copies may still be running. Run stop-two.ps1 first.') }
+    if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { Fail 'Steam is not running. Start Steam and sign in first.' }
+    $real = Get-Process -Name 'TPH' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and -not (Test-IsUnder $_.Path $Root) }
+    if ($real) { Fail 'the real game is running (F:\TPH). Quit it first: test copies and the real game must not run together.' }
+}
+$solo = ($Names.Count -eq 1)
+$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$outDir = Join-Path (Join-Path $Root 'results') $stamp
+
+$copies = @()
+$i = 0
+foreach ($name in $Names) {
+    $dir = Resolve-Copy $name $Root
+    $role = $(if ($solo) { 'solo' } elseif ($i -eq 0) { 'host' } else { 'client' })
+    $copies += [pscustomobject]@{ Name = $name; Dir = $dir; Role = $role; Log = (Join-Path $dir 'Mods\TwoPointCoop\autotest.log') }
+    $i++
+}
+
+foreach ($c in $copies) {
+    $cfg = "role=$($c.Role)`r`nip=127.0.0.1`r`nport=$Port`r`nname=$($c.Name)`r`nautotest=$Scenario`r`n"
+    if ($DryRun) { Say ('[dry run] ' + $c.Name + ': coop.cfg [' + ($cfg -replace "`r`n", ', ') + ']'); continue }
+    Write-PrivateText (Join-Path $c.Dir 'coop.cfg') $cfg $Root $Source
+    if ($Deploy) {
+        $modDir = Join-Path $c.Dir 'Mods\TwoPointCoop'
+        New-Item -ItemType Directory -Force -Path $modDir | Out-Null
+        foreach ($f in @('TwoPointCoop.dll', 'Info.json')) {
+            $src = Join-Path $BinDir $f
+            if (-not (Test-Path -LiteralPath $src)) { Fail ($src + ' not found; build the mod first (tools/build-mod.sh) or pass -BinDir') }
+            $dst = Join-Path $modDir $f
+            Assert-Writable $dst $Root $Source
+            Copy-Item -LiteralPath $src -Destination $dst -Force
+        }
+        Say ('deployed mod into ' + $modDir)
+    }
+    # the bot also truncates its log at start; removing it here makes a stale DONE impossible
+    if (Test-Path -LiteralPath $c.Log) { Assert-Writable $c.Log $Root $Source; Remove-Item -LiteralPath $c.Log -Force }
+}
+if ($DryRun) { Say ('[dry run] would start ' + (($copies | ForEach-Object { $_.Name + '(' + $_.Role + ')' }) -join ', ') + ', wait up to ' + $TimeoutMinutes + ' min, stop pids, compare owner hashes, collect to ' + $outDir); exit 0 }
+
+$records = @(); $procs = @{}
+$k = 0
+foreach ($c in $copies) {
+    $gameArgs = @('-screen-fullscreen', '0', '-screen-width', "$($Width)", '-screen-height', "$($Height)", '-logFile', (Join-Path $c.Dir 'Player.log'))
+    Say ('Starting ' + $c.Name + ' (' + $c.Role + ', autotest=' + $Scenario + ')...')
+    $env:SteamAppId = $script:AppId; $env:SteamGameId = $script:AppId
+    $p = Start-Process -FilePath (Join-Path $c.Dir 'TPH.exe') -ArgumentList $gameArgs -WorkingDirectory $c.Dir -PassThru
+    $procs[$c.Name] = $p
+    $records += [ordered]@{ name = $c.Name; pid = $p.Id; started = $p.StartTime.ToString('o'); exe = (Join-Path $c.Dir 'TPH.exe') }
+    [System.IO.File]::WriteAllText($pidFile, (ConvertTo-Json -InputObject @($records) -Depth 3), (New-Object System.Text.UTF8Encoding($false)))
+    $k++
+    if ($k -lt $copies.Count) { Start-Sleep -Seconds $GapSeconds }
+}
+
+$deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+$finished = @{}
+$timedOut = $false
+Say ('Waiting up to ' + $TimeoutMinutes + ' minutes for AUTOTEST DONE in each copy...')
+while ($true) {
+    foreach ($c in $copies) {
+        if ($finished.ContainsKey($c.Name)) { continue }
+        if (Test-Path -LiteralPath $c.Log) {
+            $hit = Select-String -LiteralPath $c.Log -Pattern 'AUTOTEST DONE' -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -Last 1
+            if ($hit) { $finished[$c.Name] = $hit.Line; Say ($c.Name + ': ' + $hit.Line) }
+        }
+        if (-not $finished.ContainsKey($c.Name) -and $procs[$c.Name].HasExited) {
+            # give the log a moment: the quit step writes DONE just before the game exits
+            Start-Sleep -Seconds 2
+            $hit = $null
+            if (Test-Path -LiteralPath $c.Log) { $hit = Select-String -LiteralPath $c.Log -Pattern 'AUTOTEST DONE' -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -Last 1 }
+            if ($hit) { $finished[$c.Name] = $hit.Line; Say ($c.Name + ': ' + $hit.Line) }
+            else { $finished[$c.Name] = 'EXITED WITHOUT DONE (exit code ' + $procs[$c.Name].ExitCode + ')'; Say ($c.Name + ': game exited before the scenario finished') }
+        }
+    }
+    if ($finished.Count -ge $copies.Count) { break }
+    if ((Get-Date) -gt $deadline) { $timedOut = $true; Say 'TIMEOUT: stopping the copies.'; break }
+    Start-Sleep -Seconds 5
+}
+Start-Sleep -Seconds 3
+
+& (Join-Path $PSScriptRoot 'stop-two.ps1') -Root $Root
+
+$ownerOk = $true
+if (-not $SkipOwnerCheck) {
+    if (Test-Path -LiteralPath (Join-Path $Root 'owner-hashes.json')) {
+        & (Join-Path $PSScriptRoot 'check-owner-untouched.ps1') -Source $Source -Root $Root -Compare
+        if ($LASTEXITCODE -ne 0) { $ownerOk = $false }
+    } else { Say 'WARNING: no owner-hashes.json, owner check skipped (run check-owner-untouched.ps1 -Record once, with the real game closed).' }
+}
+
+& (Join-Path $PSScriptRoot 'collect-results.ps1') -Root $Root -Out $outDir -Names ($copies | ForEach-Object { $_.Name }) -Source $Source
+$collectOk = ($LASTEXITCODE -eq 0)
+if (-not $ownerOk) { Say 'OWNER FILES CHANGED: stop and tell the owner.' }
+if ($timedOut) { Say 'RESULT: TIMEOUT' }
+elseif ($ownerOk -and $collectOk) { Say 'RESULT: PASS' }
+else { Say 'RESULT: FAIL' }
+if ($ownerOk -and $collectOk -and -not $timedOut) { exit 0 } else { exit 1 }

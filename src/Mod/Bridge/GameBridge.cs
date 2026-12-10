@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TH20;
+using TwoPointCoop.Core;
+using TwoPointCoop.Core.Coop;
+using UnityEngine;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
+using CoopPlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
+using NetEntityState = TwoPointCoop.Core.Net.EntityState;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    /// <summary>The game side of the co-op session for Two Point Hospital (see docs/BRIDGE.md). One instance, created by Main;
+    /// reach it through <see cref="Instance"/>. Everything here runs on the Unity main thread.
+    /// In CoopRole.Solo every intercept passes straight through (vanilla). Everything is [IL]: built from code reading, never run.</summary>
+    public sealed partial class GameBridge : IGameBridge
+    {
+        public static GameBridge Instance { get; private set; }
+
+        /// <summary>Set by the session: called on the host for each host-only random outcome (domain, subject, occurrence, payload).</summary>
+        public static Action<string, string, int, byte[]> DecisionSink;
+
+        /// <summary>The session sets this when the connection state changes. Defaults from Settings.Role (coop.cfg).</summary>
+        public CoopRole Role { get; set; }
+        /// <summary>This copy's peer index (0 = host); the session sets it after the handshake.</summary>
+        public int LocalPlayer { get; set; }
+        public string LocalName { get; set; }
+
+        /// <summary>>0 while the bridge itself drives game code (Apply, decisions, state sync); every intercept passes through then.</summary>
+        internal static int ApplyDepth;
+        /// <summary>>0 while the game runs a native action whose inner calls must not raise actions of their own (hire -> SetSalary, promote -> SetSalary).</summary>
+        internal static int Nested;
+        internal static bool Applying { get { return ApplyDepth > 0; } }
+        /// <summary>True when a game intercept should act (networked role and not inside our own apply).</summary>
+        internal static bool Active { get { return Instance != null && Instance.Role != CoopRole.Solo && ApplyDepth == 0; } }
+        internal static bool IsClient { get { return Instance != null && Instance.Role == CoopRole.Client; } }
+        internal static bool IsHost { get { return Instance != null && Instance.Role == CoopRole.Host; } }
+
+        public event Action<PlayerAction> LocalAction;
+
+        internal readonly NetIds<Entity> Ids = new NetIds<Entity>();
+
+        public static GameBridge Create()
+        {
+            if (Instance == null) Instance = new GameBridge();
+            return Instance;
+        }
+
+        public static void Dispose()
+        {
+            Instance = null;
+            Defs.Reset();
+        }
+
+        GameBridge()
+        {
+            switch (Settings.Role)
+            {
+                case TwoPointCoop.Mod.Role.Host: Role = CoopRole.Host; break;
+                case TwoPointCoop.Mod.Role.Client: Role = CoopRole.Client; break;
+                default: Role = CoopRole.Solo; break;
+            }
+            LocalName = "Player";
+        }
+
+        // ---- basic facts ----------------------------------------------------------------------------------------
+
+        public bool InLevel { get { return Game.App != null && Game.Level != null && !Game.App.IsLoading; } }
+        public string LevelId { get { try { return Game.Level == null ? "" : Game.Level.Config.UniqueId ?? ""; } catch (Exception) { return ""; } } }
+        public string GameVersion { get { return Game.VersionString; } }
+
+        public IList<string> InstalledDlc
+        {
+            get
+            {
+                var res = new SortedSet<string>(StringComparer.Ordinal);
+                try
+                {
+                    var dm = Game.App == null ? null : Game.App.DLCManager;
+                    if (dm != null)
+                        foreach (var item in dm.AvailableItems)
+                        {
+                            DLCItemDefinition d = item.Instance;
+                            if (d != null && dm.IsDLCInstalled(d)) res.Add(d.AppID.ToString());
+                        }
+                }
+                catch (Exception ex) { Log.Error("InstalledDlc", ex); }
+                return res.ToList();
+            }
+        }
+
+        // ---- local actions ----------------------------------------------------------------------------------------
+
+        /// <summary>Raise a LocalAction. The session stamps Player and RequestId.</summary>
+        internal void Raise(ActionKind kind, Dictionary<string, string> args, byte[] blob, bool done)
+        {
+            var a = new PlayerAction { Player = LocalPlayer, Kind = kind, Blob = blob };
+            if (args != null) foreach (var kv in args) a.Args[kv.Key] = kv.Value;
+            if (done) a.Args["done"] = "1";
+            Log.Write("BRIDGE local action " + kind + (done ? " (done natively)" : " (blocked)") + " " + string.Join(" ", a.Args.Select(kv => kv.Key + "=" + kv.Value).ToArray()));
+            var h = LocalAction;
+            if (h != null) { try { h(a); } catch (Exception ex) { Log.Error("LocalAction handler", ex); } }
+        }
+
+        /// <summary>The one gate every action intercept uses. Returns true when the game's own code must be skipped.
+        /// Solo: false, nothing raised. Host: the game runs natively, the action is raised flagged done=1 (so Apply on the host
+        /// is a no-op and the session only broadcasts). Client: raised, game code skipped.</summary>
+        internal static bool Gate(ActionKind kind, Dictionary<string, string> args, byte[] blob = null)
+        {
+            if (!Active || Nested > 0) return false;
+            try
+            {
+                if (Instance.Role == CoopRole.Host) { Instance.Raise(kind, args, blob, true); return false; }
+                Instance.Raise(kind, args, blob, false);
+                return true;
+            }
+            catch (Exception ex) { Log.Error("Gate " + kind, ex); return false; }
+        }
+
+        // ---- host state -------------------------------------------------------------------------------------------
+
+        public HostState ReadHostState()
+        {
+            var s = new HostState { Epoch = Ids.Epoch, LevelId = LevelId };
+            try
+            {
+                var fm = Game.FinanceManager; if (fm != null) s.Balance = fm.Balance;
+                var tm = Game.TimelineManager;
+                if (tm != null)
+                {
+                    s.Year = tm.Year; s.Month = tm.Month; s.Day = tm.Day;
+                    s.Extra["totalDays"] = Inv.S(tm.TotalGameDaysPassed);
+                    s.Extra["totalMonths"] = Inv.S(tm.TotalGameMonthsPassed);
+                    s.Extra["totalYears"] = Inv.S(tm.TotalGameYearsPassed);
+                    s.Extra["elapsed"] = Inv.S((float)Refl.Get(tm, "_elapsedTime"));
+                }
+                var gt = Game.GameTime;
+                if (gt != null) { s.SpeedIndex = gt.TimeScaleIndex; s.Paused = gt.IsPausedByUser; }
+                var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
+                if (rep != null) s.Reputation = Mathf.RoundToInt(rep.OverallReputation * 1000f);
+            }
+            catch (Exception ex) { Log.Error("ReadHostState", ex); }
+            return s;
+        }
+
+        /// <summary>Client: take the host's balance, date, speed and user pause. Balance is written through the Balance setter
+        /// (fires OnBalanceUpdated only, no income/expense events). Reputation is derived by each copy's own sim, not applied.</summary>
+        public void ApplyHostState(HostState s)
+        {
+            if (s == null || Role == CoopRole.Host || !InLevel) return;
+            ApplyDepth++;
+            try
+            {
+                var fm = Game.FinanceManager;
+                if (fm != null && fm.Balance != s.Balance) fm.Balance = (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, s.Balance));
+
+                var tm = Game.TimelineManager;
+                if (tm != null)
+                {
+                    bool dateDiffers = tm.Day != s.Day || tm.Month != s.Month || tm.Year != s.Year;
+                    if (dateDiffers)
+                    {
+                        Refl.Set(tm, "_day", s.Day); Refl.Set(tm, "_month", s.Month); Refl.Set(tm, "_year", s.Year);
+                        string v;
+                        if (s.Extra.TryGetValue("totalDays", out v)) Refl.Set(tm, "_totalGameDaysPassed", Inv.I(v));
+                        if (s.Extra.TryGetValue("totalMonths", out v)) Refl.Set(tm, "_totalGameMonthsPassed", Inv.I(v));
+                        if (s.Extra.TryGetValue("totalYears", out v)) Refl.Set(tm, "_totalGameYearsPassed", Inv.I(v));
+                    }
+                    string el;
+                    if (s.Extra.TryGetValue("elapsed", out el))
+                    {
+                        float hostElapsed = Inv.F(el), mine = (float)Refl.Get(tm, "_elapsedTime");
+                        if (dateDiffers || Mathf.Abs(hostElapsed - mine) > 2f) Refl.Set(tm, "_elapsedTime", hostElapsed);
+                    }
+                }
+
+                var gt = Game.GameTime;
+                if (gt != null)
+                {
+                    if (gt.TimeScaleIndex != s.SpeedIndex) gt.TimeScaleIndex = s.SpeedIndex;
+                    if (gt.IsPausedByUser != s.Paused) gt.IsPausedByUser = s.Paused;
+                }
+            }
+            catch (Exception ex) { Log.Error("ApplyHostState", ex); }
+            finally { ApplyDepth--; }
+        }
+
+        // ---- digest ---------------------------------------------------------------------------------------------
+
+        public IDictionary<string, string> Digest()
+        {
+            var d = new Dictionary<string, string>(StringComparer.Ordinal);
+            try
+            {
+                // Only values that follow the ordered action/decision stream (docs/SESSION.md rule 5): no balance,
+                // day, speed, reputation or positions, which lag on purpose and would read as false desyncs.
+                var ws = Game.WorldState;
+                if (ws != null)
+                {
+                    int rooms = 0, items = 0;
+                    foreach (Room r in ws.AllRooms)
+                    {
+                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt)) continue;
+                        rooms++;
+                        if (r.FloorPlan != null) items += r.FloorPlan.Items.Count;
+                    }
+                    d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
+                }
+                var cm = Game.Level == null ? null : Game.Level.CharacterManager;
+                if (cm != null) { d["people.staff"] = Inv.S(cm.StaffMembers.Count); d["people.patients"] = Inv.S(cm.Patients.Count); }
+            }
+            catch (Exception ex) { Log.Error("Digest", ex); }
+            return d;
+        }
+
+        // ---- cursors ------------------------------------------------------------------------------------------------
+
+        public CoopPlayerInfo LocalCursor()
+        {
+            var p = new CoopPlayerInfo { Index = LocalPlayer, Name = LocalName };
+            try
+            {
+                var cm = Game.CursorManager;
+                if (cm != null) { Vector3 w = cm.WorldPosition; p.CursorX = w.x; p.CursorY = w.y; p.CursorZ = w.z; }
+            }
+            catch (Exception) { }
+            return p;
+        }
+
+        public void ShowCursors(IList<CoopPlayerInfo> players)
+        {
+            var keep = new HashSet<int>();
+            if (players != null)
+                foreach (CoopPlayerInfo p in players)
+                {
+                    if (p == null || p.Index == LocalPlayer) continue;
+                    keep.Add(p.Index);
+                    Overlay.SetRemoteCursor(p.Index, new Vector3(p.CursorX, p.CursorY, p.CursorZ), string.IsNullOrEmpty(p.Name) ? "player " + p.Index : p.Name);
+                }
+            Overlay.RetainRemoteCursors(keep);
+        }
+    }
+}

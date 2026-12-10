@@ -19,7 +19,7 @@ if [ "${1:-}" = "--excluded" ]; then
 fi
 skip() { local e; for e in "${EXCLUDED[@]}"; do [ "${e%%|*}" = "$1" ] && return 0; done; return 1; }
 {
-  for f in src/Core/*.cs src/Core/Net/*.cs tests/*.cs; do
+  for f in src/Core/*.cs src/Core/Net/*.cs src/Core/Coop/*.cs tests/*.cs; do
     [ -f "$f" ] || continue
     skip "$f" || echo "$f"
   done

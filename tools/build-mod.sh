@@ -22,6 +22,8 @@ ARGS=(-langversion:6 -target:library -nostdlib -noconfig -nowarn:1591 -out:"$OUT
 for f in "$MANAGED"/UnityEngine*.dll; do ARGS+=("-r:$f"); done
 for f in "$MANAGED"/com.rlabrecque.steamworks.net.dll "$MANAGED"/Unity.TextMeshPro.dll "$MANAGED"/Rewired_Core.dll; do [ -f "$f" ] && ARGS+=("-r:$f"); done
 cd "$ROOT"
+# Test-bot scenarios (tests/scenarios/*.txt) are embedded as resources "scenario.<name>.txt".
+for f in tests/scenarios/*.txt; do [ -f "$f" ] && ARGS+=("-resource:$f,scenario.$(basename "$f")"); done
 SRC=()
 while IFS= read -r f; do SRC+=("$f"); done < <(find src/Mod -name '*.cs' -not -path 'src/Mod/Testing/*' | sort)
 for d in src/Core src/Mod/Testing; do
