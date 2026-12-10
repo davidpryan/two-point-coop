@@ -9,6 +9,10 @@ namespace TwoPointCoop.Core.Coop
         public string Name = "Player";
         /// <summary>Stable id of this player across reconnects (Steam id); "" = use the name. The same key gets the same player index back.</summary>
         public string PlayerKey = "";
+        /// <summary>Which run of the game this is (random per process). Sent in the Hello so that, without a PlayerKey, the host
+        /// can tell a namesake on another computer (a new player) from this copy reconnecting (which replaces its old connection).</summary>
+        public string RunId = ProcessRunId;
+        public static readonly string ProcessRunId = Guid.NewGuid().ToString("N").Substring(0, 12);
         public string ModVersion = "0.1.0";
         public string Os = "";
         /// <summary>Host + clients. The plan targets 4.</summary>

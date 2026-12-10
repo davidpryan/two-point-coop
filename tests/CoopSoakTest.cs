@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost();
+            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -325,6 +325,40 @@ static class CoopSoakTest
         var again = w.AddClient("A", "ka");
         bool ok = w.RunUntil(() => w.Active(again) && w.Host.Session.ActivePlayers.Count == 1, 30);
         Check(ok && again.Session.LocalIndex == 1, "and the player can join again in the same slot");
+    }
+
+    /// <summary>Two players with the same name and no player key (TCP: Museum and Campus never set one, Hospital only on Steam;
+    /// the default name is "Player"): the second's join "replaced" the first, whose runner reconnected and replaced the second,
+    /// and so on. Each copy of the game now says which run of the game it is, so a namesake from another computer is a new player.</summary>
+    static void NamesakesBothPlay()
+    {
+        var w = new SimWorld("good-wifi", 4004);
+        w.Host.Game.SpawnPatients = false;
+        var a = w.AddClient("Player", "", null, o => o.RunId = "run-a");
+        w.RunUntil(() => w.Active(a), 30);
+        var left = new List<string>(); w.Host.Session.PlayerLeft += (i, n) => left.Add(n);
+        var b = w.AddClient("Player", "", null, o => o.RunId = "run-b");
+        w.RunUntil(() => w.Active(b), 30);
+        w.Run(2);
+        Check(w.Active(a) && w.Active(b) && left.Count == 0 && a.ClosedWith == null, "a second \"Player\" from another computer joins without throwing the first out (" + a.Session.State + "/" + b.Session.State + ", left: " + string.Join(",", left.ToArray()) + ")");
+        Check(a.Session.LocalIndex != b.Session.LocalIndex && w.Host.Session.ActivePlayers.Count == 2, "they are two players (" + a.Session.LocalIndex + ", " + b.Session.LocalIndex + ")");
+        var names = w.Host.Session.Players.Select(p => p.Name).ToList();
+        Check(names.Distinct().Count() == names.Count, "and the player list tells them apart (" + string.Join(", ", names.ToArray()) + ")");
+    }
+
+    /// <summary>The same copy of the game (same run) coming back before its old connection was noticed lost still replaces it.</summary>
+    static void NamesakeReconnects()
+    {
+        var w = new SimWorld("none", 4005);
+        w.Host.Game.SpawnPatients = false;
+        var a = w.AddClient("Player", "", null, o => o.RunId = "run-a");
+        w.RunUntil(() => w.Active(a), 30);
+        int index = a.Session.LocalIndex;
+        a.End.Links.Clear();   // the link dies silently: the host has not noticed
+        var again = w.AddClient("Player", "", null, o => o.RunId = "run-a");
+        w.RunUntil(() => w.Active(again), 30);
+        w.Run(1);
+        Check(w.Active(again) && again.Session.LocalIndex == index && w.Host.Session.ActivePlayers.Count == 1, "the same game reconnecting replaces its stale connection and keeps its slot (" + again.Session.LocalIndex + ", " + w.Host.Session.ActivePlayers.Count + " active)");
     }
 
     static void Send(SimWorld.Member m, PlayerAction a, Dictionary<SimWorld.Member, Ledger> ledgers)
