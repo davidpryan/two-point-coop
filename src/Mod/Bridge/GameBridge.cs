@@ -335,6 +335,7 @@ namespace TwoPointCoop.Mod.Bridge
                         if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += r.FloorPlan.Items.Count;
                     d["world.hospital-items"] = Inv.S(hosp);
                 }
+                RoomSettingsDigest(d); DlcDigest(d);   // world.roomsettings, world.electricity (RoomSettings.cs, DlcActions.cs)
                 // Staff count follows hire/fire actions; the host's held new hire (on the cursor, not hired yet) is left out.
                 // people.patients used to be left out (local departures made it differ for minutes and forced resyncs); see below.
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;

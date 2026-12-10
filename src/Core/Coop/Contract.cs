@@ -29,6 +29,8 @@ namespace TwoPointCoop.Core.Coop
         // appended: room edit lock (acquire/release), item repair/upgrade buttons, "who can use this room" toggles, staff resignation,
         // staff/patient/room rename, robo-janitor kit (select = request, spawn = the host's result)
         EditLock, ItemMaintenance, RoomWhoCanUse, StaffResign, RenameCharacter, RoboJanitor,
+        // appended: room settings (high-priority jobs, extra staff, use type, era, queue order; Args setting/value absolute), DLC actions (Args op)
+        RoomSetting, DlcAction,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.
