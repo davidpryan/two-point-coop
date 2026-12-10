@@ -39,6 +39,7 @@ namespace TpmCoop
             a.Args["wp"] = BuildNet.V(it.WorldPosition);
             a.Args["rot"] = BuildNet.F(it.LocalRotation);
             a.Args["var"] = BuildNet.S(it.VariationID);
+            ItemsExtra.DescribeLook(it, a);   // swatch + tint picked on the cursor (ItemsExtra.cs)
         }
 
         // ---- handlers
@@ -53,8 +54,10 @@ namespace TpmCoop
             if (def == null) { refuse = "unknown item definition " + a.Get("def"); return false; }
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
+            if (!replay && !Funds.Check(def.Cost, "that item", out refuse)) return false;
             var it = Spawn(def, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), hostId, !replay);
             if (it == null) { refuse = "the game could not create the item"; return false; }
+            ItemsExtra.ApplyLook(it, a);
             Final(a, it, replay);   // clients create it with the host's id and final position
             return true;
         }

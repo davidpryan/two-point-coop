@@ -40,6 +40,7 @@ namespace TpmCoop
             Try("MuseumSystems", MuseumSystems.Register);
             Try("Pricing", Pricing.Register);
             Try("Queues", Queues.Register);
+            Try("ItemsExtra", ItemsExtra.Register);
             // feature files add themselves here
         }
 
