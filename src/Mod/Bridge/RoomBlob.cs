@@ -90,9 +90,19 @@ namespace TwoPointCoop.Mod.Bridge
                 if (wrapper == null) { refuse = "unknown item definition " + ip.Def; return null; }
                 t.Items.Add(new RoomTemplateItem { Definition = (SharedInstance<RoomItemDefinition>)wrapper, Position = ip.Pos, Rotation = ip.Rot, IsHospitalWindow = ip.Window });
             }
-            GridCoord center = new GridCoord(AnchorX + Width / 2, AnchorY + Height / 2);
-            HospitalMap map = level.WorldState.GetHospitalPlotAtWorldPosition(center);
-            if (map == null) { refuse = "no hospital plot at " + center.X + "," + center.Y; return null; }
+            // The plot the room stands on, found the way CursorRoomBuild does for the first tile of a blueprint:
+            // WorldState.GetHospitalMapAtWorldPosition (built hospital maps). GetHospitalPlotAtWorldPosition is a different lookup
+            // (only the *unbuilt* maps, for the plot-purchase picker) and returns null on any bought, built plot.
+            HospitalMap map = null;
+            GridCoord probe = new GridCoord(AnchorX, AnchorY);
+            for (int y = 0; y < Height && map == null; y++)
+                for (int x = 0; x < Width && map == null; x++)
+                {
+                    if (!Tiles[x, y]) continue;
+                    probe = new GridCoord(AnchorX + x, AnchorY + y);
+                    map = level.WorldState.GetHospitalMapAtWorldPosition(probe);
+                }
+            if (map == null) { refuse = "no built hospital plot under the footprint (first tile " + probe.X + "," + probe.Y + ", " + Width + "x" + Height + ")"; return null; }
             var fp = new FloorPlan(t, level, map);
             fp.OwningRoom = owner;
             fp.RecalculateWalls();

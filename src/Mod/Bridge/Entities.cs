@@ -74,9 +74,18 @@ namespace TwoPointCoop.Mod.Bridge
                 foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
                 {
                     JobApplicantPool pool = Game.Level.JobApplicantManager.GetJobApplicantPool(t);
-                    for (int i = 0; i < pool.Applicants.Count; i++) m.Applicants.Add(new BindApplicant { Type = t.ToString(), Index = i, Key = ApplicantKey(pool.Applicants[i]) ?? "" });
+                    for (int i = 0; i < pool.Applicants.Count; i++)
+                    {
+                        JobApplicant a = pool.Applicants[i];
+                        ApplicantData d = null;
+                        try { d = CaptureApplicant(a); } catch (Exception ex) { Log.Error("HostNumber: applicant data", ex); }
+                        m.Applicants.Add(new BindApplicant { Type = t.ToString(), Index = i, Key = ApplicantKey(a) ?? "", Data = d });
+                    }
                 }
-                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + Ids.Count + " objects, " + m.Applicants.Count + " applicants (host, stable)");
+                m.Plots.AddRange(LocalPlots());
+                if (Game.Level != null && Game.Level.Metagame != null) m.HostSilver = Game.Level.Metagame.TotalSilver();
+                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + Ids.Count + " objects, " + m.Applicants.Count + " applicants (" + m.Applicants.Count(x => x.Data != null) + " with data), plots bought "
+                    + PlotDiff.Owned(m.Plots) + " of " + m.Plots.Count + ", kudosh " + m.HostSilver + " (host, stable)");
             }
             catch (Exception ex) { Log.Error("HostNumber", ex); }
             return m;
@@ -91,9 +100,10 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 BindResult<Entity> res = NetBinder.Resolve(m, CollectSynced());
                 foreach (var kv in res.Matched) Ids.Bind(kv.Key, kv.Value);
-                KeyApplicantsFromManifest(m);
+                string apps = KeyApplicantsFromManifest(m);
+                string plots = SyncPlots(m);
                 LastBindSummary = res.Summary();
-                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + LastBindSummary);
+                Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + LastBindSummary + "; " + apps + "; " + plots);
                 if (res.Clean) { _bindFailures = 0; return; }
                 foreach (BindEntry e in res.MissingLocal) Log.Write("BRIDGE bind: host " + e.Kind + " #" + e.NetId + " " + e.Def + " at " + e.X + "," + e.Z + " has no local match");
                 int destroyed = 0;
@@ -124,25 +134,129 @@ namespace TwoPointCoop.Mod.Bridge
 
         string NewApplicantKey() { return "h" + Ids.Epoch + "." + (++_applicantCounter); }
 
-        /// <summary>Client: take the host's applicant keys (type + pool index in the loaded save); any applicant the manifest lacks gets a local fallback key.</summary>
-        void KeyApplicantsFromManifest(BindManifest m)
+        /// <summary>Client: key the loaded pools with the host's applicant keys. Matched by type + pool index when the data agrees,
+        /// else by data anywhere in the pool (ApplicantMatcher, game-free). Host applicants this copy lacks are created from the
+        /// manifest's data; local ones the host lacks are removed (nobody could hire them through the host). Then each pool is put
+        /// in the host's order. Returns a summary for the bind log line.</summary>
+        string KeyApplicantsFromManifest(BindManifest m)
         {
             var jam = Game.Level == null ? null : Game.Level.JobApplicantManager;
-            if (jam == null) return;
+            if (jam == null) return "applicants: no JobApplicantManager";
+            _goneApplicants.Clear();
+            var local = new List<ApplicantCandidate<JobApplicant>>();
             foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
             {
                 JobApplicantPool pool = jam.GetJobApplicantPool(t);
-                string ts = t.ToString();
                 for (int i = 0; i < pool.Applicants.Count; i++)
                 {
-                    BindApplicant ba = m.Applicants.FirstOrDefault(x => x.Index == i && x.Type == ts && x.Key.Length > 0);
-                    SetApplicantKey(pool.Applicants[i], ba != null ? ba.Key : "e" + Ids.Epoch + "." + ts + "." + i);
+                    string fp = "";
+                    try { fp = CaptureApplicant(pool.Applicants[i]).Fingerprint(); } catch (Exception ex) { Log.Error("applicant fingerprint", ex); }
+                    local.Add(new ApplicantCandidate<JobApplicant> { Obj = pool.Applicants[i], Type = t.ToString(), Index = i, Fingerprint = fp });
                 }
             }
+            ApplicantMatch<JobApplicant> res = ApplicantMatcher.Match(m.Applicants, local);
+            foreach (var kv in res.Matched) SetApplicantKey(kv.Value, kv.Key.Key);
+            int created = 0, removed = 0;
+            ApplyDepth++;
+            try
+            {
+                foreach (BindApplicant h in res.MissingLocal)
+                {
+                    if (h.Data == null) { Log.Write("BRIDGE bind: host applicant " + h.Key + " (" + h.Type + " #" + h.Index + ") is not here and the host sent no data"); continue; }
+                    string why;
+                    JobApplicant a = MakeApplicant(h.Data, h.Key, out why);
+                    if (a != null) { created++; Log.Write("BRIDGE bind: host applicant " + h.Key + " (" + h.Type + " #" + h.Index + ") was not in the loaded pool; created " + h.Data); }
+                    else Log.Write("BRIDGE bind: host applicant " + h.Key + " could not be created: " + why);
+                }
+                // Remove local-only applicants only when the host's manifest is whole (plots are written after the applicants, so an
+                // old manifest or a host that failed half-way has none); otherwise keep them under a local fallback key.
+                bool whole = m.Plots.Count > 0;
+                foreach (ApplicantCandidate<JobApplicant> c in res.Extra)
+                {
+                    JobApplicantPool pool = jam.GetJobApplicantPool(c.Obj.Definition._type);
+                    if (whole && pool.Applicants.Contains(c.Obj))
+                    {
+                        Log.Write("BRIDGE bind: local applicant " + c.Type + " #" + c.Index + " (" + c.Fingerprint + ") is not on the host; removed");
+                        pool.RemoveApplicant(c.Obj); removed++;
+                    }
+                    else SetApplicantKey(c.Obj, "e" + Ids.Epoch + "." + c.Type + "." + c.Index);
+                }
+                // host order (JobApplicantPool.Update removes Applicants[0] on the host; the hire menu lists in pool order)
+                var order = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (BindApplicant h in m.Applicants) if (!string.IsNullOrEmpty(h.Key)) order[h.Key] = h.Index;
+                foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
+                {
+                    List<JobApplicant> list = jam.GetJobApplicantPool(t).Applicants;
+                    var sorted = list.OrderBy(a => { int ix; string k = ApplicantKey(a); return k != null && order.TryGetValue(k, out ix) ? ix : int.MaxValue; }).ToList();
+                    list.Clear(); list.AddRange(sorted);
+                }
+            }
+            catch (Exception ex) { Log.Error("KeyApplicantsFromManifest", ex); }
+            finally { ApplyDepth--; }
+            return res.Summary(m.Applicants.Count) + (created + removed > 0 ? " (created " + created + ", removed " + removed + ")" : "");
+        }
+
+        /// <summary>Every hospital plot of the loaded level: ownership and build state.</summary>
+        static List<BindPlot> LocalPlots()
+        {
+            var list = new List<BindPlot>();
+            var ws = Game.WorldState; if (ws == null) return list;
+            for (int i = 0; i < ws.HospitalPlots.Count; i++) list.Add(new BindPlot { Index = i, Bought = ws.HospitalPlots[i].Bought, Built = ws.HospitalPlots[i].Built });
+            return list;
+        }
+
+        /// <summary>Client: make this copy's plot ownership the host's. Plot state is part of the level save (HospitalPlot._bought,
+        /// _state, _hospitalMap are saved fields), so normally nothing differs; a plot the host owns and this copy does not is bought
+        /// the way SandboxSettings.Apply does for "all plots" (SetBoughtNoBuild + WorldState.SetBoughtHospitalMap, no charge).
+        /// Also matches the host's kudosh (the client's fresh sandbox metagame has none). Returns a summary for the bind line.</summary>
+        string SyncPlots(BindManifest m)
+        {
+            var ws = Game.WorldState;
+            if (ws == null) return "plots: no world";
+            List<BindPlot> here = LocalPlots();
+            if (m.Plots.Count == 0) return "plots here " + PlotDiff.Owned(here) + " (host sent none)";
+            PlotDiff d = PlotDiff.Compare(m.Plots, here);
+            int fixedN = 0;
+            if (d.BuyHere.Count > 0)
+            {
+                ApplyDepth++;
+                try
+                {
+                    foreach (int i in d.BuyHere)
+                    {
+                        if (i < 0 || i >= ws.HospitalPlots.Count) continue;
+                        HospitalPlot p = ws.HospitalPlots[i];
+                        p.SetBoughtNoBuild();
+                        if (p.HospitalMap != null)
+                        {
+                            ws.SetBoughtHospitalMap(p.HospitalMap);
+                            if (p.HospitalMap.HasMergedPlots) p.HospitalMap.RebuildWalls();
+                        }
+                        fixedN++;
+                    }
+                    ws.UpdateNavigation();
+                }
+                catch (Exception ex) { Log.Error("SyncPlots", ex); }
+                finally { ApplyDepth--; }
+            }
+            foreach (int i in d.OnlyHere) Log.Write("BRIDGE bind: plot " + i + " is bought here and not on the host (left as is)");
+            foreach (int i in d.BuildState) Log.Write("BRIDGE bind: plot " + i + " build state differs (host built=" + m.Plots.First(p => p.Index == i).Built + ")");
+            string silver = "";
+            var mg = Game.Level == null ? null : Game.Level.Metagame;
+            if (m.HostSilver >= 0 && mg != null && _join != null && _join.Sandbox && ReferenceEquals(mg, _joinMetagame))
+            {
+                int diff = m.HostSilver - mg.TotalSilver();
+                if (diff > 0) { mg.AwardSilver(diff); silver = ", kudosh +" + diff + " to the host's " + m.HostSilver; }
+            }
+            return "plots bought host " + PlotDiff.Owned(m.Plots) + ", here " + PlotDiff.Owned(LocalPlots()) + (fixedN > 0 ? " (bought " + fixedN + " here)" : "") + silver;
         }
 
         internal void SetApplicantKey(JobApplicant a, string key) { _applicantKeys.Remove(a); _applicantKeys.Add(a, key); }
         internal string ApplicantKey(JobApplicant a) { string k; return a != null && _applicantKeys.TryGetValue(a, out k) ? k : null; }
+
+        /// <summary>Client: applicants the host removed (ApplyApplicantRemove), kept briefly by key so a HireStaff that arrives after
+        /// the removal (the host's pool lost the applicant before the hire was broadcast) still finds the same object.</summary>
+        readonly Dictionary<string, JobApplicant> _goneApplicants = new Dictionary<string, JobApplicant>(StringComparer.Ordinal);
 
         internal JobApplicant FindApplicant(string key)
         {
@@ -317,59 +431,92 @@ namespace TwoPointCoop.Mod.Bridge
             Game.Level.CharacterManager.DestroyCharacter(c);
         }
 
-        // applicant: key, staffDef, sex, rank, happiness, experience, feePct, firstTerm, lastTerm, userName, flavourTraits, traits[], quals[(def, complete, points)]
+        /// <summary>The host's applicant as game-free data (what EmitApplicant, the manifest and HireStaff carry).</summary>
+        internal static ApplicantData CaptureApplicant(JobApplicant a)
+        {
+            var d = new ApplicantData { Def = Defs.Name(a.Definition), Sex = (int)a.Sex, Rank = a.Rank, Happiness = a.Happiness, Experience = a.Experience };
+            d.FeePct = (float)Refl.Get(a, "_recruitmentFeePercentage");
+            CharacterName n = a.Name;   // a struct
+            d.First = n.FirstName.Term ?? "";
+            d.Last = n.LastName.Term ?? "";
+            d.User = n.GetUserSpecifiedName() ?? "";
+            if (a.Traits != null)
+            {
+                d.Flavour = (string)Refl.Get(a.Traits, "_flavourTraits") ?? "";
+                var traits = (List<CharacterTraitDefinition>)Refl.Get(a.Traits, "_traits");
+                if (traits != null) foreach (var t in traits) d.Traits.Add(Defs.Name(t));
+            }
+            if (a.Qualifications != null)
+                foreach (QualificationSlot q in a.Qualifications)
+                    d.Quals.Add(new ApplicantData.Qual { Def = Defs.Name(q.Definition), Complete = q.IsComplete(), Points = q.TrainingPoints });
+            return d;
+        }
+
+        /// <summary>Client: put the host's applicant in this copy's pool under its key. The pool's own AddApplicant makes it (random),
+        /// then every field the hire menu shows or the Staff inherits is overwritten with the host's values, and the looks are rolled
+        /// again for the host's sex (JobApplicant.SetupVisuals) so the body matches. Caller holds the apply flag.</summary>
+        JobApplicant MakeApplicant(ApplicantData d, string key, out string why)
+        {
+            why = null;
+            var staffDef = Defs.Find<StaffDefinition>(d.Def);
+            if (staffDef == null) { why = "unknown staff definition " + d.Def; return null; }
+            var traits = new List<CharacterTraitDefinition>();
+            foreach (string tn in d.Traits) { var t = Defs.Find<CharacterTraitDefinition>(tn); if (t != null) traits.Add(t); else Log.Write("BRIDGE applicant " + key + ": unknown trait " + tn + " (skipped)"); }
+            var quals = new List<QualificationSlot>();
+            foreach (ApplicantData.Qual q in d.Quals)
+            {
+                var qd = Defs.Find<QualificationDefinition>(q.Def);
+                if (qd == null) { Log.Write("BRIDGE applicant " + key + ": unknown qualification " + q.Def + " (skipped)"); continue; }
+                var slot = new QualificationSlot(qd, q.Complete); Refl.SetProp(slot, "TrainingPoints", q.Points); quals.Add(slot);
+            }
+
+            var jam = Game.Level.JobApplicantManager;
+            JobApplicantPool pool = jam.GetJobApplicantPool(staffDef._type);
+            var cfg = Refl.Get(jam, "_config");
+            float[] fees = (float[])Refl.Get(cfg, "RecruitmentFeePercentage");
+            int before = pool.Applicants.Count;
+            ApplyDepth++;
+            try { pool.AddApplicant(fees, (WeightedList<QualificationDefinition>)Refl.Get(jam, "_qualifications"), (CharacterTraitsManager)Refl.Get(jam, "_characterTraitsManager"), Game.Level.Metagame, Game.Level); }
+            finally { ApplyDepth--; }
+            if (pool.Applicants.Count <= before) { why = "the pool did not add an applicant"; return null; }
+            JobApplicant a = pool.Applicants[pool.Applicants.Count - 1];
+            Character.Sex rolled = a.Sex;
+            Refl.SetProp(a, "Sex", (Character.Sex)d.Sex);
+            Refl.SetProp(a, "Rank", d.Rank);
+            Refl.SetProp(a, "Happiness", d.Happiness);
+            Refl.SetProp(a, "Experience", d.Experience);
+            Refl.Set(a, "_recruitmentFeePercentage", d.FeePct);
+            var name = new CharacterName { FirstName = new LocalisedString(d.First), LastName = new LocalisedString(d.Last) };
+            if (!string.IsNullOrEmpty(d.User)) name.SetUserSpecifiedName(d.User);
+            Refl.SetProp(a, "Name", name);
+            Refl.SetProp(a, "Traits", new CharacterTraits(traits, d.Flavour));
+            Refl.SetProp(a, "Qualifications", quals);
+            if (rolled != (Character.Sex)d.Sex)
+            {
+                try { Refl.Call(a, "SetupVisuals", staffDef); }
+                catch (Exception ex) { Log.Error("applicant visuals", ex); }
+            }
+            SetApplicantKey(a, key);
+            _goneApplicants.Remove(key);
+            return a;
+        }
+
+        // applicant: key, ApplicantData (see NetBind.cs)
         internal void EmitApplicant(JobApplicantPool pool, JobApplicant a)
         {
             string key = NewApplicantKey();
             SetApplicantKey(a, key);
-            var w = new W().S(key).S(Defs.Name(a.Definition)).I((int)a.Sex).I(a.Rank).F(a.Happiness).F(a.Experience);
-            w.F((float)Refl.Get(a, "_recruitmentFeePercentage"));
-            CharacterName n = a.Name;
-            w.S(n.FirstName.Term).S(n.LastName.Term).S(n.GetUserSpecifiedName());
-            w.S((string)Refl.Get(a.Traits, "_flavourTraits"));
-            var traits = (List<CharacterTraitDefinition>)Refl.Get(a.Traits, "_traits");
-            w.I(traits.Count); foreach (var t in traits) w.S(Defs.Name(t));
-            w.I(a.Qualifications.Count);
-            foreach (QualificationSlot q in a.Qualifications) w.S(Defs.Name(q.Definition)).B(q.IsComplete()).F(q.TrainingPoints);
-            Decide("applicant", Defs.Name(a.Definition), w.ToArray());
+            Decide("applicant", Defs.Name(a.Definition), new W().S(key).Bytes(CaptureApplicant(a).Encode()).ToArray());
         }
 
         void ApplyApplicantDecision(byte[] payload)
         {
             var r = new R(payload);
-            string key = r.S(), defName = r.S(); int sex = r.I(), rank = r.I(); float happy = r.F(), exp = r.F(), fee = r.F();
-            string first = r.S(), last = r.S(), user = r.S(), flavour = r.S();
-            var staffDef = Defs.Find<StaffDefinition>(defName);
-            if (staffDef == null) { Log.Write("BRIDGE applicant: unknown staff def " + defName); return; }
+            string key = r.S();
+            ApplicantData d = ApplicantData.Decode(r.Bytes());
             if (FindApplicant(key) != null) return;
-            var traits = new List<CharacterTraitDefinition>();
-            int nt = r.I(); for (int i = 0; i < nt; i++) { var t = Defs.Find<CharacterTraitDefinition>(r.S()); if (t != null) traits.Add(t); }
-            var quals = new List<QualificationSlot>();
-            int nq = r.I();
-            for (int i = 0; i < nq; i++)
-            {
-                var qd = Defs.Find<QualificationDefinition>(r.S()); bool complete = r.B(); float pts = r.F();
-                if (qd != null) { var slot = new QualificationSlot(qd, complete); Refl.SetProp(slot, "TrainingPoints", pts); quals.Add(slot); }
-            }
-
-            // Let the game's own pool make the applicant (random), then overwrite every random field with the host's values.
-            var jam = Game.Level.JobApplicantManager;
-            JobApplicantPool pool = jam.GetJobApplicantPool(staffDef._type);
-            var cfg = Refl.Get(jam, "_config");
-            float[] fees = (float[])Refl.Get(cfg, "RecruitmentFeePercentage");
-            pool.AddApplicant(fees, (WeightedList<QualificationDefinition>)Refl.Get(jam, "_qualifications"), (CharacterTraitsManager)Refl.Get(jam, "_characterTraitsManager"), Game.Level.Metagame, Game.Level);
-            JobApplicant a = pool.Applicants[pool.Applicants.Count - 1];
-            Refl.SetProp(a, "Sex", (Character.Sex)sex);
-            Refl.SetProp(a, "Rank", rank);
-            Refl.SetProp(a, "Happiness", happy);
-            Refl.SetProp(a, "Experience", exp);
-            Refl.Set(a, "_recruitmentFeePercentage", fee);
-            var name = new CharacterName { FirstName = new LocalisedString(first), LastName = new LocalisedString(last) };
-            if (!string.IsNullOrEmpty(user)) name.SetUserSpecifiedName(user);
-            Refl.SetProp(a, "Name", name);
-            Refl.SetProp(a, "Traits", new CharacterTraits(traits, flavour));
-            Refl.SetProp(a, "Qualifications", quals);
-            SetApplicantKey(a, key);
+            string why;
+            if (MakeApplicant(d, key, out why) == null) Log.Write("BRIDGE applicant " + key + " not created: " + why);
         }
 
         internal void EmitApplicantRemoved(JobApplicant a)
@@ -380,13 +527,35 @@ namespace TwoPointCoop.Mod.Bridge
 
         void ApplyApplicantRemove(byte[] payload)
         {
-            JobApplicant a = FindApplicant(new R(payload).S());
+            string key = new R(payload).S();
+            JobApplicant a = FindApplicant(key);
             if (a == null) return;
+            if (_goneApplicants.Count >= 64) _goneApplicants.Clear();
+            _goneApplicants[key] = a;
             foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
             {
                 var pool = Game.Level.JobApplicantManager.GetJobApplicantPool(t);
                 if (pool.Applicants.Contains(a)) { pool.RemoveApplicant(a); return; }
             }
+        }
+
+        /// <summary>Client, HireStaff replay: the host's applicant by key. In the pool; or removed a moment ago by an
+        /// applicant.remove decision that overtook the hire; or rebuilt from the data the host put in the action's Blob.</summary>
+        JobApplicant ResolveHireApplicant(PlayerAction a, out string how)
+        {
+            string key = a.Get("applicant");
+            how = "pool";
+            JobApplicant app = FindApplicant(key);
+            if (app != null) return app;
+            if (key.Length > 0 && _goneApplicants.TryGetValue(key, out app)) { _goneApplicants.Remove(key); how = "recently removed by the host"; return app; }
+            if (a.Blob == null || a.Blob.Length == 0) { how = "not here and the host sent no applicant data"; return null; }
+            ApplicantData d;
+            try { d = ApplicantData.Decode(a.Blob); }
+            catch (Exception ex) { how = "bad applicant data: " + ex.Message; return null; }
+            string why;
+            app = MakeApplicant(d, key, out why);
+            how = app != null ? "created from the host's data (" + d + ")" : "could not be created: " + why;
+            return app;
         }
 
         // challenge: config name (CreateNewChallenge) or active challenge type name (ChallengeSchedule.Play)

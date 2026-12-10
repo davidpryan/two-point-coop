@@ -47,6 +47,20 @@ namespace TwoPointCoop.Core.Coop
         public event Action<string> Rejected;
         /// <summary>Client: the connection is gone (text).</summary>
         public event Action<string> Closed;
+        /// <summary>A test/scenario message from the other side (player index it came from, 0 = host). Not part of the game stream: lost if the link is down, never buffered.</summary>
+        public event Action<int, Dictionary<string, string>> ScenarioMessage;
+
+        static void Raise(Action<int, Dictionary<string, string>> h, int from, Dictionary<string, string> v) { if (h != null) h(from, v); }
+
+        /// <summary>Sends a small scenario/test message: host to every active client, client to the host. Returns false when there is nobody to send to.</summary>
+        public bool SendScenario(Dictionary<string, string> v)
+        {
+            if (_disposed) return false;
+            if (_role == Role.Host) { if (!_peers.Any(p => p.Active && !p.Dropped)) return false; HostScenario(v); return true; }
+            if (State != ClientState.Active || _hostConn < 0) return false;
+            Send(_hostConn, Wire.Scn, v);
+            return true;
+        }
 
         long _epoch = 1;
         long _seq;          // host: last stream number issued

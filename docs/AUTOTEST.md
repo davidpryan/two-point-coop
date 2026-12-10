@@ -27,7 +27,7 @@ By hand: put `autotest=smoke-solo` in `<copy>\coop.cfg`, start the copy, read `<
 
 `tests/scenarios/<name>.txt`, embedded in the DLL by `tools/build-mod.sh` as resource `scenario.<name>.txt`. An override file wins: `Mods\TwoPointCoop\scenarios\<name>.txt` or `<game folder>\autotest\<name>.txt` (edit on the PC without rebuilding).
 
-One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo]` first token runs the line only for that role (others log SKIP). Words are space separated, `"quoted text"` allowed. `key=value` words are options; `timeout=<real seconds>` works on every step. A failed `new-sandbox`, `load-level` or `wait-until` aborts the scenario (the rest is SKIP); add `critical=1` to make any step do that. Other failures keep going.
+One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo]` first token runs the line only for that role (others log SKIP). Words are space separated, `"quoted text"` allowed. `key=value` words are options; `timeout=<real seconds>` works on every step. A failed `new-sandbox`, `load-level` or `wait-until` aborts the scenario (the rest is SKIP); add `critical=1` to make any step do that, `critical=0` to keep going after a failed one. Other failures keep going.
 
 ## Step reference
 
@@ -48,12 +48,15 @@ One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo
 | `speed <idx>` | un-pauses and sets the time scale index (game clamps to its max) | `GameTime.TimeScaleIndex` [IL] | high |
 | `pause on\|off` | player pause | `GameTime.IsPausedByUser` [IL] | high |
 | `quicksave` | synchronous save into the copy's own save folder | `App.QuickSaveInstantly()` [IL] | medium (SKIP if the mode disallows saving) |
-| `expect <key> <op> <value>` | checks a digest value. Keys: `balance day rooms items hospital-items staff patients speed paused`. Ops `= != >= <= > <` | `FinanceManager`, `TimelineManager`, `WorldState.AllRooms`, `CharacterManager` [IL] | high |
+| `expect <key> <op> <value>` | checks a digest value. On a co-op copy it first waits (default 120 s) while the copy is not in a level or its session is not Active (joining, resync load), instead of failing with "not in a level". Keys: `balance day rooms items hospital-items staff patients speed paused`. Ops `= != >= <= > <` | `FinanceManager`, `TimelineManager`, `WorldState.AllRooms`, `CharacterManager` [IL] | high |
 | `digest` | logs all keys on one `DIGEST` line (diff host and client logs with it) | | high |
 | `dump-defs` | logs sandbox level ids, room types, item names and asset ids, plot sizes. Run once to learn the real ids | `Metagame.RoomDatabase`, `RoomItemDatabase` [IL] | medium |
 | `quit` | writes DONE then `Application.Quit()` | | high |
 | `wait-session` | host: passes once at least one client is Active (loaded the save, in step); client: passes once it is Active and in the host's level. Fails at once when `CoopRunner.FatalError` is set (port in use, refused by the host, reconnects exhausted). A timeout (default 600 s) names the phase that stalled (`CoopRunner.Phase`: listening / handshake / clients loading; connecting, receiving the save, `join: <step>` of the client's join flow) | `CoopRunner.Session`, `CoopRunner.Phase` | IL |
-| `expect-peer N`, `expect-same-digest keys=a,b` | `expect-peer`: at least N players, host included. `expect-same-digest`: client compares against the host's latest digest | | IL |
+| `expect-peer N` | at least N players, host included | | IL |
+| `expect-same-digest keys=a,b` | Client only (host: SKIP). Sends the host a request over the session's scenario channel (`CoopSession.SendScenario`); the host answers with its stream number and the bot digest values for those keys, read in the same frame. Keys that follow the ordered stream (`rooms`, `items`, `hospital-items`, `staff`) are compared only once the client has applied exactly that number, so the compare is deterministic and takes one round trip when the copies are in step. Host-mirrored keys (`balance`, `day`, `speed`, `paused`, `gamehours`) are compared as they arrive; the step asks again every 0.25 s until all match or it times out (default 30 s; the failure names the keys still different). `patients` is not comparable | | IL |
+| `barrier <name> [timeout=s]` | Both copies must reach the barrier (message over the session, repeated every second, answered when the peer arrives later). The host waits for every active client. Use it before a check that needs the peer to be done and before `quit`, so the host never quits while the client still checks. Default 300 s; SKIP on solo | | IL |
+| `open-hospital` | raises `HospitalEvents.OnHospitalOpened` like the OpenHospital console command (CharacterManager clears its patient-spawn stop flag and spawns at once). Use it on the host before waiting for patients | `Level.HospitalEvents.OnHospitalOpened` [IL] | medium |
 
 At start the bot sets `Application.runInBackground`, turns off tutorial messages, the yearly review and bankruptcy game over, and speeds up loading fades (`DebugVars` [IL]), so the game does not wait on popups or lose focus.
 
@@ -64,7 +67,9 @@ Verified: the project builds with 0 errors and the scenario parser and embedded 
 ## Scenarios
 
 - `smoke-solo`: sandbox, GP office, reception desk and benches in the corridor, hire a doctor and a receptionist, three game days at speed 2, quicksave, pause check, digest expects, quit.
-- `coop-two`: host builds and hires, client waits for the session and expects the same digest. Every co-op step is SKIP until `src/Core/Coop` provides a session; the host-only part runs today.
+- `coop-two`: host builds a GP office, reception and staff and opens the hospital; the client waits for the session and in-level, then `expect`s and `expect-same-digest`s against the host. Barriers (`joined`, `built`, `days`, `done`) keep the two copies in lock step and stop the host quitting before the client's checks end. Patients are awaited on the host and expected on the client (non-critical).
+
+Patients: a first run saw none in 4 game days and `fire-staff` showed `staff 2 -> 2`. Per the decompile `CharacterManager.SpawnNewPatients` returns while `_stopPatientSpawning` is set (set by `OnHospitalClosed`, cleared by `OnHospitalOpened`; sandbox is not `NeverSpawnPatients`; max 250 patients). Whether the sandbox level script opens the hospital in unattended runs could not be read from code (it is asset data), hence `open-hospital`. A fired member (`Staff.Fire`) stays in `StaffMembers` until it has walked out, hence `wait-until staff <= 1` after `fire-staff`. Both are untested in the game.
 
 ## Adding a step
 

@@ -107,6 +107,7 @@ namespace TwoPointCoop.Mod.Net
             _resync = why => { if (Session != null) Session.RequestResync(why); };
             bridge.ResyncWanted += _resync;
             var session = Session;
+            Bot.Sync.Attach(session);
             _got = _total = 0;
             session.Joined += () =>
             {

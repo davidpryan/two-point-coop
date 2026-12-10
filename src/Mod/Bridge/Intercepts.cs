@@ -430,7 +430,9 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!GameBridge.IsHost || !GameBridge.Active) return;
                 var b = GameBridge.Instance;
                 string key = b.ApplicantKey(applicant); if (key == null) return;
-                b.Raise(ActionKind.HireStaff, Intercepts.Args("applicant", key, "staff", Intercepts.S(b.Nid(staff)), "pos", Inv.V(staff.Position)), null, true);
+                byte[] data = null;
+                try { data = GameBridge.CaptureApplicant(applicant).Encode(); } catch (Exception ex) { Log.Error("Bridge_StaffHired: applicant data", ex); }
+                b.Raise(ActionKind.HireStaff, Intercepts.Args("applicant", key, "staff", Intercepts.S(b.Nid(staff)), "pos", Inv.V(staff.Position)), data, true);
             }
             catch (Exception ex) { Log.Error("Bridge_StaffHired", ex); }
         }
