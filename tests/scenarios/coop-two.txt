@@ -10,20 +10,38 @@ log coop-two starting as %role
 [client] wait-session timeout=600
 [client] wait-until in-level timeout=300
 
+# 'barrier <name>' makes both copies wait for each other (sent over the co-op session). Used so nobody quits or checks early.
+barrier joined
+
 [host] build-room GPOffice auto 5 5
 [host] place-item Reception auto 0
 [host] hire Doctor room=GPOffice
+[host] hire Assistant
+[host] open-hospital
 [host] digest
 
-# Both copies must now agree on the shared state. 'expect-same-digest' compares our digest with the peer's latest.
-wait-seconds 5
+# Both copies must now agree on the shared state. 'expect-same-digest' asks the host for its values and compares them as soon as
+# this copy has applied the same stream number (fast, no waiting for a coincidence); 'expect' on a co-op copy waits while it
+# is joining or being resynced (up to 120 s) instead of failing with "not in a level".
+barrier built
+[client] wait-until in-level timeout=120
 [client] expect rooms = 1
-[client] expect staff >= 1
+[client] expect staff >= 2
 expect-same-digest keys=balance,rooms,items,staff
 [host] speed 2
 [host] wait-days 2 timeout=600
+barrier days
 expect-same-digest keys=day,speed
+
+# Patients arrive on the host only (spawns are host decisions); the client must see them too.
+[host] wait-until patients >= 1 timeout=300 critical=0
+wait-seconds 3
+[client] expect patients >= 1
 [host] quicksave
 digest
+
+# Neither copy quits before the other has finished its checks.
+barrier done
 [client] quit
+[host] wait-seconds 2
 [host] quit

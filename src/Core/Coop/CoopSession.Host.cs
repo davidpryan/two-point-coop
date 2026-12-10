@@ -160,6 +160,8 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.ActReq: OnRequest(p, v); break;
                 case Wire.Ready: if (Wire.GetLong(v, "ld") == p.LoadNo) OnReady(p); break;   // a Ready for an earlier save (resync started since) is stale
                 case Wire.DigRes: OnDigestResult(p, v); break;
+                case Wire.DigReq: if (p.Active && !p.Dropped && !Congested(p)) _t.Send(p.Conn, DigestMessage()); break;   // the client asked for a digest at the current stream number
+                case Wire.Scn: if (p.Active) Raise(ScenarioMessage, p.Index, v); break;
                 case Wire.Cursor: p.CurX = Wire.GetFloat(v, "x"); p.CurY = Wire.GetFloat(v, "y"); p.CurZ = Wire.GetFloat(v, "z"); break;
                 case Snapdelta.AckTopic: if (p.Active) _snap.Ack(p.Conn, (int)Wire.GetLong(v, "seq"), _now); break;
                 case Snapdelta.KeyTopic: if (p.Active) _snap.AskedKey(p.Conn); break;
@@ -434,11 +436,23 @@ namespace TwoPointCoop.Core.Coop
         {
             var active = _peers.Where(p => p.Active && !p.Dropped).ToList();
             if (active.Count == 0) return;
+            var data = DigestMessage();
+            foreach (var p in active) if (!Congested(p)) _t.Send(p.Conn, data);
+        }
+
+        byte[] DigestMessage()
+        {
             var d = _bridge.Digest();
             var v = new Dictionary<string, string> { { "seq", Wire.S(_seq) } };
             if (d != null) foreach (var kv in d) v["k." + kv.Key] = kv.Value ?? "";
-            var data = Wire.Encode(Wire.Dig, v);
-            foreach (var p in active) if (!Congested(p)) _t.Send(p.Conn, data);
+            return Wire.Encode(Wire.Dig, v);
+        }
+
+        /// <summary>Host: sends a scenario/test message to every active client (see <see cref="ScenarioMessage"/>).</summary>
+        void HostScenario(Dictionary<string, string> v)
+        {
+            var data = Wire.Encode(Wire.Scn, v);
+            foreach (var p in _peers) if (p.Active && !p.Dropped) _t.Send(p.Conn, data);
         }
 
         void OnDigestResult(Peer p, Dictionary<string, string> v)

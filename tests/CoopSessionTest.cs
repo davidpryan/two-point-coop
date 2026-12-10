@@ -18,7 +18,7 @@ static class CoopSessionTest
         try
         {
             Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); DecisionOrder(); DecisionsWaitForLoad();
-            Entities(); Desync(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
+            Entities(); Desync(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "COOP PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "COOP: " + failed + " FAILED");
@@ -290,6 +290,27 @@ static class CoopSessionTest
         w.Run(14);
         Check(w.Settled() == "", "a wrong value on a client is repaired by a keyframe: " + w.Settled());
         Check(a.Game.Patients.Values.All(q => q.Mood < 5), "...mood back in range");
+    }
+
+    static void DigestRequestAndScenarioMessages()
+    {
+        var w = new SimWorld("good-wifi", 21);
+        w.Host.Game.SpawnPatients = false; w.Host.Game.Frozen = true;
+        var a = Join(w, "A");
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        w.Run(0.3);
+        // the client asks instead of waiting for the host's 1 s timer: the answer comes at the stream number the client has applied
+        a.Session.LastDigestStatus = ""; a.Session.LastDigestSeq = -1;
+        a.Session.RequestDigest();
+        w.RunUntil(() => a.Session.LastDigestSeq >= 0, 2);
+        Check(a.Session.LastDigestStatus == "ok" && a.Session.LastDigestSeq == w.Host.Session.Seq && a.Session.InStep, "a requested digest is compared at once and matches (" + a.Session.LastDigestStatus + " #" + a.Session.LastDigestSeq + ")");
+        // scenario messages go both ways outside the game stream
+        var gotHost = new List<string>(); var gotClient = new List<string>();
+        w.Host.Session.ScenarioMessage += (from, v) => gotHost.Add(from + ":" + v["x"]);
+        a.Session.ScenarioMessage += (from, v) => gotClient.Add(from + ":" + v["x"]);
+        Check(a.Session.SendScenario(new Dictionary<string, string> { { "x", "up" } }) && w.Host.Session.SendScenario(new Dictionary<string, string> { { "x", "down" } }), "scenario messages are accepted for sending");
+        w.Run(1);
+        Check(gotHost.SequenceEqual(new[] { a.Session.LocalIndex + ":up" }) && gotClient.SequenceEqual(new[] { "0:down" }), "scenario messages arrive on the other side with the sender's index (" + string.Join(",", gotHost.ToArray()) + " / " + string.Join(",", gotClient.ToArray()) + ")");
     }
 
     static void Desync()
