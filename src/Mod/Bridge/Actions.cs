@@ -389,17 +389,27 @@ namespace TwoPointCoop.Mod.Bridge
             return true;
         }
 
-        /// <summary>Hire: Args "applicant" (key, see Entities), host-assigned "staff" NetId and "pos" on the way back.</summary>
+        /// <summary>Hire: Args "applicant" (key, see Entities), host-assigned "staff" NetId and "pos" on the way back. The host puts
+        /// the applicant's data (ApplicantData) in Blob, so a client whose pool lacks that applicant builds the same one.</summary>
         bool ApplyHire(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
             var level = Game.Level; var cm = level.CharacterManager;
-            JobApplicant app = FindApplicant(a.Get("applicant"));
-            if (app == null) { refuse = "unknown applicant " + a.Get("applicant"); return false; }
-            if (Role != Core.Coop.Role.Client)
+            JobApplicant app;
+            if (Role == Core.Coop.Role.Client)
             {
+                string how;
+                app = ResolveHireApplicant(a, out how);
+                if (app == null) { refuse = "unknown applicant " + a.Get("applicant") + " (" + how + ")"; return false; }
+                if (how != "pool") Log.Write("BRIDGE hire: applicant " + a.Get("applicant") + " " + how);
+            }
+            else
+            {
+                app = FindApplicant(a.Get("applicant"));
+                if (app == null) { refuse = "unknown applicant " + a.Get("applicant"); return false; }
                 if (!cm.CanSpawnMoreStaff) { refuse = "staff limit reached"; return false; }
                 if (!level.FinanceManager.CanAfford(app.RecruitmentFee)) { refuse = "cannot afford fee"; return false; }
+                try { a.Blob = CaptureApplicant(app).Encode(); } catch (Exception ex) { Log.Error("hire: applicant data", ex); }
             }
             Vector3 pos = a.Args.ContainsKey("pos") ? Inv.V(a.Get("pos")) : level.WorldState.GetRandomHospitalEntrance();
             Staff staff = cm.SpawnStaff(app, pos, false);

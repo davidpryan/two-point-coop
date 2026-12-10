@@ -99,6 +99,7 @@ namespace TwoPointCoop.Core.Coop
                     }
                     break;
                 case Wire.Dig: OnDig(v); break;
+                case Wire.Scn: Raise(ScenarioMessage, 0, v); break;
                 case Wire.Players: OnPlayers(v); break;
             }
         }
@@ -226,6 +227,12 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Client: result of the last digest compare with the host ("ok", "diff" or "skip"); "" before the first.</summary>
         public string LastDigestStatus = "";
         public long LastDigestSeq = -1;
+
+        /// <summary>Client: asks the host for a digest of its state now. The answer is compared as soon as this copy has applied exactly the stream number the host reports (LastDigestStatus/LastDigestSeq).</summary>
+        public void RequestDigest() { if (_hostConn >= 0 && State == ClientState.Active) Send(_hostConn, Wire.DigReq, new Dictionary<string, string>()); }
+
+        /// <summary>Client: true when every stream message the host sent so far is applied (nothing buffered).</summary>
+        public bool InStep { get { return State == ClientState.Active && _buffer.Count == 0; } }
 
         void OnDig(Dictionary<string, string> v)
         {

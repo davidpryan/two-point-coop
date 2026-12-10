@@ -18,6 +18,9 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-days": return 900f;
                 case "hire": return 120f;
                 case "wait-session": return 600f;
+                case "barrier": return 300f;
+                case "expect": return 120f;      // waits through a join/resync load
+                case "expect-same-digest": return 30f;
                 case "wait-seconds": return 100000f;
                 default: return 30f;
             }
@@ -53,7 +56,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "speed": return Speed(s);
                 case "pause": return Pause(s);
                 case "quicksave": return QuickSave(s);
-                case "expect": return Expect(s);
+                case "expect": return Expect(c);
                 case "digest": TestBot.Out(Digest.Line()); return StepResult.Pass();
                 case "dump-defs": Ops.DumpDefs(); return StepResult.Pass();
                 case "quit": return StepResult.Pass("quitting the game");
@@ -61,6 +64,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-session": return WaitSession(c);
                 case "expect-peer": return ExpectPeer(c);
                 case "expect-same-digest": return ExpectSameDigest(c);
+                case "barrier": return Sync.Barrier(c);
+                case "open-hospital": return NeedLevel(s, Ops.OpenHospital);
                 default: return StepResult.Fail("unknown step '" + s.Verb + "'");
             }
         }
@@ -149,8 +154,18 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass("QuickSaveInstantly returned");
         }
 
-        static StepResult Expect(StepLine s)
+        static StepResult Expect(StepCtx c)
         {
+            StepLine s = c.Line;
+            if (Settings.Role != Role.Solo)
+            {
+                // a co-op copy that is joining or being resynced (loading the host's save) is not in a level for a moment: wait for it
+                string fatal = Net.CoopRunner.FatalError;
+                if (fatal != null) return StepResult.Fail("co-op session stopped: " + fatal);
+                var cs = Net.CoopRunner.Session;
+                bool ready = Ops.InLevel() && cs != null && cs.State == TwoPointCoop.Core.Coop.ClientState.Active;
+                if (!ready) { c.Note = "waiting for a level in step (" + (cs == null ? "no session" : cs.State.ToString()) + "); " + Net.CoopRunner.Phase; return StepResult.Pending; }
+            }
             if (!Ops.InLevel()) return StepResult.Fail("not in a level");
             string key = s.Arg(0); string op = s.Arg(1, "=");
             double want = ParseNum(s.Arg(2), double.NaN), have;
@@ -192,15 +207,6 @@ namespace TwoPointCoop.Mod.Bot
             return have >= want ? StepResult.Pass(have + " players") : StepResult.Pending;
         }
 
-        static StepResult ExpectSameDigest(StepCtx c)
-        {
-            var s = Net.CoopRunner.Session;
-            if (s == null) return StepResult.Fail("no co-op session");
-            if (Settings.Role == Role.Host) return StepResult.Skip("checked on the client");
-            if (c.First) c.State["seq"] = s.LastDigestSeq;
-            if (s.LastDigestSeq == c.Get<long>("seq")) return StepResult.Pending;
-            if (s.LastDigestStatus == "ok") return StepResult.Pass("digest matches host at #" + s.LastDigestSeq);
-            return StepResult.Pending;   // keep waiting for a matching compare until the step times out
-        }
+        static StepResult ExpectSameDigest(StepCtx c) { return Sync.SameDigest(c); }
     }
 }

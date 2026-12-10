@@ -523,6 +523,16 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Fail("no staff member" + (want != null ? " of type " + want : "") + " to fire");
         }
 
+        /// <summary>Raises HospitalEvents.OnHospitalOpened as the OpenHospital console command and the level script action do: CharacterManager
+        /// then lets patients spawn (clears its stop flag) and spawns the first one at once. [IL] CharacterManager.OnHospitalOpened</summary>
+        public static StepResult OpenHospital(StepLine s)
+        {
+            Level l = Game.Level;
+            if (l == null) return StepResult.Fail("not in a level");
+            l.HospitalEvents.OnHospitalOpened.InvokeSafe();
+            return StepResult.Pass("OnHospitalOpened raised");
+        }
+
         public static Room HospitalRoom(Level l)
         {
             foreach (HospitalMap hm in l.WorldState.HospitalMaps) if (hm.Room != null && hm.Plot != null && hm.Plot.Bought) return hm.Room;
