@@ -135,6 +135,7 @@ sealed class SimWorld
         m.Session.Rejected += why => m.RejectedWith = why;
         m.Session.Closed += why => m.ClosedWith = why;
         m.Session.Joined += () => m.Joined = true;
+        if (m == Host) m.Session.PlayerLeft += (i, n) => m.Game.Locks.ReleaseAll(i);   // CoopRunner: ReleaseEditLocks(player)
         m.Session.LoadProgress += (d, t) => { m.LastProgressDone = d; m.LastProgressTotal = t; m.ProgressEvents++; };
     }
 

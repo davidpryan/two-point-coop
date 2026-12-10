@@ -26,6 +26,14 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public readonly SortedDictionary<int, Patient> Patients = new SortedDictionary<int, Patient>();
     public readonly SortedDictionary<string, int> Prices = new SortedDictionary<string, int>(StringComparer.Ordinal);
     public int NextId = 1;
+    /// <summary>The newer action kinds (docs/FEATURES.md): per-room settings, item repair/upgrade levels, staff job exclusions and names,
+    /// closed rooms, patient orders, the applicant pool (host decisions), and the host's edit-lock table (src/Core/Coop/EditLocks.cs).</summary>
+    public readonly SortedDictionary<string, string> Settings = new SortedDictionary<string, string>(StringComparer.Ordinal), Names = new SortedDictionary<string, string>(StringComparer.Ordinal);
+    public readonly SortedDictionary<int, int> ItemLevels = new SortedDictionary<int, int>();
+    public readonly SortedDictionary<int, string> Applicants = new SortedDictionary<int, string>();
+    public readonly SortedSet<int> ClosedRooms = new SortedSet<int>(), JobsOff = new SortedSet<int>(), Ordered = new SortedSet<int>();
+    public readonly EditLocks Locks = new EditLocks();
+    public bool SpawnApplicants;
     public readonly Random Rng;
     public CoopSession Session;
     public readonly List<string> DecisionLog = new List<string>(), HostApplied = new List<string>(), Replayed = new List<string>(), PauseLog = new List<string>();
@@ -37,6 +45,8 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public int Loads;
     public IList<CoopPlayerInfo> LastCursors; public CoopPlayerInfo Cursor = new CoopPlayerInfo();
     public bool SpawnPatients = true, Frozen;
+    /// <summary>A patient already gone when the host's departure decision arrives is not an orphan (a send-home action raced it).</summary>
+    public bool Quiet;
     /// <summary>Client: run this copy's own patient sim too (local treatment rolls and departures), as the real game does. Without
     /// <see cref="Authority"/> those local outcomes stand (the copies drift); with it they go through the core books of
     /// src/Core/SimAuthority.cs the way the bridge uses them (outcome = the host's, departures parked until the host's despawn).</summary>
@@ -78,8 +88,86 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     bool Do(PlayerAction a, bool replay, out string refuse)
     {
         refuse = null;
+        if (!replay && Session != null && Session.Role != Role.Client && a.Kind != ActionKind.EditLock && Locks.Count > 0)
+        {   // the bridge's EditGuard: an action that touches a room another player is editing is refused
+            string why = Locks.CheckAny(RoomsOf(a), a.Player, null);
+            if (why != null) { refuse = why; return false; }
+        }
         switch (a.Kind)
         {
+            case ActionKind.EditLock:
+            {
+                if (Session != null && Session.Role == Role.Client) return true;   // clients keep no table
+                int room = int.Parse(a.Get("room", "0"));
+                if (a.Get("on") == "1")
+                {
+                    if (!Rooms.ContainsKey(room)) { refuse = "unknown room " + room; return false; }
+                    int holder;
+                    if (!Locks.TryAcquire(room, a.Player, out holder)) { refuse = Locks.Check(room, a.Player, null); return false; }
+                }
+                else Locks.Release(room, a.Player);
+                return true;
+            }
+            case ActionKind.EditRoom:
+            {   // accept an edit: only the holder (the guard already refused the others); releases the lock
+                int room = int.Parse(a.Get("room", "0"));
+                if (!Rooms.ContainsKey(room)) { refuse = "no such room"; return false; }
+                if (!replay && Locks.HolderOf(room) != a.Player) { refuse = "you are not editing this room"; return false; }
+                Rooms[room] = Rooms[room].Split('+')[0] + "+" + a.Get("rev", "1");
+                if (!replay) Locks.Release(room, a.Player);
+                return true;
+            }
+            case ActionKind.RoomSetting:
+            {
+                int room = int.Parse(a.Get("room", "0"));
+                if (!Rooms.ContainsKey(room)) { refuse = "no such room"; return false; }
+                Settings[room + "." + a.Get("setting", "high")] = a.Get("value", "1"); return true;
+            }
+            case ActionKind.OpenCloseRoom:
+            {
+                int room = int.Parse(a.Get("room", "0"));
+                if (!Rooms.ContainsKey(room)) { refuse = "no such room"; return false; }
+                if (a.Get("open") == "0") ClosedRooms.Add(room); else ClosedRooms.Remove(room);
+                return true;
+            }
+            case ActionKind.ItemMaintenance:
+            {
+                int id = int.Parse(a.Get("item", "0"));
+                if (!Items.ContainsKey(id)) { refuse = "no such item"; return false; }
+                if (!replay && Money < 150) { refuse = "not enough money"; return false; }
+                if (!replay && a.Get("op") == "upgrade" && ItemLevels.ContainsKey(id) && ItemLevels[id] >= 3) { refuse = "already at the top level"; return false; }
+                if (a.Get("op") == "upgrade") { int l; ItemLevels.TryGetValue(id, out l); ItemLevels[id] = l + 1; }
+                Money -= 150; return true;
+            }
+            case ActionKind.StaffJobs:
+            {
+                int id = int.Parse(a.Get("staff", "0"));
+                if (!Staff.ContainsKey(id)) { refuse = "no such staff member"; return false; }
+                if (!JobsOff.Remove(id)) JobsOff.Add(id);   // toggles
+                return true;
+            }
+            case ActionKind.RenameCharacter:
+            {
+                string who = a.Get("kind", "staff") + a.Get("id", "0");
+                if (a.Get("kind", "staff") == "staff" && !Staff.ContainsKey(int.Parse(a.Get("id", "0")))) { refuse = "no such staff member"; return false; }
+                Names[who] = a.Get("name", ""); return true;
+            }
+            case ActionKind.PatientOrder:
+            {
+                int id = int.Parse(a.Get("patient", "0"));
+                if (!Patients.ContainsKey(id)) { refuse = "no such patient"; return false; }
+                if (!replay && Ordered.Contains(id)) { refuse = "already ordered"; return false; }
+                Ordered.Add(id); return true;
+            }
+            case ActionKind.PatientSendHome:
+            {   // the host's game sends the patient off and decides the departure (a decision made inside Apply, before the confirmed action)
+                int id = int.Parse(a.Get("patient", "0"));
+                if (replay) return true;
+                if (!Patients.ContainsKey(id)) { refuse = "no such patient"; return false; }
+                Patients.Remove(id); Ordered.Remove(id);
+                if (Session != null) Session.Decide("patient.leave", "p" + id, -1, Pl(id));
+                return true;
+            }
             case ActionKind.BuildRoom:
                 string at = a.Get("at");   // optional tile: "x,y"; two rooms cannot share one
                 if (!replay && at != "" && Rooms.Values.Any(v => v.EndsWith("@" + at))) { refuse = "that tile is taken"; return false; }
@@ -89,7 +177,8 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             {
                 int id = int.Parse(a.Get("id", "0"));
                 if (!Rooms.ContainsKey(id)) { refuse = "no such room"; return false; }
-                Rooms.Remove(id); Money += 500;
+                Rooms.Remove(id); Money += 500; Locks.Forget(id); ClosedRooms.Remove(id);
+                foreach (string k in Settings.Keys.Where(k => k.StartsWith(id + ".")).ToList()) Settings.Remove(k);
                 foreach (int k in Items.Where(kv => kv.Value.StartsWith(id + ":")).Select(kv => kv.Key).ToList()) Items.Remove(k);
                 return true;
             }
@@ -107,6 +196,12 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
                 Items.Remove(id); Money += 50; return true;
             }
             case ActionKind.HireStaff:
+                if (a.Get("applicant") != "")
+                {
+                    int ap = int.Parse(a.Get("applicant"));
+                    if (!replay && !Applicants.ContainsKey(ap)) { refuse = "that applicant is gone"; return false; }
+                    Applicants.Remove(ap);
+                }
                 if (!replay && Money < 200) { refuse = "not enough money"; return false; }
                 Money -= 200; Staff[IdFor(a, replay)] = a.Get("kind", "nurse"); return true;
             case ActionKind.FireStaff:
@@ -135,6 +230,13 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             }
         }
         refuse = "unsupported in the fake"; return false;
+    }
+
+    static IEnumerable<int> RoomsOf(PlayerAction a)
+    {
+        int r;
+        if (int.TryParse(a.Get("room", "0"), out r) && r > 0) yield return r;
+        if (a.Kind == ActionKind.DeleteRoom && int.TryParse(a.Get("id", "0"), out r) && r > 0) yield return r;
     }
 
     public HostState ReadHostState()
@@ -173,9 +275,12 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
                 if (p.Outcome == 0 && p.Pending != 0) p.Outcome = p.Pending;   // the fake has no treatment duration: the end comes now
                 break;
             }
+            case "applicant": Applicants[id] = f[1]; if (id >= NextId) NextId = id + 1; break;
+            case "applicant.remove": Applicants.Remove(id); break;
             case "patient.leave":
+                Ordered.Remove(id);
                 if (Authority) { Departures.Despawn(id); Book.Forget(id); Patients.Remove(id); break; }
-                if (!Patients.Remove(id)) Orphans++;
+                if (!Patients.Remove(id) && !Quiet) Orphans++;
                 break;
         }
     }
@@ -228,6 +333,19 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             Patients[p.Id] = p;
             Session.Decide("patient.spawn", "lobby", -1, Pl(p.Id, p.X.ToString("R", CultureInfo.InvariantCulture), p.Y.ToString("R", CultureInfo.InvariantCulture), p.Illness));
         }
+        if (SpawnApplicants)
+        {
+            if (Applicants.Count < 6 && Rng.NextDouble() < 0.2)
+            {
+                int ap = NextId++; string kind = "s" + Rng.Next(3); Applicants[ap] = kind;
+                Session.Decide("applicant", "pool", -1, Pl(ap, kind));
+            }
+            else if (Applicants.Count > 4 && Rng.NextDouble() < 0.2)
+            {
+                int ap = Applicants.Keys.First(); Applicants.Remove(ap);
+                Session.Decide("applicant.remove", "a" + ap, -1, Pl(ap));
+            }
+        }
         var untreated = Patients.Values.Where(x => !x.Treated).ToList();
         if (untreated.Count > 0 && Rng.NextDouble() < 0.3)
         {
@@ -275,6 +393,11 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
         d["staff.count"] = I(Staff.Count); d["staff.ids"] = string.Join(",", Staff.Select(kv => kv.Key + kv.Value).ToArray());
         d["patients.count"] = I(Patients.Count); d["patients.ids"] = string.Join(",", Patients.Values.Select(p => p.Id + p.Illness).ToArray());
         d["patients.outcomes"] = string.Join(",", Patients.Values.Where(p => p.Outcome != 0).Select(p => p.Id + ":" + p.Outcome).ToArray());
+        d["rooms.settings"] = string.Join(",", Settings.Select(kv => kv.Key + "=" + kv.Value).ToArray()) + "|closed:" + string.Join(",", ClosedRooms.Select(x => x.ToString()).ToArray());
+        d["items.levels"] = string.Join(",", ItemLevels.Select(kv => kv.Key + ":" + kv.Value).ToArray());
+        d["staff.extra"] = string.Join(",", Names.Select(kv => kv.Key + "=" + kv.Value).ToArray()) + "|jobsoff:" + string.Join(",", JobsOff.Select(x => x.ToString()).ToArray());
+        d["applicants.ids"] = string.Join(",", Applicants.Select(kv => kv.Key + kv.Value).ToArray());
+        d["patients.ordered"] = string.Join(",", Ordered.Where(x => Patients.ContainsKey(x)).Select(x => x.ToString()).ToArray());
         d["prices.all"] = string.Join(",", Prices.Select(kv => kv.Key + "=" + kv.Value).ToArray());
         return d;
     }
@@ -292,6 +415,14 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             w.Write(Staff.Count); foreach (var kv in Staff) { w.Write(kv.Key); w.Write(kv.Value); }
             w.Write(Prices.Count); foreach (var kv in Prices) { w.Write(kv.Key); w.Write(kv.Value); }
             w.Write(Patients.Count); foreach (var p in Patients.Values) { w.Write(p.Id); w.Write(p.X); w.Write(p.Y); w.Write(p.Mood); w.Write(p.Illness); w.Write(p.Treated); w.Write(p.Outcome); }
+            w.Write(Settings.Count); foreach (var kv in Settings) { w.Write(kv.Key); w.Write(kv.Value); }
+            w.Write(Names.Count); foreach (var kv in Names) { w.Write(kv.Key); w.Write(kv.Value); }
+            w.Write(ItemLevels.Count); foreach (var kv in ItemLevels) { w.Write(kv.Key); w.Write(kv.Value); }
+            w.Write(Applicants.Count); foreach (var kv in Applicants) { w.Write(kv.Key); w.Write(kv.Value); }
+            w.Write(ClosedRooms.Count); foreach (int x in ClosedRooms) w.Write(x);
+            w.Write(JobsOff.Count); foreach (int x in JobsOff) w.Write(x);
+            w.Write(Ordered.Count); foreach (int x in Ordered) w.Write(x);
+            w.Write(Level);
             if (PadBytes > 0) { var pad = new byte[PadBytes]; if (!PadZeros) new Random(PadBytes).NextBytes(pad); w.Write(pad); }   // noise, as a save that does not deflate: the chunk and pacing tests mean to stream every byte (CoopPack covers the packed path)
             w.Flush();
             return ms.ToArray();
@@ -317,7 +448,17 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             for (int n = r.ReadInt32(); n > 0; n--) { int k = r.ReadInt32(); Staff[k] = r.ReadString(); }
             for (int n = r.ReadInt32(); n > 0; n--) { string k = r.ReadString(); Prices[k] = r.ReadInt32(); }
             for (int n = r.ReadInt32(); n > 0; n--) { var p = new Patient { Id = r.ReadInt32(), X = r.ReadSingle(), Y = r.ReadSingle(), Mood = r.ReadInt32(), Illness = r.ReadString(), Treated = r.ReadBoolean(), Outcome = r.ReadInt32() }; Patients[p.Id] = p; }
+            Settings.Clear(); Names.Clear(); ItemLevels.Clear(); Applicants.Clear(); ClosedRooms.Clear(); JobsOff.Clear(); Ordered.Clear();
+            for (int n = r.ReadInt32(); n > 0; n--) { string k = r.ReadString(); Settings[k] = r.ReadString(); }
+            for (int n = r.ReadInt32(); n > 0; n--) { string k = r.ReadString(); Names[k] = r.ReadString(); }
+            for (int n = r.ReadInt32(); n > 0; n--) { int k = r.ReadInt32(); ItemLevels[k] = r.ReadInt32(); }
+            for (int n = r.ReadInt32(); n > 0; n--) { int k = r.ReadInt32(); Applicants[k] = r.ReadString(); }
+            for (int n = r.ReadInt32(); n > 0; n--) ClosedRooms.Add(r.ReadInt32());
+            for (int n = r.ReadInt32(); n > 0; n--) JobsOff.Add(r.ReadInt32());
+            for (int n = r.ReadInt32(); n > 0; n--) Ordered.Add(r.ReadInt32());
+            Level = r.ReadString();
         }
+        Locks.Clear();
         InLevelFlag = true; Loads++;
         DecisionLog.Clear();
         Book.Clear(); Departures.Clear();

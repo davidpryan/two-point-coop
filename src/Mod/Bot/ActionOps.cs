@@ -126,6 +126,64 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Fail("usage: room-setting <RoomType> high|extra|diag|treat|era.pre|era.med|era.pres [value]");
         }
 
+        // ---------------------------------------------------------------- edit-room <RoomType> start|cancel [mode=objects|blueprint] [n=0] [expect=refused|either]
+        /// <summary>Starts or ends the room editor the way the UI does (BuildingLogic.TransitionToEditRoom*State / TransitionToNullState). The
+        /// edit lock is not raised by this step: the bridge's EditTick sees the editor open on a following frame and asks the host (client) or
+        /// takes the lock itself (host; a lock held by a client makes the host's own start refuse in Bridge_Edit*StartGuard). So the step
+        /// polls: on a client for the host's verdict on the EditLock request, on the host for the editor staying open and the lock being held.
+        /// expect=refused passes when the lock was refused (the editor closed again) and fails when it was granted.</summary>
+        public static StepResult EditRoom(StepCtx c)
+        {
+            StepLine s = c.Line;
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            var bl = l.BuildingLogic; if (bl == null) return StepResult.Fail("no building logic");
+            string op = s.Arg(1).ToLowerInvariant();
+            bool wantRefusal = string.Equals(s.Opt("expect"), "refused", StringComparison.OrdinalIgnoreCase);
+            bool either = string.Equals(s.Opt("expect"), "either", StringComparison.OrdinalIgnoreCase);   // several players race for the lock
+            if (op == "cancel")
+            {
+                if (c.First) { bl.TransitionToNullState(false); c.State["cancelled"] = true; return StepResult.Pending; }
+                if (c.Elapsed < 1f) return StepResult.Pending;   // EditTick releases the lock a frame later; the barrier after this step waits for the rest
+                return StepResult.Pass("editor closed" + (Client ? " (release requested)" : ""));
+            }
+            if (op != "start") return StepResult.Fail("usage: edit-room <RoomType> start|cancel [mode=objects|blueprint] [n=0] [expect=refused]");
+            if (c.First)
+            {
+                Room r = FindBuiltRoom(l, s.Arg(0), NthOpt(s));
+                if (r == null) return StepResult.Fail("no built room of type '" + s.Arg(0) + "'");
+                int rid = Nid(r);
+                if (rid == 0 && GameBridge.Active) return StepResult.Fail("the room has no NetId yet");
+                c.State["rid"] = rid; c.State["mark"] = Requests.Mark; c.State["started"] = false;
+                if (bl.CurrentState == BuildingLogic.State.EditRoomBlueprint || bl.CurrentState == BuildingLogic.State.EditRoomObjects) return StepResult.Fail("an edit is already open here");
+                if (string.Equals(s.Opt("mode"), "blueprint", StringComparison.OrdinalIgnoreCase)) bl.TransitionToEditRoomBlueprintState(r); else bl.TransitionToEditRoomObjectsState(r);
+                bool open = bl.CurrentState == BuildingLogic.State.EditRoomBlueprint || bl.CurrentState == BuildingLogic.State.EditRoomObjects;
+                c.State["started"] = open;
+                if (!open) return wantRefusal ? StepResult.Pass("the editor did not open (refused locally: " + bl.CurrentState + ")") : StepResult.Fail("the editor did not open (state " + bl.CurrentState + ")");
+                return StepResult.Pending;
+            }
+            bool still = bl.CurrentState == BuildingLogic.State.EditRoomBlueprint || bl.CurrentState == BuildingLogic.State.EditRoomObjects;
+            int roomId = c.Get<int>("rid");
+            if (Client)
+            {
+                string why; string v = Requests.Verdict(c.Get<int>("mark"), ActionKind.EditLock, "room", roomId.ToString(CultureInfo.InvariantCulture), out why);
+                if (v == "none") { c.Note = "waiting for the bridge to ask the host for the lock"; return c.Elapsed > 8f ? StepResult.Fail("no EditLock request was raised (EditTick did not see the editor open)") : StepResult.Pending; }
+                if (v == "pending") { c.Note = "waiting for the host's verdict on the lock"; return StepResult.Pending; }
+                if (v == "refused")
+                {
+                    if (still && c.Elapsed < 3f) { c.Note = "refused; waiting for the editor to close"; return StepResult.Pending; }
+                    return wantRefusal || either ? StepResult.Pass("lock refused" + (either ? " (lost the race)" : " as expected") + " (" + why + ")") : StepResult.Fail("the host refused the lock: " + why);
+                }
+                if (either) return StepResult.Pass("lock granted (won the race)");
+                return wantRefusal ? StepResult.Fail("expected a refusal but the host granted the lock") : (still ? StepResult.Pass("lock granted, editor open") : StepResult.Fail("lock granted but the editor closed"));
+            }
+            // host or solo: the guard closed the editor (a client holds the room) or the editor stays open and the lock is ours
+            if (!still) return wantRefusal || either ? StepResult.Pass("the editor was refused (another player holds the room)") : StepResult.Fail("the editor closed again: another player holds the room?");
+            if (GameBridge.Active && GameBridge.Instance != null && GameBridge.Instance.Locks.HolderOf(roomId) != 0) { c.Note = "waiting for the host's own lock"; return c.Elapsed > 5f ? StepResult.Fail("the host's lock was not taken") : StepResult.Pending; }
+            if (c.Elapsed < 1f) return StepResult.Pending;   // give a refusing guard or a racing client time to cancel the editor
+            if (either) return StepResult.Pass("editor open, lock held by the host (won the race)");
+            return wantRefusal ? StepResult.Fail("expected a refusal but the editor is open and locked by the host") : StepResult.Pass("editor open, lock held by the host");
+        }
+
         // ---------------------------------------------------------------- room-open <RoomType> open|close  (the inspector's buttons)
         public static StepResult RoomOpen(StepLine s)
         {

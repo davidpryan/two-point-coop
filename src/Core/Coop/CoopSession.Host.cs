@@ -245,6 +245,10 @@ namespace TwoPointCoop.Core.Coop
         bool StartLoad(Peer p, bool join, bool force = false, bool levelChange = false)
         {
             if (!join && !force && _now - p.LastLoad < _o.MinResyncSeconds) return false;
+            // the host's level is away: there is nothing valid to save, and a save taken now would carry the current level generation, so the
+            // client would count as up to date for the new level (found by the four-player test: a forced resync during a level change).
+            // HostLevelReady reloads every active client anyway; one that was loading gets the new level when it reports ready.
+            if (_levelAway && !levelChange) return false;
             if (join || levelChange) JoinPauseBegin(p);
             byte[] save;
             try { save = _bridge.SaveSnapshot(); }

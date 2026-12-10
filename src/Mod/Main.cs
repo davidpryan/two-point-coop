@@ -62,6 +62,7 @@ namespace TwoPointCoop.Mod
                 Harmony = new Harmony(HarmonyId);
                 // Test copies only: does nothing unless coop-test.flag is in the game folder (see docs/TESTING.md).
                 Testing.SecondInstance.Apply(Harmony, Log.Write);
+                Testing.LowMemory.Apply(Harmony, Log.Write);   // only with "lowmem=1" in coop-test.flag (run-autotest.ps1 -LowMemory)
                 PatchedCount = PatchProbes(Harmony);
                 // Co-op bridge: game intercepts (pass-through in Role.Solo) and the IGameBridge instance the session uses.
                 Bridge.GameBridge.Create();

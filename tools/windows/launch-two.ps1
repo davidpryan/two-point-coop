@@ -15,6 +15,11 @@ param(
     [int] $GapSeconds = 25,
     [int] $Width = 1280,
     [int] $Height = 720,
+    [switch] $LowMemory,     # test-copy low-memory profile (see run-autotest.ps1); default on with 3 or more copies
+    [switch] $NoLowMemory,
+    [int] $LowFps = 30,
+    [int] $LowTextureLimit = 3,
+    [int] $JobWorkers = 2,
     [switch] $NoCfg,
     [switch] $Solo,          # role=solo for every copy; use with -Names A for a single-copy probe run
     [switch] $DryRun
@@ -28,6 +33,11 @@ if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { Fail 'Stea
 $real = Get-Process -Name 'TPH' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and -not (Test-IsUnder $_.Path $Root) }
 if ($real) { Fail 'the real game is running (F:\TPH). Quit it first: test copies and the real game must not run together.' }
 
+$lowMem = (($LowMemory -or $Names.Count -ge 3) -and -not $NoLowMemory)
+if ($lowMem) {
+    if (-not $PSBoundParameters.ContainsKey('Width')) { $Width = 854 }
+    if (-not $PSBoundParameters.ContainsKey('Height')) { $Height = 480 }
+}
 $records = @()
 $i = 0
 foreach ($name in $Names) {
@@ -35,7 +45,9 @@ foreach ($name in $Names) {
     $role = $(if ($Solo) { 'solo' } elseif ($i -eq 0) { 'host' } else { 'client' })
     $cfg = "role=$role`r`nip=127.0.0.1`r`nport=$Port`r`nname=$name`r`n"
     $gameArgs = @('-screen-fullscreen', '0', '-screen-width', "$($Width)", '-screen-height', "$($Height)", '-logFile', (Join-Path $dir 'Player.log'))
+    if ($lowMem) { $gameArgs += Get-LowMemoryArgs $JobWorkers }
     if ($DryRun) { Say ('[dry run] ' + $name + ': coop.cfg [' + ($cfg -replace "`r`n", ', ') + '] ; start ' + (Join-Path $dir 'TPH.exe') + ' ' + ($gameArgs -join ' ')); $i++; continue }
+    Set-LowMemoryFlag $dir $lowMem $LowFps $LowTextureLimit $Root $script:DefaultSource
     if (-not $NoCfg) { Write-PrivateText (Join-Path $dir 'coop.cfg') $cfg $Root $script:DefaultSource }
     Say ('Starting ' + $name + ' (' + $role + ')...')
     $env:SteamAppId = $script:AppId; $env:SteamGameId = $script:AppId

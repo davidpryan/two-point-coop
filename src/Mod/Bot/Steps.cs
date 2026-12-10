@@ -69,6 +69,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "barrier": return Sync.Barrier(c);
                 case "expect-no-resync": return Sync.NoResync(c);
                 case "room-setting": return Requested(c, () => ActionOps.RoomSetting(s), null, 0, false);
+                case "edit-room": return ActionOps.EditRoom(c);
                 case "room-open": return Requested(c, () => ActionOps.RoomOpen(s), null, 0, false);
                 case "item-maint": return Requested(c, () => ActionOps.ItemMaint(s), null, 0, false);
                 case "staff-jobs": return Requested(c, () => ActionOps.StaffJobs(s), null, 0, false);
