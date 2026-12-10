@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core.Coop
         sealed class PendAct { public PlayerAction Action; public int Tries; }
 
         int _hostConn = -1;
-        byte[] _save; int _saveAt; long _loadGen, _loadNo;
+        byte[] _save; int _saveAt; bool _saveZ; long _saveRaw; long _loadGen, _loadNo;
         bool _joinFlag;
         int _rttMs = -1;   // measured from the host's echo in the player list
         List<PlayerInfo> _clientPlayers = new List<PlayerInfo>();
@@ -147,6 +147,7 @@ namespace TwoPointCoop.Core.Coop
             _pend.Clear();
             _snapC.Clear();
             _save = null; _saveAt = 0;
+            _saveZ = Wire.Get(v, "z") == "1"; _saveRaw = Wire.GetLong(v, "raw");
             if (newLevel) { RaiseNotice("The host is in a new hospital: loading it..."); RaiseLife("reload", ""); }
             else if (!_joinFlag) RaiseNotice("Resyncing with the host...");
             Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
@@ -164,6 +165,11 @@ namespace TwoPointCoop.Core.Coop
         {
             if (_save == null || _saveAt != _save.Length) { Say("save incomplete (" + _saveAt + "/" + (_save == null ? 0 : _save.Length) + "): asking again"); Send(_hostConn, new Message { Type = MsgType.Resync }); return; }
             byte[] bytes = _save; _save = null;
+            if (_saveZ)
+            {
+                try { bytes = Squeeze.Unpack(bytes, _saveRaw > Protocol.MaxSaveBytes ? -1 : _saveRaw); }
+                catch (Exception ex) { Say("the deflated save did not unpack (" + ex.Message + "): asking again"); Send(_hostConn, new Message { Type = MsgType.Resync }); return; }
+            }
             long gen = _loadGen;
             _bridge.LoadSnapshot(bytes, ok =>
             {
@@ -231,6 +237,9 @@ namespace TwoPointCoop.Core.Coop
             if (o.Verdict == Hostask.Verdict.Refused && pa != null) { var h = ActionRefused; if (h != null) h(pa.Action, o.Why); }
         }
 
+        const double IdleCursorSeconds = 1.0;
+        string _curSig = ""; double _curSentAt = -100;
+
         void ClientTick()
         {
             if (State == ClientState.Closed || State == ClientState.Connecting) return;
@@ -247,8 +256,14 @@ namespace TwoPointCoop.Core.Coop
             {
                 _nextCurC = _now + 1.0 / _o.CursorHz;
                 var cv = ReadCursorValues(LocalCursorSafe());
-                cv["t"] = Wire.S((long)(_now * 1000.0)); cv["r"] = Wire.S(_rttMs);
-                Send(_hostConn, Wire.Cursor, cv);
+                // an idle cursor is a heartbeat once a second (the host's round trip echo rides on it), a moving one 10 times a second
+                string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z");
+                if (sig != _curSig || _now - _curSentAt >= IdleCursorSeconds)
+                {
+                    _curSig = sig; _curSentAt = _now;
+                    cv["t"] = Wire.S((long)(_now * 1000.0)); cv["r"] = Wire.S(_rttMs);
+                    Send(_hostConn, Wire.Cursor, cv);
+                }
             }
             if (_hostAway) _gapSince = -1;
             if (_gapSince >= 0 && _now - _gapSince > _o.GapSeconds)

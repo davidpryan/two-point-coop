@@ -36,14 +36,21 @@ namespace TwoPointCoop.Core.Net
         public float X, Y, Z;
         /// <summary>The object is moving: small position changes (under Snapdelta.PosMetres) are not worth a delta.</summary>
         public bool Moving;
-        public Dictionary<string, string> Props = new Dictionary<string, string>(StringComparer.Ordinal);
+        public Dictionary<string, string> Props = new Dictionary<string, string>(8, StringComparer.Ordinal);   // a character carries 5-8 properties: sized once, never rehashed
 
         public EntityState() { }
         public EntityState(int netId, string kind) { NetId = netId; Kind = kind ?? ""; }
 
+        static Dictionary<string, string> CopyProps(Dictionary<string, string> from)
+        {
+            var d = new Dictionary<string, string>(Math.Max(from.Count, 4), StringComparer.Ordinal);
+            foreach (var kv in from) d[kv.Key] = kv.Value;
+            return d;
+        }
+
         public EntityState Copy()
         {
-            return new EntityState { NetId = NetId, Kind = Kind, X = X, Y = Y, Z = Z, Moving = Moving, Props = new Dictionary<string, string>(Props, StringComparer.Ordinal) };
+            return new EntityState { NetId = NetId, Kind = Kind, X = X, Y = Y, Z = Z, Moving = Moving, Props = CopyProps(Props) };
         }
     }
 
@@ -109,7 +116,8 @@ namespace TwoPointCoop.Core.Net
 
     public static class Protocol
     {
-        public const int Version = 1;
+        /// <summary>2: compact entity frames (EntityWire, quantised deltas), the snapshot may travel deflated (join.info "z"). A protocol 1 peer is refused with the usual version text.</summary>
+        public const int Version = 2;
 
         // Issue #50 / #121: the words for a refused join, shared by the host's answer to a Hello (Session) and the
         // joiner's own reading of the Steam lobby (P2PTransport), so both say the same thing.
@@ -210,15 +218,15 @@ namespace TwoPointCoop.Core.Net
             for (int i = 0; i < n; i++) { string key = r.ReadString(); into[key] = r.ReadString(); }
         }
 
-        /// <summary>One entity, whole (keyframes): id, kind, position, moving flag, properties.</summary>
-        internal static void WriteEntity(BinaryWriter w, EntityState e)
+        /// <summary>One entity, whole (keyframes), in the compact form of EntityWire (protocol 2): id (as the difference from the previous one),
+        /// kind, position, moving flag, properties.</summary>
+        internal static void WriteEntity(BinaryWriter w, EntityState e, ref int prevId, Dictionary<string, int> table)
         {
-            w.Write(e.NetId);
-            w.Write(e.Kind ?? "");
+            EntityWire.WriteId(w, e.NetId, ref prevId);
+            EntityWire.WriteWord(w, e.Kind);
             w.Write(e.X); w.Write(e.Y); w.Write(e.Z);
             w.Write(e.Moving);
-            w.Write((ushort)e.Props.Count);
-            foreach (var kv in e.Props) { w.Write(kv.Key ?? ""); w.Write(kv.Value ?? ""); }
+            EntityWire.WriteProps(w, e.Props, table);
         }
 
         static byte[] EncodeInto(Message m, MemoryStream ms, BinaryWriter w)
@@ -290,7 +298,10 @@ namespace TwoPointCoop.Core.Net
                 case MsgType.Snapshot:
                     w.Write(m.Area ?? "");
                     w.Write(m.Entities.Count);
-                    foreach (var e in m.Entities) WriteEntity(w, e);
+                    {
+                        int prevId = 0; var table = new Dictionary<string, int>(StringComparer.Ordinal);
+                        foreach (var e in m.Entities) WriteEntity(w, e, ref prevId, table);
+                    }
                     // optional trailing blocks, in this order: the host's clock, then the keyframe number (tagged)
                     if (m.HasClock || m.Seq > 0) { w.Write(m.HasClock ? m.HostTime : 0.0); w.Write(m.HasClock ? m.HostGameHours : 0.0); }
                     if (m.Seq > 0) { w.Write(Snapdelta.SeqBlockTag); w.Write(m.Seq); }
@@ -418,7 +429,9 @@ namespace TwoPointCoop.Core.Net
                         // last snapshot instead of a new one each time (same text, less garbage for the collector).
                         m.Area = ReadPooled(r, data);
                         int n = ReadCount(r, 100000);
-                        for (int i = 0; i < n; i++) m.Entities.Add(ReadEntity(r, () => ReadPooled(r, data)));
+                        int prevId = 0; var table = new List<string>();
+                        Func<string> text = () => ReadPooled(r, data);
+                        for (int i = 0; i < n; i++) m.Entities.Add(ReadEntity(r, text, ref prevId, table));
                         if (r.BaseStream.Length - r.BaseStream.Position >= 16) { m.HasClock = true; m.HostTime = r.ReadDouble(); m.HostGameHours = r.ReadDouble(); }
                         if (m.HasClock) ReadSeq(r, m);
                         break;
@@ -452,15 +465,14 @@ namespace TwoPointCoop.Core.Net
             }
         }
 
-        internal static EntityState ReadEntity(BinaryReader r, Func<string> readText)
+        internal static EntityState ReadEntity(BinaryReader r, Func<string> readText, ref int prevId, List<string> table)
         {
             var e = new EntityState();
-            e.NetId = r.ReadInt32();
-            e.Kind = readText();
+            e.NetId = EntityWire.ReadId(r, ref prevId);
+            e.Kind = EntityWire.ReadWord(r, readText);
             e.X = r.ReadSingle(); e.Y = r.ReadSingle(); e.Z = r.ReadSingle();
             e.Moving = r.ReadBoolean();
-            int props = r.ReadUInt16();
-            for (int i = 0; i < props; i++) { string k = readText(); e.Props[k] = readText(); }
+            EntityWire.ReadProps(r, readText, table, e.Props);
             return e;
         }
 
