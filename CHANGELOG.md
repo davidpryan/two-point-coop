@@ -23,6 +23,14 @@ First pass, built but not yet played in a real museum.
   research and workshop, expeditions, animal adoption and tours. Host decides applicants, events, auctions, VIPs.
 - Not synced yet: visitor and staff movement (each copy runs its own), queues, rides, item customisation, perks.
 
+## Hospital 0.9.0 (2026-12-10)
+
+- Patients follow the host's route to diagnosis and treatment rooms on every copy.
+- Scheduled challenges, epidemics (infection decided by the host), emergencies and ambulances, and VIP and inspector
+  visits now match the host.
+- Monthly and yearly statistics are mirrored, so finance reports agree.
+- While the host edits a room, other players cannot queue patients into it, sell its items or drop staff in it.
+
 ## Hospital 0.8.0 (2026-12-10)
 
 - Room settings, inspector, queue reorder and electricity allocation go through the host.
