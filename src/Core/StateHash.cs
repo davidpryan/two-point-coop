@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core
     //
     // The game layer (src/Game/GameBridge.StateHash.cs) serializes one live object at a time with the game's own
     // settings (JsonSerializer.Create(DefaultJsonSettings.DefaultSettings), as SaveManager does for player.json,
-    // party.json and each area's file) into a string, and hands the text to this file. Here the text is parsed,
+    // the save and each level's file) into a string, and hands the text to this file. Here the text is parsed,
     // normalized (values that differ between two copies that are truly in step are dropped or rounded), written out
     // canonically (object keys sorted) and hashed. Two normalized texts can be compared and the differences listed
     // with their JSON paths. No game, Unity, Steam or Newtonsoft types here, so the tests run without the game.

@@ -6,7 +6,7 @@ namespace TwoPointCoop.Core
 {
     /// <summary>
     /// Gap 11 (state digest): the periodic digest is a flat list of named values. A bucket is the part of a key before its
-    /// first dot ("story", "party", "items", ...). A check that finds differences says which buckets they are in, and a
+    /// first dot ("money", "rooms", "staff", ...). A check that finds differences says which buckets they are in, and a
     /// bucket fingerprint (one number over a bucket's keys and values) lets two copies' reports be compared at a glance.
     /// Game-free. No wire change: the values themselves still travel, the buckets are made on each side from them.
     /// </summary>
@@ -54,7 +54,7 @@ namespace TwoPointCoop.Core
             return names.Where(n => { uint x, y; bool ha = a.TryGetValue(n, out x), hb = b.TryGetValue(n, out y); return ha != hb || (ha && x != b[n]); }).ToList();
         }
 
-        /// <summary>"story 3, party 1" from difference lines ("key: host=.. here=.."); "" when there are none.</summary>
+        /// <summary>"money 3, rooms 1" from difference lines ("key: host=.. here=.."); "" when there are none.</summary>
         public static string Summary(IEnumerable<string> differences)
         {
             var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);

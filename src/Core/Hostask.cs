@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core
     /// A joined player's action is not made on its own copy; it is sent as a request with a request number and the
     /// intent epoch, and the copy waits. The host answers the asker (&lt;topic&gt;.answer: req, ep, ok, why) and, when it
     /// agrees, sends &lt;topic&gt;.done with the target state to every copy. This class keeps the waiting side:
-    /// - one request per key at a time ("party", "levelup:&lt;unit&gt;");
+    /// - one request per key at a time ("build", "hire:&lt;staff&gt;");
     /// - the epoch goes up when this copy's world is replaced (a load, a rejoin) and every pending request is dropped;
     ///   an answer from an older epoch, or for a request that is not pending any more, is ignored;
     /// - a request not answered in time is dropped with the line "the host did not answer; nothing changed here";
@@ -32,7 +32,7 @@ namespace TwoPointCoop.Core
             public string Key, What, Req;
             public int Epoch;
             public double SentAt, Deadline;
-            /// <summary>State-check keys this request will change once the host takes it ("story.party"): not compared meanwhile.</summary>
+            /// <summary>State-check keys this request will change once the host takes it ("rooms.build"): not compared meanwhile.</summary>
             public string[] Touches = new string[0];
         }
 

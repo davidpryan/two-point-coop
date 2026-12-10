@@ -283,7 +283,7 @@ namespace TwoPointCoop.Core
     }
 
     /// <summary>
-    /// Issue #392: the mod's logs folder (Mods/KingmakerCoop/logs) is tidied once at start, on a worker thread. Only
+    /// Issue #392: the mod's logs folder (Mods/TwoPointCoop/logs) is tidied once at start, on a worker thread. Only
     /// the mod's own files at the top of the folder are looked at: process logs (coop-&lt;date&gt;-&lt;time&gt;-&lt;pid&gt;.log with
     /// their "-2", "-3" parts, as one), "Save my logs" bundles (coop-logs-&lt;stamp&gt;.zip, a coop-logs-&lt;stamp&gt; folder, a
     /// left-over .zip.part) and the diff-, precheck-, autonomy- and statehash- reports. Anything else, recordings/

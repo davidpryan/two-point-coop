@@ -4,17 +4,12 @@ using System.Collections.Generic;
 namespace TwoPointCoop.Core
 {
     /// <summary>
-    /// Thread "pairclosest" (game data scan row 4 and the late-chapter clones), free of game types. Units that each
-    /// copy makes with its own random id (script spawns, summons, encounter spawns) are paired with the host's by kind
-    /// and distance: ScriptMatch (src/Campwire.cs) for units a level script made, GameBridge.PairSummons for every other
-    /// unit the host's snapshot names that this copy does not know.
-    /// Both took the host's units one by one and gave each the nearest free local unit of the same kind. With several
-    /// units of one kind close together (a wave from one spawner group; the Lantern King's five clones, which share
-    /// one blueprint and one name) that can cross the pairs: the first host unit takes the local unit that is the
-    /// second's own twin, the second then takes a further one, and corrections pull both across the room. With the
-    /// switch on, every possible pair (same kind, within the radius) is ranked by distance and the closest is taken
-    /// first, then the next closest among the units left, and so on; a tie keeps the host's order, then the local one,
-    /// so both copies' logs read the same. Off: the old one-by-one rule.
+    /// Pairing of objects that each copy makes with its own id (the game's per-session ids differ between copies) with
+    /// the host's objects, by kind and distance, free of game types: for a spawn the client made itself (a patient that
+    /// walked in, a delivered item) and the host's NetId for it. With several objects of one kind close together the
+    /// old one-by-one rule (each host object takes the nearest free local one) can cross the pairs. The closest rule
+    /// ranks every possible pair (same kind, within the radius) by distance and takes the closest first, then the next
+    /// closest among those left; a tie keeps the host's order, then the local one, so both copies' logs read the same.
     /// </summary>
     public static class Pairing
     {

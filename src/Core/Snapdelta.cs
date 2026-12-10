@@ -52,6 +52,8 @@ namespace TwoPointCoop.Core
     /// </summary>
     public static class Snapdelta
     {
+        /// <summary>Game-message topics for the acknowledgement (Values["s"] = the frame number) and the request for a keyframe.</summary>
+        public const string AckTopic = "snapack", KeyTopic = "snapkey";
         /// <summary>Tag of the optional Snapshot block that carries the keyframe's number.</summary>
         public const byte SeqBlockTag = 0x53;
         /// <summary>A moving entity's position is resent when it is more than this far (m) from what the joined copy has.</summary>

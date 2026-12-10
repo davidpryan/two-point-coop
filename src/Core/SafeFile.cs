@@ -1,4 +1,4 @@
-// Issue #395: the mod's small state files (party-<campaign>.txt, switches.txt, coop-saves-made.txt,
+// Issue #395: the mod's small state files (session.txt, switches.txt,
 // keep-coop-saves.txt) are replaced whole, never emptied and rewritten in place: a crash, a power cut or a full disk
 // in the middle of a write leaves the previous file as it was. Game-free.
 using System;
