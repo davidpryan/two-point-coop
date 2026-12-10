@@ -16,7 +16,7 @@ static class PackTest
 
     public static int Run()
     {
-        try { Wire2(); Positions(); Squeezing(); Hostile(); JoinPacked(); JoinRaw(); CorruptPacked(); IdleTraffic(); VersionBump(); }
+        try { Wire2(); Positions(); Squeezing(); Hostile(); JoinPacked(); JoinRaw(); CorruptPacked(); IdleTraffic(); VersionBump(); WireEdges(); NoInflate(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "PACK PASSED" : "PACK: " + failed + " FAILED");
         return failed;
@@ -205,6 +205,61 @@ static class PackTest
         bool ok = w.RunUntil(() => c.Session.State == ClientState.Active, 60);
         Check(tampered && c.Log.Any(l => l.Contains("did not unpack")), "a packed save of the wrong length is not loaded; the client says so");
         Check(ok && c.Game.Loads == 1, "the client asked again and loaded the good one, once (" + c.Session.State + ", " + c.Game.Loads + " loads)");
+        Check(w.Host.Log.Any(l => l.Contains("whole saves from now on")) && c.LastProgressTotal > 400 * 1024, "after a deflated save came back broken the peer gets the save whole (no resync loop if it can never inflate) (" + c.LastProgressTotal + " bytes)");
+    }
+
+    /// <summary>Wave 4 review: ids at the ends of int, varints that overflow or never end, truncated frames.</summary>
+    static void WireEdges()
+    {
+        var ids = new[] { int.MinValue, int.MaxValue, 0, -1, int.MaxValue, int.MinValue + 1, 7 };
+        var list = ids.Select((id, i) => E(id, "staff", i, i, false, "hp", "1")).ToList();
+        var back = Protocol.Decode(Protocol.Encode(new Message { Type = MsgType.Snapshot, Area = "a", Entities = list }));
+        Check(back.Entities.Select(x => x.NetId).SequenceEqual(ids), "NetIds at both ends of int (and jumps between them) come back exactly");
+        Func<byte[], object> var = b => { try { return EntityWire.ReadVar(new BinaryReader(new MemoryStream(b))); } catch (Exception ex) { return ex.GetType().Name; } };
+        Check(var(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0x0F }).Equals(uint.MaxValue), "the longest varint reads as uint.MaxValue");
+        Check(var(new byte[] { 0xFF, 0xFF, 0xFF, 0xFF, 0x10 }).Equals("InvalidDataException"), "a varint past 32 bits is refused");
+        Check(var(new byte[] { 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01 }).Equals("InvalidDataException"), "a varint that keeps going is refused at the fifth byte");
+        Check(var(new byte[] { 0x80, 0x80 }).Equals("EndOfStreamException"), "a varint cut short ends with end of stream");
+        // a text reference past the table, a word code past the word list, an entity count far past the bytes there are
+        var bad = new List<byte[]>
+        {
+            new byte[] { (byte)MsgType.Snapshot, 0, 1, 0, 0, 0, 2, 1 },
+            new byte[] { (byte)MsgType.Snapshot, 0, 100, 0, 0, 0, 2, 200 },
+        };
+        int refused = 0;
+        foreach (var d in bad) { try { Protocol.Decode(d); } catch (Exception ex) { if (ex is InvalidDataException || ex is EndOfStreamException) refused++; } }
+        Check(refused == bad.Count, "a bad word code and a frame shorter than its count fail with a format error");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var rng = new Random(11);
+        int done = 0;
+        for (int i = 0; i < 2000; i++)
+        {
+            var d = new byte[1 + rng.Next(40)]; rng.NextBytes(d); d[0] = (byte)(rng.Next(2) == 0 ? MsgType.Snapshot : MsgType.SnapDelta);
+            try { Protocol.Decode(d); } catch (Exception) { }
+            done++;
+        }
+        Check(done == 2000 && sw.ElapsedMilliseconds < 5000, "2000 random short frames decode or fail quickly (" + sw.ElapsedMilliseconds + " ms; no loop, no huge allocation)");
+    }
+
+    /// <summary>A joiner whose runtime cannot inflate (Unity player without the native MonoPosixHelper) says so; the host sends it whole.</summary>
+    static void NoInflate()
+    {
+        Check(Squeeze.Works(), "DeflateStream works in this runtime (probe)");
+        var w = new SimWorld("good-wifi", 27, 400 * 1024);
+        w.Host.Game.PadZeros = true; w.Host.Game.Money = 31;
+        var c = w.AddClient("Ann", tune: o => o.PackSave = false);   // what a copy without working DeflateStream says (no "z=1")
+        bool ok = w.RunUntil(() => c.Session.State == ClientState.Active, 30);
+        Check(ok && c.Game.Money == 31 && c.LastProgressTotal > 400 * 1024 && !w.Host.Log.Any(l => l.Contains("deflated")), "a joiner that cannot inflate gets the save whole (" + c.LastProgressTotal + " bytes)");
+        try
+        {
+            Squeeze.ForceWorks(false);
+            var w2 = new SimWorld("good-wifi", 28, 400 * 1024);
+            w2.Host.Game.PadZeros = true; w2.Host.Game.Money = 32;
+            var c2 = w2.AddClient("Bob");
+            ok = w2.RunUntil(() => c2.Session.State == ClientState.Active, 30);
+            Check(ok && c2.Game.Money == 32 && c2.LastProgressTotal > 400 * 1024, "with DeflateStream broken on both sides a join still works, whole");
+        }
+        finally { Squeeze.ForceWorks(null); }
     }
 
     static void IdleTraffic()

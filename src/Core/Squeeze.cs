@@ -17,6 +17,35 @@ namespace TwoPointCoop.Core
         /// <summary>A save is only sent packed when it is at least this much smaller (the joiner's unpack time is not worth a few percent).</summary>
         public const double MinGain = 0.9;
 
+        /// <summary>Hello join facts key: "z=1" = this copy can inflate a deflated save (Works() passed). A host only packs for a joiner that says so.</summary>
+        public const string FactKey = "z";
+
+        static int _works;   // 0 = not tried, 1 = works, -1 = broken
+
+        /// <summary>True when DeflateStream works in this runtime. Mono's DeflateStream is a P/Invoke into the native MonoPosixHelper library
+        /// (CreateZStream); a Unity player that ships without it throws DllNotFoundException (or a TypeInitializationException) on first use.
+        /// Tried once (pack and unpack of a small buffer), cached; never throws.</summary>
+        public static bool Works()
+        {
+            if (_works == 0)
+            {
+                try
+                {
+                    var probe = new byte[8192];
+                    for (int i = 0; i < probe.Length; i++) probe[i] = (byte)("{\"coop\":1}"[i % 10]);
+                    byte[] z = Pack(probe), back = Unpack(z, probe.Length);
+                    bool same = back.Length == probe.Length;
+                    for (int i = 0; same && i < probe.Length; i++) same = back[i] == probe[i];
+                    _works = same ? 1 : -1;
+                }
+                catch (Exception) { _works = -1; }
+            }
+            return _works > 0;
+        }
+
+        /// <summary>Tests: pretend DeflateStream is (un)available in this runtime (null = probe again).</summary>
+        internal static void ForceWorks(bool? works) { _works = works == null ? 0 : works.Value ? 1 : -1; }
+
         public static byte[] Pack(byte[] raw)
         {
             if (raw == null) return null;

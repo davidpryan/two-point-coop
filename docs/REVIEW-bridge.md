@@ -193,6 +193,7 @@ menus, edit-lock leaks and two players on one object. [IL]: nothing here has run
 * ~~A parked patient released by the 180 s timeout while the host still lists it comes back looking new~~ fixed (open-items, O4).
 * ~~A client's ambulance dispatch replay (`Assign`) does not re-check the ambulance's state~~ fixed (open-items, O5).
 * Epidemic/emergency counters still lag up to 1 s (chstate); the end's result and reward are the host's (R2, `HostChallengeScore`).
+| T1 | M | Testing/LowMemory.cs `Apply` | The only guard was the flag file: a `coop-test.flag` with `lowmem=1` copied by hand into the real install would lower the owner's saved graphics settings and mute it (the game saves `LocalPreferences` to `persistentDataPath`, per copy only because the copy's product name is patched). | `lowmem=1` is ignored (logged) unless `Application.productName` starts with `TPH-Coop-Test` (what `make-test-copies.ps1` writes). |
 | W1 | H | Actions.cs `ApplyCampaign` | The host's affordability check read `MarketingCampaignComponent.Cost` (`_activeCampaign.LaunchCost + ...`), null before any start: a NullReferenceException, caught by `Apply` as a refusal. **Every client's marketing campaign was refused.** | Cost from the chosen definition (`LaunchCost + months * MonthlySpend`, as `MarketingCampaignMenu`); a busy item is refused. |
 | W2 | H | Intercepts.cs scopes (`Bridge_StaffHired`, `Bridge_PromoteScope`, research/campaign scopes, cosmetic, map pause), PatientOrders.cs (`Bridge_LetterTimeoutScope`, letter answers), StaffManagement.cs (outfits), Objectives.cs | Counters raised in a prefix and lowered in a postfix: Harmony skips postfixes when the original throws. One exception in `OnStaffHiredEvent`/`Staff.Promote`/... left `Nested > 0` and every `Gate` returned false for the rest of the session (clients acting locally, unsynced); a leaked `LetterTimeout` (any throw in `Notifications.Update`) made every later letter/offer click on a client look like a time-out and be dropped. | Lowered in a `Finalizer` (runs on throw; checked with Harmony: `__state` reaches finalizers, the exception is rethrown). |
 | W3 | M | Actions.cs `HostHoldGuard`, `ReleaseHeldFor`; EditSync.cs `ApplyEditLock` | A placed item being moved is off its floor plan and owned by a `CursorRoomItem`. Another player's sell/move of it (or delete/edit of its room) destroyed or re-placed it under the cursor: the cursor kept driving a destroyed item (NREs every frame), or a later cancel sold an item already placed elsewhere. | Host refuses such actions while it holds the item ("the host is moving that item") and refuses a lock on a room it is moving an item of. A client lets go first (item back where `StartItemEdit` lifted it, cursor popped without the sell), then the replay applies. |
@@ -258,3 +259,52 @@ and the new `Bridge_OutfitSet` prefix are void; `Bridge_StartItemEdit` stays the
   ("unknown item"); the client's copy already sold it, so the digest asks for a resync. Not seen to happen: the footprint is the host's room.
 * Hire menu row after a client's hire click stays until the host's `applicant.remove` (a second click is refused).
 
+
+## Wave 4 review (UI/wire, branch review-ui)
+
+Review of the co-op IMGUI (`src/Mod/CoopUi.cs`, `src/Mod/UiInput.cs`, `LifecycleUi.cs`), protocol 2 (`src/Core/Net/Entitywire.cs`,
+`src/Core/Snapdelta.cs`, `src/Core/Squeeze.cs`), `ItemHolds` / `OptimisticChain` / `PendingTargets` and `src/Mod/Testing/LowMemory.cs`.
+[IL]: nothing here has run in the game; checked against the 1.30.0 decompile and IL sizes from `Assembly-CSharp.dll`. Tests: `tests/PackTest.cs`
+(`WireEdges`, `NoInflate`, the end of `CorruptPacked`).
+
+### Fixed
+
+| # | Sev | Where | Problem | Fix |
+|---|---|---|---|---|
+| U1 | H | CoopUi.cs `OnGUI` (chat) | The chat line is drawn only while `live && _showChat`, but `_chatOpen` (hence `Typing`) outlived both: chat open + a resync / level change / leave, or Enter with "Show chat" off, left `Typing` true with no field to type in and no Esc handler, so every game key, button and axis read as nothing pressed until a click somewhere. | The chat closes when it is not drawn; `Typing` counts the chat only while it is drawn (`chatShown`, CoopUi.cs:104, :131), and a window field only while the window is open. |
+| U2 | H | UiInput.cs `KeyGate`/`AxisGate`/`OverWindow` | `Typing` and the rectangles were trusted forever: an `OnGUI` that throws before the `Typing` line (or stops running) kept the keyboard blocked, and stale rectangles kept eating clicks/hover in that screen area. | The gates trust the UI only while it draws (`Fresh`: last Repaint within 2 frames, UiInput.cs:36); a throw in `OnGUI` resets `Typing` and the chat (CoopUi.cs:135). `AddRect` counts the Repaint pass only (the Layout/input passes added copies between Repaints). |
+| U3 | H | UiInput.cs patches on `get_IsMouseOverGui` (7 B IL), `GetMouse`/`GetMouseUp`/`GetMouseDown` (17 B) | Under Mono's 20-byte inlining limit: callers that inline them never run the patches. `GetMouseWheel` and every `*OnScene` read the property inside `InputManager` itself, and `Update` derives `_quickClickOnScene` and `StartDragWasOverGui` from the gated (empty) raycasts, so a click or wheel over a co-op window could reach the hospital (place/select/zoom) while the raycast gate made the game think the pointer was over nothing. | Postfix on `InputManager.Update` (630 B; new hook `GateUpdate`, UiInput.cs:141, :202): over a co-op rectangle it stores `IsMouseOverGui = true` through the private setter, clears `_quickClick`/`_quickClickOnScene`, and marks a press that starts there as `StartDragWasOverGui`. The getter/mouse patches stay for callers that are not inlined. GetKey* (25 B), GetButton* (31 B), GetAxis (35 B), GetMouseQuick (21 B) are above the limit. |
+| U4 | M | UiInput.cs `GateMouseUp`/`GateMouseHeld` | A scene press (room drawing, camera drag) released over a co-op window: `GetMouse`/`GetMouseUp` read false over the window, so code that waits for the release never saw it. | `HeldGate` (UiInput.cs:110) hides held/up only for a press that began over a co-op rectangle (tracked per button in the Update postfix; falls back to "over the window" if that patch did not install). |
+| U5 | M | CoopUi.cs chat hotkeys | Enter / T opened the co-op chat (and took the keystroke) while the game's own text fields had focus (hospital, staff, save names: `TMP_InputField`) or Unity Mod Manager's IMGUI fields. Tab overlay likewise. | No chat hotkey while `GUIUtility.keyboardControl != 0` or `UiInput.GameEditingText()` (the game's `_isEditingText` rule: the EventSystem's selected object has a `TMP_InputField`/`InputField`); the Tab overlay checks the latter too. |
+| U6 | M | CoopUi.cs `DrawSetup`/`DrawActive`/`DrawPlayers`, F8 | State-changing clicks (Host/Join/Leave, link toolbar, friends Refresh/Join, F8, permission toggles) changed what the window draws in the middle of an event whose Layout pass drew the old controls: Unity throws "Getting control N's position in a group with only N controls" from inside GUILayout, past `BeginHorizontal` (unmatched groups; the window function's catch swallowed it). | Clicks are queued (`Later`) and run at the start of the next Layout event (CoopUi.cs:94), so both passes of an event draw the same controls. |
+| U7 | M | CoopUi.cs `SetOpen` | Closing the window (F8) while one of its text fields had focus left `keyboardControl` set. | Closing drops a `coop.*` focus (CoopUi.cs:156); `Typing` also requires the window open. |
+| U8 | L | CoopUi.cs feed/chat/overlay/badge/toasts | A new `GUIStyle` per draw call (several `OnGUI` events a frame; one per toast per event). Rich text on other players' names and chat (`<size=400>`). | Styles built once (`MakeStyle`, CoopUi.cs:42), `richText = false`. |
+| U9 | L | LifecycleUi.cs | The "Return to the main menu" banner was not a co-op rectangle: its click also reached the hospital below. | `UiInput.AddRect` for the banner. |
+| T1 | M | Testing/LowMemory.cs `Apply` | The only guard was the flag file: a `coop-test.flag` with `lowmem=1` copied by hand into the real install would lower the owner's saved graphics settings and mute it (the game saves `LocalPreferences` to `persistentDataPath`, per copy only because the copy's product name is patched). | `lowmem=1` is ignored (logged) unless `Application.productName` starts with `TPH-Coop-Test` (what `make-test-copies.ps1` writes). |
+| W1 | H | Squeeze.cs, CoopSession.Host.cs `StartLoad`, CoopSession.Client.cs `ClientConnected` | Mono's `DeflateStream` (game `System.dll`) P/Invokes `CreateZStream` in the native **MonoPosixHelper** (confirmed in the game's System.dll strings). The upload has no `MonoBleedingEdge` folder, so its presence in the player could not be verified. Without it a joiner's unpack throws every time and asks for a resync: an endless join loop. | Negotiated: `Squeeze.Works()` (one pack/unpack probe, cached, never throws); the joiner adds `z=1` to its Hello join facts only when it works (and `PackSave` is on); the host packs only for such a peer and when its own probe passes; a peer whose deflated save came back broken once gets whole saves from then on (`Peer.NoPack`). Older joiners (no `z`) get whole saves. |
+
+### Checked, no change needed
+
+* **EntityWire ids**: zigzag of the unchecked difference is a bijection on int: `int.MinValue`/`MaxValue` and jumps between them round-trip (test).
+* **Varints**: 5th byte must be `<= 0x0F`, so an over-long or never-ending varint throws at the 5th byte; a cut one throws `EndOfStreamException` (tests).
+* **Allocation bounds**: entity/removed counts `<= 100000`, props `<= 4096`, text table `<= 2^20`, every element is read from the stream (a big count
+  with few bytes ends in `EndOfStreamException`, not a big array); `Squeeze.Unpack` checks `raw <= 512 MB` before allocating and stops at `raw` bytes
+  (no deflate bomb). 2000 random frames decode or fail in about 0.2 s (test).
+* **NaN / infinite positions**: keyframes carry raw floats (round-trip); `Snapdelta.StepPosition` falls back to whole floats for NaN or out-of-range steps.
+* **Value table**: writer and reader add the same texts (length >= 2, below `MaxTable`), so references stay aligned; "007", "-0", "+5", "1e3" stay texts.
+* **Tab / T / Enter vs game bindings**: no `KeyCode.Tab/T/Return` use in level code (Tab only in the Workshop screens, T only with Ctrl+Shift in a
+  debug test). Rewired keyboard maps live in prefab data and could not be read: if a player binds T or Enter to an action (e.g. "Accept"), that
+  key does both for the one frame the chat opens (the game's `Update` runs before `OnGUI`). F8 is not used by the game.
+* **ItemHolds / OptimisticChain / PendingTargets**: bounded by players / keys; a clock that goes backwards expires an entry instead of keeping it.
+* **LowMemory** (with T1): needs `coop-test.flag` with `lowmem=1` in the game folder and a test copy's product name; the scripts never write the
+  flag into the real install (`check-owner-untouched.ps1` checks that folder). It touches no files itself.
+
+### Still open
+
+* **Mono inlining of callers already compiled**: `GetMouse/GetMouseUp/GetMouseDown` inlined into game code (outside `InputManager`) are still
+  ungated; with U3 the game's "over UI" value is right, and scene code paths in `InputManager` use it, but a raw `GetMouseDown` caller that does
+  not check `IsMouseOverGui` would still see a click over a co-op window. Needs an in-game check.
+* `MonoPosixHelper` in the shipped player: check `TPH_Data\..\MonoBleedingEdge\EmbedRuntime\MonoPosixHelper.dll` on a real install; the log line
+  "save ... goes as ... KB (deflated)" on the host shows packing happened.
+* The writer does not enforce the reader's limits (more than 100000 entities or 4096 properties on one entity would be refused by every client
+  each frame). Far beyond a real hospital.

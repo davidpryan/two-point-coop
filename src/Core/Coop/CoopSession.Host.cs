@@ -21,6 +21,9 @@ namespace TwoPointCoop.Core.Coop
             public int RttMs = -1;
             public long EchoT = -1; public double EchoAt;   // client timestamp (ms) from its last cursor message, and when it arrived (host clock)
             public long LevelGen; public long MetaVer = -1;   // lifecycle: which level generation its save came from; the last metagame version sent
+            // Inflate: the joiner said it can unpack a deflated save (Hello join facts "z=1"). SentPacked: the save on its way is deflated.
+            // NoPack: a deflated save came back broken once, so this peer gets whole saves from now on (no resync loop).
+            public bool Inflate, SentPacked, NoPack;
         }
 
         readonly List<Peer> _peers = new List<Peer>();
@@ -158,7 +161,12 @@ namespace TwoPointCoop.Core.Coop
                 case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
                 case MsgType.Resync:
                     if (p.Active && !_levelAway) StartLoad(p, false);
-                    else if (p.Loading && LoadDrained(p)) StartLoad(p, false, true);   // it got a broken save: send it again
+                    else if (p.Loading && LoadDrained(p))
+                    {
+                        // it got a broken save: send it again (whole, when the broken one was deflated)
+                        if (p.SentPacked && !p.NoPack) { p.NoPack = true; Say(p.Name + " could not use the deflated save: it gets whole saves from now on"); }
+                        StartLoad(p, false, true);
+                    }
                     break;
                 case MsgType.Game: HostGame(p, m); break;
             }
@@ -240,7 +248,8 @@ namespace TwoPointCoop.Core.Coop
                 _slotOf[key] = index;
             }
             if (name == _o.Name || _peers.Any(x => !x.Dropped && x.Name == name)) name = name + " " + (index + 1);   // two of the same name: tell them apart in the player list
-            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run };
+            string zf; facts.TryGetValue(Squeeze.FactKey, out zf);
+            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run, Inflate = zf == "1" };
             _peers.Add(p); _byConn[conn] = p;
             Say(name + " joins as player " + index);
             Send(conn, new Message { Type = MsgType.Welcome, PlayerId = index, Text = "welcome" });
@@ -279,10 +288,12 @@ namespace TwoPointCoop.Core.Coop
             p.LevelGen = _levelGen; p.MetaVer = -1;
             p.LoadNo++;
             // the save goes deflated when that is much smaller (the level save is JSON text; 5-15 MB in a late-game hospital)
-            byte[] packed = _o.PackSave ? Guard2(() => Squeeze.PackIfSmaller(save), "packing the save") : null;
+            // only for a joiner that said it can inflate (a Unity player without the native MonoPosixHelper cannot), and only while that works
+            byte[] packed = _o.PackSave && p.Inflate && !p.NoPack && Squeeze.Works() ? Guard2(() => Squeeze.PackIfSmaller(save), "packing the save") : null;
             if (packed != null) Say("save " + save.Length / 1024 + " KB goes as " + packed.Length / 1024 + " KB (deflated)");
             long rawLength = save.Length;
             if (packed != null) save = packed;
+            p.SentPacked = packed != null;
             p.Save = save; p.SaveAt = 0; p.EndSent = false; p.Active = false; p.Loading = true; p.LoadStart = _now; p.LastLoad = _now; p.Mismatch = 0;
             _snap.Drop(p.Conn);
             var info = new Dictionary<string, string>

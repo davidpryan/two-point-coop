@@ -190,3 +190,4 @@ H	GateMouseQuick	TH20.InputManager.GetMouseQuick(TH20.MouseButton)	public	instan
 H	GateMouseUp	TH20.InputManager.GetMouseUp(TH20.MouseButton)	public	instance
 H	GateOverGui	TH20.InputManager.get_IsMouseOverGui()	public	instance
 H	GateRaycast	UnityEngine.UI.GraphicRaycaster.Raycast(UnityEngine.EventSystems.PointerEventData;System.Collections.Generic.List`1[[UnityEngine.EventSystems.RaycastResult, UnityEngine.UI, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null]])	public	instance
+H	GateUpdate	TH20.InputManager.Update()	public	instance
