@@ -1,0 +1,458 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Text;
+using TH20;
+using UnityEngine;
+
+namespace TwoPointCoop.Mod.Bot
+{
+    /// <summary>Game-side operations for the test bot. Each calls the game's own code directly; the decompile
+    /// references are in docs/AUTOTEST.md. Everything here runs on the Unity main thread from TestBot.Update.</summary>
+    public static class Ops
+    {
+        // ------------------------------------------------------------------ unattended setup
+        public static void PrepareForUnattended()
+        {
+            try
+            {
+                DebugVars.DisableTutorialMessages.Value = true;      // [IL] no advisor/tutorial popups
+                DebugVars.AllowYearlyReview.Value = false;           // [IL] no yearly review screen pausing the game
+                DebugVars.DisableBankruptcyFailure.Value = true;     // [IL] a test hospital never ends in game over
+                DebugVars.FastLoadingScreenAnimation.Value = true;   // [IL] faster fades
+                TestBot.Out("unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on");
+            }
+            catch (Exception ex) { TestBot.Out("unattended setup failed: " + ex.Message); }
+        }
+
+        // ------------------------------------------------------------------ conditions
+        public static bool InLevel()
+        {
+            App a = Game.App;
+            return a != null && !a.IsLoading && a.Level != null && a.Level.GameTime != null && a.Level.WorldState != null;
+        }
+
+        public static bool AtMainMenu()
+        {
+            App a = Game.App;
+            return a != null && a.GameMode == null && a.OpeningScreen != null && !a.IsLoading;
+        }
+
+        public static bool SandboxMapReady()
+        {
+            App a = Game.App;
+            if (a == null || !(a.GameMode is GameModeSandbox) || a.IsLoading) return false;
+            MetagameMap m = a.MetagameMap;
+            return m != null && m.IsReadyToStart && m.StateMachine != null && m.StateMachine.TopState is SandboxStatePlayer;
+        }
+
+        // ------------------------------------------------------------------ start a level
+        /// <summary>Main menu to a fresh sandbox hospital. Mirrors OpeningScreen.StartSandbox -> GameMode.LoadAsync ->
+        /// SandboxStatePlayer.LaunchHospital with settings built the way SandboxMenu does ("new" + start).</summary>
+        public static StepResult NewSandbox(StepCtx c)
+        {
+            App a = Game.App;
+            if (a == null) return StepResult.Pending;
+            int phase = c.Get<int>("phase", 0);
+            if (phase == 0)
+            {
+                if (InLevel()) return StepResult.Skip("already in a level");
+                if (!AtMainMenu() && !(a.GameMode is GameModeSandbox)) return StepResult.Pending;
+                if (a.GameMode == null)
+                {
+                    a.SetGameMode<GameModeSandbox>();
+                    a.StartCoroutine(a.GameMode.LoadAsync(true, 0));
+                    TestBot.Out("sandbox: started GameMode.LoadAsync");
+                }
+                c.State["phase"] = 1; return StepResult.Pending;
+            }
+            if (phase == 1)
+            {
+                if (!SandboxMapReady()) return StepResult.Pending;
+                SandboxSettings s = new SandboxSettings(a.SandboxSettingsConfig);
+                string levelOpt = c.Line.Opt("level");
+                if (levelOpt.Length > 0)
+                {
+                    LevelConfig lc = FindSandboxLevel(a.SandboxSettingsConfig, levelOpt);
+                    if (lc == null) return StepResult.Fail("sandbox level '" + levelOpt + "' not found; try dump-defs");
+                    s.LevelConfig = lc;
+                }
+                s.DisplayName = "Autotest";
+                s.Name = a.SandboxSaveManager.CreateUniqueSaveName(s.DisplayName);
+                s.Balance = (int)c.Line.OptNum("balance", 1000000);
+                SetPublic(s, "Rooms", (int)c.Line.OptNum("rooms", 0));       // 0 = every room unlocked
+                SetPublic(s, "Items", (int)c.Line.OptNum("items", 0));       // 0 = every item unlocked
+                SetPublic(s, "Upgrades", (int)c.Line.OptNum("upgrades", 0));
+                SetPublic(s, "Plots", (int)c.Line.OptNum("plots", 1));       // 1 = every plot bought
+                if (!a.SandboxSaveManager.SaveSandboxSettings(s)) return StepResult.Fail("SaveSandboxSettings failed");
+                var state = (SandboxStatePlayer)a.MetagameMap.StateMachine.TopState;
+                state.LaunchHospital(s, false, false, true);
+                TestBot.Out("sandbox: LaunchHospital level=" + (s.LevelConfig != null ? s.LevelConfig.UniqueId : "?") + " save=" + s.Name);
+                c.State["phase"] = 2; return StepResult.Pending;
+            }
+            // phase 2: wait for the level (and let the loading screen finish)
+            if (InLevel() && c.Elapsed > 1f)
+            {
+                if (!c.State.ContainsKey("t")) { c.State["t"] = Time.realtimeSinceStartup; return StepResult.Pending; }
+                if (Time.realtimeSinceStartup - c.Get<float>("t") < 3f) return StepResult.Pending;   // settle: fade-in, first frames
+                return StepResult.Pass("level " + Game.App.Level.UniqueID + " loaded, balance " + Game.Level.FinanceManager.Balance);
+            }
+            return StepResult.Pending;
+        }
+
+        static LevelConfig FindSandboxLevel(SandboxSettingsConfig cfg, string key)
+        {
+            int idx;
+            if (int.TryParse(key, out idx) && idx >= 0 && idx < cfg.LevelOptions.Length) return cfg.LevelOptions[idx].Level.Instance;
+            foreach (var o in cfg.LevelOptions)
+            {
+                LevelConfig lc = o.Level.Instance;
+                if (lc != null && string.Equals(lc.UniqueId, key, StringComparison.OrdinalIgnoreCase)) return lc;
+            }
+            return null;
+        }
+
+        static void SetPublic(object target, string field, object value)
+        {
+            FieldInfo f = target.GetType().GetField(field, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (f != null) f.SetValue(target, value);
+        }
+
+        /// <summary>Career mode: main menu to a hospital by LevelConfig.UniqueId. [IL] only: GameModeCareer.LoadAsync on a fresh
+        /// metagame, then App.LoadLevel(config, null, ignoreSave: true, saveOldLevel: false).</summary>
+        public static StepResult LoadLevel(StepCtx c)
+        {
+            App a = Game.App;
+            if (a == null) return StepResult.Pending;
+            int phase = c.Get<int>("phase", 0);
+            string id = c.Line.Arg(0);
+            if (id.Length == 0) return StepResult.Fail("usage: load-level <levelId>");
+            if (phase == 0)
+            {
+                if (InLevel()) return StepResult.Skip("already in a level");
+                if (!AtMainMenu() && !(a.GameMode is GameModeCareer)) return StepResult.Pending;
+                if (a.GameMode == null)
+                {
+                    a.SetGameMode<GameModeCareer>();
+                    a.StartCoroutine(a.GameMode.LoadAsync(true, 0));
+                }
+                c.State["phase"] = 1; return StepResult.Pending;
+            }
+            if (phase == 1)
+            {
+                MetagameMap m = a.MetagameMap;
+                if (a.IsLoading || a.Metagame == null || m == null || !m.IsReadyToStart) return StepResult.Pending;
+                LevelConfig lc = a.Metagame.LevelList.GetLevelConfigByID(id);
+                if (lc == null) return StepResult.Fail("level id '" + id + "' unknown; see dump-defs");
+                a.LoadLevel(lc, null, true, false);
+                if (m.IsVisible) m.CloseAfterLoad();
+                c.State["phase"] = 2; return StepResult.Pending;
+            }
+            if (InLevel() && c.Elapsed > 1f) return StepResult.Pass("level loaded");
+            return StepResult.Pending;
+        }
+
+        // ------------------------------------------------------------------ definitions
+        static int AssetId(object sharedInstance)
+        {
+            if (sharedInstance == null) return -1;
+            foreach (string n in new[] { "ID", "Id", "_id" })
+            {
+                PropertyInfo p = sharedInstance.GetType().GetProperty(n, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                if (p != null && p.PropertyType == typeof(int)) return (int)p.GetValue(sharedInstance, null);
+                FieldInfo f = sharedInstance.GetType().GetField(n, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                if (f != null && f.FieldType == typeof(int)) return (int)f.GetValue(sharedInstance);
+            }
+            return -1;
+        }
+
+        public static RoomDefinition FindRoom(string key)
+        {
+            Level l = Game.Level; if (l == null) return null;
+            int num; bool isNum = int.TryParse(key, out num);
+            foreach (var si in l.Metagame.RoomDatabase.Instance.Rooms)
+            {
+                RoomDefinition d = si.Instance; if (d == null) continue;
+                if (string.Equals(d._type.ToString(), key, StringComparison.OrdinalIgnoreCase)) return d;
+                if (isNum && ((int)d._type == num || AssetId(si) == num)) return d;
+            }
+            return null;
+        }
+
+        public static RoomItemDefinition FindItem(string key)
+        {
+            Level l = Game.Level; if (l == null) return null;
+            int num; bool isNum = int.TryParse(key, out num);
+            string want = key.Replace('_', ' ');
+            RoomItemDefinition partial = null;
+            foreach (var si in l.Metagame.RoomItemDatabase.Instance.RoomItems)
+            {
+                RoomItemDefinition d = si.Instance; if (d == null || d.ItemDeprecated) continue;
+                if (isNum && AssetId(si) == num) return d;
+                string nm = SafeName(d), tag = d.DebugTag ?? "";
+                if (string.Equals(nm, want, StringComparison.OrdinalIgnoreCase) || string.Equals(tag, key, StringComparison.OrdinalIgnoreCase)) return d;
+                if (partial == null && nm.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0) partial = d;
+            }
+            return partial;
+        }
+
+        static string SafeName(RoomItemDefinition d) { try { return d.GetName(); } catch (Exception) { return d.ToString(); } }
+
+        public static void DumpDefs()
+        {
+            Level l = Game.Level;
+            var sb = new StringBuilder("DEFS");
+            App a = Game.App;
+            if (a != null && a.SandboxSettingsConfig != null)
+            {
+                sb.Append("\n  sandbox levels:");
+                for (int i = 0; i < a.SandboxSettingsConfig.LevelOptions.Length; i++)
+                { LevelConfig lc = a.SandboxSettingsConfig.LevelOptions[i].Level.Instance; sb.Append("\n    [" + i + "] " + (lc != null ? lc.UniqueId : "null")); }
+            }
+            if (l != null)
+            {
+                sb.Append("\n  rooms (type, asset id, cost):");
+                foreach (var si in l.Metagame.RoomDatabase.Instance.Rooms)
+                    if (si.Instance != null) sb.Append("\n    " + si.Instance._type + " id=" + AssetId(si) + " cost=" + si.Instance._cost + " min=" + si.Instance._minSizeX + "x" + si.Instance._minSizeY);
+                sb.Append("\n  items (name, asset id, type, cost):");
+                foreach (var si in l.Metagame.RoomItemDatabase.Instance.RoomItems)
+                    if (si.Instance != null && !si.Instance.ItemDeprecated) sb.Append("\n    \"" + SafeName(si.Instance) + "\" id=" + AssetId(si) + " type=" + si.Instance.ItemType + " cost=" + si.Instance.GetCost(0));
+                sb.Append("\n  hospital maps:");
+                foreach (HospitalMap hm in l.WorldState.HospitalMaps)
+                    sb.Append("\n    anchor=" + hm.Anchor + " size=" + hm.Width + "x" + hm.Height + " bought=" + hm.Plot.Bought);
+                sb.Append("\n  rooms built: " + Digest.Line());
+            }
+            TestBot.Out(sb.ToString());
+        }
+
+        // ------------------------------------------------------------------ build a room
+        /// <summary>Mirrors the player's flow with no cursor: BuildingLogic.TransitionToNewRoomState(def), fill the blueprint's
+        /// tiles, add the required items (door first), then TryAcceptRoomChanges, which reaches the private ApplyRoomChanges
+        /// (the same chokepoint the probes and the co-op bridge hook). [IL], never run.</summary>
+        public static StepResult BuildRoom(StepLine s)
+        {
+            Level l = Game.Level;
+            if (l == null) return StepResult.Fail("not in a level");
+            RoomDefinition def = FindRoom(s.Arg(0));
+            if (def == null) return StepResult.Fail("unknown room type '" + s.Arg(0) + "'; see dump-defs");
+            bool auto = s.Arg(1).ToLowerInvariant() == "auto";
+            int x = 0, z = 0, w, h;
+            int wi = auto ? 2 : 3, hi = auto ? 3 : 4;
+            if (!auto && (!int.TryParse(s.Arg(1), out x) || !int.TryParse(s.Arg(2), out z))) return StepResult.Fail("usage: build-room <type> <x> <z> <w> <h>  |  build-room <type> auto <w> <h>");
+            if (!int.TryParse(s.Arg(wi), out w) || !int.TryParse(s.Arg(hi), out h)) return StepResult.Fail("usage: build-room <type> <x> <z> <w> <h>  |  build-room <type> auto <w> <h>");
+            if (w < def._minSizeX || h < def._minSizeY) { int w0 = w, h0 = h; w = Math.Max(w, def._minSizeX); h = Math.Max(h, def._minSizeY); TestBot.Out("build-room: size raised from " + w0 + "x" + h0 + " to the room minimum " + w + "x" + h); }
+            BuildingLogic bl = l.BuildingLogic;
+            int before = Digest.TryGet("rooms", out double0) ? (int)double0 : 0;
+            int money = l.FinanceManager.Balance;
+            if (bl.CurrentState != BuildingLogic.State.Null) bl.TransitionToNullState(false);
+            bl.TransitionToNewRoomState(def);
+            try
+            {
+                BlueprintFloorPlan bp = bl.CurrentBlueprintFloorPlan;
+                if (bp == null) return StepResult.Fail("no blueprint after TransitionToNewRoomState");
+                bp.AutoFlowActive = false;
+                bool placed = auto ? PlaceBlueprintAuto(l, bp, w, h, out x, out z) : PlaceBlueprintAt(l, bp, x, z, w, h);
+                if (!placed) { Cancel(bl); return StepResult.Fail("no valid " + w + "x" + h + " tiles " + (auto ? "found" : "at " + x + "," + z) + " (ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + ")"); }
+                string missing = FillRequiredItems(l, bp, w, h);
+                if (missing != null) { Cancel(bl); return StepResult.Fail("could not place required item(s): " + missing); }
+                bp.Validate();
+                if (!bp.CanBeBuilt) { string why = "ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + " ValidRoomItems=" + bp.ValidRoomItems + " ValidRequiredItems=" + bp.ValidRequiredItems + " CanAfford=" + bp.CanAfford; Cancel(bl); return StepResult.Fail("blueprint cannot be built: " + why); }
+                bl.TryAcceptRoomChanges();
+                if (bl.CurrentState != BuildingLogic.State.Null) { Cancel(bl); return StepResult.Fail("accept did not leave build state (a sell-items popup?)"); }
+            }
+            catch (Exception ex) { Cancel(bl); return StepResult.Fail("exception " + ex.GetType().Name + ": " + ex.Message); }
+            int after = Digest.TryGet("rooms", out double0) ? (int)double0 : 0;
+            if (after != before + 1) return StepResult.Fail("rooms " + before + " -> " + after + " (expected +1)");
+            return StepResult.Pass(def._type + " at " + x + "," + z + " " + w + "x" + h + ", balance " + money + " -> " + l.FinanceManager.Balance);
+        }
+        static double double0;
+
+        static void Cancel(BuildingLogic bl) { try { if (bl.CurrentState != BuildingLogic.State.Null) bl.TransitionToNullState(false); } catch (Exception) { } }
+
+        static bool PlaceBlueprintAt(Level l, BlueprintFloorPlan bp, int x, int z, int w, int h)
+        {
+            var tiles = new bool[w, h];
+            for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) tiles[i, j] = true;
+            bp.Anchor = new GridCoord(x, z);
+            bp.Tiles = tiles;
+            HospitalMap hm = l.WorldState.GetHospitalMapAtWorldPosition(new GridCoord(x, z));
+            if (hm == null) return false;
+            bp.SetHospitalMap(hm);
+            bp.Validate(false, false);
+            return bp.ValidFloorTiles && bp.ValidRoomSize;
+        }
+
+        /// <summary>Scan the bought hospital maps for the first anchor where a w x h blueprint is valid.</summary>
+        static bool PlaceBlueprintAuto(Level l, BlueprintFloorPlan bp, int w, int h, out int ox, out int oz)
+        {
+            ox = oz = 0;
+            int tries = 0;
+            foreach (HospitalMap hm in l.WorldState.HospitalMaps)
+            {
+                if (hm.Plot == null || !hm.Plot.Bought) continue;
+                for (int gx = hm.Anchor.X; gx < hm.Anchor.X + hm.Width; gx++)
+                    for (int gz = hm.Anchor.Y; gz < hm.Anchor.Y + hm.Height; gz++)
+                    {
+                        if (!MostlyIndoor(hm, gx, gz, w, h)) continue;
+                        if (++tries > 600) return false;
+                        if (PlaceBlueprintAt(l, bp, gx, gz, w, h)) { ox = gx; oz = gz; return true; }
+                    }
+            }
+            return false;
+        }
+
+        static bool MostlyIndoor(HospitalMap hm, int gx, int gz, int w, int h)
+        {
+            bool[,] ind = hm.IndoorState;
+            for (int i = 0; i < w; i++)
+                for (int j = 0; j < h; j++)
+                {
+                    int lx = gx + i - hm.Anchor.X, lz = gz + j - hm.Anchor.Y;
+                    if (lx < 0 || lz < 0 || lx >= ind.GetLength(0) || lz >= ind.GetLength(1) || !ind[lx, lz]) return false;
+                }
+            return true;
+        }
+
+        /// <summary>Place each required item (door first) by trying tile positions and wall-edge offsets until the game's own
+        /// validation marks the item valid. Returns null when all are placed, else the names that were not.</summary>
+        static string FillRequiredItems(Level l, BlueprintFloorPlan bp, int w, int h)
+        {
+            int guard = 0;
+            while (bp.RequiredItems.Count > 0 && guard++ < 12)
+            {
+                RequiredItem req = bp.RequiredItems[0];
+                List<RoomItemDefinition> valid = req.GetValidItems(l.WorldState);
+                if (valid.Count == 0) return req.GroupName + " (no unlocked item)";
+                bool isDoor = req.ContainsType(RoomItemDefinition.Type.Door);
+                bool ok = false;
+                foreach (RoomItemDefinition def in valid)
+                {
+                    ok = TryPlaceItem(l, bp, def, w, h, isDoor);
+                    if (ok) break;
+                }
+                if (!ok) return req.GroupName;
+            }
+            return bp.RequiredItems.Count == 0 ? null : bp.RequiredItems[0].GroupName;
+        }
+
+        static bool TryPlaceItem(Level l, BlueprintFloorPlan bp, RoomItemDefinition def, int w, int h, bool edge)
+        {
+            Vector3[] offs = edge ? new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, -1), new Vector3(0, 0, 1) } : new[] { Vector3.zero };
+            float[] rots = { 0f, 90f, 180f, 270f };
+            for (int i = 0; i < w; i++)
+                for (int j = 0; j < h; j++)
+                {
+                    if (edge && i != 0 && j != 0 && i != w - 1 && j != h - 1) continue;      // doors sit on the room's outline
+                    foreach (Vector3 off in offs)
+                        foreach (float rot in rots)
+                        {
+                            RoomItem item = new RoomItem(def, bp, l)
+                            {
+                                LocalPosition = GridCoord.GridCoordToWorldPosition(i, j) + off,
+                                Rotation = rot
+                            };
+                            int req = bp.RequiredItems.Count;
+                            bp.AddItem(item);
+                            if (item.IsValid && bp.RequiredItems.Count < req) return true;
+                            bp.RemoveItem(item);
+                            try { item.Destroy(); } catch (Exception) { }
+                        }
+                }
+            return false;
+        }
+
+        // ------------------------------------------------------------------ place an item in an existing room/corridor
+        /// <summary>Mirrors CursorRoomItem.PlaceItem for a non-blueprint floor plan: new RoomItem, FloorPlan.AddItem, create visual,
+        /// AddToWorld, then raise BuildEvents.OnRoomItemPurchased so FinanceManager charges. [IL], never run.</summary>
+        public static StepResult PlaceItem(StepLine s)
+        {
+            Level l = Game.Level;
+            if (l == null) return StepResult.Fail("not in a level");
+            RoomItemDefinition def = FindItem(s.Arg(0));
+            if (def == null) return StepResult.Fail("unknown item '" + s.Arg(0) + "'; see dump-defs");
+            int x, z, rot;
+            if (s.Arg(1).ToLowerInvariant() == "auto")
+            {
+                Room hosp = HospitalRoom(l);
+                if (hosp == null) return StepResult.Fail("no hospital room");
+                var found = FindFreeCorridorTile(l, hosp);
+                if (!found.HasValue) return StepResult.Fail("no free corridor tile");
+                x = found.Value.X; z = found.Value.Y; rot = 0;
+                int.TryParse(s.Arg(2), out rot);
+            }
+            else if (!int.TryParse(s.Arg(1), out x) || !int.TryParse(s.Arg(2), out z)) return StepResult.Fail("usage: place-item <item> <x> <z> <rot>  |  place-item <item> auto [rot]");
+            else int.TryParse(s.Arg(3), out rot);
+            Room room = l.WorldState.GetRoomAtWorldCoord(new GridCoord(x, z), true, false);
+            if (room == null) return StepResult.Fail("no room or corridor at " + x + "," + z);
+            FloorPlan fp = room.FloorPlan;
+            int before = l.FinanceManager.Balance, n0 = fp.Items.Count;
+            var item = new RoomItem(def, fp, l) { WorldPosition = GridCoord.GridCoordToWorldPosition(x, z), Rotation = rot };
+            fp.AddItem(item);
+            if (room.FloorPlanVisual != null) room.FloorPlanVisual.CreateRoomItems();
+            item.AddToWorld(true);
+            RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, l.WorldState, null, null);
+            if (!item.IsValid) { fp.RemoveItem(item); try { item.Destroy(); } catch (Exception) { } return StepResult.Fail("item invalid at " + x + "," + z + ": " + item.InvalidReasonDebug); }
+            item.HasBeenPurchased = true;
+            l.BuildEvents.OnRoomItemPurchased.InvokeSafe(item);
+            l.BuildEvents.OnRoomItemPlaced.InvokeSafe(item, fp);
+            return StepResult.Pass(SafeName(def) + " in " + room.Definition._type + " at " + x + "," + z + " items " + n0 + " -> " + fp.Items.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
+        }
+
+        public static Room HospitalRoom(Level l)
+        {
+            foreach (HospitalMap hm in l.WorldState.HospitalMaps) if (hm.Room != null && hm.Plot != null && hm.Plot.Bought) return hm.Room;
+            return null;
+        }
+
+        static GridCoord? FindFreeCorridorTile(Level l, Room hosp)
+        {
+            FloorPlan fp = hosp.FloorPlan;
+            for (int i = 0; i < fp.Width(); i++)
+                for (int j = 0; j < fp.Height(); j++)
+                {
+                    if (!fp[i, j]) continue;
+                    GridCoord g = fp.Anchor + new GridCoord(i, j);
+                    if (l.WorldState.GetRoomAtWorldCoord(g, false, false) != null) continue;
+                    if (fp.GetItemsAtCoord(new GridCoord(i, j)).Count > 0) continue;
+                    return g;
+                }
+            return null;
+        }
+
+        // ------------------------------------------------------------------ hire
+        /// <summary>Takes the first applicant from the real pool (waits for one), removes it, SpawnStaff, then raises
+        /// OnStaffDrop and OnStaffHired as CursorStaffHeld / Level.SpawnStaffMember do, so FinanceManager charges the fee. [IL].</summary>
+        public static StepResult Hire(StepCtx c)
+        {
+            Level l = Game.Level;
+            if (l == null) return StepResult.Fail("not in a level");
+            StaffDefinition.Type type;
+            try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), MapStaff(c.Line.Arg(0)), true); }
+            catch (Exception) { return StepResult.Fail("unknown staff type '" + c.Line.Arg(0) + "' (Doctor, Nurse, Assistant (=receptionist), Janitor)"); }
+            JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            if (pool.Applicants.Count == 0) return StepResult.Pending;     // pool fills over game time; timeout applies
+            JobApplicant app = pool.Applicants[0];
+            if (!l.FinanceManager.CanAfford(app.RecruitmentFee)) return StepResult.Fail("cannot afford fee " + app.RecruitmentFee);
+            Room room = null;
+            string roomKey = c.Line.Opt("room");
+            if (roomKey.Length > 0)
+                foreach (Room r in l.WorldState.AllRooms) if (string.Equals(r.Definition._type.ToString(), roomKey, StringComparison.OrdinalIgnoreCase)) { room = r; break; }
+            if (room == null) room = HospitalRoom(l);
+            if (room == null) return StepResult.Fail("no room to drop the staff member into");
+            int before = l.FinanceManager.Balance, n0 = l.CharacterManager.StaffMembers.Count;
+            pool.RemoveApplicant(app);
+            Vector3 pos = RoomAlgorithms.GetRandomSpawnPositionForCharacter(room.FloorPlan);
+            Staff staff = l.CharacterManager.SpawnStaff(app, pos, false);
+            l.CharacterEvents.OnStaffDrop.InvokeSafe(staff, room, true);
+            l.CharacterEvents.OnStaffHired.InvokeSafe(staff, app, app.RecruitmentFee);
+            return StepResult.Pass(type + " into " + room.Definition._type + ", staff " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
+        }
+
+        static string MapStaff(string s)
+        {
+            switch (s.ToLowerInvariant()) { case "receptionist": return "Assistant"; case "gp": return "Doctor"; case "cleaner": return "Janitor"; }
+            return s;
+        }
+    }
+}

@@ -1,0 +1,37 @@
+# Smoke test, one copy, no networking. Run with coop.cfg: role=solo / autotest=smoke-solo
+# Syntax: one step per line, '#' starts a comment, key=value are options (timeout=<real seconds>).
+# Reference: docs/AUTOTEST.md
+log smoke-solo starting
+new-sandbox balance=1000000 timeout=300
+wait-until in-level timeout=60
+digest
+dump-defs
+expect balance >= 900000
+expect rooms = 0
+speed 1
+
+# Reception desk goes in the hospital corridor, a GP office is a real room.
+build-room GPOffice auto 5 5
+place-item Reception_Desk auto 0
+place-item Bench auto 0
+place-item Bench auto 0
+expect rooms = 1
+expect hospital-items >= 1
+
+hire Doctor room=GPOffice
+hire Assistant
+expect staff = 2
+
+# Three game days at speed 2.
+speed 2
+wait-days 3 timeout=900
+expect day >= 3
+digest
+quicksave
+pause on
+expect paused = 1
+pause off
+digest
+expect balance > 0
+log smoke-solo finished
+quit

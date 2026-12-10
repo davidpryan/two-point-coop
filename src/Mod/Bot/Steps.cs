@@ -1,0 +1,158 @@
+using System;
+using System.Globalization;
+using TH20;
+using UnityEngine;
+
+namespace TwoPointCoop.Mod.Bot
+{
+    /// <summary>The step vocabulary. See docs/AUTOTEST.md for the table with confidence per step.</summary>
+    public static class Steps
+    {
+        public static float DefaultTimeout(string verb)
+        {
+            switch (verb)
+            {
+                case "new-sandbox": case "load-level": return 240f;
+                case "wait-until": return 180f;
+                case "wait-days": return 900f;
+                case "hire": return 120f;
+                case "wait-seconds": return 100000f;
+                default: return 30f;
+            }
+        }
+
+        /// <summary>A failure here makes every later step pointless, so the rest of the scenario is skipped.</summary>
+        public static bool IsCritical(string verb) { return verb == "new-sandbox" || verb == "load-level" || verb == "wait-until"; }
+
+        /// <summary>Steps that change the game get a frame to settle before the next one runs.</summary>
+        public static bool YieldAfter(string verb) { return verb != "log" && verb != "expect" && verb != "digest"; }
+
+        public static StepResult Run(StepCtx c)
+        {
+            StepLine s = c.Line;
+            switch (s.Verb)
+            {
+                case "log": TestBot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Settings.Role.ToString())); return StepResult.Pass();
+                case "wait-seconds":
+                {
+                    double secs = ParseNum(s.Arg(0), 1);
+                    return c.Elapsed >= secs ? StepResult.Pass() : StepResult.Pending;
+                }
+                case "wait-days": return WaitDays(c);
+                case "wait-until": return WaitUntil(c);
+                case "new-sandbox": return Ops.NewSandbox(c);
+                case "load-level": return Ops.LoadLevel(c);
+                case "set-money": return SetMoney(s);
+                case "build-room": return NeedLevel(s, Ops.BuildRoom);
+                case "place-item": return NeedLevel(s, Ops.PlaceItem);
+                case "hire": return Ops.Hire(c);
+                case "speed": return Speed(s);
+                case "pause": return Pause(s);
+                case "quicksave": return QuickSave(s);
+                case "expect": return Expect(s);
+                case "digest": TestBot.Out(Digest.Line()); return StepResult.Pass();
+                case "dump-defs": Ops.DumpDefs(); return StepResult.Pass();
+                case "quit": return StepResult.Pass("quitting the game");
+                // Steps that need the co-op session (owned by src/Core/Coop). Skipped until it exists.
+                case "wait-session": case "expect-peer": case "expect-same-digest":
+                    return StepResult.Skip("co-op session not available yet");
+                default: return StepResult.Fail("unknown step '" + s.Verb + "'");
+            }
+        }
+
+        delegate StepResult LevelStep(StepLine s);
+        static StepResult NeedLevel(StepLine s, LevelStep f)
+        {
+            return Ops.InLevel() ? f(s) : StepResult.Fail("not in a level (use new-sandbox / load-level and wait-until in-level first)");
+        }
+
+        static double ParseNum(string t, double dflt)
+        {
+            double d; return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : dflt;
+        }
+
+        static StepResult WaitDays(StepCtx c)
+        {
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            int now = Game.Level.TimelineManager.TotalGameDaysPassed;
+            if (c.First) { c.State["start"] = now; c.State["last"] = now; }
+            int start = c.Get<int>("start");
+            int want = (int)ParseNum(c.Line.Arg(0), 1);
+            if (now - start >= want) return StepResult.Pass("day " + start + " -> " + now);
+            return StepResult.Pending;
+        }
+
+        static StepResult WaitUntil(StepCtx c)
+        {
+            string cond = c.Line.Arg(0).ToLowerInvariant();
+            switch (cond)
+            {
+                case "in-level": return Ops.InLevel() ? StepResult.Pass() : StepResult.Pending;
+                case "main-menu": return Ops.AtMainMenu() ? StepResult.Pass() : StepResult.Pending;
+                case "sandbox-ready": return Ops.SandboxMapReady() ? StepResult.Pass() : StepResult.Pending;
+                case "session": return StepResult.Skip("co-op session not available yet");
+            }
+            // "<digest key> <op> <value>"
+            double have;
+            if (!Digest.TryGet(cond, out have))
+            {
+                if (!Ops.InLevel()) return StepResult.Pending;
+                return StepResult.Fail("unknown condition '" + cond + "'");
+            }
+            double want = ParseNum(c.Line.Arg(2), 0);
+            return Digest.Compare(have, c.Line.Arg(1, ">="), want) ? StepResult.Pass(cond + "=" + have) : StepResult.Pending;
+        }
+
+        static StepResult SetMoney(StepLine s)
+        {
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            if (SandboxSaveManager.CurrentSettings == null) return StepResult.Skip("set-money is sandbox only (no sandbox settings are active)");
+            int v;
+            if (!int.TryParse(s.Arg(0), out v)) return StepResult.Fail("usage: set-money <int>");
+            int before = Game.Level.FinanceManager.Balance;
+            Game.Level.FinanceManager.Balance = v;     // [IL] public setter, fires OnBalanceUpdated
+            return StepResult.Pass(before + " -> " + Game.Level.FinanceManager.Balance);
+        }
+
+        static StepResult Speed(StepLine s)
+        {
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            int idx;
+            if (!int.TryParse(s.Arg(0), out idx)) return StepResult.Fail("usage: speed <index>");
+            GameTime gt = Game.GameTime;
+            gt.IsPausedByUser = false;
+            gt.TimeScaleIndex = idx;
+            return StepResult.Pass("TimeScaleIndex=" + gt.TimeScaleIndex + " (requested " + idx + ", clamped by the game) timeScale=" + Time.timeScale);
+        }
+
+        static StepResult Pause(StepLine s)
+        {
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            string v = s.Arg(0).ToLowerInvariant();
+            if (v != "on" && v != "off") return StepResult.Fail("usage: pause on|off");
+            Game.GameTime.IsPausedByUser = v == "on";
+            return StepResult.Pass("IsPausedByUser=" + Game.GameTime.IsPausedByUser);
+        }
+
+        static StepResult QuickSave(StepLine s)
+        {
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            if (Game.App.GameMode != null && !Game.App.GameMode.AllowGameToBeSaved()) return StepResult.Skip("game mode does not allow saving right now");
+            Game.App.QuickSaveInstantly();       // [IL] synchronous, writes to the copy's own save folder
+            return StepResult.Pass("QuickSaveInstantly returned");
+        }
+
+        static StepResult Expect(StepLine s)
+        {
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            string key = s.Arg(0); string op = s.Arg(1, "=");
+            double want = ParseNum(s.Arg(2), double.NaN), have;
+            if (double.IsNaN(want)) return StepResult.Fail("usage: expect <key> <op> <number>  (keys: " + string.Join(", ", Digest.Keys) + ")");
+            if (!Digest.TryGet(key, out have)) return StepResult.Fail("unknown digest key '" + key + "'");
+            bool ok;
+            try { ok = Digest.Compare(have, op, want); } catch (ArgumentException ex) { return StepResult.Fail(ex.Message); }
+            string m = key + "=" + have.ToString("0.##", CultureInfo.InvariantCulture) + " " + op + " " + want.ToString("0.##", CultureInfo.InvariantCulture);
+            return ok ? StepResult.Pass(m) : StepResult.Fail(m);
+        }
+    }
+}

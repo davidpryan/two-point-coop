@@ -19,6 +19,7 @@ namespace TwoPointCoop.Mod
         public static int PatchedCount;
         public static string Status = "not loaded";
         static GameObject _overlayGo;
+        static GameObject _botGo;   // AUTOTEST
         static string _portText = "7777";
 
         public static bool Load(UnityModManager.ModEntry entry)
@@ -59,6 +60,9 @@ namespace TwoPointCoop.Mod
                 // Test copies only: does nothing unless coop-test.flag is in the game folder (see docs/TESTING.md).
                 Testing.SecondInstance.Apply(Harmony, Log.Write);
                 PatchedCount = PatchProbes(Harmony);
+                // Co-op bridge: game intercepts (pass-through in Role.Solo) and the IGameBridge instance the session uses.
+                Bridge.GameBridge.Create();
+                PatchedCount += Bridge.Intercepts.Install(Harmony);
                 Active = true;
                 Status = "probe mode active, " + PatchedCount + " patches";
 
@@ -66,6 +70,13 @@ namespace TwoPointCoop.Mod
                 UnityEngine.Object.DontDestroyOnLoad(_overlayGo);
                 _overlayGo.AddComponent<Overlay>();
                 Log.Write(Status + "; role=" + Settings.Role + " (networking not implemented yet)");
+                // AUTOTEST: scripted run from code when coop.cfg has autotest=<name> (docs/AUTOTEST.md)
+                if (!string.IsNullOrEmpty(Settings.AutoTest))
+                {
+                    _botGo = new GameObject("TwoPointCoopTestBot");
+                    UnityEngine.Object.DontDestroyOnLoad(_botGo);
+                    Bot.TestBot.Begin(Settings.AutoTest, Entry.Path, _botGo);
+                }
             }
             catch (Exception ex)
             {
@@ -80,7 +91,7 @@ namespace TwoPointCoop.Mod
         {
             var failed = new List<string>();
             var wanted = new HashSet<Type>(ProbeSet.Expected);
-            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
+            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.Namespace != "TwoPointCoop.Mod.Bridge" && t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
             {
                 try
                 {
@@ -110,7 +121,9 @@ namespace TwoPointCoop.Mod
         {
             try { if (Harmony != null) Harmony.UnpatchAll(HarmonyId); } catch (Exception ex) { Log.Error("unpatch", ex); }
             Harmony = null;
+            Bridge.GameBridge.Dispose();
             if (_overlayGo != null) { UnityEngine.Object.Destroy(_overlayGo); _overlayGo = null; }
+            if (_botGo != null) { UnityEngine.Object.Destroy(_botGo); _botGo = null; }   // AUTOTEST
             Active = false;
             Status = "stopped";
             Log.Write("stopped (patches removed)");
