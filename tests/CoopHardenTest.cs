@@ -197,9 +197,10 @@ static class CoopHardenTest
 
     static void TightBandwidth()
     {
-        // 2 KB/s up on every link with 4 players, a live hospital: steady-state traffic alone is more than that, so the host must thin it
+        // 512 B/s up on every link with 4 players, a live hospital: steady-state traffic alone is more than that (the compact entity frames and
+        // idle-cursor thinning of protocol 2 brought it under 2 KB/s), so the host must thin it
         var w = Four("none", 108, 0, o => o.MaxBacklogBytes = 0);
-        w.SetNet(0.05, 0.01, 0, 2 * 1024);
+        w.SetNet(0.05, 0.01, 0, 512);
         w.Host.Game.SpawnPatients = true;
         long worst = 0;
         for (int i = 0; i < 600; i++) { w.Run(0.1); foreach (var c in w.Clients) worst = Math.Max(worst, w.Host.Lag.PriorityBytesWaiting(HostConnOf(w, c))); }

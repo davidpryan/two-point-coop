@@ -34,8 +34,12 @@ sealed class SimHub
             }
             catch (Exception) { return false; }
         }
+        /// <summary>Measuring and tampering hooks for the traffic tests: Observe sees every payload this end sends, Tamper may replace it.</summary>
+        public Action<byte[]> Observe; public Func<byte[], byte[]> Tamper;
         public void Send(int connId, byte[] payload)
         {
+            if (Observe != null) Observe(payload);
+            if (Tamper != null) payload = Tamper(payload);
             KeyValuePair<End, int> l;
             if (!Links.TryGetValue(connId, out l)) return;
             var ev = new NetEvent { Kind = NetEventKind.Data, ConnId = l.Value, Data = payload };

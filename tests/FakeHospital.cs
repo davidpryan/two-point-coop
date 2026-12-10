@@ -32,6 +32,8 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public int Orphans, ReplayRefused;
     public bool DeferLoads; public Action<bool> PendingLoad;
     public int PadBytes;
+    /// <summary>The padding is zeros (a save that deflates to almost nothing) instead of noise.</summary>
+    public bool PadZeros;
     public int Loads;
     public IList<CoopPlayerInfo> LastCursors; public CoopPlayerInfo Cursor = new CoopPlayerInfo();
     public bool SpawnPatients = true, Frozen;
@@ -290,7 +292,7 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             w.Write(Staff.Count); foreach (var kv in Staff) { w.Write(kv.Key); w.Write(kv.Value); }
             w.Write(Prices.Count); foreach (var kv in Prices) { w.Write(kv.Key); w.Write(kv.Value); }
             w.Write(Patients.Count); foreach (var p in Patients.Values) { w.Write(p.Id); w.Write(p.X); w.Write(p.Y); w.Write(p.Mood); w.Write(p.Illness); w.Write(p.Treated); w.Write(p.Outcome); }
-            w.Write(new byte[PadBytes]);
+            if (PadBytes > 0) { var pad = new byte[PadBytes]; if (!PadZeros) new Random(PadBytes).NextBytes(pad); w.Write(pad); }   // noise, as a save that does not deflate: the chunk and pacing tests mean to stream every byte (CoopPack covers the packed path)
             w.Flush();
             return ms.ToArray();
         }
