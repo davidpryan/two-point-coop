@@ -22,6 +22,7 @@ namespace TwoPointCoop.Mod
         static GameObject _overlayGo;
         static GameObject _botGo;   // AUTOTEST
         static string _portText = "7777";
+        static string _saveError = "";
 
         public static bool Load(UnityModManager.ModEntry entry)
         {
@@ -29,6 +30,7 @@ namespace TwoPointCoop.Mod
             entry.OnToggle = OnToggle;
             entry.OnUnload = OnUnload;
             entry.OnGUI = OnSettingsGUI;
+            entry.OnSaveGUI = e => { var err = Settings.Save(); if (err != null) _saveError = err; };
             Log.Init(entry.Path);
             Log.Write("TwoPointCoop " + entry.Info.Version + " loading");
             Settings.LoadCfg();
@@ -71,6 +73,11 @@ namespace TwoPointCoop.Mod
                 _overlayGo = new GameObject("TwoPointCoopOverlay");
                 UnityEngine.Object.DontDestroyOnLoad(_overlayGo);
                 _overlayGo.AddComponent<Overlay>();
+                _overlayGo.AddComponent<CoopUi>();
+                // coop.cfg role=host|client (scripted copies, the test bot) starts a session at once; otherwise the player uses the co-op window
+                string cerr;
+                if (Settings.Role == Role.Host) Settings.Ctl.TryHost(Core.Coop.LinkKind.Tcp, Settings.Port, out cerr);
+                else if (Settings.Role == Role.Client) Settings.Ctl.TryJoin(Core.Coop.LinkKind.Tcp, Settings.HostIp, Settings.Port, out cerr);
                 Log.Write(Status + "; role=" + Settings.Role);
                 // AUTOTEST: scripted run from code when coop.cfg has autotest=<name> (docs/AUTOTEST.md)
                 if (!string.IsNullOrEmpty(Settings.AutoTest))
@@ -143,19 +150,22 @@ namespace TwoPointCoop.Mod
         {
             GUILayout.Label("Status: " + Status);
             GUILayout.Label("Game version " + Game.VersionString + (Game.VersionTested ? " (tested)" : " (UNTESTED)"));
-            GUILayout.Label("coop.cfg: " + Settings.CfgSource);
+            GUILayout.Label("Co-op: " + Net.CoopRunner.Phase);
+            GUILayout.Label("Host, join and leave from the in-game co-op window: press " + Settings.Hotkey + ", or use the Co-op button on the main menu.");
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Role", GUILayout.Width(60));
-            Settings.Role = (Role)GUILayout.Toolbar((int)Settings.Role, Enum.GetNames(typeof(Role)));
+            GUILayout.Label("Player name", GUILayout.Width(100));
+            Settings.PlayerName = GUILayout.TextField(Settings.PlayerName ?? "", 24, GUILayout.Width(200));
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Host IP", GUILayout.Width(60));
-            Settings.HostIp = GUILayout.TextField(Settings.HostIp, GUILayout.Width(200));
+            GUILayout.Label("Default host IP", GUILayout.Width(100));
+            Settings.HostIp = GUILayout.TextField(Settings.HostIp ?? "", GUILayout.Width(200));
             GUILayout.Label("Port", GUILayout.Width(40));
-            _portText = GUILayout.TextField(_portText, GUILayout.Width(60));
-            int p; if (int.TryParse(_portText, out p)) Settings.Port = p;
+            _portText = GUILayout.TextField(_portText ?? "", 5, GUILayout.Width(60));
+            int p; if (int.TryParse(_portText, out p) && Core.Coop.CoopController.ValidPort(p)) Settings.Port = p;
             GUILayout.EndHorizontal();
-            GUILayout.Label("Settings are not saved yet; use coop.cfg for scripted test copies. Networking is not implemented (probe mode only).");
+            if (GUILayout.Button("Save to coop.cfg", GUILayout.Width(160))) _saveError = Settings.Save() ?? "";
+            GUILayout.Label(string.IsNullOrEmpty(_saveError) ? "coop.cfg: " + Settings.CfgSource : "Could not save: " + _saveError);
+            GUILayout.Label("Name, IP and port are saved here when you close this window or press Save, and when you host or join.");
         }
     }
 }

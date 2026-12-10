@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace TwoPointCoop.Core.Coop
+{
+    public enum ToastKind { Info, Good, Warn, Error }
+
+    public sealed class Toast
+    {
+        public string Text; public ToastKind Kind; public double Born; public float Alpha;
+    }
+
+    /// <summary>Short-lived on-screen notices (joined, left, refused, resync). Game-free: the overlay asks for the visible
+    /// ones each frame and draws them. The same text again within <see cref="DedupeSeconds"/> only refreshes the first one.</summary>
+    public sealed class ToastQueue
+    {
+        readonly List<Toast> _items = new List<Toast>();
+        public double Lifetime = 6, FadeSeconds = 1;
+        public double DedupeSeconds = 2;
+        public int MaxVisible = 5;
+
+        public void Add(string text, ToastKind kind, double now)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            foreach (var t in _items) if (t.Text == text && now - t.Born < DedupeSeconds) { t.Born = now; return; }
+            _items.Add(new Toast { Text = text, Kind = kind, Born = now });
+            while (_items.Count > 20) _items.RemoveAt(0);
+        }
+
+        /// <summary>Toasts still alive at <paramref name="now"/>, oldest first, at most MaxVisible (the newest ones); Alpha fades out over the last FadeSeconds.</summary>
+        public List<Toast> Visible(double now)
+        {
+            _items.RemoveAll(t => now - t.Born >= Lifetime);
+            var res = new List<Toast>();
+            int start = Math.Max(0, _items.Count - MaxVisible);
+            for (int i = start; i < _items.Count; i++)
+            {
+                var t = _items[i];
+                double left = Lifetime - (now - t.Born);
+                t.Alpha = left >= FadeSeconds ? 1f : (float)Math.Max(0, left / FadeSeconds);
+                res.Add(t);
+            }
+            return res;
+        }
+
+        public void Clear() { _items.Clear(); }
+        public int Count { get { return _items.Count; } }
+    }
+
+    /// <summary>Text for the co-op window's player list and the toasts. Pure functions.</summary>
+    public static class CoopText
+    {
+        public static string PlayerState(PlayerInfo p) { return p.Loading ? "loading" : "active"; }
+
+        public static string Ping(PlayerInfo p)
+        {
+            if (p.Index == 0) return "host";
+            return p.PingMs < 0 ? "-" : p.PingMs + " ms";
+        }
+
+        /// <summary>"2  Alice (you)  34 ms  loading"</summary>
+        public static string Row(PlayerInfo p, int localIndex)
+        {
+            var sb = new StringBuilder();
+            sb.Append(p.Index + 1).Append("  ").Append(string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name);
+            if (p.Index == localIndex) sb.Append(" (you)");
+            sb.Append("   ").Append(Ping(p)).Append("   ").Append(PlayerState(p));
+            return sb.ToString();
+        }
+
+        /// <summary>Stable colour for a player index (RGB 0..1), same on every copy so everyone sees the same colour per player.</summary>
+        public static float[] PlayerColor(int index)
+        {
+            switch (((index % 4) + 4) % 4)
+            {
+                case 0: return new[] { 0.25f, 0.85f, 0.35f };   // host: green
+                case 1: return new[] { 1.00f, 0.35f, 0.30f };   // red
+                case 2: return new[] { 0.30f, 0.60f, 1.00f };   // blue
+                default: return new[] { 1.00f, 0.80f, 0.20f };  // yellow
+            }
+        }
+
+        public static string RefusedText(PlayerAction a, string reason)
+        {
+            return "Not allowed (" + Nice(a == null ? "action" : a.Kind.ToString()) + "): " + (string.IsNullOrEmpty(reason) ? "refused by the host" : reason);
+        }
+
+        /// <summary>"BuildRoom" -> "build room"</summary>
+        public static string Nice(string pascal)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < pascal.Length; i++)
+            {
+                char c = pascal[i];
+                if (char.IsUpper(c) && i > 0) sb.Append(' ');
+                sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
+        }
+    }
+
+    /// <summary>Spots other players joining or leaving by comparing successive player lists (a client only ever sees the list).</summary>
+    public sealed class RosterWatcher
+    {
+        readonly Dictionary<int, string> _known = new Dictionary<int, string>();
+        bool _primed;
+
+        /// <summary>Returns toast texts for changes since the last call. The first call only records the list (no "joined" for players already there, except when <paramref name="announceFirst"/>).</summary>
+        public List<KeyValuePair<string, ToastKind>> Observe(IList<PlayerInfo> players, int localIndex, bool announceFirst = false)
+        {
+            var res = new List<KeyValuePair<string, ToastKind>>();
+            var now = new Dictionary<int, string>();
+            foreach (var p in players) now[p.Index] = string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name;
+            foreach (var kv in now)
+                if (!_known.ContainsKey(kv.Key) && kv.Key != localIndex && (_primed || announceFirst))
+                    res.Add(new KeyValuePair<string, ToastKind>(kv.Value + " joined", ToastKind.Good));
+            foreach (var kv in _known)
+                if (!now.ContainsKey(kv.Key) && kv.Key != localIndex)
+                    res.Add(new KeyValuePair<string, ToastKind>(kv.Value + " left", ToastKind.Warn));
+            _known.Clear();
+            foreach (var kv in now) _known[kv.Key] = kv.Value;
+            _primed = true;
+            return res;
+        }
+
+        public void Reset() { _known.Clear(); _primed = false; }
+    }
+}

@@ -18,6 +18,8 @@ namespace TwoPointCoop.Core.Coop
             public readonly Queue<long> AnswerOrder = new Queue<long>();
             public int Mismatch; public long LoadNo;   // LoadNo: which save this peer was last sent; a Ready for an older one is stale
             public float CurX, CurY, CurZ;
+            public int RttMs = -1;
+            public long EchoT = -1; public double EchoAt;   // client timestamp (ms) from its last cursor message, and when it arrived (host clock)
         }
 
         readonly List<Peer> _peers = new List<Peer>();
@@ -57,8 +59,8 @@ namespace TwoPointCoop.Core.Coop
                 if (_role == Role.Client) return _clientPlayers.ToList();
                 var l = new List<PlayerInfo>();
                 var me = LocalCursorSafe();
-                l.Add(new PlayerInfo { Index = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0 });
-                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ });
+                l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0 });
+                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, PingMs = p.RttMs, Loading = p.Loading });
                 return l;
             }
         }
@@ -162,7 +164,11 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.DigRes: OnDigestResult(p, v); break;
                 case Wire.DigReq: if (p.Active && !p.Dropped && !Congested(p)) _t.Send(p.Conn, DigestMessage()); break;   // the client asked for a digest at the current stream number
                 case Wire.Scn: if (p.Active) Raise(ScenarioMessage, p.Index, v); break;
-                case Wire.Cursor: p.CurX = Wire.GetFloat(v, "x"); p.CurY = Wire.GetFloat(v, "y"); p.CurZ = Wire.GetFloat(v, "z"); break;
+                case Wire.Cursor:
+                    p.CurX = Wire.GetFloat(v, "x"); p.CurY = Wire.GetFloat(v, "y"); p.CurZ = Wire.GetFloat(v, "z");
+                    p.RttMs = (int)Wire.GetLong(v, "r", -1);
+                    p.EchoT = Wire.GetLong(v, "t", -1); p.EchoAt = _now;
+                    break;
                 case Snapdelta.AckTopic: if (p.Active) _snap.Ack(p.Conn, (int)Wire.GetLong(v, "seq"), _now); break;
                 case Snapdelta.KeyTopic: if (p.Active) _snap.AskedKey(p.Conn); break;
             }
@@ -463,10 +469,12 @@ namespace TwoPointCoop.Core.Coop
             if (st != "diff") return;   // "skip": not comparable right now
             p.Mismatch++;
             var lines = v.Where(kv => kv.Key.StartsWith("d.", StringComparison.Ordinal)).Select(kv => kv.Key.Substring(2) + ": " + kv.Value).OrderBy(x => x, StringComparer.Ordinal).ToList();
+            RaiseNotice("Out of sync with " + p.Name + " (" + p.Mismatch + "/" + _o.DesyncLimit + ")");
             Say("desync with player " + p.Index + " (" + p.Name + ") #" + p.Mismatch + " at #" + Wire.Get(v, "seq") + ": " + Digestbuckets.Summary(lines) + " | " + string.Join("; ", lines.Take(6).ToArray()));
             if (p.Mismatch >= _o.DesyncLimit)
             {
                 Say("resyncing player " + p.Index + " after " + p.Mismatch + " mismatches");
+                RaiseNotice("Resyncing " + p.Name);
                 p.Mismatch = 0;
                 StartLoad(p, false);
             }
@@ -482,6 +490,10 @@ namespace TwoPointCoop.Core.Coop
             {
                 var pl = list[i];
                 v["i" + i] = Wire.S(pl.Index); v["n" + i] = pl.Name; v["x" + i] = Wire.S(pl.CursorX); v["y" + i] = Wire.S(pl.CursorY); v["z" + i] = Wire.S(pl.CursorZ);
+                v["r" + i] = Wire.S(pl.PingMs); v["l" + i] = pl.Loading ? "1" : "0";
+                // echo of the client's own timestamp and how long the host held it, so that client can measure its round trip
+                var pe = _peers.FirstOrDefault(q => q.Index == pl.Index && !q.Dropped);
+                if (pe != null && pe.EchoT >= 0) { v["e" + i] = Wire.S(pe.EchoT); v["h" + i] = Wire.S((long)((_now - pe.EchoAt) * 1000.0)); }
             }
             var data = Wire.Encode(Wire.Players, v);
             foreach (var p in peers) if (!Congested(p)) _t.Send(p.Conn, data);

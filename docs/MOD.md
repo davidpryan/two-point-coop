@@ -36,7 +36,7 @@ load_timeout=300   # host: seconds a joining client may take (start the game mod
 Host: if the port cannot be opened the log says `[coop] host: cannot listen on <port>: ...`, hosting stops for this run and
 the test bot's `wait-session` fails at once with that reason. Client: it can join from anywhere, the main menu included
 (see docs/BRIDGE.md, Join flow); a host refusal (version, DLC, full) is not retried.
-The role/ip/port also show in the mod's UMM settings panel (not saved yet).
+`name`, `ip` and `port` are also edited in the mod's UMM settings panel and the co-op window, and written back to `coop.cfg` by `Settings.Save()` (lines are updated in place, comments and other settings stay, `role` is never written). Extra keys: `hotkey=F8` (any UnityEngine KeyCode name), `own_cursor=1` (draw a marker at our own cursor, for checking alignment).
 
 ## Version gate
 
@@ -74,3 +74,30 @@ File: `Mods/TwoPointCoop/probe.log` in the test copy, appended each session (`==
 ## Overlay
 
 `Overlay` (IMGUI) draws a green marker at our own cursor (`CursorManager.WorldPosition`) as a test, and a red marker for `Overlay.SetRemoteCursor(Vector3, label)`.
+
+## Player UI (co-op window, toasts, settings panel)
+
+Plain IMGUI (no game UI), `src/Mod/CoopUi.cs`; the logic is game-free in `src/Core/Coop` with tests in `tests/CoopUiTest.cs`.
+
+| Piece | Where | Role |
+|---|---|---|
+| `CoopController` | Core/Coop/CoopController.cs | What the player wants: Off / Host / Join, over TCP or Steam, port, address, lobby. `TryHost`, `TryJoin` (validates; `AddressParser` for `ip`, `ip:port`, `[v6]:port`), `Leave`. Every change bumps `Generation`. `ReportStopped` records why the runner gave up. |
+| `CoopRunner` | Mod/Net/CoopRunner.cs | Always present. Each frame compares `Settings.Ctl.Generation`; on a change it stops the old session (bridge `EndSession`) and starts the new one without a game restart. A client leaving or switching away from a host's hospital goes to the main menu without saving (`GiveUp`). `Settings.Role` mirrors the mode for the test bot; `coop.cfg` role=host/client sets the controller at mod start, so the autotest path is unchanged. |
+| `CoopUi` | Mod/CoopUi.cs | Window (hotkey, default F8; a "Co-op" button shows on the main menu and a one-line badge while a session runs), status = `CoopRunner.Phase`, last error, player list (colour, name, ping, loading/active), toasts. Scales with screen height. |
+| `ToastQueue`, `RosterWatcher`, `CoopText` | Core/Coop/CoopNotices.cs | Toast lifetime/dedupe/fade, joined/left from successive player lists (clients see only the list), row text, per-player colour. |
+| `Overlay` | Mod/Overlay.cs | Remote cursors: a coloured marker plus shadowed name per other player. |
+| UMM panel | Main.OnSettingsGUI | Name, default host IP, port, Save. |
+
+Session additions for the UI: `PlayerInfo.PingMs` / `Loading`; `CoopSession.Notice` (desync found, resync started). Ping is measured with no new message type: the client stamps its cursor message (10 Hz) with `t` and its last result `r`; the host echoes `t` plus how long it held it (`e`/`h` in the player list), the client computes the round trip, and the host's list carries each client's `r` so everyone sees everyone's ping (host shows as "host").
+
+Toasts: other player joined/left, joined the host's game, "Not allowed (build room): ..." for actions the host refused (shown on the requesting copy), desync / resync, host refusal, listen failure, leave.
+
+Remote cursors: `GameBridge.LocalCursor/ShowCursors` send each player's cursor world position through the session at `CursorHz` (10 Hz) and the host fans them out; drawn by `Overlay`.
+
+### Steam status
+
+`SteamBackend` (SteamTransport.cs) + `P2PTransport` implement lobbies (friends-only), invites, "Join Game", friend list, lobby codes, version check in the lobby, rejoin by host id; the transport has its own tests with a fake backend. `Mod/Net/SteamLink.cs` starts it against the game's own Steam session (retrying until the game has Steam up) and the window offers Host via Steam, Join by lobby code, Join a friend (reads their rich presence) and automatic join of an accepted invite. Not verified: any run between two real Steam accounts (Spacewar 480 or the real app id), Steam callbacks delivering from a mod (invites rely on them; code and friend-list join do not), the overlay invite dialog. If it does not work, TCP over a VPN (Tailscale/ZeroTier) is the supported route.
+
+### Needs in-game checking
+
+IMGUI clicks and typing may also reach the game underneath (typing in a text field can trigger game hotkeys; the window can be dragged away from busy areas); F8 may clash with another mod; layout at other resolutions; the main-menu button when a menu scene is loading; leaving a host's game from the window (returns to the main menu); Host pressed at the main menu then loading a save.
