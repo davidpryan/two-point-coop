@@ -130,6 +130,7 @@ namespace TwoPointCoop.Mod.Bridge
         internal void Pump()
         {
             Nested = 0;   // a native action that threw must not leave the suppression counter raised
+            LifecycleTick(); LifecycleClientTick();   // Lifecycle/: the host's level coming and going, the client's hold
             if (_loadDone == null) return;
             var app = Game.App; if (app == null) return;
             if (!JoinLoading) { AdvanceJoin(); return; }

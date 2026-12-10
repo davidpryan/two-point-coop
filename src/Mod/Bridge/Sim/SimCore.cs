@@ -1,0 +1,296 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using System.Reflection;
+using TH20;
+using TwoPointCoop.Mod.Probes;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
+using TwoPointCoop.Core;
+using TwoPointCoop.Core.Coop;
+using UnityEngine;
+using NetEntityState = TwoPointCoop.Core.Net.EntityState;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // Host-authoritative simulation outcomes (docs/BRIDGE.md, "Sim outcomes"). Every copy runs its own sim; the outcomes that change
+    // what exists or what is counted are decided by the host and sent through the ordered decision stream:
+    //   * Client: the chokepoint prefix blocks the local outcome (SimGate.ClientBlocks) and the host's arrives in ApplySimDecision.
+    //   * Host: the chokepoint postfix reports what happened (SimGate.HostEmit -> GameBridge.Decide).
+    // Player choices on sim objects (send a patient home, vaccinate) are actions (ApplySimAction). Slowly drifting numbers (staff and
+    // patient stats, reputation, hospital level) are mirrored through entity frames and HostState.Extra at low rate.
+    // Everything here is [IL]: built from the decompile, never run in the game.
+
+    /// <summary>The two halves of every sim chokepoint.</summary>
+    internal static class SimGate
+    {
+        /// <summary>Client, live in a level, not inside our own replay: the local sim's outcome must not run.</summary>
+        public static bool ClientBlocks
+        {
+            get { var b = GameBridge.Instance; return b != null && b.Role == CoopRole.Client && !GameBridge.Applying && b.InLevel; }
+        }
+
+        /// <summary>Host, live in a level: report outcomes.</summary>
+        public static bool HostReports
+        {
+            get { var b = GameBridge.Instance; return b != null && b.Role == CoopRole.Host && b.InLevel && GameBridge.DecisionSink != null; }   // also inside Apply: a client's action can cause an outcome
+        }
+
+        public static void HostEmit(string domain, string subject, byte[] payload)
+        {
+            try
+            {
+                GameBridge.Instance.Decide(domain, subject, payload);
+                GameBridge.Instance.Sim.Counters.Emitted(domain);
+            }
+            catch (Exception ex) { Log.Error("SimGate.HostEmit " + domain, ex); }
+        }
+
+        /// <summary>Client: count a blocked local outcome, log the first few of each domain.</summary>
+        public static void Blocked(string domain, string what)
+        {
+            var s = GameBridge.Instance.Sim;
+            s.Counters.Blocked(domain);
+            if (s.Counters.Count(domain, 0) <= 5) Log.Write("BRIDGE sim: local " + domain + " blocked (" + what + "); the host decides");
+        }
+    }
+
+    /// <summary>Per-session state of the sim-authority layer.</summary>
+    internal sealed class SimState
+    {
+        public readonly TreatmentBook Treatments = new TreatmentBook();
+        public readonly DepartureBook Departures = new DepartureBook();
+        public readonly SimCounters Counters = new SimCounters();
+        /// <summary>Client: patients an entity frame created before their spawn decision arrived (not yet part of the stream).</summary>
+        public readonly HashSet<int> FrameMade = new HashSet<int>();
+        /// <summary>Client: parked characters by NetId (hidden, behaviour stopped), waiting for the host's despawn.</summary>
+        public readonly Dictionary<int, Character> Parked = new Dictionary<int, Character>();
+        public float NextReport, NextMirrorRead;
+        /// <summary>Host: the game year last seen (awards are emitted when it changes). Client: the host's award results and their year.</summary>
+        public int LastYear = -1, AwardsYear = -1;
+        public readonly Dictionary<int, KeyValuePair<bool, int>> Awards = new Dictionary<int, KeyValuePair<bool, int>>();
+        public readonly Dictionary<string, string> MirrorCache = new Dictionary<string, string>(StringComparer.Ordinal);
+    }
+
+    public sealed partial class GameBridge
+    {
+        internal readonly SimState Sim = new SimState();
+        /// <summary>Client: the host's score of the challenge whose end is being replayed (ChallengeReward.FindRewardForScore uses it).</summary>
+        internal static int? HostChallengeScore;
+
+        /// <summary>A new level/bind or the end of a session: nothing about the old objects is kept.</summary>
+        internal void SimReset(string why)
+        {
+            if (Sim.Parked.Count > 0 || Sim.Treatments.Count > 0) Log.Write("BRIDGE sim: reset (" + why + "); " + Sim.Departures.Report() + "; " + Sim.Treatments.Report());
+            Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear();
+            Sim.Departures.Clear(); Sim.Treatments.Clear();
+            Sim.LastYear = -1; Sim.AwardsYear = -1; Sim.Awards.Clear();
+            HostChallengeScore = null;
+        }
+
+        // ---- decisions -------------------------------------------------------------------------------------------------------
+
+        /// <summary>Client: a host sim outcome. False for a domain this layer does not know.</summary>
+        internal bool ApplySimDecision(string domain, string subject, byte[] payload)
+        {
+            switch (domain)
+            {
+                case SimDomains.Treat: ApplyTreatDecision(payload); return true;
+                case SimDomains.Death: ApplyPatientModeDecision(payload, true); return true;
+                case SimDomains.RageQuit: ApplyPatientModeDecision(payload, false); return true;
+                case SimDomains.Ghost: ApplyGhostDecision(payload); return true;
+                case SimDomains.Resign: ApplyResignDecision(payload); return true;
+                case SimDomains.StaffChallenge: ApplyStaffChallengeDecision(payload); return true;
+                case SimDomains.Research: ApplyResearchDecision(payload); return true;
+                case SimDomains.ChallengeEnd: ApplyChallengeEndDecision(payload); return true;
+                case SimDomains.Objective: ApplyObjectiveDecision(payload); return true;
+                case SimDomains.Star: ApplyStarDecision(payload); return true;
+                case SimDomains.Awards: ApplyAwardsDecision(payload); return true;
+                default: return false;
+            }
+        }
+
+        /// <summary>Host apply / client replay of a sim action (player choices on sim objects). False with a reason when unknown.</summary>
+        bool ApplySimAction(PlayerAction a, bool replay, out string refuse)
+        {
+            switch (a.Kind)
+            {
+                case ActionKind.PatientSendHome: return ApplySendHome(a, out refuse);
+                case ActionKind.Vaccinate: return ApplyVaccinate(a, out refuse);
+                default: refuse = "not implemented: " + a.Kind; return false;
+            }
+        }
+
+        // ---- entity frames: stats mirror and departures ------------------------------------------------------------------
+
+        /// <summary>Host: extra per-character values for the entity frame (quantised so unchanged characters cost nothing in deltas).</summary>
+        internal void SimProps(Character c, Dictionary<string, string> props)
+        {
+            try
+            {
+                if (c.Happiness != null) props["hap"] = StatMirror.Q(c.Happiness.Value(), 1f);
+                var st = c as Staff;
+                if (st != null)
+                {
+                    if (st.Energy != null) props["nrg"] = StatMirror.Q(st.Energy.Value(), 1f);
+                    if (st.XP != null) props["xp"] = StatMirror.Q(st.XP.Value(), 1f);
+                }
+                var pt = c as Patient;
+                if (pt != null)
+                {
+                    if (pt.Health != null) props["hp"] = StatMirror.Q(pt.Health.Value(), 1f);
+                    props["dx"] = StatMirror.Q(pt.DiagnosisCertainty, 1f);
+                }
+            }
+            catch (Exception ex) { Log.Error("SimProps", ex); }
+        }
+
+        /// <summary>Client (under the apply flag): bring this copy's stats to the host's. Values that would trigger an outcome the
+        /// host decides itself (health or happiness 0 = death or rage quit) are held at 1; those arrive as decisions.</summary>
+        internal void ApplySimProps(Character c, Dictionary<string, string> props)
+        {
+            try
+            {
+                Mirror(c.Happiness, props, "hap", 2f, 1f);
+                var st = c as Staff;
+                if (st != null) { Mirror(st.Energy, props, "nrg", 2f, float.NegativeInfinity); Mirror(st.XP, props, "xp", 1f, float.NegativeInfinity); }
+                var pt = c as Patient;
+                if (pt != null)
+                {
+                    Mirror(pt.Health, props, "hp", 2f, 1f);
+                    string v; float host;
+                    if (props.TryGetValue("dx", out v) && StatMirror.TryParse(v, out host) && Math.Abs(host - pt.DiagnosisCertainty) >= 1f)
+                        Refl.SetProp(pt, "DiagnosisCertainty", Mathf.Clamp(host, 0f, 100f));
+                }
+            }
+            catch (Exception ex) { Log.Error("ApplySimProps", ex); }
+        }
+
+        static void Mirror(AttributeFloat a, Dictionary<string, string> props, string key, float tol, float floor)
+        {
+            string v; float host;
+            if (a == null || !props.TryGetValue(key, out v) || !StatMirror.TryParse(v, out host)) return;
+            float d = StatMirror.Delta(a.Value(), host, tol, floor);
+            if (d != 0f) a.Modify(d, 1f);
+        }
+
+        /// <summary>Client: the host's whole entity frame was applied; release parked characters the host no longer has.</summary>
+        internal void SimHostFrame(IList<NetEntityState> host)
+        {
+            if (Sim.Departures.ParkedCount == 0) return;
+            var ids = new HashSet<int>();
+            foreach (var e in host) ids.Add(e.NetId);
+            var release = Sim.Departures.HostFrame(ids, Time.realtimeSinceStartup);
+            foreach (int id in release) ReleaseParked(id, ids.Contains(id) ? "parked too long while the host still has it" : "the host's frames no longer list it");
+        }
+
+        // ---- host state: reputation, hospital level ------------------------------------------------------------------------
+
+        /// <summary>Host: mirrored totals, refreshed once a second (ReadHostState runs every frame).</summary>
+        internal void SimReadState(HostState s)
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now >= Sim.NextMirrorRead)
+            {
+                Sim.NextMirrorRead = now + 1f;
+                Sim.MirrorCache.Clear();
+                try
+                {
+                    var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
+                    if (rep != null) foreach (string f in RepFields) Sim.MirrorCache["rep." + f] = StatMirror.Q((float)Refl.Get(rep, f), 0.01f);
+                    var pr = Game.Level == null ? null : Game.Level.PrestigeTracker;
+                    if (pr != null) Sim.MirrorCache["prestige"] = StatMirror.Q((float)Refl.Get(pr, "_totalPoints"), 0.1f);
+                }
+                catch (Exception ex) { Log.Error("SimReadState", ex); }
+            }
+            foreach (var kv in Sim.MirrorCache) s.Extra[kv.Key] = kv.Value;
+        }
+
+        static readonly string[] RepFields = { "_totalMedicalReputation", "_totalPatientReputation", "_desiredTotalPatientReputation", "_totalStaffReputation", "_desiredTotalStaffReputation", "_totalPricesReputation", "_totalSpecialReputation", "_normalisedMedicalReputation", "_normalisedStaffReputation" };
+
+        /// <summary>Client (under the apply flag): the host's reputation totals and hospital level points.</summary>
+        internal void SimApplyState(HostState s)
+        {
+            try
+            {
+                var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
+                if (rep != null)
+                {
+                    bool changed = false;
+                    foreach (string f in RepFields)
+                    {
+                        string v; float host;
+                        if (!s.Extra.TryGetValue("rep." + f, out v) || !StatMirror.TryParse(v, out host)) continue;
+                        if (Math.Abs((float)Refl.Get(rep, f) - host) >= 0.01f) { Refl.Set(rep, f, host); changed = true; }
+                    }
+                    if (changed) Refl.Call(rep, "CalculateOverallHospitalReputation");   // fires OnReputationChangedEvent when the overall value moved
+                }
+                var pr = Game.Level == null ? null : Game.Level.PrestigeTracker;
+                string pv; float hp;
+                if (pr != null && s.Extra.TryGetValue("prestige", out pv) && StatMirror.TryParse(pv, out hp))
+                {
+                    float d = StatMirror.Delta((float)Refl.Get(pr, "_totalPoints"), hp, 0.5f);
+                    if (d != 0f) Refl.Call(pr, "Modify", d);   // recomputes the level, fires OnPrestigeChangedEvent (and the level-up sound)
+                }
+            }
+            catch (Exception ex) { Log.Error("SimApplyState", ex); }
+        }
+
+        // ---- digest ------------------------------------------------------------------------------------------------------
+
+        /// <summary>Patients that follow the ordered stream: created by a spawn decision (or bound at the join), not yet despawned by
+        /// one. Patients being destroyed this frame (the game defers it) and ones an entity frame made early are left out.</summary>
+        internal int StreamPatientCount()
+        {
+            var cm = Game.Level == null ? null : Game.Level.CharacterManager;
+            if (cm == null) return 0;
+            var dying = Refl.TryGet<List<Character>>(cm, "_destroyedCharacters");
+            int n = 0;
+            foreach (Patient p in cm.Patients)
+            {
+                if (dying != null && dying.Contains(p)) continue;
+                int id = Ids.IdOf(p);
+                if (id == 0 || Sim.FrameMade.Contains(id)) continue;
+                n++;
+            }
+            return n;
+        }
+
+        // ---- per frame ---------------------------------------------------------------------------------------------------
+
+        /// <summary>Every frame (MainScript.Update postfix): keep parked characters parked, release expired ones, log a summary.</summary>
+        internal void SimTick()
+        {
+            if (Role == CoopRole.Solo || !InLevel) return;
+            float now = Time.realtimeSinceStartup;
+            if (Role == CoopRole.Client && Sim.Parked.Count > 0)
+            {
+                foreach (var kv in Sim.Parked.ToList())
+                {
+                    var pt = kv.Value as Patient;
+                    if (pt != null) { try { Refl.Set(pt, "_timeStuck", 0f); } catch (Exception) { } }   // Patient.Update re-enables a stuck behaviour after 120 s
+                }
+                foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
+            }
+            if (Role == CoopRole.Host) SimHostYearWatch();
+            if (now >= Sim.NextReport)
+            {
+                Sim.NextReport = now + 120f;
+                string c = Sim.Counters.Report();
+                if (c.Length > 0) Log.Write("BRIDGE sim summary: " + c + (Role == CoopRole.Client ? "; " + Sim.Treatments.Report() + "; " + Sim.Departures.Report() : ""));
+            }
+        }
+    }
+
+    internal static class SimDomains
+    {
+        public const string Treat = "ptreat", Death = "pdeath", RageQuit = "pragequit", Ghost = "ghost", Resign = "resign", StaffChallenge = "staffch",
+            Research = "research", ChallengeEnd = "chend", Objective = "objective", Star = "star", Awards = "awards";
+    }
+
+    [HarmonyPatch] static class Bridge_SimTick
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
+        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) b.SimTick(); } catch (Exception ex) { Log.Error("SimTick", ex); } }
+    }
+}

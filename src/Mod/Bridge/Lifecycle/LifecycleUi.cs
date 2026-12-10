@@ -1,0 +1,46 @@
+using System;
+using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Mod.Bridge;
+using TwoPointCoop.Mod.Net;
+using UnityEngine;
+
+namespace TwoPointCoop.Mod
+{
+    /// <summary>The client's session banner (docs/LIFECYCLE.md): while the host changes level or saves ("The host is changing level.
+    /// Paused until it is back."), and while the link to the host is gone with the host's hospital still on screen. Whenever a client
+    /// is in the host's hospital or map there is a "Return to the main menu" button: the host may never come back (it quit, crashed,
+    /// or its link died), and leaving never saves the host's data. IMGUI, drawn from CoopUi.OnGUI; never throws.</summary>
+    internal static class LifecycleUi
+    {
+        static int _errors;
+
+        public static void Draw(float w)
+        {
+            try
+            {
+                var b = GameBridge.Instance; if (b == null) return;
+                var ctl = Settings.Ctl;
+                if (ctl.Mode != CoopMode.Join || !b.HostDataLoaded) return;
+                var app = Game.App; if (app == null || app.IsLoading) return;
+                var s = CoopRunner.Session;
+                bool connected = s != null && s.State == ClientState.Active;
+                string text = GameBridge.LifecycleBanner;
+                if (!connected) text = CoopRunner.Phase;
+                if (string.IsNullOrEmpty(text)) return;
+                if (!connected) text = "Not connected to the host. This hospital is paused and nothing here is saved.  " + text;
+                float h = Screen.height / Mathf.Clamp(Screen.height / 1080f, 1f, 2.5f);
+                float bw = Mathf.Min(720f, w - 20f), bh = 64f;
+                var r = new Rect((w - bw) / 2f, h - bh - 14f, bw, bh);
+                var old = GUI.color;
+                GUI.color = new Color(0f, 0f, 0f, 0.8f);
+                GUI.DrawTexture(r, Texture2D.whiteTexture);
+                GUI.color = connected ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.6f, 0.5f);
+                var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
+                GUI.Label(new Rect(r.x + 10f, r.y + 4f, r.width - 190f, r.height - 8f), text, style);
+                GUI.color = old;
+                if (GUI.Button(new Rect(r.xMax - 170f, r.y + 16f, 160f, 32f), "Return to the main menu")) ctl.Leave();
+            }
+            catch (Exception ex) { if (_errors++ < 3) Log.Error("lifecycle ui", ex); }
+        }
+    }
+}

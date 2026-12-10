@@ -29,3 +29,10 @@ JoinFlow.cs | app.SandboxSaveManager | prop:App.SandboxSaveManager
 JoinFlow.cs | app.OpeningScreen | prop:App.OpeningScreen
 Actions.cs | c | Challenge
 Intercepts.cs | inst | Challenge
+SimStaff.cs | mgr | StaffChallengeManager
+SimStaff.cs | Game.Level.LevelScriptManager | LevelScriptManager
+SimCore.cs | pt | Patient
+SimCore.cs | pr | PrestigeTracker
+SimCore.cs | rep | ReputationTracker
+SimProgress.cs | c | Challenge
+SimProgress.cs | mg | Metagame
