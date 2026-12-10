@@ -10,7 +10,9 @@ namespace TwoPointCoop.Core.Coop
     public static class Wire
     {
         public const string JoinInfo = "join.info", ActReq = "act.req", ActAns = "act.ans", ActDone = "act.done", HostStateTopic = "hs",
-            Decision = "dec", Dig = "dig", DigRes = "dig.res", DigReq = "dig.req", Scn = "scn", Cursor = "cur", Players = "players", Ready = "ready";
+            Decision = "dec", Dig = "dig", DigRes = "dig.res", DigReq = "dig.req", Scn = "scn", Cursor = "cur", Players = "players", Ready = "ready",
+            // appended: lifecycle notices (host away / back / saving) and the host's metagame progress
+            Life = "lc", Meta = "meta";
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 

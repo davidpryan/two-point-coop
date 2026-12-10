@@ -1,0 +1,102 @@
+# Session lifecycle: what survives a play session
+
+Everything here is **[IL]**: written from decompile reading, built and unit-tested game-free, never run in the game. Game-free logic is in
+`src/Core/Coop/Lifecycle.cs` and `CoopSession.Lifecycle.cs` (tests: `tests/LifecycleTest.cs`); the game side is `src/Mod/Bridge/Lifecycle/`.
+
+## 1. The host changes level
+
+The host's `GameBridge.LifecycleTick` (once per frame, from `Pump`) feeds `LevelWatch` with a token for `App.Level`, `App.IsLoading` and
+`App.IsQuitting`. Every way out of a level goes through `App.LoadLevelCoroutine` (loading a save, picking a level on the map, level
+complete -> next level) or `App.QuitToMenuCoroutine`, so each shows as *left* then *entered*:
+
+| Host does | Flags seen | Clients see |
+|---|---|---|
+| load a save / start another hospital | `IsLoading` (level unloaded and replaced) | "the host is loading another hospital or a save", then the new level |
+| level complete -> world map | level `null`, game mode alive | "the host is on the world map" |
+| quit to menu | `IsQuitting`, then no game mode | "the host is going back to the main menu" / "at the main menu" |
+| open the map / a menu over the level | level object stays | nothing (host-local pauses reach clients as `frozen`, as before) |
+
+`CoopRunner` forwards `HostLevelLeft` / `HostLevelEntered` to `CoopSession.HostLevelChanging(why)` / `HostLevelReady(same)`:
+
+* **Away** (`lc away`): the host stops sending `hs`, entity frames, digests and the ordered stream; requests are refused with "the host is changing
+  level (why)"; new joiners are told to retry. A client holds its clock (`Time.timeScale` 0 via `Life_UpdateTimeScale`), sets the user pause, refuses
+  its own actions, ignores stale stream, and shows the banner "The host is changing level. Paused until it is back." with a **Return to the main
+  menu** button. A client that never hears again is not timed out (the transport does that).
+* **Ready, a new level**: one new epoch for everybody, then every active client gets a snapshot (`StartLoad(levelChange)`): the host pauses (like a
+  join, `PauseDuringJoin`) until all are in step; each client reloads through the **join flow** (JoinFlow.cs), which already handles being in the host's
+  level, on the map, in the other game mode or at the main menu. A client still loading the old level when this happens gets the new one as soon as
+  it reports ready (`Peer.LevelGen`). `join.info lvl=1` makes the client toast "The host is in a new hospital: loading it...".
+* **Ready, the same level object** (a map overlay that flickered the flags): `lc back`; nothing reloads, no epoch change.
+* Host loads a **save of the level it is in**: the level object is replaced, so it is a new level (full resync), which is what is wanted.
+* Host moves career -> sandbox (or back): the join flow's `LeaveGame` quits the client's mode without saving the host's data and starts the right one.
+* A host that goes to the main menu with co-op on keeps the session; clients wait. Hosting does not resume by itself: when the host loads a level,
+  clients follow. `OnHello` refuses joiners while the host has no level.
+
+## 2. Host saves, autosave, quicksave, load
+
+* Saves stay on the host: client saves are blocked (`GameBridge.SavesBlocked`, unchanged: `AutoSaveDeferred`, `QuickSaveDeferred/Instantly`, `Save(name)`,
+  `SaveMetagameInstantly`; every metagame/level save the game makes funnels through these).
+* Host autosave/quicksave/save-as run on the main thread (`Resources.UnloadUnusedAssets` + serialising the level) and the host's session does not
+  pump meanwhile. `Life_AutoSave` and friends call `NoteHostSave`: the session sends `lc busy` *before* the stall (the transport has its own send
+  threads), clients hold their clock, and the host sends `lc idle` about 1.5 s and 3 frames later. A client's hold expires by itself after 20 s. Without
+  this a client simulated ahead for the length of the stall and was then pulled back (>2 s clock correction).
+* Host **loading a save** = section 1 (clients resync into it). Clients never save the host's hospital.
+
+## 3. Career and metagame: the host's progress is the authority
+
+`ILifecycleBridge.ReadMeta/ApplyMeta` (implemented by `CareerMirror.cs`): the host reads its `Metagame` into a `CareerState` (kudosh and cumulative
+kudosh; `SilverUnlockables` tokens as `Type|asset name` for rooms, items, item upgrades, customisation, levels; completed and available research by
+definition name; every hospital record's visible/unlocked/playable/played flags, stars, remix badge) in canonical order. The session sends it when the bytes
+change (checked every `MetaSeconds`, 2 s) and right after a client is in step (`meta` topic).
+
+The client applies it to the metagame its host level was loaded into (`_hostMetagame`: the client's own career for a career host, the fresh join
+metagame for a sandbox host), **in memory only**:
+
+* kudosh through `AwardSilver(diff)` (events refresh the menus), cumulative set;
+* missing unlocks through `Metagame.UnlockItem(token, spendSilver:false, showMessage:false)` (fires `OnItemUnlocked`, so build menus, research prerequisites
+  and level progression follow); in career mode the client's *extra* unlock tokens are removed from the in-memory list;
+* completed / available research lists; hospital records copied flag by flag (only records this copy has); `ClearUnsavedChangesFlags`.
+
+**The client's career on disk is untouched.** Nothing writes a metagame or level while the host's data is loaded (`SavesBlocked` covers
+`app.Metagame == _hostMetagame`, also after the session ended), the join flow only saves the client's own game *before* it switches to the host's, and leaving
+co-op quits to the menu with `QuitToMenuDontSave`. So the mirrored values live and die with the session. If the client quits the game process while still
+in the host's hospital, the game's own quit path calls the same blocked save methods.
+
+Sandbox: items the host unlocks after the start (research, kudosh shop) now sync the same way (was a documented gap).
+
+Known limits: the map UI of a client that already has the world map open refreshes at its next open (no `OnHospitalUnlocked` replay); an unlock the client
+cannot resolve (UGC, another install) is skipped with one log line; the client's build ribbon is rebuilt by `OnItemUnlocked` for *added* unlocks only;
+research *progress points* are not mirrored (only completion and availability); Workshop items are not part of the state.
+
+## 4. Client-only pauses and the calendar (REVIEW M7)
+
+`ClockSync.Plan(host totalDays/elapsed, mine, secondsPerDay)` decides what `ApplyHostClock` does:
+
+| client vs host | action |
+|---|---|
+| within 2 s | nothing |
+| behind (its pause menu, map, a hitch) | `TimelineManager.Update(diff)` outside the apply flag: each missed midnight fires `OnTimelineUpdated` (daily/monthly logic) |
+| ahead, same day | set `_elapsedTime` back (nothing fires) |
+| ahead across a midnight, under 1.5 days | nothing (the host catches up; going back would fire the day twice) |
+| 120+ days behind or 1.5+ days ahead (another save) | write the date fields (as before) |
+
+## 5. The host leaves or crashes
+
+* `Stop hosting`, quit, mod stopped: the host's `Dispose` sends `Bye`. The client (`HostSaidBye`) does **not** reconnect: it ends the session
+  ("the host ended the co-op session"), `EndSession` pauses the hospital, and the banner offers **Return to the main menu**.
+* Link lost or host crashed: the client retries with backoff (`retries`, `retry_seconds`); the banner shows the phase text and the button; after the retries
+  are used up the hospital **stays** (paused, never saved) instead of quitting behind the player's back. The button, the window's **Leave** and "Join"
+  to a new host all work from there; leaving goes to the main menu without saving (`GiveUp`).
+* A refused client (host full, version mismatch) keeps whatever it had, paused, with the same banner.
+* **Host migration is out of scope**: nobody takes over the hospital. The host's save on the host's disk is the only copy of the host's progress; a client
+  never saves it.
+
+## What to check in the game
+
+1. Host loads a save / another hospital while a client is connected: the client shows the banner, then reloads into the new level and the host unpauses.
+   Log lines: `[coop] host ...: the host's level is away`, `... in a new level ... sending it to N client(s)`, client `BRIDGE join: ...`, `BRIDGE NetIds epoch`.
+2. Host finishes a level (career): the client sees "the host is on the world map", then follows to the next level. Host stars/unlocks appear in the client's
+   map and build menu (`BRIDGE career: mirrored the host's progress in memory (...)`). After leaving co-op, the client's career slot is unchanged.
+3. Host autosaves (day change, if enabled) and quicksaves: the client freezes for the stall ("The host is saving...") and does not rewind its date.
+4. Open the client's pause-time menu for a while: no rewind, `BRIDGE clock: ... ran its own timeline through N missed day(s)`.
+5. Host presses Stop hosting / alt-F4: the client's hospital stays paused with the banner; Return to the main menu works and writes nothing.

@@ -64,7 +64,7 @@ namespace TwoPointCoop.Core.Coop
                 case MsgType.Welcome: LocalIndex = m.PlayerId; break;
                 case MsgType.Reject:
                     RejectReason = m.Text; State = ClientState.Closed; Say("rejected: " + m.Text); Raise(Rejected, m.Text); break;
-                case MsgType.Bye: CloseClient(string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
+                case MsgType.Bye: HostSaidBye = true; CloseClient(string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
                 case MsgType.SaveBegin:
                     if (m.Size < 0 || m.Size > Protocol.MaxSaveBytes) { Say("host announced a save of " + m.Size + " bytes: refused"); return; }
                     _save = new byte[m.Size]; _saveAt = 0; break;
@@ -92,8 +92,10 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.JoinInfo: OnJoinInfo(v); break;
                 case Wire.ActAns: OnAnswer(v); break;
                 case Wire.ActDone: case Wire.Decision: ClientOrdered(m.Text, v); break;
+                case Wire.Life: OnLife(v); break;
+                case Wire.Meta: OnMeta(v); break;
                 case Wire.HostStateTopic:
-                    if (State == ClientState.Active && _bridge.InLevel)
+                    if (State == ClientState.Active && _bridge.InLevel && !_hostAway)
                     {
                         var s = Wire.ReadState(v);
                         if (s.Epoch >= _epoch) { _epoch = s.Epoch; _bridge.ApplyHostState(s); }
@@ -113,6 +115,8 @@ namespace TwoPointCoop.Core.Coop
             _joinFlag = Wire.Get(v, "join") == "1";
             _loadNo = Wire.GetLong(v, "ld");
             _applied = seq;
+            bool newLevel = Wire.Get(v, "lvl") == "1";
+            _hostAway = false; _hostBusy = false;
             foreach (long k in _buffer.Keys.Where(k => k <= seq).ToList()) _buffer.Remove(k);
             _gapSince = -1;
             _loadGen++;
@@ -121,7 +125,8 @@ namespace TwoPointCoop.Core.Coop
             _pend.Clear();
             _snapC.Clear();
             _save = null; _saveAt = 0;
-            if (!_joinFlag) RaiseNotice("Resyncing with the host...");
+            if (newLevel) { RaiseNotice("The host is in a new hospital: loading it..."); RaiseLife("reload", ""); }
+            else if (!_joinFlag) RaiseNotice("Resyncing with the host...");
             Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
         }
 
@@ -160,6 +165,7 @@ namespace TwoPointCoop.Core.Coop
         void ClientSubmit(PlayerAction a)
         {
             if (State != ClientState.Active) { var h = ActionRefused; if (h != null) h(a, "not in step with the host"); return; }
+            if (_hostAway) { var h2 = ActionRefused; if (h2 != null) h2(a, "the host is changing level (" + _hostAwayWhy + ")"); return; }
             a.Player = LocalIndex;
             if (a.RequestId == 0) a.RequestId = ++_ridCounter;
             var pa = new PendAct { Action = a, Tries = 1 };
@@ -213,13 +219,14 @@ namespace TwoPointCoop.Core.Coop
                 else { var h = ActionRefused; if (h != null) h(pa.Action, "the host did not answer; nothing changed here"); }
             }
             if (State != ClientState.Active) return;
-            if (_now >= _nextCurC)
+            if (_now >= _nextCurC && !_hostAway)
             {
                 _nextCurC = _now + 1.0 / _o.CursorHz;
                 var cv = ReadCursorValues(LocalCursorSafe());
                 cv["t"] = Wire.S((long)(_now * 1000.0)); cv["r"] = Wire.S(_rttMs);
                 Send(_hostConn, Wire.Cursor, cv);
             }
+            if (_hostAway) _gapSince = -1;
             if (_gapSince >= 0 && _now - _gapSince > _o.GapSeconds)
             {
                 Say("the host's stream has a gap at #" + (_applied + 1) + "; asking for a fresh snapshot");
@@ -243,7 +250,7 @@ namespace TwoPointCoop.Core.Coop
 
         void OnDig(Dictionary<string, string> v)
         {
-            if (State != ClientState.Active || !_bridge.InLevel) return;
+            if (State != ClientState.Active || !_bridge.InLevel || _hostAway) return;
             long seq = Wire.GetLong(v, "seq");
             var res = new Dictionary<string, string> { { "seq", Wire.S(seq) } };
             if (seq != _applied || _buffer.Count > 0) res["st"] = "skip";
@@ -287,7 +294,7 @@ namespace TwoPointCoop.Core.Coop
 
         void OnEntityKey(Message m)
         {
-            if (State != ClientState.Active || !_bridge.InLevel) return;
+            if (State != ClientState.Active || !_bridge.InLevel || _hostAway) return;
             if (!_snapC.OnKey(m)) return;
             _bridge.ApplyEntities(m.Entities);
             AckEntities(m.Seq);
@@ -295,7 +302,7 @@ namespace TwoPointCoop.Core.Coop
 
         void OnEntityDelta(Message m)
         {
-            if (State != ClientState.Active || !_bridge.InLevel) return;
+            if (State != ClientState.Active || !_bridge.InLevel || _hostAway) return;
             bool askKey;
             var f = _snapC.OnDelta(m, out askKey);
             if (askKey) { Send(_hostConn, Snapdelta.KeyTopic, new Dictionary<string, string>()); return; }

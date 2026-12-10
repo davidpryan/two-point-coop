@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+
+namespace TwoPointCoop.Core
+{
+    // Game-free bookkeeping for host-authoritative simulation outcomes (docs/BRIDGE.md, "Sim outcomes"). Every copy runs its own
+    // simulation; the host decides each outcome that changes what exists or what is counted (treatment result, death, rage quit,
+    // departure, resignation, research completion, objective/challenge end, stars). A client blocks its own outcome and takes the
+    // host's. These classes hold the client-side state that decides WHAT to do when the host's outcome and the local sim meet in
+    // either order; the bridge (src/Mod/Bridge/Sim) only reads and writes the game. Tests: tests/SimAuthorityTest.cs.
+
+    /// <summary>Treatment outcome values (same numbers as the game's Treatment.Outcome).</summary>
+    public static class TreatOutcome
+    {
+        public const int Unknown = 0, Cured = 1, Ineffective = 2, Death = 3;
+        public static string Name(int o) { switch (o) { case Cured: return "cured"; case Ineffective: return "ineffective"; case Death: return "death"; default: return "unknown"; } }
+    }
+
+    /// <summary>What the client must do when the host's treatment outcome arrives.</summary>
+    public enum TreatFix
+    {
+        /// <summary>Nothing: the local treatment already used the host's outcome.</summary>
+        None,
+        /// <summary>The patient has not been treated here yet: set its pending outcome to the host's (the game then uses it).</summary>
+        SetPending,
+        /// <summary>Treated here with a survivable outcome, the host's patient died: kill it here.</summary>
+        Kill,
+        /// <summary>Treated here with death, the host's patient survived: cancel the dying here (if it is not dead yet) and send it out.</summary>
+        Survive,
+        /// <summary>Both survived but with different results (cured vs ineffective): only the labels change.</summary>
+        Relabel,
+    }
+
+    /// <summary>
+    /// Client: the host's treatment outcomes per patient NetId, and what the local sim did. The host rolls the outcome where the game
+    /// does (GameAlgorithms.CalculateTreatmentOutcome, at treatment start) and sends it; the client's own roll at the same spot is only
+    /// provisional (it picks the animation), and the outcome that the game applies at the end of the treatment is the host's when it
+    /// has arrived by then (Patient.PendingTreatmentOutcome). When the host's arrives after the local end, <see cref="OnHost"/> says how
+    /// to correct. The latest host outcome for a patient wins (a re-treatment after an interruption rolls again).
+    /// </summary>
+    public sealed class TreatmentBook
+    {
+        readonly Dictionary<int, int> _host = new Dictionary<int, int>();
+        readonly Dictionary<int, int> _rolled = new Dictionary<int, int>();
+        readonly Dictionary<int, int> _treated = new Dictionary<int, int>();
+        public int HostFirst, LocalFirst, Corrected, Agreed;
+
+        /// <summary>The host's outcome for this patient, or -1 when none has arrived.</summary>
+        public int HostOutcome(int patient) { int o; return _host.TryGetValue(patient, out o) ? o : -1; }
+
+        /// <summary>The client's own roll at treatment start (used only until the host's arrives).</summary>
+        public void Rolled(int patient, int outcome) { _rolled[patient] = outcome; }
+        public int RolledOutcome(int patient) { int o; return _rolled.TryGetValue(patient, out o) ? o : -1; }
+
+        /// <summary>The client's game applied this outcome (Patient.Treated ran). Returns the correction needed right away when the
+        /// host's outcome was already known and differs (it should not, the game used it; a stale pending value can still slip through).</summary>
+        public TreatFix Treated(int patient, int outcome)
+        {
+            _treated[patient] = outcome;
+            int h = HostOutcome(patient);
+            if (h < 0) { LocalFirst++; return TreatFix.None; }
+            if (h == outcome) { HostFirst++; return TreatFix.None; }
+            Corrected++;
+            return Fix(outcome, h);
+        }
+
+        public int TreatedOutcome(int patient) { int o; return _treated.TryGetValue(patient, out o) ? o : -1; }
+
+        /// <summary>The host's outcome arrived.</summary>
+        public TreatFix OnHost(int patient, int hostOutcome)
+        {
+            _host[patient] = hostOutcome;
+            int local;
+            if (!_treated.TryGetValue(patient, out local)) return TreatFix.SetPending;
+            if (local == hostOutcome) { Agreed++; return TreatFix.None; }
+            Corrected++;
+            _treated[patient] = hostOutcome;
+            return Fix(local, hostOutcome);
+        }
+
+        static TreatFix Fix(int local, int host)
+        {
+            if (host == TreatOutcome.Death) return TreatFix.Kill;
+            if (local == TreatOutcome.Death) return TreatFix.Survive;
+            return TreatFix.Relabel;
+        }
+
+        /// <summary>The patient is gone (despawned): drop everything about it.</summary>
+        public void Forget(int patient) { _host.Remove(patient); _rolled.Remove(patient); _treated.Remove(patient); }
+        public void Clear() { _host.Clear(); _rolled.Clear(); _treated.Clear(); }
+        public int Count { get { return Math.Max(_host.Count, Math.Max(_rolled.Count, _treated.Count)); } }
+        public string Report() { return "treatments: host first " + HostFirst + ", local first " + LocalFirst + ", agreed late " + Agreed + ", corrected " + Corrected; }
+    }
+
+    /// <summary>
+    /// Client: characters whose local sim tried to remove them (left the map, died, tunnelled) while the host still has them. They are
+    /// parked (hidden, behaviour stopped) until the host's despawn arrives. Fallbacks, so nothing stays parked forever: a parked id the
+    /// host's entity frames have not listed for <see cref="AbsentFrames"/> frames in a row is released for local removal (the despawn was
+    /// missed), and one parked for longer than <see cref="MaxParkSeconds"/> is released too (logged: the host kept it much longer).
+    /// Ids the host despawned are remembered (bounded) so a late entity frame cannot recreate them.
+    /// </summary>
+    public sealed class DepartureBook
+    {
+        sealed class Entry { public double Since; public int Absent; public string Why; }
+        readonly Dictionary<int, Entry> _parked = new Dictionary<int, Entry>();
+        readonly HashSet<int> _tomb = new HashSet<int>();
+        readonly Queue<int> _tombOrder = new Queue<int>();
+        public int AbsentFrames = 3;
+        public double MaxParkSeconds = 180;
+        public int TombCap = 4096;
+        public int ParkedTotal, ReleasedAbsent, ReleasedTimeout, Despawned;
+
+        /// <summary>Park a character; false when it is already parked or the host already despawned it (then remove it now).</summary>
+        public bool Park(int id, double now, string why)
+        {
+            if (id <= 0 || _tomb.Contains(id)) return false;
+            if (_parked.ContainsKey(id)) return false;
+            _parked[id] = new Entry { Since = now, Why = why ?? "" };
+            ParkedTotal++;
+            return true;
+        }
+
+        public bool IsParked(int id) { return _parked.ContainsKey(id); }
+        public string ParkReason(int id) { Entry p; return _parked.TryGetValue(id, out p) ? p.Why : null; }
+        public int ParkedCount { get { return _parked.Count; } }
+        public IEnumerable<int> ParkedIds { get { return _parked.Keys; } }
+
+        /// <summary>The host despawned this id: it is no longer parked and may never be recreated by an entity frame.</summary>
+        public void Despawn(int id)
+        {
+            if (id <= 0) return;
+            if (_parked.Remove(id)) Despawned++;
+            if (_tomb.Add(id))
+            {
+                _tombOrder.Enqueue(id);
+                while (_tombOrder.Count > TombCap) _tomb.Remove(_tombOrder.Dequeue());
+            }
+        }
+
+        public bool IsTombstoned(int id) { return _tomb.Contains(id); }
+
+        /// <summary>A full host entity frame (all NetIds of the kinds that frames carry). Returns parked ids to remove locally now.</summary>
+        public List<int> HostFrame(ICollection<int> hostIds, double now)
+        {
+            var release = new List<int>();
+            foreach (var kv in _parked)
+            {
+                if (hostIds != null && hostIds.Contains(kv.Key)) kv.Value.Absent = 0;
+                else if (++kv.Value.Absent >= AbsentFrames) { release.Add(kv.Key); ReleasedAbsent++; continue; }
+                if (now - kv.Value.Since > MaxParkSeconds) { release.Add(kv.Key); ReleasedTimeout++; }
+            }
+            foreach (int id in release) _parked.Remove(id);
+            return release;
+        }
+
+        /// <summary>Without entity frames (characters frames do not carry, e.g. ghosts): release what waited too long.</summary>
+        public List<int> Expired(double now)
+        {
+            var release = _parked.Where(kv => now - kv.Value.Since > MaxParkSeconds).Select(kv => kv.Key).ToList();
+            foreach (int id in release) { _parked.Remove(id); ReleasedTimeout++; }
+            return release;
+        }
+
+        public void Clear() { _parked.Clear(); _tomb.Clear(); _tombOrder.Clear(); }
+        public string Report() { return "departures: parked " + ParkedTotal + " (now " + _parked.Count + "), host despawned " + Despawned + ", released (host frames lost it) " + ReleasedAbsent + ", released (timeout) " + ReleasedTimeout; }
+    }
+
+    /// <summary>Mirroring of slowly drifting numbers (staff happiness/energy/xp, patient health/happiness, reputation, hospital level
+    /// points): quantised on the host, applied on a client only when the difference is worth a correction.</summary>
+    public static class StatMirror
+    {
+        /// <summary>The value as sent: rounded to <paramref name="step"/>.</summary>
+        public static string Q(float v, float step)
+        {
+            if (step <= 0f) step = 1f;
+            double q = Math.Round(v / step) * step;
+            return q.ToString("0.###", CultureInfo.InvariantCulture);
+        }
+
+        public static bool TryParse(string s, out float v) { return float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v); }
+
+        /// <summary>The amount to add to <paramref name="local"/> to reach the host's value, or 0 when within tolerance. With
+        /// <paramref name="floor"/> the target never goes below it (a mirror must not trigger an outcome the host decides itself, such as
+        /// a patient's health reaching 0).</summary>
+        public static float Delta(float local, float host, float tolerance, float floor = float.NegativeInfinity)
+        {
+            if (float.IsNaN(host) || float.IsInfinity(host)) return 0f;
+            float target = host < floor ? floor : host;
+            float d = target - local;
+            return Math.Abs(d) < tolerance ? 0f : d;
+        }
+    }
+
+    /// <summary>
+    /// Client research: points still come from this copy's own sim (the bar moves), but the completion is the host's. Points are held
+    /// just under the project's total until the host's completion arrives (then the game's own completion runs, and a repeatable
+    /// project restarts from 0 on every copy at the same moment).
+    /// </summary>
+    public static class ResearchHold
+    {
+        /// <summary>Fraction of a project's total a client may reach on its own.</summary>
+        public const float Cap = 0.999f;
+
+        /// <summary>New point total after adding <paramref name="add"/> on a client; never past the cap, never down.</summary>
+        public static float Add(float before, float add, float total, out bool held)
+        {
+            float cap = total * Cap;
+            float after = before + (add > 0f ? add : 0f);
+            held = after >= cap;
+            if (after > cap) after = before > cap ? before : cap;
+            return after;
+        }
+    }
+
+    /// <summary>Counters for blocked local outcomes and applied host outcomes, per domain, for one summary log line.</summary>
+    public sealed class SimCounters
+    {
+        readonly SortedDictionary<string, int[]> _c = new SortedDictionary<string, int[]>(StringComparer.Ordinal);
+        /// <summary>A local sim outcome the client did not run (waits for the host's).</summary>
+        public void Blocked(string domain) { Get(domain)[0]++; }
+        /// <summary>A host outcome this copy applied.</summary>
+        public void Applied(string domain) { Get(domain)[1]++; }
+        /// <summary>A host outcome this copy could not apply (object unknown, already in that state).</summary>
+        public void Skipped(string domain) { Get(domain)[2]++; }
+        /// <summary>The host emitted an outcome.</summary>
+        public void Emitted(string domain) { Get(domain)[3]++; }
+        public int Count(string domain, int which) { int[] a; return _c.TryGetValue(domain ?? "", out a) ? a[which] : 0; }
+        int[] Get(string d) { int[] a; if (!_c.TryGetValue(d ?? "", out a)) _c[d ?? ""] = a = new int[4]; return a; }
+        public string Report()
+        {
+            return string.Join(", ", _c.Select(kv => kv.Key + " " + (kv.Value[3] > 0 ? "sent " + kv.Value[3] : "blocked " + kv.Value[0] + "/applied " + kv.Value[1] + (kv.Value[2] > 0 ? "/skipped " + kv.Value[2] : ""))).ToArray());
+        }
+    }
+
+    /// <summary>A key that names the same objective/challenge on every copy: staff challenge "s&lt;staff NetId&gt;", challenge
+    /// "c&lt;config&gt;", other objectives "u&lt;unique reference&gt;" or "d&lt;definition&gt;". Null when nothing names it.</summary>
+    public static class ObjectiveKey
+    {
+        public static string Make(bool staffChallenge, int staffNetId, bool challenge, string config, string uniqueRef, string def)
+        {
+            if (staffChallenge) return staffNetId > 0 ? "s" + staffNetId.ToString(CultureInfo.InvariantCulture) : null;
+            if (challenge) return string.IsNullOrEmpty(config) ? null : "c" + config;
+            if (!string.IsNullOrEmpty(uniqueRef)) return "u" + uniqueRef;
+            return string.IsNullOrEmpty(def) ? null : "d" + def;
+        }
+    }
+}

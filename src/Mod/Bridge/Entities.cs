@@ -95,6 +95,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// Differences are reported: client-only patients are destroyed, anything the host has and we lack asks for a resync.</summary>
         internal void ClientBind(BindManifest m)
         {
+            SimReset("bind");
             Ids.NewEpoch(m.Epoch);
             try
             {
@@ -307,6 +308,7 @@ namespace TwoPointCoop.Mod.Bridge
                     e.Moving = true;
                     e.Props["mode"] = s.CurrentMode.ToString();
                     e.Props["def"] = Defs.Name(s.Definition);
+                    SimProps(s, e.Props);
                     list.Add(e);
                 }
                 foreach (Patient pt in cm.Patients)
@@ -317,6 +319,7 @@ namespace TwoPointCoop.Mod.Bridge
                     e.Moving = true;
                     e.Props["illness"] = Defs.Name(pt.Illness);
                     e.Props["def"] = Defs.Name(pt.Definition);
+                    SimProps(pt, e.Props);
                     list.Add(e);
                 }
             }
@@ -340,12 +343,15 @@ namespace TwoPointCoop.Mod.Bridge
                     var pos = new Vector3(e.X, e.Y, e.Z);
                     if (c != null)
                     {
+                        if (Sim.Departures.IsParked(e.NetId)) continue;   // left here first: hidden until the host's despawn
+                        ApplySimProps(c, e.Props);
                         // never yank a character the local player is carrying (CursorStaffHeld drives its position every frame)
                         if (c is Staff && c.GetComponent<StaffPickedUpState>() != null) continue;
                         if ((c.Position - pos).sqrMagnitude > 16f) { c.Position = pos; snapped++; }
                         continue;
                     }
                     missing++;
+                    if (Sim.Departures.IsTombstoned(e.NetId)) continue;   // a frame older than the host's despawn
                     if (e.Kind == "patient" && created < 5)
                     {
                         string ill, def;
@@ -353,12 +359,13 @@ namespace TwoPointCoop.Mod.Bridge
                         var illness = Defs.Find<IllnessDefinition>(ill);
                         if (illness == null) continue;
                         Patient p = cm.CreatePatient(illness, pos, Defs.Find<PatientDefinition>(def), false, false, -1, "");
-                        if (p != null) { Ids.Bind(e.NetId, p); created++; }
+                        if (p != null) { Ids.Bind(e.NetId, p); Sim.FrameMade.Add(e.NetId); created++; }
                     }
                 }
             }
             catch (Exception ex) { Log.Error("ApplyEntities", ex); }
             finally { ApplyDepth--; }
+            try { SimHostFrame(host); } catch (Exception ex) { Log.Error("SimHostFrame", ex); }
             if (snapped + created > 0) Log.Write("BRIDGE ApplyEntities snapped=" + snapped + " created=" + created + " missing=" + missing);
         }
 
@@ -389,7 +396,7 @@ namespace TwoPointCoop.Mod.Bridge
                     case "applicant": ApplyApplicantDecision(payload); break;
                     case "applicant.remove": ApplyApplicantRemove(payload); break;
                     case "challenge": ApplyChallengeDecision(subject, payload); break;
-                    default: Log.Write("BRIDGE ApplyDecision: unknown domain " + domain); break;
+                    default: if (!ApplySimDecision(domain, subject, payload)) Log.Write("BRIDGE ApplyDecision: unknown domain " + domain); break;
                 }
             }
             catch (Exception ex) { Log.Error("ApplyDecision " + domain + "/" + subject + "#" + occurrence, ex); }
@@ -437,6 +444,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (illness == null) { Log.Write("BRIDGE patient decision: unknown illness " + ill); return; }
             int sex = -1, hostCharId = 0; string first = null, last = null, user = null; byte[] seed = null;
             if (r.More) { sex = r.I(); first = r.S(); last = r.S(); user = r.S(); hostCharId = r.I(); seed = r.Bytes(); }
+            Sim.FrameMade.Remove(id);   // from now on it is part of the stream (counted in the digest)
             Patient existing = Find<Patient>(id);
             if (existing != null)   // already created (ApplyEntities) or duplicate: still make it the host's patient
             {
@@ -464,6 +472,7 @@ namespace TwoPointCoop.Mod.Bridge
         void ApplyDespawnDecision(byte[] payload)
         {
             int id = new R(payload).I();
+            SimDespawned(id);   // never parked again, never recreated by a late entity frame
             Character c = Find<Character>(id);
             if (c == null) return;
             Ids.Remove(id);
