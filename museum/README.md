@@ -131,8 +131,13 @@ Each player action is intercepted on a client (request to the host, nothing chan
 | Area | Synced | Files |
 |---|---|---|
 | Time, prices | pause, speed, ticket price, global and per-item prices, cafe food slots | TimeAndPrice.cs, Pricing.cs |
-| Items | place (incl. exhibits, from inventory), move, sell/delete, release animal | Items.cs, BuildNet.cs |
-| Rooms and plots | build, edit/resize, move, sell room, buy/expand plot (rooms carry their build-mode items) | Building.cs |
+| Items | place (incl. exhibits, from inventory, with the swatch and tint picked on the cursor), move, sell/delete, release animal; the host checks funds first | Items.cs, BuildNet.cs, Funds.cs |
+| Item extras | tint colour [IL: `GameItemInstance.SetTintColors`], swatch [IL: `SetCustomisation`], upgrade request/cancel (raised again as `GameEvent/Item/RequestUpgrade`/`CancelUpgrade` [guess: FinanceManager and StaffWorkSchedule are the listeners that matter]); upgrade work is done by the host's staff only (clients skip `StaffWorkSchedule.AddUpgradeJob`) and its completion is replayed with `GameItemInstance.Upgrade` and the host's new id [guess]; procedural (drawn) items: `CreateGameItem` + `SetEndPoints` + `ProcessAndBroadcastItemPlacement` [guess: the cursor's commit] | ItemsExtra.cs |
+| Queues | authored queue lanes (add, cut, entrance), fence and floor, mirrored as whole state through `AuthoredQueueBuilder.Save/Load(ref InteractionLocatorSaveData)` [IL] (nodes are (cell, flags) in an ECS buffer); a client's edit is undone locally until the host's state arrives; host charges floor cost per added node [guess] | Queues.cs |
+| Track rides | edit session (`TrackStartEdit`/`TrackEndEdit` seen in ECPTrackRide's listener, raised again elsewhere), support height/banking, track piece, decoration and its position, add support, add/remove train, all through `TrackRideUtils` statics [IL]; pieces are named by their support item; the host charges a client's session the rise in `CalculateTrackRideCost` [guess] | Rides.cs |
+| Rooms and plots | build, edit/resize, move, sell room, buy/expand plot (rooms carry their build-mode items); funds check before a client's room | Building.cs |
+| Renovations | a client's renovation: the resulting shape, sold items and new items by world position; the host applies it at once as a resize (no construction phase) [guess]; the host's renovation areas, their cancel and their merge (`AddRenovationArea`, `ApplyCompletedRenovationArea`) [guess] | Renovations.cs |
+| Construction over time | progress is the host's: clients never advance it (`SetConstructionProgress`, `SetConstructionProgressAndExit`, the `ConstructionProgress` setter are skipped) and get the host's values every 2 s while anything is being built [guess: those are the managed paths builders reach] | Construction.cs |
 | Decor | floor tiles, wallpaper, landscaping | Decor.cs |
 | Staff | hire/reject/advertise, fire, salary and pay rise, training, zones and job exclusions | Staff.cs |
 | Economy | loans, marketing campaigns, inbox choices, sponsorship, auctions | Economy.cs |
@@ -142,7 +147,7 @@ Each player action is intercepted on a client (request to the host, nothing chan
 | Host-only outcomes | applicants, temporary exhibits, sponsors, auctions, VIPs/inspections/visitor groups, level-wide events, adoption pools, objectives: generated on the host, sent through the decisions channel (seeded replay or results) | Decisions.cs |
 | Host state | balance, speed, pause, ticket price, rating, act, id counter | MuseumBridge.cs |
 
-Not covered yet: queue building, track rides, procedural items, item tint/customisation and upgrades, renovations started by a client, construction progress over time, perks, staff breaks and promotions, drawing staff zones, Twitch staff, expedition cancel/claim. Research project lists live in each player's own career save, so they can differ. Visitor and staff AI (ECS/Burst) is not synced: visitors can differ between copies.
+Not covered yet: perks, staff breaks and promotions, drawing staff zones, Twitch staff, expedition cancel/claim. Research project lists live in each player's own career save, so they can differ. Visitor and staff AI (ECS/Burst) is not synced: visitors can differ between copies. Building gaps left [guess]: a client's "add support" runs `AddTrackSupport` on the host, which may hand the new support to the host's own cursor; the track ride colour picker is synced only if it ends in `SetTintColors`; wallpaper on procedural walls; train runs; queue items' visitors.
 
 ## Open questions for the person
 
