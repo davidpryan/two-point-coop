@@ -14,7 +14,7 @@ namespace TwoPointCoop.Mod.Bot
         public string Verb;
         public List<string> Args = new List<string>();
         public Dictionary<string, string> Opts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        public string RoleFilter;           // null = every role; "host", "client", "solo"
+        public string RoleFilter;           // null = every role; "host", "client", "solo", "client:<name>" or "<name>"
 
         public string Arg(int i, string dflt = "") { return i < Args.Count ? Args[i] : dflt; }
         public string Opt(string k, string dflt = "") { string v; return Opts.TryGetValue(k, out v) ? v : dflt; }
@@ -50,6 +50,17 @@ namespace TwoPointCoop.Mod.Bot
             }
             source = null;
             return null;
+        }
+
+        /// <summary>Filter text is "host", "client", "solo", or "client:&lt;name&gt;" / "&lt;name&gt;" to pick one copy by its coop.cfg name
+        /// (a role word wins over a name; names are matched case-insensitively), e.g. "[client:B]" or "[C]".</summary>
+        public static bool RoleMatches(string filter, string role, string name)
+        {
+            filter = filter.ToLowerInvariant(); role = role.ToLowerInvariant(); name = (name ?? "").ToLowerInvariant();
+            if (filter == role) return true;
+            if (filter == "host" || filter == "client" || filter == "solo") return false;
+            if (filter.StartsWith("client:")) return role == "client" && filter.Substring(7) == name;
+            return filter == name;
         }
 
         public static string[] EmbeddedNames()

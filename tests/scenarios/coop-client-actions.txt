@@ -1,0 +1,74 @@
+# Two copies: A=host, B=client. Every action here is done by the CLIENT, through the same chokepoints a human uses, so each one
+# is a request to the host (client intercept -> request -> host Apply -> broadcast -> client replay/ack). The client steps wait
+# for the host's verdict and fail on a refusal (or, with expect=refused, on an unexpected success).
+# After each action both copies meet at a barrier and the client compares its state with the host's.
+log coop-client-actions starting as %role
+[host] new-sandbox balance=1000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+barrier joined
+
+# ---- build a room (request BuildRoom with the blueprint)
+[client] build-room GPOffice auto 5 5
+barrier room
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[client] expect rooms = 1
+
+# ---- place the reception desk and a bench in the corridor (request PlaceItem)
+[client] place-item Reception auto 0
+barrier reception
+expect-same-digest keys=balance,rooms,items,hospital-items
+[client] place-item Bench auto 0
+barrier bench
+expect-same-digest keys=balance,items,hospital-items
+
+# ---- hire staff (request HireStaff)
+[client] hire Doctor
+barrier hire1
+expect-same-digest keys=balance,staff
+[client] hire Assistant
+barrier hire2
+expect-same-digest keys=balance,staff
+[client] expect staff >= 2
+
+# ---- speed and pause (request SetSpeed / SetPause; the host's state is mirrored back)
+[client] speed 2
+barrier speed
+expect-same-digest keys=speed,paused
+[client] pause on
+barrier pause
+expect-same-digest keys=speed,paused
+[client] pause off
+barrier unpause
+expect-same-digest keys=speed,paused
+
+# ---- sell an item (request SellItem)
+[client] sell-item Bench
+barrier sell
+expect-same-digest keys=balance,items,hospital-items
+
+# ---- deliberate refusals: the host says no, nothing changes anywhere, the copies stay in step
+# 1. a room on top of the one that exists (the host checks the site)
+[client] build-room GPOffice overlap 5 5 expect=refused
+barrier refuse1
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[client] expect rooms = 1
+# 2. overspend: the host sets its balance to 100; the client (still holding the old number until the mirror arrives) asks for a room
+[host] set-money 100
+barrier broke
+[client] wait-until balance <= 100 timeout=60
+[client] build-room GPOffice auto 5 5 force=1 expect=refused
+barrier refuse2
+[host] set-money 1000000
+barrier rich
+[client] wait-until balance >= 1000000 timeout=60
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[client] expect rooms = 1
+digest
+
+barrier done
+[client] quit
+[host] wait-seconds 2
+[host] quit

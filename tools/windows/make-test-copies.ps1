@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Create or refresh hard-linked test copies of Two Point Hospital (default A and B) for co-op testing.
+  Create or refresh hard-linked test copies of Two Point Hospital (default A and B; -Names A,B,C,D for more) for co-op testing.
 .DESCRIPTION
   - Copies are real folders under -Root (same volume as -Source, so files are hard links, not duplicates).
   - Files the game or a tool may write are private copies (never links): boot.config, *.ini, *.txt, *.json at the
@@ -24,6 +24,10 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $Source = Get-Full $Source; $Root = Get-Full $Root
+# Any number of copies (A, B, C, D, ...): each gets its own product name, so its own save folder and registry key.
+# Run it again with just the new names to add copies: .\make-test-copies.ps1 -Names C,D
+if (@($Names | Select-Object -Unique).Count -ne $Names.Count) { Fail ('-Names has a duplicate: ' + ($Names -join ',')) }
+if (@($Names | ForEach-Object { $_.ToUpperInvariant() } | Select-Object -Unique).Count -ne $Names.Count) { Fail ('-Names must differ ignoring case (Windows folders do): ' + ($Names -join ',')) }
 if ((Test-IsUnder $Root $Source) -or (Test-IsUnder $Source $Root)) { Fail 'Root and Source must be separate folders.' }
 if ((Split-Path -Qualifier $Root).ToUpperInvariant() -ne (Split-Path -Qualifier $Source).ToUpperInvariant()) {
     Fail ('Root (' + $Root + ') is on a different drive than Source (' + $Source + '). Hard links only work on one volume; put the copies on ' + (Split-Path -Qualifier $Source) + '.')

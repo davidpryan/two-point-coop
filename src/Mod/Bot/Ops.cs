@@ -236,10 +236,20 @@ namespace TwoPointCoop.Mod.Bot
             if (l == null) return StepResult.Fail("not in a level");
             RoomDefinition def = FindRoom(s.Arg(0));
             if (def == null) return StepResult.Fail("unknown room type '" + s.Arg(0) + "'; see dump-defs");
+            bool overlap = s.Arg(1).ToLowerInvariant() == "overlap";   // anchor of the first built room: a deliberate bad request
             bool auto = s.Arg(1).ToLowerInvariant() == "auto";
+            bool force = overlap || s.Opt("force") == "1";              // skip the local validity checks and send the request anyway
+            bool client = TwoPointCoop.Mod.Bridge.GameBridge.ClientLive;   // client: the accept becomes a request (Bridge_TransitionToNullState)
             int x = 0, z = 0, w, h;
-            int wi = auto ? 2 : 3, hi = auto ? 3 : 4;
-            if (!auto && (!int.TryParse(s.Arg(1), out x) || !int.TryParse(s.Arg(2), out z))) return StepResult.Fail("usage: build-room <type> <x> <z> <w> <h>  |  build-room <type> auto <w> <h>");
+            int wi = auto || overlap ? 2 : 3, hi = auto || overlap ? 3 : 4;
+            if (overlap)
+            {
+                Room first = null;
+                foreach (Room r in l.WorldState.AllRooms) if (r.FloorPlan != null && !r.Definition.IsHospitalOrBay && !r.Definition.IsHospitalUnbuilt) { first = r; break; }
+                if (first == null) return StepResult.Fail("overlap: no built room to overlap");
+                x = first.FloorPlan.Anchor.X; z = first.FloorPlan.Anchor.Y;
+            }
+            else if (!auto && (!int.TryParse(s.Arg(1), out x) || !int.TryParse(s.Arg(2), out z))) return StepResult.Fail("usage: build-room <type> <x> <z> <w> <h>  |  build-room <type> auto <w> <h>");
             if (!int.TryParse(s.Arg(wi), out w) || !int.TryParse(s.Arg(hi), out h)) return StepResult.Fail("usage: build-room <type> <x> <z> <w> <h>  |  build-room <type> auto <w> <h>");
             if (w < def._minSizeX || h < def._minSizeY) { int w0 = w, h0 = h; w = Math.Max(w, def._minSizeX); h = Math.Max(h, def._minSizeY); TestBot.Out("build-room: size raised from " + w0 + "x" + h0 + " to the room minimum " + w + "x" + h); }
             BuildingLogic bl = l.BuildingLogic;
@@ -253,15 +263,18 @@ namespace TwoPointCoop.Mod.Bot
                 if (bp == null) return StepResult.Fail("no blueprint after TransitionToNewRoomState");
                 bp.AutoFlowActive = false;
                 bool placed = auto ? PlaceBlueprintAuto(l, bp, w, h, out x, out z) : PlaceBlueprintAt(l, bp, x, z, w, h);
+                if (!placed && force && bp.Tiles != null) { TestBot.Out("build-room: force=1, sending an invalid blueprint at " + x + "," + z); placed = true; }
                 if (!placed) { Cancel(bl); return StepResult.Fail("no valid " + w + "x" + h + " tiles " + (auto ? "found" : "at " + x + "," + z) + " (ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + ")"); }
                 string missing = FillRequiredItems(l, bp, w, h);
+                if (missing != null && force) { TestBot.Out("build-room: force=1, continuing without: " + missing); missing = null; }
                 if (missing != null) { Cancel(bl); return StepResult.Fail("could not place required item(s): " + missing); }
                 bp.Validate();
-                if (!bp.CanBeBuilt) { string why = "ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + " ValidRoomItems=" + bp.ValidRoomItems + " ValidRequiredItems=" + bp.ValidRequiredItems + " CanAfford=" + bp.CanAfford; Cancel(bl); return StepResult.Fail("blueprint cannot be built: " + why); }
-                bl.TryAcceptRoomChanges();
+                if (!bp.CanBeBuilt && !force) { string why = "ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + " ValidRoomItems=" + bp.ValidRoomItems + " ValidRequiredItems=" + bp.ValidRequiredItems + " CanAfford=" + bp.CanAfford; Cancel(bl); return StepResult.Fail("blueprint cannot be built: " + why); }
+                bl.TryAcceptRoomChanges();     // client: Bridge_TransitionToNullState sends BuildRoom and cancels locally; the room arrives with the host's replay
                 if (bl.CurrentState != BuildingLogic.State.Null) { Cancel(bl); return StepResult.Fail("accept did not leave build state (a sell-items popup?)"); }
             }
             catch (Exception ex) { Cancel(bl); return StepResult.Fail("exception " + ex.GetType().Name + ": " + ex.Message); }
+            if (client) return StepResult.Pass("request sent: " + def._type + " at " + x + "," + z + " " + w + "x" + h + (force ? " (forced)" : ""));
             int after = Digest.TryGet("rooms", out double0) ? (int)double0 : 0;
             if (after != before + 1) return StepResult.Fail("rooms " + before + " -> " + after + " (expected +1)");
             return StepResult.Pass(def._type + " at " + x + "," + z + " " + w + "x" + h + ", balance " + money + " -> " + l.FinanceManager.Balance);
@@ -415,6 +428,17 @@ namespace TwoPointCoop.Mod.Bot
                 if (room.FloorPlanVisual != null) room.FloorPlanVisual.CreateRoomItems();
                 item.AddToWorld(true);
                 RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, l.WorldState, null, null);
+                if (item.IsValid && TwoPointCoop.Mod.Bridge.GameBridge.ClientLive)
+                {
+                    // client: ask the host (as Bridge_PlaceItem does for the cursor), keep nothing locally; the replay brings the item
+                    bool sent = TwoPointCoop.Mod.Bridge.GameBridge.RequestPlaceItem(fp, item);
+                    why = sent ? null : "request not sent (floor plan owner has no NetId?)";
+                    try { item.RemoveFromWorld(true); } catch (Exception) { }
+                    try { fp.RemoveItem(item); } catch (Exception) { }
+                    try { if (room.FloorPlanVisual != null) room.FloorPlanVisual.CreateRoomItems(); } catch (Exception) { }
+                    try { item.Destroy(); } catch (Exception) { }
+                    return sent ? item : null;
+                }
                 if (item.IsValid)
                 {
                     item.HasBeenPurchased = true;
@@ -499,8 +523,10 @@ namespace TwoPointCoop.Mod.Bot
                 {
                     if (it.Definition != def || !it.HasBeenPurchased) continue;
                     int before = l.FinanceManager.Balance, n0 = r.FloorPlan.Items.Count;
-                    l.BuildEvents.OnRoomItemSold.InvokeSafe(it);
-                    l.BuildEvents.OnRoomItemDestroy.InvokeSafe(it);
+                    // the cursor's delete-object event: BuildEvents.CursorDeleteObject sells; Bridge_CursorDeleteObject sends it on a client
+                    // (host: raises SellItem done=1 so the clients remove it too; the old direct OnRoomItemSold calls never reached them)
+                    l.BuildEvents.OnCursorDeleteObject.InvokeSafe(it);
+                    if (TwoPointCoop.Mod.Bridge.GameBridge.ClientLive) return StepResult.Pass("request sent: sell " + SafeName(def) + " from " + r.Definition._type);
                     return StepResult.Pass(SafeName(def) + " sold from " + r.Definition._type + ", items " + n0 + " -> " + r.FloorPlan.Items.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
                 }
             }
@@ -518,6 +544,8 @@ namespace TwoPointCoop.Mod.Bot
             {
                 if (want != null && !string.Equals(st.Definition._type.ToString(), want, StringComparison.OrdinalIgnoreCase)) continue;
                 int n0 = l.CharacterManager.StaffMembers.Count;
+                if (TwoPointCoop.Mod.Bridge.GameBridge.ClientLive)
+                    return TwoPointCoop.Mod.Bridge.GameBridge.RequestFire(st) ? StepResult.Pass("request sent: fire " + st.Definition._type) : StepResult.Fail("fire request not sent (staff has no NetId)");
                 l.CharacterEvents.OnStaffFired.InvokeSafe(st);
                 return StepResult.Pass(st.Definition._type + " fired, staff " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + " (leaves after walking out)");
             }
@@ -553,6 +581,13 @@ namespace TwoPointCoop.Mod.Bot
             JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
             if (pool.Applicants.Count == 0) return StepResult.Pending;     // pool fills over game time; timeout applies
             JobApplicant app = pool.Applicants[0];
+            if (TwoPointCoop.Mod.Bridge.GameBridge.ClientLive)
+            {
+                // client: the event the hire button raises; Bridge_HireStart turns it into a HireStaff request (staff appears at the entrance)
+                if (c.Line.Opt("force") != "1" && !l.FinanceManager.CanAfford(app.RecruitmentFee)) return StepResult.Fail("cannot afford fee " + app.RecruitmentFee);
+                l.CharacterEvents.OnStaffHireEvent(app);
+                return StepResult.Pass("request sent: hire " + type + " (fee " + app.RecruitmentFee + ")");
+            }
             if (!l.FinanceManager.CanAfford(app.RecruitmentFee)) return StepResult.Fail("cannot afford fee " + app.RecruitmentFee);
             Room room = null;
             string roomKey = c.Line.Opt("room");

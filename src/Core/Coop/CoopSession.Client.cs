@@ -183,7 +183,9 @@ namespace TwoPointCoop.Core.Coop
             var p = _ask.Get(key);
             if (p == null) return;
             _ask.OnAnswer(new Dictionary<string, string> { { Hostask.KeyField, key }, { Hostask.ReqField, p.Req }, { Hostask.EpochField, p.Epoch.ToString() }, { Hostask.OkField, "1" } });
+            PendAct mine; _pend.TryGetValue(key, out mine);
             _pend.Remove(key);
+            if (mine != null) { var h = ActionAccepted; if (h != null) h(mine.Action); }
         }
 
         void OnAnswer(Dictionary<string, string> v)
@@ -193,6 +195,7 @@ namespace TwoPointCoop.Core.Coop
             var o = _ask.OnAnswer(v);
             if (o.Verdict == Hostask.Verdict.Ignored) return;
             _pend.Remove(key);
+            if (o.Verdict == Hostask.Verdict.Taken && pa != null) { var ha = ActionAccepted; if (ha != null) ha(pa.Action); }
             if (o.Verdict == Hostask.Verdict.Refused && pa != null) { var h = ActionRefused; if (h != null) h(pa.Action, o.Why); }
         }
 

@@ -2,7 +2,7 @@
 
 A Remote Control session on the PC can run the game, play a scripted scenario from code (no mouse, no keyboard, no window control) and collect the logs. The mod's test bot (`src/Mod/Bot`, namespace `TwoPointCoop.Mod.Bot`) reads a text scenario and calls the game's own code directly. Test copies only (`F:\tph-coop-test\A`, `B`), never the real install.
 
-Status: written against the 1.30.0 decompile and compiled; **never run in the game**. Tags: [IL] = read in the decompile, [guess] = inferred. The first PC run will need fixes; the log says exactly which step failed and why.
+Status: the single-copy and two-copy host-acts scenarios (`smoke-solo`, `coop-two`) have run in the game. The client-request steps, `coop-client-actions`, `coop-three` and the three-copy barrier are written against the decompile and compiled, **never run in the game**. Tags: [IL] = read in the decompile, [guess] = inferred. The first PC run will need fixes; the log says exactly which step failed and why.
 
 ## Run it
 
@@ -12,8 +12,12 @@ From the repo on the PC (Windows PowerShell 5.1), with Steam running and signed 
 cd <repo>\tools\windows
 .\run-autotest.ps1 -Scenario smoke-solo -Deploy                       # one copy (A), role=solo
 .\run-autotest.ps1 -Scenario coop-two -Names A,B -Deploy -TimeoutMinutes 30   # A=host, B=client
+.\run-autotest.ps1 -Scenario coop-client-actions -Names A,B -Deploy -TimeoutMinutes 30 -Port 7787   # the CLIENT does the actions
+.\run-autotest.ps1 -Scenario coop-three -Names A,B,C -Deploy -TimeoutMinutes 45 -Port 7787          # A=host, B and C=clients
 .\run-autotest.ps1 -Scenario smoke-solo -DryRun                       # prints what it would do
 ```
+
+`-Names` takes any number of copies (target 4: host + 3 clients). The first name is the host, every other one a client; each copy's `coop.cfg` gets its own `role` and `name`, so a scenario line can address one copy (`[client:B]`). Copies C and D are made once with `make-test-copies.ps1 -Names C,D` and `install-umm.ps1 -Copy C` (see TESTING.md). Starts are `-GapSeconds` apart (25), a free port is checked first, and a warning shows when free memory is below about 3.5 GB per copy.
 
 `run-autotest.ps1`: writes `coop.cfg` (`role`, `ip`, `port`, `name`, `autotest=<scenario>`) into each copy, optionally copies `bin\TwoPointCoop.dll` + `Info.json` into `Mods\TwoPointCoop\` (`-Deploy`; build first with `tools/build-mod.sh`), starts the copies windowed (pids in `pids.json`), waits for `AUTOTEST DONE` in `Mods\TwoPointCoop\autotest.log` of every copy or the timeout, runs `stop-two.ps1` (kills only its pids), `check-owner-untouched.ps1 -Compare`, then `collect-results.ps1` into `F:\tph-coop-test\results\<timestamp>\<copy>\` (autotest.log, probe.log, Player.log, coop.cfg, `summary.txt`). Exit code 0 only if every copy reports `fail=0` and the owner files are unchanged.
 
@@ -27,7 +31,7 @@ By hand: put `autotest=smoke-solo` in `<copy>\coop.cfg`, start the copy, read `<
 
 `tests/scenarios/<name>.txt`, embedded in the DLL by `tools/build-mod.sh` as resource `scenario.<name>.txt`. An override file wins: `Mods\TwoPointCoop\scenarios\<name>.txt` or `<game folder>\autotest\<name>.txt` (edit on the PC without rebuilding).
 
-One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo]` first token runs the line only for that role (others log SKIP). Words are space separated, `"quoted text"` allowed. `key=value` words are options; `timeout=<real seconds>` works on every step. A failed `new-sandbox`, `load-level` or `wait-until` aborts the scenario (the rest is SKIP); add `critical=1` to make any step do that, `critical=0` to keep going after a failed one. Other failures keep going.
+One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo]` first token runs the line only for that role (others log SKIP). `[client:B]` (or just `[B]`) runs it only on the copy whose `coop.cfg` name is B (case-insensitive), so with several clients each can act in turn. Words are space separated, `"quoted text"` allowed. `key=value` words are options; `timeout=<real seconds>` works on every step. A failed `new-sandbox`, `load-level` or `wait-until` aborts the scenario (the rest is SKIP); add `critical=1` to make any step do that, `critical=0` to keep going after a failed one. Other failures keep going.
 
 ## Step reference
 
@@ -52,13 +56,30 @@ One step per line. `#` starts a comment. Optional `[host]`, `[client]` or `[solo
 | `digest` | logs all keys on one `DIGEST` line (diff host and client logs with it) | | high |
 | `dump-defs` | logs sandbox level ids, room types, item names and asset ids, plot sizes. Run once to learn the real ids | `Metagame.RoomDatabase`, `RoomItemDatabase` [IL] | medium |
 | `quit` | writes DONE then `Application.Quit()` | | high |
-| `wait-session` | host: passes once at least one client is Active (loaded the save, in step); client: passes once it is Active and in the host's level. Fails at once when `CoopRunner.FatalError` is set (port in use, refused by the host, reconnects exhausted). A timeout (default 600 s) names the phase that stalled (`CoopRunner.Phase`: listening / handshake / clients loading; connecting, receiving the save, `join: <step>` of the client's join flow) | `CoopRunner.Session`, `CoopRunner.Phase` | IL |
+| `wait-session [clients=N]` | host: passes once at least N (default 1) clients are Active (loaded the save, in step); client: passes once it is Active and in the host's level. Fails at once when `CoopRunner.FatalError` is set (port in use, refused by the host, reconnects exhausted). A timeout (default 600 s) names the phase that stalled (`CoopRunner.Phase`: listening / handshake / clients loading; connecting, receiving the save, `join: <step>` of the client's join flow) | `CoopRunner.Session`, `CoopRunner.Phase` | IL |
 | `expect-peer N` | at least N players, host included | | IL |
-| `expect-same-digest keys=a,b` | Client only (host: SKIP). Sends the host a request over the session's scenario channel (`CoopSession.SendScenario`); the host answers with its stream number and the bot digest values for those keys, read in the same frame. Keys that follow the ordered stream (`rooms`, `items`, `hospital-items`, `staff`) are compared only once the client has applied exactly that number, so the compare is deterministic and takes one round trip when the copies are in step. Host-mirrored keys (`balance`, `day`, `speed`, `paused`, `gamehours`) are compared as they arrive; the step asks again every 0.25 s until all match or it times out (default 30 s; the failure names the keys still different). `patients` is not comparable | | IL |
-| `barrier <name> [timeout=s]` | Both copies must reach the barrier (message over the session, repeated every second, answered when the peer arrives later). The host waits for every active client. Use it before a check that needs the peer to be done and before `quit`, so the host never quits while the client still checks. Default 300 s; SKIP on solo | | IL |
+| `expect-same-digest keys=a,b` | Client only (host: SKIP). Sends the host a request over the session's scenario channel (`CoopSession.SendScenario`); the host answers (addressed to the asking client only; the host's scenario messages are otherwise broadcast) with its stream number and the bot digest values for those keys, read in the same frame. Keys that follow the ordered stream (`rooms`, `items`, `hospital-items`, `staff`) are compared only once the client has applied exactly that number, so the compare is deterministic and takes one round trip when the copies are in step. Host-mirrored keys (`balance`, `day`, `speed`, `paused`, `gamehours`) are compared as they arrive; the step asks again every 0.25 s until all match or it times out (default 30 s; the failure names the keys still different). `patients` is not comparable | | IL |
+| `barrier <name> [timeout=s]` | Every copy must reach the barrier. Clients announce themselves to the host (repeated every second); the host passes once **every active client** is there, then sends a release to all of them, and a client passes only on that release, so with 3+ copies nobody runs ahead of the others. A timeout names the missing player(s). Use it before a check that needs the others to be done and before `quit`, so the host never quits while a client still checks. Default 300 s; SKIP on solo | | IL |
 | `open-hospital` | raises `HospitalEvents.OnHospitalOpened` like the OpenHospital console command (CharacterManager clears its patient-spawn stop flag and spawns at once). Use it on the host before waiting for patients | `Level.HospitalEvents.OnHospitalOpened` [IL] | medium |
 
 At start the bot sets `Application.runInBackground`, turns off tutorial messages, the yearly review and bankruptcy game over, and speeds up loading fades (`DebugVars` [IL]), so the game does not wait on popups or lose focus.
+
+## Actions on a client (requests)
+
+The action steps `build-room`, `place-item`, `hire`, `sell-item`, `fire-staff`, `speed`, `pause` go through the same chokepoints a human uses (checked against `src/Mod/Bridge/Intercepts.cs`), so on a **client** they become requests to the host instead of changing the local game:
+
+| Step | Client path | Chokepoint |
+|---|---|---|
+| `build-room` | builds the blueprint locally, then `TryAcceptRoomChanges` -> `TransitionToNullState(true)`; the client's accept is turned into a `BuildRoom` request (blob = blueprint) and a local cancel | `Bridge_TransitionToNullState` (already on the path) |
+| `place-item` | validates locally as before, rolls the local item back, sends `PlaceItem` | `GameBridge.RequestPlaceItem` (same arguments as `Bridge_PlaceItem`; `src/Mod/Bridge/BotApi.cs`). On the host `NotifyItemPlaced` as before |
+| `hire` | first applicant of the client's own pool, `CharacterEvents.OnStaffHireEvent(applicant)` (the hire button's event) | `Bridge_HireStart` -> `HireStaff` request. (The host keeps its native spawn path; staff arrive at the entrance on a client) |
+| `sell-item` | `BuildEvents.OnCursorDeleteObject` (the cursor's delete event). **This also fixes the host**: the old direct `OnRoomItemSold`/`OnRoomItemDestroy` calls bypassed the bridge, so clients never saw a host bot's sell | `Bridge_CursorDeleteObject` |
+| `fire-staff` | `GameBridge.RequestFire` (not `OnStaffFired`: that multicast has ~15 subscribers that must not run on a client) | `FireStaff` request, as `FireUi` |
+| `speed`, `pause` | the setters on `GameTime` | `Bridge_SpeedIndexSetter`, `Bridge_PausedByUserSetter` (already on the path); no request when already in that state |
+
+On a client the step does not pass when the request is sent: it waits for the host's verdict (`CoopSession.ActionAccepted` / `ActionRefused`, tracked by `Bot/Requests.cs`) and, for `build-room` and `hire`, for the host's replay to show up here (`rooms`/`staff` rise). It FAILs with the host's reason when refused, and when no request reached the bridge at all. The log line says e.g. `PASS ... build-room (...): 1 request(s) applied by the host after 0.8 s`.
+
+Deliberate refusals: put `expect=refused` on the step line; a refusal is then the pass and a success is the fail. `build-room <type> overlap <w> <h>` builds on top of the first built room; `force=1` (on `build-room`, also implied by `overlap`) skips the local validity and affordability checks and sends the blueprint anyway, so the host's own checks (site, overlap, `CanAfford`) are what refuses. Overspend recipe: `[host] set-money 100`, barrier, `[client] wait-until balance <= 100`, then `[client] build-room GPOffice auto 5 5 force=1 expect=refused`.
 
 ## Verified vs [IL]-only
 
@@ -68,6 +89,9 @@ Verified: the project builds with 0 errors and the scenario parser and embedded 
 
 - `smoke-solo`: sandbox, GP office, reception desk and benches in the corridor, hire a doctor and a receptionist, three game days at speed 2, quicksave, pause check, digest expects, quit.
 - `coop-two`: host builds a GP office, reception and staff and opens the hospital; the client waits for the session and in-level, then `expect`s and `expect-same-digest`s against the host. Barriers (`joined`, `built`, `days`, `done`) keep the two copies in lock step and stop the host quitting before the client's checks end. Patients are awaited on the host and expected on the client (non-critical).
+
+- `coop-client-actions`: host starts the sandbox and joins nothing else; the CLIENT builds a GP office, places the reception and a bench, hires a doctor and a receptionist, sets speed 2, pauses and unpauses, sells the bench. After each action: `barrier` then `expect-same-digest`. Then two refusals (a room on top of the existing one; a room the host cannot afford) with `expect=refused`, each followed by a digest compare to show nothing changed and nothing desynced. Run on the PC: `-Scenario coop-client-actions -Names A,B -Port 7787`.
+- `coop-three`: host A and clients B and C (`-Names A,B,C`). B builds a room, reception and hires; C places a bench, hires, changes speed and pauses; B unpauses and sells C's bench, then B asks for a refused overlapping room. Every step is followed by a barrier sized to all clients and a digest compare on both clients. Run on the PC: `-Scenario coop-three -Names A,B,C -Port 7787`.
 
 Patients: a first run saw none in 4 game days and `fire-staff` showed `staff 2 -> 2`. Per the decompile `CharacterManager.SpawnNewPatients` returns while `_stopPatientSpawning` is set (set by `OnHospitalClosed`, cleared by `OnHospitalOpened`; sandbox is not `NeverSpawnPatients`; max 250 patients). Whether the sandbox level script opens the hospital in unattended runs could not be read from code (it is asset data), hence `open-hospital`. A fired member (`Staff.Fire`) stays in `StaffMembers` until it has walked out, hence `wait-until staff <= 1` after `fire-staff`. Both are untested in the game.
 

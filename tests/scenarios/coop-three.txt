@@ -1,0 +1,58 @@
+# Three copies: A=host, B and C = clients (coop.cfg name=B / name=C; run with run-autotest.ps1 -Names A,B,C). Both clients act in turn.
+# Barriers: the host waits for every active client and releases them together, so nobody runs ahead of the others.
+# '[client:B]' / '[client:C]' run on one client only. expect-same-digest runs on every client against the host.
+log coop-three starting as %role
+[host] new-sandbox balance=1000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session clients=2 timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+expect-peer 3
+barrier joined
+
+# ---- client B builds and furnishes a room, hires a doctor
+[client:B] build-room GPOffice auto 5 5
+barrier b-room
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[client:B] place-item Reception auto 0
+barrier b-reception
+expect-same-digest keys=balance,items,hospital-items
+[client:B] hire Doctor
+barrier b-hire
+expect-same-digest keys=balance,staff
+
+# ---- client C acts on what B built (C sees B's room through the host's broadcast), then adds its own
+[client:C] expect rooms = 1
+[client:C] place-item Bench auto 0
+barrier c-bench
+expect-same-digest keys=balance,items,hospital-items
+[client:C] hire Assistant
+barrier c-hire
+expect-same-digest keys=balance,staff
+[client:C] speed 2
+barrier c-speed
+expect-same-digest keys=speed,paused
+
+# ---- the clients take turns on the shared clock, then B sells the bench C placed
+[client:C] pause on
+barrier c-pause
+expect-same-digest keys=speed,paused
+[client:B] pause off
+barrier b-unpause
+expect-same-digest keys=speed,paused
+[client:B] sell-item Bench
+barrier b-sell
+expect-same-digest keys=balance,items,hospital-items
+
+# ---- a refusal for one client must not disturb the other
+[client:B] build-room GPOffice overlap 5 5 expect=refused
+barrier refuse
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[client] expect rooms = 1
+[client] expect staff >= 2
+digest
+
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

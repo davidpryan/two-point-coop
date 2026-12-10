@@ -2,7 +2,8 @@
 .SYNOPSIS
   Run a scripted test scenario in the test copies with no human at the PC, then collect the logs.
 .DESCRIPTION
-  1. Writes <copy>\coop.cfg with autotest=<scenario> (role=solo for one copy; host then client for two copies).
+  1. Writes <copy>\coop.cfg with autotest=<scenario> and the copy's name (role=solo for one copy; otherwise the FIRST name in -Names
+     is the host and every other name a client, e.g. -Names A,B,C = host A, clients B and C; scenarios address one client with [client:B]).
   2. Optionally (-Deploy) copies bin\TwoPointCoop.dll and Info.json into <copy>\Mods\TwoPointCoop\.
   3. Starts the copies (same way as launch-two.ps1; pids go to <Root>\pids.json so stop-two.ps1 works), windowed.
   4. Waits until every copy's Mods\TwoPointCoop\autotest.log has an "AUTOTEST DONE" line, or -TimeoutMinutes.
@@ -14,6 +15,7 @@
 .EXAMPLE
   .\run-autotest.ps1 -Scenario smoke-solo -Deploy
   .\run-autotest.ps1 -Scenario coop-two -Names A,B -Deploy -TimeoutMinutes 30
+  .\run-autotest.ps1 -Scenario coop-three -Names A,B,C -Deploy -Port 7787 -TimeoutMinutes 45
 #>
 param(
     [string] $Scenario = 'smoke-solo',
@@ -44,6 +46,15 @@ if (-not $DryRun) {
     if ($real) { Fail 'the real game is running (F:\TPH). Quit it first: test copies and the real game must not run together.' }
 }
 $solo = ($Names.Count -eq 1)
+if (@($Names | ForEach-Object { $_.ToUpperInvariant() } | Select-Object -Unique).Count -ne $Names.Count) { Fail ('-Names has a duplicate: ' + ($Names -join ',')) }
+if ($Names.Count -gt 4) { Fail 'at most 4 copies (host + 3 clients) are supported.' }
+if (-not $DryRun -and $Names.Count -gt 1) {
+    # each running copy of the game takes several GB; warn (do not stop) when the free memory looks too small
+    try {
+        $freeGb = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 1)
+        if ($freeGb -lt (3.5 * $Names.Count)) { Say ('WARNING: ' + $freeGb + ' GB of memory is free; ' + $Names.Count + ' copies of the game usually want about ' + (3.5 * $Names.Count) + ' GB. Close other programs if a copy crashes.') }
+    } catch { }
+}
 # The host listens on -Port: if anything else already holds it (on BIG-DIPPER the Kingmaker co-op test copies also use 7777),
 # the host's bind fails and the client connects to the other program instead. Refuse early and say who holds it.
 if (-not $solo -and -not $DryRun) {

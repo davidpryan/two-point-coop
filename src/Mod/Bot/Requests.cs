@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Mod.Bridge;
+
+namespace TwoPointCoop.Mod.Bot
+{
+    /// <summary>Client side of the bot: tracks the requests this copy sent to the host (the bridge's LocalAction events) and the
+    /// host's verdict (CoopSession.ActionAccepted / ActionRefused), so a step that asked for something can wait for "applied" or
+    /// "refused" and report it. Matching is by the PlayerAction object, which the session carries unchanged.</summary>
+    public static class Requests
+    {
+        sealed class Rec { public PlayerAction A; public string State = "pending"; public string Why = ""; }
+
+        static readonly List<Rec> _recs = new List<Rec>();
+        static readonly Dictionary<PlayerAction, Rec> _by = new Dictionary<PlayerAction, Rec>();
+        static CoopSession _session;
+        static GameBridge _bridge;
+
+        public static int Mark { get { return _recs.Count; } }
+
+        public static void Attach(CoopSession s, GameBridge b)
+        {
+            if (_bridge != null) _bridge.LocalAction -= OnLocal;
+            _session = s; _bridge = b;
+            if (b != null) b.LocalAction += OnLocal;
+            s.ActionAccepted += a => Get(a).State = "applied";
+            s.ActionRefused += (a, why) => { Rec r = Get(a); r.State = "refused"; r.Why = why ?? ""; };
+        }
+
+        static void OnLocal(PlayerAction a) { Get(a); }
+
+        static Rec Get(PlayerAction a)
+        {
+            Rec r;
+            if (!_by.TryGetValue(a, out r)) { r = new Rec { A = a }; _by[a] = r; _recs.Add(r); }
+            return r;
+        }
+
+        /// <summary>Waits for every request sent since <paramref name="mark"/>. Pass = all applied (or, with expect=refused on the
+        /// step line, refused). Fail = refused when it should not be, applied when a refusal was expected, or no request was sent.
+        /// <paramref name="effectKey"/>: also wait until that digest key reached <paramref name="effectTarget"/> (the host's replay).</summary>
+        public static StepResult Await(StepCtx c, int mark, string what, bool allowNone, string effectKey, double effectTarget)
+        {
+            bool wantRefusal = string.Equals(c.Line.Opt("expect"), "refused", StringComparison.OrdinalIgnoreCase);
+            int n = 0, applied = 0, refused = 0; string why = "";
+            string kinds = "";
+            for (int i = mark; i < _recs.Count; i++)
+            {
+                n++; kinds += (kinds.Length > 0 ? "," : "") + _recs[i].A.Kind;
+                if (_recs[i].State == "applied") applied++;
+                else if (_recs[i].State == "refused") { refused++; why = _recs[i].Why; }
+            }
+            if (n == 0)
+            {
+                if (allowNone && !wantRefusal) return StepResult.Pass(what + " (no request needed: already in that state)");
+                return StepResult.Fail(what + ": no request reached the bridge (the action did not go through the intercept)");
+            }
+            c.Note = n + " request(s) [" + kinds + "]: " + applied + " applied, " + refused + " refused, " + (n - applied - refused) + " waiting for the host";
+            if (refused > 0)
+                return wantRefusal ? StepResult.Pass(what + ": refused by the host as expected (" + why + ")") : StepResult.Fail(what + ": the host refused: " + why);
+            if (applied + refused < n) return StepResult.Pending;
+            if (wantRefusal) return StepResult.Fail(what + ": expected a refusal but the host applied it");
+            var s = _session;
+            if (s == null || !s.InStep) { c.Note = "applied by the host; waiting for this copy to be in step"; return StepResult.Pending; }
+            double have;
+            if (effectKey != null && Digest.TryGet(effectKey, out have) && have < effectTarget)
+            { c.Note = "applied by the host; waiting for " + effectKey + " >= " + effectTarget.ToString("0", CultureInfo.InvariantCulture) + " here (have " + have.ToString("0", CultureInfo.InvariantCulture) + ")"; return StepResult.Pending; }
+            return StepResult.Pass(what + ": " + n + " request(s) applied by the host after " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " s");
+        }
+    }
+}

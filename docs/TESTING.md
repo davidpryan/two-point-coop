@@ -10,7 +10,7 @@ Our Linux shell on the PC cannot start (hardware virtualization is off). Run the
 |---|---|---|
 | 0 | Quit the real game. Make sure Steam is running and signed in. | Nothing |
 | 1 | Run `check-owner-untouched.ps1 -Record` | Reads F:\TPH and your save folder; writes `F:\tph-coop-test\owner-hashes.json` |
-| 2 | Run `make-test-copies.ps1 -DryRun`, read it, then run without `-DryRun` | Creates `F:\tph-coop-test\A` and `\B` (hard links, small private files) |
+| 2 | Run `make-test-copies.ps1 -DryRun`, read it, then run without `-DryRun` | Creates `F:\tph-coop-test\A` and `\B` (hard links, small private files); `-Names C,D` adds more |
 | 3 | Download Unity Mod Manager (below), run `install-umm.ps1` for A and B | Writes only inside the two copies |
 | 4 | Build the mod (other worker's build script) so `bin\TwoPointCoop.dll` + `Info.json` exist | Nothing |
 | 5 | `launch-two.ps1`, play, `stop-two.ps1` | Starts two games; stops only those pids |
@@ -36,6 +36,21 @@ Unity Mod Manager, official sources only (download yourself; the script never fe
 
 `install-umm.ps1` uses UMM's Doorstop method inside the copy only (`winhttp.dll`, `doorstop_config.ini`, `TPH_Data\Managed\UnityModManager\`), then puts `TwoPointCoop.dll` and `Info.json` in `<copy>\Mods\TwoPointCoop\`.
 
+## More than two copies (up to 4 players)
+
+Each copy is independent (own product name `TPH-Coop-Test-<name>`, own save folder and registry key), so adding players is just more copies. Names are 1-4 letters or digits; the first copy given to a script is the host, the rest are clients. Each uses about 3.5 GB of memory and starts 25 s after the previous one.
+
+```powershell
+cd <repo>\tools\windows
+.\make-test-copies.ps1 -Names C,D                 # adds C and D (A and B stay as they are); -DryRun first
+.\install-umm.ps1 -Copy C -UmmZip C:\path\UnityModManager.zip
+.\install-umm.ps1 -Copy D -UmmZip C:\path\UnityModManager.zip
+.\launch-two.ps1 -Names A,B,C,D                   # by hand: A host, B/C/D clients (name= in each coop.cfg)
+.\run-autotest.ps1 -Scenario coop-three -Names A,B,C -Deploy -Port 7787 -TimeoutMinutes 45
+```
+
+`stop-two.ps1` and `collect-results.ps1` already handle every recorded copy (`collect-results.ps1` takes `-Names`). `run-autotest.ps1` refuses duplicate names and more than 4 copies. Scenarios address one client with `[client:C]`, and `barrier` waits for every active client (see AUTOTEST.md).
+
 ## How isolation works
 
 - Copies are real folders; every file is a hard link to the real one except private copies of top-level `*.ini/txt/json/cfg/log/xml`, `boot.config` and `TPH_Data\globalgamemanagers`. Anything the scripts write is checked: link count must be 1, path must be under `F:\tph-coop-test`, never under `F:\TPH`.
@@ -55,7 +70,7 @@ Unity Mod Manager, official sources only (download yourself; the script never fe
 
 ## Unverified (nothing here has been run on the PC)
 
-1. The PowerShell scripts were written on Linux and never parsed or run. Run `-DryRun` first; expect small bugs.
+1. The PowerShell scripts were written on Linux; they now parse cleanly in PowerShell 7 (checked on Linux) but have not run on the PC. Run `-DryRun` first; expect small bugs.
 2. That the Steam client lets a second process of app 535930 use `SteamAPI.Init()` under the same account. If B quits or logs "Failed to initialise Steam API", fallbacks: `steam_appid.txt` = `480` in B only (loses DLC; the game may still insist on ownership), a second Steam account in Sandboxie (see `docs/steam-two-accounts.md` in the Kingmaker repo), or `allow-no-steam=1`.
 3. That UMM loads the mod before `Bootstrapper.Awake` runs `QuitIfNotOnSteam`. If Player.log shows the patch line after "Bootstrapper: Starting", the checks already ran; setting `SteamAppId` in the environment may make `RestartAppIfNecessary` return false anyway, but that is a guess.
 4. That the Doorstop method works for TPH (Unity 2021.3 Mono) with the downloaded UMM version, and that UMM's Harmony is 2.x (the mod must reference it).
