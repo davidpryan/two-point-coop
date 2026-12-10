@@ -25,6 +25,7 @@ namespace TwoPointCoop.Mod.Bridge
             ResearchProjectDefinition d = Defs.Find<ResearchProjectDefinition>(def);
             ResearchProject p = d == null ? null : rm.GetProject(d);
             if (p == null) { Sim.Counters.Skipped(SimDomains.Research); Log.Write("BRIDGE sim: research " + def + " is not a project here"); return; }
+            if (!d.Repeatable && p.IsComplete()) { Sim.Counters.Skipped(SimDomains.Research); return; }   // already done here: a second CompleteResearchProject gives the rewards twice
             p.SetComplete();
             rm.CompleteResearchProject(p);
             if (d.Repeatable) p.ResearchedPoints = 0f;
@@ -41,17 +42,31 @@ namespace TwoPointCoop.Mod.Bridge
             if (lo == null || lo is OnlineChallengeObjective) return null;
             var sc = o as StaffChallenge;
             var c = o as Challenge;
+            string ck;
+            // a challenge's key is its config, fixed for its life; cached because a client's emergency/epidemic calls FinishChallenge
+            // (blocked, keyed) every frame while its completion condition holds, until the host's end arrives
+            if (c != null && Sim.ChallengeKeys.TryGetValue(c, out ck)) return ck;
             string cfg = c == null ? null : Defs.Name(Refl.Get(c, "_definition"));
-            return ObjectiveKey.Make(sc != null, sc == null || sc.Staff == null ? 0 : Nid(sc.Staff), c != null, cfg, o.UniqueReference, Defs.Name(o.Definition));
+            if (c != null) { ck = ObjectiveKey.Make(false, 0, true, cfg, o.UniqueReference, Defs.Name(o.Definition)); Sim.ChallengeKeys[c] = ck; return ck; }
+            // IdOf, not Nid: a staff challenge also ends when its staff member was fired or resigned (Abandon on OnCharacterDestroyed),
+            // and Nid would give that gone character a brand-new NetId the clients never heard of (and keep it numbered for good)
+            return ObjectiveKey.Make(sc != null, sc == null || sc.Staff == null ? 0 : Ids.IdOf(sc.Staff), c != null, cfg, o.UniqueReference, Defs.Name(o.Definition));
         }
 
         internal LevelObjective FindObjective(string key)
         {
             var lsm = Game.Level == null ? null : Game.Level.LevelScriptManager;
             if (lsm == null || key == null) return null;
+            // A finished challenge that waits for its debrief answer stays in ActiveObjectives under the same key ("c<config>") as a
+            // newer one of that config: the live one wins, or the host's end of the new one was skipped here as "already complete".
+            LevelObjective done = null;
             foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()).ToArray())
-                if (ObjKey(o) == key) return o;
-            return null;
+            {
+                if (ObjKey(o) != key) continue;
+                if (o.State != Objective.ObjectiveState.Finished) return o;
+                if (done == null) done = o;
+            }
+            return done;
         }
 
         // objective: key, completion type
@@ -74,9 +89,9 @@ namespace TwoPointCoop.Mod.Bridge
             var c = FindObjective(key) as Challenge;
             if (c == null || (bool)Refl.Call(c, "IsComplete")) { Sim.Counters.Skipped(SimDomains.ChallengeEnd); if (c == null) Log.Write("BRIDGE sim: challenge " + key + " is not active here"); return; }
             Refl.SetProp(c, "CompletionResult", (Objective.CompletionType)ct);
-            HostChallengeScore = score;
+            HostChallengeScore = score; HostChallengeResult = (Objective.CompletionType)ct; HostChallengeEnding = c;
             try { Refl.Call(c, "FinishChallenge"); }
-            finally { HostChallengeScore = null; }
+            finally { HostChallengeScore = null; HostChallengeResult = null; HostChallengeEnding = null; }
             Sim.Counters.Applied(SimDomains.ChallengeEnd);
             Log.Write("BRIDGE sim: challenge " + key + " ended (host: " + (Objective.CompletionType)ct + ", score " + score + ")");
         }
@@ -166,7 +181,9 @@ namespace TwoPointCoop.Mod.Bridge
                 float after = ResearchHold.Add(before, points, __instance.Definition.ResearchPoints, out held);
                 __instance.ResearchedPoints = after;
                 var h = __instance.OnPointsAdded;
-                if (h != null && after > before) h(after - before, __instance);
+                // the game invokes it with InvokeSafe; a throwing subscriber must not send us to the catch below, which would let the
+                // original add the same points again (and complete the project locally)
+                if (h != null && after > before) { try { h(after - before, __instance); } catch (Exception ex) { Log.Error("research OnPointsAdded", ex); } }
                 __result = false;
                 return false;
             }
@@ -272,6 +289,26 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ChallengeReward), "FindRewardForScore"); }
         static void Prefix(ref int score) { var h = GameBridge.HostChallengeScore; if (h.HasValue && GameBridge.Applying) score = h.Value; }
+    }
+
+    /// <summary>Client replay of a challenge end: VIP visits, epidemics, earthquake and special-patient challenges re-derive
+    /// CompletionResult inside their OnChallengeFinished override from this copy's own CalculateChallengeScore (the VIP's appraisal on
+    /// this copy, which is gone once this copy's VIP has left: score 0, "failed"; the epidemic's counters, mirrored only once a second),
+    /// so a visit the host passed was reported failed here (tannoy, objective result, OnChallengeCompleted). Every override ends with
+    /// base.OnChallengeFinished(), which plays the tannoy and calls Finish(CompletionResult): the host's result is put back there.</summary>
+    [HarmonyPatch] static class Bridge_SimChallengeResult
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(Challenge), "OnChallengeFinished"); }
+        static void Prefix(Challenge __instance)
+        {
+            try
+            {
+                var h = GameBridge.HostChallengeResult;
+                if (!h.HasValue || !GameBridge.Applying || !ReferenceEquals(__instance, GameBridge.HostChallengeEnding) || __instance.CompletionResult == h.Value) return;
+                Refl.SetProp(__instance, "CompletionResult", h.Value);
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimChallengeResult", ex); }
+        }
     }
 
     /// <summary>Award results (yearly review, awards tab): a client uses the host's results for this year once they arrived.</summary>

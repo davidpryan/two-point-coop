@@ -94,6 +94,7 @@ H	Bridge_SetPrice	TH20.PriceModifiers.SetModifier(TH20.IPriceModifier;System.Int
 H	Bridge_SetSalary	TH20.Staff.SetSalary(System.Int32;System.Boolean)	public	instance
 H	Bridge_SimAmbulancePatientsReport	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_SimAwardStar	TH20.Metagame.AwardStar(TH20.MetagameHospitalRecord+StarIndex;TH20.LevelConfig;System.Boolean)	public	instance
+H	Bridge_SimChallengeResult	TH20.Challenge.OnChallengeFinished()	nonpublic	instance
 H	Bridge_SimChallengeReward	TH20.ChallengeReward.FindRewardForScore(System.Int32)	public	instance
 H	Bridge_SimDeath	TH20.Patient.Death()	nonpublic	instance
 H	Bridge_SimDestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Character)	public	instance

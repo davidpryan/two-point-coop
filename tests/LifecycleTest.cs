@@ -45,6 +45,13 @@ static class LifecycleTest
         Check(w.Observe(4, false, false) == (LevelWatch.Change.Left | LevelWatch.Change.Entered) && !w.Same, "a replaced level between two frames: left and entered at once");
         var f = new LevelWatch();
         Check(f.Observe(0, false, false) == LevelWatch.Change.None && f.Observe(5, false, false) == LevelWatch.Change.None, "starting on a menu then a first level: no event for the first level");
+        // hosting that starts at the menu or mid-load (the bridge says "away" meanwhile): the first level must come back as Entered
+        var g = new LevelWatch(); g.Start(0, false, false);
+        Check(g.Observe(0, true, false) == LevelWatch.Change.None && g.Observe(6, false, false) == LevelWatch.Change.Entered && !g.Same, "hosting started at the menu: the first level is entered (the session's away ends)");
+        var h = new LevelWatch(); h.Start(7, true, false);
+        Check(h.Observe(7, false, false) == LevelWatch.Change.Entered, "hosting started mid-load: the loaded level is entered");
+        var k = new LevelWatch(); k.Start(8, false, false);
+        Check(k.Observe(8, false, false) == LevelWatch.Change.None, "hosting started in a stable level: no event");
     }
 
     // ---- ClockSync
@@ -199,6 +206,12 @@ static class LifecycleTest
         w.Host.Game.Meta = null;
         w.Run(3);
         Check(a.Game.AppliedMeta.Count == 2, "no metagame on the host: nothing sent");
+        // a client that has nothing yet while the host has no metagame: ReadMeta (the whole career, encoded) must not run every frame
+        var c = Join(w, "C");
+        int reads = w.Host.Session.MetaReads;
+        w.Run(5);
+        int per = w.Host.Session.MetaReads - reads;
+        Check(c.Game.AppliedMeta.Count == 0 && per <= 5 * 4 + 2, "a fresh client with nothing to send: the metagame is read at most 4 times a second (" + per + " reads in 5 s at " + (int)(1 / w.Dt) + " frames/s)");
     }
 
     static void HostLeaves()

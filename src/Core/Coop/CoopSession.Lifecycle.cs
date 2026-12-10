@@ -14,7 +14,10 @@ namespace TwoPointCoop.Core.Coop
         // ---- host side
 
         bool _levelAway; string _awayWhy = ""; long _levelGen;
-        double _nextMeta; long _metaVer; byte[] _metaBytes;
+        double _nextMeta, _nextMetaFresh; long _metaVer; byte[] _metaBytes;
+        const double FreshMetaSeconds = 0.25;
+        /// <summary>Host: how many times the metagame was read (tests: it must not be every frame).</summary>
+        public int MetaReads { get; private set; }
 
         /// <summary>Host: the host's level is being replaced or left (loading, level complete, map, menu). Clients pause and wait;
         /// nothing of the old level is sent until <see cref="HostLevelReady"/>. Calling it again only updates the reason.</summary>
@@ -74,9 +77,12 @@ namespace TwoPointCoop.Core.Coop
             if (lb == null) return;
             var active = _peers.Where(p => p.Active && !p.Dropped).ToList();
             if (active.Count == 0) return;
-            bool fresh = active.Any(p => p.MetaVer < 0);
+            // a client that has nothing yet is served at once, but at most every FreshMetaSeconds: a fresh client whose link is
+            // congested (it just loaded) or a host with no metagame used to make ReadMeta (the whole career, encoded) run every frame
+            bool fresh = active.Any(p => p.MetaVer < 0) && _now >= _nextMetaFresh;
             if (_now < _nextMeta && !fresh) return;
-            _nextMeta = _now + _o.MetaSeconds;
+            _nextMeta = _now + _o.MetaSeconds; _nextMetaFresh = _now + FreshMetaSeconds;
+            MetaReads++;
             byte[] b;
             try { b = lb.ReadMeta(); } catch (Exception ex) { Say("ReadMeta threw: " + ex.Message); return; }
             if (b == null) return;
