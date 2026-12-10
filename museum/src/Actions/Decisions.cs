@@ -100,6 +100,13 @@ namespace TpmCoop
             return w.ToArray();
         }
 
+        /// <summary>Sets UnityEngine.Random's state from a <see cref="Seed"/> record (no restore).</summary>
+        public static void SetSeed(byte[] seed)
+        {
+            var r = new Sys.R(seed);
+            unitycore::UnityEngine.Random.state = new unitycore::UnityEngine.Random.State { s0 = r.I(), s1 = r.I(), s2 = r.I(), s3 = r.I() };
+        }
+
         /// <summary>Client: run <paramref name="call"/> under the host's Random state. The reader is positioned after the seed.</summary>
         public static void Replay(byte[] payload, Action<Sys.R> call)
         {
