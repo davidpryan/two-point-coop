@@ -8,6 +8,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Co-op core (all three mods): when the host loads another level, or several players join at the same moment, the host
+  saves its game once for all of them instead of once per player (each save of a big hospital is a visible hitch).
 - Co-op core (all three mods): a player whose reconnect reaches the host while the host is loading or saving a level, or
   is still on the main menu, now tries again a moment later. Before, that answer counted as a final refusal and the
   player gave up for good.

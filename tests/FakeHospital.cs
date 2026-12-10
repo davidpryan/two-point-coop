@@ -279,8 +279,10 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
 
     public string DigestText() { return string.Join(";", Digest().OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + kv.Value).ToArray()); }
 
+    public int Saves;
     public byte[] SaveSnapshot()
     {
+        Saves++;
         using (var ms = new MemoryStream())
         using (var w = new BinaryWriter(ms))
         {

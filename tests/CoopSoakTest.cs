@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire();
+            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -47,6 +47,7 @@ static class CoopSoakTest
     {
         public readonly Dictionary<PlayerAction, int> Ends = new Dictionary<PlayerAction, int>();
         public readonly HashSet<PlayerAction> Sent = new HashSet<PlayerAction>();
+        public readonly Dictionary<PlayerAction, double> SentAt = new Dictionary<PlayerAction, double>();
         public int Accepted, Refused, Twice, Unknown;
         public void Hook(CoopSession s)
         {
@@ -91,7 +92,7 @@ static class CoopSoakTest
 
         while (w.Hub.Now < seconds)
         {
-            w.Step();
+            w.Step(); Now = w.Hub.Now;
             // a deferred load finishes after a while (a slow PC)
             foreach (var c in w.Clients) if (c.Game.PendingLoad != null && rng.NextDouble() < 0.05) c.Game.CompleteLoad();
             if (chaos && Math.Abs(w.Hub.Now - chaosFrom) < w.Dt / 2) w.Chaos(0.04, 0.06);
@@ -215,8 +216,16 @@ static class CoopSoakTest
         w.Host.Game.SpawnPatients = false; w.Host.Game.Frozen = true;
         Func<bool> finishLoads = () => { foreach (var c in w.Clients) if (c.Game.PendingLoad != null) c.Game.CompleteLoad(); return false; };
         w.Run(1);
-        w.RunUntil(() => { finishLoads(); return w.Host.Session.LoadingCount == 0 && live.All(c => w.Active(c)) && w.Differences() == ""; }, 60);
-        w.RunUntil(finishLoads, 12);   // longer than ActionSeconds: every request still waiting has its answer or its timeout
+        // a player whose last try was refused for now (the host was still away) or lost its link tries again, as the runners do
+        Func<bool> retry = () =>
+        {
+            for (int i = 0; i < live.Count; i++)
+                if (live[i].Session.State == ClientState.Closed) live[i] = add(live[i].Name, "k" + live[i].Name.Substring(1));
+            return false;
+        };
+        w.RunUntil(() => { finishLoads(); retry(); return w.Host.Session.LoadingCount == 0 && live.All(c => w.Active(c)) && w.Differences() == ""; }, 60);
+        // every request still waiting gets its answer or its timeout: two tries of ActionSeconds (10 s), plus a slow link's resends
+        w.RunUntil(finishLoads, 26);
         string diff = w.Differences();
         int active = live.Count(c => w.Active(c));
         string tag = "seed " + seed + " " + profile + (chaos ? "+chaos" : "") + (authority ? " +authority" : "") + ": " + players + " players, " + sent + " requests, " + bursts + " bursts, "
@@ -228,6 +237,7 @@ static class CoopSoakTest
         foreach (var kv in ledgers)
         {
             var l = kv.Value;
+            if (verbose) foreach (var a in l.Sent.Where(x => !l.Ends.ContainsKey(x))) Console.WriteLine("     open: " + kv.Key.Name + " " + a.Kind + " rid " + a.RequestId + " sent at " + l.SentAt[a].ToString("0.00") + " (now " + w.Hub.Now.ToString("0.00") + ")");
             if (l.Twice > 0 || l.Unknown > 0 || l.Open > 0) bad.Add(kv.Key.Name + (kv.Key.Session.State == ClientState.Closed ? "(closed)" : "") + ": " + l.Open + " never answered, " + l.Twice + " answered twice, " + l.Unknown + " unknown");
         }
         Check(bad.Count == 0, "seed " + seed + ": every request ended exactly once (" + string.Join("; ", bad.ToArray()) + ")");
@@ -240,7 +250,7 @@ static class CoopSoakTest
             Console.WriteLine("     rerun: COOP_SOAK_ONLY=" + seed + " mono bin/test.exe CoopSoak");
             foreach (var c in w.Clients) Console.WriteLine("     " + c.Name + " key " + c.Session.LocalIndex + " " + c.Session.State + " applied " + c.Session.Seq + "/" + w.Host.Session.Seq + " loads " + c.Game.Loads + " rejected=" + c.RejectedWith + " closed=" + c.ClosedWith);
             int tail = verbose ? 40 : 6;
-            if (verbose) foreach (var c in w.Clients.Skip(Math.Max(0, w.Clients.Count - players + 1))) { Console.WriteLine("     --- " + c.Name + " log tail"); foreach (var l in c.Log.Skip(Math.Max(0, c.Log.Count - 15))) Console.WriteLine("       " + l); }
+            if (verbose) foreach (var c in w.Clients.Skip(Math.Max(0, w.Clients.Count - players + 1))) { Console.WriteLine("     --- " + c.Name + " log tail"); foreach (var l in c.Log.Skip(Math.Max(0, c.Log.Count - (Environment.GetEnvironmentVariable("COOP_SOAK_TAIL") != null ? int.Parse(Environment.GetEnvironmentVariable("COOP_SOAK_TAIL")) : 15)))) Console.WriteLine("       " + l); }
             if (verbose) foreach (var c in w.Clients.Where(x => x.Session.State == ClientState.Loading))
             {
                 var f = typeof(CoopSession).GetField("_save", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
@@ -370,10 +380,37 @@ static class CoopSoakTest
         Check(m.Retry && m.Text == "later" && !old.Retry && old.Text == "no", "Reject carries \"for now\"; one without the flag is final");
     }
 
+    /// <summary>A level change sends the new level to every client: the host saved its game once per client in the same frame.</summary>
+    static void OneSavePerFrame()
+    {
+        var w = new SimWorld("none", 4006);
+        w.Host.Game.SpawnPatients = false;
+        var cs = new[] { w.AddClient("A", "ka"), w.AddClient("B", "kb"), w.AddClient("C", "kc") };
+        w.RunUntil(() => cs.All(c => w.Active(c)), 30);
+        int joinSaves = w.Host.Game.Saves;
+        w.Host.Game.InLevelFlag = false; w.Host.Session.HostLevelChanging("loading");
+        w.Run(0.5);
+        w.Host.Game.Rooms.Clear(); w.Host.Game.Rooms[700] = "ward"; w.Host.Game.Level = "hospital-9"; w.Host.Game.InLevelFlag = true;
+        int before = w.Host.Game.Saves;
+        w.Host.Session.HostLevelReady(false);
+        int saves = w.Host.Game.Saves - before;
+        bool ok = w.RunUntil(() => cs.All(c => w.Active(c) && c.Game.Rooms.ContainsKey(700)), 30);
+        Check(ok && saves == 1, "a level change saves the host's game once for three clients (" + saves + " saves), and all three get it");
+        Check(joinSaves <= 3, "three joins at once save at most once each (" + joinSaves + ")");
+        w.Host.Session.Resync(cs[0].Session.LocalIndex);
+        int b2 = w.Host.Game.Saves; w.Run(0.2);
+        w.Host.Game.Local(new PlayerAction { Kind = ActionKind.HireStaff, Args = { { "kind", "nurse" } } });
+        w.Run(6);
+        w.Host.Session.Resync(cs[1].Session.LocalIndex);
+        Check(w.Host.Game.Saves - b2 == 1, "a later resync, after the game changed, takes a fresh save");
+        Check(w.RunUntil(() => cs.All(c => w.Active(c) && c.Game.Staff.Count == 1), 30), "and every client ends up with the change");
+    }
+
+    static double Now;
     static void Send(SimWorld.Member m, PlayerAction a, Dictionary<SimWorld.Member, Ledger> ledgers)
     {
         Ledger l;
-        if (m.Session.Role == Role.Client && ledgers.TryGetValue(m, out l)) l.Sent.Add(a);
+        if (m.Session.Role == Role.Client && ledgers.TryGetValue(m, out l)) { l.Sent.Add(a); l.SentAt[a] = Now; }
         m.Game.Local(a);
     }
 

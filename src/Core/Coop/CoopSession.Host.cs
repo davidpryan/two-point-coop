@@ -239,14 +239,28 @@ namespace TwoPointCoop.Core.Coop
             if (!StartLoad(p, true)) { DropPeer(p, "the host could not save", false); Reject(conn, "The host could not save the game to send it to you.", true); }
         }
 
+        // the last snapshot, and the frame, stream number and level it was taken at
+        byte[] _snapBytes; double _snapAt = double.NaN; long _snapSeq = -1, _snapGen = -1;
+
+        /// <summary>One save of the game per frame: several players loading at once (a level change sends the new level to every client,
+        /// two friends join together) share it. Writing a big hospital's save takes the host a second or more each time; nothing
+        /// can change between two of them in the same frame at the same stream number.</summary>
+        byte[] SnapshotNow()
+        {
+            if (_snapBytes != null && _snapAt == _now && _snapSeq == _seq && _snapGen == _levelGen) return _snapBytes;
+            byte[] save;
+            try { save = _bridge.SaveSnapshot(); }
+            catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
+            _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen;
+            return save;
+        }
+
         /// <summary>Join (join=true: pauses the game) or resync (epoch bump): the save goes to the peer; ordered stream messages after it are buffered there.</summary>
         bool StartLoad(Peer p, bool join, bool force = false, bool levelChange = false)
         {
             if (!join && !force && _now - p.LastLoad < _o.MinResyncSeconds) return false;
             if (join || levelChange) JoinPauseBegin(p);
-            byte[] save;
-            try { save = _bridge.SaveSnapshot(); }
-            catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
+            byte[] save = SnapshotNow();
             if (save == null) { JoinPauseEnd(p); return false; }
             if (levelChange) Resyncs++;   // the epoch was bumped once for everybody (HostLevelReady)
             else if (!join) { _epoch++; Resyncs++; }
