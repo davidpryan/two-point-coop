@@ -54,6 +54,16 @@ namespace TwoPointCoop.Mod.Net
             Instance = null;
         }
 
+        /// <summary>The game is about to quit on purpose (test bot's quit step): close the session cleanly and never reconnect.</summary>
+        public static void LeaveForQuit()
+        {
+            var r = Instance;
+            if (r == null) return;
+            r._fatal = "quitting";
+            r.Stop("quit");
+            Log.Write("[coop] left the session for a deliberate quit (no reconnect)");
+        }
+
         void Update()
         {
             try

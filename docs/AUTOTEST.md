@@ -74,3 +74,5 @@ Patients: a first run saw none in 4 game days and `fire-staff` showed `staff 2 -
 ## Adding a step
 
 Add the verb in `Steps.Run` (and `DefaultTimeout` if it waits), put the game call in `Ops.cs`, document it above. A step returns `Pending` to be polled again next frame, or `Pass`, `Fail(reason)`, `Skip(reason)`. Keep C# 6 (the build uses mcs `-langversion:6`).
+
+`quit` ends the co-op session first (`CoopRunner.LeaveForQuit`, no reconnect), then calls `TH20.QuitGame.Quit()`. A bare `Application.Quit()` is vetoed by `App.WantsToQuit` (shows the save-before-quit box) unless `QuitGame.applicationQuitCalled` is set or the opening screen is visible.

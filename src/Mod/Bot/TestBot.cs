@@ -135,7 +135,7 @@ namespace TwoPointCoop.Mod.Bot
                     r = StepResult.Fail("timed out after " + _stepTimeout.ToString("0") + "s" + (string.IsNullOrEmpty(_ctx.Note) ? "" : "; stalled at: " + _ctx.Note));
                 if (r.Outcome == Outcome.Pending) return;
                 Record(_ctx.Line, r);
-                if (_ctx.Line.Verb == "quit" && r.Outcome != Outcome.Fail) { _ctx = null; Finish(); Application.Quit(); return; }
+                if (_ctx.Line.Verb == "quit" && r.Outcome != Outcome.Fail) { _ctx = null; Finish(); QuitGameNow(); return; }
                 if (r.Outcome == Outcome.Fail && ((Steps.IsCritical(_ctx.Line.Verb) && _ctx.Line.Opt("critical") != "0") || _ctx.Line.Opt("critical") == "1")) { _abort = true; Out("ABORT critical step failed; remaining steps are skipped"); }
                 _ctx = null;
                 // one step may finish per frame when it did real work; trivial ones chain in the same frame
@@ -148,6 +148,16 @@ namespace TwoPointCoop.Mod.Bot
             string tag = r.Outcome == Outcome.Pass ? "PASS" : r.Outcome == Outcome.Fail ? "FAIL" : "SKIP";
             if (r.Outcome == Outcome.Pass) _pass++; else if (r.Outcome == Outcome.Fail) _fail++; else _skip++;
             Out(tag + " " + (_index + 1) + " " + s.Text + (string.IsNullOrEmpty(r.Message) ? "" : " :: " + r.Message));
+        }
+
+        /// <summary>End the co-op session first (no reconnect), then quit through the game's own TH20.QuitGame.Quit: a bare
+        /// Application.Quit() is cancelled by App.WantsToQuit (it shows the "save before quitting?" box instead) whenever the
+        /// opening screen is not showing, so a copy in a level never exited.</summary>
+        static void QuitGameNow()
+        {
+            try { TwoPointCoop.Mod.Net.CoopRunner.LeaveForQuit(); } catch (Exception ex) { Log.Error("quit: leave session", ex); }
+            try { TH20.QuitGame.Quit(); }
+            catch (Exception ex) { Log.Error("quit: QuitGame.Quit", ex); Application.Quit(); }
         }
 
         void Finish()

@@ -420,6 +420,7 @@ namespace TwoPointCoop.Mod.Bot
                     item.HasBeenPurchased = true;
                     l.BuildEvents.OnRoomItemPurchased.InvokeSafe(item);
                     l.BuildEvents.OnRoomItemPlaced.InvokeSafe(item, fp);
+                    TwoPointCoop.Mod.Bridge.GameBridge.NotifyItemPlaced(item, fp);   // the bot bypasses CursorRoomItem.PlaceItem, so tell the session
                     why = null;
                     return item;
                 }

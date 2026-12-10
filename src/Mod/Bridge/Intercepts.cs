@@ -1007,6 +1007,7 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "CreatePatient", new[] { typeof(IllnessDefinition), typeof(Vector3), typeof(PatientDefinition), typeof(bool), typeof(bool), typeof(int), typeof(string) }); }
         static bool Prefix(ref Patient __result)
         {
+            if (GameBridge.IsHost && GameBridge.Active) GameBridge.PendingSeed = RandSeed.Capture();   // the rolls inside are replayed on the client
             if (!(GameBridge.IsClient && !GameBridge.Applying)) return true;
             __result = null;
             return false;
@@ -1031,7 +1032,11 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_AddApplicant
     {
         static MethodBase TargetMethod() { return P.Find(typeof(JobApplicantPool), "AddApplicant"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
+        static bool Prefix()
+        {
+            if (GameBridge.IsHost && GameBridge.Active) GameBridge.PendingSeed = RandSeed.Capture();
+            return !(GameBridge.IsClient && !GameBridge.Applying);
+        }
         static void Postfix(JobApplicantPool __instance)
         {
             try
