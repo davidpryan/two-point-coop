@@ -51,6 +51,45 @@ cd <repo>\tools\windows
 
 `stop-two.ps1` and `collect-results.ps1` already handle every recorded copy (`collect-results.ps1` takes `-Names`). `run-autotest.ps1` refuses duplicate names and more than 4 copies. Scenarios address one client with `[client:C]`, and `barrier` waits for every active client (see AUTOTEST.md).
 
+## Fitting 3-4 copies in memory (low-memory profile)
+
+A copy takes about 3.5 GB (measured with two copies; the three-copy run did not fit on the 32 GB PC with a fixed page file). What counts with a fixed page file is the **commit charge** (private bytes of every process, backed by RAM plus page file), not only the working set, so `run-autotest.ps1` reports both per copy and the system's lowest free commit. All of the profile is for test copies only: it lives in the copy's own `coop-test.flag` and command line, never in `F:\TPH`, and the real game's preferences are not touched (a copy has its own `localpreferences.json` under its own product-name folder).
+
+How the game loads graphics settings [IL, build 1.30.0]: `LocalPreferences.LoadOrCreateNew()` reads `<persistentDataPath>\localpreferences.json` and calls `VideoPreferences.Apply()`. `VideoPreferences` = a quality level (`QualitySettingsIndex`, level 0 is what `--force-very-low-quality` selects) plus `Custom*` overrides (master texture limit 0-3 = full, half, quarter, eighth size textures; shadow quality and resolution; vsync; LOD bias; anisotropic filtering), switches (bloom, ambient occlusion, antialiasing, depth of field, particle quality, shadow and light fade distance, hospital lighting quality, character draw distance) and a frame cap (30-300). The game itself reads two command-line words in `LoadOrCreateNew`: `--force-very-low-quality` and `--force-vsync-off`. Resolution and fullscreen come from Unity (`-screen-width`, `-screen-height`, `-screen-fullscreen`, already passed by the scripts).
+
+What the profile does (`-LowMemory`, on automatically with 3 or more copies, `-NoLowMemory` to switch it off):
+
+| Part | Setting | Where |
+|---|---|---|
+| Quality level 0 | lowest of everything the level controls (shadows off, cheapest lighting) | mod (`src/Mod/Testing/LowMemory.cs`) sets `QualitySettingsIndex=0`; command line `--force-very-low-quality` as a second route |
+| Textures | `CustomMasterTextureLimit=3` (eighth-size: top 3 mip levels dropped), `-LowTextureLimit 0..3` | mod |
+| Effects | bloom, ambient occlusion, antialiasing, depth of field off; particles Low; shadow/light fade Near; hospital lighting Low; shadows Disable; anisotropic off | mod |
+| Frame cap and vsync | max FPS 30 (the game's lowest allowed, `-LowFps`), vsync off | mod; `--force-vsync-off` |
+| Audio | master, music, SFX, tannoy, DJ volumes 0 (saves CPU, not memory: the clips stay loaded) | mod |
+| Window | 854x480 windowed instead of 1280x720 (smaller render targets) | `-screen-width/-height` |
+| Threads | `-job-worker-count 2` (Unity job workers per copy; fewer thread stacks and less contention with 4 copies on one CPU) [guess: a documented Unity player option, ignored if unknown] | command line |
+
+The mod part runs when the game loads its preferences (a Harmony postfix on `LoadOrCreateNew`); the flag lines are `lowmem=1`, `lowmem-fps=N`, `lowmem-texlimit=N` (written by the scripts, rewritten on every run so an old run never sticks). `Mods\TwoPointCoop\probe.log` shows `[LowMemory] low-memory profile on` at startup and `[LowMemory] applied: ...` (with any setter that failed) when the preferences load. If the second line is missing, the mod loaded after the game read its preferences: the command-line words still apply quality level 0 and vsync off.
+
+**Expected savings (estimates; nothing here could be measured)**: a copy from about 3.5 GB to about 2.3-2.9 GB (roughly 20-35 %), so 4 copies about 9-12 GB instead of 14 GB. Biggest items by guess: eighth-size textures (several hundred MB to 1 GB of texture memory and its driver shadow), shadow maps and post-processing render targets (a few hundred MB at 1280x720, a little over half of that at 854x480), fewer worker threads (tens of MB). Not reduced: meshes, animation data, the managed heap, audio clips, the save and the game's databases (the baseline of 2 GB or more is these). Read `memory.txt` of the first real run and replace these numbers.
+
+Page file and PC settings for 4 copies: with a fixed page file, make it at least 16 GB (initial = maximum) or let Windows manage it for the test, close the browser and anything else large, and turn the Steam overlay off in Steam's settings (an overlay DLL is injected into every copy). 4 x about 3 GB is 12 GB of commit, which fits in 32 GB of RAM plus any page file; if copies still crash, the report's "lowest free commit" says whether it was the commit limit.
+
+`-Headless` (experimental, off by default) adds `-batchmode -nographics`: no window and no GPU device, which would save the most (no texture or shadow memory on the GPU side, no driver shadow copies) [guess]. The bot only calls game code, so it might work, but the game was never run this way: it may crash on the first camera or render texture it creates. Try it with `-Names A,B` and one headless copy before relying on it; if a copy exits at startup or the bot never starts, run without it.
+
+```powershell
+cd <repo>\tools\windows
+# 3 copies, low-memory profile on by itself (A host, B and C clients)
+.\run-autotest.ps1 -Scenario coop-three -Names A,B,C -Deploy -Port 7787 -TimeoutMinutes 45 -GapSeconds 40
+# 4 copies
+.\run-autotest.ps1 -Scenario coop-four  -Names A,B,C,D -Deploy -Port 7787 -TimeoutMinutes 60 -GapSeconds 40
+# by hand, same profile
+.\launch-two.ps1 -Names A,B,C,D -LowMemory -GapSeconds 40
+# see what it would do first
+.\run-autotest.ps1 -Scenario coop-four -Names A,B,C,D -DryRun
+```
+The run prints `memory (working set MB / commit MB): A 2410/2890, ...` once a minute and, at the end, the per-copy peaks, their sum and the lowest free RAM and commit; the same text is in `<results>\memory.txt`.
+
 ## How isolation works
 
 - Copies are real folders; every file is a hard link to the real one except private copies of top-level `*.ini/txt/json/cfg/log/xml`, `boot.config` and `TPH_Data\globalgamemanagers`. Anything the scripts write is checked: link count must be 1, path must be under `F:\tph-coop-test`, never under `F:\TPH`.

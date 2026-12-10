@@ -268,7 +268,7 @@ namespace TwoPointCoop.Mod.Bridge
                     string now = GameBridge.ExclusionCsv(kv.Key);
                     if (now == kv.Value) continue;
                     int id = GameBridge.Instance.Nid(kv.Key); if (id == 0) continue;
-                    GameBridge.Gate(ActionKind.StaffJobs, Intercepts.Args("staff", Intercepts.S(id), "excl", now));
+                    GameBridge.Gate(ActionKind.StaffJobs, Intercepts.Args("staff", Intercepts.S(id), "excl", now, "was", kv.Value));   // was: put back if refused
                 }
             }
             catch (Exception ex) { Log.Error("JobsGate.Diff", ex); }
@@ -309,7 +309,7 @@ namespace TwoPointCoop.Mod.Bridge
     /// Optimistic: the local write stays (the slider UI needs it), the host's replay repeats the absolute value.</summary>
     [HarmonyPatch] static class Bridge_WorkLife
     {
-        sealed class Pending { public int Type, Rank; public float Value, At; }
+        sealed class Pending { public int Type, Rank; public float Value, At, Was; }
         static readonly Dictionary<string, Pending> Waiting = new Dictionary<string, Pending>(StringComparer.Ordinal);
 
         static MethodBase TargetMethod() { return P.Find(typeof(WorkLifeBalanceManager), "SetWorkLifeBalance"); }
@@ -321,7 +321,9 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!GameBridge.Active || Game.Level == null || !ReferenceEquals(Game.Level.WorkLifeBalanceManager, __instance)) return;
                 var bd = __instance.GetBalanceData(staffType, rank);
                 if (bd != null && Math.Abs(bd.Value - value) < 0.0001f) return;
-                Waiting[(int)staffType + "/" + rank] = new Pending { Type = (int)staffType, Rank = rank, Value = value, At = Time.realtimeSinceStartup };
+                string key = (int)staffType + "/" + rank; Pending old;
+                float was = Waiting.TryGetValue(key, out old) ? old.Was : (bd != null ? bd.Value : value);   // the value before this drag
+                Waiting[key] = new Pending { Type = (int)staffType, Rank = rank, Value = value, At = Time.realtimeSinceStartup, Was = was };
             }
             catch (Exception ex) { Log.Error("Bridge_WorkLife", ex); }
         }
@@ -336,7 +338,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var p = Waiting[k];
                 if (!force && now - p.At < 0.3f) continue;
                 Waiting.Remove(k);
-                GameBridge.Gate(ActionKind.StaffWorkLife, Intercepts.Args("type", Intercepts.S(p.Type), "rank", Intercepts.S(p.Rank), "value", Inv.S(p.Value)));
+                GameBridge.Gate(ActionKind.StaffWorkLife, Intercepts.Args("type", Intercepts.S(p.Type), "rank", Intercepts.S(p.Rank), "value", Inv.S(p.Value), "was", Inv.S(p.Was)));
             }
         }
     }
@@ -443,7 +445,7 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(StaffCustomisationMenu), "SelectRow"); }
         static void Prefix(out bool __state) { OutfitGate.Row++; __state = true; }
-        static void Postfix(bool __state) { if (__state && OutfitGate.Row > 0) OutfitGate.Row--; }
+        static void Finalizer(bool __state) { if (__state && OutfitGate.Row > 0) OutfitGate.Row--; }
     }
 
     [HarmonyPatch] static class Bridge_OutfitApplyAll
@@ -465,9 +467,9 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Bridge_OutfitApplyAll", ex); }
         }
+        static void Finalizer() { if (OutfitGate.All > 0) OutfitGate.All--; }
         static void Postfix(string __state)
         {
-            if (OutfitGate.All > 0) OutfitGate.All--;
             if (__state == null) return;
             string[] p = __state.Split('\n');
             OutfitGate.Raise("type", p[0], p.Length > 1 ? p[1] : "");

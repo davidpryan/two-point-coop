@@ -46,7 +46,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             try
             {
-                if (Role != CoopRole.Host) { _watchOn = false; _hostAway = false; _saving = false; return; }
+                if (Role != CoopRole.Host) { if (_watchOn || _tokenLevel != null) { _watchOn = false; _hostAway = false; _saving = false; _tokenLevel = null; } return; }   // drop the level reference: it kept a whole unloaded level alive
                 var app = Game.App; if (app == null) return;
                 long tok = LevelToken(app.Level);
                 bool loading = app.IsLoading, quitting = App.IsQuitting;

@@ -98,3 +98,45 @@ function Get-CopyProductName([string] $Name) {
 }
 
 function Get-LocalLow { return (Join-Path $env:USERPROFILE 'AppData\LocalLow') }
+
+# ---- low-memory profile (test copies only) -------------------------------------------------------------------------------------------
+# Several copies of the game on one PC: see docs/TESTING.md "Fitting 3-4 copies in memory". Three parts, none of which touches F:\TPH:
+#  1. coop-test.flag of the copy gets "lowmem=1" (and lowmem-fps / lowmem-texlimit): src/Mod/Testing/LowMemory.cs then sets the game's own
+#     lowest quality settings when the game loads its preferences (the flag only exists in test copies).
+#  2. command-line words the game itself reads (--force-very-low-quality, --force-vsync-off) and Unity's own options (small window,
+#     fewer job worker threads).
+#  3. a memory report per copy (working set and commit) while the run is going.
+function Get-LowMemoryArgs([int] $JobWorkers = 2) {
+    return @('--force-very-low-quality', '--force-vsync-off', '-job-worker-count', "$JobWorkers")
+}
+
+# Rewrites the lowmem lines of <copy>\coop-test.flag (a private file of the copy). -Off removes them. Other lines stay.
+function Set-LowMemoryFlag([string] $CopyDir, [bool] $On, [int] $Fps, [int] $TexLimit, [string] $Root, [string] $Source) {
+    $flag = Join-Path $CopyDir 'coop-test.flag'
+    if (-not (Test-Path -LiteralPath $flag)) { Fail ($flag + ' is missing: not a test copy') }
+    $keep = @(Get-Content -LiteralPath $flag | Where-Object { $_ -notmatch '^\s*lowmem' })
+    if ($On) { $keep += @('lowmem=1', ('lowmem-fps=' + $Fps), ('lowmem-texlimit=' + $TexLimit)) }
+    Write-PrivateText $flag (($keep -join "`r`n") + "`r`n") $Root $Source
+}
+
+# One memory sample of a process: working set (RAM in use) and private bytes (commit charge: what the page file must back), in MB.
+function Get-ProcMemory($Proc) {
+    try {
+        $Proc.Refresh()
+        return [pscustomobject]@{ WorkingMB = [math]::Round($Proc.WorkingSet64 / 1MB); CommitMB = [math]::Round($Proc.PrivateMemorySize64 / 1MB) }
+    } catch { return $null }
+}
+
+# System totals in MB: physical free, and commit (virtual) used / limit. The commit limit is RAM + page file: with a fixed page file this is
+# the number that decides how many copies fit.
+function Get-SystemMemory {
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem
+        return [pscustomobject]@{
+            FreePhysMB = [math]::Round($os.FreePhysicalMemory / 1KB)
+            TotalPhysMB = [math]::Round($os.TotalVisibleMemorySize / 1KB)
+            CommitLimitMB = [math]::Round($os.TotalVirtualMemorySize / 1KB)
+            CommitFreeMB = [math]::Round($os.FreeVirtualMemory / 1KB)
+        }
+    } catch { return $null }
+}

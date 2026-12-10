@@ -1,0 +1,111 @@
+# Four copies: A=host, B, C and D = clients (coop.cfg name=B / C / D; run with run-autotest.ps1 -Names A,B,C,D).
+# Every barrier is sized to all active clients: the host passes once every client is there and releases them together.
+# '[client:B]' / '[client:C]' / '[client:D]' (or '[B]') run on one copy only; '[client]' on all three. expect-same-digest runs on each client against the host.
+# Expect=either marks a race several players can win or lose: the step passes on either verdict and the digest compare after it proves
+# that all four copies agree on who won. Run (memory: see docs/TESTING.md "Fitting 3-4 copies in memory"):
+#   .\run-autotest.ps1 -Scenario coop-four -Names A,B,C,D -Deploy -Port 7787 -TimeoutMinutes 60 -GapSeconds 40
+log coop-four starting as %role
+[host] new-sandbox balance=1000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session clients=3 timeout=1200
+[client] wait-session timeout=1200
+[client] wait-until in-level timeout=300
+expect-peer 4
+barrier joined
+
+# ---- the host sets the stage: two GP offices and a pharmacy, a reception desk, two benches and staff
+[host] build-room GPOffice auto 5 5
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 5 5 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] place-item Bench auto 0
+[host] hire Doctor
+[host] hire Doctor
+[host] hire Assistant
+[host] hire Nurse critical=0
+barrier staged
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[client] expect rooms >= 2
+
+# ---- each client does something different, one after the other
+[client:B] build-room GPOffice auto 5 5
+barrier b-room
+expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[client:C] place-item Bench auto 0
+barrier c-bench
+expect-same-digest keys=balance,items,hospital-items
+[client:D] hire Doctor
+barrier d-hire
+expect-same-digest keys=balance,staff
+
+# ---- concurrent: no barrier between these three, each client acts on something different at once
+[client:B] room-setting GPOffice high 1 critical=0
+[client:C] room-open GPOffice close n=1 critical=0
+[client:D] loan take critical=0
+barrier concurrent-1
+expect-same-digest keys=balance,world.roomsettings,world.rooms,rooms,items,staff
+
+# ---- contested: all three clients sell the same bench in the same moment, the host answers each in turn
+[client] sell-item Bench expect=either critical=0
+barrier contested-sell
+expect-same-digest keys=balance,items,hospital-items,world.items
+
+# ---- contested: all three clients and the host go for the same slot of the shared clock
+[client:B] speed 3
+[client:C] speed 1
+[client:D] pause on
+barrier contested-clock
+expect-same-digest keys=speed,paused
+[client:C] pause off
+barrier clock-settled
+expect-same-digest keys=speed,paused
+
+# ---- contested edit lock: B holds a room, nobody else can edit or change it
+[client:B] edit-room GPOffice start
+barrier b-edits
+[host] edit-room GPOffice start expect=refused
+[client:C] edit-room GPOffice start expect=refused
+[client:D] room-setting GPOffice extra 1 expect=refused critical=0
+barrier refused-while-locked
+expect-same-digest keys=balance,world.roomsettings,world.rooms,rooms,items,staff
+# B lets go; C takes the room next
+[client:B] edit-room GPOffice cancel
+barrier b-released
+[client:C] edit-room GPOffice start
+barrier c-edits
+[client:D] edit-room GPOffice start expect=refused
+barrier d-refused
+[client:C] edit-room GPOffice cancel
+barrier c-released
+
+# ---- the lock race: all three start the same edit at once, exactly one wins (checked on the host in the log: BRIDGE edit-lock)
+[client] edit-room GPOffice start expect=either
+barrier race-started
+[client] edit-room GPOffice cancel
+barrier race-over
+expect-same-digest keys=balance,world.roomsettings,world.rooms,rooms,items,staff
+
+# ---- a client leaves while holding the lock: D takes the room, tells nobody, and quits; C must get the room afterwards
+[client:D] edit-room GPOffice start critical=0
+barrier d-holds
+[client:D] wait-seconds 2
+[client:D] quit
+[client:C] wait-seconds 8
+[client:C] edit-room GPOffice start critical=0
+barrier c-after-leaver
+[client:C] edit-room GPOffice cancel
+barrier c-done-editing
+
+# ---- the three that are left finish together
+[client:B] sell-item Bench critical=0
+barrier last-sell
+expect-same-digest keys=balance,items,hospital-items,world.items,staff,rooms
+[client:B] expect-no-resync allow=1 critical=0
+[client:C] expect-no-resync allow=1 critical=0
+digest
+barrier done
+[client:B] quit
+[client:C] quit
+[host] wait-seconds 3
+[host] quit

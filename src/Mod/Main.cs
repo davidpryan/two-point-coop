@@ -13,7 +13,7 @@ namespace TwoPointCoop.Mod
     public static class Main
     {
         public const string HarmonyId = "com.davidpryan.twopointcoop";
-        public const string ModVersion = "0.9.0";
+        public const string ModVersion = "0.10.0";
         public static UnityModManager.ModEntry Entry;
         public static Harmony Harmony;
         public static bool Active;
@@ -62,11 +62,13 @@ namespace TwoPointCoop.Mod
                 Harmony = new Harmony(HarmonyId);
                 // Test copies only: does nothing unless coop-test.flag is in the game folder (see docs/TESTING.md).
                 Testing.SecondInstance.Apply(Harmony, Log.Write);
+                Testing.LowMemory.Apply(Harmony, Log.Write);   // only with "lowmem=1" in coop-test.flag (run-autotest.ps1 -LowMemory)
                 PatchedCount = PatchProbes(Harmony);
                 // Co-op bridge: game intercepts (pass-through in Role.Solo) and the IGameBridge instance the session uses.
                 Bridge.GameBridge.Create();
                 Net.CoopRunner.Create();   // co-op session; does nothing in Role.Solo
                 PatchedCount += Bridge.Intercepts.Install(Harmony);
+                PatchedCount += UiInput.Install(Harmony);   // keeps typing and clicks in the co-op UI away from the game
                 Active = true;
                 Status = "probe mode active, " + PatchedCount + " patches";
 
@@ -100,7 +102,7 @@ namespace TwoPointCoop.Mod
         {
             var failed = new List<string>();
             var wanted = new HashSet<Type>(ProbeSet.Expected);
-            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.Namespace != "TwoPointCoop.Mod.Bridge" && t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
+            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.Namespace != "TwoPointCoop.Mod.Bridge" && t.Namespace != "TwoPointCoop.Mod.UiPatches" && t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
             {
                 try
                 {

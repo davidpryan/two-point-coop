@@ -10,12 +10,18 @@
   5. Stops only the pids it started (stop-two.ps1), runs check-owner-untouched.ps1 -Compare, runs collect-results.ps1
      into <Root>\results\<timestamp>\ and prints the summary. Exit code 0 only when every copy finished with fail=0
      and the owner install/saves are unchanged.
+  Low-memory profile (-LowMemory; on by default from 3 copies, -NoLowMemory turns it off): test copies only, never F:\TPH. It writes
+  lowmem=1 into each copy's coop-test.flag (the mod then sets the game's lowest quality settings, see docs/TESTING.md), adds
+  --force-very-low-quality --force-vsync-off -job-worker-count N to the command line, and starts a small window. While the run is going
+  it samples every copy's working set and commit charge, prints a line a minute and a table with the peaks at the end
+  (<results>\memory.txt).
   The game is driven by the mod's test bot (src/Mod/Bot) from code: no mouse, no keyboard. See docs/AUTOTEST.md.
   Run it from a Remote Control session on the PC. Steam must be running and signed in. Quit the real game first.
 .EXAMPLE
   .\run-autotest.ps1 -Scenario smoke-solo -Deploy
   .\run-autotest.ps1 -Scenario coop-two -Names A,B -Deploy -TimeoutMinutes 30
   .\run-autotest.ps1 -Scenario coop-three -Names A,B,C -Deploy -Port 7787 -TimeoutMinutes 45
+  .\run-autotest.ps1 -Scenario coop-four -Names A,B,C,D -Deploy -Port 7787 -TimeoutMinutes 60 -GapSeconds 40
 #>
 param(
     [string] $Scenario = 'smoke-solo',
@@ -28,6 +34,13 @@ param(
     [int] $ExitGraceSeconds = 30,
     [int] $Width = 1280,
     [int] $Height = 720,
+    [switch] $LowMemory,          # low-memory profile for the copies (default on with 3 or more copies)
+    [switch] $NoLowMemory,        # off even with 3 or more copies
+    [switch] $Headless,           # EXPERIMENTAL: also -batchmode -nographics (no window, no GPU device); untested, see docs/TESTING.md
+    [int] $LowFps = 30,           # maximum FPS in the profile (the game's minimum is 30)
+    [int] $LowTextureLimit = 3,   # 0 full, 1 half, 2 quarter, 3 eighth-size textures
+    [int] $JobWorkers = 2,        # Unity job worker threads per copy in the profile
+    [int] $MemorySampleSeconds = 10,
     [switch] $Deploy,
     [string] $BinDir = '',
     [switch] $SkipOwnerCheck,
@@ -46,13 +59,19 @@ if (-not $DryRun) {
     if ($real) { Fail 'the real game is running (F:\TPH). Quit it first: test copies and the real game must not run together.' }
 }
 $solo = ($Names.Count -eq 1)
+$lowMem = (($LowMemory -or $Names.Count -ge 3) -and -not $NoLowMemory)
+if ($lowMem) {
+    if (-not $PSBoundParameters.ContainsKey('Width')) { $Width = 854 }
+    if (-not $PSBoundParameters.ContainsKey('Height')) { $Height = 480 }
+}
 if (@($Names | ForEach-Object { $_.ToUpperInvariant() } | Select-Object -Unique).Count -ne $Names.Count) { Fail ('-Names has a duplicate: ' + ($Names -join ',')) }
 if ($Names.Count -gt 4) { Fail 'at most 4 copies (host + 3 clients) are supported.' }
 if (-not $DryRun -and $Names.Count -gt 1) {
     # each running copy of the game takes several GB; warn (do not stop) when the free memory looks too small
     try {
         $freeGb = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 1)
-        if ($freeGb -lt (3.5 * $Names.Count)) { Say ('WARNING: ' + $freeGb + ' GB of memory is free; ' + $Names.Count + ' copies of the game usually want about ' + (3.5 * $Names.Count) + ' GB. Close other programs if a copy crashes.') }
+        $perCopy = $(if ($lowMem) { 2.5 } else { 3.5 })
+        if ($freeGb -lt ($perCopy * $Names.Count)) { Say ('WARNING: ' + $freeGb + ' GB of memory is free; ' + $Names.Count + ' copies of the game usually want about ' + ($perCopy * $Names.Count) + ' GB' + $(if ($lowMem) { ' with the low-memory profile (estimate)' } else { '; try -LowMemory' }) + '. Close other programs if a copy crashes.') }
     } catch { }
 }
 # The host listens on -Port: if anything else already holds it (on BIG-DIPPER the Kingmaker co-op test copies also use 7777),
@@ -78,8 +97,10 @@ foreach ($name in $Names) {
 
 foreach ($c in $copies) {
     $cfg = "role=$($c.Role)`r`nip=127.0.0.1`r`nport=$Port`r`nname=$($c.Name)`r`nautotest=$Scenario`r`n"
-    if ($DryRun) { Say ('[dry run] ' + $c.Name + ': coop.cfg [' + ($cfg -replace "`r`n", ', ') + ']'); continue }
+    if ($DryRun) { Say ('[dry run] ' + $c.Name + ': coop.cfg [' + ($cfg -replace "`r`n", ', ') + ']' + $(if ($lowMem) { '; coop-test.flag gets lowmem=1 lowmem-fps=' + $LowFps + ' lowmem-texlimit=' + $LowTextureLimit } else { '' })); continue }
     Write-PrivateText (Join-Path $c.Dir 'coop.cfg') $cfg $Root $Source
+    # the profile is a property of the test copy's own flag file (rewritten every run, so an old run never sticks)
+    Set-LowMemoryFlag $c.Dir $lowMem $LowFps $LowTextureLimit $Root $Source
     if ($Deploy) {
         $modDir = Join-Path $c.Dir 'Mods\TwoPointCoop'
         New-Item -ItemType Directory -Force -Path $modDir | Out-Null
@@ -95,12 +116,16 @@ foreach ($c in $copies) {
     # the bot also truncates its log at start; removing it here makes a stale DONE impossible
     if (Test-Path -LiteralPath $c.Log) { Assert-Writable $c.Log $Root $Source; Remove-Item -LiteralPath $c.Log -Force }
 }
+if ($Headless) { Say 'NOTE: -Headless adds -batchmode -nographics. Untested with this game: if a copy dies at startup or the bot never starts, drop the switch (see docs/TESTING.md).' }
+if ($DryRun -and $lowMem) { Say ('[dry run] low-memory profile on: window ' + $Width + 'x' + $Height + ', extra arguments ' + ((Get-LowMemoryArgs $JobWorkers) -join ' ')) }
 if ($DryRun) { Say ('[dry run] would start ' + (($copies | ForEach-Object { $_.Name + '(' + $_.Role + ')' }) -join ', ') + ', wait up to ' + $TimeoutMinutes + ' min, stop pids, compare owner hashes, collect to ' + $outDir); exit 0 }
 
 $records = @(); $procs = @{}
 $k = 0
 foreach ($c in $copies) {
     $gameArgs = @('-screen-fullscreen', '0', '-screen-width', "$($Width)", '-screen-height', "$($Height)", '-logFile', (Join-Path $c.Dir 'Player.log'))
+    if ($lowMem) { $gameArgs += Get-LowMemoryArgs $JobWorkers }
+    if ($Headless) { $gameArgs += @('-batchmode', '-nographics') }
     Say ('Starting ' + $c.Name + ' (' + $c.Role + ', autotest=' + $Scenario + ')...')
     $env:SteamAppId = $script:AppId; $env:SteamGameId = $script:AppId
     $p = Start-Process -FilePath (Join-Path $c.Dir 'TPH.exe') -ArgumentList $gameArgs -WorkingDirectory $c.Dir -PassThru
@@ -113,6 +138,12 @@ foreach ($c in $copies) {
 
 $deadline = (Get-Date).AddMinutes($TimeoutMinutes)
 $finished = @{}
+# memory: peak working set / commit per copy, and the system's commit headroom (RAM + page file) at its tightest
+$peak = @{}; foreach ($c in $copies) { $peak[$c.Name] = [pscustomobject]@{ WorkingMB = 0; CommitMB = 0; Last = $null } }
+$sys0 = Get-SystemMemory
+$minCommitFree = $(if ($sys0) { $sys0.CommitFreeMB } else { 0 }); $minPhysFree = $(if ($sys0) { $sys0.FreePhysMB } else { 0 })
+$lastMemLine = Get-Date; $lastSample = [datetime]::MinValue
+if ($sys0) { Say ('Memory before the run: ' + $sys0.FreePhysMB + ' MB of ' + $sys0.TotalPhysMB + ' MB RAM free, commit limit (RAM + page file) ' + $sys0.CommitLimitMB + ' MB, ' + $sys0.CommitFreeMB + ' MB of it free.') }
 $timedOut = $false
 Say ('Waiting up to ' + $TimeoutMinutes + ' minutes for AUTOTEST DONE in each copy...')
 while ($true) {
@@ -129,6 +160,21 @@ while ($true) {
             if (Test-Path -LiteralPath $c.Log) { $hit = Select-String -LiteralPath $c.Log -Pattern 'AUTOTEST DONE' -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -Last 1 }
             if ($hit) { $finished[$c.Name] = $hit.Line; Say ($c.Name + ': ' + $hit.Line) }
             else { $finished[$c.Name] = 'EXITED WITHOUT DONE (exit code ' + $procs[$c.Name].ExitCode + ')'; Say ($c.Name + ': game exited before the scenario finished') }
+        }
+    }
+    if (((Get-Date) - $lastSample).TotalSeconds -ge $MemorySampleSeconds) {
+        $lastSample = Get-Date
+        foreach ($c in $copies) {
+            if ($procs[$c.Name].HasExited) { continue }
+            $m = Get-ProcMemory $procs[$c.Name]
+            if ($m) { $pk = $peak[$c.Name]; $pk.Last = $m; if ($m.WorkingMB -gt $pk.WorkingMB) { $pk.WorkingMB = $m.WorkingMB }; if ($m.CommitMB -gt $pk.CommitMB) { $pk.CommitMB = $m.CommitMB } }
+        }
+        $sm = Get-SystemMemory
+        if ($sm) { if ($sm.CommitFreeMB -lt $minCommitFree) { $minCommitFree = $sm.CommitFreeMB }; if ($sm.FreePhysMB -lt $minPhysFree) { $minPhysFree = $sm.FreePhysMB } }
+        if (((Get-Date) - $lastMemLine).TotalSeconds -ge 60) {
+            $lastMemLine = Get-Date
+            $parts = @($copies | ForEach-Object { $l = $peak[$_.Name].Last; if ($l) { $_.Name + ' ' + $l.WorkingMB + '/' + $l.CommitMB } else { $_.Name + ' gone' } })
+            Say ('memory (working set MB / commit MB): ' + ($parts -join ', ') + $(if ($sm) { ' | system: ' + $sm.FreePhysMB + ' MB RAM free, ' + $sm.CommitFreeMB + ' MB commit free' } else { '' }))
         }
     }
     if ($finished.Count -ge $copies.Count) { break }
@@ -149,6 +195,14 @@ foreach ($c in $copies) {
 
 & (Join-Path $PSScriptRoot 'stop-two.ps1') -Root $Root
 
+# memory report: one line per copy, the sum, and the system's tightest moment
+$memLines = @('Memory per copy (peak while the run lasted; low-memory profile ' + $(if ($lowMem) { 'ON' } else { 'off' }) + ', window ' + $Width + 'x' + $Height + ')')
+$sumW = 0; $sumC = 0
+foreach ($c in $copies) { $pk = $peak[$c.Name]; $sumW += $pk.WorkingMB; $sumC += $pk.CommitMB; $memLines += ('  ' + $c.Name + ' (' + $c.Role + '): working set ' + $pk.WorkingMB + ' MB, commit ' + $pk.CommitMB + ' MB') }
+$memLines += ('  sum of peaks: working set ' + $sumW + ' MB, commit ' + $sumC + ' MB (' + [math]::Round($sumC / 1024, 1) + ' GB)')
+if ($sys0) { $memLines += ('  system: lowest free RAM ' + $minPhysFree + ' MB, lowest free commit ' + $minCommitFree + ' MB of a ' + $sys0.CommitLimitMB + ' MB limit' + $(if ($minCommitFree -lt 1024) { '  <-- commit nearly exhausted: copies may have crashed; raise the page file or use fewer copies' } else { '' })) }
+foreach ($l in $memLines) { Say $l }
+
 $ownerOk = $true
 if (-not $SkipOwnerCheck) {
     if (Test-Path -LiteralPath (Join-Path $Root 'owner-hashes.json')) {
@@ -159,6 +213,7 @@ if (-not $SkipOwnerCheck) {
 
 & (Join-Path $PSScriptRoot 'collect-results.ps1') -Root $Root -Out $outDir -Names ($copies | ForEach-Object { $_.Name }) -Source $Source
 $collectOk = ($LASTEXITCODE -eq 0)
+try { [System.IO.File]::WriteAllText((Join-Path $outDir 'memory.txt'), (($memLines -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false))) } catch { Say ('could not write memory.txt: ' + $_.Exception.Message) }
 if (-not $ownerOk) { Say 'OWNER FILES CHANGED: stop and tell the owner.' }
 if ($timedOut) { Say 'RESULT: TIMEOUT' }
 elseif ($ownerOk -and $collectOk) { Say 'RESULT: PASS' }

@@ -25,12 +25,17 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("CoopSoak", CoopSoakTest.Run),
             new KeyValuePair<string, Func<int>>("P2PSession", P2PSessionTest.Run),
             new KeyValuePair<string, Func<int>>("Leave", LeaveTest.Run),
+            new KeyValuePair<string, Func<int>>("CoopFour", CoopFourTest.Run),
             new KeyValuePair<string, Func<int>>("CoopUi", CoopUiTest.Run),
+            new KeyValuePair<string, Func<int>>("Ux", UxTest.Run),
             new KeyValuePair<string, Func<int>>("SimAuthority", SimAuthorityTest.Run),
             new KeyValuePair<string, Func<int>>("ItemCond", ItemCondTest.Run),
             new KeyValuePair<string, Func<int>>("Lifecycle", LifecycleTest.Run),
             new KeyValuePair<string, Func<int>>("EditLocks", EditLocksTest.Run),
+            new KeyValuePair<string, Func<int>>("PendingTargets", PendingTargetsTest.Run),
             new KeyValuePair<string, Func<int>>("SimRemaining", SimRemainingTest.Run),
+            new KeyValuePair<string, Func<int>>("Pack", PackTest.Run),
+            new KeyValuePair<string, Func<int>>("PerfBench", PerfBench.Run),
         };
         int failed = 0;
         var bad = new List<string>();

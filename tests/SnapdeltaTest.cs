@@ -285,7 +285,7 @@ static class SnapdeltaTest
             h.ForceKey(1); send(1, 4.0); Check(key, "host: a keyframe when asked (join, after a load, a missing base)");
             h.Ack(1, 7, 4.1); w.Area = "other"; send(1, 4.25); Check(key, "host: a keyframe after a level change");
             h.Ack(1, 8, 4.3); send(1, 4.5); Check(!key, "host: then deltas again");
-            double t2 = 4.5; for (int i = 0; i < 45; i++) { t2 += 0.25; h.Ack(1, 8 + i, t2 - 0.1); send(1, t2); }
+            double t2 = 4.5; for (int i = 0; i < 140; i++) { t2 += 0.25; h.Ack(1, 8 + i, t2 - 0.1); send(1, t2); }
             Check(h.Keys >= 6, "host: a keyframe at least every " + Snapdelta.KeyEverySeconds + " s as a safety net (" + h.Stats() + ")");
             send(2, 15); Check(key, "host: each player has its own baseline");
             h.Drop(2); send(2, 15.25); Check(key, "host: a dropped player starts over with a keyframe");

@@ -30,7 +30,9 @@ namespace TwoPointCoop.Core.Coop
         readonly SnapdeltaHost _snap = new SnapdeltaHost();
         readonly Dictionary<string, long> _occ = new Dictionary<string, long>(StringComparer.Ordinal);
         double _nextHs, _nextEnt, _nextCur, _nextDig, _lastHsSent = -1;
-        string _lastHsFp = "";
+        string _lastCrit = "";
+        bool _hsNow;
+        double _nextHsPoll;
         bool _pausedByJoin;
         readonly Dictionary<string, double> _droppedAt = new Dictionary<string, double>(StringComparer.Ordinal);   // player key -> when its slot's player left
         const int AnswerCache = 2048;
@@ -57,11 +59,16 @@ namespace TwoPointCoop.Core.Coop
         {
             get
             {
-                if (_role == Role.Client) return _clientPlayers.ToList();
+                if (_role == Role.Client)
+                {
+                    var cl = _clientPlayers.ToList();
+                    foreach (var q in cl) if (q.Index == LocalIndex) q.Status = (int)Sync;   // our own state is known better here than from the host's last list
+                    return cl;
+                }
                 var l = new List<PlayerInfo>();
                 var me = LocalCursorSafe();
                 l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0 });
-                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, PingMs = p.RttMs, Loading = p.Loading });
+                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, PingMs = p.RttMs, Loading = p.Loading, Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
                 return l;
             }
         }
@@ -90,7 +97,7 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>Host: push the HostState now (something important changed).</summary>
-        public void NotifyHostStateChanged() { _lastHsFp = ""; }
+        public void NotifyHostStateChanged() { _hsNow = true; }
 
         /// <summary>Host: fresh snapshot to one client (epoch bump). The desync check does this by itself.</summary>
         public bool Resync(int playerIndex)
@@ -167,6 +174,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.DigRes: OnDigestResult(p, v); break;
                 case Wire.DigReq: if (p.Active && !p.Dropped && !Congested(p)) _t.Send(p.Conn, DigestMessage()); break;   // the client asked for a digest at the current stream number
                 case Wire.Scn: if (p.Active) Raise(ScenarioMessage, p.Index, v); break;
+                case Wire.Chat: HostOnChat(p, v); break;
                 case Wire.Cursor:
                     p.CurX = Wire.GetFloat(v, "x"); p.CurY = Wire.GetFloat(v, "y"); p.CurZ = Wire.GetFloat(v, "z");
                     p.RttMs = (int)Wire.GetLong(v, "r", -1);
@@ -259,6 +267,10 @@ namespace TwoPointCoop.Core.Coop
         bool StartLoad(Peer p, bool join, bool force = false, bool levelChange = false)
         {
             if (!join && !force && _now - p.LastLoad < _o.MinResyncSeconds) return false;
+            // the host's level is away: there is nothing valid to save, and a save taken now would carry the current level generation, so the
+            // client would count as up to date for the new level (found by the four-player test: a forced resync during a level change).
+            // HostLevelReady reloads every active client anyway; one that was loading gets the new level when it reports ready.
+            if (_levelAway && !levelChange) return false;
             if (join || levelChange) JoinPauseBegin(p);
             byte[] save = SnapshotNow();
             if (save == null) { JoinPauseEnd(p); return false; }
@@ -266,11 +278,16 @@ namespace TwoPointCoop.Core.Coop
             else if (!join) { _epoch++; Resyncs++; }
             p.LevelGen = _levelGen; p.MetaVer = -1;
             p.LoadNo++;
+            // the save goes deflated when that is much smaller (the level save is JSON text; 5-15 MB in a late-game hospital)
+            byte[] packed = _o.PackSave ? Guard2(() => Squeeze.PackIfSmaller(save), "packing the save") : null;
+            if (packed != null) Say("save " + save.Length / 1024 + " KB goes as " + packed.Length / 1024 + " KB (deflated)");
+            long rawLength = save.Length;
+            if (packed != null) save = packed;
             p.Save = save; p.SaveAt = 0; p.EndSent = false; p.Active = false; p.Loading = true; p.LoadStart = _now; p.LastLoad = _now; p.Mismatch = 0;
             _snap.Drop(p.Conn);
             var info = new Dictionary<string, string>
             {
-                { "seq", Wire.S(_seq) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "join", join ? "1" : "0" }, { "ld", Wire.S(p.LoadNo) }, { "lvl", levelChange ? "1" : "0" },
+                { "seq", Wire.S(_seq) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "z", packed != null ? "1" : "0" }, { "raw", Wire.S(rawLength) }, { "join", join ? "1" : "0" }, { "ld", Wire.S(p.LoadNo) }, { "lvl", levelChange ? "1" : "0" },
             };
             Send(p.Conn, Wire.JoinInfo, info);
             Send(p.Conn, new Message { Type = MsgType.SaveBegin, Text = _bridge.LevelId ?? "", Size = save.Length });
@@ -348,6 +365,7 @@ namespace TwoPointCoop.Core.Coop
         {
             var a = new PlayerAction { Player = 0, RequestId = ++_ridCounter, Kind = ActionKind.SetPause };
             a.Args["paused"] = on ? "1" : "0";
+            a.Args["sys"] = "1";   // the session's own join pause: not "who did what"
             string why;
             bool ok = HostApplyAndBroadcast(a, out why);
             if (!ok) Say("could not " + (on ? "pause" : "resume") + " for the join: " + why);
@@ -380,7 +398,7 @@ namespace TwoPointCoop.Core.Coop
         {
             string why;
             if (!_bridge.InLevel) why = "not in a hospital";
-            else if (HostApplyAndBroadcast(a, out why)) return;
+            else if (HostApplyAndBroadcast(a, out why)) { RaiseApplied(0, _o.Name, a); return; }
             var h = ActionRefused; if (h != null) h(a, why);
         }
 
@@ -395,7 +413,8 @@ namespace TwoPointCoop.Core.Coop
             if (p.Answers.TryGetValue(a.RequestId, out cached)) { SendAnswer(p, v, cached); return; }   // a retry: same answer, nothing applied twice
             string why;
             if (!_bridge.InLevel) why = "the host is not in a hospital";
-            else if (HostApplyAndBroadcast(a, out why)) why = null;
+            else if ((why = _perms.Check(p.Key, a.Kind)) != null) Say("refused " + a.Kind + " from player " + p.Index + " (" + p.Name + "): " + why);
+            else if (HostApplyAndBroadcast(a, out why)) { why = null; RaiseApplied(p.Index, p.Name, a); }
             p.Answers[a.RequestId] = why; p.AnswerOrder.Enqueue(a.RequestId);
             while (p.AnswerOrder.Count > AnswerCache) p.Answers.Remove(p.AnswerOrder.Dequeue());
             SendAnswer(p, v, why);
@@ -429,15 +448,23 @@ namespace TwoPointCoop.Core.Coop
             if (_levelAway) return;   // nothing of the old level goes out while the host loads another
             if (!_peers.Any(p => p.Active) && !_peers.Any(p => p.Loading)) { if (_now >= _nextCur) _nextCur = _now + 1.0 / _o.CursorHz; return; }
 
-            // host state: on change (at most every 50 ms) and at HostStateHz
-            if (_now >= _nextHs || (_now - _lastHsSent >= 0.05 && HostStateChanged()))
+            // host state: at HostStateHz, and at once (at most every 50 ms) when what clients must follow without delay changes (pause, speed,
+            // the game frozen by a menu, level, epoch) or the game side asks (NotifyHostStateChanged). The balance, date and mirrored totals
+            // change all the time in a busy hospital: they ride the periodic one (a send of every change was 15 messages a second a client).
+            bool hsNow = _now >= _nextHs;
+            if (!hsNow && _now - _lastHsSent >= 0.05)
+            {
+                if (_hsNow) hsNow = true;
+                else if (_now >= _nextHsPoll) { _nextHsPoll = _now + 0.05; hsNow = CriticalKey(ReadState()) != _lastCrit; }
+            }
+            if (hsNow)
             {
                 _nextHs = _now + 1.0 / _o.HostStateHz;
-                foreach (var p in _peers) if (p.Active && !p.Dropped && !Congested(p)) SendHostState(p);
+                SendHostStateToAll();
                 _lastHsSent = _now;
             }
             if (_now >= _nextEnt) { _nextEnt = _now + 1.0 / _o.EntityHz; EntitiesTick(); }
-            if (_now >= _nextCur) { _nextCur = _now + 1.0 / _o.CursorHz; BroadcastPlayers(); }
+            if (_now >= _nextCur) { _nextCur = _now + 1.0 / _o.CursorHz; BroadcastPlayers(false); }
             if (_now >= _nextDig) { _nextDig = _now + _o.DigestSeconds; DigestTick(); }
             MetaTick();
         }
@@ -449,19 +476,39 @@ namespace TwoPointCoop.Core.Coop
             return s;
         }
 
-        bool HostStateChanged()
+        /// <summary>What a client must follow at once when it changes.</summary>
+        static string CriticalKey(HostState s)
         {
-            string fp = Wire.Fingerprint(Wire.WriteState(ReadState()));
-            return fp != _lastHsFp;
+            string frozen; if (s.Extra == null || !s.Extra.TryGetValue("frozen", out frozen)) frozen = "";
+            return s.Epoch + "|" + s.LevelId + "|" + (s.Paused ? "1" : "0") + "|" + s.SpeedIndex + "|" + frozen;
         }
 
         void SendHostState(Peer p)
         {
-            var v = Wire.WriteState(ReadState());
-            _lastHsFp = Wire.Fingerprint(v);
+            var st = ReadState(); _lastCrit = CriticalKey(st);
+            var v = Wire.WriteState(st);
             v["n"] = Wire.S(++_hsCounter);
-            v["sq"] = Wire.S(_seq);   // the stream number this state already includes: a client applies it only once it has applied that far
+            v["sq"] = Wire.S(_seq);
             Send(p.Conn, Wire.HostStateTopic, v);
+        }
+
+        void SendHostStateToAll()
+        {
+            _hsNow = false;
+            HostState st = null; byte[] data = null;
+            foreach (var p in _peers)
+            {
+                if (!p.Active || p.Dropped || Congested(p)) continue;
+                if (data == null)
+                {
+                    st = ReadState(); _lastCrit = CriticalKey(st);
+                    var v = Wire.WriteState(st);
+                    v["n"] = Wire.S(++_hsCounter);
+                    v["sq"] = Wire.S(_seq);   // the stream number this state already includes: a client applies it only once it has applied that far
+                    data = Wire.Encode(Wire.HostStateTopic, v);
+                }
+                _t.Send(p.Conn, data);
+            }
         }
 
         void EntitiesTick()
@@ -470,7 +517,13 @@ namespace TwoPointCoop.Core.Coop
             if (active.Count == 0 || !_bridge.InLevel) return;
             var list = _bridge.ReadEntities();
             var frame = new SnapFrame { Seq = _snap.NextSeq(), Area = _bridge.LevelId ?? "", HostTime = _now, GameHours = 0 };
-            if (list != null) frame.Entities = list.Select(e => e.Copy()).OrderBy(e => e.NetId).ToList();
+            if (list != null)
+            {
+                var copy = new List<EntityState>(list.Count);
+                for (int i = 0; i < list.Count; i++) copy.Add(list[i].Copy());
+                if (!SortedById(copy)) copy = copy.OrderBy(e => e.NetId).ToList();   // the bridge lists staff first, then patients: usually in order already
+                frame.Entities = copy;
+            }
             byte[] keyBytes = null;
             Func<byte[]> key = () => keyBytes ?? (keyBytes = Protocol.Encode(Snapdelta.AsSnapshot(frame)));
             foreach (var p in active)
@@ -479,6 +532,12 @@ namespace TwoPointCoop.Core.Coop
                 bool isKey;
                 _t.Send(p.Conn, _snap.For(p.Conn, frame, key, _now, out isKey));
             }
+        }
+
+        static bool SortedById(List<EntityState> l)
+        {
+            for (int i = 1; i < l.Count; i++) if (l[i].NetId < l[i - 1].NetId) return false;
+            return true;
         }
 
         void DigestTick()
@@ -523,7 +582,12 @@ namespace TwoPointCoop.Core.Coop
             }
         }
 
-        void BroadcastPlayers()
+        // The player list goes out 10 times a second while a cursor moves, a load starts or ends, or someone joins or leaves, else once a second
+        // (names, pings and the round trip echoes ride on it).
+        string _playersSig = ""; double _playersSentAt = -100;
+        const double IdlePlayersSeconds = 1.0;
+
+        void BroadcastPlayers(bool force = true)
         {
             var peers = _peers.Where(p => !p.Dropped && (p.Active || p.Loading)).ToList();
             if (peers.Count == 0) return;
@@ -534,10 +598,21 @@ namespace TwoPointCoop.Core.Coop
                 var pl = list[i];
                 v["i" + i] = Wire.S(pl.Index); v["n" + i] = pl.Name; v["x" + i] = Wire.S(pl.CursorX); v["y" + i] = Wire.S(pl.CursorY); v["z" + i] = Wire.S(pl.CursorZ);
                 v["r" + i] = Wire.S(pl.PingMs); v["l" + i] = pl.Loading ? "1" : "0";
+                v["pm" + i] = Wire.S(pl.Perms); v["st" + i] = Wire.S(pl.Status);
                 // echo of the client's own timestamp and how long the host held it, so that client can measure its round trip
                 var pe = _peers.FirstOrDefault(q => q.Index == pl.Index && !q.Dropped);
                 if (pe != null && pe.EchoT >= 0) { v["e" + i] = Wire.S(pe.EchoT); v["h" + i] = Wire.S((long)((_now - pe.EchoAt) * 1000.0)); }
             }
+            if (!force)
+            {
+                var sb = new System.Text.StringBuilder();
+                for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(v["l" + i]).Append(';');
+                string sig = sb.ToString();
+                bool same = sig == _playersSig;
+                _playersSig = sig;
+                if (same && _now - _playersSentAt < IdlePlayersSeconds) return;
+            }
+            _playersSentAt = _now;
             var data = Wire.Encode(Wire.Players, v);
             foreach (var p in peers) if (!Congested(p)) _t.Send(p.Conn, data);
             ShowOthers(list, 0);

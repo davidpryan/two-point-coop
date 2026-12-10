@@ -348,7 +348,7 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(Notifications), "Update"); }
         static void Prefix(out bool __state) { GameBridge.LetterTimeout++; __state = true; }
-        static void Postfix(bool __state) { if (__state && GameBridge.LetterTimeout > 0) GameBridge.LetterTimeout--; }
+        static void Finalizer(bool __state) { if (__state && GameBridge.LetterTimeout > 0) GameBridge.LetterTimeout--; }
     }
 
     /// <summary>The answer to a patient decision letter. Client: a request to the host (a time-out does nothing: the host's letter times
@@ -387,7 +387,7 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Bridge_DiagnosisLetterAnswer", ex); return true; }
         }
-        static void Postfix(bool __state) { LetterAnswer.Postfix(__state); }
+        static void Finalizer(bool __state) { LetterAnswer.Postfix(__state); }
     }
 
     [HarmonyPatch] static class Bridge_TreatmentLetterAnswer
@@ -403,7 +403,7 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Bridge_TreatmentLetterAnswer", ex); return true; }
         }
-        static void Postfix(bool __state) { LetterAnswer.Postfix(__state); }
+        static void Finalizer(bool __state) { LetterAnswer.Postfix(__state); }
     }
 
     /// <summary>The inspector's "send for treatment" button (the sim's own SendToTreatmentRoom calls are not player actions).</summary>
