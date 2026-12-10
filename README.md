@@ -4,7 +4,7 @@ A co-op multiplayer mod for **Two Point Hospital**: two players run one shared h
 
 Status: co-op works in the real game (see docs/MOD.md, docs/SESSION.md). Hosting and joining is done from an in-game window.
 
-Two Point Museum feasibility recon lives in [museum/](museum/README.md).
+Two Point Museum feasibility recon lives in [museum/](museum/README.md). Two Point Campus (IL2CPP, like Museum) has a first look, plan and tested game-free scaffold in [campus/](campus/README.md).
 
 ## Approach
 
