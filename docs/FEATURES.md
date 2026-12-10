@@ -225,15 +225,15 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 | Topic | Status | Gap / approach | Pri |
 |---|---|---|---|
 | Refused action feedback | toast on the requester (`CoopText.RefusedText`) | - | - |
-| Who did what | **MISSING** | No record of which player built/sold/fired what. Add a toast/event-log line on `act.done` from another player ("B built a GP office", "C fired Dr X"), and stamp the player in the game's `HospitalEventLogMenu` if cheap. `PlayerAction.Player` already rides on every action. | P2 |
-| Permissions | **MISSING** (every player may do everything: sell rooms, take loans, fire) | Host option in the co-op window: per-category allow (build/sell, staff, finance, research/policy), checked in the host's `Apply` before the game code. | P2 |
+| Who did what | **done [IL]** (W7: feed top right, `CoopSession.ActionApplied`, docs/MOD.md) | (was: no record of which player built/sold/fired what. Add a toast/event-log line on `act.done` from another player ("B built a GP office", "C fired Dr X"), and stamp the player in the game's `HospitalEventLogMenu` if cheap. `PlayerAction.Player` already rides on every action. | P2 |
+| Permissions | **done [IL]** (W7: Build / Staff / Money / Speed per player, host `OnRequest` check, shown in the player list) | Host option in the co-op window: per-category allow (build/sell, staff, finance, research/policy), checked in the host's `Apply` before the game code. | P2 |
 | Host editing a room blueprint while a client acts on that room | **done [IL]** (G13, sim-remaining) | The host holds the room's `EditLock` while it edits (edit-fidelity); the lock now also covers a patient order's `qroom`, the items an edit sells and a staff drop inside the room's footprint (refused "<host> is editing this room"); clients close their copy of the room while it is out of the host's world (`rlimbo`) and put it back to the host's open state after. | - |
 | Two players editing the same room at once | last writer wins (each EditRoom replaces the room) | Soft lock: when a player enters EditRoomBlueprint, broadcast `room.lock` (player, room); others' edit button shows "being edited by X" and the host refuses a second edit. | P2 |
 | Menus open on the host when a client acts | **in progress (c)** | - | (c) |
 | Client latency feedback (nothing happens until the replay) | **partial** | Show a ghost/placeholder for pending build/place requests, or at least a "waiting for host" cursor hint. | P2 |
 | Remote players' held object (item, staff on cursor) | **MISSING** | Show the held item/staff name next to the remote cursor (add to `cur`). | P2 |
-| Chat / ping marker | **MISSING** (Steam overlay only) | Text line in the co-op window over the scenario/game channel; a "ping here" marker on the map. | P2 |
-| Optimistic settings refused by the host (policy, cosmetic) | **partial** | On `ActionRefused` of an optimistic action, restore the host's value. | P2 |
+| Chat / ping marker | **chat done [IL]** (topic `chat`, Enter/T), ping marker on the map still missing; Tab players overlay with ping done | Text line in the co-op window over the scenario/game channel; a "ping here" marker on the map. | P2 |
+| Optimistic settings refused by the host (policy, cosmetic) | **done [IL]** (`RestorePolicy`: refusal triggers a resync) | On `ActionRefused` of an optimistic action, restore the host's value. | P2 |
 
 ---
 

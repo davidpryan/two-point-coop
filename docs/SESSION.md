@@ -38,6 +38,7 @@ Everything except the save stream and entity frames is a `MsgType.Game` message:
 | `hs` | H to C | `HostState` (`ep`, `lv`, `bal`, `y/m/d`, `sp`, `pa`, `rep`, `x.<extra>`), 4 Hz and on change. `n` numbers each one (a client ignores one older than the last it applied); `sq` is the stream number it already includes (a client that has not applied that far holds it, newest wins, until it has, so a confirmed action is never counted on top of a state that already has it) |
 | `Snapshot` / `SnapDelta` | H to C | `ReadEntities()` via `SnapdeltaHost`, 2 Hz; client answers `snapack` (or `snapkey`) |
 | `lc` | H to C | lifecycle notice: `k` = `away` (`t` = why: the host left its level), `back` (same level, resume), `busy` / `idle` (the host is saving); while away the host sends no `hs`, entity frames, digests or stream, and refuses requests |
+| `chat` | C to H, H to all | text chat: C sends `t`; H relays `f` (player index, -1 = notice to one player), `n`, `t` to every active client |
 | `meta` | H to C | the host's metagame progress (`b` = base64 `CareerState`, `v` version), at 0.5 Hz on change and right after a client is in step |
 | `join.info` `lvl=1` | H to C | the snapshot is of a new host level (not a repair resync) |
 | `dig` / `dig.res` | H to C / C to H | host digest + `seq`; client's `st` = `ok`, `diff` (with `d.<key>`) or `skip` |

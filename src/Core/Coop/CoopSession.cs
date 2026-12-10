@@ -210,6 +210,7 @@ namespace TwoPointCoop.Core.Coop
                 string why;
                 bool ok = _bridge.Apply(a, true, out why);
                 if (!ok) { ReplayFailures++; Say("replay of " + a.Kind + " #" + a.RequestId + " from player " + a.Player + " failed: " + why); }
+                else RaiseApplied(a.Player, NameOfPlayer(a.Player), a);
             }
             else
             {

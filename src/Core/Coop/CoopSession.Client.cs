@@ -98,6 +98,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Dig: OnDig(v); break;
                 case Wire.Scn: Raise(ScenarioMessage, 0, v); break;
                 case Wire.Players: OnPlayers(v); break;
+                case Wire.Chat: ClientOnChat(v); break;
             }
         }
 
@@ -303,7 +304,7 @@ namespace TwoPointCoop.Core.Coop
             int n = (int)Wire.GetLong(v, "n");
             var list = new List<PlayerInfo>();
             for (int i = 0; i < n && i < 16; i++)
-                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1" });
+                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
             for (int i = 0; i < list.Count; i++)
                 if (list[i].Index == LocalIndex && v.ContainsKey("e" + i))
                 {
