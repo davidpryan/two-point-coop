@@ -1,6 +1,6 @@
 # Two Point Museum co-op: first look
 
-Status: loader works on a test copy (see "PC test results"). Plugin skeleton next. The Hospital mod in `src/` is the main line; this folder is the Museum spike.
+Status: loader works on a test copy and the plugin skeleton builds and patches (see below). Not yet played in a museum. The Hospital mod in `src/` is the main line; this folder is the Museum spike.
 
 Tags: **[file]** read from the installed game files, **[IL-names]** from the IL2CPP metadata (names only, nothing run), **[web]** from public pages, **[guess]** not checked.
 
@@ -83,6 +83,16 @@ Rough share: the networking/session half (about 7,000 lines in `src/Core`) carri
 - **Real install and saves:** unchanged (names, sizes, mtimes of 9,323 files and SHA-256 of 5 key files compared before and after; [scripts/baseline.ps1](scripts/baseline.ps1)).
 
 Build on the PC: `D:\tpm-coop-test\tools\dotnet\dotnet.exe build hello\Patcher -c Release` (and `hello\Plugin`); references come from `$(GameDir)\BepInEx\core` and `\interop` (default `D:\tpm-coop-test\A`, override with `-p:GameDir=`). Put `TpmCoopPreloadFix.dll` in `BepInEx\patchers\` and `TpmCoopHello.dll` in `BepInEx\plugins\`.
+
+## Plugin skeleton ([src/](src/)) [run: builds, patches install; not yet played]
+
+`TpmCoop.dll` compiles `src/Core` in as source and runs a `CoopSession` over TCP. Built on the PC with `dotnet build museum\src\TpmCoop.csproj -c Release -p:GameDir=D:\tpm-coop-test\A`; needs the preload fix in `BepInEx\patchers`. In copy A all 7 Harmony targets patched, and the `GameApp.Update` postfix pump runs every frame (the session logged "host: waiting for a museum" at the main menu).
+
+- `coop.cfg` next to `TPM.exe`: `role=host|client`, `ip=127.0.0.1`, `port=7787` (default; 7777 is used by the Kingmaker test copies), `name=A`.
+- Synced so far: pause and speed (client requests, host decides), ticket price, balance (host-owned).
+- Join is a stand-in: both players load the same museum by hand; the host sends only its level name. Streaming the host's save comes next.
+- Build notes: `PlayerInfo` exists in both `Core.Coop` and `Core.Net` (alias it); the interop `UnityEngine.CoreModule.dll` must be referenced with an alias because it carries its own `NullableAttribute`.
+- The host listens on all interfaces (Core's `Transport.Listen`), so Windows Firewall may ask once.
 
 ## Open questions for the person
 

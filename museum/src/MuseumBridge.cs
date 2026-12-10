@@ -5,6 +5,7 @@ using System.Text;
 using TPS.Game;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
+using PlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
 
 namespace TpmCoop
 {

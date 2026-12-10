@@ -8,12 +8,12 @@ namespace TpmCoop
     public enum CfgRole { Solo, Host, Client }
 
     /// <summary>coop.cfg next to TPM.exe, same format as the Hospital test copies (docs/TESTING.md):
-    /// role=host|client|solo, ip=127.0.0.1, port=7777, name=A. Missing file = solo (the game stays vanilla).</summary>
+    /// role=host|client|solo, ip=127.0.0.1, port=7787, name=A. Missing file = solo (the game stays vanilla).</summary>
     public sealed class CoopCfg
     {
         public CfgRole Role = CfgRole.Solo;
         public string HostIp = "127.0.0.1";
-        public int Port = 7777;
+        public int Port = 7787;   // 7777 is the Hospital/Kingmaker test default; keep Museum apart
         public string Name = "";
 
         public static CoopCfg Load(string path, Action<string> log)
