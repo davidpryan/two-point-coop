@@ -8,12 +8,18 @@ namespace TpcCoop.Game
     /// Reflection rather than compile-time references so the plugin builds before anyone has looked at Campus's types, and a
     /// renamed member costs one feature, not the build. Hot paths are cached; nothing here runs more than a few times a second.
     ///
-    /// Not done yet (plan step 3): SaveLevel/LoadLevel. Until then a client cannot join (the host's session refuses it with a
-    /// clear reason) and the plugin is useful for recon and for solo/host testing of the intercepts.</summary>
+    /// Not done yet (plan step 3): the game-specific halves of SaveLevel/LoadLevel. The client side runs the tested
+    /// JoinMachine, whose game steps (PendingJoinSteps) refuse cleanly until the save/load names are confirmed.</summary>
     public sealed class ReflectGame : ICampusGame
     {
         readonly string _version;
-        public ReflectGame(string version) { _version = version; Resolve(); }
+        public ReflectGame(string version)
+        {
+            _version = version;
+            Resolve();
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Join = new JoinMachine(new PendingJoinSteps(), () => clock.Elapsed.TotalSeconds, () => _version);
+        }
 
         /// <summary>Set by the GameTime postfix in Patches; cleared when it is destroyed or a level unloads.</summary>
         public static object GameTimeObj;
@@ -92,12 +98,35 @@ namespace TpcCoop.Game
         public void ReadCalendar(out int year, out int month, out int day) { year = 0; month = 0; day = 0; }   // TODO: TimelineManager / academic year
         public int Rating { get { return -1; } }   // TODO: campus star rating
 
+        /// <summary>Client join steps (src/Shared/Join.cs JoinMachine). The game-specific steps wait for confirmed names.</summary>
+        public readonly JoinMachine Join;
+
         public byte[] SaveLevel()
         {
-            CampusLog.Say("[coop] join by save is not built for Campus yet (plan step 3)");
+            // TODO (plan step 3, needs confirmed names): the game's own level save into a scratch file, then
+            // new CampusSnapshot { GameVersion, LevelId, LevelName, File = bytes }.Build()
+            CampusLog.Say("[coop] join by save: the host side is not built yet (game save names unconfirmed, see campus-recon.txt)");
             return null;
         }
 
-        public void LoadLevel(byte[] save, Action<bool> done) { done(false); }
+        public void LoadLevel(byte[] save, Action<bool> done) { Join.Begin(save, done); }
+    }
+}
+
+namespace TpcCoop.Game
+{
+    /// <summary>IJoinSteps until the save and load names are confirmed: the join fails at once with a reason, before touching
+    /// the game. Replace with the real steps (Museum's Join/JoinFlow.cs shows the shape) once campus-recon.txt is in.</summary>
+    public sealed class PendingJoinSteps : IJoinSteps
+    {
+        public GamePlace Place { get { return CampusPlugin.GameImpl != null && CampusPlugin.GameImpl.InLevel ? GamePlace.InLevel : GamePlace.Other; } }
+        public string WriteScratch(CampusSnapshot snap) { throw new NotSupportedException("joining is not built for Two Point Campus yet (save/load hooks unconfirmed)"); }
+        public void StartSaveOwn() { }
+        public bool OwnSaveDone { get { return false; } }
+        public void StartLeaveMode() { }
+        public bool StartCareer() { return false; }
+        public void StartLoadHostLevel(CampusSnapshot snap, string scratchPath) { }
+        public bool HostLevelUp { get { return false; } }
+        public void StartQuitToMenu() { }
     }
 }

@@ -25,6 +25,9 @@
     <Reference Include="$(GameDir)\BepInEx\interop\Il2Cppmscorlib.dll" Private="false" />
     <!-- aliased (museum/src/TpmCoop.csproj): its own NullableAttribute copy breaks lambda codegen (CS0656) -->
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll" Private="false" Aliases="unitycore" />
+    <!-- co-op window (IMGUI) and hotkeys (legacy Input; the window still works if the game disabled it) -->
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.InputLegacyModule.dll" Private="false" />
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
     <Compile Remove="..\tools\**" />
   </ItemGroup>

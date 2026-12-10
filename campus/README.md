@@ -1,6 +1,6 @@
 # Two Point Campus co-op: first look and scaffold
 
-Status: **started in the cloud, nothing run on the PC.** The co-op logic (`src/Shared`) builds and passes game-free tests here, including a host with three clients over loopback TCP. The BepInEx plugin (`src/Game`) is written and type-checked against API stand-ins, but has never been built against the real game or loaded. The Hospital mod in `src/` is still the main line, and `museum/` is the closest relative.
+Status: **cloud only, nothing run on the PC.** The co-op logic (`src/Shared`) builds and passes game-free tests here (in CI too): the bridge with a host and three clients over loopback TCP, the runner (host/join/leave at runtime, reconnects), the co-op window and hotkeys, and the client join steps. The BepInEx plugin (`src/Game`) is written and type-checked against API stand-ins, but has never been built against the real game or loaded. The Hospital mod in `src/` is still the main line, and `museum/` is the closest relative.
 
 Tags: **[web]** from public pages, **[repo]** from this repo's Hospital/Museum work, **[test]** checked by `campus/tools/test.sh`, **[guess]** not checked.
 
@@ -47,12 +47,15 @@ Risks: Denuvo may object to a proxy DLL (it did not on Museum); the IL2CPP metad
 ```
 campus/
   src/Shared/   game-free co-op layer: CampusBridge (IGameBridge), ActionTable, ICampusGame port,
-                ICampusFeature + ValueFeature (fees, sliders) + OpFeature (Campus-only actions), CampusLink, CoopCfg
+                ICampusFeature + ValueFeature (fees, sliders) + OpFeature (Campus-only actions), CampusLink, CoopCfg,
+                CampusRunner (host/join/leave, retries; IRunnerGame port), CoopWindowModel (window rows, clicks, hotkeys),
+                Join.cs (CampusSnapshot "TPC1" payload, JoinMachine client join steps over an IJoinSteps port)
   src/Game/     BepInEx 6 IL2CPP plugin: Plugin (loads, writes recon, patches, adds a pump component),
                 Names (every game name in one table, found by reflection at runtime), ReflectGame (ICampusGame),
-                Patches (pause/speed gates, GameTime tracking), Runner (coop.cfg role=host|client, retries)
+                Patches (pause/speed gates, GameTime tracking), CoopWindow (IMGUI drawer + F8 keys), GameRunnerPort,
+                PendingJoinSteps (refuses joins cleanly until the save/load names are confirmed)
   src/TpcCoop.csproj   PC build: dotnet build campus\src\TpcCoop.csproj -c Release -p:GameDir=D:\tpc-coop-test\A
-  tests/        FakeCampus + CampusTest (solo, gate rules, refusals, 1 host + 3 clients over TCP)
+  tests/        FakeCampus + CampusTest (bridge), RunnerTest, WindowTest, JoinTest
   tools/test.sh runs the tests and type-checks src/Game against API stand-ins (tools/typecheck)
   scripts/make-test-copy.ps1   test copy with steam_appid 1649080 and single-instance removed [not run]
   hooks/candidates.md          the name map to confirm on the PC
@@ -66,8 +69,8 @@ Run the cloud checks: `campus/tools/test.sh` (needs `mono-mcs` and `mono-runtime
 
 1. **Loader spike (PC, ~1 hour):** test copy (`scripts/make-test-copy.ps1`), BepInEx 6 IL2CPP bleeding edge, start once. Confirms IL2CPP, whether Denuvo accepts the proxy DLL, whether ClassInjector works on Unity 2020, and whether Entities is present. Then build and drop in `TpcCoop.dll`: read `campus-recon.txt`, fix `Names.cs`.
    *Shortcut without PC sessions:* if `GameAssembly.dll` and `TPC_Data/il2cpp_data/Metadata/global-metadata.dat` are uploaded to the project, the cloud can generate the interop assemblies and full signatures (Museum's `tools/cloud-setup.sh`) and fill in `hooks/candidates.md` before anyone touches the PC.
-2. **Skeleton (~1 week):** co-op window and hotkeys (port Museum's `Ui/` and Runner with `CoopController`), two copies on one PC, pause and speed shared, balance mirrored. The code for the shared part already exists and is tested.
-3. **Join (1 to 2 weeks):** host saves the level to a scratch file through the game's own save code, client loads it without touching its slots (Museum `Join/` pattern). Until this exists, `ReflectGame.SaveLevel` returns nothing and a joining client is refused.
+2. **Skeleton:** co-op window and hotkeys, runtime host/join/leave with reconnects, pause and speed shared, balance mirrored. **Done in the cloud** (tested game-free); needs a two-copy run on the PC to confirm.
+3. **Join:** the client half is done game-free (`JoinMachine`: own campus saved first, main menu to career to the host's level, timeouts, saves blocked until the main menu; tested). Still to do once names are known: the game steps (`IJoinSteps` on the real game), the host's save to a scratch file, and the save-guard patches (redirect loads of the host's level, block every save while joined).
 4. **Building and money (1 to 2 weeks):** rooms, buildings (Campus lets you draw whole buildings), items, outdoor decor and paths, plots, loans, marketing. Object ids by host stamp (Museum `GameIds`).
 5. **Campus systems (2 to 4 weeks):** courses (add, upgrade, intake size), tuition, staff hire/fire/train/salary, clubs, parties and events, private tutoring, student expulsion, research-like unlocks. Host-only outcomes on the decisions channel: student intake at the start of each year, applicants, events, grades and graduation results.
 6. **Students and staff in step:** decisions for their random choices if they are managed code; snapshots and puppets (Museum option A) if they turn out to be ECS.
