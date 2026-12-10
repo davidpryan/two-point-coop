@@ -34,6 +34,7 @@ namespace TpmCoop
             Try("Economy", Economy.Register);
             Try("Research", Research.Register);
             Try("Expeditions", Expeditions.Register);
+            Try("MuseumSystems", MuseumSystems.Register);
             // feature files add themselves here
         }
 

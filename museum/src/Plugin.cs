@@ -33,7 +33,16 @@ namespace TpmCoop
             try
             {
                 var h = new Harmony("tpm.coop");
-                h.PatchAll(typeof(CoopPlugin).Assembly);
+                // One patch class at a time: a target that fails under Il2CppInterop (byref generic struct, stripped method...)
+                // only disables that intercept instead of aborting PatchAll for the rest.
+                int ok = 0, bad = 0;
+                foreach (var t in AccessTools.GetTypesFromAssembly(typeof(CoopPlugin).Assembly))
+                {
+                    if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0) continue;
+                    try { h.CreateClassProcessor(t).Patch(); ok++; }
+                    catch (Exception ex) { bad++; Error("patch " + t.Name + " (that intercept is inactive)", ex); }
+                }
+                L.LogMessage("[coop] patch classes: " + ok + " ok, " + bad + " failed");
                 foreach (var m in h.GetPatchedMethods()) L.LogMessage("[coop] patched " + m.DeclaringType + "." + m.Name);
             }
             catch (Exception ex) { Error("Harmony PatchAll", ex); }

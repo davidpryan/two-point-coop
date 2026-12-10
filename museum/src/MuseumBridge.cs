@@ -114,6 +114,7 @@ namespace TpmCoop
             var tp = TicketPriceManager.Instance;
             if (tp != null) s.Extra["ticket"] = tp.TicketPrice.ToString(Inv);
             s.Extra["t"] = GameTime.time.ToString("R", Inv);
+            MuseumSystems.ReadExtra(s.Extra);
             return s;
         }
 
@@ -134,6 +135,7 @@ namespace TpmCoop
                     int price = I(v, tp.TicketPrice);
                     if (price != tp.TicketPrice) tp.SetTicketPrice(price);
                 }
+                MuseumSystems.ApplyExtra(s.Extra);
             }
             catch (Exception ex) { CoopPlugin.Error("apply host state", ex); }
             finally { Applying = false; }
