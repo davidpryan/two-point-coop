@@ -14,6 +14,10 @@
     <Reference Include="$(GameDir)\BepInEx\interop\TPS.Core.Platform.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\Unity.InputSystem.dll" Private="false" />
+    <!-- Worker B: UI widgets used as patch targets (HireMenuCVUI, WidgetStaffQualificationUI...) derive from UnityEngine.UI types. -->
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\Il2CppSystem.Core.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\Unity.Entities.dll" Private="false" />
     <!-- Shared co-op core from the Hospital mod, compiled in as source (no game references). -->
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
   </ItemGroup>

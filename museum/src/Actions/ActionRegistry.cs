@@ -33,6 +33,12 @@ namespace TpmCoop
             Try("Items", Items.Register);
             Try("Building", Building.Register);
             Try("Decor", Decor.Register);
+            Try("Staff", StaffSync.Register);
+            Try("Economy", Economy.Register);
+            Try("Research", Research.Register);
+            Try("Expeditions", Expeditions.Register);
+            Try("MuseumSystems", MuseumSystems.Register);
+            Try("Pricing", Pricing.Register);
             // feature files add themselves here
         }
 

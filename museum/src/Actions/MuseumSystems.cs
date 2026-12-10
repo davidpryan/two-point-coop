@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using HarmonyLib;
+using TPS.Game;
+using TwoPointCoop.Core.Coop;
+
+namespace TpmCoop
+{
+    /// <summary>Other museum systems: special visitors (VIP, inspections, scheduled visitors), level-wide events, animal adoption,
+    /// guided tours, objectives, and host-owned values mirrored through HostState.Extra.
+    ///
+    /// Actions:
+    ///   op adopt.animal: def (ExhibitDefinitionID), seed, sex, quality, care, advert, sick   (AnimalAdoptionManager.AdoptAnimal)
+    ///   op adopt.advert: def (ExhibitDefinition id), sex, count                              (AnimalAdoptionManager.RequestAdvert)
+    ///   op tour.edit: item (tour item GameItemInstanceID), what (toggle|up|down|break|perm), x, on   (Tour.*)
+    /// Decisions (seeded replay): visitor.vip, visitor.inspection, visitor.start, visitor.permanent, event.start, event.stop,
+    ///   adopt.generate, adopt.pool; objective.add (definition id).
+    /// HostState.Extra: rating (MuseumRatingManager.Rating), act (ActManager.CurrentAct), care (AnimalAdoptionManager.TotalCarePoints),
+    ///   pools (applicant pool fingerprint; a lasting mismatch makes the client ask for op applicant.resync).</summary>
+    public static class MuseumSystems
+    {
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        public static void Register()
+        {
+            HostOnly.On("visitor.vip", (s, r) => { var m = VisitorManager.Instance; if (m != null) m.CreateVIP(); });
+            HostOnly.On("visitor.inspection", (s, r) => { var m = VisitorManager.Instance; if (m != null) m.CreateInspection(); });
+            HostOnly.On("visitor.start", (s, r) => { var m = VisitorManager.Instance; if (m != null) m.Start(new VisitorDefinitionID(r.L())); });
+            HostOnly.On("visitor.permanent", (s, r) => { var m = VisitorManager.Instance; if (m != null) m.TryCreateParkPermanentInspection(r.I()); });
+            HostOnly.On("event.start", (s, r) =>
+            {
+                var m = LevelWideEventsManager.Instance; var d = Sys.Def<LevelWideEventDefinition>(r.L());
+                if (m != null && d != null) m.Start(d); else CoopPlugin.Say("[coop] level event " + s + " not found");
+            });
+            HostOnly.On("event.stop", (s, r) =>
+            {
+                var m = LevelWideEventsManager.Instance; var d = Sys.Def<LevelWideEventDefinition>(r.L());
+                if (m != null && d != null) m.Stop(d);
+            });
+            HostOnly.On("adopt.generate", (s, r) => { var m = AnimalAdoptionManager.Instance; if (m != null) m.GenerateAdoption(); });
+            HostOnly.On("adopt.pool", (s, r) => { var m = AnimalAdoptionManager.Instance; if (m != null) m.RegeneratePool(); });
+            DecisionHub.On("objective.add", (s, occ, payload) =>
+            {
+                var m = LevelObjectivesManager.Instance;
+                var d = Sys.Def<ObjectiveDefinition>(new Sys.R(payload).L());
+                if (m == null || d == null) { CoopPlugin.Say("[coop] objective " + s + " not found"); return; }
+                var none = new Il2CppSystem.Nullable<ObjectiveSaveData>();
+                m.AddObjective(d, ref none);
+            });
+
+            ActionRegistry.OnOp("adopt.animal", Sys.H(ApplyAdopt));
+            ActionRegistry.OnOp("adopt.advert", Sys.H((PlayerAction a, bool replay, out string refuse) =>
+            {
+                refuse = null;
+                var m = AnimalAdoptionManager.Instance;
+                var d = Sys.Def<ExhibitDefinition>(Sys.L(a.Get("def")));
+                if (m == null || d == null) { refuse = "unknown animal"; return false; }
+                m.RequestAdvert(d, (ESex)Sys.I(a.Get("sex")), Sys.I(a.Get("count"), 1));
+                return true;
+            }));
+            ActionRegistry.OnOp("tour.edit", Sys.H(ApplyTour));
+        }
+
+        // ---- adoption
+
+        static bool ApplyAdopt(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var m = AnimalAdoptionManager.Instance;
+            if (m == null) { refuse = "no animal adoption here"; return false; }
+            // [guess] AdoptAnimal takes the adoption by value-like fields (definition, seed, sex, quality); a rebuilt record with
+            // the same fields stands in for the offer. If the game removes the offer by reference, the original stays listed.
+            var ad = new AnimalAdoptionManager.AnimalAdoption();
+            ad.DefinitionID = new ExhibitDefinitionID(Sys.L(a.Get("def")));
+            ad.Seed = Sys.I(a.Get("seed"));
+            ad.Sex = (ESex)Sys.I(a.Get("sex"));
+            ad.Quality = (ExhibitQuality)Sys.I(a.Get("quality"));
+            ad.CarePoints = Sys.I(a.Get("care"));
+            ad.IsAdvert = Sys.B(a.Get("advert"));
+            ad.IsSick = Sys.B(a.Get("sick"));
+            m.AdoptAnimal(ad);
+            return true;
+        }
+
+        // ---- tours
+
+        static bool ApplyTour(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var tm = TourManager.Instance;
+            Tour t;
+            if (tm == null || !tm.TryGetGuideTour(new GameItemInstanceID(Sys.L(a.Get("item"))), out t) || t == null) { refuse = "no such tour"; return false; }
+            long x = Sys.L(a.Get("x"));
+            bool on = Sys.B(a.Get("on"));
+            switch (a.Get("what"))
+            {
+                case "toggle": t.ToggleExhibit(new TPS.Core.Utils.ManagedEntityID(x)); return true;
+                case "up": t.MoveExhibitUp(new TPS.Core.Utils.ManagedEntityID(x)); return true;
+                case "down": t.MoveExhibitDown(new TPS.Core.Utils.ManagedEntityID(x)); return true;
+                case "break": t.AllowStaffOnBreak(on); return true;
+                case "perm": t.SetExpertPermission(new QualificationDefinitionID(x), on); return true;
+            }
+            refuse = "unknown tour edit " + a.Get("what");
+            return false;
+        }
+
+        internal static bool TourEdit(Tour t, string what, long x, bool on, out bool nest)
+        {
+            nest = false;
+            long item = 0;
+            try { item = Sys.IdOf(t.TourItem); } catch (Exception) { }
+            if (item == 0) return true;
+            return Sys.RunOp(out nest, "tour.edit", "item", Sys.S(item), "what", what, "x", Sys.S(x), "on", Sys.S(on));
+        }
+
+        // ---- host state
+
+        /// <summary>Additive HostState.Extra keys (called from MuseumBridge.ReadHostState / ApplyHostState).</summary>
+        public static void ReadExtra(Dictionary<string, string> x)
+        {
+            try
+            {
+                var rm = MuseumRatingManager.Instance;
+                if (rm != null) x["rating"] = rm.Rating.ToString("R", Inv);
+                var am = ActManager.Instance;
+                if (am != null) x["act"] = am.CurrentAct.ToString(Inv);
+                var ad = AnimalAdoptionManager.Instance;
+                if (ad != null) x["care"] = ad.TotalCarePoints.ToString(Inv);
+                x["pools"] = StaffSync.Fingerprint();
+            }
+            catch (Exception ex) { CoopPlugin.Error("host extras read", ex); }
+        }
+
+        public static void ApplyExtra(Dictionary<string, string> x)
+        {
+            try
+            {
+                string v;
+                var rm = MuseumRatingManager.Instance;
+                if (rm != null && x.TryGetValue("rating", out v)) { float f = Sys.F(v, rm.Rating); if (f != rm.Rating) rm.Rating = f; }
+                var am = ActManager.Instance;
+                if (am != null && x.TryGetValue("act", out v))
+                {
+                    int act = Sys.I(v, am.CurrentAct);
+                    // [guess] acts only move forward; SkipToAct runs the act's start-up (objectives) like the host's progression did
+                    if (act > am.CurrentAct) { CoopPlugin.Say("[coop] act " + am.CurrentAct + " -> " + act + " (host)"); am.SkipToAct(act); }
+                }
+                var ad = AnimalAdoptionManager.Instance;
+                if (ad != null && x.TryGetValue("care", out v)) { int c = Sys.I(v, ad.TotalCarePoints); if (c != ad.TotalCarePoints) ad.TotalCarePoints = c; }
+                if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v);
+            }
+            catch (Exception ex) { CoopPlugin.Error("host extras apply", ex); }
+        }
+    }
+
+    // ==================================================================== intercepts
+
+    // ---- special visitors: host-only, seeded
+
+    [HarmonyPatch(typeof(VisitorManager), nameof(VisitorManager.CreateVIP))]
+    static class Sys_VIP
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "visitor.vip", ""); }
+    }
+
+    [HarmonyPatch(typeof(VisitorManager), nameof(VisitorManager.CreateInspection))]
+    static class Sys_Inspection
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "visitor.inspection", ""); }
+    }
+
+    [HarmonyPatch(typeof(VisitorManager), nameof(VisitorManager.Start))]
+    static class Sys_VisitorStart
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state, VisitorDefinitionID visitorDefinitionID)
+        {
+            HostOnly.Post(__state, "visitor.start", Sys.S(visitorDefinitionID.ID), new Sys.W().L(visitorDefinitionID.ID));
+        }
+    }
+
+    [HarmonyPatch(typeof(VisitorManager), nameof(VisitorManager.TryCreateParkPermanentInspection))]
+    static class Sys_PermanentInspection
+    {
+        static bool Prefix(out HostOnly.St __state, ref bool __result) { if (HostOnly.Pre(out __state)) return true; __result = false; return false; }
+        static void Postfix(HostOnly.St __state, int totalMonths, bool __result)
+        {
+            if (!__result) __state.Emit = false;
+            HostOnly.Post(__state, "visitor.permanent", "", new Sys.W().I(totalMonths));
+        }
+    }
+
+    // ---- level-wide events
+
+    [HarmonyPatch(typeof(LevelWideEventsManager), nameof(LevelWideEventsManager.Start))]
+    static class Sys_EventStart
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state, LevelWideEventDefinition definition)
+        {
+            long id = Sys.DefId(definition);
+            HostOnly.Post(__state, "event.start", Sys.S(id), new Sys.W().L(id));
+        }
+    }
+
+    [HarmonyPatch(typeof(LevelWideEventsManager), nameof(LevelWideEventsManager.Stop))]
+    static class Sys_EventStop
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state, LevelWideEventDefinition definition)
+        {
+            long id = Sys.DefId(definition);
+            HostOnly.Post(__state, "event.stop", Sys.S(id), new Sys.W().L(id));
+        }
+    }
+
+    // ---- animal adoption
+
+    [HarmonyPatch(typeof(AnimalAdoptionManager), nameof(AnimalAdoptionManager.GenerateAdoption))]
+    static class Sys_AdoptGenerate
+    {
+        static bool Prefix(out HostOnly.St __state, ref bool __result) { if (HostOnly.Pre(out __state)) return true; __result = false; return false; }
+        static void Postfix(HostOnly.St __state, bool __result)
+        {
+            if (!__result) __state.Emit = false;
+            HostOnly.Post(__state, "adopt.generate", "");
+        }
+    }
+
+    [HarmonyPatch(typeof(AnimalAdoptionManager), nameof(AnimalAdoptionManager.RegeneratePool))]
+    static class Sys_AdoptPool
+    {
+        static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
+        static void Postfix(HostOnly.St __state) { HostOnly.Post(__state, "adopt.pool", ""); }
+    }
+
+    [HarmonyPatch(typeof(AnimalAdoptionManager), nameof(AnimalAdoptionManager.AdoptAnimal))]
+    static class Sys_Adopt
+    {
+        static bool Prefix(AnimalAdoptionManager.AnimalAdoption adoption, out bool __state)
+        {
+            __state = false;
+            if (adoption == null) return true;
+            return Sys.RunOp(out __state, "adopt.animal", "def", Sys.S(adoption.DefinitionID.ID), "seed", Sys.S(adoption.Seed), "sex", Sys.S((int)adoption.Sex),
+                "quality", Sys.S((int)adoption.Quality), "care", Sys.S(adoption.CarePoints), "advert", Sys.S(adoption.IsAdvert), "sick", Sys.S(adoption.IsSick));
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(AnimalAdoptionManager), nameof(AnimalAdoptionManager.RequestAdvert))]
+    static class Sys_AdoptAdvert
+    {
+        static bool Prefix(ExhibitDefinition definition, ESex sex, int count)
+        {
+            if (definition == null) return true;
+            return !Sys.Op("adopt.advert", "def", Sys.S(Sys.DefId(definition)), "sex", Sys.S((int)sex), "count", Sys.S(count));
+        }
+    }
+
+    // ---- tours (the player's edits in the tour panel)
+
+    [HarmonyPatch(typeof(Tour), nameof(Tour.ToggleExhibit))]
+    static class Sys_TourToggle
+    {
+        static bool Prefix(Tour __instance, TPS.Core.Utils.ManagedEntityID exhibitID, ref bool __result, out bool __state)
+        {
+            if (MuseumSystems.TourEdit(__instance, "toggle", exhibitID.ID, false, out __state)) return true;
+            __result = true; return false;
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(Tour), nameof(Tour.MoveExhibitUp))]
+    static class Sys_TourUp
+    {
+        static bool Prefix(Tour __instance, TPS.Core.Utils.ManagedEntityID exhibitID, ref bool __result, out bool __state)
+        {
+            if (MuseumSystems.TourEdit(__instance, "up", exhibitID.ID, false, out __state)) return true;
+            __result = true; return false;
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(Tour), nameof(Tour.MoveExhibitDown))]
+    static class Sys_TourDown
+    {
+        static bool Prefix(Tour __instance, TPS.Core.Utils.ManagedEntityID exhibitID, ref bool __result, out bool __state)
+        {
+            if (MuseumSystems.TourEdit(__instance, "down", exhibitID.ID, false, out __state)) return true;
+            __result = true; return false;
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(Tour), nameof(Tour.AllowStaffOnBreak))]
+    static class Sys_TourBreak
+    {
+        static bool Prefix(Tour __instance, bool allowBreak, out bool __state) { return MuseumSystems.TourEdit(__instance, "break", 0, allowBreak, out __state); }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(Tour), nameof(Tour.SetExpertPermission))]
+    static class Sys_TourPerm
+    {
+        static bool Prefix(Tour __instance, QualificationDefinitionID permission, bool enabled, out bool __state)
+        {
+            return MuseumSystems.TourEdit(__instance, "perm", permission.ID, enabled, out __state);
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    // ---- objectives: new objectives are picked on the host (GetNewConcurrentObjective is random); loads pass saveData
+
+    [HarmonyPatch(typeof(LevelObjectivesManager), nameof(LevelObjectivesManager.AddObjective))]
+    static class Sys_AddObjective
+    {
+        static bool Prefix(ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData, ref Objective __result)
+        {
+            bool fromSave = false;
+            try { fromSave = saveData != null && saveData.HasValue; } catch (Exception) { }
+            if (fromSave || !DecisionHub.BlockLocal) return true;
+            __result = null;
+            return false;
+        }
+        static void Postfix(ObjectiveDefinition definition, ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData)
+        {
+            if (!DecisionHub.HostLive || definition == null) return;
+            try { if (saveData != null && saveData.HasValue) return; } catch (Exception) { }
+            long id = Sys.DefId(definition);
+            DecisionHub.Emit("objective.add", Sys.S(id), new Sys.W().L(id).ToArray());
+        }
+    }
+}

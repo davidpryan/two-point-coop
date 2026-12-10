@@ -146,6 +146,7 @@ namespace TpmCoop
             if (tp != null) s.Extra["ticket"] = tp.TicketPrice.ToString(Inv);
             s.Extra["t"] = GameTime.time.ToString("R", Inv);
             GameIds.WriteHostState(s);
+            MuseumSystems.ReadExtra(s.Extra);
             return s;
         }
 
@@ -167,6 +168,7 @@ namespace TpmCoop
                     int price = I(v, tp.TicketPrice);
                     if (price != tp.TicketPrice) tp.SetTicketPrice(price);
                 }
+                MuseumSystems.ApplyExtra(s.Extra);
             }
             catch (Exception ex) { CoopPlugin.Error("apply host state", ex); }
             finally { Applying = false; }
@@ -174,7 +176,19 @@ namespace TpmCoop
 
         // ---- not yet: decisions, entities
 
-        public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload) { }
+        public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload)
+        {
+            if (Runner.IsHost || !InLevel) return;
+            bool was = Applying;
+            Applying = true;
+            try
+            {
+                if (!DecisionHub.Dispatch(domain, subject, occurrence, payload))
+                    CoopPlugin.Say("[coop] decision: unknown domain " + domain);
+            }
+            catch (Exception ex) { CoopPlugin.Error("decision " + domain, ex); }
+            finally { Applying = was; }
+        }
         public IList<EntityState> ReadEntities() { return new List<EntityState>(); }
         public void ApplyEntities(IList<EntityState> host) { }
 

@@ -1,6 +1,6 @@
 # Two Point Museum co-op: first look
 
-Status: loader works on a test copy and the plugin skeleton builds and patches (see below). Not yet played in a museum. The Hospital mod in `src/` is the main line; this folder is the Museum spike.
+Status: feature-complete first pass (join by save transfer, up to 4 players, co-op window, all major player actions, host-only outcomes). Builds in the cloud; only the skeleton has run on the PC so far, and nothing has been played in a museum yet. The Hospital mod in `src/` is the main line; this folder is the Museum spike.
 
 Tags: **[file]** read from the installed game files, **[IL-names]** from the IL2CPP metadata (names only, nothing run), **[web]** from public pages, **[guess]** not checked.
 
@@ -123,6 +123,26 @@ Rooms, floor areas, items and all characters are `TPS.Core.Entities.ManagedEntit
 Opt-in: environment variable `TPM_COOP_CLASSINJECTOR=1` or `BepInEx\config\tpm.coop.preloadfix.cfg` `[ClassInjector] TryFix = true`. The patcher then turns Il2CppInterop's `Hook<T>.TargetMethodNotFound` into a logged no-op for the `GenericMethod_GetMethod*` hooks only, so `InjectorHelpers.Setup` carries on (only generic methods of injected classes lose their inflation hook), and leaves `SetupUnityLogging` alone. Any other missing hook still throws (then turn it off). Default stays: skip `SetupUnityLogging`.
 
 **Il2CppInterop 1.6.0** (nuget, decompiled and diffed against BepInEx be.793's 1.5.3): the Unity 6 `GenericMethod_GetMethod_Unity6_Hook` and its xref walk from `il2cpp_object_get_virtual_method` are unchanged, so 1.6.0 alone probably does not fix our error. It does add: signature scans limited to committed, readable memory regions (`VirtualQuery`; relevant to Denuvo-protected `GameAssembly.dll`), one more `Class::Init` signature, one more `GetFieldDefaultValue` signature and a Unity 6000.3 inlining case. Swapping `Il2CppInterop.Runtime.dll` + `Il2CppInterop.Common.dll` in `BepInEx\core` is plausible (same public API; also needs `TerraFX.Interop.Windows.dll`), but untested and worth trying only together with the flag above.
+
+## Feature coverage (built in the cloud, not yet run in the game)
+
+Each player action is intercepted on a client (request to the host, nothing changes locally) and captured on the host (runs natively, sent to clients with `done=1`). Handlers live in `src/Actions/`, one file per area, registered in `ActionRegistry.RegisterAll`.
+
+| Area | Synced | Files |
+|---|---|---|
+| Time, prices | pause, speed, ticket price, global and per-item prices, cafe food slots | TimeAndPrice.cs, Pricing.cs |
+| Items | place (incl. exhibits, from inventory), move, sell/delete, release animal | Items.cs, BuildNet.cs |
+| Rooms and plots | build, edit/resize, move, sell room, buy/expand plot (rooms carry their build-mode items) | Building.cs |
+| Decor | floor tiles, wallpaper, landscaping | Decor.cs |
+| Staff | hire/reject/advertise, fire, salary and pay rise, training, zones and job exclusions | Staff.cs |
+| Economy | loans, marketing campaigns, inbox choices, sponsorship, auctions | Economy.cs |
+| Research and workshop | start/end research, greenlight, workshop projects | Research.cs |
+| Expeditions | start, dilemma choices, rewards (host decides) | Expeditions.cs |
+| Other | animal adoption, tours | MuseumSystems.cs |
+| Host-only outcomes | applicants, temporary exhibits, sponsors, auctions, VIPs/inspections/visitor groups, level-wide events, adoption pools, objectives: generated on the host, sent through the decisions channel (seeded replay or results) | Decisions.cs |
+| Host state | balance, speed, pause, ticket price, rating, act, id counter | MuseumBridge.cs |
+
+Not covered yet: queue building, track rides, procedural items, item tint/customisation and upgrades, renovations started by a client, construction progress over time, perks, staff breaks and promotions, drawing staff zones, Twitch staff, expedition cancel/claim. Research project lists live in each player's own career save, so they can differ. Visitor and staff AI (ECS/Burst) is not synced: visitors can differ between copies.
 
 ## Open questions for the person
 
