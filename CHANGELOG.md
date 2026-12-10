@@ -8,6 +8,9 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Co-op core (all three mods): a player whose reconnect reaches the host while the host is loading or saving a level, or
+  is still on the main menu, now tries again a moment later. Before, that answer counted as a final refusal and the
+  player gave up for good.
 - Co-op core (all three mods): two players with the same name (for example both left as "Player") no longer throw each
   other out of the game in turn; both join, and the player list tells them apart ("Player", "Player 3").
 - Co-op core (both mods): when the host presses Stop hosting or quits, players now see "the host left" and stop,

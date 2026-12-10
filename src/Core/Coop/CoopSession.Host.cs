@@ -131,10 +131,12 @@ namespace TwoPointCoop.Core.Coop
             BroadcastPlayers();
         }
 
-        void Reject(int conn, string text)
+        /// <summary>retry: only for now (the host is not in its level, or could not save): the client closes as after a lost link, so its
+        /// runner tries again, instead of giving up for good as on a real refusal (another version, the game is full).</summary>
+        void Reject(int conn, string text, bool retry = false)
         {
-            Say("refusing connection " + conn + ": " + text);
-            Send(conn, new Message { Type = MsgType.Reject, Text = text });
+            Say("refusing connection " + conn + (retry ? " for now" : "") + ": " + text);
+            Send(conn, new Message { Type = MsgType.Reject, Text = text, Retry = retry });
             _closeAt.Add(new KeyValuePair<int, double>(conn, _now + 0.5));
         }
 
@@ -181,8 +183,8 @@ namespace TwoPointCoop.Core.Coop
         {
             if (m.ProtocolVersion != Protocol.Version)
             { Reject(conn, "The host refused you: " + Protocol.ProtocolRefusalText(_o.ModVersion, Protocol.Version, m.ModVersion, m.ProtocolVersion)); return; }
-            if (!_bridge.InLevel) { Reject(conn, "The host is not in a hospital yet: try again in a moment."); return; }
-            if (_levelAway) { Reject(conn, "The host is changing level (" + _awayWhy + "): try again in a moment."); return; }
+            if (!_bridge.InLevel) { Reject(conn, "The host is not in a hospital yet: try again in a moment.", true); return; }
+            if (_levelAway) { Reject(conn, "The host is changing level (" + _awayWhy + "): try again in a moment.", true); return; }
             string name = (m.Text ?? "").Trim();
             if (name.Length == 0) name = "Player";
             string key = !string.IsNullOrEmpty(m.PlayerKey) ? m.PlayerKey : name;
@@ -234,7 +236,7 @@ namespace TwoPointCoop.Core.Coop
             _peers.Add(p); _byConn[conn] = p;
             Say(name + " joins as player " + index);
             Send(conn, new Message { Type = MsgType.Welcome, PlayerId = index, Text = "welcome" });
-            if (!StartLoad(p, true)) { DropPeer(p, "the host could not save", false); Reject(conn, "The host could not save the game to send it to you."); }
+            if (!StartLoad(p, true)) { DropPeer(p, "the host could not save", false); Reject(conn, "The host could not save the game to send it to you.", true); }
         }
 
         /// <summary>Join (join=true: pauses the game) or resync (epoch bump): the save goes to the peer; ordered stream messages after it are buffered there.</summary>

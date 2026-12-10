@@ -27,7 +27,7 @@ Everything except the save stream and entity frames is a `MsgType.Game` message:
 | Message | Direction | Content |
 |---|---|---|
 | `Hello` | C to H | protocol, name, game version, mod version, cleaned DLC list, player key, `JoinFacts` (os), level id |
-| `Welcome` / `Reject` | H to C | player index / reason text (refusals use `JoinCheck.JoinerLine`) |
+| `Welcome` / `Reject` | H to C | player index / reason text (refusals use `JoinCheck.JoinerLine`), then optional `Retry`: set when the refusal is only for now (host not in its level, changing level, could not save); the client then raises `Closed`, not `Rejected`, so a runner tries again |
 | `join.info` | H to C | stream number `seq` the snapshot is at, `ep` (epoch), `lv`, `you`, `size`, `join` (1 join, 0 resync), `ld` (load number of this peer) |
 | `SaveBegin`, `SaveChunk` x n (64 KB, bulk lane), `SaveEnd` | H to C | the bridge's `SaveSnapshot()` bytes |
 | `ready` | C to H | the client loaded and is in step; `ld` = the load number from `join.info`, a Ready for an older save is ignored |

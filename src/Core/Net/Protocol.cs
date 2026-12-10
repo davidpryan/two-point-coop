@@ -91,6 +91,9 @@ namespace TwoPointCoop.Core.Net
         public Dictionary<string, string> Values = new Dictionary<string, string>();
         /// <summary>Digest: sent right after something notable happened on the host, so a client that differs should not wait.</summary>
         public bool Urgent;
+        /// <summary>Reject, optional and last: the refusal is for now only (the host is loading or saving its level): try again
+        /// later. Readers before it stop at Text and take every refusal as final.</summary>
+        public bool Retry;
 
         // Snapshot / Digest, optional and last: when the host made it, on its session clock (seconds),
         // and its game clock (hours). HasClock is false when the sender's build did not write them.
@@ -277,6 +280,7 @@ namespace TwoPointCoop.Core.Net
                     break;
                 case MsgType.Reject:
                     w.Write(m.Text ?? "");
+                    w.Write(m.Retry);
                     break;
                 case MsgType.Lobby:
                     w.Write(m.Area ?? "");
@@ -399,6 +403,7 @@ namespace TwoPointCoop.Core.Net
                     }
                     case MsgType.Reject:
                         m.Text = r.ReadString();
+                        if (r.BaseStream.Position < r.BaseStream.Length) m.Retry = r.ReadBoolean();
                         break;
                     case MsgType.Lobby:
                     {

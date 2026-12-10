@@ -104,7 +104,11 @@ static class CoopSessionTest
         w.Host.Game.InLevelFlag = false;
         c = w.AddClient("Early");
         w.Run(2);
-        Check(c.RejectedWith != null && c.RejectedWith.Contains("not in a hospital"), "a host outside a level refuses: " + Trunc(c.RejectedWith));
+        Check(c.RejectedWith == null && c.ClosedWith != null && c.ClosedWith.Contains("not in a hospital") && c.Session.State == ClientState.Closed, "a host outside a level refuses for now: closed, not rejected, so the runner tries again: " + Trunc(c.ClosedWith));
+        w.Host.Game.InLevelFlag = true;
+        c = w.AddClient("Early");
+        w.RunUntil(() => w.Active(c), 10);
+        Check(w.Active(c), "and the next try joins once the host is in its level");
         w = new SimWorld("none", 3);
         c = w.AddClient("X", "", null, o => { });
         w.Hub.HostEnd.Events.Enqueue(new NetEvent { Kind = NetEventKind.Data, ConnId = 99, Data = new byte[] { 255, 1, 2 } });
