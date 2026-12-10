@@ -21,6 +21,8 @@ Each player must own the game. This repo never contains game files.
 
 ## How to play
 
+**Start here: [docs/PLAYING.md](docs/PLAYING.md)** (requirements, install with `tools/windows/install-player.ps1`, host/join, network and firewall, what is synced, saves, troubleshooting, bug reports). `tools/package.sh hospital` builds the player zip `dist/TwoPointCoop-<version>-Windows.zip`.
+
 Player guides: **[Hospital](docs/players/HOSPITAL.md)**, **[Museum (experimental)](docs/players/MUSEUM.md)**, **[Troubleshooting](docs/players/TROUBLESHOOTING.md)**. Changes: [CHANGELOG.md](CHANGELOG.md). Making a release: [docs/RELEASING.md](docs/RELEASING.md).
 
 Everyone needs their own copy of the game with Unity Mod Manager and this mod installed (same mod version: the host refuses others).
