@@ -22,6 +22,8 @@ namespace TwoPointCoop.Core.Coop
         RoomCosmetic, OpenCloseRoom,
         // appended (never renumber): policy, challenge notice/debrief answers, plot challenge start
         HospitalPolicy, ChallengeResponse, PlotChallenge,
+        // a game-specific action (Two Point Museum: expeditions, exhibits, tours...): Args["op"] names it
+        GameSpecific,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.
