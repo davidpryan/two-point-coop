@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Two Point Campus co-op plugin (BepInEx 6 IL2CPP). Built on the PC against a test copy with BepInEx run once:
+         dotnet build campus\src\TpcCoop.csproj -c Release -p:GameDir=D:\tpc-coop-test\A
+       The cloud cannot build this (no game interop, nuget.bepinex.dev unreachable); campus/tools/test.sh tests src/Shared
+       and type-checks src/Game against API stand-ins instead.
+       No game assembly is referenced on purpose: src/Game finds game types by name at runtime (Names.cs). -->
+  <PropertyGroup>
+    <AssemblyName>TpcCoop</AssemblyName>
+    <RootNamespace>TpcCoop</RootNamespace>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GameDir Condition="'$(GameDir)' == ''">D:\tpc-coop-test\A</GameDir>
+    <!-- Core's Steamworks.NET transport is left out (TCP first; see campus/README.md) -->
+    <DefineConstants>$(DefineConstants);NOSTEAM</DefineConstants>
+    <NoWarn>$(NoWarn);CS0162;CS0168;CS0219;CS0414;CS0649;CS0169;CS8632</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\Il2Cppmscorlib.dll" Private="false" />
+    <!-- aliased (museum/src/TpmCoop.csproj): its own NullableAttribute copy breaks lambda codegen (CS0656) -->
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll" Private="false" Aliases="unitycore" />
+    <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
+    <Compile Remove="..\tools\**" />
+  </ItemGroup>
+</Project>
