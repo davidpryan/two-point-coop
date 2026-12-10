@@ -310,6 +310,8 @@ namespace TwoPointCoop.Core.Coop
         public static bool NeedsRestore(PlayerAction a, string reason)
         {
             if (a == null || !IsOptimistic(a.Kind)) return false;
+            // actions that carry their old value ("was") are put back locally by the bridge on refusal; no resync needed for those
+            if (a.Args != null && a.Args.ContainsKey("was")) return false;
             string r = reason ?? "";
             if (r.StartsWith("the game was reloaded", StringComparison.Ordinal) || r.StartsWith("not in step", StringComparison.Ordinal)) return false;
             return true;
