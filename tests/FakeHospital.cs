@@ -67,8 +67,10 @@ sealed class FakeHospital : IGameBridge
         switch (a.Kind)
         {
             case ActionKind.BuildRoom:
+                string at = a.Get("at");   // optional tile: "x,y"; two rooms cannot share one
+                if (!replay && at != "" && Rooms.Values.Any(v => v.EndsWith("@" + at))) { refuse = "that tile is taken"; return false; }
                 if (!replay && Money < 1000) { refuse = "not enough money"; return false; }
-                Money -= 1000; Rooms[IdFor(a, replay)] = a.Get("kind", "gp"); return true;
+                Money -= 1000; Rooms[IdFor(a, replay)] = a.Get("kind", "gp") + (at != "" ? "@" + at : ""); return true;
             case ActionKind.DeleteRoom:
             {
                 int id = int.Parse(a.Get("id", "0"));

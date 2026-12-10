@@ -20,6 +20,8 @@ namespace TwoPointCoop.Core.Coop
         public double ActionSeconds = 10, LoadTimeoutSeconds = 120;
         /// <summary>A client asks the host for a resync when the ordered stream has a gap this long.</summary>
         public double GapSeconds = 5;
+        /// <summary>A client whose link has more than this waiting to be sent (it is not reading, or cannot keep up) is dropped. 0 = never.</summary>
+        public long MaxBacklogBytes = 8L * 1024 * 1024;
         public bool AllowOtherModVersion;
         public bool PauseDuringJoin = true;
         public int ChunkBytes = Protocol_ChunkBytes;

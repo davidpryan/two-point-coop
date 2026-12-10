@@ -12,4 +12,4 @@ while IFS= read -r __l; do FILES+=("$__l"); done < <(tools/test-files.sh)
 [ ${#FILES[@]} -gt 0 ] || { echo "test.sh: tools/test-files.sh listed no files" >&2; exit 2; }
 mcs -nowarn:0162,0168,0219,0414,0649,0169 -d:NOSTEAM -out:bin/test.exe "${FILES[@]}"
 [ "${1:-}" = "--build" ] && exit 0
-exec mono bin/test.exe
+exec mono bin/test.exe "$@"

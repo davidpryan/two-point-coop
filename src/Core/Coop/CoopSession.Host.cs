@@ -16,7 +16,7 @@ namespace TwoPointCoop.Core.Coop
             public byte[] Save; public int SaveAt; public bool EndSent;
             public readonly Dictionary<long, string> Answers = new Dictionary<long, string>();   // request id -> refusal (null = taken)
             public readonly Queue<long> AnswerOrder = new Queue<long>();
-            public int Mismatch;
+            public int Mismatch; public long LoadNo;   // LoadNo: which save this peer was last sent; a Ready for an older one is stale
             public float CurX, CurY, CurZ;
         }
 
@@ -29,7 +29,23 @@ namespace TwoPointCoop.Core.Coop
         double _nextHs, _nextEnt, _nextCur, _nextDig, _lastHsSent = -1;
         string _lastHsFp = "";
         bool _pausedByJoin;
+        readonly Dictionary<string, double> _droppedAt = new Dictionary<string, double>(StringComparer.Ordinal);   // player key -> when its slot's player left
         const int AnswerCache = 2048;
+        /// <summary>Steady-state traffic (host state, player list, digests, entity frames) is not sent to a client whose link has this much waiting: the next one supersedes it.</summary>
+        const long CongestedBytes = 128 * 1024;
+
+        bool Congested(Peer p)
+        {
+            var b = _t as IPriorityBacklog;
+            return b != null && b.PriorityBytesWaiting(p.Conn) > CongestedBytes;
+        }
+
+        /// <summary>The save of a loading peer has left the send queue entirely, so a new load cannot be overtaken by chunks of the old one.</summary>
+        bool LoadDrained(Peer p)
+        {
+            var lanes = _t as ISendLanes;
+            return p.EndSent && (lanes == null || lanes.BulkBytesWaiting(p.Conn) == 0);
+        }
 
         void HostInit() { _nextHs = _nextEnt = _nextCur = _nextDig = _now; }
 
@@ -78,11 +94,11 @@ namespace TwoPointCoop.Core.Coop
         {
             var p = _peers.FirstOrDefault(x => x.Index == playerIndex && !x.Dropped && (x.Active || x.Loading));
             if (p == null) return false;
-            StartLoad(p, false);
-            return true;
+            if (p.Loading && !LoadDrained(p)) return false;   // its save is still on the way: a second one would be mixed into it
+            return StartLoad(p, false, p.Loading);
         }
-
         // ------------------------------------------------------------ connections
+
 
         void HostConnected(int conn) { Say("connection " + conn + " opened; waiting for its hello"); }
 
@@ -102,6 +118,7 @@ namespace TwoPointCoop.Core.Coop
         {
             if (p.Dropped) return;
             p.Dropped = true; p.Active = false; p.Loading = false; p.Save = null;
+            _droppedAt[p.Key] = _now;
             _byConn.Remove(p.Conn);
             _snap.Drop(p.Conn);
             if (disconnect) { try { _t.Disconnect(p.Conn); } catch (Exception) { } }
@@ -127,8 +144,10 @@ namespace TwoPointCoop.Core.Coop
             switch (m.Type)
             {
                 case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
-                case MsgType.Ready: OnReady(p); break;
-                case MsgType.Resync: if (p.Active) StartLoad(p, false); break;
+                case MsgType.Resync:
+                    if (p.Active) StartLoad(p, false);
+                    else if (p.Loading && LoadDrained(p)) StartLoad(p, false, true);   // it got a broken save: send it again
+                    break;
                 case MsgType.Game: HostGame(p, m); break;
             }
         }
@@ -139,6 +158,7 @@ namespace TwoPointCoop.Core.Coop
             switch (m.Text)
             {
                 case Wire.ActReq: OnRequest(p, v); break;
+                case Wire.Ready: if (Wire.GetLong(v, "ld") == p.LoadNo) OnReady(p); break;   // a Ready for an earlier save (resync started since) is stale
                 case Wire.DigRes: OnDigestResult(p, v); break;
                 case Wire.Cursor: p.CurX = Wire.GetFloat(v, "x"); p.CurY = Wire.GetFloat(v, "y"); p.CurZ = Wire.GetFloat(v, "z"); break;
                 case Snapdelta.AckTopic: if (p.Active) _snap.Ack(p.Conn, (int)Wire.GetLong(v, "seq"), _now); break;
@@ -176,7 +196,17 @@ namespace TwoPointCoop.Core.Coop
                 index = 0;
                 for (int i = 1; i < _o.MaxPlayers && index == 0; i++) if (!used.Contains(i) && !reserved.Contains(i)) index = i;
                 if (index == 0)
-                    for (int i = 1; i < _o.MaxPlayers && index == 0; i++) if (!used.Contains(i)) index = i;   // take a dropped player's slot
+                {
+                    // only slots kept for players who left are free: take the one whose player has been gone longest
+                    double oldest = double.MaxValue;
+                    for (int i = 1; i < _o.MaxPlayers; i++)
+                    {
+                        if (used.Contains(i)) continue;
+                        var holder = _slotOf.Where(kv => kv.Value == i).Select(kv => kv.Key).FirstOrDefault();
+                        double at; if (holder == null || !_droppedAt.TryGetValue(holder, out at)) at = double.MinValue;
+                        if (at < oldest) { oldest = at; index = i; }
+                    }
+                }
                 if (index == 0) { Reject(conn, "The host refused you: the game is full (" + _o.MaxPlayers + " players)."); return; }
                 foreach (var k in _slotOf.Where(kv => kv.Value == index).Select(kv => kv.Key).ToList()) _slotOf.Remove(k);
                 _slotOf[key] = index;
@@ -189,20 +219,21 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>Join (join=true: pauses the game) or resync (epoch bump): the save goes to the peer; ordered stream messages after it are buffered there.</summary>
-        bool StartLoad(Peer p, bool join)
+        bool StartLoad(Peer p, bool join, bool force = false)
         {
-            if (!join && _now - p.LastLoad < _o.MinResyncSeconds) return false;
+            if (!join && !force && _now - p.LastLoad < _o.MinResyncSeconds) return false;
             if (join) JoinPauseBegin(p);
             byte[] save;
             try { save = _bridge.SaveSnapshot(); }
             catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
             if (save == null) { JoinPauseEnd(p); return false; }
             if (!join) { _epoch++; Resyncs++; }
+            p.LoadNo++;
             p.Save = save; p.SaveAt = 0; p.EndSent = false; p.Active = false; p.Loading = true; p.LoadStart = _now; p.LastLoad = _now; p.Mismatch = 0;
             _snap.Drop(p.Conn);
             var info = new Dictionary<string, string>
             {
-                { "seq", Wire.S(_seq) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "join", join ? "1" : "0" },
+                { "seq", Wire.S(_seq) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "join", join ? "1" : "0" }, { "ld", Wire.S(p.LoadNo) },
             };
             Send(p.Conn, Wire.JoinInfo, info);
             Send(p.Conn, new Message { Type = MsgType.SaveBegin, Text = _bridge.LevelId ?? "", Size = save.Length });
@@ -336,6 +367,11 @@ namespace TwoPointCoop.Core.Coop
             for (int i = _closeAt.Count - 1; i >= 0; i--)
                 if (_now >= _closeAt[i].Value) { try { _t.Disconnect(_closeAt[i].Key); } catch (Exception) { } _closeAt.RemoveAt(i); }
 
+            var bl = _t as IPriorityBacklog;
+            if (bl != null && _o.MaxBacklogBytes > 0)
+                foreach (var p in _peers.Where(x => (x.Loading || x.Active) && !x.Dropped).ToList())
+                    if (bl.PriorityBytesWaiting(p.Conn) > _o.MaxBacklogBytes) DropPeer(p, "its link cannot keep up (" + bl.PriorityBytesWaiting(p.Conn) + " bytes waiting)", true);
+
             foreach (var p in _peers.Where(x => x.Loading && !x.Dropped).ToList())
             {
                 PumpSave(p);
@@ -348,7 +384,7 @@ namespace TwoPointCoop.Core.Coop
             if (_now >= _nextHs || (_now - _lastHsSent >= 0.05 && HostStateChanged()))
             {
                 _nextHs = _now + 1.0 / _o.HostStateHz;
-                foreach (var p in _peers) if (p.Active) SendHostState(p);
+                foreach (var p in _peers) if (p.Active && !p.Dropped && !Congested(p)) SendHostState(p);
                 _lastHsSent = _now;
             }
             if (_now >= _nextEnt) { _nextEnt = _now + 1.0 / _o.EntityHz; EntitiesTick(); }
@@ -386,10 +422,9 @@ namespace TwoPointCoop.Core.Coop
             if (list != null) frame.Entities = list.Select(e => e.Copy()).OrderBy(e => e.NetId).ToList();
             byte[] keyBytes = null;
             Func<byte[]> key = () => keyBytes ?? (keyBytes = Protocol.Encode(Snapdelta.AsSnapshot(frame)));
-            var backlog = _t as IPriorityBacklog;
             foreach (var p in active)
             {
-                if (backlog != null && backlog.PriorityBytesWaiting(p.Conn) > 1024 * 1024) continue;   // the link is behind: skip this frame
+                if (Congested(p)) continue;   // the link is behind: skip this frame
                 bool isKey;
                 _t.Send(p.Conn, _snap.For(p.Conn, frame, key, _now, out isKey));
             }
@@ -403,7 +438,7 @@ namespace TwoPointCoop.Core.Coop
             var v = new Dictionary<string, string> { { "seq", Wire.S(_seq) } };
             if (d != null) foreach (var kv in d) v["k." + kv.Key] = kv.Value ?? "";
             var data = Wire.Encode(Wire.Dig, v);
-            foreach (var p in active) _t.Send(p.Conn, data);
+            foreach (var p in active) if (!Congested(p)) _t.Send(p.Conn, data);
         }
 
         void OnDigestResult(Peer p, Dictionary<string, string> v)
@@ -435,7 +470,7 @@ namespace TwoPointCoop.Core.Coop
                 v["i" + i] = Wire.S(pl.Index); v["n" + i] = pl.Name; v["x" + i] = Wire.S(pl.CursorX); v["y" + i] = Wire.S(pl.CursorY); v["z" + i] = Wire.S(pl.CursorZ);
             }
             var data = Wire.Encode(Wire.Players, v);
-            foreach (var p in peers) _t.Send(p.Conn, data);
+            foreach (var p in peers) if (!Congested(p)) _t.Send(p.Conn, data);
             ShowOthers(list, 0);
         }
 

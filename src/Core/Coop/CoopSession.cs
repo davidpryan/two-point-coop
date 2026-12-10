@@ -107,7 +107,7 @@ namespace TwoPointCoop.Core.Coop
                 case NetEventKind.Disconnected: if (_role == Role.Host) HostDisconnected(e.ConnId); else ClientDisconnected(e.ConnId); break;
                 case NetEventKind.Error:
                     Say("transport error: " + e.Text);
-                    if (_role == Role.Client && State != ClientState.Active && State != ClientState.Closed) { State = ClientState.Closed; Raise(Closed, e.Text ?? "connection failed"); }
+                    if (_role == Role.Client && State != ClientState.Active && State != ClientState.Closed) CloseClient(e.Text ?? "connection failed");
                     break;
                 case NetEventKind.Data:
                 {
