@@ -156,6 +156,16 @@ namespace TwoPointCoop.Core.Coop
             return true;
         }
 
+        /// <summary>The confirmed action of mine came before (or without) the host's answer: it was taken, so the request is done.</summary>
+        void NoteMineConfirmed(long rid)
+        {
+            string key = "a" + rid;
+            var p = _ask.Get(key);
+            if (p == null) return;
+            _ask.OnAnswer(new Dictionary<string, string> { { Hostask.KeyField, key }, { Hostask.ReqField, p.Req }, { Hostask.EpochField, p.Epoch.ToString() }, { Hostask.OkField, "1" } });
+            _pend.Remove(key);
+        }
+
         void OnAnswer(Dictionary<string, string> v)
         {
             string key = Wire.Get(v, Hostask.KeyField);

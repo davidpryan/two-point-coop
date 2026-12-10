@@ -161,6 +161,7 @@ namespace TwoPointCoop.Core.Coop
         {
             long seq = Wire.GetLong(v, "seq");
             if (seq <= _applied) return;   // a repeat, or before the snapshot
+            if (topic == Wire.ActDone && Wire.GetLong(v, "p", -1) == LocalIndex) NoteMineConfirmed(Wire.GetLong(v, "rid"));
             _buffer[seq] = new KeyValuePair<string, Dictionary<string, string>>(topic, v);
             DrainOrdered();
         }
