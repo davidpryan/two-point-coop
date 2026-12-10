@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TwoPointCoop.Mod
@@ -13,6 +14,16 @@ namespace TwoPointCoop.Mod
         public static void SetRemoteCursor(Vector3 world, string label = "partner") { _remote = world; _remoteLabel = label; }
         public static void ClearRemoteCursor() { _remote = null; }
 
+        // Several remote players (the co-op bridge): one marker per player index, each with its name label.
+        static readonly Dictionary<int, KeyValuePair<Vector3, string>> _remotes = new Dictionary<int, KeyValuePair<Vector3, string>>();
+        public static void SetRemoteCursor(int player, Vector3 world, string label) { _remotes[player] = new KeyValuePair<Vector3, string>(world, label); }
+        public static void RetainRemoteCursors(ICollection<int> players)
+        {
+            var gone = new List<int>();
+            foreach (int k in _remotes.Keys) if (!players.Contains(k)) gone.Add(k);
+            foreach (int k in gone) _remotes.Remove(k);
+        }
+
         void OnGUI()
         {
             try
@@ -21,6 +32,7 @@ namespace TwoPointCoop.Mod
                 if (cam == null) return;
                 var cursor = Game.CursorManager;
                 if (cursor != null) Marker(cam, cursor.WorldPosition, new Color(0.2f, 1f, 0.3f, 0.9f), "me (test)");
+                foreach (var kv in _remotes) Marker(cam, kv.Value.Key, new Color(1f, 0.3f, 0.3f, 0.95f), kv.Value.Value);
                 if (_remote.HasValue) Marker(cam, _remote.Value, new Color(1f, 0.3f, 0.3f, 0.95f), _remoteLabel);
             }
             catch (Exception) { }

@@ -59,6 +59,9 @@ namespace TwoPointCoop.Mod
                 // Test copies only: does nothing unless coop-test.flag is in the game folder (see docs/TESTING.md).
                 Testing.SecondInstance.Apply(Harmony, Log.Write);
                 PatchedCount = PatchProbes(Harmony);
+                // Co-op bridge: game intercepts (pass-through in Role.Solo) and the IGameBridge instance the session uses.
+                Bridge.GameBridge.Create();
+                PatchedCount += Bridge.Intercepts.Install(Harmony);
                 Active = true;
                 Status = "probe mode active, " + PatchedCount + " patches";
 
@@ -80,7 +83,7 @@ namespace TwoPointCoop.Mod
         {
             var failed = new List<string>();
             var wanted = new HashSet<Type>(ProbeSet.Expected);
-            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
+            foreach (Type t in typeof(Main).Assembly.GetTypes().Where(t => t.Namespace != "TwoPointCoop.Mod.Bridge" && t.GetCustomAttributes(typeof(HarmonyPatch), true).Length > 0))
             {
                 try
                 {
@@ -110,6 +113,7 @@ namespace TwoPointCoop.Mod
         {
             try { if (Harmony != null) Harmony.UnpatchAll(HarmonyId); } catch (Exception ex) { Log.Error("unpatch", ex); }
             Harmony = null;
+            Bridge.GameBridge.Dispose();
             if (_overlayGo != null) { UnityEngine.Object.Destroy(_overlayGo); _overlayGo = null; }
             Active = false;
             Status = "stopped";
