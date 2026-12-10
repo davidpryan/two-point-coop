@@ -54,19 +54,20 @@ then a stream-driven patient count can return to the digest.
   PlaceItem/DeleteRoom/EditRoom for that room is applied to a room in limbo. Refuse actions on
   `BuildingLogic` `_editRoomBlueprintState.RoomBeingEdited` on the host.
 
-### M. Blocking `ModifyBalance` on clients drops its events
-`FinanceManager.ModifyBalance` also fires `OnMoneyEarned`, `OnMoneyEarnedInRoom`, `Room.OnRevenueEarned`, `OnRegularExpense`,
-`OnSporadicExpense` and the in-world +/- popups. On clients these never fire: finance history, room revenue, money objectives
-and popups stay empty. **Fix:** let it run on clients and restore `_balance` in a postfix (the mirrored value wins anyway).
+### Fixed on branch more-hooks: ModifyBalance events (was M5)
+Client `ModifyBalance` now runs the event/popup side itself and skips only the `_balance` write and `OnBalanceUpdated` (docs/BRIDGE.md, "Money events on a client"). The first idea (run the original and restore `_balance` in a postfix) was rejected: `OnBalanceUpdated` would fire with a drifting local balance for the fail state and metagame subscribers. [IL]
 
-### M. State changed by sim or UI without a chokepoint
-Staff training choice (`TrainingMenu`), job assignment/drops (`OnStaffDrop`/`OnRequestStaffDrop`), hospital policy
-(`HospitalPolicy`), room cosmetics, staff renames, research completion (`ResearchManager.CompleteResearchProject` from local
-research points), emergencies/epidemics/VIPs/inspections (each copy rolls; only the client's ambulance patients are blocked),
-challenge rewards (`ChallengeSchedule.Play` only logged on clients), plot challenges (`SelectMenuHospitalPlot.StartChallengePressed`),
-robo-janitor spawns (`RoomItemRoboKitComponent.SpawnJanitor` invokes `OnStaffHired` with an unkeyed applicant on both
-copies: the client's janitor never gets a NetId), `HospitalScenario`/`Level.SpawnStaffMember`. Each needs an action or a
-host decision.
+### M. State changed by sim or UI without a chokepoint (was M6; partly done)
+Done on branch more-hooks (see docs/BRIDGE.md): staff training start, staff drop into a room (job assignment), hospital policy, room cosmetics, research shelve, marketing cancel, challenge notice/debrief and staff-challenge intro/outro answers, plot challenge start.
+
+Still open, with the reason:
+* **Guest trainers**: `GuestTrainers` pool is per-copy random (`_pool`, arrival through `TrainerOnArrival`, `AddSpecialCharacter`), no NetId. Needs a host decision for the pool plus keyed trainers. A client's guest-trainer course is refused with a log line; the host's runs natively but is not broadcast.
+* **Research completion**: `ResearchManager.CompleteResearchProject` runs from each copy's own research points, so copies finish at different moments. Needs a host decision (like challenges) and blocking the local completion.
+* **Emergencies / ambulance dispatch** (`ChallengeAmbulanceEmergency.AssignAmbulance`, `EmergencyChallengeMenu`): ambulances and rival departments have no NetIds, rivals are sim-driven and call the same methods. Not safe to gate without an ambulance id scheme.
+* **VIPs, epidemics, inspections**: the player makes no choice there; each copy rolls them. `ChallengeSchedule.Play` is blocked on clients and only its config reaches them as the `challenge` decision (logged for `play`). Challenge answers are now host-owned, but the challenge objects themselves still tick on every copy.
+* **Challenge rewards**: `RewardUtils.GiveAllRewards` runs on every copy (money through `ModifyBalance` is host-only, metagame rewards land in each player's own metagame).
+* **Staff renames, robo-janitor spawns** (`RoomItemRoboKitComponent.SpawnJanitor`: unkeyed applicant), `HospitalScenario`/`Level.SpawnStaffMember`.
+* Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.
 
 ### M. Client-only pauses jump the calendar
 A client's own pause-time menu stops only its sim; `ApplyHostClock` then writes the host's date, skipping the client's

@@ -48,6 +48,12 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.SetSpeed: ok = ApplySpeed(action, out reason); break;
                     case ActionKind.SetPause: ok = ApplyPause(action, out reason); break;
                     case ActionKind.OpenCloseRoom: ok = ApplyOpenClose(action, out reason); break;
+                    case ActionKind.TrainStaff: ok = ApplyTraining(action, out reason); break;
+                    case ActionKind.AssignStaffJob: ok = ApplyStaffDrop(action, out reason); break;
+                    case ActionKind.HospitalPolicy: ok = ApplyPolicy(action, out reason); break;
+                    case ActionKind.RoomCosmetic: ok = ApplyCosmetic(action, out reason); break;
+                    case ActionKind.ChallengeResponse: ok = ApplyChallengeResponse(action, out reason); break;
+                    case ActionKind.PlotChallenge: ok = ApplyPlotChallenge(action, out reason); break;
                     default: reason = "not implemented: " + action.Kind; break;
                 }
             }
@@ -420,6 +426,13 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             RoomItem item = Find<RoomItem>(a.Get("item"));
             var comp = item == null ? null : item.GetComponent<MarketingCampaignComponent>();
+            if (a.Get("cancel") == "1")
+            {
+                if (comp == null) { refuse = "unknown marketing item"; return false; }
+                if (comp.ActiveCampaign == null) { refuse = "no active campaign"; return false; }
+                comp.EndCampaign(true);
+                return true;
+            }
             var def = Defs.Find<MarketingCampaignDefinition>(a.Get("def"));
             if (comp == null || def == null) { refuse = "unknown marketing item or campaign"; return false; }
             if (Role != Core.Coop.Role.Client && !Game.FinanceManager.CanAfford(comp.Cost)) { /* cost depends on the pending campaign; the game charges via OnCampaignStarted */ }
@@ -453,7 +466,152 @@ namespace TwoPointCoop.Mod.Bridge
             var pdef = Defs.Find<ResearchProjectDefinition>(a.Get("project"));
             ResearchProject proj = pdef == null ? null : Game.Level.ResearchManager.GetProject(pdef);
             if (item == null || proj == null) { refuse = "unknown research item or project"; return false; }
+            if (a.Get("remove") == "1")
+            {
+                var rc = item.GetComponent<ResearchProjectComponent>();
+                if (rc == null || rc.Project != proj) { refuse = "project is not assigned to that item"; return false; }
+                Game.Level.ResearchManager.RemoveResearchProject(proj, item);
+                return true;
+            }
             Game.Level.ResearchManager.AssignProject(proj, item);
+            return true;
+        }
+
+        // ---- training, staff drop, policy, cosmetics, challenges ------------------------------------------------------------
+
+        bool ApplyTraining(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            Room room = Find<Room>(a.Get("room"));
+            var logic = room == null ? null : room.GetComponent<RoomLogicTrainingRoom>();
+            var course = Defs.Find<QualificationDefinition>(a.Get("course"));
+            Staff trainer = Find<Staff>(a.Get("trainer"));
+            if (logic == null || course == null || trainer == null) { refuse = "unknown training room, course or trainer"; return false; }
+            var trainees = new List<Staff>();
+            foreach (string id in a.Get("trainees").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                Staff t = Find<Staff>(id);
+                if (t == null) { refuse = "unknown trainee " + id; return false; }
+                if (t != trainer && !trainees.Contains(t)) trainees.Add(t);
+            }
+            if (trainees.Count == 0) { refuse = "no trainees"; return false; }
+            if (Role != Core.Coop.Role.Client)
+            {
+                if (trainer is GuestTrainer) { refuse = "guest trainers are not networked"; return false; }
+                if (!room.IsOpen && !room.CanBeOpened()) { refuse = "training room cannot be opened"; return false; }
+                if (trainer.HasBeenFired() || trainees.Exists(t => t.HasBeenFired())) { refuse = "staff member is gone"; return false; }
+            }
+            logic.StartTraining(course, trainer, trainees);
+            return true;
+        }
+
+        /// <summary>Staff let go in a room (see Bridge_StaffDropComplete). The host stands the staff at the spot the way
+        /// AbortPickup/PlaceInWorld leave one, then raises OnStaffDrop(jobSearch:false) so the scheduler and room logics pick it up.
+        /// Clients replay that (their staff is also moved: the replay of a request from another player, or a snap for the requester).</summary>
+        bool ApplyStaffDrop(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            Staff s = Find<Staff>(a.Get("staff"));
+            if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
+            if (s.HasBeenFired()) { refuse = "staff member is gone"; return false; }
+            Vector3 pos = Inv.V(a.Get("pos"));
+            var ws = Game.WorldState;
+            Room room = ws.GetRoomAtWorldCoord(pos, true, false);
+            if (room == null) { refuse = "no room at the drop spot"; return false; }
+            if (room.FloorPlan.HospitalMap.Plot.Definition.UseEnergyUI) { refuse = "cannot drop staff there"; return false; }
+            if (s.GetComponent<StaffPickedUpState>() == null && (pos - s.Position).sqrMagnitude > 0.01f)
+            {
+                s.Interrupt();
+                s.NavPath.RemoveFromNavWorld();
+                s.Position = pos;
+                s.ForceUpdateRoomUsing(room);
+                s.NavPath.PutBackInNavWorld();
+                s.Resume();
+            }
+            Game.Level.CharacterEvents.OnStaffDrop.InvokeSafe(s, room, false);
+            return true;
+        }
+
+        bool ApplyPolicy(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            var p = Game.Level.HospitalPolicy;
+            string v = a.Get("value");
+            switch (a.Get("name"))
+            {
+                case "DiagnosisCertainty": p.DiagnosisCertainty = Mathf.Clamp(Inv.F(v, p.DiagnosisCertainty), p.Config.DiagnosisCertaintyMin, p.Config.DiagnosisCertaintyMax); break;
+                case "QueueWarningLength": p.QueueWarningLength = Mathf.Clamp(Inv.I(v, p.QueueWarningLength), p.Config.QueueWarningMin, p.Config.QueueWarningMax); break;
+                case "AutoSendForTreatment": p.AutoSendForTreatment = v == "1"; break;
+                case "StaffLeaveRooms": p.StaffLeaveRooms = v == "1"; break;
+                case "StaffTrainingRequests": p.StaffTrainingRequests = v == "1"; break;
+                case "StaffPromotion": p.StaffPromotion = v == "1"; break;
+                default: refuse = "unknown policy " + a.Get("name"); return false;
+            }
+            return true;
+        }
+
+        bool ApplyCosmetic(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            Room room = Find<Room>(a.Get("room"));
+            var vis = room == null ? null : room.FloorPlanVisual;
+            if (vis == null) { refuse = "unknown room " + a.Get("room"); return false; }
+            string name = a.Get("def");
+            if (a.Get("part") == "floor")
+            {
+                IFloorVisualOverrideDefinition d = name == "" ? null : Defs.AssetByName<FloorVisualOverrideDefinition>(name);
+                if (name != "" && d == null) { refuse = "unknown floor style " + name; return false; }
+                vis.FloorVisualOverride = d;
+            }
+            else if (a.Get("part") == "wall")
+            {
+                IWallVisualOverrideDefinition d = name == "" ? null : Defs.AssetByName<WallVisualOverrideDefinition>(name);
+                if (name != "" && d == null) { refuse = "unknown wall style " + name; return false; }
+                vis.WallVisualOverride = d;
+            }
+            else { refuse = "bad cosmetic part"; return false; }
+            return true;
+        }
+
+        /// <summary>Answer a challenge notice/debrief (or a staff challenge intro/outro) on this copy: find the same challenge by key, run
+        /// the game's own handler with the answer, and remove the notice that was waiting for it. Host: refuses when nothing is waiting
+        /// for an answer any more (the host, or another player, answered first); a client replay just runs it.</summary>
+        bool ApplyChallengeResponse(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            string key = a.Get("key"), stage = a.Get("stage");
+            int resp = Inv.I(a.Get("resp"));
+            object ch = null;
+            foreach (LevelObjective o in Game.Level.LevelScriptManager.ActiveObjectives.ToArray())
+            {
+                var sc = o as StaffChallenge; var c = o as Challenge;
+                if (key.StartsWith("s") && sc != null) { if (sc.Staff != null && Nid(sc.Staff) == Inv.I(key.Substring(1))) { ch = sc; break; } }
+                else if (key.StartsWith("c") && c != null) { if (Defs.Name(Refl.Get(c, "_definition")) == key.Substring(1)) { ch = c; break; } }
+            }
+            if (ch == null) { refuse = "no such active challenge"; return false; }
+            string field, method;
+            switch (stage)
+            {
+                case "notice": field = "_challengeNotice"; method = "HandleChallengeNoticeResponse"; break;
+                case "debrief": field = "_challengeDebriefNotice"; method = "HandleChallengeDebriefResponse"; break;
+                case "intro": field = "_introMessage"; method = "IntroMessageResponse"; break;
+                case "outro": field = "_outroMessage"; method = "OutroMessageResponse"; break;
+                default: refuse = "bad challenge stage"; return false;
+            }
+            var notice = Refl.Get(ch, field) as NotificationMessage;
+            if (notice == null && Role != Core.Coop.Role.Client) { refuse = "challenge is not waiting for that answer"; return false; }
+            if (notice != null) Game.Level.Notifications.Remove(notice);
+            Refl.Call(ch, method, resp);
+            return true;
+        }
+
+        bool ApplyPlotChallenge(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            var plots = Game.WorldState.HospitalPlots;
+            int idx = Inv.I(a.Get("plot"), -1);
+            if (idx < 0 || idx >= plots.Count) { refuse = "bad plot index " + idx; return false; }
+            plots[idx].StartChallenge();
             return true;
         }
 
