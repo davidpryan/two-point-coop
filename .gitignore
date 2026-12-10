@@ -1,9 +1,0 @@
-bin/
-obj/
-*.user
-.vs/
-local/
-docs/generated/
-# never commit game files
-TPH_Data/
-*.dll
