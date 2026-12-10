@@ -341,6 +341,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (cm != null) d["people.staff"] = Inv.S(cm.StaffMembers.Count - (HeldNewHire() != null ? 1 : 0));
                 // Patients follow the stream now: spawns and despawns are host decisions, a client parks what its own sim removes
                 // first (src/Mod/Bridge/Sim/SimPatients.cs), and outcomes (treatment, death, rage quit, send home) are the host's.
+                if (cm != null) d["people.staffjobs"] = StaffJobsDigest();   // exclusions + rank per staff (StaffManagement.cs)
                 if (cm != null) d["people.patients"] = Inv.S(StreamPatientCount());
             }
             catch (Exception ex) { Log.Error("Digest", ex); }

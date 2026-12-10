@@ -1064,7 +1064,7 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_RemoveApplicant
     {
         static MethodBase TargetMethod() { return P.Find(typeof(JobApplicantPool), "RemoveApplicant"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
+        static bool Prefix(JobApplicant applicant) { RejectGate.Client(applicant); return !(GameBridge.IsClient && !GameBridge.Applying); }   // a client's hire-menu reject becomes RejectApplicant (StaffManagement.cs)
         static void Postfix(JobApplicant applicant)
         {
             try { if (GameBridge.IsHost && GameBridge.Active && GameBridge.Nested == 0) GameBridge.Instance.EmitApplicantRemoved(applicant); }

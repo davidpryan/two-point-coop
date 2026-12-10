@@ -62,6 +62,8 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.StaffResign: ok = ApplyStaffResign(action, out reason); break;
                     case ActionKind.RenameCharacter: ok = ApplyRename(action, out reason); break;
                     case ActionKind.RoboJanitor: ok = ApplyRoboJanitor(action, out reason); break;
+                    case ActionKind.StaffJobs: case ActionKind.StaffWorkLife: case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
+                        ok = ApplyStaffManagement(action, replay, out reason); break;
                     default: ok = ApplySimAction(action, replay, out reason); break;   // src/Mod/Bridge/Sim
                 }
             }
