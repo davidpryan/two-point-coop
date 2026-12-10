@@ -1,6 +1,6 @@
 # Two Point Museum co-op: first look
 
-Status: feasibility recon. No plugin code yet. The Hospital mod in `src/` is the main line; this folder is the Museum spike.
+Status: loader works on a test copy (see "PC test results"). Plugin skeleton next. The Hospital mod in `src/` is the main line; this folder is the Museum spike.
 
 Tags: **[file]** read from the installed game files, **[IL-names]** from the IL2CPP metadata (names only, nothing run), **[web]** from public pages, **[guess]** not checked.
 
@@ -12,9 +12,9 @@ Tags: **[file]** read from the installed game files, **[IL-names]** from the IL2
 | Exe / data folder | `TPM.exe`, `TPM_Data` | [file] |
 | Backend | IL2CPP: `GameAssembly.dll` (385 MB), `TPM_Data/il2cpp_data/Metadata/global-metadata.dat` (23 MB) | [file] |
 | Metadata | Version 31, normal magic `0xFAB11BAF`, not encrypted; 31,022 types, 170,560 methods, 154 assemblies | [file] |
-| Unity | Unity 6 (6000.0.x; TPM Mod Engine v1.5 names 6000.0.63f1) | [web] |
+| Unity | 6000.0.63f1, IL2CPP metadata v31.1 | [run] |
 | Single instance | `boot.config` has `single-instance=` (on) | [file] |
-| Steam wrapper | `Steamworks.dll` with `Steamworks.SteamClient`, `SteamUGC`… = **Facepunch.Steamworks**, not Steamworks.NET | [IL-names] |
+| Steam wrapper | `Steamworks.dll` is a **stripped Steamworks.NET**: only 14 `Steam*` types survive (SteamAPI, SteamApps, SteamClient, SteamFriends, SteamUser, SteamUGC, SteamUtils…). **No SteamMatchmaking or SteamNetworking**, so the mod must bring its own Steamworks.NET build or call `steam_api64.dll` directly for lobbies/P2P | [run] |
 | Online | PlayFab, EOS (`com.playeveryware.eos`), Twitch, Socket.IO | [file] |
 | DRM | Denuvo Anti-Tamper per SteamDB; no sign it was removed | [web] |
 | Simulation | **Unity Entities (DOTS) + Burst + Latios Framework**: 411 ECS systems in `TPS.Game`, 759 Burst direct-call stubs, `StreamingAssets/EntityScenes` | [IL-names] [file] |
@@ -36,7 +36,7 @@ Recommend B first (playable sooner, proves the plumbing), then A for characters 
 
 ## Toolchain
 
-- **Loader: BepInEx 6 IL2CPP bleeding edge** (latest seen be.793, 2026-11-05) with Il2CppInterop 1.5.x. Unity 6 / metadata v31 support is **unconfirmed** for this game; the first spike is to drop it into a test copy and see whether it generates interop assemblies. [web]
+- **Loader: BepInEx 6 IL2CPP bleeding edge** be.793 with Il2CppInterop 1.5.3: works on this game with our preloader fix (below). [run]
 - **Proof injection works:** TPM Mod Engine (github.com/coding-dex/TPM-Mod-Engine) loads through a `winhttp.dll` proxy, the same method BepInEx uses, and is maintained through build 8.0 at least. So Denuvo does not block proxy-DLL loading. It is closed in method (no hook API documented). [web]
 - **Fallback loader:** MelonLoader 0.7.x if BepInEx fails on Unity 6.
 - **Patching rules under Il2CppInterop:** prefix/postfix only (no transpilers); generic methods, constructors and methods inlined into native callers are unreliable; virtual calls via the native vtable may skip a patch. Prefer patching the outer, non-generic manager method, and **listen to `TPS.Core.GameEvents`** (518 `GameEvent/*` types: `Cursor/ItemPlacementPerformed`, `Staff/Hire`, `FloorArea/ConstructionStarted`…) instead of patching where possible. [web] [IL-names]
@@ -50,18 +50,14 @@ Recommend B first (playable sooner, proves the plumbing), then A for characters 
 
 ## Two copies on one PC
 
-Same plan as Hospital's `docs/TESTING.md`, adjusted:
-
-- Copy to e.g. `D:\tpm-coop-test\A` and `\B` with hard links; private copies of `boot.config` (remove `single-instance=`), `TPM_Data/globalgamemanagers` (patch product name "Two Point Museum" so saves go to separate folders) and `steam_appid.txt` (2185060). [guess until run]
-- Facepunch `SteamClient.Init(appId)` may refuse a second process; the fallback is the same as Hospital's (Spacewar 480 in B, or a second account). [guess]
-- PlayFab/EOS sign in as the real account in both copies: treat test runs as live.
+Works: see "PC test results". Each copy has `steam_appid.txt` = 2185060 and `single-instance=` removed from its own `boot.config`. Still to do: patch the product name in each copy's `globalgamemanagers` (as Hospital's `docs/TESTING.md` does) so the copies use separate save folders. PlayFab/EOS sign in as the real account in both copies: treat test runs as live.
 
 ## What we reuse from the Hospital repo
 
 | Piece | Reuse | Notes |
 |---|---|---|
 | `src/Core` (Transport, Protocol, Hostask, Decisions, Snapdelta, NetIds, StateHash, Joincheck, CoopSession, Contract) | **As is**, compiled into the BepInEx plugin (net6 can build C# 6 sources) | Game-free by design |
-| `Net/SteamTransport.cs` | **No**: written for Steamworks.NET | Write a Facepunch `IP2PBackend`; TCP works for tests first |
+| `Net/SteamTransport.cs` | Probably, with our own Steamworks.NET | The game's copy lacks the matchmaking/networking classes; ship a full `com.rlabrecque.steamworks.net` built for net6, or P/Invoke `steam_api64.dll`. TCP first |
 | `Coop/Contract.cs` `IGameBridge`, `ActionKind` | Interface yes | Needs Museum kinds (expeditions, exhibits, tours, ticket price, rides, zones). Propose as a small separate contract PR so Hospital is not disturbed |
 | `src/Mod` (UMM, Harmony on Mono, Bridge) | **No**, only the patterns | New `museum/src` BepInEx plugin with its own bridge |
 | tests, `tools/test.sh`, Windows test-copy scripts | Tests yes; scripts adapted | |
@@ -70,14 +66,24 @@ Rough share: the networking/session half (about 7,000 lines in `src/Core`) carri
 
 ## Build order
 
-1. **Loader spike (1–2 days, on the PC):** test copy, BepInEx 6 IL2CPP, hello-world plugin that logs the level name and balance and subscribes to one `GameEvents` event. Answers: does BepInEx work on Unity 6 here, does Denuvo object, can two copies run.
+1. **Loader spike (done, see above; live hook check pending):** test copy, BepInEx 6 IL2CPP, hello-world plugin that logs the level name and balance and subscribes to one `GameEvents` event. Answers: does BepInEx work on Unity 6 here, does Denuvo object, can two copies run.
 2. **Recon (2–3 days):** Cpp2IL/Il2CppDumper on the PC for signatures; confirm each candidate hook fires with a log-only postfix; map save format (`IGameSystemSave<T>` per manager).
 3. **Skeleton (1 week):** plugin builds Core, TCP join on 127.0.0.1, Joincheck, shared cursor, host-owned time and pause.
 4. **Shared building and money (1–2 weeks):** place/sell/build requests, balance mirror, join by streaming the host save (option B for visitors).
 5. **Staff, research, expeditions (2–4 weeks).**
 6. **Characters as puppets (option A), events, DLC:** open-ended; this is where the ECS risk sits.
 
+## PC test results (2026-12-10, BIG-DIPPER, copies in `D:\tpm-coop-test`) [run]
+
+- **Two copies at once:** copy B started while A ran; both reached the main menu on one Steam account, no "already running" or Steam error. Changes in each copy: `steam_appid.txt` = 2185060, `single-instance=` removed from `TPM_Data\boot.config`. (Product-name patching for separate save folders not done yet: both copies write to the same LocalLow folder.)
+- **Denuvo:** no dialog; the unmodded copy and the BepInEx copy both reach the menu and log in to Steam.
+- **BepInEx 6.0.0-be.793** (Il2CppInterop 1.5.3, HarmonyX 2.10.2, bundled .NET 6.0.7): generates 185 interop DLLs including `TPS.Game.dll`, then the chainloader aborts: `Required target method GenericMethod::GetMethod not found` (Il2CppInterop's ClassInjector cannot set up on Unity 6000.0.63).
+- **Workaround:** [hello/Patcher](hello/Patcher/Patcher.cs), a BepInEx preloader patcher (`BepInEx\patchers\`) that skips `IL2CPPChainloader.SetupUnityLogging`. With it the chainloader finishes and [hello/Plugin](hello/Plugin/Plugin.cs) loads and Harmony-patches `TPS.Game.GameTime.TogglePause` without error. The postfix has **not yet been seen firing** (needs a museum loaded and pause pressed).
+- **Consequences:** while ClassInjector is broken, mods **cannot inject their own MonoBehaviours** (`AddComponent<OurType>`). The co-op session must be pumped from a Harmony postfix on a per-frame game method (candidate: `LevelManager.Update`) instead of its own component. The game's crash reporter fails to start under BepInEx.
+- **Real install and saves:** unchanged (names, sizes, mtimes of 9,323 files and SHA-256 of 5 key files compared before and after; [scripts/baseline.ps1](scripts/baseline.ps1)).
+
+Build on the PC: `D:\tpm-coop-test\tools\dotnet\dotnet.exe build hello\Patcher -c Release` (and `hello\Plugin`); references come from `$(GameDir)\BepInEx\core` and `\interop` (default `D:\tpm-coop-test\A`, override with `-p:GameDir=`). Put `TpmCoopPreloadFix.dll` in `BepInEx\patchers\` and `TpmCoopHello.dll` in `BepInEx\plugins\`.
+
 ## Open questions for the person
 
-- OK to make test copies of the Museum install on D: (hard links, real install untouched) and run BepInEx in them?
 - BIG-DIPPER's Linux VM is off (hardware virtualization disabled), so on-PC steps need a Remote Control session or PowerShell by hand, as with Hospital.
