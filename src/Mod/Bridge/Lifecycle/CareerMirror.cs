@@ -25,6 +25,7 @@ namespace TwoPointCoop.Mod.Bridge
             typeof(CustomisationOption), typeof(WallVisualOverrideDefinition),
         };
         Dictionary<string, UnityEngine.Object> _assetCache;
+        readonly HashSet<string> _assetMiss = new HashSet<string>(StringComparer.Ordinal);
         string _lastMetaSummary = "";
         int _unresolvedLogged;
 
@@ -48,8 +49,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (_assetCache == null) _assetCache = new Dictionary<string, UnityEngine.Object>(StringComparer.Ordinal);
                 UnityEngine.Object o;
                 if (_assetCache.TryGetValue(key, out o) && o != null) return o;
+                if (_assetMiss.Contains(key)) return null;   // FindObjectsOfTypeAll is a full scan: an unknown token (UGC) is looked for once
                 foreach (UnityEngine.Object c in Resources.FindObjectsOfTypeAll(type))
                     if (c != null && c.name == name) { _assetCache[key] = c; return c; }
+                _assetMiss.Add(key);
                 return null;
             }
             return Defs.Find(type, name);
@@ -166,8 +169,11 @@ namespace TwoPointCoop.Mod.Bridge
                         var cur = new HospitalMark { Id = h.Id, Visible = r.IsVisible(), Unlocked = r.IsUnlocked(), Playable = r.IsPlayable(), HasPlayed = r.HasPlayed(), RemixBadge = r.HasRemixBadgeBeenAwarded(), Star1 = r.HasStarBeenAwarded(0), Star2 = r.HasStarBeenAwarded(1), Star3 = r.HasStarBeenAwarded(2) };
                         if (cur.Equals(h)) continue;
                         Refl.Set(r, "_visible", h.Visible); Refl.Set(r, "_unlocked", h.Unlocked); Refl.Set(r, "_playable", h.Playable); Refl.Set(r, "_hasPlayed", h.HasPlayed);
-                        Refl.Set(r, "_remixBadgeAwarded", h.RemixBadge);
-                        var stars = Refl.Get(r, "_stars") as bool[];
+                        // HasStarBeenAwarded / HasRemixBadgeBeenAwarded read the replay copies while this record is being replayed:
+                        // write what they read, or the record never matches the host's and is rewritten on every update
+                        bool replaying = Refl.Get(r, "_replaying") as bool? == true;
+                        Refl.Set(r, replaying ? "_remixBadgeReplay" : "_remixBadgeAwarded", h.RemixBadge);
+                        var stars = Refl.Get(r, replaying ? "_starsReplay" : "_stars") as bool[];
                         if (stars != null && stars.Length >= 3) { stars[0] = h.Star1; stars[1] = h.Star2; stars[2] = h.Star3; }
                         marks++;
                     }

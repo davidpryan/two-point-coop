@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TwoPointCoop.Core.Coop;
+
+/// <summary>W7 multiplayer UX without the game: permissions, chat relay, who-did-what, restore policy, sync status.</summary>
+static class UxTest
+{
+    static int failed;
+    static void Check(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FAIL ") + "[ux] " + what); if (!ok) failed++; }
+
+    public static int Run()
+    {
+        try { Perms(); Chat(); Activity(); Restore(); SessionPerms(); SessionChat(); SessionActivity(); SessionSync(); }
+        catch (Exception ex) { Check(false, "unexpected exception " + ex); }
+        Console.WriteLine(failed == 0 ? "UX PASSED" : "UX: " + failed + " FAILED");
+        return failed;
+    }
+
+    static PlayerAction Act(ActionKind k, params string[] kv)
+    {
+        var a = new PlayerAction { Kind = k };
+        for (int i = 0; i + 1 < kv.Length; i += 2) a.Args[kv[i]] = kv[i + 1];
+        return a;
+    }
+
+    static void Perms()
+    {
+        Check(Permissions.CategoryOf(ActionKind.BuildRoom) == PermCategory.Build && Permissions.CategoryOf(ActionKind.HireStaff) == PermCategory.Staff
+            && Permissions.CategoryOf(ActionKind.TakeLoan) == PermCategory.Finance && Permissions.CategoryOf(ActionKind.SetSalary) == PermCategory.Finance
+            && Permissions.CategoryOf(ActionKind.SetPause) == PermCategory.Speed && Permissions.CategoryOf(ActionKind.PatientOrder) == PermCategory.None, "categories of actions");
+        var t = new PermissionTable();
+        Check(t.Get("a") == (int)PermCategory.All && t.Check("a", ActionKind.SetPrice) == null, "default: everything allowed");
+        t.Toggle("a", PermCategory.Finance);
+        string why = t.Check("a", ActionKind.TakeLoan);
+        Check(why != null && why.Contains("host") && why.Contains("loans"), "finance off refuses a loan with a reason: " + why);
+        Check(t.Check("a", ActionKind.BuildRoom) == null && t.Check("a", ActionKind.PatientOrder) == null && t.Check("b", ActionKind.TakeLoan) == null, "other categories, ungated actions and other players unaffected");
+        t.Toggle("a", PermCategory.Finance);
+        Check(t.Check("a", ActionKind.TakeLoan) == null, "toggled back on");
+        t.Set("a", 0);
+        Check(t.Check("a", ActionKind.SetSpeed) != null && t.Check("a", ActionKind.FireStaff) != null && Permissions.Denied(0) == "no Build, no Staff, no Money, no Speed", "all off: " + Permissions.Denied(0));
+        Check(Permissions.Denied((int)PermCategory.All) == "" && Permissions.Short((int)PermCategory.All) == "all", "all on: nothing shown as denied");
+    }
+
+    static void Chat()
+    {
+        Check(ChatText.Clean("  hi \t there\r\n") == "hi there", "whitespace collapsed");
+        Check(ChatText.Clean("a\u0001b") == "ab" && ChatText.Clean("   ") == "" && ChatText.Clean(null) == "", "control characters dropped, empty stays empty");
+        Check(ChatText.Clean(new string('x', 500)).Length == ChatText.MaxLength, "cut to " + ChatText.MaxLength);
+        var l = new ChatLimiter { Count = 3, Window = 2 };
+        Check(l.Allow("a", 0) && l.Allow("a", 0.1) && l.Allow("a", 0.2) && !l.Allow("a", 0.3) && l.Allow("b", 0.3), "limit per sender");
+        Check(l.Allow("a", 2.5), "allowed again after the window");
+        var log = new ChatLog { Max = 3 };
+        for (int i = 0; i < 5; i++) log.Add(i, "n", "m" + i, i);
+        Check(log.Count == 3 && log[0].Text == "m2", "log keeps the newest");
+        Check(log.Recent(4.5, 5, 2).Count == 2 && log.Recent(4.5, 2, 0).Count == 2 && log.Recent(4.5, 2, 0)[1].Text == "m4", "recent by count and age");
+    }
+
+    static void Activity()
+    {
+        Check(ActivityText.Describe(Act(ActionKind.HireStaff), null) == "hired a staff member", "generic hire");
+        Check(ActivityText.Describe(Act(ActionKind.BuildRoom), a => "GP Office") == "built GP Office", "noun from the game side");
+        Check(ActivityText.Describe(Act(ActionKind.PlaceItem, "def", "BenchSofa"), null) == "placed Bench Sofa", "def key prettified");
+        Check(ActivityText.Describe(Act(ActionKind.SetPause, "paused", "1")) == "paused" && ActivityText.Describe(Act(ActionKind.SetPause, "paused", "0")) == "resumed", "pause / resume");
+        Check(ActivityText.Describe(Act(ActionKind.SetPause, "paused", "1", "sys", "1")) == null && ActivityText.Describe(Act(ActionKind.EditLock)) == null && ActivityText.Describe(null) == null, "bookkeeping is not reported");
+        Check(ActivityText.Describe(Act(ActionKind.BuildRoom), a => { throw new Exception("x"); }) == "built a room", "a failing resolver falls back");
+        Check(ActivityText.Pretty("GPOffice") == "GP Office" && ActivityText.Pretty("ward_general") == "ward general" && ActivityText.Pretty("") == "", "Pretty");
+        var f = new ActivityFeed();
+        f.Add(1, "B", "built GP Office", 0); f.Add(1, "B", "built GP Office", 1); f.Add(2, "C", "hired Doctor", 2);
+        Check(f.Count == 2 && ActivityFeed.Line(f.Recent(2, 5, 0)[0]) == "B built GP Office (x2)", "identical lines coalesce: " + ActivityFeed.Line(f.Recent(2, 5, 0)[0]));
+        f.Add(1, "B", "built GP Office", 20);
+        Check(f.Count == 3 && f.Recent(21, 5, 5).Count == 1, "old lines age out of the recent list");
+        for (int i = 0; i < 60; i++) f.Add(0, "A", "changed speed " + i, 100 + i);
+        Check(f.Count == f.Max, "bounded");
+    }
+
+    static void Restore()
+    {
+        Check(RestorePolicy.NeedsRestore(Act(ActionKind.HospitalPolicy), "the host has not allowed you") && RestorePolicy.NeedsRestore(Act(ActionKind.StaffJobs), "the host did not answer; nothing changed here"), "optimistic refusal needs a restore");
+        Check(!RestorePolicy.NeedsRestore(Act(ActionKind.BuildRoom), "no money") && !RestorePolicy.NeedsRestore(null, "x"), "non-optimistic actions change nothing locally");
+        Check(!RestorePolicy.NeedsRestore(Act(ActionKind.HospitalPolicy), "the game was reloaded; ask again") && !RestorePolicy.NeedsRestore(Act(ActionKind.RoomCosmetic), "not in step with the host"), "no restore when a reload is already happening");
+    }
+
+    static void SessionPerms()
+    {
+        var w = new SimWorld("good-wifi", 31);
+        var c = w.AddClient("Ann");
+        w.RunUntil(() => c.Session.State == ClientState.Active && w.Host.Session.ActivePlayers.Contains(c.Session.LocalIndex), 30);
+        w.Run(2);
+        int idx = c.Session.LocalIndex;
+        Check(c.Session.PermissionsOf(idx) == (int)PermCategory.All, "default: all allowed");
+        Check(w.Host.Session.SetPermissions(idx, Permissions.With((int)PermCategory.All, PermCategory.Finance, false)), "host sets permissions");
+        w.Run(1);
+        Check(!Permissions.Has(c.Session.PermissionsOf(idx), PermCategory.Finance) && Permissions.Has(w.Host.Session.PermissionsOf(idx), PermCategory.Build), "client sees what it may not do");
+        Check(c.Session.Players.First(p => p.Index == idx).Perms == w.Host.Session.PermissionsOf(idx), "player list carries the permissions");
+        int refused0 = c.Refused.Count, applied0 = w.Host.Game.HostApplied.Count;
+        c.Game.Local(Act(ActionKind.TakeLoan, "amount", "1000"));
+        w.Run(2);
+        Check(c.Refused.Count == refused0 + 1 && c.Refused.Last().Contains("has not allowed you") && w.Host.Game.HostApplied.Count == applied0, "refused with a clear reason and not applied: " + (c.Refused.Count > 0 ? c.Refused.Last() : ""));
+        c.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        w.Run(2);
+        Check(w.Host.Game.HostApplied.Count == applied0 + 1 && w.Settled() == "", "a permitted action still goes through: " + w.Settled());
+        w.Host.Session.TogglePermission(idx, PermCategory.Finance);
+        w.Run(1);
+        Check(Permissions.Has(c.Session.PermissionsOf(idx), PermCategory.Finance), "toggled back");
+        w.Host.Session.SetPermissions(idx, 0);
+        Check(!w.Host.Session.SetPermissions(0, 0) && w.Host.Session.PermissionsOf(0) == (int)PermCategory.All && !c.Session.SetPermissions(idx, 15), "the host cannot be restricted and a client cannot change permissions");
+        // the host's own actions are never refused
+        w.Host.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        w.Run(2);
+        Check(w.Host.Game.Rooms.Count == 2, "host builds regardless");
+        // kept across a reconnect (same key)
+        Check(w.Host.Session.PermissionsOf(idx) == 0, "stored for the player");
+    }
+
+    static void SessionChat()
+    {
+        var w = new SimWorld("good-wifi", 32);
+        var a = w.AddClient("Ann"); var b = w.AddClient("Bob");
+        w.RunUntil(() => w.Clients.All(x => w.Active(x)) && w.Host.Session.ActivePlayers.Count == 2, 40);
+        var got = new Dictionary<string, List<string>> { { "host", new List<string>() }, { "Ann", new List<string>() }, { "Bob", new List<string>() } };
+        w.Host.Session.ChatReceived += (f, n, t) => got["host"].Add(f + "|" + n + "|" + t);
+        a.Session.ChatReceived += (f, n, t) => got["Ann"].Add(f + "|" + n + "|" + t);
+        b.Session.ChatReceived += (f, n, t) => got["Bob"].Add(f + "|" + n + "|" + t);
+        a.Session.SendChat("  hello  all ");
+        w.Run(2);
+        string want = a.Session.LocalIndex + "|Ann|hello all";
+        Check(got["host"].SequenceEqual(new[] { want }) && got["Bob"].SequenceEqual(new[] { want }) && got["Ann"].SequenceEqual(new[] { want }), "client chat reaches host, the other client and the sender");
+        w.Host.Session.SendChat("welcome");
+        w.Run(2);
+        Check(got["Ann"].Last() == "0|" + w.Host.Session.NameOfPlayer(0) + "|welcome" && got["Bob"].Count == 2 && got["host"].Count == 2, "host chat reaches everybody");
+        Check(!a.Session.SendChat("   ") && got["host"].Count == 2, "empty chat is not sent");
+        int before = got["Bob"].Count;
+        for (int i = 0; i < 12; i++) a.Session.SendChat("spam " + i);
+        w.Run(2);
+        Check(got["Bob"].Count - before <= 5 && got["Ann"].Any(s => s.StartsWith("-1|") && s.Contains("Slow down")), "spam is limited and the sender is told (" + (got["Bob"].Count - before) + " relayed)");
+    }
+
+    static void SessionActivity()
+    {
+        var w = new SimWorld("good-wifi", 33);
+        var a = w.AddClient("Ann");
+        w.RunUntil(() => w.Active(a) && w.Host.Session.ActivePlayers.Count == 1, 30);
+        w.Run(2);
+        var onHost = new List<string>(); var onClient = new List<string>();
+        w.Host.Session.ActionApplied += (p, n, act) => onHost.Add(p + "|" + n + "|" + act.Kind);
+        a.Session.ActionApplied += (p, n, act) => onClient.Add(p + "|" + n + "|" + act.Kind);
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        w.Run(2);
+        w.Host.Game.Local(Act(ActionKind.BuildRoom, "kind", "ward"));
+        w.Run(2);
+        int ai = a.Session.LocalIndex;
+        string annBuild = ai + "|Ann|BuildRoom", hostBuild = "0|" + w.Host.Session.NameOfPlayer(0) + "|BuildRoom";
+        Check(onHost.SequenceEqual(new[] { annBuild, hostBuild }), "host sees both builds with player and name: " + string.Join(",", onHost.ToArray()));
+        Check(onClient.SequenceEqual(new[] { annBuild, hostBuild }), "client sees its own and the host's: " + string.Join(",", onClient.ToArray()));
+        int cnt = onHost.Count;
+        var late = w.AddClient("Bob");
+        w.RunUntil(() => w.Active(late) && w.Host.Session.ActivePlayers.Count == 2, 30);
+        w.Run(2);
+        Check(onHost.Count == cnt && !onClient.Any(s => s.EndsWith("SetPause")), "the join pause is not reported as an action");
+    }
+
+    static void SessionSync()
+    {
+        var w = new SimWorld("good-wifi", 34);
+        var c = w.AddClient("Ann");
+        bool sawBusy = false;
+        w.RunUntil(() => { if (c.Session.Sync == SyncLevel.Busy) sawBusy = true; return w.Active(c) && w.Host.Session.ActivePlayers.Count == 1; }, 30);
+        w.Run(3);
+        Check(sawBusy, "client shows loading while it gets the save");
+        Check(c.Session.Sync == SyncLevel.Ok && c.Session.SyncDetail == "In sync" && w.Host.Session.Sync == SyncLevel.Ok, "in sync afterwards: " + c.Session.SyncDetail);
+        Check(c.Session.Players.First(p => p.Index == c.Session.LocalIndex).Status == 0 && CoopText.PlayerState(new PlayerInfo { Status = 2 }) == "OUT OF SYNC" && CoopText.PlayerState(new PlayerInfo { Loading = true }) == "loading", "player state text");
+        w.Run(6);   // the host rate-limits resyncs
+        c.Game.DeferLoads = true;   // hold the load so the state can be looked at
+        Check(w.Host.Session.Resync(c.Session.LocalIndex), "host starts a resync");
+        w.RunUntil(() => c.Game.PendingLoad != null, 5);
+        Check(c.Session.Sync == SyncLevel.Busy && c.Session.SyncDetail.StartsWith("Resyncing") && w.Host.Session.SyncDetail.StartsWith("Loading"), "resyncing while the load is pending: " + c.Session.SyncDetail + " / host: " + w.Host.Session.SyncDetail);
+        c.Game.DeferLoads = false; var pl = c.Game.PendingLoad; c.Game.PendingLoad = null; if (pl != null) pl(true);
+        w.Run(5);
+        Check(c.Session.Sync == SyncLevel.Ok, "and recovers");
+        // desync: change the client's money behind the stream's back
+        c.Game.Rooms[99] = "ghost";   // not part of the host state: only the digest can notice
+        bool bad = false;
+        w.RunUntil(() => { if (w.Host.Session.Sync == SyncLevel.Bad || c.Session.Sync == SyncLevel.Bad) bad = true; return bad; }, 5);
+        Check(bad, "a diverged copy shows as out of sync (host: " + w.Host.Session.SyncDetail + ")");
+    }
+}

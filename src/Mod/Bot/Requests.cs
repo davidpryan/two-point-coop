@@ -20,6 +20,20 @@ namespace TwoPointCoop.Mod.Bot
 
         public static int Mark { get { return _recs.Count; } }
 
+        /// <summary>The newest request of that kind with Args[arg]==value sent since <paramref name="mark"/>: "none", "pending", "applied" or
+        /// "refused" (why = the host's reason). For requests the bridge raises by itself some frames after a step acted (the edit lock).</summary>
+        public static string Verdict(int mark, ActionKind kind, string arg, string value, out string why)
+        {
+            why = "";
+            for (int i = _recs.Count - 1; i >= mark; i--)
+            {
+                var r = _recs[i];
+                if (r.A.Kind != kind || r.A.Get(arg) != value) continue;
+                why = r.Why; return r.State;
+            }
+            return "none";
+        }
+
         public static void Attach(CoopSession s, GameBridge b)
         {
             if (_bridge != null) _bridge.LocalAction -= OnLocal;
@@ -44,6 +58,7 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult Await(StepCtx c, int mark, string what, bool allowNone, string effectKey, double effectTarget)
         {
             bool wantRefusal = string.Equals(c.Line.Opt("expect"), "refused", StringComparison.OrdinalIgnoreCase);
+            bool either = string.Equals(c.Line.Opt("expect"), "either", StringComparison.OrdinalIgnoreCase);   // a race several players may win or lose
             int n = 0, applied = 0, refused = 0; string why = "";
             string kinds = "";
             for (int i = mark; i < _recs.Count; i++)
@@ -59,7 +74,7 @@ namespace TwoPointCoop.Mod.Bot
             }
             c.Note = n + " request(s) [" + kinds + "]: " + applied + " applied, " + refused + " refused, " + (n - applied - refused) + " waiting for the host";
             if (refused > 0)
-                return wantRefusal ? StepResult.Pass(what + ": refused by the host as expected (" + why + ")") : StepResult.Fail(what + ": the host refused: " + why);
+                return wantRefusal || either ? StepResult.Pass(what + ": refused by the host" + (either ? " (lost the race)" : " as expected") + " (" + why + ")") : StepResult.Fail(what + ": the host refused: " + why);
             if (applied + refused < n) return StepResult.Pending;
             if (wantRefusal) return StepResult.Fail(what + ": expected a refusal but the host applied it");
             var s = _session;

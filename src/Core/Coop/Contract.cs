@@ -74,6 +74,10 @@ namespace TwoPointCoop.Core.Coop
         public int PingMs = -1;
         /// <summary>True while this player is still getting the host's save (not yet in step).</summary>
         public bool Loading;
+        /// <summary>What the host lets this player do (<see cref="PermCategory"/> flags; everything by default).</summary>
+        public int Perms = (int)PermCategory.All;
+        /// <summary>0 = in step, 1 = loading / resyncing, 2 = out of sync (the host's digest checks differ). Host-measured, shown to everyone.</summary>
+        public int Status;
     }
 
     /// <summary>Implemented by the game side. Called on the Unity main thread only.</summary>

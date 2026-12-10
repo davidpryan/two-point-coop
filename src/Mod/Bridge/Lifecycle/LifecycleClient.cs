@@ -70,7 +70,8 @@ namespace TwoPointCoop.Mod.Bridge
         {
             LifecycleBanner = null;
             if (LifecycleHold) SetHold(false, 0f);
-            _watchOn = false; _hostAway = false; _saving = false;
+            _watchOn = false; _hostAway = false; _saving = false; _tokenLevel = null;
+            _assetMiss.Clear();   // CareerMirror: assets that were missing may be loaded by the next session
         }
     }
 

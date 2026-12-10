@@ -19,6 +19,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
   instead of "connection lost" and a string of reconnect attempts; a player who leaves shows as leaving rather than
   lost. Over TCP the goodbye was cut off by the connection closing almost every time; over Steam it was thrown away
   with the send queue.
+- Co-op UX: a "who did what" feed (top right: "B built GP Office"), text chat (Enter or T; everyone sees it), a
+  host-controlled permission per player (build, staff, money, speed; shown next to each player, refusals say why),
+  a clear sync status (loading, resyncing, out of sync, host away) and a players overlay with ping (hold Tab). Typing in
+  co-op fields no longer triggers game hotkeys and clicks on the co-op windows no longer reach the game. A refused
+  optimistic change (policy, cosmetics, queue moves, staff jobs) is put back from the host. Same mod version on every copy.
 - Co-op core (both mods): a player whose connection dropped while their game was still loading the host's save no longer
   shows as joined once the load finishes; they rejoin normally. Money, loans and the calendar on a joined player can no
   longer be counted twice or wound back when updates arrive late. Found by a new long-run session simulator

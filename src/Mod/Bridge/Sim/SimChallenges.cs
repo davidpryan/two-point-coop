@@ -142,7 +142,9 @@ namespace TwoPointCoop.Mod.Bridge
 
         // ---- challenge counters -------------------------------------------------------------------------------------------
 
-        static readonly string[] EpidemicFields = { "_numberInfected", "_numberCured", "_numberOfVaccines", "_numberLeftHospitalInfected" };
+        // _finished too: a client's own UpdateChallenge sets it as soon as its local counters say "over" (at the start its infections
+        // have not arrived: 0 infected), and while it is set RemoveInfection stops counting cures/vaccinations here
+        static readonly string[] EpidemicFields = { "_numberInfected", "_numberCured", "_numberOfVaccines", "_numberLeftHospitalInfected", "_finished" };
         static readonly string[] EmergencyFields = { "_patientsInitialSpawn", "_patientsRemaining", "_patientsPlayerCollected", "_patientsRivalsCollected", "_cured", "_failed",
             "_deathsAtHospital", "_deathsAtScene", "_wouldBeDeadPatients", "_ticksBeforeFirstDeath", "_deathFreePeriodEnded", "_deathClockDuration",
             "_deathClockElapsed", "_deathClockElapsedTotal", "_playerHasDispatched" };
