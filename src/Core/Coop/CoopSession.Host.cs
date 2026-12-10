@@ -20,6 +20,7 @@ namespace TwoPointCoop.Core.Coop
             public float CurX, CurY, CurZ;
             public int RttMs = -1;
             public long EchoT = -1; public double EchoAt;   // client timestamp (ms) from its last cursor message, and when it arrived (host clock)
+            public long LevelGen; public long MetaVer = -1;   // lifecycle: which level generation its save came from; the last metagame version sent
         }
 
         readonly List<Peer> _peers = new List<Peer>();
@@ -147,7 +148,7 @@ namespace TwoPointCoop.Core.Coop
             {
                 case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
                 case MsgType.Resync:
-                    if (p.Active) StartLoad(p, false);
+                    if (p.Active && !_levelAway) StartLoad(p, false);
                     else if (p.Loading && LoadDrained(p)) StartLoad(p, false, true);   // it got a broken save: send it again
                     break;
                 case MsgType.Game: HostGame(p, m); break;
@@ -181,6 +182,7 @@ namespace TwoPointCoop.Core.Coop
             if (m.ProtocolVersion != Protocol.Version)
             { Reject(conn, "The host refused you: " + Protocol.ProtocolRefusalText(_o.ModVersion, Protocol.Version, m.ModVersion, m.ProtocolVersion)); return; }
             if (!_bridge.InLevel) { Reject(conn, "The host is not in a hospital yet: try again in a moment."); return; }
+            if (_levelAway) { Reject(conn, "The host is changing level (" + _awayWhy + "): try again in a moment."); return; }
             string name = (m.Text ?? "").Trim();
             if (name.Length == 0) name = "Player";
             string key = !string.IsNullOrEmpty(m.PlayerKey) ? m.PlayerKey : name;
@@ -227,21 +229,23 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>Join (join=true: pauses the game) or resync (epoch bump): the save goes to the peer; ordered stream messages after it are buffered there.</summary>
-        bool StartLoad(Peer p, bool join, bool force = false)
+        bool StartLoad(Peer p, bool join, bool force = false, bool levelChange = false)
         {
             if (!join && !force && _now - p.LastLoad < _o.MinResyncSeconds) return false;
-            if (join) JoinPauseBegin(p);
+            if (join || levelChange) JoinPauseBegin(p);
             byte[] save;
             try { save = _bridge.SaveSnapshot(); }
             catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
             if (save == null) { JoinPauseEnd(p); return false; }
-            if (!join) { _epoch++; Resyncs++; }
+            if (levelChange) Resyncs++;   // the epoch was bumped once for everybody (HostLevelReady)
+            else if (!join) { _epoch++; Resyncs++; }
+            p.LevelGen = _levelGen; p.MetaVer = -1;
             p.LoadNo++;
             p.Save = save; p.SaveAt = 0; p.EndSent = false; p.Active = false; p.Loading = true; p.LoadStart = _now; p.LastLoad = _now; p.Mismatch = 0;
             _snap.Drop(p.Conn);
             var info = new Dictionary<string, string>
             {
-                { "seq", Wire.S(_seq) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "join", join ? "1" : "0" }, { "ld", Wire.S(p.LoadNo) },
+                { "seq", Wire.S(_seq) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "join", join ? "1" : "0" }, { "ld", Wire.S(p.LoadNo) }, { "lvl", levelChange ? "1" : "0" },
             };
             Send(p.Conn, Wire.JoinInfo, info);
             Send(p.Conn, new Message { Type = MsgType.SaveBegin, Text = _bridge.LevelId ?? "", Size = save.Length });
@@ -277,11 +281,20 @@ namespace TwoPointCoop.Core.Coop
         void OnReady(Peer p)
         {
             if (!p.Loading) return;
+            if (p.LevelGen != _levelGen && !_levelAway)
+            {
+                // the host changed level while this client was loading the old one: send the new one now
+                p.Loading = false;
+                Say("player " + p.Index + " (" + p.Name + ") loaded a level the host has left; sending the new one");
+                if (!StartLoad(p, false, true, true)) DropPeer(p, "the host could not save its new level", true);
+                return;
+            }
             p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0;
             Say("player " + p.Index + " (" + p.Name + ") loaded and in step");
             _snap.ForceKey(p.Conn);
             SendHostState(p);
             JoinPauseEnd(p);
+            if (_levelAway) Send(p.Conn, Wire.Life, new Dictionary<string, string> { { "k", "away" }, { "t", _awayWhy } });
             var h = PlayerJoined; if (h != null) h(p.Index, p.Name);
             BroadcastPlayers();
         }
@@ -334,6 +347,7 @@ namespace TwoPointCoop.Core.Coop
 
         void ToStream(byte[] data)
         {
+            if (_levelAway) return;   // the host's level is being replaced: its stream means nothing to a client until the new snapshot
             foreach (var p in _peers) if (!p.Dropped && (p.Loading || p.Active)) _t.Send(p.Conn, data);
         }
 
@@ -351,6 +365,7 @@ namespace TwoPointCoop.Core.Coop
             if (a == null) { SendAnswer(p, v, "unknown action"); return; }
             a.Player = p.Index;
             if (!p.Active) { SendAnswer(p, v, "you are not in step with the host yet"); return; }
+            if (_levelAway) { SendAnswer(p, v, "the host is changing level (" + _awayWhy + ")"); return; }
             string cached;
             if (p.Answers.TryGetValue(a.RequestId, out cached)) { SendAnswer(p, v, cached); return; }   // a retry: same answer, nothing applied twice
             string why;
@@ -386,6 +401,7 @@ namespace TwoPointCoop.Core.Coop
                 if (_now - p.LoadStart > _o.LoadTimeoutSeconds) DropPeer(p, "did not finish loading in " + _o.LoadTimeoutSeconds + " s", true);
             }
 
+            if (_levelAway) return;   // nothing of the old level goes out while the host loads another
             if (!_peers.Any(p => p.Active) && !_peers.Any(p => p.Loading)) { if (_now >= _nextCur) _nextCur = _now + 1.0 / _o.CursorHz; return; }
 
             // host state: on change (at most every 50 ms) and at HostStateHz
@@ -398,6 +414,7 @@ namespace TwoPointCoop.Core.Coop
             if (_now >= _nextEnt) { _nextEnt = _now + 1.0 / _o.EntityHz; EntitiesTick(); }
             if (_now >= _nextCur) { _nextCur = _now + 1.0 / _o.CursorHz; BroadcastPlayers(); }
             if (_now >= _nextDig) { _nextDig = _now + _o.DigestSeconds; DigestTick(); }
+            MetaTick();
         }
 
         HostState ReadState()

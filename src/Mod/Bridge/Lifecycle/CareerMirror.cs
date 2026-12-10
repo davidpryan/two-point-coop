@@ -1,0 +1,173 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using TH20;
+using TwoPointCoop.Core.Coop;
+using UnityEngine;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // The host's metagame progress as the authority while connected (docs/LIFECYCLE.md, "Career and metagame"). The host reads its
+    // Metagame (kudosh, silver unlock tokens = rooms/items/upgrades/customisation bought or researched, completed and available
+    // research, each hospital's visible/unlocked/playable/played flags and stars) into a CareerState; the session sends it when it
+    // changes. A client applies it to the Metagame its host level was loaded into, IN MEMORY ONLY:
+    //  * the client's own career file is never written while this metagame is current (SavesBlocked: HostDataLoaded covers the metagame
+    //    that played the host's level, after the session too), and leaving co-op quits to the menu without saving, so the career on disk
+    //    is exactly what it was before joining;
+    //  * a sandbox host's later unlocks (research completed, kudosh shop) arrive the same way.
+    public sealed partial class GameBridge : ILifecycleBridge
+    {
+        static readonly Type[] TokenTypes =
+        {
+            typeof(RoomDefinition), typeof(RoomItemDefinition), typeof(RoomItemUpgradeDefinition), typeof(LevelConfig),
+            typeof(CustomisationOption), typeof(WallVisualOverrideDefinition),
+        };
+        Dictionary<string, UnityEngine.Object> _assetCache;
+        string _lastMetaSummary = "";
+        int _unresolvedLogged;
+
+        static string TokenName(object t)
+        {
+            if (t == null) return null;
+            string n = Defs.Name(t);
+            if (n.Length == 0) { var u = t as UnityEngine.Object; if (u != null && !string.IsNullOrEmpty(u.name)) n = u.name; }
+            return n.Length == 0 ? null : t.GetType().Name + "|" + n;
+        }
+
+        object ResolveToken(string key)
+        {
+            int bar = key.IndexOf('|');
+            if (bar <= 0) return null;
+            string tn = key.Substring(0, bar), name = key.Substring(bar + 1);
+            Type type = TokenTypes.FirstOrDefault(x => x.Name == tn);
+            if (type == null) return null;
+            if (typeof(UnityEngine.Object).IsAssignableFrom(type))
+            {
+                if (_assetCache == null) _assetCache = new Dictionary<string, UnityEngine.Object>(StringComparer.Ordinal);
+                UnityEngine.Object o;
+                if (_assetCache.TryGetValue(key, out o) && o != null) return o;
+                foreach (UnityEngine.Object c in Resources.FindObjectsOfTypeAll(type))
+                    if (c != null && c.name == name) { _assetCache[key] = c; return c; }
+                return null;
+            }
+            return Defs.Find(type, name);
+        }
+
+        /// <summary>Host: the current metagame as bytes (canonical order, so equal progress is equal bytes), or null with no metagame.</summary>
+        public byte[] ReadMeta()
+        {
+            try
+            {
+                var app = Game.App; Metagame mg = app == null ? null : app.Metagame;
+                if (mg == null) return null;
+                var s = new CareerState { Sandbox = SandboxSaveManager.CurrentSettings != null, Silver = mg.TotalSilver(), SilverCumulative = mg.TotalSilverCumulative() };
+                foreach (ISilverUnlockToken t in mg.SilverUnlockables) { string n = TokenName(t); if (n != null) s.Unlocks.Add(n); }
+                foreach (ResearchProjectDefinition d in mg.CompletedResearchProjects) { string n = Defs.Name(d); if (n.Length > 0) s.Research.Add(n); }
+                var avail = Refl.Get(mg, "_availableResearchProjects") as IDictionary;
+                if (avail != null) foreach (object k in avail.Keys) { string n = Defs.Name(k); if (n.Length > 0) s.Available.Add(n); }
+                var recs = Refl.Get(mg, "_hospitalRecordsByLevelID") as Dictionary<string, MetagameHospitalRecord>;
+                if (recs != null)
+                    foreach (var kv in recs)
+                    {
+                        MetagameHospitalRecord r = kv.Value; if (r == null) continue;
+                        s.Hospitals.Add(new HospitalMark
+                        {
+                            Id = kv.Key, Visible = r.IsVisible(), Unlocked = r.IsUnlocked(), Playable = r.IsPlayable(), HasPlayed = r.HasPlayed(),
+                            RemixBadge = r.HasRemixBadgeBeenAwarded(), Star1 = r.HasStarBeenAwarded(0), Star2 = r.HasStarBeenAwarded(1), Star3 = r.HasStarBeenAwarded(2),
+                        });
+                    }
+                s.Unlocks.Sort(StringComparer.Ordinal); s.Research.Sort(StringComparer.Ordinal); s.Available.Sort(StringComparer.Ordinal);
+                s.Hospitals.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+                return s.Encode();
+            }
+            catch (Exception ex) { Log.Error("ReadMeta", ex); return null; }
+        }
+
+        /// <summary>Client: make the metagame this copy loaded the host's level into equal to the host's progress. Never saved.</summary>
+        public void ApplyMeta(byte[] meta)
+        {
+            if (Role != CoopRole.Client) return;
+            var app = Game.App; Metagame mg = app == null ? null : app.Metagame;
+            if (mg == null || _hostMetagame == null || !ReferenceEquals(mg, _hostMetagame)) return;   // only the metagame the host's level was loaded into
+            CareerState s = CareerState.Decode(meta);
+            if (s == null) { Log.Write("BRIDGE career: the host's progress did not decode"); return; }
+            if (s.Sandbox != (SandboxSaveManager.CurrentSettings != null)) { Log.Write("BRIDGE career: host and this copy disagree on sandbox/career; progress not applied"); return; }
+            var changes = new List<string>();
+            ApplyDepth++;
+            try
+            {
+                // kudosh: AwardSilver keeps the OnSilverAwarded event (menus), the cumulative total is set to the host's
+                int diff = s.Silver - mg.TotalSilver();
+                if (diff != 0) { mg.AwardSilver(diff); changes.Add("kudosh " + (diff > 0 ? "+" : "") + diff); }
+                if (mg.TotalSilverCumulative() != s.SilverCumulative) Refl.Set(mg, "_totalSilverCumulative", s.SilverCumulative);
+
+                // unlocks: the host's set, by name. Unlock through the game's own call (events refresh the menus, level progression
+                // follows); a career client's extra unlocks are dropped from its in-memory list (host build requests decide anyway)
+                var mine = new List<string>();
+                foreach (ISilverUnlockToken t in mg.SilverUnlockables) { string n = TokenName(t); if (n != null) mine.Add(n); }
+                int added = 0, unresolved = 0;
+                foreach (string key in CareerState.Missing(s.Unlocks, mine))
+                {
+                    var u = ResolveToken(key) as ISilverUnlockable;
+                    if (u == null) { unresolved++; continue; }
+                    mg.UnlockItem(u, false, false); added++;
+                }
+                int removed = 0;
+                if (!s.Sandbox)
+                {
+                    var drop = new HashSet<string>(CareerState.Missing(mine, s.Unlocks), StringComparer.Ordinal);
+                    if (drop.Count > 0) removed = mg.SilverUnlockables.RemoveAll(t => { string n = TokenName(t); return n != null && drop.Contains(n); });
+                }
+                if (added > 0 || removed > 0) changes.Add("unlocks +" + added + (removed > 0 ? " -" + removed : ""));
+                if (unresolved > 0 && _unresolvedLogged++ < 3) Log.Write("BRIDGE career: " + unresolved + " host unlock(s) have no counterpart here (UGC or another install); skipped");
+
+                // research the host completed or has available
+                int research = 0;
+                foreach (string n in CareerState.Missing(s.Research, mg.CompletedResearchProjects.Select(d => Defs.Name(d))))
+                {
+                    var def = Defs.Find<ResearchProjectDefinition>(n);
+                    if (def != null) { mg.CompletedResearchProjects.Add(def); research++; }
+                }
+                var avail = Refl.Get(mg, "_availableResearchProjects") as IDictionary;
+                if (avail != null)
+                {
+                    var have = new List<string>(); foreach (object k in avail.Keys) have.Add(Defs.Name(k));
+                    foreach (string n in CareerState.Missing(s.Available, have))
+                    {
+                        var def = Defs.Find<ResearchProjectDefinition>(n);
+                        if (def != null) { mg.UnlockResearchProject(def); research++; }
+                    }
+                }
+                if (research > 0) changes.Add("research +" + research);
+
+                // hospitals: visible / unlocked / playable / played, stars. Only records this copy has.
+                var recs = Refl.Get(mg, "_hospitalRecordsByLevelID") as Dictionary<string, MetagameHospitalRecord>;
+                int marks = 0;
+                if (recs != null)
+                    foreach (HospitalMark h in s.Hospitals)
+                    {
+                        MetagameHospitalRecord r;
+                        if (!recs.TryGetValue(h.Id, out r) || r == null) continue;
+                        var cur = new HospitalMark { Id = h.Id, Visible = r.IsVisible(), Unlocked = r.IsUnlocked(), Playable = r.IsPlayable(), HasPlayed = r.HasPlayed(), RemixBadge = r.HasRemixBadgeBeenAwarded(), Star1 = r.HasStarBeenAwarded(0), Star2 = r.HasStarBeenAwarded(1), Star3 = r.HasStarBeenAwarded(2) };
+                        if (cur.Equals(h)) continue;
+                        Refl.Set(r, "_visible", h.Visible); Refl.Set(r, "_unlocked", h.Unlocked); Refl.Set(r, "_playable", h.Playable); Refl.Set(r, "_hasPlayed", h.HasPlayed);
+                        Refl.Set(r, "_remixBadgeAwarded", h.RemixBadge);
+                        var stars = Refl.Get(r, "_stars") as bool[];
+                        if (stars != null && stars.Length >= 3) { stars[0] = h.Star1; stars[1] = h.Star2; stars[2] = h.Star3; }
+                        marks++;
+                    }
+                if (marks > 0) changes.Add(marks + " hospital record(s)");
+                try { mg.ClearUnsavedChangesFlags(); } catch (Exception) { }
+            }
+            catch (Exception ex) { Log.Error("ApplyMeta", ex); }
+            finally { ApplyDepth--; }
+            if (changes.Count > 0)
+            {
+                string line = "BRIDGE career: mirrored the host's progress in memory (" + s.Summary() + "): " + string.Join(", ", changes.ToArray());
+                if (line != _lastMetaSummary) { _lastMetaSummary = line; Log.Write(line); }
+            }
+        }
+    }
+}

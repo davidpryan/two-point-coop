@@ -17,6 +17,8 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Consecutive digest mismatches of one client before the host sends it a fresh snapshot.</summary>
         public int DesyncLimit = 3;
         public double MinResyncSeconds = 5;
+        /// <summary>How often the host looks for a change of its metagame progress (career/sandbox unlocks, kudosh, stars) to send to clients.</summary>
+        public double MetaSeconds = 2;
         public double ActionSeconds = 10, LoadTimeoutSeconds = 120;
         /// <summary>A client asks the host for a resync when the ordered stream has a gap this long.</summary>
         public double GapSeconds = 5;

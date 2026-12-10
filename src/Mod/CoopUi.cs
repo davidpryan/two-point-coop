@@ -69,6 +69,7 @@ namespace TwoPointCoop.Mod
                         _rect.x = Mathf.Clamp(_rect.x, 0, Mathf.Max(0, w - 100)); _rect.y = Mathf.Clamp(_rect.y, 0, Mathf.Max(0, Screen.height / _scale - 40));
                     }
                     DrawToasts(w);
+                    LifecycleUi.Draw(w);
                 }
                 finally { GUI.matrix = old; }
             }

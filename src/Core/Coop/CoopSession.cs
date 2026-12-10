@@ -187,7 +187,7 @@ namespace TwoPointCoop.Core.Coop
 
         void DrainOrdered()
         {
-            if (State != ClientState.Active || !_bridge.InLevel) return;
+            if (State != ClientState.Active || !_bridge.InLevel || _hostAway) return;
             while (_buffer.Count > 0)
             {
                 long first = _buffer.Keys.First();

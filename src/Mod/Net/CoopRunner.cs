@@ -35,6 +35,7 @@ namespace TwoPointCoop.Mod.Net
         bool _closeRejected;
         long _got, _total;
         Action<string> _resync;
+        Action<string> _onLeft; Action<bool> _onEntered; Action<bool, string> _onSaving;   // host: the bridge's level-lifecycle events, forwarded to the session
 
         /// <summary>Steam host: the lobby id (0 until Steam has opened it, or when not hosting via Steam).</summary>
         public static ulong LobbyId { get { var r = Instance; var p = r == null ? null : r._transport as P2PTransport; return p == null || !p.LobbyReady ? 0UL : p.LobbyId; } }
@@ -143,6 +144,23 @@ namespace TwoPointCoop.Mod.Net
             _resync = why => { if (Session != null) Session.RequestResync(why); };
             bridge.ResyncWanted += _resync;
             var session = Session;
+            if (host)
+            {
+                // the host's level coming and going (loading another hospital or a save, level complete, map, menu) and its saves
+                _onLeft = why => { var s = Session; if (s != null) s.HostLevelChanging(why); };
+                _onEntered = same => { var s = Session; if (s != null) s.HostLevelReady(same); };
+                _onSaving = (on, why) => { var s = Session; if (s != null) s.HostBusy(on, why); };
+                bridge.HostLevelLeft += _onLeft; bridge.HostLevelEntered += _onEntered; bridge.HostSaving += _onSaving;
+            }
+            else
+            {
+                session.HostLifecycle += (k, txt) =>
+                {
+                    bridge.OnHostLifecycle(k, txt);
+                    if (k == "away") CoopUi.Toast("Host: " + txt + ". Waiting for it...", ToastKind.Warn);
+                    else if (k == "back") CoopUi.Toast("The host is back", ToastKind.Good);
+                };
+            }
             Bot.Sync.Attach(session);
             Bot.Requests.Attach(session, bridge);
             _got = _total = 0;
@@ -189,13 +207,22 @@ namespace TwoPointCoop.Mod.Net
         {
             var bridge = GameBridge.Instance;
             if (Session != null && Session.LocalIndex >= 0) _reached = true;
+            bool hostLeft = Session != null && Session.HostSaidBye;
             Stop(why);
             if (Settings.Role == Role.Host) return;
             if (rejected)
             {
                 SetFatal("the host refused this client: " + why);
                 Log.Write("[coop] client: " + _fatal + " (not retrying)");
-                GiveUp(bridge);
+                KeepPaused(bridge);
+                return;
+            }
+            if (hostLeft)
+            {
+                // the host closed the session on purpose (Stop hosting, quit): no reconnect attempts; the hospital stays, paused
+                SetFatal("the host ended the co-op session");
+                Log.Write("[coop] client: " + _fatal + " (not retrying)");
+                KeepPaused(bridge);
                 return;
             }
             _attempt++;
@@ -203,7 +230,7 @@ namespace TwoPointCoop.Mod.Net
             {
                 SetFatal("gave up after " + Settings.Retries + " reconnect attempt(s); last: " + why);
                 Log.Write("[coop] client: " + _fatal);
-                GiveUp(bridge);
+                KeepPaused(bridge);
                 return;
             }
             float wait = Settings.RetryDelay(_attempt);
@@ -212,7 +239,15 @@ namespace TwoPointCoop.Mod.Net
             Log.Write("[coop] client: connection closed (" + why + "); " + (_reached ? "retry " + _attempt + "/" + Settings.Retries : "the host has not answered yet, trying again") + " in " + wait.ToString("0.#") + " s");
         }
 
-        /// <summary>No more attempts: a client left in the host's hospital goes back to the main menu without saving (the
+        /// <summary>No more attempts and no host: the client keeps the host's hospital on screen, paused (EndSession did that), and the
+        /// "Return to the main menu" button of the co-op banner (LifecycleUi) takes it back without saving. Nothing is quit behind the
+        /// player's back: they may want to look at the hospital, and can join again from the co-op window.</summary>
+        static void KeepPaused(GameBridge bridge)
+        {
+            if (bridge != null && bridge.HostDataLoaded) Log.Write("[coop] client: the host's hospital stays loaded here, paused and never saved; the co-op banner offers \"Return to the main menu\"");
+        }
+
+        /// <summary>The player chose to leave: a client left in the host's hospital goes back to the main menu without saving (the
         /// host's hospital, or the career metagame that played it, must not end up in this player's slots).</summary>
         static void GiveUp(GameBridge bridge)
         {
@@ -289,6 +324,10 @@ namespace TwoPointCoop.Mod.Net
             if (bridge != null)
             {
                 if (_resync != null) bridge.ResyncWanted -= _resync;
+            if (_onLeft != null) bridge.HostLevelLeft -= _onLeft;
+            if (_onEntered != null) bridge.HostLevelEntered -= _onEntered;
+            if (_onSaving != null) bridge.HostSaving -= _onSaving;
+            _onLeft = null; _onEntered = null; _onSaving = null;
                 try { bridge.EndSession(why); } catch (Exception ex) { Log.Error("coop end session", ex); }
             }
             _resync = null;

@@ -69,10 +69,11 @@ Still open, with the reason:
 * **Staff renames, robo-janitor spawns** (`RoomItemRoboKitComponent.SpawnJanitor`: unkeyed applicant), `HospitalScenario`/`Level.SpawnStaffMember`.
 * Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.
 
-### M. Client-only pauses jump the calendar
-A client's own pause-time menu stops only its sim; `ApplyHostClock` then writes the host's date, skipping the client's
-`OnTimelineUpdated` for the missed days (daily/monthly logic never runs there). Either make any player's pause-time menu
-pause everyone, or advance the client by calling `TimelineManager.Update` with the difference instead of writing fields.
+### Fixed: client-only pauses jump the calendar (was M7)
+`ApplyHostClock` now plans with the game-free `ClockSync.Plan` (tests/LifecycleTest.cs): a client behind the host runs its own
+`TimelineManager.Update(delta)` (every missed midnight fires `OnTimelineUpdated`, outside the apply flag so the client blocks of the
+bridge stay in force); ahead inside the same day it sets the seconds back; ahead across a midnight it waits (no double day); only a
+difference of over 120 days (or 1.5 days ahead) writes the fields as before. See docs/LIFECYCLE.md. [IL]
 
 ### L
 * Hire replay spawns at the entrance (or the host's cursor position, with the held-staff plane offset) and never fires
