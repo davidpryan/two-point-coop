@@ -48,6 +48,7 @@ namespace TpmCoop
                 var a = new PlayerAction { Kind = kind, Player = 0 };
                 for (int i = 0; i + 1 < kv.Length; i += 2) a.Args[kv[i]] = kv[i + 1];
                 a.Args["done"] = "1";
+                GameIds.HostStamp(a);   // the native run happens right after: replays that create objects Pin to this counter
                 CoopPlugin.Say("[coop] host action " + kind + " " + string.Join(",", kv));
                 s.Submit(a);
                 return false;
@@ -100,6 +101,67 @@ namespace TpmCoop
             };
         }
 
+        // ---- per-frame work: feature files register a tick (run from the GameApp.Update postfix at the end of this file)
+
+        static readonly List<Action> _ticks = new List<Action>();
+        static int _tickErrors;
+        public static void OnTick(Action a) { if (a != null) _ticks.Add(a); }
+        internal static void Tick()
+        {
+            for (int i = 0; i < _ticks.Count; i++)
+            {
+                try { _ticks[i](); }
+                catch (Exception ex) { if (_tickErrors++ < 10) CoopPlugin.Error("sys tick", ex); }
+            }
+        }
+
+        public static float Now { get { try { return unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { return 0f; } } }
+
+        // ---- throttled capture for drag controls (sliders): at most one action per key every ThrottleSeconds; the last value
+        // always goes out (flushed by the tick)
+
+        public const float ThrottleSeconds = 0.25f;
+        sealed class Pending { public ActionKind Kind; public string[] Kv; }
+        static readonly Dictionary<string, Pending> _pending = new Dictionary<string, Pending>(StringComparer.Ordinal);
+        static readonly Dictionary<string, float> _lastSent = new Dictionary<string, float>(StringComparer.Ordinal);
+        static bool _throttleTick;
+
+        /// <summary>Like <see cref="Capture"/>, rate-limited per <paramref name="key"/>. True = skip the game's code (client).</summary>
+        public static bool Throttled(string key, ActionKind kind, params string[] kv)
+        {
+            if (!Active) return false;
+            if (!_throttleTick) { _throttleTick = true; OnTick(FlushThrottled); }
+            float now = Now, last;
+            if (!_lastSent.TryGetValue(key, out last) || now - last >= ThrottleSeconds || now < last)
+            {
+                _lastSent[key] = now;
+                _pending.Remove(key);
+                return Capture(kind, kv) || Runner.IsClient;
+            }
+            _pending[key] = new Pending { Kind = kind, Kv = kv };
+            return Runner.IsClient;
+        }
+
+        static void FlushThrottled()
+        {
+            if (_pending.Count == 0) return;
+            float now = Now;
+            List<string> due = null;
+            foreach (var kv in _pending)
+            {
+                float last;
+                if (!_lastSent.TryGetValue(kv.Key, out last) || now - last >= ThrottleSeconds || now < last) (due ?? (due = new List<string>())).Add(kv.Key);
+            }
+            if (due == null) return;
+            foreach (var k in due)
+            {
+                var p = _pending[k];
+                _pending.Remove(k);
+                _lastSent[k] = now;
+                if (Active) Capture(p.Kind, p.Kv);
+            }
+        }
+
         // ---- formatting
 
         public static string S(long v) { return v.ToString(Inv); }
@@ -113,59 +175,19 @@ namespace TpmCoop
         public static double D(string s, double d = 0) { double v; return double.TryParse(s, NumberStyles.Float, Inv, out v) ? v : d; }
         public static bool B(string s) { return s == "1"; }
 
-        // ---- lookups
+        // ---- lookups: forwarders to GameIds (src/Ids/GameIds.cs, the single id service). Ids in actions are the host's ids.
 
-        /// <summary>Any level ManagedEntity (room, item, staff, floor area) by its game long id [IL: ManagedEntity.ID is the save id].</summary>
-        public static T Ref<T>(long id) where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
-        {
-            if (id == 0) return null;
-            try
-            {
-                ManagedEntity me;
-                if (!ManagedEntityDirectory.TryGetReference(id, out me, false) || me == null) return null;
-                return me.TryCast<T>();
-            }
-            catch (Exception) { return null; }
-        }
+        /// <summary>Any level ManagedEntity (room, item, staff, floor area) by the host's id [IL: ManagedEntity.ID is the save id].</summary>
+        public static T Ref<T>(long hostId) where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase { return GameIds.Get<T>(hostId); }
 
-        public static long IdOf(ManagedEntity e) { try { return e != null ? e.ID : 0; } catch (Exception) { return 0; } }
+        /// <summary>The host's id of an entity on this copy (what an action carries).</summary>
+        public static long IdOf(ManagedEntity e) { return GameIds.HostId(e); }
 
-        /// <summary>Staff by the host's id (see <see cref="StaffIds"/>).</summary>
-        public static StaffInstance Staff(long hostId)
-        {
-            var sm = StaffManager.Instance;
-            if (sm == null || hostId == 0) return null;
-            StaffInstance s;
-            return sm.TryGetStaff(StaffIds.Local(hostId), out s) ? s : null;
-        }
+        /// <summary>Staff by the host's id.</summary>
+        public static StaffInstance Staff(long hostId) { return GameIds.Staff(hostId); }
 
-        static readonly Dictionary<Type, Dictionary<long, unitycore::UnityEngine.Object>> _defs = new Dictionary<Type, Dictionary<long, unitycore::UnityEngine.Object>>();
-
-        /// <summary>A definition asset (ScriptableObjectWithID) by its save-stable long ID [IL: *DefinitionID.ID / ScriptableObjectWithID.ID].
-        /// Searches the loaded objects of that type once per type, then caches; a miss rescans (an asset loaded later).</summary>
-        public static T Def<T>(long id) where T : TPS.Core.Serialisation.ScriptableObjectWithID
-        {
-            if (id == 0) return null;
-            try
-            {
-                var t = Il2CppType.Of<T>();
-                Type key = typeof(T);
-                Dictionary<long, unitycore::UnityEngine.Object> map;
-                unitycore::UnityEngine.Object o;
-                if (_defs.TryGetValue(key, out map) && map.TryGetValue(id, out o) && o != null) return o.TryCast<T>();
-                map = new Dictionary<long, unitycore::UnityEngine.Object>();
-                foreach (var x in unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(t))
-                {
-                    var d = x.TryCast<T>();
-                    if (d != null) map[d.ID] = x;
-                }
-                _defs[key] = map;
-                return map.TryGetValue(id, out o) ? o.TryCast<T>() : null;
-            }
-            catch (Exception ex) { CoopPlugin.Error("Def " + typeof(T).Name + " " + id, ex); return null; }
-        }
-
-        public static long DefId(TPS.Core.Serialisation.ScriptableObjectWithID d) { try { return d != null ? d.ID : 0; } catch (Exception) { return 0; } }
+        public static T Def<T>(long id) where T : TPS.Core.Serialisation.ScriptableObjectWithID { return GameIds.Def<T>(id); }
+        public static long DefId(TPS.Core.Serialisation.ScriptableObjectWithID d) { return GameIds.DefId(d); }
 
         // ---- GameEvents tap: drop the events a blocked UI call raised on a client
 
@@ -240,26 +262,21 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>Host staff id -> this copy's staff id. Staff loaded from the shared save have the same id on every copy (identity).
-    /// A staff member hired during the session is created by each copy's own hire code, which takes the next ManagedEntity id of
-    /// that copy; visitors diverge (README option B), so those ids differ. The hire replay records the pair (see Staff.cs).
-    /// TODO(reconcile with worker C's id service): fold into the shared host-id map when it lands.</summary>
-    public static class StaffIds
+    /// <summary>A new level: worker-B per-level state starts over (the id map itself is reset by BuildNet's / GameIds' own hooks).</summary>
+    [HarmonyLib.HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.OnLevelLoad))]
+    static class Sys_LevelLoad
     {
-        static readonly Dictionary<long, long> _toLocal = new Dictionary<long, long>();
-        static readonly Dictionary<long, long> _toHost = new Dictionary<long, long>();
-
-        public static long Local(long hostId) { long v; return _toLocal.TryGetValue(hostId, out v) ? v : hostId; }
-        public static long Host(long localId) { long v; return _toHost.TryGetValue(localId, out v) ? v : localId; }
-        public static long HostOf(StaffInstance s) { return s == null ? 0 : Host(Sys.IdOf(s)); }
-
-        public static void Map(long hostId, long localId)
+        static void Postfix()
         {
-            if (hostId == 0 || localId == 0) return;
-            _toLocal[hostId] = localId; _toHost[localId] = hostId;
-            if (hostId != localId) CoopPlugin.Say("[coop] staff id host " + hostId + " = local " + localId);
+            try { Research.ResetForeign(); StaffSync.ResetHires(); DigestCounts.Invalidate(); }
+            catch (Exception ex) { CoopPlugin.Error("level load reset", ex); }
         }
+    }
 
-        public static void Clear() { _toLocal.Clear(); _toHost.Clear(); }
+    /// <summary>Runs <see cref="Sys.Tick"/> once per frame (one more postfix on the per-frame method the session pump uses).</summary>
+    [HarmonyLib.HarmonyPatch(typeof(GameApp), nameof(GameApp.Update))]
+    static class Sys_TickPump
+    {
+        static void Postfix() { Sys.Tick(); }
     }
 }

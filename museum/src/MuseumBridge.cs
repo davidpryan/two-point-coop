@@ -114,6 +114,7 @@ namespace TpmCoop
         {
             refuse = null;
             if (!InLevel) { refuse = "not in a museum"; return false; }
+            DigestCounts.Invalidate();
             // host, its own action already done natively by the game (Gate): nothing to apply, the session broadcasts it
             if (!replay && a.Get("done") == "1" && a.Player == LocalPlayer) return true;
             if (!replay && Runner.IsHost && !a.Args.ContainsKey(GameIds.ArgKey)) GameIds.HostStamp(a);
@@ -179,6 +180,7 @@ namespace TpmCoop
         public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload)
         {
             if (Runner.IsHost || !InLevel) return;
+            DigestCounts.Invalidate();
             bool was = Applying;
             Applying = true;
             try
@@ -189,8 +191,21 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("decision " + domain, ex); }
             finally { Applying = was; }
         }
-        public IList<EntityState> ReadEntities() { return new List<EntityState>(); }
-        public void ApplyEntities(IList<EntityState> host) { }
+        /// <summary>Host: guests (and staff positions) for the entity stream (Sync/Guests.cs).</summary>
+        public IList<EntityState> ReadEntities()
+        {
+            var list = new List<EntityState>();
+            if (!InLevel) return list;
+            GuestSync.Read(list);
+            return list;
+        }
+
+        /// <summary>Client: host guests become puppets, missing ones are made, gone ones removed (Sync/Guests.cs).</summary>
+        public void ApplyEntities(IList<EntityState> host)
+        {
+            if (Runner.IsHost || !InLevel) return;
+            GuestSync.Apply(host);
+        }
 
         public IDictionary<string, string> Digest()
         {
@@ -202,6 +217,7 @@ namespace TpmCoop
             d["paused"] = Time.IsPausedByUser ? "1" : "0";
             var tp = TicketPriceManager.Instance;
             if (tp != null) d["ticket"] = tp.TicketPrice.ToString(Inv);
+            DigestCounts.Write(d);   // n.rooms, n.items, n.staff, n.exped, n.loans, n.research (cached, at most once per second)
             return d;
         }
 

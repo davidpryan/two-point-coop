@@ -69,11 +69,16 @@ namespace TpmCoop
 
         public static bool IsHost { get { var s = Session; return s != null && s.Role == CoopRole.Host; } }
 
+        /// <summary>Set once CoopPlugin has applied the late patch classes; nothing runs before (no intercepts yet).</summary>
+        public static bool PatchesReady { get; private set; }
+        public static void OnPatchesReady() { PatchesReady = true; }
+
         /// <summary>Called on the Unity main thread every frame.</summary>
         public void Tick()
         {
             try
             {
+                if (!PatchesReady) return;
                 var bridge = MuseumBridge.Instance;
                 if (bridge == null) return;
                 Ui.CoopUi.Tick();

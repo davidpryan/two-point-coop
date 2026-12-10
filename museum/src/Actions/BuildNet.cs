@@ -30,8 +30,8 @@ namespace TpmCoop
     /// take a savedID [IL], so a replay creates its objects with the host's ids: save-stable [IL]. If an id is already used
     /// locally by something else (a client-only visitor), the object is created with a fresh id and the pair is kept in
     /// <see cref="Map"/> [guess: should be rare once visitors are host-owned]. Definitions are named by
-    /// ScriptableObjectWithID.ID [IL; RoomSaveData.DefinitionID uses the same ids].
-    /// TODO(unify): move the id lookups into worker C's museum/src/Ids/GameIds.cs once it exists.</summary>
+    /// ScriptableObjectWithID.ID [IL; RoomSaveData.DefinitionID uses the same ids]. The id and definition helpers here forward to
+    /// GameIds (src/Ids/GameIds.cs), the single id service.</summary>
     public static class BuildNet
     {
         public static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -112,18 +112,15 @@ namespace TpmCoop
             finally { Suppress--; }
         }
 
-        // ---- ids
+        // ---- ids: thin forwarders to GameIds (the single id service, src/Ids/GameIds.cs)
 
-        /// <summary>host id -> local id, only for objects that could not get the host's id on this copy.</summary>
-        static readonly Dictionary<long, long> _map = new Dictionary<long, long>();
-        static readonly Dictionary<long, long> _back = new Dictionary<long, long>();
-        public static void Map(long hostId, long localId) { if (hostId != localId && hostId != 0) { _map[hostId] = localId; _back[localId] = hostId; } }
-        public static long Local(long hostId) { long l; return _map.TryGetValue(hostId, out l) ? l : hostId; }
-        public static long HostOf(long localId) { long h; return _back.TryGetValue(localId, out h) ? h : localId; }
-        /// <summary>Forget the id map (a new level or a resync from the host's save makes all ids equal again).</summary>
-        public static void ResetIds() { _map.Clear(); _back.Clear(); _defs.Clear(); }
+        public static void Map(long hostId, long localId) { GameIds.Map(hostId, localId); }
+        public static long Local(long hostId) { return GameIds.Local(hostId); }
+        public static long HostOf(long localId) { return GameIds.HostOf(localId); }
+        /// <summary>Forget the id map and definition caches (a new level or a resync from the host's save makes all ids equal again).</summary>
+        public static void ResetIds() { GameIds.ResetMap(); GameIds.ClearDefs(); }
 
-        public static long Id(ManagedEntity e) { return e == null ? 0 : e.ID; }
+        public static long Id(ManagedEntity e) { return GameIds.Id(e); }
         public static string S(long v) { return v.ToString(Inv); }
         public static string S(int v) { return v.ToString(Inv); }
         public static string F(float v) { return v.ToString("R", Inv); }
@@ -145,57 +142,13 @@ namespace TpmCoop
         }
 
         /// <summary>The live level entity with this (host) id, or null.</summary>
-        public static ManagedEntity Ent(long hostId)
-        {
-            if (hostId == 0) return null;
-            try
-            {
-                ManagedEntity me;
-                return ManagedEntityDirectory.TryGetReference(Local(hostId), out me, false) ? me : null;
-            }
-            catch (Exception) { return null; }
-        }
-        public static GameItemInstance Item(long id) { var e = Ent(id); return e == null ? null : e.TryCast<GameItemInstance>(); }
-        public static FloorAreaInstance Area(long id) { var e = Ent(id); return e == null ? null : e.TryCast<FloorAreaInstance>(); }
-        public static RoomInstance Room(long id) { var e = Ent(id); return e == null ? null : e.TryCast<RoomInstance>(); }
-
-        /// <summary>The savedID to create an object with on this copy: the host's id when it is free here, else null (fresh id,
-        /// mapped afterwards with <see cref="Bind"/>).</summary>
-        public static Il2CppSystem.Nullable<long> SavedId(long hostId)
-        {
-            if (hostId == 0 || Ent(hostId) != null) return new Il2CppSystem.Nullable<long>();
-            return new Il2CppSystem.Nullable<long>(hostId);
-        }
-
-        /// <summary>After creating an object for host id <paramref name="hostId"/>: record the mapping if it got another id, and
-        /// keep this copy's id counter past the host's id so later local objects never reuse it [guess: savedID does not
-        /// advance NextLevelID].</summary>
-        public static void Bind(long hostId, ManagedEntity made)
-        {
-            if (made == null || hostId == 0) return;
-            Map(hostId, made.ID);
-            try { if (ManagedEntityDirectory.NextLevelID <= made.ID) ManagedEntityDirectory.NextLevelID = made.ID + 1; }
-            catch (Exception) { }
-        }
-
-        /// <summary>Every live level entity of type T (scan of the directory; for reverse lookups such as "which floor area owns
-        /// this tile-material object"). Not cheap: call on player actions only.</summary>
-        public static List<T> All<T>() where T : ManagedEntity
-        {
-            var res = new List<T>();
-            try
-            {
-                var d = ManagedEntityDirectory._lookupLevel;
-                if (d == null) return res;
-                foreach (var kv in d)
-                {
-                    var t = kv.Value == null ? null : kv.Value.TryCast<T>();
-                    if (t != null) res.Add(t);
-                }
-            }
-            catch (Exception ex) { CoopPlugin.Error("scan entities", ex); }
-            return res;
-        }
+        public static ManagedEntity Ent(long hostId) { return GameIds.Ent(hostId); }
+        public static GameItemInstance Item(long id) { return GameIds.Item(id); }
+        public static FloorAreaInstance Area(long id) { return GameIds.FloorArea(id); }
+        public static RoomInstance Room(long id) { return GameIds.Room(id); }
+        public static Il2CppSystem.Nullable<long> SavedId(long hostId) { return GameIds.SavedId(hostId); }
+        public static void Bind(long hostId, ManagedEntity made) { GameIds.Bind(hostId, made); }
+        public static List<T> All<T>() where T : ManagedEntity { return GameIds.All<T>(); }
 
         /// <summary>Walk an interop collection through reflection (for collection types from assemblies we do not reference).</summary>
         public static IEnumerable<object> Enumerate(object coll)
@@ -209,62 +162,10 @@ namespace TpmCoop
             while ((bool)move.Invoke(e, null)) yield return cur.GetValue(e);
         }
 
-        // ---- definitions (ScriptableObjectWithID.ID)
+        // ---- definitions (ScriptableObjectWithID.ID): forwarders to GameIds
 
-        static readonly Dictionary<long, ScriptableObjectWithID> _defs = new Dictionary<long, ScriptableObjectWithID>();
-
-        public static long DefId(ScriptableObjectWithID d) { return d == null ? 0 : d.ID; }
-
-        /// <summary>A loaded definition asset by id: game items and rooms through the level's DefinitionsDatabase [IL], anything
-        /// else by scanning loaded assets of type T (Resources.FindObjectsOfTypeAll) [guess: the asset is loaded on both
-        /// copies whenever a player could pick it].</summary>
-        public static T Def<T>(long id) where T : ScriptableObjectWithID
-        {
-            if (id == 0) return null;
-            ScriptableObjectWithID hit;
-            if (_defs.TryGetValue(id, out hit) && hit != null)
-            {
-                var t0 = hit.TryCast<T>();
-                if (t0 != null) return t0;
-            }
-            try
-            {
-                var db = TPS.Game.Save.LevelSaveDataCreator.DefinitionsDatabase;
-                if (db != null)
-                {
-                    if (typeof(T) == typeof(GameItemDefinition) && db.GameItemDefinitionDatabase != null)
-                    {
-                        GameItemDefinition g;
-                        if (db.GameItemDefinitionDatabase.TryGetValue(id, out g) && g != null) { _defs[id] = g; return g.TryCast<T>(); }
-                    }
-                    if (typeof(T) == typeof(RoomDefinition) && db.RoomDefinitionDatabase != null)
-                    {
-                        RoomDefinition r;
-                        if (db.RoomDefinitionDatabase.TryGetValue(id, out r) && r != null) { _defs[id] = r; return r.TryCast<T>(); }
-                    }
-                    if (typeof(T) == typeof(FloorAreaDefinition) && db.FloorAreaDefinitionDatabase != null)
-                    {
-                        FloorAreaDefinition f;
-                        if (db.FloorAreaDefinitionDatabase.TryGetValue(id, out f) && f != null) { _defs[id] = f; return f.TryCast<T>(); }
-                    }
-                }
-            }
-            catch (Exception ex) { CoopPlugin.Error("definitions database", ex); }
-            try
-            {
-                var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<T>());
-                if (all != null)
-                    foreach (var o in all)
-                    {
-                        var s = o == null ? null : o.TryCast<ScriptableObjectWithID>();
-                        if (s == null) continue;
-                        _defs[s.ID] = s;
-                    }
-                if (_defs.TryGetValue(id, out hit) && hit != null) return hit.TryCast<T>();
-            }
-            catch (Exception ex) { CoopPlugin.Error("find definition " + typeof(T).Name + " " + id, ex); }
-            return null;
-        }
+        public static long DefId(ScriptableObjectWithID d) { return GameIds.DefId(d); }
+        public static T Def<T>(long id) where T : ScriptableObjectWithID { return GameIds.Def<T>(id); }
 
         // ---- tile grids (GridArray<bool>) as text "w,h,base64bits"
 

@@ -14,6 +14,11 @@ namespace TpmCoop
     ///                   exhibit (ExhibitDefinitionID), type, staff (comma list of host staff ids, one per AssignedStaff slot, 0 = empty)
     ///                                                              (ExpeditionManager.AddExpedition)
     ///   op exped.dilemma: poi, choice                              (Expedition.SetDilemmaChoice)
+    ///   op exped.cancel: poi                                       (Expedition.Cancel, the player's recall) [IL names]
+    ///   op exped.claim: poi, reward (RewardID), idx (index in Expedition.Rewards), inv (move to inventory)
+    ///                                                              (ExpeditionManager.OnRewardClaimed, the RewardClaimed listener) [IL
+    ///                                                              names; guess: the claim is that listener, it creates the reward item,
+    ///                                                              so the replay runs under GameIds.Pin]
     /// Decisions:
     ///   exped.dilemma: poi, host Random seed, chosen dilemma id    (ExpeditionManager.ChooseDilemma)
     ///   exped.reward: poi, host Random seed, reward id             (ExpeditionManager.SelectReward)
@@ -32,6 +37,15 @@ namespace TpmCoop
                 e.SetDilemmaChoice(Sys.I(a.Get("choice")));
                 return true;
             }));
+            ActionRegistry.OnOp("exped.cancel", Sys.H((PlayerAction a, bool replay, out string refuse) =>
+            {
+                var e = Find(Sys.L(a.Get("poi")), out refuse);
+                if (e == null) return false;
+                if (!replay && !e.CanCancel()) { refuse = "that expedition can no longer be recalled"; return false; }
+                e.Cancel();
+                return true;
+            }));
+            ActionRegistry.OnOp("exped.claim", Sys.H(ApplyClaim));
             DecisionHub.On("exped.dilemma", OnDilemmaDecision);
             DecisionHub.On("exped.reward", OnRewardDecision);
         }
@@ -40,7 +54,7 @@ namespace TpmCoop
         {
             refuse = null;
             var em = ExpeditionManager.Instance;
-            var def = Sys.Def<WorldMapLocationPOIDefinition>(poiDefId);
+            var def = GameIds.Def<WorldMapLocationPOIDefinition>(poiDefId);
             Expedition e;
             if (em != null && def != null && em.TryGetExpeditionForLocation(def, out e) && e != null) return e;
             refuse = "no expedition at that location";
@@ -52,7 +66,7 @@ namespace TpmCoop
             refuse = null;
             var em = ExpeditionManager.Instance;
             var wm = WorldMap.Instance;
-            var loc = Sys.Def<WorldMapLocationDefinition>(Sys.L(a.Get("loc")));
+            var loc = GameIds.Def<WorldMapLocationDefinition>(Sys.L(a.Get("loc")));
             WorldMapLocationPOI poi = null;
             if (em == null || wm == null || loc == null || !wm.GetWorldMapLocationPOI(new WorldMapLocationPOIDefinitionID(Sys.L(a.Get("poi"))), out poi) || poi == null)
             { refuse = "unknown expedition location"; return false; }
@@ -70,12 +84,50 @@ namespace TpmCoop
                 {
                     long host = Sys.L(ids[i]);
                     if (host == 0 || slots[i] == null) continue;
-                    var st = Sys.Staff(host);
+                    var st = GameIds.Staff(host);
                     if (st == null) { refuse = "an assigned staff member is gone"; if (!replay) return false; continue; }
-                    slots[i].Staff = new StaffInstanceID(Sys.IdOf(st));
+                    slots[i].Staff = new StaffInstanceID(GameIds.Id(st));
                 }
             em.AddExpedition(s);
             return true;
+        }
+
+        static bool ApplyClaim(PlayerAction a, bool replay, out string refuse)
+        {
+            var e = Find(Sys.L(a.Get("poi")), out refuse);
+            if (e == null) return false;
+            var em = ExpeditionManager.Instance;
+            IExpeditionRewardInstance reward = null;
+            long rid = Sys.L(a.Get("reward"));
+            int idx = Sys.I(a.Get("idx"), -1);
+            var list = e.Rewards;
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count && reward == null; i++)
+                {
+                    try { if (list[i] != null && list[i].RewardID == rid) reward = list[i]; } catch (Exception) { }
+                }
+                if (reward == null && idx >= 0 && idx < list.Count) reward = list[idx];
+            }
+            if (reward == null) { refuse = "that expedition reward is not here (yet)"; return false; }
+            var ev = new TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed();
+            ev.Expedition = e;
+            ev.Reward = reward;
+            ev.MoveToInventory = Sys.B(a.Get("inv"));
+            using (GameIds.Pin(a)) em.OnRewardClaimed(ref ev);
+            return true;
+        }
+
+        internal static string[] ClaimArgs(TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed ev)
+        {
+            var e = ev.Expedition;
+            if (e == null || e.POI == null) return null;
+            long rid = 0; int idx = -1;
+            var r = ev.Reward;
+            try { if (r != null) rid = r.RewardID; } catch (Exception) { }
+            var list = e.Rewards;
+            if (list != null && r != null) for (int i = 0; i < list.Count; i++) if (list[i] != null && list[i].Pointer == r.Pointer) { idx = i; break; }
+            return new[] { "op", "exped.claim", "poi", Sys.S(GameIds.DefId(e.POI)), "reward", Sys.S(rid), "idx", Sys.S(idx), "inv", Sys.S(ev.MoveToInventory) };
         }
 
         // ---- host outcomes
@@ -132,9 +184,9 @@ namespace TpmCoop
                 var poi = settings.POI;
                 var staff = new List<string>();
                 var slots = settings.AssignedStaff;
-                if (slots != null) for (int i = 0; i < slots.Length; i++) staff.Add(slots[i] != null ? Sys.S(StaffIds.Host(slots[i].Staff.ID)) : "0");
+                if (slots != null) for (int i = 0; i < slots.Length; i++) staff.Add(slots[i] != null ? Sys.S(GameIds.HostOf(slots[i].Staff.ID)) : "0");
                 return Sys.RunOp(out __state, "exped.start",
-                    "loc", Sys.S(Sys.DefId(settings.Location)), "poi", Sys.S(poi != null ? Sys.DefId(poi.Definition) : 0), "item", Sys.S(settings.ItemID.ID),
+                    "loc", Sys.S(GameIds.DefId(settings.Location)), "poi", Sys.S(poi != null ? GameIds.DefId(poi.Definition) : 0), "item", Sys.S(settings.ItemID.ID),
                     "approach", Sys.S((int)settings.Approach), "cargo", Sys.S(settings.CargoModule.ID), "exhibit", Sys.S(settings.ChosenExhibit.ID),
                     "type", Sys.S((int)settings.ExpeditionType), "staff", string.Join(",", staff));
             }
@@ -148,7 +200,7 @@ namespace TpmCoop
     {
         static void Postfix(Expedition expedition)
         {
-            try { if (expedition != null && expedition.POI != null) Expeditions.LastDilemma.Remove(Sys.DefId(expedition.POI)); } catch (Exception) { }
+            try { if (expedition != null && expedition.POI != null) Expeditions.LastDilemma.Remove(GameIds.DefId(expedition.POI)); } catch (Exception) { }
         }
     }
 
@@ -158,7 +210,7 @@ namespace TpmCoop
         static bool Prefix(Expedition __instance, int choiceIndex)
         {
             if (__instance.POI == null) return true;
-            return !Sys.Op("exped.dilemma", "poi", Sys.S(Sys.DefId(__instance.POI)), "choice", Sys.S(choiceIndex));
+            return !Sys.Op("exped.dilemma", "poi", Sys.S(GameIds.DefId(__instance.POI)), "choice", Sys.S(choiceIndex));
         }
     }
 
@@ -168,7 +220,7 @@ namespace TpmCoop
         static void Prefix(WorldMapLocationPOIDefinition definition, out byte[] __state)
         {
             __state = null;
-            long poi = Sys.DefId(definition);
+            long poi = GameIds.DefId(definition);
             if (DecisionHub.HostLive) { __state = HostOnly.Seed(); return; }
             if (!DecisionHub.BlockLocal) return;
             __state = Expeditions.UseSeed(false, poi);
@@ -179,11 +231,11 @@ namespace TpmCoop
             if (DecisionHub.HostLive)
             {
                 long last;   // UpdateDilemma may ask again for the same expedition: announce changes only
-                if (Expeditions.LastDilemma.TryGetValue(Sys.DefId(definition), out last) && last == __result.ID) return;
-                Expeditions.LastDilemma[Sys.DefId(definition)] = __result.ID;
-                var w = new Sys.W().L(Sys.DefId(definition));
+                if (Expeditions.LastDilemma.TryGetValue(GameIds.DefId(definition), out last) && last == __result.ID) return;
+                Expeditions.LastDilemma[GameIds.DefId(definition)] = __result.ID;
+                var w = new Sys.W().L(GameIds.DefId(definition));
                 var r = new Sys.R(__state); w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
-                DecisionHub.Emit("exped.dilemma", Sys.S(Sys.DefId(definition)), w.L(__result.ID).ToArray());
+                DecisionHub.Emit("exped.dilemma", Sys.S(GameIds.DefId(definition)), w.L(__result.ID).ToArray());
                 return;
             }
             HostOnly.SetSeed(__state);   // give the client its own Random state back
@@ -196,7 +248,7 @@ namespace TpmCoop
         static void Prefix(WorldMapLocationPOI poi, out byte[] __state)
         {
             __state = null;
-            long id = poi != null ? Sys.DefId(poi.Definition) : 0;
+            long id = poi != null ? GameIds.DefId(poi.Definition) : 0;
             if (DecisionHub.HostLive) { __state = HostOnly.Seed(); return; }
             if (!DecisionHub.BlockLocal || id == 0) return;
             __state = Expeditions.UseSeed(true, id);
@@ -204,7 +256,7 @@ namespace TpmCoop
         static void Postfix(WorldMapLocationPOI poi, IExpeditionRewardInstance __result, byte[] __state)
         {
             if (__state == null) return;
-            long id = poi != null ? Sys.DefId(poi.Definition) : 0;
+            long id = poi != null ? GameIds.DefId(poi.Definition) : 0;
             if (DecisionHub.HostLive)
             {
                 var w = new Sys.W().L(id);
@@ -216,5 +268,37 @@ namespace TpmCoop
             }
             HostOnly.SetSeed(__state);
         }
+    }
+
+    /// <summary>The player recalls an expedition.</summary>
+    [HarmonyPatch(typeof(Expedition), nameof(Expedition.Cancel))]
+    static class Exp_Cancel
+    {
+        static bool Prefix(Expedition __instance, out bool __state)
+        {
+            __state = false;
+            if (__instance.POI == null) return true;
+            return Sys.RunOp(out __state, "exped.cancel", "poi", Sys.S(GameIds.DefId(__instance.POI)));
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
+    }
+
+    /// <summary>The player claims an expedition reward (the reward scene raises RewardClaimed; this listener applies it).</summary>
+    [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.OnRewardClaimed))]
+    static class Exp_Claim
+    {
+        static bool Prefix(ref TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed e, out bool __state)
+        {
+            __state = false;
+            if (!Sys.Active || e == null) return true;
+            try
+            {
+                var args = Expeditions.ClaimArgs(e);
+                if (args == null) return true;
+                return Sys.Run(out __state, ActionKind.GameSpecific, args);
+            }
+            catch (Exception ex) { CoopPlugin.Error("expedition claim intercept", ex); return true; }
+        }
+        static void Postfix(bool __state) { Sys.Unnest(__state); }
     }
 }

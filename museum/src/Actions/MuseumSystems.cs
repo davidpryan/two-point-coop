@@ -17,7 +17,8 @@ namespace TpmCoop
     /// Decisions (seeded replay): visitor.vip, visitor.inspection, visitor.start, visitor.permanent, event.start, event.stop,
     ///   adopt.generate, adopt.pool; objective.add (definition id).
     /// HostState.Extra: rating (MuseumRatingManager.Rating), act (ActManager.CurrentAct), care (AnimalAdoptionManager.TotalCarePoints),
-    ///   pools (applicant pool fingerprint; a lasting mismatch makes the client ask for op applicant.resync).</summary>
+    ///   pools (applicant pool fingerprint; a lasting mismatch makes the client ask for op applicant.resync),
+    ///   rsch (research points per room, Research.cs).</summary>
     public static class MuseumSystems
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -30,12 +31,12 @@ namespace TpmCoop
             HostOnly.On("visitor.permanent", (s, r) => { var m = VisitorManager.Instance; if (m != null) m.TryCreateParkPermanentInspection(r.I()); });
             HostOnly.On("event.start", (s, r) =>
             {
-                var m = LevelWideEventsManager.Instance; var d = Sys.Def<LevelWideEventDefinition>(r.L());
+                var m = LevelWideEventsManager.Instance; var d = GameIds.Def<LevelWideEventDefinition>(r.L());
                 if (m != null && d != null) m.Start(d); else CoopPlugin.Say("[coop] level event " + s + " not found");
             });
             HostOnly.On("event.stop", (s, r) =>
             {
-                var m = LevelWideEventsManager.Instance; var d = Sys.Def<LevelWideEventDefinition>(r.L());
+                var m = LevelWideEventsManager.Instance; var d = GameIds.Def<LevelWideEventDefinition>(r.L());
                 if (m != null && d != null) m.Stop(d);
             });
             HostOnly.On("adopt.generate", (s, r) => { var m = AnimalAdoptionManager.Instance; if (m != null) m.GenerateAdoption(); });
@@ -43,7 +44,7 @@ namespace TpmCoop
             DecisionHub.On("objective.add", (s, occ, payload) =>
             {
                 var m = LevelObjectivesManager.Instance;
-                var d = Sys.Def<ObjectiveDefinition>(new Sys.R(payload).L());
+                var d = GameIds.Def<ObjectiveDefinition>(new Sys.R(payload).L());
                 if (m == null || d == null) { CoopPlugin.Say("[coop] objective " + s + " not found"); return; }
                 var none = new Il2CppSystem.Nullable<ObjectiveSaveData>();
                 m.AddObjective(d, ref none);
@@ -54,7 +55,7 @@ namespace TpmCoop
             {
                 refuse = null;
                 var m = AnimalAdoptionManager.Instance;
-                var d = Sys.Def<ExhibitDefinition>(Sys.L(a.Get("def")));
+                var d = GameIds.Def<ExhibitDefinition>(Sys.L(a.Get("def")));
                 if (m == null || d == null) { refuse = "unknown animal"; return false; }
                 m.RequestAdvert(d, (ESex)Sys.I(a.Get("sex")), Sys.I(a.Get("count"), 1));
                 return true;
@@ -79,7 +80,7 @@ namespace TpmCoop
             ad.CarePoints = Sys.I(a.Get("care"));
             ad.IsAdvert = Sys.B(a.Get("advert"));
             ad.IsSick = Sys.B(a.Get("sick"));
-            m.AdoptAnimal(ad);
+            using (GameIds.Pin(a)) m.AdoptAnimal(ad);   // the animal is a new level object: the host's ids
             return true;
         }
 
@@ -109,7 +110,7 @@ namespace TpmCoop
         {
             nest = false;
             long item = 0;
-            try { item = Sys.IdOf(t.TourItem); } catch (Exception) { }
+            try { item = GameIds.HostId(t.TourItem); } catch (Exception) { }
             if (item == 0) return true;
             return Sys.RunOp(out nest, "tour.edit", "item", Sys.S(item), "what", what, "x", Sys.S(x), "on", Sys.S(on));
         }
@@ -128,6 +129,7 @@ namespace TpmCoop
                 var ad = AnimalAdoptionManager.Instance;
                 if (ad != null) x["care"] = ad.TotalCarePoints.ToString(Inv);
                 x["pools"] = StaffSync.Fingerprint();
+                x["rsch"] = Research.ReadProgress();
             }
             catch (Exception ex) { CoopPlugin.Error("host extras read", ex); }
         }
@@ -149,6 +151,7 @@ namespace TpmCoop
                 var ad = AnimalAdoptionManager.Instance;
                 if (ad != null && x.TryGetValue("care", out v)) { int c = Sys.I(v, ad.TotalCarePoints); if (c != ad.TotalCarePoints) ad.TotalCarePoints = c; }
                 if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v);
+                if (x.TryGetValue("rsch", out v)) Research.ApplyProgress(v);
             }
             catch (Exception ex) { CoopPlugin.Error("host extras apply", ex); }
         }
@@ -201,7 +204,7 @@ namespace TpmCoop
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state, LevelWideEventDefinition definition)
         {
-            long id = Sys.DefId(definition);
+            long id = GameIds.DefId(definition);
             HostOnly.Post(__state, "event.start", Sys.S(id), new Sys.W().L(id));
         }
     }
@@ -212,7 +215,7 @@ namespace TpmCoop
         static bool Prefix(out HostOnly.St __state) { return HostOnly.Pre(out __state); }
         static void Postfix(HostOnly.St __state, LevelWideEventDefinition definition)
         {
-            long id = Sys.DefId(definition);
+            long id = GameIds.DefId(definition);
             HostOnly.Post(__state, "event.stop", Sys.S(id), new Sys.W().L(id));
         }
     }
@@ -256,7 +259,7 @@ namespace TpmCoop
         static bool Prefix(ExhibitDefinition definition, ESex sex, int count)
         {
             if (definition == null) return true;
-            return !Sys.Op("adopt.advert", "def", Sys.S(Sys.DefId(definition)), "sex", Sys.S((int)sex), "count", Sys.S(count));
+            return !Sys.Op("adopt.advert", "def", Sys.S(GameIds.DefId(definition)), "sex", Sys.S((int)sex), "count", Sys.S(count));
         }
     }
 
@@ -329,7 +332,7 @@ namespace TpmCoop
         {
             if (!DecisionHub.HostLive || definition == null) return;
             try { if (saveData != null && saveData.HasValue) return; } catch (Exception) { }
-            long id = Sys.DefId(definition);
+            long id = GameIds.DefId(definition);
             DecisionHub.Emit("objective.add", Sys.S(id), new Sys.W().L(id).ToArray());
         }
     }
