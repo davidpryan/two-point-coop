@@ -1,0 +1,20 @@
+# Harmony targets of TwoPointCoop checked against Assembly-CSharp (made by tools/hook-inventory)
+game	1.30.0
+assembly-mvid	d72f2880-2f82-4527-8377-3a9aa638f2a6
+H	Hook_MainScriptUpdate	TH20.MainScript.Update()	nonpublic	instance
+H	Probe_AddApplicant	TH20.JobApplicantPool.AddApplicant(System.Single[];TH20.WeightedList`1[[TH20.QualificationDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];TH20.CharacterTraitsManager;TH20.Metagame;TH20.Level)	public	instance
+H	Probe_AppLoad	TH20.App.Load(TH20.SaveFileHeader)	public	instance
+H	Probe_ApplyRoomChanges	TH20.BuildingLogic.ApplyRoomChanges(TH20.Room;TH20.FloorPlan;TH20.IWallVisualOverrideDefinition;TH20.IFloorVisualOverrideDefinition)	nonpublic	instance
+H	Probe_ChallengePlay	TH20.ChallengeSchedule.Play()	nonpublic	instance
+H	Probe_CreatePatient	TH20.CharacterManager.CreatePatient(TH20.IllnessDefinition;UnityEngine.Vector3;TH20.PatientDefinition;System.Boolean;System.Boolean;System.Int32;System.String)	public	instance
+H	Probe_CursorDeleteObject	TH20.BuildEvents.CursorDeleteObject(TH20.ICursorSelectable)	nonpublic	instance
+H	Probe_DeleteRoomInternal	TH20.BuildEvents.DeleteRoomInternal(TH20.Room)	nonpublic	instance
+H	Probe_DestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Character)	public	instance
+H	Probe_ModifyBalance	TH20.FinanceManager.ModifyBalance(TH20.FinanceManager+ModifyBalanceParams)	nonpublic	instance
+H	Probe_PlaceItem	TH20.CursorRoomItem.PlaceItem()	nonpublic	instance
+H	Probe_PlotBuy	TH20.HospitalPlot.Buy()	public	instance
+H	Probe_QuickSave	TH20.App.QuickSaveInstantly()	public	instance
+H	Probe_SpawnStaff	TH20.CharacterManager.SpawnStaff(TH20.JobApplicant;UnityEngine.Vector3;System.Boolean)	public	instance
+H	Probe_StaffFire	TH20.Staff.Fire()	public	instance
+H	Probe_TimelineUpdate	TH20.TimelineManager.Update(System.Single)	public	instance
+H	Probe_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance

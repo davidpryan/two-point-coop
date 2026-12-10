@@ -1,0 +1,62 @@
+# Mod skeleton and probe mode
+
+Namespace `TwoPointCoop.Mod`, Unity Mod Manager + Harmony 2, C# 6, built with mcs. Status: probe mode only (log, no behaviour change, no networking).
+
+## Build
+
+```
+# once: Harmony 2 from NuGet (Lib.Harmony, lib/net472/0Harmony.dll) into local/lib/net472/ (gitignored)
+tools/build-mod.sh "<TPH_Data/Managed>"        # -> bin/TwoPointCoop.dll + bin/Info.json
+tools/hook-inventory/run.sh "<TPH_Data/Managed>" 1.30.0   # checks every Harmony target exists; writes hooks/hooks-1.30.0.txt
+```
+`build-mod.sh` also compiles `src/Core/**` and `src/Mod/Testing/**` when present. Never commit game DLLs (`.gitignore` blocks `*.dll`).
+
+## Install (TEST COPY ONLY)
+
+Never install into the real game (F:\TPH). Make a separate copy of the game folder, install Unity Mod Manager into the copy, then put `bin/TwoPointCoop.dll` and `Info.json` into `<copy>\Mods\TwoPointCoop\`. Saves: use test saves only.
+
+Optional `coop.cfg` in the copy's game folder (working directory), for scripted copies:
+```
+role=host          # solo | host | client
+ip=127.0.0.1
+port=7777
+allow_untested=0   # 1 = run on a game version not in the tested list
+```
+The role/ip/port also show in the mod's UMM settings panel (not saved yet).
+
+## Version gate
+
+`GameVersionNumber.Version` must be in `Game.TestedVersions` (1.30.0). Otherwise the mod logs `REFUSED` and installs nothing unless `allow_untested=1`. The DLC list (`DLCManager.AvailableItems`, with installed flag) is logged once the App is captured.
+
+## Probe mode
+
+Harmony patches (log only, each wrapped so it cannot break the game). Loading fails loudly (logged, no patches kept) if zero methods patch or any expected class does not.
+
+| Probe | Game method | Logs |
+|---|---|---|
+| money | `FinanceManager.ModifyBalance(ModifyBalanceParams)` | amount, flags, room, balance before |
+| room commit | `BuildingLogic.ApplyRoomChanges` | edited room (null = new), floor plan, balance |
+| room sell | `BuildEvents.DeleteRoomInternal` | room, balance (after confirm popup) |
+| item place | `CursorRoomItem.PlaceItem` | item, position, rotation, cost, floor plan, mode |
+| item sell | `BuildEvents.CursorDeleteObject` | target type, item |
+| plot | `HospitalPlot.Buy` | index in WorldState.HospitalPlots, cost, name |
+| patients | `CharacterManager.CreatePatient` (7-arg factory) | illness, position, ambulance id; result id |
+| despawn | `CharacterManager.DestroyCharacter` | type, id, name |
+| staff spawn | `CharacterManager.SpawnStaff` | applicant, position; result id |
+| applicants | `JobApplicantPool.AddApplicant` | pool, applicant count after |
+| fire | `Staff.Fire` | id, name |
+| speed/pause | `GameTime.UpdateTimeScale` | only when `Time.timeScale` changes: old -> new, index, pause flags |
+| day tick | `TimelineManager.Update` | on each day change: date, balance |
+| load | `App.Load` | save name, level id, save version |
+| save | `App.QuickSaveInstantly` | balance |
+| challenge | `ChallengeSchedule.Play` | (fires when a challenge is chosen) |
+| capture | `MainScript.Update` postfix | not a probe; captures the App instance |
+
+## Reading probe.log
+
+File: `Mods/TwoPointCoop/probe.log` in the test copy, appended each session (`==== session start ====`). Line format:
+`[HH:mm:ss.fff] [f<frame>] PROBE <Class.Method> key=value ...` (frame is `Time.frameCount`). Startup lines list the game version, DLCs, every `patched ...` method and the final `probe mode active, N patches`. Lines starting `ERROR` are failures. Suggested first run: load a test save, build a room, place and sell an item, hire and fire, change speed, pause, save, and check each action appears once, in order, with sane arguments.
+
+## Overlay
+
+`Overlay` (IMGUI) draws a green marker at our own cursor (`CursorManager.WorldPosition`) as a test, and a red marker for `Overlay.SetRemoteCursor(Vector3, label)`.
