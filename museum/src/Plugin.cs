@@ -11,7 +11,11 @@ namespace TpmCoop
     /// without it BepInEx's chainloader aborts on this Unity 6 build before any plugin loads.
     ///
     /// ClassInjector is broken on Unity 6000.0.63, so this plugin cannot add its own MonoBehaviour: the session is pumped
-    /// from a Harmony postfix on GameApp.Update (see Patches.cs).</summary>
+    /// from a Harmony postfix on GameApp.Update (see Patches.cs), and the co-op window borrows an existing game component's
+    /// OnGUI (Ui/UiHost.cs).
+    ///
+    /// Each Harmony patch class is applied on its own: a target that a game update renamed loses only that patch (logged),
+    /// not every patch after it.</summary>
     [BepInPlugin("tpm.coop", "Two Point Museum co-op", Version)]
     public class CoopPlugin : BasePlugin
     {
@@ -30,13 +34,21 @@ namespace TpmCoop
             MuseumBridge.Create(ReadGameVersion(root));
             ActionRegistry.RegisterAll();
             Runner.Create(cfg);
-            try
+            cfg.ApplyStartupRole(s => L.LogMessage("[coop] " + s));
+            PatchEach(new Harmony("tpm.coop"));
+        }
+
+        static void PatchEach(Harmony h)
+        {
+            int ok = 0, failed = 0;
+            foreach (var t in AccessTools.GetTypesFromAssembly(typeof(CoopPlugin).Assembly))
             {
-                var h = new Harmony("tpm.coop");
-                h.PatchAll(typeof(CoopPlugin).Assembly);
-                foreach (var m in h.GetPatchedMethods()) L.LogMessage("[coop] patched " + m.DeclaringType + "." + m.Name);
+                if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0) continue;
+                try { h.CreateClassProcessor(t).Patch(); ok++; }
+                catch (Exception ex) { failed++; L.LogError("[coop] patch " + t.Name + " failed: " + (ex.InnerException ?? ex).Message); }
             }
-            catch (Exception ex) { Error("Harmony PatchAll", ex); }
+            foreach (var m in h.GetPatchedMethods()) L.LogMessage("[coop] patched " + m.DeclaringType + "." + m.Name);
+            L.LogMessage("[coop] " + ok + " patch classes applied, " + failed + " failed");
         }
 
         static string ReadGameVersion(string root)

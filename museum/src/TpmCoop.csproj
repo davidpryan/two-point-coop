@@ -10,6 +10,10 @@
     <!-- GameApp derives from UnityEngine.MonoBehaviour, so patching it needs the interop CoreModule.
          Aliased so its public System.Runtime.CompilerServices.NullableAttribute copy does not hijack lambda codegen (CS0656). -->
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll" Private="false" Aliases="unitycore" />
+    <!-- Join (save files), co-op window (IMGUI), hotkeys (Input System). -->
+    <Reference Include="$(GameDir)\BepInEx\interop\TPS.Core.Platform.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\Unity.InputSystem.dll" Private="false" />
     <!-- Shared co-op core from the Hospital mod, compiled in as source (no game references). -->
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
   </ItemGroup>
