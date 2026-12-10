@@ -44,6 +44,8 @@ tools/build-core.sh      # bin/TwoPointCoop.Core.dll, with the Steam transport
 NOSTEAM=1 tools/build-core.sh   # without it
 ```
 
+Long randomized sessions (2-4 players over simulated links, no game): `tools/soak.sh [seeds]` runs the `CoopHarden` fuzz (churn, duplicates and reordering, network changes, forced and corrupted resyncs) and `CoopSoak` (`tests/CoopSoakTest.cs`: the host saving and changing level mid-game, clients running their own patient sim under host authority, one player on a much worse link, every player going for the same object in the same tick, drops while loading, and every request ending exactly once) over that many seeds each, and prints each failure with the command that reruns its seed (`COOP_FUZZ_ONLY=<seed>` / `COOP_SOAK_ONLY=<seed>`, the latter with log tails). The normal test run does 12 and 10 seeds.
+
 `build-core.sh` looks for `com.rlabrecque.steamworks.net.dll` in `$GAME_MANAGED` (default `/mnt/user-data/uploads/TPH/TPH_Data/Managed`); if it is missing it builds with `-d:NOSTEAM`. The TCP tests use port 12990 plus `COOP_TEST_PORT_OFFSET` (set it to run several copies at once). `tools/test-files.sh --excluded` lists what is left out of the test build.
 
 ## Lessons from Kingmaker that shape the mod

@@ -35,7 +35,7 @@ Everything except the save stream and entity frames is a `MsgType.Game` message:
 | `act.ans` | H to requester | `Hostask.MakeAnswer`: `ok` or `why` |
 | `act.done` | H to all | the confirmed action (as `act.req`, with the host's annotations) + `seq` |
 | `dec` | H to all | `seq`, `dom`, `sub`, `occ`, `pl` (base64) |
-| `hs` | H to C | `HostState` (`ep`, `lv`, `bal`, `y/m/d`, `sp`, `pa`, `rep`, `x.<extra>`), 4 Hz and on change |
+| `hs` | H to C | `HostState` (`ep`, `lv`, `bal`, `y/m/d`, `sp`, `pa`, `rep`, `x.<extra>`), 4 Hz and on change. `n` numbers each one (a client ignores one older than the last it applied); `sq` is the stream number it already includes (a client that has not applied that far holds it, newest wins, until it has, so a confirmed action is never counted on top of a state that already has it) |
 | `Snapshot` / `SnapDelta` | H to C | `ReadEntities()` via `SnapdeltaHost`, 2 Hz; client answers `snapack` (or `snapkey`) |
 | `lc` | H to C | lifecycle notice: `k` = `away` (`t` = why: the host left its level), `back` (same level, resume), `busy` / `idle` (the host is saving); while away the host sends no `hs`, entity frames, digests or stream, and refuses requests |
 | `meta` | H to C | the host's metagame progress (`b` = base64 `CareerState`, `v` version), at 0.5 Hz on change and right after a client is in step |
