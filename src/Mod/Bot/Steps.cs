@@ -46,6 +46,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "build-room": return NeedLevel(s, Ops.BuildRoom);
                 case "place-item": return NeedLevel(s, Ops.PlaceItem);
                 case "hire": return Ops.Hire(c);
+                case "sell-item": return NeedLevel(s, Ops.SellItem);
+                case "fire-staff": return NeedLevel(s, Ops.FireStaff);
                 case "speed": return Speed(s);
                 case "pause": return Pause(s);
                 case "quicksave": return QuickSave(s);
@@ -72,14 +74,16 @@ namespace TwoPointCoop.Mod.Bot
             double d; return double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out d) ? d : dflt;
         }
 
+        /// <summary>Measures real in-game time: whole days (TotalGameDaysPassed) plus the clock inside the day (Hour/Minutes), so a step
+        /// started mid-day still waits N full days (GameAlgorithmsConfig.SecondsPerDay = 4 game seconds, so a day is short at low speeds too).</summary>
         static StepResult WaitDays(StepCtx c)
         {
             if (!Ops.InLevel()) return StepResult.Fail("not in a level");
-            int now = Game.Level.TimelineManager.TotalGameDaysPassed;
-            if (c.First) { c.State["start"] = now; c.State["last"] = now; }
-            int start = c.Get<int>("start");
-            int want = (int)ParseNum(c.Line.Arg(0), 1);
-            if (now - start >= want) return StepResult.Pass("day " + start + " -> " + now);
+            double now = Digest.GameHours(Game.Level);
+            if (c.First) c.State["start"] = now;
+            double start = c.Get<double>("start");
+            double want = ParseNum(c.Line.Arg(0), 1);
+            if (now - start >= want * 24.0) return StepResult.Pass("game hours " + start.ToString("0.#", CultureInfo.InvariantCulture) + " -> " + now.ToString("0.#", CultureInfo.InvariantCulture) + " (day " + Game.Level.TimelineManager.TotalGameDaysPassed + ", " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " real s)");
             return StepResult.Pending;
         }
 

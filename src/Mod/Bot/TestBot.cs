@@ -101,8 +101,9 @@ namespace TwoPointCoop.Mod.Bot
             catch (Exception ex)
             {
                 Out("FAIL step " + (_index + 1) + " threw: " + ex);
-                _fail++; _index++; _ctx = null;
-                if (_index >= _steps.Count) Finish();
+                // Tick already points _index at the step that threw (it advances when a step starts), so do not advance again.
+                _fail++; _ctx = null;
+                if (_index + 1 >= _steps.Count) Finish();
             }
         }
 
