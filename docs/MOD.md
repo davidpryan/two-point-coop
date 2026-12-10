@@ -26,7 +26,16 @@ role=host          # solo | host | client
 ip=127.0.0.1
 port=7777
 allow_untested=0   # 1 = run on a game version not in the tested list
+name=Player        # player name shown to the others
+retries=5          # client: reconnect attempts after a lost link or a host drop (0 = never); before the host was
+                   #   ever reached, a refused connection is retried without limit (the host may still be loading)
+retry_seconds=2    # client: first wait before reconnecting, doubled per attempt...
+retry_max_seconds=30   # ...up to this
+load_timeout=300   # host: seconds a joining client may take (start the game mode, load the save) before it is dropped
 ```
+Host: if the port cannot be opened the log says `[coop] host: cannot listen on <port>: ...`, hosting stops for this run and
+the test bot's `wait-session` fails at once with that reason. Client: it can join from anywhere, the main menu included
+(see docs/BRIDGE.md, Join flow); a host refusal (version, DLC, full) is not retried.
 The role/ip/port also show in the mod's UMM settings panel (not saved yet).
 
 ## Version gate

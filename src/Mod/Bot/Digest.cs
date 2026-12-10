@@ -10,7 +10,7 @@ namespace TwoPointCoop.Mod.Bot
     /// Keys: balance, day, rooms, items, hospital-items, staff, patients, speed, paused, reputation (when readable).</summary>
     public static class Digest
     {
-        public static readonly string[] Keys = { "balance", "day", "rooms", "items", "hospital-items", "staff", "patients", "speed", "paused" };
+        public static readonly string[] Keys = { "balance", "day", "rooms", "items", "hospital-items", "staff", "patients", "speed", "paused", "gamehours" };
 
         public static bool TryGet(string key, out double value)
         {
@@ -26,10 +26,18 @@ namespace TwoPointCoop.Mod.Bot
                 case "hospital-items": value = CountItems(l, true); return true;
                 case "staff": value = l.CharacterManager.StaffMembers.Count; return true;
                 case "patients": value = l.CharacterManager.Patients.Count; return true;
+                case "gamehours": value = GameHours(l); return true;
                 case "speed": value = l.GameTime.TimeScaleIndex; return true;
                 case "paused": value = l.GameTime.IsPausedByUser ? 1 : 0; return true;
             }
             return false;
+        }
+
+        /// <summary>Total elapsed game time in hours: whole days * 24 + the clock inside the current day.</summary>
+        public static double GameHours(Level l)
+        {
+            TimelineManager tm = l.TimelineManager;
+            return tm.TotalGameDaysPassed * 24.0 + tm.Hour + tm.Minutes / 60.0;
         }
 
         static int CountRooms(Level l, bool hospital)

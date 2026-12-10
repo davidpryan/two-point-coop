@@ -364,59 +364,168 @@ namespace TwoPointCoop.Mod.Bot
 
         // ------------------------------------------------------------------ place an item in an existing room/corridor
         /// <summary>Mirrors CursorRoomItem.PlaceItem for a non-blueprint floor plan: new RoomItem, FloorPlan.AddItem, create visual,
-        /// AddToWorld, then raise BuildEvents.OnRoomItemPurchased so FinanceManager charges. [IL], never run.</summary>
+        /// AddToWorld, then raise BuildEvents.OnRoomItemPurchased so FinanceManager charges. Validity comes from the game's own
+        /// RoomAlgorithms.ValidateRoomItems (item.IsValid). With "auto" every free corridor tile and rotation is tried until valid.</summary>
         public static StepResult PlaceItem(StepLine s)
         {
             Level l = Game.Level;
             if (l == null) return StepResult.Fail("not in a level");
             RoomItemDefinition def = FindItem(s.Arg(0));
-            if (def == null) return StepResult.Fail("unknown item '" + s.Arg(0) + "'; see dump-defs");
+            if (def == null) return StepResult.Fail("unknown item '" + s.Arg(0) + "'" + CloseItemMatches(s.Arg(0)) + "; see dump-defs");
+            int before = l.FinanceManager.Balance;
             int x, z, rot;
             if (s.Arg(1).ToLowerInvariant() == "auto")
             {
-                Room hosp = HospitalRoom(l);
-                if (hosp == null) return StepResult.Fail("no hospital room");
-                var found = FindFreeCorridorTile(l, hosp);
-                if (!found.HasValue) return StepResult.Fail("no free corridor tile");
-                x = found.Value.X; z = found.Value.Y; rot = 0;
-                int.TryParse(s.Arg(2), out rot);
+                int rot0 = 0;
+                int.TryParse(s.Arg(2), out rot0);
+                int tries = 0; string lastWhy = "no free corridor tile";
+                foreach (HospitalMap hm in l.WorldState.HospitalMaps)
+                {
+                    if (hm.Room == null || hm.Plot == null || !hm.Plot.Bought) continue;
+                    foreach (GridCoord g in FreeCorridorTiles(l, hm))
+                        for (int k = 0; k < 4; k++)
+                        {
+                            if (++tries > 4000) return StepResult.Fail("gave up after " + tries + " placements; last: " + lastWhy);
+                            int r = (rot0 + 90 * k) % 360;
+                            RoomItem placed = TryPlaceItem(l, hm.Room, def, g.X, g.Y, r, out lastWhy);
+                            if (placed != null)
+                                return StepResult.Pass(SafeName(def) + " in corridor at " + g.X + "," + g.Y + " rot " + r + " (" + tries + " tries), balance " + before + " -> " + l.FinanceManager.Balance);
+                        }
+                }
+                return StepResult.Fail("no valid free corridor placement for '" + SafeName(def) + "' after " + tries + " tries; last: " + lastWhy);
             }
-            else if (!int.TryParse(s.Arg(1), out x) || !int.TryParse(s.Arg(2), out z)) return StepResult.Fail("usage: place-item <item> <x> <z> <rot>  |  place-item <item> auto [rot]");
-            else int.TryParse(s.Arg(3), out rot);
+            if (!int.TryParse(s.Arg(1), out x) || !int.TryParse(s.Arg(2), out z)) return StepResult.Fail("usage: place-item <item> <x> <z> <rot>  |  place-item <item> auto [rot]");
+            int.TryParse(s.Arg(3), out rot);
             Room room = l.WorldState.GetRoomAtWorldCoord(new GridCoord(x, z), true, false);
             if (room == null) return StepResult.Fail("no room or corridor at " + x + "," + z);
-            FloorPlan fp = room.FloorPlan;
-            int before = l.FinanceManager.Balance, n0 = fp.Items.Count;
-            var item = new RoomItem(def, fp, l) { WorldPosition = GridCoord.GridCoordToWorldPosition(x, z), Rotation = rot };
-            fp.AddItem(item);
-            if (room.FloorPlanVisual != null) room.FloorPlanVisual.CreateRoomItems();
-            item.AddToWorld(true);
-            RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, l.WorldState, null, null);
-            if (!item.IsValid) { fp.RemoveItem(item); try { item.Destroy(); } catch (Exception) { } return StepResult.Fail("item invalid at " + x + "," + z + ": " + item.InvalidReasonDebug); }
-            item.HasBeenPurchased = true;
-            l.BuildEvents.OnRoomItemPurchased.InvokeSafe(item);
-            l.BuildEvents.OnRoomItemPlaced.InvokeSafe(item, fp);
-            return StepResult.Pass(SafeName(def) + " in " + room.Definition._type + " at " + x + "," + z + " items " + n0 + " -> " + fp.Items.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
+            string why;
+            RoomItem item = TryPlaceItem(l, room, def, x, z, rot, out why);
+            if (item == null) return StepResult.Fail("item invalid at " + x + "," + z + ": " + why);
+            return StepResult.Pass(SafeName(def) + " in " + room.Definition._type + " at " + x + "," + z + ", balance " + before + " -> " + l.FinanceManager.Balance);
         }
 
-        public static Room HospitalRoom(Level l)
+        /// <summary>Adds the item, validates it with the game's own check, and either commits (purchase events) or rolls back.</summary>
+        static RoomItem TryPlaceItem(Level l, Room room, RoomItemDefinition def, int x, int z, int rot, out string why)
         {
-            foreach (HospitalMap hm in l.WorldState.HospitalMaps) if (hm.Room != null && hm.Plot != null && hm.Plot.Bought) return hm.Room;
+            FloorPlan fp = room.FloorPlan;
+            var item = new RoomItem(def, fp, l) { WorldPosition = GridCoord.GridCoordToWorldPosition(x, z), Rotation = rot };
+            fp.AddItem(item);
+            try
+            {
+                if (room.FloorPlanVisual != null) room.FloorPlanVisual.CreateRoomItems();
+                item.AddToWorld(true);
+                RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, l.WorldState, null, null);
+                if (item.IsValid)
+                {
+                    item.HasBeenPurchased = true;
+                    l.BuildEvents.OnRoomItemPurchased.InvokeSafe(item);
+                    l.BuildEvents.OnRoomItemPlaced.InvokeSafe(item, fp);
+                    why = null;
+                    return item;
+                }
+                why = item.InvalidReasonDebug;
+            }
+            catch (Exception ex) { why = ex.GetType().Name + ": " + ex.Message; }
+            try { item.RemoveFromWorld(true); } catch (Exception) { }
+            try { fp.RemoveItem(item); } catch (Exception) { }
+            try { if (room.FloorPlanVisual != null) room.FloorPlanVisual.CreateRoomItems(); } catch (Exception) { }
+            try { item.Destroy(); } catch (Exception) { }
             return null;
         }
 
-        static GridCoord? FindFreeCorridorTile(Level l, Room hosp)
+        /// <summary>Corridor tiles of a hospital plot: inside the plot's floor plan, not inside a built room, no item there.
+        /// FloorPlan.GetItemsAtCoord returns null (not an empty list) for an untouched tile, which was the old NullReferenceException.</summary>
+        static IEnumerable<GridCoord> FreeCorridorTiles(Level l, HospitalMap hm)
         {
-            FloorPlan fp = hosp.FloorPlan;
+            FloorPlan fp = hm.Room.FloorPlan;
+            if (fp == null) yield break;
             for (int i = 0; i < fp.Width(); i++)
                 for (int j = 0; j < fp.Height(); j++)
                 {
                     if (!fp[i, j]) continue;
                     GridCoord g = fp.Anchor + new GridCoord(i, j);
                     if (l.WorldState.GetRoomAtWorldCoord(g, false, false) != null) continue;
-                    if (fp.GetItemsAtCoord(new GridCoord(i, j)).Count > 0) continue;
-                    return g;
+                    List<RoomItem> here = fp.GetItemsAtCoord(new GridCoord(i, j));
+                    if (here != null && here.Count > 0) continue;
+                    yield return g;
                 }
+        }
+
+        static string CloseItemMatches(string key)
+        {
+            Level l = Game.Level; if (l == null) return "";
+            string want = key.Replace('_', ' ').ToLowerInvariant();
+            var scored = new List<KeyValuePair<int, string>>();
+            foreach (var si in l.Metagame.RoomItemDatabase.Instance.RoomItems)
+            {
+                RoomItemDefinition d = si.Instance; if (d == null || d.ItemDeprecated) continue;
+                string nm = SafeName(d), low = nm.ToLowerInvariant();
+                int score = Edit(want, low);
+                if (low.Contains(want) || want.Contains(low)) score = Math.Min(score, 1);
+                foreach (string tok in want.Split(' ')) if (tok.Length > 2 && low.Contains(tok)) score = Math.Min(score, 2);
+                scored.Add(new KeyValuePair<int, string>(score, nm + " (id " + AssetId(si) + ")"));
+            }
+            scored.Sort((p, q) => p.Key.CompareTo(q.Key));
+            var sb = new StringBuilder(" (did you mean: ");
+            for (int i = 0; i < Math.Min(5, scored.Count); i++) sb.Append(i > 0 ? ", " : "").Append('"').Append(scored[i].Value).Append('"');
+            return sb.Append(')').ToString();
+        }
+
+        static int Edit(string a, string b)
+        {
+            var d = new int[a.Length + 1, b.Length + 1];
+            for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+            for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+            for (int i = 1; i <= a.Length; i++)
+                for (int j = 1; j <= b.Length; j++)
+                    d[i, j] = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            return d[a.Length, b.Length];
+        }
+
+        // ------------------------------------------------------------------ sell item / fire staff
+        /// <summary>Sells an item the way BuildingLogic does for removed items: OnRoomItemSold (finance refund) then OnRoomItemDestroy
+        /// (BuildEvents.RoomItemDestroy removes it from the floor plan and world). [IL]</summary>
+        public static StepResult SellItem(StepLine s)
+        {
+            Level l = Game.Level;
+            if (l == null) return StepResult.Fail("not in a level");
+            RoomItemDefinition def = FindItem(s.Arg(0));
+            if (def == null) return StepResult.Fail("unknown item '" + s.Arg(0) + "'" + CloseItemMatches(s.Arg(0)));
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r.FloorPlan == null) continue;
+                foreach (RoomItem it in new List<RoomItem>(r.FloorPlan.Items))
+                {
+                    if (it.Definition != def || !it.HasBeenPurchased) continue;
+                    int before = l.FinanceManager.Balance, n0 = r.FloorPlan.Items.Count;
+                    l.BuildEvents.OnRoomItemSold.InvokeSafe(it);
+                    l.BuildEvents.OnRoomItemDestroy.InvokeSafe(it);
+                    return StepResult.Pass(SafeName(def) + " sold from " + r.Definition._type + ", items " + n0 + " -> " + r.FloorPlan.Items.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
+                }
+            }
+            return StepResult.Fail("no placed '" + SafeName(def) + "' to sell");
+        }
+
+        /// <summary>Fires the first staff member (optionally of one type) by raising CharacterEvents.OnStaffFired, as the inspector's
+        /// Fire confirmation does; CharacterEvents handles it by calling Staff.Fire(). [IL]</summary>
+        public static StepResult FireStaff(StepLine s)
+        {
+            Level l = Game.Level;
+            if (l == null) return StepResult.Fail("not in a level");
+            string want = s.Arg(0).Length > 0 ? MapStaff(s.Arg(0)) : null;
+            foreach (Staff st in new List<Staff>(l.CharacterManager.StaffMembers))
+            {
+                if (want != null && !string.Equals(st.Definition._type.ToString(), want, StringComparison.OrdinalIgnoreCase)) continue;
+                int n0 = l.CharacterManager.StaffMembers.Count;
+                l.CharacterEvents.OnStaffFired.InvokeSafe(st);
+                return StepResult.Pass(st.Definition._type + " fired, staff " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + " (leaves after walking out)");
+            }
+            return StepResult.Fail("no staff member" + (want != null ? " of type " + want : "") + " to fire");
+        }
+
+        public static Room HospitalRoom(Level l)
+        {
+            foreach (HospitalMap hm in l.WorldState.HospitalMaps) if (hm.Room != null && hm.Plot != null && hm.Plot.Bought) return hm.Room;
             return null;
         }
 
