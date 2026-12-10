@@ -18,7 +18,7 @@ static class P2PSessionTest
         var sw = Stopwatch.StartNew();
         try
         {
-            FourPlayers(); HostStopsHosting(); ClientLeaves(); CrashAndRejoin(); SlowUpload();
+            FourPlayers(); HostStopsHosting(); ClientLeaves(); CrashAndRejoin(); SlowUpload(); HostLosesLobby(); HostRestarts();
             int n; if (!int.TryParse(Environment.GetEnvironmentVariable("COOP_P2P_SEEDS"), out n) || n <= 0) n = 6;
             for (int s = 1; s <= n; s++) Fuzz(s);
         }
@@ -72,14 +72,14 @@ static class P2PSessionTest
         }
 
         /// <summary>A player joins the host's lobby (a returning player keeps their Steam account; their game is a new run).</summary>
-        public Member Join(string name, string key, Action<FakeHospital> game = null)
+        public Member Join(string name, string key, Action<FakeHospital> game = null, Func<FakeSteam, P2PTransport> transport = null)
         {
             var old = Clients.LastOrDefault(c => c.Name == name);
             var m = new Member { Name = name, Key = key, Steam = old != null ? old.Steam : Net.NewUser(name) };
             m.Steam.Offline = false;
             m.Game = new FakeHospital(name, _seed * 31 + 100 + Clients.Count) { InLevelFlag = false };
             if (game != null) game(m.Game);
-            m.T = P2PTransport.Join(m.Steam, Lobby, Tag, "0.1.0", 0, Clock);
+            m.T = transport != null ? transport(m.Steam) : P2PTransport.Join(m.Steam, Lobby, Tag, "0.1.0", 0, Clock);
             m.Session = new CoopSession(m.Game, m.T, Role.Client, Opts(m), Clock);
             m.Game.Session = m.Session;
             Hook(m);
@@ -222,6 +222,112 @@ static class P2PSessionTest
         Check(joined && b.Game.Loads == 1, "B loads a 3 MB save over a 400 KB/s upload (" + w.Host.Steam.Refused + " sends Steam refused for now)");
         Check(worst < 2.5, "meanwhile A's requests come back in at most " + worst.ToString("0.00") + " s (the save is on the bulk lane)");
         Check(w.Settle(60) == "", "everyone agrees afterwards");
+    }
+
+    /// <summary>#256/#257 end to end: Steam takes the host out of its own lobby (a lost connection to Steam) and hands the lobby to a
+    /// player. The host opens a new lobby; the players' reconnect (P2PRejoin) finds it through the host's presence, never takes the
+    /// player who now owns the old lobby for the host, and gets back in with the same slots.</summary>
+    static void HostLosesLobby()
+    {
+        var w = new World(6);
+        ulong oldLobby = w.Lobby;
+        // presence ("Join Game" in the friends list): the lobby the host owns now
+        Func<ulong, ulong> presence = id => w.Net.Lobbies.Values.Where(l => l.Members.Contains(id) && l.Owner == id).Select(l => l.Id).FirstOrDefault();
+        var rejoins = new Dictionary<Member, P2PRejoin>();
+        Func<string, string, Member> join = (name, key) =>
+        {
+            P2PRejoin r = null;
+            // B is not the host's Steam friend: it never sees the host's presence, and finds the new lobby by a lobby search (#327)
+            bool friend = name != "B";
+            Func<ulong, string, ulong> search = (host, tag) => w.Net.Lobbies.Values.Where(l => l.Data.ContainsKey(P2PTransport.LobbyHostKey) && l.Data[P2PTransport.LobbyHostKey] == host.ToString() && l.Data["mod"] == tag).Select(l => l.Id).LastOrDefault();
+            var m = w.Join(name, key, null, steam => { r = new P2PRejoin(() => steam, friend ? presence : (id => 0UL), Tag, "0.1.0", oldLobby) { Clock = w.Clock, SearchLobby = search }; return r.First(); });
+            rejoins[m] = r;
+            return m;
+        };
+        var a = join("A", "ka"); var b = join("B", "kb");
+        w.RunUntil(() => w.Active(a) && w.Active(b), 30);
+        int ia = a.Session.LocalIndex, ib = b.Session.LocalIndex;
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        w.Run(1);
+        w.Net.Leave(oldLobby, w.Host.Steam.MyId);   // Steam drops the host from its lobby: A owns it now
+        bool relobbied = w.RunUntil(() => w.Host.T.Relobbies == 1 && w.Host.T.LobbyReady && w.Host.T.LobbyId != oldLobby, 20);
+        Check(relobbied, "the host notices it lost its lobby and opens a new one (" + w.Host.T.Relobbies + ")");
+        w.RunUntil(() => a.Session.State == ClientState.Closed && b.Session.State == ClientState.Closed, 20);
+        Check(a.Session.State == ClientState.Closed && !a.Session.HostSaidBye, "the players' sessions end without a goodbye, so they reconnect");
+        // each player's runner reconnects through P2PRejoin.Next: the host's presence names the new lobby
+        var again = new List<Member>();
+        foreach (var m in new[] { a, b })
+        {
+            m.T.Dispose(); m.Gone = true;
+            var t = rejoins[m].Next();
+            var n = new Member { Name = m.Name, Key = m.Key, Steam = m.Steam, T = t };
+            n.Game = new FakeHospital(m.Name, 900 + again.Count) { InLevelFlag = false };
+            n.Session = new CoopSession(n.Game, t, Role.Client, new SessionOptions { Name = n.Name, ModVersion = "0.1.0", Os = "windows", PlayerKey = n.Key, Log = s => n.Log.Add(s) }, w.Clock);
+            n.Game.Session = n.Session;
+            n.Session.Closed += why => n.ClosedWith = why;
+            w.Clients.Add(n); again.Add(n);
+        }
+        Check(rejoins[a].FoundBy == "presence" && rejoins[a].Lobby == w.Host.T.LobbyId && rejoins[a].Host == w.Host.Steam.MyId, "a friend's reconnect goes to the host's new lobby, found by its presence (" + rejoins[a].FoundBy + ")");
+        Check(rejoins[b].FoundBy == "search" && rejoins[b].Lobby == w.Host.T.LobbyId, "a player who is not the host's friend finds it by a lobby search (" + rejoins[b].FoundBy + ")");
+        bool back = w.RunUntil(() => again.All(n => w.Active(n)) && w.Host.Session.ActivePlayers.Count == 2, 40);
+        Check(back && again[0].Session.LocalIndex == ia && again[1].Session.LocalIndex == ib, "both players are back in the same slots (" + string.Join(",", again.Select(n => n.Session.State + "/" + n.Session.LocalIndex).ToArray()) + ")");
+        Check(w.Settle() == "" && again.All(n => n.Game.Rooms.Count == 1), "with the hospital as it was");
+    }
+
+    /// <summary>The host's game crashes and they start it again (a new run, a new lobby, the hospital from their save). The players'
+    /// reconnects keep trying, skip the old lobby (a player owns it now), find the new one through the host's presence and get in.</summary>
+    static void HostRestarts()
+    {
+        var w = new World(7);
+        ulong oldLobby = w.Lobby;
+        Func<ulong, ulong> presence = id => w.Net.Lobbies.Values.Where(l => l.Members.Contains(id) && l.Owner == id).Select(l => l.Id).FirstOrDefault();
+        var rejoins = new Dictionary<string, P2PRejoin>();
+        var a = w.Join("A", "ka", null, s => (rejoins["A"] = new P2PRejoin(() => s, presence, Tag, "0.1.0", oldLobby) { Clock = w.Clock }).First());
+        var b = w.Join("B", "kb", null, s => (rejoins["B"] = new P2PRejoin(() => s, presence, Tag, "0.1.0", oldLobby) { Clock = w.Clock }).First());
+        w.RunUntil(() => w.Active(a) && w.Active(b), 30);
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp")); b.Game.Local(Act(ActionKind.HireStaff, "kind", "nurse"));
+        w.Run(2);
+        var saved = w.Host.Game.SaveSnapshot();
+        w.Crash(w.Host);
+        w.RunUntil(() => a.Session.State == ClientState.Closed && b.Session.State == ClientState.Closed, 20);
+        Check(a.Session.State == ClientState.Closed && !a.Session.HostSaidBye, "the host's crash ends the players' sessions without a goodbye");
+        // the players' runners: try again every 3 s through P2PRejoin.Next (an attempt into the old lobby fails: a player owns it)
+        var cur = new Dictionary<string, Member> { { "A", a }, { "B", b } };
+        double nextTry = w.Net.Now + 3; int tries = 0, wrongHost = 0; bool hostBack = false;
+        Func<bool> loop = () =>
+        {
+            if (!hostBack && w.Net.Now > 12)
+            {
+                // the host's game is running again, with the hospital from its save
+                hostBack = true;
+                var h = new Member { Name = "host", Steam = w.Host.Steam };
+                h.Steam.Offline = false;
+                h.Game = new FakeHospital("host", 77) { SpawnPatients = false };
+                h.Game.LoadSnapshot(saved, ok => { });
+                h.T = P2PTransport.Host(h.Steam, Tag, "0.1.0", false, w.Clock);
+                h.Session = new CoopSession(h.Game, h.T, Role.Host, new SessionOptions { Name = "host", ModVersion = "0.1.0", Os = "windows", Log = s => h.Log.Add(s) }, w.Clock);
+                h.Game.Session = h.Session;
+                w.Host = h;
+            }
+            if (w.Net.Now >= nextTry)
+            {
+                nextTry = w.Net.Now + 3;
+                foreach (var k in cur.Keys.ToList())
+                {
+                    var m = cur[k];
+                    if (m.Session.State != ClientState.Closed && !m.Log.Any(l => l.Contains("not in that Steam lobby")) && m.Session.State != ClientState.Connecting) continue;
+                    if (m.Log.Any(l => l.Contains("not in that Steam lobby"))) wrongHost++;
+                    m.T.Dispose(); m.Gone = true; tries++;
+                    cur[k] = w.Join(k, m.Key, null, s => rejoins[k].Next());
+                    cur[k].Session.Update();
+                }
+            }
+            return hostBack && cur.Values.All(m => w.Active(m)) && w.Host.Session.ActivePlayers.Count == 2;
+        };
+        bool back = w.RunUntil(loop, 60);
+        Check(back, "after the host is back both players are in its new game (" + tries + " tries, " + string.Join(",", cur.Values.Select(m => m.Session.State.ToString()).ToArray()) + ")");
+        Check(rejoins["A"].Lobby == w.Host.T.LobbyId && rejoins["A"].Lobby != oldLobby, "through the host's new lobby, not the old one a player owns now");
+        Check(w.Settle() == "" && cur.Values.All(m => m.Game.Rooms.Count == 1 && m.Game.Staff.Count == 1), "with the hospital from the host's save");
     }
 
     static void Fuzz(int seed)
