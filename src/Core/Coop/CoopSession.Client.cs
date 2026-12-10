@@ -111,6 +111,14 @@ namespace TwoPointCoop.Core.Coop
             Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
         }
 
+        /// <summary>Client: ask the host for a fresh snapshot (the game side found a difference it cannot repair). The host rate-limits it.</summary>
+        public void RequestResync(string reason)
+        {
+            if (_hostConn < 0 || State == ClientState.Closed) return;
+            Say("asking for a resync: " + reason);
+            Send(_hostConn, new Message { Type = MsgType.Resync });
+        }
+
         void ClientLoad()
         {
             if (_save == null || _saveAt != _save.Length) { Say("save incomplete (" + _saveAt + "/" + (_save == null ? 0 : _save.Length) + "): asking again"); Send(_hostConn, new Message { Type = MsgType.Resync }); return; }

@@ -45,7 +45,16 @@ Items in a room blueprint that is still being drawn are never networked; the who
 
 ## NetIds and entities
 
-`BindByOrder`: host at `SaveSnapshot` (new epoch), client after `LoadSnapshot` (host's epoch) number rooms, each room's items, staff, patients in list order; both copies agree because the client loaded the host's save. Later objects get ids from host messages. `ReadEntities`: staff and patients (position, mode, definition, illness). `ApplyEntities` (client): snap characters more than 4 m off, create up to 5 missing patients per call. Rooms and items sync by actions only.
+**Stable identity (host NetIds, client binding).** The game's `Entity.ID` is not per-session after all: `Entity._ID` is a serialized field and `EntityManager._currentID` is saved too (the serializer is opt-out, only `[DontSave]` is skipped; Entity.cs:10-11, EntityManager.cs:9, SandboxSaveManager/SaveSystem serializer config `DefaultMemberSerialization = OptOut`). So every saved room, room item, staff member and patient has the same `Entity.ID` on a copy that loaded the same save bytes. Objects created after the load (each copy runs its own counter, plus `ShouldSave()==false` transients) do not agree, which is why NetIds exist.
+
+* Host, `SaveSnapshot` -> `HostNumber()`: new epoch, `Ids.Assign` for rooms, their items, staff, patients (host numbering is arbitrary), and a `BindManifest` (core `NetBind.cs`: NetId, kind, Entity.ID, definition name, position) is appended after the save bytes.
+* Client, `OnLevelLoaded` -> `ClientBind(manifest)`: `NetBinder.Resolve` (game-free, tests/NetBindTest.cs). Pass 1: same kind + same Entity.ID + compatible definition. Pass 2 (ids renumbered): same kind + definition, nearest first within 0.75 m. Nothing is bound by list order. Result: matched, host-only (`MissingLocal`), client-only (`Extra`).
+* Unmatched: logged with kind, definition and position. Client-only patients are destroyed (`DestroyCharacter`, under the apply flag). Host-only objects, or client-only rooms/items/staff, raise `GameBridge.ResyncWanted`, which `CoopRunner` forwards to `CoopSession.RequestResync` (a `Resync` message; the host rate-limits). After 2 consecutive unclean binds it stops asking and just logs (the digest then shows the difference). A clean bind resets the counter.
+* Later objects: host messages carry NetIds (Args `room`, `items`, `staff`, decisions `patient`); the client `Ids.Bind`s the object it created. Their game ids are not compared (counters diverge).
+* Applicants still use order keys (`e<epoch>.<type>.<index>`, `KeyApplicantsByOrder`): they are in saved pool lists, and have no Entity.ID. Left as is.
+* [IL] only: never run in the game. The assumption that Entity.ID round-trips rests on the field being saved; if the game ever re-ids on load, pass 2 (position) takes over, and a failure shows in the log as "matched N (0 by game id, ...)".
+
+`ReadEntities`: staff and patients (position, mode, definition, illness). `ApplyEntities` (client): snap characters more than 4 m off, create up to 5 missing patients per call. Rooms and items sync by actions only.
 
 ## Decisions (host-only randomness)
 
@@ -67,7 +76,17 @@ Applicant keys: `e<epoch>.<type>.<index>` for pools at epoch start (`KeyApplican
 
 ## Snapshot
 
-`SaveSnapshot`: `BindByOrder(null)`, then the game's private `SaveSystem.SaveLevelImplementationInner(saveData, "coopsnap", 0)` with `GetFullPathFromSaveName` redirected (patch `Bridge_SnapshotPath`) to `Application.temporaryCachePath/coop/coopsnap.sav`. No Slot folder, so no Steam Cloud and no player slot touched. Result = header (magic, level id, epoch) + the file bytes. Returns null if the level is bankrupt (the game writes nothing then). `LoadSnapshot`: writes the file, `App.LoadLevel(cfg, header, false, saveOldLevel:false)`, `OnLevelLoaded` -> `BindByOrder(epoch)` -> `done(true)`; `Pump` (MainScript.Update postfix) reports `done(false)` when the load ends without that event. A client's `App.AutoSaveDeferred`, `QuickSaveDeferred`, `QuickSaveInstantly` are blocked so it never saves the host's hospital over its own slots. The client needs a career that contains the host's level.
+`SaveSnapshot`: `HostNumber()`, then the game's private `SaveSystem.SaveLevelImplementationInner(saveData, "coopsnap", 0)` with `GetFullPathFromSaveName` redirected (patch `Bridge_SnapshotPath`) to `Application.temporaryCachePath/coop/coopsnap.sav`. No Slot folder, so no Steam Cloud and no player slot touched. Result = header (magic "PNS2", level id, epoch, host-is-sandbox flag, DLC AppIDs the level needs) + the file bytes + the bind manifest. Returns null if the level is bankrupt (the game writes nothing then).
+
+`LoadSnapshot` (client): decode, preflight (below), write the file, `App.LoadLevel(cfg, header, false, saveOldLevel:false)`, `OnLevelLoaded` -> `ClientBind` -> `done(true)`; `Pump` (MainScript.Update postfix) reports `done(false)` when the load ends without that event. A client's `App.AutoSaveDeferred`, `QuickSaveDeferred`, `QuickSaveInstantly` are blocked so it never saves the host's hospital over its own slots.
+
+**Loading a level the client's career has not unlocked.** `App.LoadLevel` -> `LoadLevelCoroutine` (App.cs:844, 895) makes no unlock check: it loads the scene named by `LevelConfig.SceneName`, then `SaveSystem.LoadLevel(path)` and `Level.RestoreFromSave(..., Metagame, ...)` from whatever file path the `SaveFileHeader` names. The unlock, visibility and DLC gates (`LevelConfig.IsPlayable`, `GetPlayableRequiredDescription`, `SelectedHospitalMenu`) sit in the world-map UI only. `App.Load` adds only version/broken/level-exists checks (`ShowMessageBoxIfSaveHeaderCantLoad`), which we skip (we call `LoadLevel` directly with our own file header). `LevelList.GetLevelConfigByID` lists every level config, not only unlocked ones. What the restore does read from the client's career is the `Metagame` object: `WorldState.SetupAvailableItems` (which rooms/items the client may *build* from; already-built items load regardless), `YearlyTargetsManager`, `Metagame.SetCurrentLevel`; a missing `MetagameHospitalRecord` only logs an error (`GetHospitalRecord`) or yields null (`?.TotalLevelStars() ?? 0`). So the chosen path is the direct `LoadLevel` with the host's file, no sandbox detour. Sandbox mode was rejected: `Level.IsSandbox()` is a static (`SandboxSaveManager.CurrentSettings != null`) that changes configs (job applicants, level script, whitelists) and needs a sandbox settings folder; forcing it on a career save would change behaviour.
+
+Preflight in `LoadSnapshot` (each failure is `done(false)` plus a log line, never a half-started load):
+* `app.Metagame != null`: some career or sandbox must be loaded (the player is past the main menu). From the bare main menu there is no Metagame and `RestoreFromSave` would throw.
+* host and client agree on sandbox vs career (the flag in the header).
+* level id exists in `LevelList`; every DLC AppID in the header passes `DLCUtils.IsDLCInstalled`; `Application.CanStreamedLevelBeLoaded(cfg.SceneName)` (a DLC level scene that is not installed would otherwise hang the coroutine).
+Limitations: (1) the client's items for *building* come from its own career unlocks, so a host-built item the client has not unlocked exists in the world but is not in the client's build menu (the host builds anyway; client build requests for locked items are refused by the host's `Apply`). (2) Level-end rewards, kudosh, stars and unlocks flow into the client's own `Metagame` while playing the host's level; not blocked yet. (3) Workshop/local UGC items the client lacks are not checked (`UsedWorkshopItem*` in `SaveFileHeader` is not forwarded). (4) The game's own MessageBox (version too new) is not shown; version equality is checked by Joincheck.
 
 ## Cursors
 
@@ -78,5 +97,4 @@ Applicant keys: `e<epoch>.<type>.<index>` for pools at epoch start (`KeyApplican
 * Client cancelling a move (right-click) destroys its local copy of the item; the host still has it (fixed by the next snapshot).
 * `StaffDropped`/room assignment, training choice, job assignment, cosmetics are not synced.
 * Visitors, staff leaving, and every sim-internal random roll (treatment outcome, diagnosis) run locally on both copies; only the listed decisions are host-owned.
-* Room NetIds by list order assume the loaded save keeps `WorldState.AllRooms`, floor-plan item and character list order.
 * Definition lookup uses `Resources.FindObjectsOfTypeAll<SharedInstance<T>>`; if some assets are not loaded when first asked it rebuilds once.
