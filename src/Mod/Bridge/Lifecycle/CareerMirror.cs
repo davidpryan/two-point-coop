@@ -150,6 +150,19 @@ namespace TwoPointCoop.Mod.Bridge
                     {
                         MetagameHospitalRecord r;
                         if (!recs.TryGetValue(h.Id, out r) || r == null) continue;
+                        // the level being played: a star the host has and this copy lacks is awarded the game's way (what the Sim "star"
+                        // decision does), not only flagged, so the star UI and level progression run here too. Writing the flag first
+                        // made a later star decision see it as already awarded and skip it.
+                        if (Game.Level != null && Game.Level.Config != null && Game.Level.Config.UniqueId == h.Id)
+                        {
+                            bool[] want = { h.Star1, h.Star2, h.Star3 };
+                            for (int i = 0; i < 3; i++)
+                                if (want[i] && !r.HasStarBeenAwarded(i))
+                                {
+                                    try { mg.AwardStar((MetagameHospitalRecord.StarIndex)i, Game.Level.Config, false); changes.Add("star " + i); }
+                                    catch (Exception ex) { Log.Error("ApplyMeta star", ex); }
+                                }
+                        }
                         var cur = new HospitalMark { Id = h.Id, Visible = r.IsVisible(), Unlocked = r.IsUnlocked(), Playable = r.IsPlayable(), HasPlayed = r.HasPlayed(), RemixBadge = r.HasRemixBadgeBeenAwarded(), Star1 = r.HasStarBeenAwarded(0), Star2 = r.HasStarBeenAwarded(1), Star3 = r.HasStarBeenAwarded(2) };
                         if (cur.Equals(h)) continue;
                         Refl.Set(r, "_visible", h.Visible); Refl.Set(r, "_unlocked", h.Unlocked); Refl.Set(r, "_playable", h.Playable); Refl.Set(r, "_hasPlayed", h.HasPlayed);

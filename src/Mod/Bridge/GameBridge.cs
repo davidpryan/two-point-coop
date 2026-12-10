@@ -90,7 +90,7 @@ namespace TwoPointCoop.Mod.Bridge
             LocalPlayer = 0;
             DecisionSink = null;
             Nested = 0;
-            SimReset("session ended: " + why);
+            ResetLevelState("session ended: " + why);
             if (HostFrozen)
             {
                 HostFrozen = false;
@@ -105,6 +105,20 @@ namespace TwoPointCoop.Mod.Bridge
                 finally { ApplyDepth--; }
                 Log.Write("BRIDGE session ended (" + why + "): the host's hospital stays loaded here, paused and never saved");
             }
+        }
+
+        /// <summary>Everything the bridge keeps about the objects of one level (NetIds restart at 1 in a new epoch): sim bookkeeping,
+        /// edit locks, the editor's pending sells, patient letters and objective offers. Called when a session ends, when the host
+        /// numbers a replaced level (new epoch) and when a client binds a snapshot. A stale edit lock from the old level would
+        /// otherwise name an unrelated room of the new one (same NetId) and refuse every action on it.</summary>
+        internal void ResetLevelState(string why)
+        {
+            SimReset(why);
+            if (Locks.Count > 0) Log.Write("BRIDGE edit-lock: cleared " + Locks.Count + " lock(s) (" + why + ")");
+            Locks.Clear(); _lockedLocal = 0; _releaseRetry = 0; _releaseTries = 0;
+            EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
+            Bridge_SimFinishChallenge.Finishing.Clear();
+            OrdersReset();
         }
 
         // ---- basic facts ----------------------------------------------------------------------------------------

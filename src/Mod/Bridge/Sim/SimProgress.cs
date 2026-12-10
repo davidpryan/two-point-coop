@@ -219,6 +219,10 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (__state || !SimGate.HostReports) return;
+                // A challenge's FinishChallenge calls Finish itself (OnChallengeFinished): that end travels as "chend", which a client
+                // replays through FinishChallenge (reward by the host's score, advisor, debrief). An "objective" decision for it would be
+                // sent first (this postfix runs inside FinishChallenge) and the client would Finish it directly, so its chend was skipped.
+                if (__instance is Challenge && Bridge_SimFinishChallenge.Finishing.Contains((Challenge)__instance)) return;
                 string key = GameBridge.Instance.ObjKey(__instance);
                 if (key != null) SimGate.HostEmit(SimDomains.Objective, key, new W().S(key).I((int)completionType).ToArray());
             }
@@ -230,13 +234,15 @@ namespace TwoPointCoop.Mod.Bridge
     /// that picks the reward are the host's.</summary>
     [HarmonyPatch] static class Bridge_SimFinishChallenge
     {
+        /// <summary>Host: challenges inside their own FinishChallenge (their inner Objective.Finish is not sent as "objective").</summary>
+        internal static readonly HashSet<Challenge> Finishing = new HashSet<Challenge>();
         static MethodBase TargetMethod() { return P.Find(typeof(Challenge), "FinishChallenge"); }
         static bool Prefix(Challenge __instance, out bool __state)
         {
             __state = true;
             try
             {
-                if (SimGate.HostReports) { __state = (bool)Refl.Call(__instance, "IsComplete"); return true; }
+                if (SimGate.HostReports) { __state = (bool)Refl.Call(__instance, "IsComplete"); Finishing.Add(__instance); return true; }
                 if (!SimGate.ClientBlocks) return true;
                 string key = GameBridge.Instance.ObjKey(__instance);
                 if (key == null) return true;
@@ -247,6 +253,7 @@ namespace TwoPointCoop.Mod.Bridge
         }
         static void Postfix(Challenge __instance, bool __state)
         {
+            Finishing.Remove(__instance);
             try
             {
                 if (__state || !SimGate.HostReports) return;
