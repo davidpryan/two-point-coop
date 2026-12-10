@@ -65,7 +65,7 @@ namespace TwoPointCoop.Mod.Bridge
         internal BindManifest HostNumber()
         {
             object lv = Game.Level;
-            if (Ids.Epoch == 0 || !ReferenceEquals(lv, _numberedLevel)) { Ids.NewEpoch(null); _numberedLevel = lv; }
+            if (Ids.Epoch == 0 || !ReferenceEquals(lv, _numberedLevel)) { if (Ids.Epoch != 0) ResetLevelState("the host's level was replaced"); Ids.NewEpoch(null); _numberedLevel = lv; }
             var m = new BindManifest { Epoch = Ids.Epoch };
             try
             {
@@ -95,7 +95,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// Differences are reported: client-only patients are destroyed, anything the host has and we lack asks for a resync.</summary>
         internal void ClientBind(BindManifest m)
         {
-            SimReset("bind");
+            ResetLevelState("bind");
             Ids.NewEpoch(m.Epoch);
             try
             {
@@ -358,7 +358,10 @@ namespace TwoPointCoop.Mod.Bridge
                         e.Props.TryGetValue("illness", out ill); e.Props.TryGetValue("def", out def);
                         var illness = Defs.Find<IllnessDefinition>(ill);
                         if (illness == null) continue;
-                        Patient p = cm.CreatePatient(illness, pos, Defs.Find<PatientDefinition>(def), false, false, -1, "");
+                        Patient p;
+                        PatientFactory++;
+                        try { p = cm.CreatePatient(illness, pos, Defs.Find<PatientDefinition>(def), false, false, -1, ""); }
+                        finally { PatientFactory--; }
                         if (p != null) { Ids.Bind(e.NetId, p); Sim.FrameMade.Add(e.NetId); created++; }
                     }
                 }
@@ -396,7 +399,7 @@ namespace TwoPointCoop.Mod.Bridge
                     case "applicant": ApplyApplicantDecision(payload); break;
                     case "applicant.remove": ApplyApplicantRemove(payload); break;
                     case "challenge": ApplyChallengeDecision(subject, payload); break;
-                    default: if (!ApplySimDecision(domain, subject, payload)) Log.Write("BRIDGE ApplyDecision: unknown domain " + domain); break;
+                    default: if (!ApplyStaffDecision(domain, payload) && !ApplySimDecision(domain, subject, payload) && !ApplyOrderDecision(domain, subject, payload)) Log.Write("BRIDGE ApplyDecision: unknown domain " + domain); break;
                 }
             }
             catch (Exception ex) { Log.Error("ApplyDecision " + domain + "/" + subject + "#" + occurrence, ex); }
@@ -405,6 +408,12 @@ namespace TwoPointCoop.Mod.Bridge
 
         /// <summary>UnityEngine.Random state the host captured just before the creation now being reported (patient/applicant).</summary>
         internal static byte[] PendingSeed;
+
+        /// <summary>>0 while this client itself makes a host patient (spawn decision, entity frame). Any other patient creation on a
+        /// client is blocked, also inside the replay of an action or decision (a challenge or plot objective the replay starts must not
+        /// spawn patients of its own next to the host's, which arrive as patient decisions).</summary>
+        internal static int PatientFactory;
+        internal static bool ClientNoPatients { get { return IsClient && PatientFactory == 0; } }
 
         static byte[] TakeSeed() { byte[] s = PendingSeed; PendingSeed = null; return s ?? new byte[0]; }
 
@@ -453,8 +462,9 @@ namespace TwoPointCoop.Mod.Bridge
             }
             object prev = RandSeed.Set(seed);
             Patient p;
+            PatientFactory++;
             try { p = Game.Level.CharacterManager.CreatePatient(illness, pos, Defs.Find<PatientDefinition>(def), nav, delayed, amb, emerg ?? ""); }
-            finally { RandSeed.Restore(prev); }
+            finally { PatientFactory--; RandSeed.Restore(prev); }
             if (p == null) return;
             Ids.Bind(id, p);
             if (sex >= 0)

@@ -62,6 +62,12 @@ namespace TwoPointCoop.Mod.Bridge
                     case ActionKind.StaffResign: ok = ApplyStaffResign(action, out reason); break;
                     case ActionKind.RenameCharacter: ok = ApplyRename(action, out reason); break;
                     case ActionKind.RoboJanitor: ok = ApplyRoboJanitor(action, out reason); break;
+                    case ActionKind.PatientOrder: ok = ApplyPatientOrder(action, replay, out reason); break;   // src/Mod/Bridge/PatientOrders.cs
+                    case ActionKind.ObjectiveAccept: ok = ApplyObjectiveAccept(action, replay, out reason); break;   // src/Mod/Bridge/Objectives.cs
+                    case ActionKind.RoomSetting: ok = ApplyRoomSetting(action, out reason); break;
+                    case ActionKind.DlcAction: ok = ApplyDlcAction(action, out reason); break;
+                    case ActionKind.StaffJobs: case ActionKind.StaffWorkLife: case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
+                        ok = ApplyStaffManagement(action, replay, out reason); break;
                     default: ok = ApplySimAction(action, replay, out reason); break;   // src/Mod/Bridge/Sim
                 }
             }
@@ -625,7 +631,10 @@ namespace TwoPointCoop.Mod.Bridge
             var plots = Game.WorldState.HospitalPlots;
             int idx = Inv.I(a.Get("plot"), -1);
             if (idx < 0 || idx >= plots.Count) { refuse = "bad plot index " + idx; return false; }
-            plots[idx].StartChallenge();
+            // one objective name on every copy (the game would make up a Guid per copy; src/Mod/Bridge/Objectives.cs)
+            string name = a.Get("objname");
+            if (name.Length == 0 && Role == Core.Coop.Role.Host) a.Args["objname"] = name = NewObjectiveName("Plot");
+            WithObjectiveName(name, () => plots[idx].StartChallenge());
             return true;
         }
 

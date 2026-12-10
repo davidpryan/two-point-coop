@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using TH20;
+using HarmonyLib;
+using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Mod.Probes;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // DLC-only player actions (docs/FEATURES.md G15). Kind DlcAction, Args["op"]:
+    //   elec: Off the Grid electricity allocation. type = ChallengeElectricity.ElectricityType name (Applicants | PatientFlow; Rooms follows
+    //         open/close), value = ABSOLUTE number of units assigned. Host refuses when there is no active electricity challenge or not enough spare.
+    // Not covered: mono-beast shots (the beasts spawn from per-copy randomness; needs a spawn decision first), moving a queued patient to
+    // another room (CursorMovePatientToQueue).
+
+    public sealed partial class GameBridge
+    {
+        static ChallengeElectricity ActiveElectricity()
+        {
+            var cm = Game.Level == null ? null : Game.Level.ChallengeManager; if (cm == null) return null;
+            return cm.GetActiveChallengesOfType<ChallengeElectricity>().FirstOrDefault();
+        }
+
+        bool ApplyDlcAction(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            if (a.Get("op") != "elec") { refuse = "unknown DLC op " + a.Get("op"); return false; }
+            var ch = ActiveElectricity();
+            if (ch == null) { refuse = "no electricity challenge is running"; return false; }
+            ChallengeElectricity.ElectricityType type;
+            try { type = (ChallengeElectricity.ElectricityType)Enum.Parse(typeof(ChallengeElectricity.ElectricityType), a.Get("type")); }
+            catch (Exception) { refuse = "bad electricity type " + a.Get("type"); return false; }
+            if (type == ChallengeElectricity.ElectricityType.Rooms) { refuse = "room electricity follows open/close"; return false; }
+            int target = Inv.I(a.Get("value"), -1);
+            int cur = ch.GetElectricityAllocation(type);
+            if (target < 0) { refuse = "bad value"; return false; }
+            if (Role == Core.Coop.Role.Host && target - cur > ch.TotalElectricity - ch.AllocatedElectricity) { refuse = "not enough spare electricity"; return false; }
+            for (int i = 0; i < 256 && ch.GetElectricityAllocation(type) < target; i++) if (!ch.IncrementAllocation(type)) break;
+            for (int i = 0; i < 256 && ch.GetElectricityAllocation(type) > target; i++) if (!ch.DecrementAllocation(type)) break;
+            return true;
+        }
+
+        void DlcDigest(IDictionary<string, string> d)
+        {
+            var ch = ActiveElectricity(); if (ch == null) return;
+            d["world.electricity"] = ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.Applicants) + "/" + ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.PatientFlow);
+        }
+    }
+
+    static class ElectricityGate
+    {
+        public static bool Raise(ChallengeElectricity ch, ChallengeElectricity.ElectricityType type, int delta)
+        {
+            try
+            {
+                if (type == ChallengeElectricity.ElectricityType.Rooms || !GameBridge.Active || !GameBridge.Instance.InLevel) return false;
+                int cur = ch.GetElectricityAllocation(type);
+                if (delta > 0 ? !ch.HasSpareAllocation() : cur <= 0) return false;   // the game refuses: nothing to share
+                return GameBridge.Gate(ActionKind.DlcAction, Intercepts.Args("op", "elec", "type", type.ToString(), "value", Intercepts.S(cur + delta)));
+            }
+            catch (Exception ex) { Log.Error("ElectricityGate", ex); return false; }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_ElectricityIncrement
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeElectricity), "IncrementAllocation"); }
+        static bool Prefix(ChallengeElectricity __instance, ChallengeElectricity.ElectricityType type, ref bool __result)
+        {
+            if (!ElectricityGate.Raise(__instance, type, 1)) return true;
+            __result = false; return false;
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_ElectricityDecrement
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeElectricity), "DecrementAllocation"); }
+        static bool Prefix(ChallengeElectricity __instance, ChallengeElectricity.ElectricityType type, ref bool __result)
+        {
+            if (!ElectricityGate.Raise(__instance, type, -1)) return true;
+            __result = false; return false;
+        }
+    }
+}

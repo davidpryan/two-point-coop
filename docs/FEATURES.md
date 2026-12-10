@@ -80,17 +80,17 @@ Evidence short forms: `I.` = `src/Mod/Bridge/Intercepts.cs`, `A.` = `src/Mod/Bri
 | Action | Entry | Status | Evidence | Gap / approach | Pri |
 |---|---|---|---|---|---|
 | Hire (pick up applicant, drop) | `RibbonMenuHireState` -> `CharacterEvents.OnStaffHire` -> `CursorStaffHeld` -> `OnStaffHired` | synced [run]; drop placement **in progress (c)** | `I.Bridge_HireStart`, `I.Bridge_StaffHired`, `A.ApplyHire` | Replay spawns at the entrance, no `OnStaffDrop` -> (c). | (c) |
-| **Reject applicant** | `RibbonMenuHireState` reject buttons (two lambdas) -> `JobApplicantPool.RemoveApplicant` | **MISSING on clients** (host: decision `applicant.remove`) | `I.Bridge_RemoveApplicant` blocks a client's call without raising anything | A client's reject silently does nothing. New `RejectApplicant` action (`applicant` key); host runs `RemoveApplicant`, whose postfix already emits the decision (or broadcast the action and skip the decision under `Applying`). | **P1** |
+| **Reject applicant** | `RibbonMenuHireState` reject buttons (two lambdas) -> `JobApplicantPool.RemoveApplicant` | **done [IL] (W4, `RejectApplicant`)**; was MISSING on clients (host: decision `applicant.remove`) | `I.Bridge_RemoveApplicant` blocks a client's call without raising anything | A client's reject silently does nothing. New `RejectApplicant` action (`applicant` key); host runs `RemoveApplicant`, whose postfix already emits the decision (or broadcast the action and skip the decision under `Applying`). | **P1** |
 | Fire | `SelectMenuStaff.FireButton`, `InspectorDataStaff.Fire` confirm lambdas -> `OnStaffFired` | synced [run] | `I.Bridge_FireStaff*`, `I.Bridge_StaffFired` | - | - |
 | Pay rise, pay review, satisfy all, all +% | `InspectorSubItemStaffInfo.OnPayRiseConfirm`, `StaffMenuPayReviewRow.GivePayRise/Revert`, `StaffMenuRowProvider.SatisfyPayRequest/IncreaseAllPay` -> `Staff.SetSalary` | synced | `I.Bridge_SetSalary` | "All" sends one request per staff member (fine). | - |
 | Promote (button, inbox letter) | `SelectMenuStaff.PromoteButton`, `InspectorDataStaff.Promote`, `NotificationStaffPromotion.OnDecision` -> `OnStaffPromote` | synced | `I.Bridge_StaffPromote`, `A.ApplyPromote` | Host refuses if its copy is not ready yet (XP is local): a client may see "not ready" for a letter its copy showed. Resolved by 3.3 (host-owned XP/promotion readiness). | P2 |
-| Auto-promote (policy on) | `Staff.AutoPromote` -> `Staff.Promote` | **partial**: policy synced, the promotion itself runs on each copy at its own moment | `I.Bridge_PromoteScope` (Nested, not broadcast) | Rank and salary diverge for a while or for good (different XP). Host: broadcast its AutoPromote as `PromoteStaff`; client: block `AutoPromote` unless applying. | **P1** |
-| Train staff | `TrainingMenu.OnStart` -> `RoomLogicTrainingRoom.StartTraining` | synced [run] | `I.Bridge_TrainingStart`, `A.ApplyTraining` | Guest trainers -> (c). | - |
+| Auto-promote (policy on) | `Staff.AutoPromote` -> `Staff.Promote` | **done [IL] (W4)**: host decision `autopromote`, client blocks local AutoPromote; was partial: the promotion itself ran per copy | `I.Bridge_PromoteScope` (Nested, not broadcast) | Rank and salary diverge for a while or for good (different XP). Host: broadcast its AutoPromote as `PromoteStaff`; client: block `AutoPromote` unless applying. | **P1** |
+| Train staff | `TrainingMenu.OnStart` -> `RoomLogicTrainingRoom.StartTraining` | synced [run] | `I.Bridge_TrainingStart`, `A.ApplyTraining` | Guest trainers -> (c). Completion of the course slot is a host decision `qualify` (G12, W4). | - |
 | Assign staff to a room (drop) | `CursorStaffHeld.DropComplete` | synced [run] | `I.Bridge_StaffDropComplete`, `A.ApplyStaffDrop` | - | - |
-| **Job assignment toggles** (Staff menu "Jobs" view: per staff per job, column toggle, row toggle) | `StaffJobToggle` click -> `Staff.JobExclusions.Add/Remove`; `StaffMenuRowProvider.OnColumnPressed/OnRowPressed/OnToggleChanged` | **MISSING** | none | Commonly used (e.g. doctors off GP duty, janitors off maintenance). New `StaffJobs` action (`staff`, `excl` = csv of job description names, absolute list). Postfix the three provider methods and `StaffJobToggle`'s handler: diff the exclusion lists of the staff touched, send one action per changed staff, optimistic locally like policies. Replay replaces the list. | **P1** |
-| Force / cancel break | `InspectorDataStaff.ToggleBreakMode` -> `Staff.ForceOnBreak` / `StartWork(null)` / `CancelModeChange` | **MISSING** | none | `StaffBreak` action (`staff`, `mode`). Staff AI is per copy, so this only aligns intent; still worth doing because the host's copy is the one whose staff earn money. | P2 |
-| Work-life balance sliders (break threshold per staff type/rank) | `StaffTabOverviewPanel` -> `WorkLifeBalanceManager.SetWorkLifeBalance(type, rank, value)` | **MISSING** | none | `HospitalPolicy`-like optimistic setting: patch `SetWorkLifeBalance` (UI only caller) with `name=wlb.<type>.<rank>`, reuse the `HospitalPolicy` kind or a new `StaffPolicy`. | **P1** |
-| Staff outfit (one, apply to type, default outfit) | `StaffCustomisationMenu.SelectRow/ApplyToAllStaffType` -> `CharacterVisual.SetCustomisationOption`, `CharacterManager.Default*CustomisationOption` | **MISSING** | none | `StaffOutfit` action (`staff` or `type`, `option` def name). Cosmetic. Kudosh purchase of an outfit -> (b). | P2 |
+| **Job assignment toggles** (Staff menu "Jobs" view: per staff per job, column toggle, row toggle) | `StaffJobToggle` click -> `Staff.JobExclusions.Add/Remove`; `StaffMenuRowProvider.OnColumnPressed/OnRowPressed/OnToggleChanged` | **done [IL] (W4, `StaffJobs`, digest `people.staffjobs`)** | `StaffManagement.cs` | Commonly used (e.g. doctors off GP duty, janitors off maintenance). New `StaffJobs` action (`staff`, `excl` = csv of job description names, absolute list). Postfix the three provider methods and `StaffJobToggle`'s handler: diff the exclusion lists of the staff touched, send one action per changed staff, optimistic locally like policies. Replay replaces the list. | **P1** |
+| Force / cancel break | `InspectorDataStaff.ToggleBreakMode` -> `Staff.ForceOnBreak` / `StartWork(null)` / `CancelModeChange` | **done [IL] (W4, `StaffBreak`)** | none | `StaffBreak` action (`staff`, `mode`). Staff AI is per copy, so this only aligns intent; still worth doing because the host's copy is the one whose staff earn money. | P2 |
+| Work-life balance sliders (break threshold per staff type/rank) | `StaffTabOverviewPanel` -> `WorkLifeBalanceManager.SetWorkLifeBalance(type, rank, value)` | **done [IL] (W4, `StaffWorkLife`)** | none | `HospitalPolicy`-like optimistic setting: patch `SetWorkLifeBalance` (UI only caller) with `name=wlb.<type>.<rank>`, reuse the `HospitalPolicy` kind or a new `StaffPolicy`. | **P1** |
+| Staff outfit (one, apply to type, default outfit) | `StaffCustomisationMenu.SelectRow/ApplyToAllStaffType` -> `CharacterVisual.SetCustomisationOption`, `CharacterManager.Default*CustomisationOption` | **done [IL] (W4, `StaffOutfit`; silver purchase of an outfit still (b))** | none | `StaffOutfit` action (`staff` or `type`, `option` def name). Cosmetic. Kudosh purchase of an outfit -> (b). | P2 |
 | Rename staff | `InspectorDataStaff.SetUserSpecifiedName` | **in progress (c)** | - | - | (c) |
 | Vaccinate staff (epidemic) | `InspectorDataStaff.Vaccinate`, `SelectMenuCharacter.VaccinateCharacter`, `CursorVaccinate.CursorUpdate` -> `ChallengeEpidemic.VaccinateCharacter` | **MISSING** (epidemic itself **in progress (a)**) | none | `Vaccinate` action (`char` NetId) gated at `ChallengeEpidemic.VaccinateCharacter` (only UI callers). Needs (a)'s host-owned epidemic. | P1 (after a) |
 | Staff resignation letter / warning | `StaffResignationWarningNotificationUI`, `WorkLifeBalanceManager` | **in progress (a)** (staff quit) | - | - | (a) |
@@ -112,28 +112,28 @@ Evidence short forms: `I.` = `src/Mod/Bridge/Intercepts.cs`, `A.` = `src/Mod/Bri
 
 ### 1.6 Patients
 
-All patient actions are **MISSING**. Patients have host NetIds (`E.EmitPatient`) but their lifecycle is local until (a) lands;
-these actions need (a)'s host-owned patient lifecycle so the target exists on every copy. All of them should become one
-`PatientOrder` action (`patient` NetId, `order`, args) applied on the host to its patient and replayed on clients.
+**Done (W5, branch w5-orders-review, [IL])**: `PatientOrder` (`src/Mod/Bridge/PatientOrders.cs`, docs/BRIDGE.md) plus the existing
+`PatientSendHome` / `Vaccinate` of (a). Decision letters are host-owned: a client never shows the letters its own sim raises, the host's
+letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is a request, a client's time-out does nothing.
 
-| Action | Entry | Gap / approach | Pri |
-|---|---|---|---|
-| Send home | `SelectMenuPatient.SendHomeButton`, `InspectorDataPatient.SendHome` -> `Patient.SendHome` (also called by the sim: gate the UI methods, not `SendHome`) | `order=home`. Host's patient leaves; on clients the departure then follows (a)'s host-owned departure. | **P1** |
-| Send for treatment now | `InspectorDataPatient.SendForTreatment` -> `Patient.SendToTreatmentRoom(room, immediately:true)` | `order=treat`, `room` def name. | **P1** |
-| Diagnosis-stalled letter (send home / wait for room / treat anyway) | `NotificationDiagnosisDecision.OnDiagnosisDecision(choice)` -> `SendHome` / `WaitForDiagnosisRoomToBeBuilt` / `SendToTreatmentRoom(..., false)` | Each copy raises its own letter from its own sim. Host-owned: clients suppress the letter, the host's letter is answered by whoever clicks (`order=diagdecision`, `choice`); or broadcast the letter. Pairs with (a). | **P1** |
-| Treatment-room-missing letter (send home / wait) | `NotificationTreatmentDecision.OnTreatmentDecision(choice)` | as above, `order=treatdecision`. | **P1** |
-| Queue position +/- (select menu, inspector) | `SelectMenuPatient.ChangeQueuePositionButton`, `InspectorSubItemPatientInfo.ChangeQueuePositionButton` -> `Room.AddToQueue(p, idx)`, `RoomItemReceptionComponent.ChangeQueuePosition` | `order=queue`, `room`/`reception` item NetId, `index`. Queues are local sim, so this aligns intent only. | P2 |
-| Drag patient to another room's queue | `CursorMovePatientToQueue.CursorUpdate` -> `RemoveFromQueue` + `AddToQueue` | `order=requeue`, `room`. | P2 |
-| Drag in room queue list | `InspectorSubItemRoomQueue.OnQueueItemDragEnd` -> `Room.AddToQueue` | `order=queue`. | P2 |
-| Vaccinate | `InspectorDataPatient.Vaccinate`, `CursorVaccinate` -> `ChallengeEpidemic.VaccinateCharacter` | see staff vaccinate; needs (a). | P1 (after a) |
-| Rename patient | `InspectorDataPatient.SetUserSpecifiedName` | add to (c)'s rename action. | P2 |
+| Action | Entry | Status | Evidence | Pri |
+|---|---|---|---|---|
+| Send home | `SelectMenuPatient.SendHomeButton`, `InspectorDataPatient.SendHome` -> `Patient.SendHome` | synced | `PatientSendHome` (Sim/SimPatients.cs); the letters' send home is part of their order | - |
+| Send for treatment now | `InspectorDataPatient.SendForTreatment` -> `Patient.SendToTreatmentRoom(room, immediately:true)` | synced | `PatientOrder order=treat`, `Bridge_SendForTreatment` | - |
+| Diagnosis-stalled letter (send home / wait for room / treat anyway) | `NotificationDiagnosisDecision.OnDiagnosisDecision(choice)` | synced, host-owned letter | `Bridge_LetterSend/Remove`, `Bridge_DiagnosisLetterAnswer`, `order=diag` | - |
+| Treatment-room-missing letter (send home / wait) | `NotificationTreatmentDecision.OnTreatmentDecision(choice)` | synced, host-owned letter | `Bridge_TreatmentLetterAnswer`, `order=treatdec` | - |
+| Queue position +/- (select menu, inspector) | `SelectMenuPatient.ChangeQueuePositionButton`, `InspectorSubItemPatientInfo.ChangeQueuePositionButton` | synced (optimistic, intent only: queues are local sim) | `order=queue` (`qroom` or `recep`, absolute `index`) | - |
+| Drag patient to another room's queue | `CursorMovePatientToQueue.CursorUpdate` | synced (optimistic) | `order=requeue` | - |
+| Drag in room queue list | `InspectorSubItemRoomQueue.OnQueueItemDragEnd` | synced (optimistic) | `order=queue` | - |
+| Vaccinate | `ChallengeEpidemic.VaccinateCharacter` | synced | `Vaccinate` (Sim/SimPatients.cs) | - |
+| Rename patient | `Character.SetUserSpecifiedName` | synced | `RenameCharacter` (Edit/SmallActions.cs) | - |
 
 ### 1.7 Notifications, challenges, objectives
 
 | Action | Entry | Status | Evidence | Gap | Pri |
 |---|---|---|---|---|---|
 | Challenge notice / debrief answers | `Challenge.HandleChallengeNoticeResponse/HandleChallengeDebriefResponse` | synced | `I.Bridge_ChallengeNotice/Debrief` | - | - |
-| **Accept optional objective** | `NotificationOptionalObjective.OnDecision(0)` -> `LevelScriptManager.CreateObjective(name_GUID, def, ...)` | **MISSING** | none | Each copy may get its own offer (local level script) and accepting creates the objective on that copy only (GUID-named). Host-owned: client blocks `OnDecision` and sends `ObjectiveAccept` (`def` name); host creates it with a name it chooses and broadcasts; level-script offers on clients suppressed (see 2, objectives). | **P1** |
+| Accept optional objective | `NotificationOptionalObjective.OnDecision(0)` -> `LevelScriptManager.CreateObjective(name_GUID, def, ...)` | synced (W5/W6), host-owned offer | `ObjectiveAccept`, `src/Mod/Bridge/Objectives.cs` | The offer is a shared letter (clients show the host's); accepting creates the objective under one name chosen once, so its end (Sim `objective` decision), rewards and stars follow the host. Plot challenges had the same per-copy Guid name: `PlotChallenge` carries `objname` now. | - |
 | Inbox / message dismiss, advisor, tutorial | `InboxMenu`, `AdvisorMenu`, `TutorialManager` | local by design | - | - | - |
 
 ---
@@ -147,8 +147,8 @@ these actions need (a)'s host-owned patient lifecycle so the target exists on ev
 | Host save / load / autosave / quick load | `OptionsMenu` -> `App.Save/Load/QuickSaveDeferred/QuickLoad/AutoSaveDeferred` | **in progress (b)** | `I.Bridge_AutoSave` etc. block clients | - | (b) |
 | **Client** load / quick-load / new game while connected | `OptionsMenu` load buttons, `App.Load/QuickLoad` on the client | **in progress (b)** (confirm) | saves are blocked, loads are not | Loading anything on a client should leave the session first (or be blocked with a toast). | P1 if not in (b) |
 | Quit to menu / desktop | `PauseMenu`/`OptionsMenu` -> `App.QuitToMenu*`, `Application.Quit` | synced enough | `CoopRunner` closes the session, `Bye` | - | - |
-| Level goals / star objectives progress | `LevelScriptManager`, `LevelObjective`, `ObjectiveSubGoal*` (reputation, cures, prestige, balance...) evaluate on every copy | **local** (balance mirrored; reputation, cures, prestige local) | none | Stars and objective completion fire at different moments per copy; rewards (`LevelObjective.cs:233 GiveAllRewards`) run on every copy (money is host-only via `ModifyBalance`, everything else local). Host-owned objective completion: block `Objective.Finish(CompletionType)` on clients and replay the host's (decision `objective`, objective name, completion type). Overlaps (a)'s "challenge rewards": coordinate, same mechanism. | **P1** |
-| Star awarded / level complete letter | `Metagame.AwardStar`, `StarAwardNotificationUI` (offers the map) | **local**; client career gets the star but is never saved (`SavesBlocked`) | `G.SavesBlocked` | By design for now (BRIDGE limitation 2). Show the host's star on clients from the objective decision. | P2 |
+| Level goals / star objectives progress | `LevelScriptManager`, `LevelObjective`, `ObjectiveSubGoal*` evaluate on every copy | **decision** (Sim `objective`, `chend`, `star`; reputation, hospital level, balance mirrored) | Sim/SimProgress.cs | Progress bars still move from each copy's sim; the end and its rewards are the host's. Fixed in w5-orders-review: a challenge's end no longer also goes out as `objective` (clients skipped its reward), Guid-named objectives (optional, plot) have one name on every copy. | - |
+| Star awarded / level complete letter | `Metagame.AwardStar`, `StarAwardNotificationUI` (offers the map) | **decision** (Sim `star`) + career mirror; never saved on a client (`SavesBlocked`) | Sim/SimProgress.cs, Lifecycle/CareerMirror.cs | The mirror awards a missing star of the current level through `AwardStar` (star UI runs) instead of only setting the flag. | - |
 | Bankruptcy | `HospitalFailState` (watches `OnBalanceUpdated`; mirrored balance) -> map | **partial**: fires on clients from the mirrored balance, then the client opens its map | - | The client should follow the host (part of (b)'s level change). | P1 (b) |
 | Kudosh purchases (rooms, items, room styles, outfits, levels) | `RibbonMenuRoomsState/RibbonMenuItemsState.ShowUnlockItemMessage`, `RoomCustomisationMenu`, `StaffCustomisationMenu`, `SelectedHospitalMenu` -> `Metagame.UnlockItem(spendSilver:true)` | **in progress (b)** (metagame unlock sync) | kudosh mirrored (`HostState.Extra["kudosh"]`) | Today a client's purchase spends locally, the mirror refills it: free unlock on that copy, host unaware. | (b) |
 | Items / rooms / qualifications unlocked by research | `ResearchManager.CompleteResearchProject` -> `Metagame.UnlockItem`, `GiveAllRewards` | **in progress (a)** | - | - | (a) |
@@ -180,7 +180,7 @@ these actions need (a)'s host-owned patient lifecycle so the target exists on ev
 | Energy, breaks, happiness, needs | `Staff`, `WorkLifeBalanceManager.Update`, `CharacterHappinessComponent` | local | positions mirrored | By design (approximate); WLB settings must be synced (1.4). | P2 |
 | Pay demands, resignation warnings, quitting | `WorkLifeBalanceManager`, `StaffChallengeResignation` | **in progress (a)** | - | - | (a) |
 | XP, ready for promotion, auto-promote | `Staff.XP` (attribute), `Staff.AutoPromote` | **partial** | see 1.4 | Host broadcast of AutoPromote (1.4); readiness host-owned later. | P1 |
-| Training progress and qualification gained | `RoomLogicTrainingRoom` tick -> `Staff` qualification | local (deterministic course, local timing) | - | Qualification sets can differ for a while; add a `staff.qual` decision when the host's copy completes a qualification and block client completion. Also feeds the digest (staff qualifications count). | P1 |
+| Training progress and qualification gained | `RoomLogicTrainingRoom` tick -> `Staff.IncreaseLearning` | **decision** (`squal`, W6) | `Bridge_SimQualification` (Objectives.cs) | Client points stop just under the total until the host's pupil gains it. | - |
 | Scripted staff (level start, scenario) | `Level.SpawnStaffMember`, `HospitalScenario` | **in progress (c)/(b)** (robo-janitor in c; level start in b) | - | - | - |
 
 ### 3.3 Rooms and items (world state that the digest checks)
@@ -240,22 +240,39 @@ these actions need (a)'s host-owned patient lifecycle so the target exists on ev
 
 | # | Gap | Pri |
 |---|---|---|
-| G1 | Digest counts sim-spawned transient items (litter, vomit, ectoplasm, debris, wreckage): forced resyncs in longer sessions | **P0** |
-| G2 | Machine fire / explosion / wreckage runs per copy (item destroyed on one copy only) | **P0** |
+| G1 | **DONE (W1, [IL])** Digest counted sim-spawned transient items; now only `HasBeenPurchased` items count (transient clutter stays local, see BRIDGE.md) | **P0** |
+| G2 | **DONE (W1, [IL])** Machine fire / explosion / wreckage are host decisions (`ifire`, `iexpl`, `iwreck`), item condition mirrored (`icond`); `src/Mod/Bridge/Sim/SimItems.cs` | **P0** |
 | G3 | Room inspector open/close bypasses the intercept | P1 |
 | G4 | Room settings: who-can-use, janitor priority, extra staff, use type (era P2) | P1 |
 | G5 | Item repair priority and upgrade requests | P1 |
+|---|---|
+| G1 | Digest counts sim-spawned transient items (litter, vomit, ectoplasm, debris, wreckage): forced resyncs in longer sessions | **P0** |
+| G2 | Machine fire / explosion / wreckage runs per copy (item destroyed on one copy only) | **P0** |
+| G3 | Room inspector open/close bypasses the intercept | P1 **done** (W2: `RoomSettings.cs`, OpenCloseRoom) |
+| G4 | Room settings: who-can-use, janitor priority, extra staff, use type (era P2) | P1 **done** (W2: kind `RoomSetting`, digest `world.roomsettings`; who-can-use was `RoomWhoCanUse`) |
+| G5 | Item repair priority and upgrade requests | P1 **done** (`ItemMaintenance`, verified every UI path, state checks added) |
 | G6 | Staff job assignment (job exclusions) | P1 |
 | G7 | Work-life balance sliders | P1 |
 | G8 | Client cannot reject applicants | P1 |
 | G9 | Auto-promote runs per copy | P1 |
+| G10 | ~~Patient orders: send home, send for treatment, diagnosis/treatment decision letters (needs a)~~ done (W5) | P1 |
+| G11 | ~~Optional objective accept, and level objective / star completion host-owned (coordinate with a's rewards)~~ done (W6 + a) | P1 |
+| G12 | ~~Training qualification completion per copy~~ done (W6) | P1 |
+| G6 | Staff job assignment (job exclusions) | **done [IL] (W4)** |
+| G7 | Work-life balance sliders | **done [IL] (W4)** |
+| G8 | Client cannot reject applicants | **done [IL] (W4)** |
+| G9 | Auto-promote runs per copy | **done [IL] (W4)** |
 | G10 | Patient orders: send home, send for treatment, diagnosis/treatment decision letters (needs a) | P1 |
 | G11 | Optional objective accept, and level objective / star completion host-owned (coordinate with a's rewards) | P1 |
-| G12 | Training qualification completion per copy | P1 |
+| G12 | Training qualification completion per copy | **done [IL] (W4)** |
 | G13 | Host edit-blueprint limbo for client actions (unless c has it) | P1 |
-| G14 | Vaccination (after a's epidemic) | P1 |
+| G14 | ~~Vaccination (after a's epidemic)~~ done (a) | P1 |
 | G15 | Electricity allocation (DLC) | P2/P1 on DLC levels |
 | G16 | P2 set: staff break toggle, outfits, room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 |
+| G14 | Vaccination (after a's epidemic) | P1 |
+| G15 | Electricity allocation (DLC) | P2/P1 on DLC levels **done** (W8: `DlcActions.cs`, kind `DlcAction` op elec; mono-beast shots not done) |
+| G16 | P2 set: staff break toggle, outfits, room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 (room soft lock done; queue reorder done in `RoomSetting`, moving a queued patient to another room not) |
+| G16 | P2 set: (staff break toggle and outfits done [IL] in W4),  room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 |
 
 ---
 
@@ -280,9 +297,9 @@ Inspector open/close (G3, reuse `OpenCloseRoom`), who-can-use, high-priority job
 
 **W4 Staff management (P1)** - new `Bridge/StaffManagement.cs`, kinds `StaffJobs`, `StaffBreak`, `StaffOutfit`, `RejectApplicant`; work-life balance through `HospitalPolicy` with `wlb.*` names (touches `A.ApplyPolicy` and `I.Bridge_Policy*` only if reused; else its own kind). Covers G6, G7, G8, staff break and outfits. Auto-promote broadcast (G9) touches `I.Bridge_PromoteScope`: do it here, small.
 
-**W5 Patient orders (P1, after (a) lands)** - new `Bridge/PatientOrders.cs`, kind `PatientOrder`. Send home, send for treatment, decision letters (host-owned letters: suppress client letters, needs (a)'s patient ownership), queue orders, vaccinate (G10, G14).
+**W5 Patient orders (P1, after (a) lands)** - **done** (branch w5-orders-review, [IL]; send home and vaccinate came with (a)) - new `Bridge/PatientOrders.cs`, kind `PatientOrder`. Send home, send for treatment, decision letters (host-owned letters: suppress client letters, needs (a)'s patient ownership), queue orders, vaccinate (G10, G14).
 
-**W6 Objectives and progression (P1, coordinate with (a))** - new `Bridge/Objectives.cs`. Optional objective accept (`ObjectiveAccept`), host-owned objective completion decision, star display on clients, training qualification decision (G11, G12). Shares the "outcome decision" pattern with (a); hand it to (a)'s owner if they prefer.
+**W6 Objectives and progression (P1, coordinate with (a))** - **done** (branch w5-orders-review, [IL]: optional objectives, Guid-named objectives, qualification decision; completion/stars were (a)) - new `Bridge/Objectives.cs`. Optional objective accept (`ObjectiveAccept`), host-owned objective completion decision, star display on clients, training qualification decision (G11, G12). Shares the "outcome decision" pattern with (a); hand it to (a)'s owner if they prefer.
 
 **W7 UX (P2)** - `src/Mod/CoopUi.cs`, `src/Mod/Net/CoopRunner.cs`, `src/Core/Coop/CoopNotices.cs`, `CoopController.cs`. Who-did-what toasts, permissions toggles (host `Apply` check in `CoopSession.Host.cs` or `A.Apply` entry), room soft lock and host edit-limbo refusal (G13, unless (c) has it), remote held object, chat, restore-on-refuse for optimistic settings.
 

@@ -24,6 +24,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("CoopHarden", CoopHardenTest.Run),
             new KeyValuePair<string, Func<int>>("CoopUi", CoopUiTest.Run),
             new KeyValuePair<string, Func<int>>("SimAuthority", SimAuthorityTest.Run),
+            new KeyValuePair<string, Func<int>>("ItemCond", ItemCondTest.Run),
             new KeyValuePair<string, Func<int>>("Lifecycle", LifecycleTest.Run),
             new KeyValuePair<string, Func<int>>("EditLocks", EditLocksTest.Run),
         };

@@ -90,7 +90,7 @@ namespace TwoPointCoop.Mod.Bridge
             LocalPlayer = 0;
             DecisionSink = null;
             Nested = 0;
-            SimReset("session ended: " + why);
+            ResetLevelState("session ended: " + why);
             if (HostFrozen)
             {
                 HostFrozen = false;
@@ -105,6 +105,20 @@ namespace TwoPointCoop.Mod.Bridge
                 finally { ApplyDepth--; }
                 Log.Write("BRIDGE session ended (" + why + "): the host's hospital stays loaded here, paused and never saved");
             }
+        }
+
+        /// <summary>Everything the bridge keeps about the objects of one level (NetIds restart at 1 in a new epoch): sim bookkeeping,
+        /// edit locks, the editor's pending sells, patient letters and objective offers. Called when a session ends, when the host
+        /// numbers a replaced level (new epoch) and when a client binds a snapshot. A stale edit lock from the old level would
+        /// otherwise name an unrelated room of the new one (same NetId) and refuse every action on it.</summary>
+        internal void ResetLevelState(string why)
+        {
+            SimReset(why);
+            if (Locks.Count > 0) Log.Write("BRIDGE edit-lock: cleared " + Locks.Count + " lock(s) (" + why + ")");
+            Locks.Clear(); _lockedLocal = 0; _releaseRetry = 0; _releaseTries = 0;
+            EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
+            Bridge_SimFinishChallenge.Finishing.Clear();
+            OrdersReset();
         }
 
         // ---- basic facts ----------------------------------------------------------------------------------------
@@ -327,20 +341,22 @@ namespace TwoPointCoop.Mod.Bridge
                     {
                         if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt)) continue;
                         rooms++;
-                        if (r.FloorPlan != null) items += r.FloorPlan.Items.Count;
+                        if (r.FloorPlan != null) items += SimItems.CountPersistent(r.FloorPlan);   // not sim-spawned clutter (SimItems.cs)
                     }
                     d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
                     int hosp = 0;   // items on the hospital (corridor) floor plans: reception desk, benches, plants... all placed by actions
                     foreach (Room r in ws.AllRooms)
-                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += r.FloorPlan.Items.Count;
+                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += SimItems.CountPersistent(r.FloorPlan);
                     d["world.hospital-items"] = Inv.S(hosp);
                 }
+                RoomSettingsDigest(d); DlcDigest(d);   // world.roomsettings, world.electricity (RoomSettings.cs, DlcActions.cs)
                 // Staff count follows hire/fire actions; the host's held new hire (on the cursor, not hired yet) is left out.
                 // people.patients used to be left out (local departures made it differ for minutes and forced resyncs); see below.
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
                 if (cm != null) d["people.staff"] = Inv.S(cm.StaffMembers.Count - (HeldNewHire() != null ? 1 : 0));
                 // Patients follow the stream now: spawns and despawns are host decisions, a client parks what its own sim removes
                 // first (src/Mod/Bridge/Sim/SimPatients.cs), and outcomes (treatment, death, rage quit, send home) are the host's.
+                if (cm != null) d["people.staffjobs"] = StaffJobsDigest();   // exclusions + rank per staff (StaffManagement.cs)
                 if (cm != null) d["people.patients"] = Inv.S(StreamPatientCount());
             }
             catch (Exception ex) { Log.Error("Digest", ex); }

@@ -895,12 +895,16 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!GameBridge.Active) return true;
                 var plot = Refl.Get(__instance, "_plot") as HospitalPlot; if (plot == null) return true;
                 int i = Game.WorldState.HospitalPlots.IndexOf(plot); if (i < 0) return true;
-                bool block = GameBridge.Gate(ActionKind.PlotChallenge, Intercepts.Args("plot", Intercepts.S(i)));
+                // the objective StartChallenge creates is named "Plot_<new Guid>" by the game: one name for every copy (src/Mod/Bridge/Objectives.cs)
+                string name = GameBridge.NewObjectiveName("Plot");
+                bool block = GameBridge.Gate(ActionKind.PlotChallenge, Intercepts.Args("plot", Intercepts.S(i), "objname", name));
                 if (block) ((SelectMenuBase)__instance).CloseMenu();
+                else GameBridge.ObjectiveNameOverride = name;   // host: the native StartChallenge below uses it
                 return !block;
             }
             catch (Exception ex) { Log.Error("Bridge_PlotChallenge", ex); return true; }
         }
+        static void Postfix() { GameBridge.ObjectiveNameOverride = null; }
     }
 
     // ---- time: only the user pause and the speed index are shared (menus, popups and the map pause locally and stay local) -------
@@ -988,19 +992,19 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_SpawnNewPatients
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "SpawnNewPatients"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
+        static bool Prefix() { return !GameBridge.ClientNoPatients; }
     }
 
     [HarmonyPatch] static class Bridge_SpawnPatient
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "SpawnPatient"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
+        static bool Prefix() { return !GameBridge.ClientNoPatients; }
     }
 
     [HarmonyPatch] static class Bridge_SpawnRandomPatient
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "SpawnRandomPatient"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
+        static bool Prefix() { return !GameBridge.ClientNoPatients; }
     }
 
     [HarmonyPatch] static class Bridge_AmbulancePatients
@@ -1008,26 +1012,27 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "CreateAmbulancePatients"); }
         static bool Prefix(ref List<Patient> __result)
         {
-            if (!(GameBridge.IsClient && !GameBridge.Applying)) return true;
+            if (!GameBridge.ClientNoPatients) return true;
             __result = new List<Patient>();
             return false;
         }
     }
 
-    /// <summary>The patient factory. Client: only our own decision replay may create patients (backstop; returns null). Host: report each new patient.</summary>
+    /// <summary>The patient factory. Client: only our own spawn decision / entity frame may create patients (GameBridge.PatientFactory; any
+    /// other path, also inside a replay of a client action, returns null: the host's patients arrive as decisions). Host: report each new patient.</summary>
     [HarmonyPatch] static class Bridge_CreatePatient
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "CreatePatient", new[] { typeof(IllnessDefinition), typeof(Vector3), typeof(PatientDefinition), typeof(bool), typeof(bool), typeof(int), typeof(string) }); }
         static bool Prefix(ref Patient __result)
         {
-            if (GameBridge.IsHost && GameBridge.Active) GameBridge.PendingSeed = RandSeed.Capture();   // the rolls inside are replayed on the client
-            if (!(GameBridge.IsClient && !GameBridge.Applying)) return true;
+            if (SimGate.HostReports) GameBridge.PendingSeed = RandSeed.Capture();   // the rolls inside are replayed on the client
+            if (!GameBridge.ClientNoPatients) return true;
             __result = null;
             return false;
         }
         static void Postfix(Patient __result, bool navDisabled, bool delayedVisualCreation, int ambulanceID, string emergencyID)
         {
-            try { if (__result != null && GameBridge.IsHost && GameBridge.Active) GameBridge.Instance.EmitPatient(__result, ambulanceID, emergencyID, navDisabled, delayedVisualCreation); }
+            try { if (__result != null && SimGate.HostReports) GameBridge.Instance.EmitPatient(__result, ambulanceID, emergencyID, navDisabled, delayedVisualCreation); }
             catch (Exception ex) { Log.Error("Bridge_CreatePatient", ex); }
         }
     }
@@ -1037,7 +1042,7 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "DestroyCharacter"); }
         static void Postfix(Character character)
         {
-            try { if (character is Patient && GameBridge.IsHost && GameBridge.Active) GameBridge.Instance.EmitDespawn(character); }
+            try { if (character is Patient && SimGate.HostReports) GameBridge.Instance.EmitDespawn(character); }   // also while the host applies a client's action
             catch (Exception ex) { Log.Error("Bridge_DestroyCharacter", ex); }
         }
     }
@@ -1064,7 +1069,7 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_RemoveApplicant
     {
         static MethodBase TargetMethod() { return P.Find(typeof(JobApplicantPool), "RemoveApplicant"); }
-        static bool Prefix() { return !(GameBridge.IsClient && !GameBridge.Applying); }
+        static bool Prefix(JobApplicant applicant) { RejectGate.Client(applicant); return !(GameBridge.IsClient && !GameBridge.Applying); }   // a client's hire-menu reject becomes RejectApplicant (StaffManagement.cs)
         static void Postfix(JobApplicant applicant)
         {
             try { if (GameBridge.IsHost && GameBridge.Active && GameBridge.Nested == 0) GameBridge.Instance.EmitApplicantRemoved(applicant); }
