@@ -240,8 +240,8 @@ these actions need (a)'s host-owned patient lifecycle so the target exists on ev
 
 | # | Gap | Pri |
 |---|---|---|
-| G1 | Digest counts sim-spawned transient items (litter, vomit, ectoplasm, debris, wreckage): forced resyncs in longer sessions | **P0** |
-| G2 | Machine fire / explosion / wreckage runs per copy (item destroyed on one copy only) | **P0** |
+| G1 | **DONE (W1, [IL])** Digest counted sim-spawned transient items; now only `HasBeenPurchased` items count (transient clutter stays local, see BRIDGE.md) | **P0** |
+| G2 | **DONE (W1, [IL])** Machine fire / explosion / wreckage are host decisions (`ifire`, `iexpl`, `iwreck`), item condition mirrored (`icond`); `src/Mod/Bridge/Sim/SimItems.cs` | **P0** |
 | G3 | Room inspector open/close bypasses the intercept | P1 |
 | G4 | Room settings: who-can-use, janitor priority, extra staff, use type (era P2) | P1 |
 | G5 | Item repair priority and upgrade requests | P1 |

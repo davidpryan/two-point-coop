@@ -54,7 +54,7 @@ namespace TwoPointCoop.Mod.Bot
             foreach (Room r in l.WorldState.AllRooms)
             {
                 bool isHosp = r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt;
-                if (isHosp == hospital && r.FloorPlan != null) n += r.FloorPlan.Items.Count;
+                if (isHosp == hospital && r.FloorPlan != null) n += TwoPointCoop.Mod.Bridge.SimItems.CountPersistent(r.FloorPlan);
             }
             return n;
         }

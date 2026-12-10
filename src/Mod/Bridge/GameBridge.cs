@@ -327,12 +327,12 @@ namespace TwoPointCoop.Mod.Bridge
                     {
                         if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt)) continue;
                         rooms++;
-                        if (r.FloorPlan != null) items += r.FloorPlan.Items.Count;
+                        if (r.FloorPlan != null) items += SimItems.CountPersistent(r.FloorPlan);   // not sim-spawned clutter (SimItems.cs)
                     }
                     d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
                     int hosp = 0;   // items on the hospital (corridor) floor plans: reception desk, benches, plants... all placed by actions
                     foreach (Room r in ws.AllRooms)
-                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += r.FloorPlan.Items.Count;
+                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += SimItems.CountPersistent(r.FloorPlan);
                     d["world.hospital-items"] = Inv.S(hosp);
                 }
                 // Staff count follows hire/fire actions; the host's held new hire (on the cursor, not hired yet) is left out.
