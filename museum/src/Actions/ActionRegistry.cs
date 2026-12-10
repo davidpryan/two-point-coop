@@ -34,6 +34,8 @@ namespace TpmCoop
             Try("Building", Building.Register);
             Try("Decor", Decor.Register);
             Try("Staff", StaffSync.Register);
+            Try("StaffExtras", StaffExtras.Register);
+            Try("Perks", Perks.Register);
             Try("Economy", Economy.Register);
             Try("Research", Research.Register);
             Try("Expeditions", Expeditions.Register);

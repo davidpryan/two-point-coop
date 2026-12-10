@@ -88,7 +88,7 @@ Build on the PC: `D:\tpm-coop-test\tools\dotnet\dotnet.exe build hello\Patcher -
 
 `TpmCoop.dll` compiles `src/Core` in as source and runs a `CoopSession` over TCP. Built on the PC with `dotnet build museum\src\TpmCoop.csproj -c Release -p:GameDir=D:\tpm-coop-test\A`; needs the preload fix in `BepInEx\patchers`. In copy A all 7 Harmony targets patched, and the `GameApp.Update` postfix pump runs every frame (the session logged "host: waiting for a museum" at the main menu).
 
-- `coop.cfg` next to `TPM.exe` (all keys optional, see [src/CoopCfg.cs](src/CoopCfg.cs)): `role=host|client|solo` (start in co-op at boot), `ip=127.0.0.1`, `port=7787` (default; 7777 is used by the Kingmaker test copies), `name=A`, `retries=5`, `retry_seconds=2`, `retry_max_seconds=30`, `load_timeout=300`, `max_players=4`, `hotkey=F8`, `ui=1`, `allow_other_version=0`. The window writes `name`, `ip`, `port` back; `role` is never written.
+- `coop.cfg` next to `TPM.exe` (all keys optional, see [src/CoopCfg.cs](src/CoopCfg.cs)): `role=host|client|solo` (start in co-op at boot), `ip=127.0.0.1`, `port=7787` (default; 7777 is used by the Kingmaker test copies), `name=A`, `retries=5`, `retry_seconds=2`, `retry_max_seconds=30`, `load_timeout=300`, `max_players=4`, `hotkey=F8`, `ui=1`, `allow_other_version=0`, `digest_counts=1` (0 = leave the drift counts out of the digest). The window writes `name`, `ip`, `port` back; `role` is never written.
 - Synced so far: pause and speed (client requests, host decides), ticket price, balance (host-owned); feature files in `src/Actions/` add the rest.
 - Join streams the host's real save (below).
 - Build notes: `PlayerInfo` exists in both `Core.Coop` and `Core.Net` (alias it); the interop `UnityEngine.CoreModule.dll` must be referenced with an alias because it carries its own `NullableAttribute`.
@@ -112,7 +112,11 @@ Code: [src/Join/](src/Join/). Payload = small header (magic `TPM1`, game version
 
 ## Object ids (src/Ids/GameIds.cs) [IL]
 
-Rooms, floor areas, items and all characters are `TPS.Core.Entities.ManagedEntity` with a persistent `long ID`, drawn from `ManagedEntityDirectory.NextLevelID` (public setter) and saved as `LevelSaveData.NextManagedEntityID`; lookup via `ManagedEntityDirectory.TryGetReference(long, out ManagedEntity, bool)`. Staff jobs are not entities (int ids from `StaffJobInstanceNextID`): refer to them by room + job definition. Drift strategy: the host stamps the counter into each action (`Args["nid"]`, done by `MuseumBridge.Gate`/`Apply`); a client replays creating actions inside `using (GameIds.Pin(a)) { ... }`; client-only spawns use a separate range (2^40 + counter); `GameIds.Rebind` re-keys an object as a last resort.
+Rooms, floor areas, items and all characters are `TPS.Core.Entities.ManagedEntity` with a persistent `long ID`, drawn from `ManagedEntityDirectory.NextLevelID` (public setter) and saved as `LevelSaveData.NextManagedEntityID`; lookup via `ManagedEntityDirectory.TryGetReference(long, out ManagedEntity, bool)`. Staff jobs are not entities (int ids from `StaffJobInstanceNextID`): refer to them by room + job definition. Drift strategy: the host stamps the counter into each action (`Args["nid"]`, done by `MuseumBridge.Gate`/`Apply` and `Sys.Capture`); a client replays creating actions inside `using (GameIds.Pin(a)) { ... }` (perk add, expedition reward claim) or creates objects with an explicit savedID (`GameIds.SavedId`/`Bind`: items, rooms, floor areas); client-only spawns use a separate range (2^40 + counter); `GameIds.Rebind` re-keys an object as a last resort (not for characters: their ECS entity keeps the old id).
+
+`GameIds` is the only id service: BuildNet's and Sys's lookups (`Ent/Item/Area/Room/SavedId/Bind/All/Def/DefId`, `Sys.Ref/Staff/IdOf/Def`) are thin forwarders, and the old name-pairing `StaffIds` map is gone. Actions always carry the host's id (`GameIds.HostId(e)`); handlers resolve it through one exception map (`GameIds.Map/Local/HostOf`, identity for nearly everything, cleared on level load). Definitions (`ScriptableObjectWithID.ID`) come from the level's DefinitionsDatabase or a per-type asset scan (a miss rescans at most every 2 s). ECS entities (perks) are named by the host id of their managed object (`ManagedEntityQueries.GetManagedID`, `ManagedEntity.Entity`).
+
+**Staff hired during a session get the host's id on clients** [IL names; guess: `CharacterLogic.OnStaffHire` creates the StaffInstance]: the host reports its id counter at the start of that listener (decision `staff.hire`); a client runs its own `OnStaffHire` only under that counter (`GameIds.PinCounter`), holding the hire until the decision arrives (at most 10 s, then it runs with a local id). `staff.hired` (the real id, from `StaffManager.AddStaff`) is checked on the client and mapped if it still differs.
 
 ## The co-op window without ClassInjector (src/Ui/)
 
@@ -134,15 +138,20 @@ Each player action is intercepted on a client (request to the host, nothing chan
 | Items | place (incl. exhibits, from inventory), move, sell/delete, release animal | Items.cs, BuildNet.cs |
 | Rooms and plots | build, edit/resize, move, sell room, buy/expand plot (rooms carry their build-mode items) | Building.cs |
 | Decor | floor tiles, wallpaper, landscaping | Decor.cs |
-| Staff | hire/reject/advertise, fire, salary and pay rise, training, zones and job exclusions | Staff.cs |
+| Staff | hire/reject/advertise, fire, salary and pay rise, training, zone assignment and job exclusions; hires keep the host's staff id | Staff.cs |
+| Staff extras | break settings sliders [IL], send on break / back to work [guess: replayed through a staff inspector], level-ups mirrored from the host [IL names; guess: SetLevel + CalculateRank], fantasy stats [guess], staff zones drawn/edited/renamed (whole zone state at drag end; client-made zones get ids 1,000,000 x player + n) [IL names], Twitch viewer staff blocked on clients | StaffExtras.cs |
+| Perks | choose / remove a perk on an exhibit, item or staff slot (PerksManager.OnAddPerk/OnRemovePerk listeners) [IL names; guess: by-ref struct listener patch]; installs run as sim on each copy | Perks.cs |
 | Economy | loans, marketing campaigns, inbox choices, sponsorship, auctions | Economy.cs |
-| Research and workshop | start/end research, greenlight, workshop projects | Research.cs |
-| Expeditions | start, dilemma choices, rewards (host decides) | Expeditions.cs |
+| Research and workshop | start/end research, greenlight, workshop projects; host-owned progress and completion | Research.cs |
+| Expeditions | start, dilemma choices, rewards (host decides), recall (cancel), reward claim [IL names; guess: claim = RewardClaimed listener] | Expeditions.cs |
 | Other | animal adoption, tours | MuseumSystems.cs |
 | Host-only outcomes | applicants, temporary exhibits, sponsors, auctions, VIPs/inspections/visitor groups, level-wide events, adoption pools, objectives: generated on the host, sent through the decisions channel (seeded replay or results) | Decisions.cs |
-| Host state | balance, speed, pause, ticket price, rating, act, id counter | MuseumBridge.cs |
+| Host state | balance, speed, pause, ticket price, rating, act, id counter, research points | MuseumBridge.cs |
+| Digest | balance, speed, pause, ticket, and counts that must match: n.rooms, n.items, n.staff, n.exped, n.loans, n.research (cached, at most once per second and after each applied action; `digest_counts=0` in coop.cfg turns the counts off) | DigestCounts.cs |
 
-Not covered yet: queue building, track rides, procedural items, item tint/customisation and upgrades, renovations started by a client, construction progress over time, perks, staff breaks and promotions, drawing staff zones, Twitch staff, expedition cancel/claim. Research project lists live in each player's own career save, so they can differ. Visitor and staff AI (ECS/Burst) is not synced: visitors can differ between copies.
+Not covered yet: queue building, track rides, procedural items, item tint/customisation and upgrades, renovations started by a client, construction progress over time, perk installs (sim on each copy), staff XP between level-ups (each copy's own work), the breaks menu sliders on other players' screens (the values sync, an open menu does not move), Twitch viewer staff on clients (the host may hire them; clients then lack that staff member). Visitor and staff AI (ECS/Burst) is not synced: visitors can differ between copies.
+
+Research projects live in each player's own career save, so the lists can differ. The host's project ids drive: a client asking for a project the host's career lacks is refused with a toast; a client replaying a host project its career lacks keeps the room idle and remembers it (counted in the digest, so it is not drift). Points and completion are the host's (clients do not run `ResearchManager.Contribute`; `rsch` in HostState, decision `research.done`).
 
 ## Open questions for the person
 

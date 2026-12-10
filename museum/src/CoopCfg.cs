@@ -82,6 +82,7 @@ namespace TpmCoop
             if (kv.TryGetValue("hotkey", out v) && v.Length > 0) c.Hotkey = v;
             if (kv.TryGetValue("ui", out v)) c.Ui = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             if (kv.TryGetValue("allow_other_version", out v)) c.AllowOtherVersion = v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase);
+            if (kv.TryGetValue("digest_counts", out v)) DigestCounts.Enabled = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             log("coop.cfg: role=" + c.Role + " ip=" + c.HostIp + " port=" + c.Port + " name=" + c.Name + " retries=" + c.Retries
                 + " retry_seconds=" + c.RetrySeconds + " retry_max_seconds=" + c.RetryMaxSeconds + " load_timeout=" + c.LoadTimeoutSeconds
                 + " max_players=" + c.MaxPlayers + " hotkey=" + c.Hotkey + " ui=" + (c.Ui ? 1 : 0));

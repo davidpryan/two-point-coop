@@ -1,6 +1,10 @@
+extern alias unitycore;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using Il2CppInterop.Runtime;
 using TPS.Core.Entities;
+using TPS.Core.Serialisation;
 using TPS.Game;
 using TwoPointCoop.Core.Coop;
 
@@ -37,6 +41,11 @@ namespace TpmCoop
     /// 4. Safety net: <see cref="Rebind"/> re-keys one object to a given id (RemoveReference, set the backing field,
     ///    AddReference) for a replay that created an object through a path Pin did not cover; <see cref="Check"/> logs drift.
     /// The host also publishes its counter in HostState (Extra["nid"]) so clients can see how far ahead it is.
+    ///
+    /// This is the ONLY id service: BuildNet's and Sys's id/definition helpers forward here (the old StaffIds name map is gone). Actions always carry the
+    /// host's id (<see cref="HostId"/>); handlers resolve it with <see cref="Ent"/>/<see cref="Room"/>/<see cref="Staff"/>... which go
+    /// through the exception map (<see cref="Map"/>; identity for nearly everything). Staff hired during a session get the host's id
+    /// on clients through <see cref="PinCounter"/> (Staff.cs: the client's hire waits for the host's staff.hire decision).
     /// </summary>
     public static class GameIds
     {
@@ -52,8 +61,10 @@ namespace TpmCoop
         public static bool InClientRange;
         static int _drift;
 
-        // ---- lookup
+        // ---- lookup. Every id in an action is the HOST's id. On almost every object it is also this copy's id (replays create
+        // objects with the host's id: savedID or Pin); the map below only holds the exceptions.
 
+        /// <summary>Raw lookup: the live level entity whose id on THIS copy is <paramref name="id"/>.</summary>
         public static ManagedEntity Find(long id)
         {
             if (id == 0) return null;
@@ -65,19 +76,173 @@ namespace TpmCoop
             catch (Exception) { return null; }
         }
 
-        public static RoomInstance Room(long id) { var e = Find(id); return e == null ? null : e.TryCast<RoomInstance>(); }
-        public static FloorAreaInstance FloorArea(long id) { var e = Find(id); return e == null ? null : e.TryCast<FloorAreaInstance>(); }
-        public static GameItemInstance Item(long id) { var e = Find(id); return e == null ? null : e.TryCast<GameItemInstance>(); }
-        public static CharacterInstance Character(long id) { var e = Find(id); return e == null ? null : e.TryCast<CharacterInstance>(); }
-        public static StaffInstance Staff(long id) { var e = Find(id); return e == null ? null : e.TryCast<StaffInstance>(); }
+        /// <summary>The live level entity the host calls <paramref name="hostId"/> (through the exception map).</summary>
+        public static ManagedEntity Ent(long hostId) { return hostId == 0 ? null : Find(Local(hostId)); }
 
+        public static RoomInstance Room(long hostId) { var e = Ent(hostId); return e == null ? null : e.TryCast<RoomInstance>(); }
+        public static FloorAreaInstance FloorArea(long hostId) { var e = Ent(hostId); return e == null ? null : e.TryCast<FloorAreaInstance>(); }
+        public static GameItemInstance Item(long hostId) { var e = Ent(hostId); return e == null ? null : e.TryCast<GameItemInstance>(); }
+        public static CharacterInstance Character(long hostId) { var e = Ent(hostId); return e == null ? null : e.TryCast<CharacterInstance>(); }
+        public static StaffInstance Staff(long hostId) { var e = Ent(hostId); return e == null ? null : e.TryCast<StaffInstance>(); }
+
+        /// <summary>Any level entity type by host id (non-interop-generic: TryCast on the managed side only).</summary>
+        public static T Get<T>(long hostId) where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
+        {
+            var e = Ent(hostId);
+            if (e == null) return null;
+            try { return e.TryCast<T>(); } catch (Exception) { return null; }
+        }
+
+        /// <summary>This copy's id of an entity.</summary>
         public static long Id(ManagedEntity e)
         {
             try { return e == null ? 0 : e.ID; } catch (Exception) { return 0; }
         }
 
-        public static string Str(ManagedEntity e) { return Id(e).ToString(Inv); }
+        /// <summary>The host's id of an entity on this copy: what an action must carry.</summary>
+        public static long HostId(ManagedEntity e) { return HostOf(Id(e)); }
+
+        public static string Str(ManagedEntity e) { return HostId(e).ToString(Inv); }
         public static long Parse(string s) { long v; return long.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : 0; }
+
+        // ---- the exception map: host id <-> local id, only for objects that could not get the host's id on this copy
+        // (the id was already taken here, or a deferred game path created the object outside a Pin). Cleared on every level load.
+
+        static readonly Dictionary<long, long> _toLocal = new Dictionary<long, long>();
+        static readonly Dictionary<long, long> _toHost = new Dictionary<long, long>();
+
+        public static void Map(long hostId, long localId)
+        {
+            if (hostId == 0 || localId == 0) return;
+            long old;
+            if (_toLocal.TryGetValue(hostId, out old)) _toHost.Remove(old);
+            if (hostId == localId) { _toLocal.Remove(hostId); _toHost.Remove(localId); return; }
+            _toLocal[hostId] = localId; _toHost[localId] = hostId;
+            CoopPlugin.Say("[coop] ids: host " + hostId + " = local " + localId);
+        }
+
+        public static long Local(long hostId) { long v; return _toLocal.TryGetValue(hostId, out v) ? v : hostId; }
+        public static long HostOf(long localId) { long v; return _toHost.TryGetValue(localId, out v) ? v : localId; }
+        public static int MappedCount { get { return _toLocal.Count; } }
+        public static void ResetMap() { _toLocal.Clear(); _toHost.Clear(); }
+
+        /// <summary>The savedID to create an object with on this copy: the host's id when it is free here, else null (fresh id,
+        /// mapped afterwards with <see cref="Bind"/>).</summary>
+        public static Il2CppSystem.Nullable<long> SavedId(long hostId)
+        {
+            if (hostId == 0 || Find(hostId) != null) return new Il2CppSystem.Nullable<long>();
+            return new Il2CppSystem.Nullable<long>(hostId);
+        }
+
+        /// <summary>After creating an object for host id <paramref name="hostId"/>: record the mapping if it got another id, and
+        /// keep this copy's id counter past the host's id so later local objects never reuse it [guess: savedID does not
+        /// advance NextLevelID].</summary>
+        public static void Bind(long hostId, ManagedEntity made)
+        {
+            if (made == null || hostId == 0) return;
+            long got = Id(made);
+            Map(hostId, got);
+            try { if (ManagedEntityDirectory.NextLevelID <= got) ManagedEntityDirectory.NextLevelID = got + 1; }
+            catch (Exception) { }
+        }
+
+        /// <summary>Every live level entity of type T (scan of the directory). Not cheap: player actions and the 1 s digest only.</summary>
+        public static List<T> All<T>() where T : ManagedEntity
+        {
+            var res = new List<T>();
+            try
+            {
+                var d = ManagedEntityDirectory._lookupLevel;
+                if (d == null) return res;
+                foreach (var kv in d)
+                {
+                    var t = kv.Value == null ? null : kv.Value.TryCast<T>();
+                    if (t != null) res.Add(t);
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("scan entities", ex); }
+            return res;
+        }
+
+        // ---- ECS entities: perks, breaks and other systems name their target by Unity.Entities.Entity
+        // [IL: TPS.Core.Entities.ManagedEntityQueries.GetManagedID(Entity) / TryGetEntity(ManagedEntityID, out Entity, bool)]
+
+        /// <summary>The host's id of the managed entity behind an ECS entity (0 if none).</summary>
+        public static long HostIdOfEntity(Unity.Entities.Entity e)
+        {
+            try { long id = ManagedEntityQueries.GetManagedID(e); return id == 0 ? 0 : HostOf(id); }
+            catch (Exception) { return 0; }
+        }
+
+        /// <summary>The ECS entity of the object the host calls <paramref name="hostId"/>.</summary>
+        public static bool TryEntity(long hostId, out Unity.Entities.Entity ent)
+        {
+            ent = default(Unity.Entities.Entity);
+            var me = Ent(hostId);
+            if (me == null) return false;
+            try { ent = me.Entity; return ent.Index != 0 || ent.Version != 0; } catch (Exception) { return false; }
+        }
+
+        // ---- definitions (ScriptableObjectWithID.ID, save-stable)
+
+        static readonly Dictionary<Type, Dictionary<long, ScriptableObjectWithID>> _defs = new Dictionary<Type, Dictionary<long, ScriptableObjectWithID>>();
+        static readonly Dictionary<Type, float> _defScanAt = new Dictionary<Type, float>();
+
+        public static long DefId(ScriptableObjectWithID d) { try { return d == null ? 0 : d.ID; } catch (Exception) { return 0; } }
+
+        public static void ClearDefs() { _defs.Clear(); _defScanAt.Clear(); }
+
+        /// <summary>A loaded definition asset by id: game items, rooms and floor areas through the level's DefinitionsDatabase [IL],
+        /// anything else by scanning the loaded assets of type T (Resources.FindObjectsOfTypeAll, cached per type; a miss rescans
+        /// at most every 2 s) [guess: the asset is loaded on both copies whenever a player could pick it].</summary>
+        public static T Def<T>(long id) where T : ScriptableObjectWithID
+        {
+            if (id == 0) return null;
+            Type key = typeof(T);
+            Dictionary<long, ScriptableObjectWithID> map;
+            ScriptableObjectWithID hit;
+            if (!_defs.TryGetValue(key, out map)) { map = new Dictionary<long, ScriptableObjectWithID>(); _defs[key] = map; }
+            if (map.TryGetValue(id, out hit) && hit != null) { var t0 = hit.TryCast<T>(); if (t0 != null) return t0; }
+            try
+            {
+                var db = TPS.Game.Save.LevelSaveDataCreator.DefinitionsDatabase;
+                if (db != null)
+                {
+                    if (key == typeof(GameItemDefinition) && db.GameItemDefinitionDatabase != null)
+                    {
+                        GameItemDefinition g;
+                        if (db.GameItemDefinitionDatabase.TryGetValue(id, out g) && g != null) { map[id] = g; return g.TryCast<T>(); }
+                    }
+                    if (key == typeof(RoomDefinition) && db.RoomDefinitionDatabase != null)
+                    {
+                        RoomDefinition r;
+                        if (db.RoomDefinitionDatabase.TryGetValue(id, out r) && r != null) { map[id] = r; return r.TryCast<T>(); }
+                    }
+                    if (key == typeof(FloorAreaDefinition) && db.FloorAreaDefinitionDatabase != null)
+                    {
+                        FloorAreaDefinition f;
+                        if (db.FloorAreaDefinitionDatabase.TryGetValue(id, out f) && f != null) { map[id] = f; return f.TryCast<T>(); }
+                    }
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("definitions database", ex); }
+            float now = unitycore::UnityEngine.Time.realtimeSinceStartup, last;
+            if (_defScanAt.TryGetValue(key, out last) && now - last < 2f && now >= last) return null;
+            _defScanAt[key] = now;
+            try
+            {
+                var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<T>());
+                if (all != null)
+                    foreach (var o in all)
+                    {
+                        var s = o == null ? null : o.TryCast<ScriptableObjectWithID>();
+                        if (s != null) map[s.ID] = s;
+                    }
+                if (map.TryGetValue(id, out hit) && hit != null) return hit.TryCast<T>();
+            }
+            catch (Exception ex) { CoopPlugin.Error("find definition " + key.Name + " " + id, ex); }
+            return null;
+        }
 
         // ---- the counter
 
@@ -102,12 +267,17 @@ namespace TpmCoop
             return new PinToken(hostNext);
         }
 
+        /// <summary>Client: while the token lives, new level objects draw from the host's counter value <paramref name="hostNext"/>
+        /// (for deferred game paths whose counter the host reports in a decision, e.g. staff hires).</summary>
+        public static IDisposable PinCounter(long hostNext) { return new PinToken(hostNext); }
+
         sealed class PinToken : IDisposable
         {
             readonly long _saved; readonly bool _on;
             public PinToken(long hostNext)
             {
                 if (hostNext <= 0) return;
+                if (Find(hostNext) != null) { CoopPlugin.Say("[coop] ids: host counter " + hostNext + " is taken here; not pinned"); return; }
                 _saved = Next; _on = true;
                 Next = hostNext;
             }
@@ -136,10 +306,12 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("ids: client range", ex); }
         }
 
-        public static void Reset() { HostCounter = 0; InClientRange = false; _drift = 0; }
+        public static void Reset() { HostCounter = 0; InClientRange = false; _drift = 0; ResetMap(); ClearDefs(); }
 
         /// <summary>Re-key one object: it is looked up under <paramref name="id"/> from now on. For replays that made an object with the
-        /// wrong id. Refuses when another object already holds the id.</summary>
+        /// wrong id. Refuses when another object already holds the id. Not for characters or anything with an ECS entity that is already
+        /// created: the entity's ECManagedEntityRef keeps the old id [IL: ECManagedEntityRef._ID], so entity -> object lookups would
+        /// break; use <see cref="Map"/> for those.</summary>
         public static bool Rebind(ManagedEntity e, long id)
         {
             if (e == null || id == 0) return false;

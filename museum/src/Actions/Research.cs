@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using TPS.Game;
 using TwoPointCoop.Core.Coop;
@@ -14,8 +15,14 @@ namespace TpmCoop
     ///   op workshop.start: room, def (WorkshopProjectDefinition id), count (WorkshopManager.TryStartProject)
     ///   op workshop.cancel: room                                       (WorkshopManager.RemoveProject(cancelled:true))
     /// Research projects live in the METAGAME (Metagame.AllResearchProjects, keyed by definition id) [IL], so each player's copy
-    /// has its own project list and progress. Replays look the project up by definition id; a copy without it logs and skips.
-    /// Completion runs as simulation on every copy (points come from staff work, which diverges slightly) [guess].</summary>
+    /// has its own project list (from its own career save). Policy: the HOST's project ids drive.
+    ///  * A client's request for a project the host's career does not have is refused with a clear reason (toast).
+    ///  * A client replaying a host project its own career does not have accepts the action without starting anything and remembers
+    ///    it as a "foreign" project for that room (<see cref="Foreign"/>; counted in the digest so it does not look like drift).
+    ///  * Progress is host-owned: clients do not run ResearchManager.Contribute themselves (blocked); the host's points per room go out
+    ///    in HostState.Extra["rsch"] ("room:project:points;..."), and a completion goes out as decision research.done (room, project,
+    ///    points before, points added), which the client replays through Contribute so the game's own completion runs [guess: completion
+    ///    happens inside Contribute when the points reach the cost].</summary>
     public static class Research
     {
         public static void Register()
@@ -24,16 +31,18 @@ namespace TpmCoop
             ActionRegistry.OnOp("research.greenlight", Sys.H((PlayerAction a, bool replay, out string refuse) =>
             {
                 var p = Project(Sys.L(a.Get("project")), out refuse);
+                if (p == null && replay) { Unknown(Sys.L(a.Get("project"))); refuse = null; return true; }
                 if (p == null) return false;
                 ResearchManager.Greenlight(p);
                 return true;
             }));
+            DecisionHub.On("research.done", OnDone);
             ActionRegistry.OnOp("workshop.start", Sys.H(ApplyWorkshopStart));
             ActionRegistry.OnOp("workshop.cancel", Sys.H((PlayerAction a, bool replay, out string refuse) =>
             {
                 refuse = null;
                 var wm = WorkshopManager.Instance;
-                var room = Sys.Ref<RoomInstance>(Sys.L(a.Get("room")));
+                var room = GameIds.Room(Sys.L(a.Get("room")));
                 if (wm == null || room == null) { refuse = "no such workshop"; return false; }
                 wm.RemoveProject(room, true);
                 return true;
@@ -46,30 +55,125 @@ namespace TpmCoop
             var mg = Metagame.Instance;
             ResearchProject p;
             if (mg != null && mg.AllResearchProjects != null && mg.AllResearchProjects.TryGetValue(new ResearchProjectDefinitionID(defId), out p) && p != null) return p;
-            refuse = "this copy does not have research project " + defId;
+            refuse = Runner.IsHost ? "the host's career does not have that research project (" + defId + ")" : "this copy does not have research project " + defId;
             return null;
+        }
+
+        /// <summary>Client: host research room id -> host project id for projects this copy's career does not have.</summary>
+        public static readonly Dictionary<long, long> Foreign = new Dictionary<long, long>();
+        static readonly HashSet<long> _warned = new HashSet<long>();
+
+        static void Unknown(long defId)
+        {
+            if (_warned.Add(defId))
+            {
+                CoopPlugin.Say("[coop] research: the host uses project " + defId + ", which this career does not have; shown as idle here");
+                Ui.CoopUi.Toast("The host researches a project your career does not have; it shows as idle here", ToastKind.Info);
+            }
         }
 
         static bool ApplyResearch(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
             var rm = ResearchManager.Instance;
-            var room = Sys.Ref<RoomInstance>(Sys.L(a.Get("room")));
+            long roomId = Sys.L(a.Get("room"));
+            var room = GameIds.Room(roomId);
             if (rm == null || room == null) { refuse = "no such research room"; return false; }
+            Foreign.Remove(roomId);
             if (a.Get("end") == "1") { rm.EndProject(room); return true; }
-            var p = Project(Sys.L(a.Get("project")), out refuse);
+            long defId = Sys.L(a.Get("project"));
+            var p = Project(defId, out refuse);
+            if (p == null && replay)
+            {
+                // the host's project is not in this career: keep the room idle here and remember what the host runs in it
+                rm.EndProject(room);
+                Foreign[roomId] = defId;
+                Unknown(defId);
+                refuse = null;
+                return true;
+            }
             if (p == null) return false;
             if (!replay && !rm.CanStart(p)) { refuse = "that project cannot start"; return false; }
             rm.StartProject(room, p);
             return true;
         }
 
+        /// <summary>Rooms with an active project as the host sees them (this copy's own + foreign ones): digest count.</summary>
+        public static int ActiveCount()
+        {
+            var rm = ResearchManager.Instance;
+            int n = 0;
+            try { if (rm != null && rm._projects != null) n = rm._projects.Count; } catch (Exception) { }
+            return n + Foreign.Count;
+        }
+
+        // ---- host-owned progress
+
+        /// <summary>Host: "room:project:points;..." for every active research project (HostState.Extra["rsch"]).</summary>
+        public static string ReadProgress()
+        {
+            var rm = ResearchManager.Instance;
+            if (rm == null || rm._projects == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in rm._projects)
+            {
+                if (kv.Key == null || kv.Value == null) continue;
+                if (sb.Length > 0) sb.Append(';');
+                sb.Append(Sys.S(GameIds.HostId(kv.Key))).Append(':').Append(Sys.S(kv.Value.DefinitionID.ID)).Append(':').Append(Sys.S(kv.Value.Points));
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Client: take the host's points for projects that match.</summary>
+        public static void ApplyProgress(string v)
+        {
+            var rm = ResearchManager.Instance;
+            if (rm == null || string.IsNullOrEmpty(v)) return;
+            foreach (var part in v.Split(';'))
+            {
+                var f = part.Split(':');
+                if (f.Length != 3) continue;
+                var room = GameIds.Room(Sys.L(f[0]));
+                if (room == null) continue;
+                ResearchProjectDefinition def;
+                var p = rm.GetActiveProject(room, out def);
+                if (p == null || p.DefinitionID.ID != Sys.L(f[1])) continue;
+                float pts = Sys.F(f[2], p.Points);
+                if (pts != p.Points) p.Points = pts;
+            }
+        }
+
+        internal static void EmitDone(RoomInstance room, long defId, float before, float points)
+        {
+            if (!DecisionHub.HostLive || room == null) return;
+            long id = GameIds.HostId(room);
+            DecisionHub.Emit("research.done", Sys.S(id), new Sys.W().L(id).L(defId).F(before).F(points).ToArray());
+        }
+
+        static void OnDone(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            long roomId = r.L(), defId = r.L(); float before = r.F(), points = r.F();
+            var rm = ResearchManager.Instance;
+            var room = GameIds.Room(roomId);
+            if (rm == null || room == null) return;
+            long foreign;
+            if (Foreign.TryGetValue(roomId, out foreign)) { if (foreign == defId) Foreign.Remove(roomId); return; }
+            ResearchProjectDefinition def;
+            var p = rm.GetActiveProject(room, out def);
+            if (p == null || p.DefinitionID.ID != defId) { CoopPlugin.Say("[coop] research.done: room " + roomId + " runs no project " + defId + " here"); return; }
+            p.Points = before;
+            rm.Contribute(points, room);   // Applying: the client-side block lets it through; same points, same completion as the host
+        }
+
+        internal static void ResetForeign() { Foreign.Clear(); }
+
         static bool ApplyWorkshopStart(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
             var wm = WorkshopManager.Instance;
-            var room = Sys.Ref<RoomInstance>(Sys.L(a.Get("room")));
-            var def = Sys.Def<WorkshopProjectDefinition>(Sys.L(a.Get("def")));
+            var room = GameIds.Room(Sys.L(a.Get("room")));
+            var def = GameIds.Def<WorkshopProjectDefinition>(Sys.L(a.Get("def")));
             int count = Sys.I(a.Get("count"), 1);
             if (wm == null || room == null || def == null) { refuse = "no such workshop or project"; return false; }
             if (!replay && !wm.CanStartProject(room, def, count)) { refuse = "that project cannot start"; return false; }
@@ -86,7 +190,7 @@ namespace TpmCoop
         {
             __state = false;
             if (room == null || project == null) return true;
-            return Sys.Run(out __state, ActionKind.AssignResearch, "room", Sys.S(Sys.IdOf(room)), "project", Sys.S(project.DefinitionID.ID));
+            return Sys.Run(out __state, ActionKind.AssignResearch, "room", Sys.S(GameIds.HostId(room)), "project", Sys.S(project.DefinitionID.ID));
         }
         static void Postfix(bool __state) { Sys.Unnest(__state); }
     }
@@ -98,7 +202,7 @@ namespace TpmCoop
         {
             __state = false;
             if (room == null) return true;
-            return Sys.Run(out __state, ActionKind.AssignResearch, "room", Sys.S(Sys.IdOf(room)), "end", "1");
+            return Sys.Run(out __state, ActionKind.AssignResearch, "room", Sys.S(GameIds.HostId(room)), "end", "1");
         }
         static void Postfix(bool __state) { Sys.Unnest(__state); }
     }
@@ -113,12 +217,44 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>Points arriving (and the completion they trigger) and room destruction end projects as simulation.</summary>
+    /// <summary>Points arriving (and the completion they trigger) are simulation. Host: runs, and a completion (the room's project
+    /// changed or became Complete) goes out as research.done. Client: skipped (progress and completion come from the host).</summary>
     [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.Contribute))]
     static class Res_ContributeScope
     {
-        static void Prefix() { Sys.SimDepth++; }
-        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        public struct St { public bool On; public ResearchProject P; public long Def; public float Before; }
+        static bool Prefix(ResearchManager __instance, RoomInstance room, out St __state)
+        {
+            __state = default(St);
+            if (DecisionHub.BlockLocal) return false;
+            Sys.SimDepth++;
+            __state.On = true;
+            if (DecisionHub.HostLive && room != null)
+            {
+                try
+                {
+                    ResearchProjectDefinition def;
+                    var p = __instance.GetActiveProject(room, out def);
+                    if (p != null) { __state.P = p; __state.Def = p.DefinitionID.ID; __state.Before = p.Points; }
+                }
+                catch (Exception) { }
+            }
+            return true;
+        }
+        static void Postfix(ResearchManager __instance, float points, RoomInstance room, St __state)
+        {
+            if (!__state.On) return;
+            if (Sys.SimDepth > 0) Sys.SimDepth--;
+            if (__state.P == null) return;
+            try
+            {
+                ResearchProjectDefinition def;
+                var now = __instance.GetActiveProject(room, out def);
+                bool done = __state.P.Complete || now == null || now.Pointer != __state.P.Pointer;
+                if (done) Research.EmitDone(room, __state.Def, __state.Before, points);
+            }
+            catch (Exception ex) { CoopPlugin.Error("research done", ex); }
+        }
     }
 
     [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.OnRoomDestroyed))]
@@ -135,7 +271,7 @@ namespace TpmCoop
         {
             __state = false;
             if (workshopRoom == null || projectDef == null) return true;
-            if (Sys.RunOp(out __state, "workshop.start", "room", Sys.S(Sys.IdOf(workshopRoom)), "def", Sys.S(Sys.DefId(projectDef)), "count", Sys.S(projectCount))) return true;
+            if (Sys.RunOp(out __state, "workshop.start", "room", Sys.S(GameIds.HostId(workshopRoom)), "def", Sys.S(GameIds.DefId(projectDef)), "count", Sys.S(projectCount))) return true;
             __result = true;
             return false;
         }
@@ -149,7 +285,7 @@ namespace TpmCoop
         {
             __state = false;
             if (!cancelled || workshopRoom == null) return true;
-            if (Sys.RunOp(out __state, "workshop.cancel", "room", Sys.S(Sys.IdOf(workshopRoom)))) return true;
+            if (Sys.RunOp(out __state, "workshop.cancel", "room", Sys.S(GameIds.HostId(workshopRoom)))) return true;
             __result = true;
             return false;
         }

@@ -114,6 +114,7 @@ namespace TpmCoop
         {
             refuse = null;
             if (!InLevel) { refuse = "not in a museum"; return false; }
+            DigestCounts.Invalidate();
             // host, its own action already done natively by the game (Gate): nothing to apply, the session broadcasts it
             if (!replay && a.Get("done") == "1" && a.Player == LocalPlayer) return true;
             if (!replay && Runner.IsHost && !a.Args.ContainsKey(GameIds.ArgKey)) GameIds.HostStamp(a);
@@ -179,6 +180,7 @@ namespace TpmCoop
         public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload)
         {
             if (Runner.IsHost || !InLevel) return;
+            DigestCounts.Invalidate();
             bool was = Applying;
             Applying = true;
             try
@@ -202,6 +204,7 @@ namespace TpmCoop
             d["paused"] = Time.IsPausedByUser ? "1" : "0";
             var tp = TicketPriceManager.Instance;
             if (tp != null) d["ticket"] = tp.TicketPrice.ToString(Inv);
+            DigestCounts.Write(d);   // n.rooms, n.items, n.staff, n.exped, n.loans, n.research (cached, at most once per second)
             return d;
         }
 

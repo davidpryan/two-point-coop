@@ -12,7 +12,8 @@ namespace TpmCoop
     /// <summary>Staff: applicant pools (host-only generation, mirrored by decisions), hire, reject, job adverts, fire, salary and
     /// pay rises, training, zone assignment and job exclusions.
     ///
-    /// Ids: staff are named by the HOST's ManagedEntity id (StaffIds maps to this copy's id) [IL: StaffManager.TryGetStaff(long)].
+    /// Ids: staff are named by the HOST's ManagedEntity id (GameIds); a staff member hired during the session is created on clients
+    /// with the host's id (see "staff ids after a hire" below), so the exception map is only a fallback.
     /// Applicants have no id: they are named by (pool index in JobApplicantManager.Pools, list 0=Applicants / 1=_jobAdvertApplicants,
     /// index in that list, name key). Client pools change only through host decisions, so the indices agree [guess: Pools are
     /// created in config order on every copy].
@@ -29,7 +30,7 @@ namespace TpmCoop
     ///   AssignStaffJob: staff, zone                           (StaffInstance.AssignZoneID)
     ///   op staff.jobs: staff, ex (comma list of excluded StaffJobType ids) (StaffJobAssignmentUI.OnJobExclusionChanged)
     ///   op zone.destroy: zone                                 (StaffZonesManager.DestroyZone)
-    /// Decisions: applicant.add, applicant.remove, applicant.clear, staff.hired.</summary>
+    /// Decisions: applicant.add, applicant.remove, applicant.clear, staff.hire (host id counter for a hire), staff.hired (check).</summary>
     public static class StaffSync
     {
         public static void Register()
@@ -49,6 +50,7 @@ namespace TpmCoop
             DecisionHub.On("applicant.add", OnApplicantAdd);
             DecisionHub.On("applicant.remove", OnApplicantRemove);
             DecisionHub.On("applicant.clear", OnApplicantClear);
+            DecisionHub.On("staff.hire", OnStaffHire);
             DecisionHub.On("staff.hired", OnStaffHired);
             DecisionHub.On("applicant.full", OnApplicantFull);
             ActionRegistry.OnOp("applicant.resync", Sys.H((PlayerAction a, bool replay, out string refuse) =>
@@ -139,16 +141,16 @@ namespace TpmCoop
             var a = ls[ls.Count - 1];
             var w = new Sys.W().I(p).I(list).B(jobAdvert);
             WriteApplicant(w, a);
-            DecisionHub.Emit("applicant.add", Sys.S(Sys.DefId(a.Definition)), w.ToArray());
+            DecisionHub.Emit("applicant.add", Sys.S(GameIds.DefId(a.Definition)), w.ToArray());
         }
 
         static void WriteApplicant(Sys.W w, JobApplicant a)
         {
             var n = a.Name;
-            w.L(Sys.DefId(a.Definition)).D(a.ApplicationTime).I(a.Salary).I((int)a.Sex);
+            w.L(GameIds.DefId(a.Definition)).D(a.ApplicationTime).I(a.Salary).I((int)a.Sex);
             w.S(n != null && n.FirstName != null ? n.FirstName.Term : "").S(n != null && n.LastName != null ? n.LastName.Term : "").S(n != null ? n._userSpecifiedName : "");
             var traits = new List<long>();
-            try { if (a.Traits != null && a.Traits.Traits != null) foreach (var t in a.Traits.Traits) traits.Add(Sys.DefId(t)); } catch (Exception) { }
+            try { if (a.Traits != null && a.Traits.Traits != null) foreach (var t in a.Traits.Traits) traits.Add(GameIds.DefId(t)); } catch (Exception) { }
             w.I(traits.Count); foreach (var t in traits) w.L(t);
             var q = a.Qualifications;
             Qualification spec = q != null ? q.Specialisation : null;
@@ -170,14 +172,14 @@ namespace TpmCoop
             try { if (q.XP != null) level = q.XP.Level; } catch (Exception) { }
             long fc = 0;
             try { fc = q.FantasyClass.ID; } catch (Exception) { }
-            w.L(Sys.DefId(q.Definition)).I(level).L(fc);
+            w.L(GameIds.DefId(q.Definition)).I(level).L(fc);
         }
 
         static Qualification ReadQual(Sys.R r)
         {
             if (!r.B()) return null;
             long def = r.L(); int level = r.I(); long fc = r.L();
-            var d = Sys.Def<QualificationDefinition>(def);
+            var d = GameIds.Def<QualificationDefinition>(def);
             if (d == null) { CoopPlugin.Say("[coop] applicant: unknown qualification " + def); return null; }
             return new Qualification(d, level, new StaffFantasyClassDefinitionID(fc));
         }
@@ -198,7 +200,7 @@ namespace TpmCoop
             long defId = r.L(); double t = r.D(); int salary = r.I(); int sex = r.I();
             string first = r.S(), last = r.S(), user = r.S();
             int nt = r.I(); var traits = new Il2Gen.List<CharacterTraitDefinition>();
-            for (int i = 0; i < nt; i++) { var td = Sys.Def<CharacterTraitDefinition>(r.L()); if (td != null) traits.Add(td); }
+            for (int i = 0; i < nt; i++) { var td = GameIds.Def<CharacterTraitDefinition>(r.L()); if (td != null) traits.Add(td); }
             var spec = ReadQual(r);
             int nq = r.I(); var quals = new Il2Gen.List<Qualification>();
             for (int i = 0; i < nq; i++) { var q = ReadQual(r); if (q != null) quals.Add(q); }
@@ -209,7 +211,7 @@ namespace TpmCoop
                 try { attrs.Add(new Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>(new GenericAttributeDefinitionID(id), v)); } catch (Exception) { }
             }
             if (pool == null) return;   // the payload was read; nothing to add it to
-            var def = Sys.Def<StaffDefinition>(defId) ?? pool.StaffDefinition;
+            var def = GameIds.Def<StaffDefinition>(defId) ?? pool.StaffDefinition;
             pool.AddApplicant(def, spec, quals.Cast<Il2Gen.IReadOnlyList<Qualification>>(), advert, attrs);
             var ls = List(pool, list);
             if (ls == null || ls.Count == 0) { CoopPlugin.Say("[coop] applicant.add: nothing was added"); return; }
@@ -363,52 +365,148 @@ namespace TpmCoop
             refuse = null;
             var pool = Pool(Sys.I(a.Get("pool"), -1));
             if (pool == null) { refuse = "no such applicant pool"; return false; }
-            pool.RequestJobAdvert(Sys.Def<QualificationDefinition>(Sys.L(a.Get("spec"))));
+            pool.RequestJobAdvert(GameIds.Def<QualificationDefinition>(Sys.L(a.Get("spec"))));
             return true;
         }
 
-        // ---- staff id pairing after a hire
+        // ---- staff ids after a hire: the client creates the staff member with the host's id
+        //
+        // The game creates the StaffInstance when it handles the queued Staff/Hire event (CharacterLogic.OnStaffHire [IL], static),
+        // so a Pin around the replayed action would not cover it. Instead:
+        //  * Host, CharacterLogic.OnStaffHire: the id counter before the call and the applicant's name key go out as decision
+        //    staff.hire; StaffManager.AddStaff: the real id goes out as staff.hired (check).
+        //  * Client, CharacterLogic.OnStaffHire: runs only under the host's counter (GameIds.PinCounter). If the staff.hire decision
+        //    is not here yet, the event is held (the applicant is kept) and re-run when it arrives; after HoldSeconds it runs unpinned.
+        //  * Client, staff.hired: if the copy's staff member with that name key has another id, GameIds.Map pairs them (fallback).
 
-        static readonly List<KeyValuePair<string, long>> _pendingHost = new List<KeyValuePair<string, long>>();   // name -> host id (decision first)
-        static readonly List<KeyValuePair<string, long>> _pendingLocal = new List<KeyValuePair<string, long>>();  // name -> local id (local hire first)
+        const float HoldSeconds = 10f;
+        static readonly Dictionary<string, long> _hireNid = new Dictionary<string, long>(StringComparer.Ordinal);      // key -> host counter
+        static readonly Dictionary<string, long> _expect = new Dictionary<string, long>(StringComparer.Ordinal);       // key -> host staff id
+        sealed class Held { public string Key; public JobApplicant Applicant; public float At; }
+        static readonly List<Held> _held = new List<Held>();
+        static bool _rerun, _tick;
+        static IDisposable _openPin;
 
         internal static string StaffKey(StaffInstance s)
         {
             try { return NameKey(s.CharacterName); } catch (Exception) { return ""; }
         }
 
+        static string ApplicantKey(JobApplicant a) { try { return a == null ? "" : NameKey(a.Name); } catch (Exception) { return ""; } }
+
+        /// <summary>CharacterLogic.OnStaffHire prefix. Returns false to hold the hire (client, host counter not known yet).</summary>
+        internal static bool HirePrefix(JobApplicant ap, out IDisposable pin, out long hostNext)
+        {
+            pin = null; hostNext = 0;
+            if (DecisionHub.HostLive) { hostNext = GameIds.Next; return true; }
+            if (!DecisionHub.BlockLocal || _rerun || ap == null) return true;
+            string key = ApplicantKey(ap);
+            long nid;
+            if (!_tick) { _tick = true; Sys.OnTick(ReleaseHeld); }
+            if (_hireNid.TryGetValue(key, out nid)) { _hireNid.Remove(key); pin = _openPin = GameIds.PinCounter(nid); return true; }
+            _held.Add(new Held { Key = key, Applicant = ap, At = Sys.Now });
+            CoopPlugin.Say("[coop] hire of " + key + " held until the host's staff id arrives");
+            return false;
+        }
+
+        internal static void HirePostfix(JobApplicant ap, IDisposable pin, long hostNext)
+        {
+            if (pin != null) { _openPin = null; try { pin.Dispose(); } catch (Exception ex) { CoopPlugin.Error("hire unpin", ex); } }
+            if (hostNext > 0 && DecisionHub.HostLive && ap != null)
+            {
+                string key = ApplicantKey(ap);
+                DecisionHub.Emit("staff.hire", key, new Sys.W().L(hostNext).S(key).ToArray());
+            }
+        }
+
+        static void RunHire(JobApplicant ap, long nid)
+        {
+            var e = new TPS.Game.GameEvent.Staff.Hire(); e.JobApplicant = ap;
+            bool was = MuseumBridge.Applying;
+            _rerun = true; MuseumBridge.Applying = true;
+            try { using (GameIds.PinCounter(nid)) CharacterLogic.OnStaffHire(ref e); }
+            catch (Exception ex) { CoopPlugin.Error("held hire", ex); }
+            finally { _rerun = false; MuseumBridge.Applying = was; }
+        }
+
+        static void OnStaffHire(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            long nid = r.L(); string key = r.S();
+            for (int i = 0; i < _held.Count; i++)
+                if (_held[i].Key == key)
+                {
+                    var h = _held[i]; _held.RemoveAt(i);
+                    RunHire(h.Applicant, nid);
+                    return;
+                }
+            _hireNid[key] = nid;
+            if (_hireNid.Count > 64) _hireNid.Clear();
+        }
+
+        /// <summary>Client tick: a held hire whose decision never came runs unpinned (ids paired later by staff.hired).</summary>
+        static void ReleaseHeld()
+        {
+            if (_openPin != null)   // the hire threw before its postfix: give this copy its own id counter back
+            {
+                var p = _openPin; _openPin = null;
+                CoopPlugin.Say("[coop] hire: id pin left open, released");
+                try { p.Dispose(); } catch (Exception) { }
+            }
+            if (_held.Count == 0) return;
+            if (!Runner.IsClient || MuseumBridge.Instance == null || !MuseumBridge.Instance.InLevel) { _held.Clear(); return; }   // left the museum
+            float now = Sys.Now;
+            for (int i = _held.Count - 1; i >= 0; i--)
+            {
+                var h = _held[i];
+                if (now - h.At < HoldSeconds && now >= h.At) continue;
+                _held.RemoveAt(i);
+                CoopPlugin.Say("[coop] hire of " + h.Key + ": no id from the host, created with a local id");
+                RunHire(h.Applicant, 0);
+            }
+        }
+
         internal static void OnStaffAdded(StaffInstance s)
         {
-            long id = Sys.IdOf(s);
+            long id = GameIds.Id(s);
             if (id == 0) return;
             string key = StaffKey(s);
-            if (DecisionHub.HostLive) { DecisionHub.Emit("staff.hired", key, new Sys.W().L(id).S(key).L(Sys.DefId(s.Definition)).ToArray()); return; }
+            if (DecisionHub.HostLive) { DecisionHub.Emit("staff.hired", key, new Sys.W().L(id).S(key).L(GameIds.DefId(s.Definition)).ToArray()); return; }
             if (!Runner.IsClient) return;
-            for (int i = 0; i < _pendingHost.Count; i++)
-                if (_pendingHost[i].Key == key) { StaffIds.Map(_pendingHost[i].Value, id); _pendingHost.RemoveAt(i); return; }
-            _pendingLocal.Add(new KeyValuePair<string, long>(key, id));
-            if (_pendingLocal.Count > 64) _pendingLocal.RemoveAt(0);
+            long hostId;
+            if (_expect.TryGetValue(key, out hostId)) { _expect.Remove(key); Pair(hostId, s); }
+        }
+
+        static void Pair(long hostId, StaffInstance local)
+        {
+            long id = GameIds.Id(local);
+            if (id == hostId) return;
+            GameIds.Check("staff " + StaffKey(local), hostId, local);
+            GameIds.Map(hostId, id);
         }
 
         static void OnStaffHired(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
             long hostId = r.L(); string key = r.S();
-            for (int i = 0; i < _pendingLocal.Count; i++)
-                if (_pendingLocal[i].Key == key) { StaffIds.Map(hostId, _pendingLocal[i].Value); _pendingLocal.RemoveAt(i); return; }
+            var same = GameIds.Staff(hostId);
+            if (same != null && StaffKey(same) == key) return;   // same id here (the normal case)
             var sm = StaffManager.Instance;
-            StaffInstance same;
-            if (sm != null && sm.TryGetStaff(hostId, out same) && StaffKey(same) == key) { StaffIds.Map(hostId, hostId); return; }
-            _pendingHost.Add(new KeyValuePair<string, long>(key, hostId));
-            if (_pendingHost.Count > 64) _pendingHost.RemoveAt(0);
+            if (sm != null && sm.Staff != null)
+                foreach (var st in sm.Staff)
+                    if (st != null && StaffKey(st) == key && GameIds.HostOf(GameIds.Id(st)) == GameIds.Id(st) && GameIds.Find(hostId) == null) { Pair(hostId, st); return; }
+            _expect[key] = hostId;
+            if (_expect.Count > 64) _expect.Clear();
         }
+
+        internal static void ResetHires() { _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; }
 
         // ================================================================ fire
 
         static bool ApplyFire(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             var e = new TPS.Game.GameEvent.Staff.Fire(); e.Staff = s;
             TPS.Core.GameEvents.Instance.Raise(ref e);
@@ -420,7 +518,7 @@ namespace TpmCoop
         static bool ApplySalary(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             s.SetSalary(Sys.I(a.Get("salary"), s.Salary), Sys.B(a.Get("silent")));
             return true;
@@ -429,7 +527,7 @@ namespace TpmCoop
         static bool ApplyPayrise(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             s.GivePayrise();
             return true;
@@ -442,8 +540,8 @@ namespace TpmCoop
         static bool ApplyTrain(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = Sys.Staff(Sys.L(a.Get("staff")));
-            var q = Sys.Def<QualificationDefinition>(Sys.L(a.Get("qual")));
+            var s = GameIds.Staff(Sys.L(a.Get("staff")));
+            var q = GameIds.Def<QualificationDefinition>(Sys.L(a.Get("qual")));
             if (s == null || q == null) { refuse = "no such staff member or qualification"; return false; }
             if (s.Qualifications == null) { refuse = "staff has no qualifications"; return false; }
             s.Qualifications.AddTrainingQualification(q);
@@ -455,7 +553,7 @@ namespace TpmCoop
         static bool ApplyTrainCancel(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             QualificationDefinition training = null;
             try { if (s.Qualifications != null && s.Qualifications._qualifications != null) foreach (var x in s.Qualifications._qualifications) if (x != null && x.IsTraining) training = x.Definition; } catch (Exception) { }
@@ -470,7 +568,7 @@ namespace TpmCoop
         static bool ApplyZone(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             s.AssignZoneID(Sys.I(a.Get("zone")), true);
             return true;
@@ -479,7 +577,7 @@ namespace TpmCoop
         static bool ApplyJobs(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             var set = s.JobExclusions;
             if (set == null) { set = new Il2Gen.HashSet<long>(); s.JobExclusions = set; }
@@ -568,7 +666,7 @@ namespace TpmCoop
         {
             int p = StaffSync.PoolIndex(__instance);
             if (p < 0) return true;
-            return !Sys.Op("staff.advert", "pool", Sys.S(p), "spec", Sys.S(Sys.DefId(specialisation)));
+            return !Sys.Op("staff.advert", "pool", Sys.S(p), "spec", Sys.S(GameIds.DefId(specialisation)));
         }
     }
 
@@ -584,7 +682,17 @@ namespace TpmCoop
             {
                 var a = __instance.JobApplicant;
                 var args = a != null ? StaffSync_Args(a) : null;
-                if (args == null) return true;   // a Twitch or unknown applicant: let it through (not synced)
+                if (args == null)
+                {
+                    // an applicant in no shared pool (Twitch viewer staff, or one this copy made itself): it exists on this copy only
+                    if (Runner.IsClient)
+                    {
+                        Ui.CoopUi.Toast("Only the host can hire this applicant in co-op (Twitch or local-only applicant)", ToastKind.Warn);
+                        return false;
+                    }
+                    CoopPlugin.Say("[coop] host hired an applicant that is in no shared pool (Twitch?): clients will not get this staff member");
+                    return true;
+                }
                 return !Sys.Capture(ActionKind.HireStaff, args);
             }
             catch (Exception ex) { CoopPlugin.Error("hire intercept", ex); return true; }
@@ -615,8 +723,33 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>Host: every staff member added during a session is announced (staff.hired) so clients pair ids. Client: records its
-    /// own copy of the hire for the pairing. Load-time adds happen before a session is live, so they are not announced [guess].</summary>
+    /// <summary>Where a hire creates the staff member [IL: CharacterLogic.OnStaffHire(ref Staff/Hire), the static Hire listener; guess:
+    /// the StaffInstance and its id are made here]. Host: reports its id counter (staff.hire). Client: runs under the host's counter or
+    /// is held until it arrives (StaffSync.HirePrefix).</summary>
+    [HarmonyPatch(typeof(CharacterLogic), nameof(CharacterLogic.OnStaffHire))]
+    static class Staff_HireCreate
+    {
+        public struct St { public IDisposable Pin; public long Nid; public JobApplicant Ap; }
+        static bool Prefix(ref TPS.Game.GameEvent.Staff.Hire e, out St __state)
+        {
+            __state = default(St);
+            if (Runner.Session == null) return true;
+            try
+            {
+                __state.Ap = e != null ? e.JobApplicant : null;
+                return StaffSync.HirePrefix(__state.Ap, out __state.Pin, out __state.Nid);
+            }
+            catch (Exception ex) { CoopPlugin.Error("hire create", ex); return true; }
+        }
+        static void Postfix(St __state)
+        {
+            if (__state.Pin == null && __state.Nid == 0) return;
+            try { StaffSync.HirePostfix(__state.Ap, __state.Pin, __state.Nid); } catch (Exception ex) { CoopPlugin.Error("hire created", ex); }
+        }
+    }
+
+    /// <summary>Host: every staff member added during a session is announced (staff.hired) so clients check their copy has the same id
+    /// (and map it if not). Load-time adds happen before a session is live, so they are not announced [guess].</summary>
     [HarmonyPatch(typeof(StaffManager), nameof(StaffManager.AddStaff))]
     static class Staff_Added
     {
@@ -643,7 +776,7 @@ namespace TpmCoop
                 if (s == null) return;
                 if (Runner.IsClient) { if (Sys.DropSince(__state) == 0) return; }
                 else if (Sys.Mark().Deferred == __state.Deferred && Sys.Mark().Immediate == __state.Immediate) return;
-                Sys.Capture(ActionKind.FireStaff, "staff", Sys.S(StaffIds.HostOf(s)));
+                Sys.Capture(ActionKind.FireStaff, "staff", Sys.S(GameIds.HostId(s)));
             }
             catch (Exception ex) { CoopPlugin.Error("fire intercept", ex); }
         }
@@ -657,7 +790,7 @@ namespace TpmCoop
         static bool Prefix(StaffInstance __instance, int salary, bool silent)
         {
             if (salary == __instance.Salary) return true;
-            return !Sys.Capture(ActionKind.SetSalary, "staff", Sys.S(StaffIds.HostOf(__instance)), "salary", Sys.S(salary), "silent", Sys.S(silent));
+            return !Sys.Capture(ActionKind.SetSalary, "staff", Sys.S(GameIds.HostId(__instance)), "salary", Sys.S(salary), "silent", Sys.S(silent));
         }
     }
 
@@ -667,7 +800,7 @@ namespace TpmCoop
         static bool Prefix(StaffInstance __instance, out bool __state)
         {
             __state = false;
-            if (Sys.Op("staff.payrise", "staff", Sys.S(StaffIds.HostOf(__instance)))) return false;
+            if (Sys.Op("staff.payrise", "staff", Sys.S(GameIds.HostId(__instance)))) return false;
             if (Runner.IsHost && Sys.Active) { Sys.SimDepth++; __state = true; }   // the nested SetSalary is part of this action
             return true;
         }
@@ -693,7 +826,7 @@ namespace TpmCoop
             {
                 var s = __instance._staff; var q = __instance._qualification;
                 if (s == null || q == null) return true;
-                return !Sys.Capture(ActionKind.TrainStaff, "staff", Sys.S(StaffIds.HostOf(s)), "qual", Sys.S(Sys.DefId(q.Definition)));
+                return !Sys.Capture(ActionKind.TrainStaff, "staff", Sys.S(GameIds.HostId(s)), "qual", Sys.S(GameIds.DefId(q.Definition)));
             }
             catch (Exception ex) { CoopPlugin.Error("train intercept", ex); return true; }
         }
@@ -708,7 +841,7 @@ namespace TpmCoop
             {
                 var s = __instance._staff; var q = __instance._qualification;
                 if (s == null || q == null) return true;
-                return !Sys.Capture(ActionKind.TrainStaff, "staff", Sys.S(StaffIds.HostOf(s)), "qual", Sys.S(Sys.DefId(q.Definition)));
+                return !Sys.Capture(ActionKind.TrainStaff, "staff", Sys.S(GameIds.HostId(s)), "qual", Sys.S(GameIds.DefId(q.Definition)));
             }
             catch (Exception ex) { CoopPlugin.Error("train intercept", ex); return true; }
         }
@@ -728,7 +861,7 @@ namespace TpmCoop
                 if (s == null) return;
                 if (Runner.IsClient) { if (Sys.DropSince(__state) == 0) return; }
                 else if (Sys.Mark().Deferred == __state.Deferred) return;
-                Sys.Op("staff.traincancel", "staff", Sys.S(StaffIds.HostOf(s)));
+                Sys.Op("staff.traincancel", "staff", Sys.S(GameIds.HostId(s)));
             }
             catch (Exception ex) { CoopPlugin.Error("train cancel intercept", ex); }
         }
@@ -751,7 +884,7 @@ namespace TpmCoop
         static bool Prefix(StaffInstance __instance, int zoneID)
         {
             if (zoneID == __instance.ZoneID) return true;
-            return !Sys.Capture(ActionKind.AssignStaffJob, "staff", Sys.S(StaffIds.HostOf(__instance)), "zone", Sys.S(zoneID));
+            return !Sys.Capture(ActionKind.AssignStaffJob, "staff", Sys.S(GameIds.HostId(__instance)), "zone", Sys.S(zoneID));
         }
     }
 
@@ -794,7 +927,7 @@ namespace TpmCoop
             {
                 var s = e.Staff;
                 if (s == null) return;
-                Sys.Op("staff.jobs", "staff", Sys.S(StaffIds.HostOf(s)), "ex", StaffSync.JobsCsv(s));
+                Sys.Op("staff.jobs", "staff", Sys.S(GameIds.HostId(s)), "ex", StaffSync.JobsCsv(s));
             }
             catch (Exception ex) { CoopPlugin.Error("job exclusion intercept", ex); }
         }

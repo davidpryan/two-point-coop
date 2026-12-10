@@ -83,10 +83,10 @@ namespace TpmCoop
         {
             refuse = null;
             var mm = MarketingCampaignManager.Instance;
-            var room = Sys.Ref<RoomInstance>(Sys.L(a.Get("room")));
+            var room = GameIds.Room(Sys.L(a.Get("room")));
             if (mm == null || room == null) { refuse = "no such marketing room"; return false; }
             if (a.Get("cancel") == "1") { mm.RemoveCampaign(room, true); return true; }
-            var def = Sys.Def<MarketingCampaignDefinition>(Sys.L(a.Get("def")));
+            var def = GameIds.Def<MarketingCampaignDefinition>(Sys.L(a.Get("def")));
             if (def == null) { refuse = "unknown campaign"; return false; }
             var size = (MarketingCampaignSize)Sys.I(a.Get("size"));
             if (!replay && !mm.CanStartCampaign(room, def, size, false)) { refuse = "that campaign cannot start now"; return false; }
@@ -99,7 +99,7 @@ namespace TpmCoop
         {
             refuse = null;
             var mm = MarketingCampaignManager.Instance;
-            var room = Sys.Ref<RoomInstance>(Sys.L(a.Get("room")));
+            var room = GameIds.Room(Sys.L(a.Get("room")));
             if (mm == null || room == null) { refuse = "no such marketing room"; return false; }
             mm.EndRoomAutoCampaign(room);
             return true;
@@ -186,7 +186,7 @@ namespace TpmCoop
         {
             __state = false;
             if (invocationType != MarketingCampaignInvocationType.Player || marketingRoom == null || campaignDefinition == null) return true;
-            if (Sys.Run(out __state, ActionKind.StartCampaign, "room", Sys.S(Sys.IdOf(marketingRoom)), "def", Sys.S(Sys.DefId(campaignDefinition)),
+            if (Sys.Run(out __state, ActionKind.StartCampaign, "room", Sys.S(GameIds.HostId(marketingRoom)), "def", Sys.S(GameIds.DefId(campaignDefinition)),
                 "size", Sys.S((int)campaignSize), "auto", Sys.S(bAutoRepeat))) return true;
             __result = true;
             return false;
@@ -200,7 +200,7 @@ namespace TpmCoop
         static bool Prefix(RoomInstance marketingRoom, bool cancelled, ref bool __result)
         {
             if (!cancelled || marketingRoom == null) return true;
-            if (!Sys.Capture(ActionKind.StartCampaign, "room", Sys.S(Sys.IdOf(marketingRoom)), "cancel", "1")) return true;
+            if (!Sys.Capture(ActionKind.StartCampaign, "room", Sys.S(GameIds.HostId(marketingRoom)), "cancel", "1")) return true;
             __result = true;
             return false;
         }
@@ -213,7 +213,7 @@ namespace TpmCoop
         {
             __state = false;
             if (marketingRoom == null) return true;
-            return Sys.RunOp(out __state, "marketing.autooff", "room", Sys.S(Sys.IdOf(marketingRoom)));
+            return Sys.RunOp(out __state, "marketing.autooff", "room", Sys.S(GameIds.HostId(marketingRoom)));
         }
         static void Postfix(bool __state) { Sys.Unnest(__state); }
     }
@@ -260,7 +260,7 @@ namespace TpmCoop
         static bool Prefix(SponsorshipOffer offer)
         {
             if (offer == null || offer.Definition == null) return true;
-            return !Sys.Op("sponsor.cancel", "def", Sys.S(Sys.DefId(offer.Definition)));
+            return !Sys.Op("sponsor.cancel", "def", Sys.S(GameIds.DefId(offer.Definition)));
         }
     }
 
