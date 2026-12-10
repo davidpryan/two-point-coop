@@ -16,11 +16,13 @@ H	Bridge_CosmeticFloor	TH20.RoomFloorPlanVisual.set_FloorVisualOverride(TH20.IFl
 H	Bridge_CosmeticSelectRow	TH20.RoomCustomisationMenu.SelectRow(TH20.RoomCustomisationRow)	nonpublic	instance
 H	Bridge_CosmeticWall	TH20.RoomFloorPlanVisual.set_WallVisualOverride(TH20.IWallVisualOverrideDefinition)	public	instance
 H	Bridge_CreateNewChallenge	TH20.ChallengeManager.CreateNewChallenge(TH20.ChallengeConfig)	public	instance
+H	Bridge_CreateObjectiveName	TH20.LevelScriptManager.CreateObjective(System.String;TH20.ObjectiveDefinition;System.Boolean;System.Boolean;System.Boolean;System.Boolean;System.Boolean)	public	instance
 H	Bridge_CreatePatient	TH20.CharacterManager.CreatePatient(TH20.IllnessDefinition;UnityEngine.Vector3;TH20.PatientDefinition;System.Boolean;System.Boolean;System.Int32;System.String)	public	instance
 H	Bridge_CursorDeleteObject	TH20.BuildEvents.CursorDeleteObject(TH20.ICursorSelectable)	nonpublic	instance
 H	Bridge_DecreaseSpeed	TH20.GameTime.DecreaseTimeScale(System.Boolean)	public	instance
 H	Bridge_DeleteRoomInternal	TH20.BuildEvents.DeleteRoomInternal(TH20.Room)	nonpublic	instance
 H	Bridge_DestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Character)	public	instance
+H	Bridge_DiagnosisLetterAnswer	TH20.NotificationDiagnosisDecision.OnDiagnosisDecision(System.Int32)	nonpublic	instance
 H	Bridge_EditBlueprintStartGuard	TH20.BuildingLogic.TransitionToEditRoomBlueprintState(TH20.Room)	public	instance
 H	Bridge_EditObjectsStartGuard	TH20.BuildingLogic.TransitionToEditRoomObjectsState(TH20.Room)	public	instance
 H	Bridge_EditTick	TH20.MainScript.Update()	nonpublic	instance
@@ -31,9 +33,13 @@ H	Bridge_HireStart	TH20.CharacterEvents.OnStaffHireEvent(TH20.JobApplicant)	publ
 H	Bridge_IncreaseSpeed	TH20.GameTime.IncreaseTimeScale(System.Boolean)	public	instance
 H	Bridge_ItemRepairButton	TH20.SelectMenuRoomItem.RepairButton()	nonpublic	instance
 H	Bridge_ItemUpgradeButton	TH20.SelectMenuRoomItem.UpgradeButton()	nonpublic	instance
+H	Bridge_LetterRemove	TH20.Notifications.Remove(TH20.NotificationMessage;System.Boolean)	public	instance
+H	Bridge_LetterSend	TH20.Notifications.Send(TH20.NotificationMessage)	public	instance
+H	Bridge_LetterTimeoutScope	TH20.Notifications.Update()	public	instance
 H	Bridge_MapOpenPause	TH20.MetagameMap.Open()	public	instance
 H	Bridge_ModifyBalance	TH20.FinanceManager.ModifyBalance(TH20.FinanceManager+ModifyBalanceParams)	nonpublic	instance
 H	Bridge_OpenCloseRoom	TH20.SelectMenuRoom.OpenCloseButton()	nonpublic	instance
+H	Bridge_OptionalObjectiveAnswer	TH20.NotificationOptionalObjective.OnDecision(System.Int32)	nonpublic	instance
 H	Bridge_PausedByUserSetter	TH20.GameTime.set_IsPausedByUser(System.Boolean)	public	instance
 H	Bridge_PlaceItem	TH20.CursorRoomItem.PlaceItem()	nonpublic	instance
 H	Bridge_PlotBuy	TH20.HospitalPlot.Buy()	public	instance
@@ -47,6 +53,10 @@ H	Bridge_PolicyQueue	TH20.HospitalPolicy.set_QueueWarningLength(System.Int32)	pu
 H	Bridge_PolicyTrainingRequests	TH20.HospitalPolicy.set_StaffTrainingRequests(System.Boolean)	public	instance
 H	Bridge_PromoteScope	TH20.Staff.Promote(System.Int32)	public	instance
 H	Bridge_Pump	TH20.MainScript.Update()	nonpublic	instance
+H	Bridge_QueueDragInRoom	TH20.InspectorSubItemRoomQueue.OnQueueItemDragEnd()	public	instance
+H	Bridge_QueueInspector	TH20.InspectorSubItemPatientInfo.ChangeQueuePositionButton(System.Int32)	nonpublic	instance
+H	Bridge_QueueMoveCursor	TH20.CursorMovePatientToQueue.CursorUpdate(TH20.InputManager)	public	instance
+H	Bridge_QueueSelectMenu	TH20.SelectMenuPatient.ChangeQueuePositionButton(System.Int32)	nonpublic	instance
 H	Bridge_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance
 H	Bridge_QuickSaveInstantly	TH20.App.QuickSaveInstantly()	public	instance
 H	Bridge_RemoveApplicant	TH20.JobApplicantPool.RemoveApplicant(TH20.JobApplicant)	public	instance
@@ -63,6 +73,7 @@ H	Bridge_RoomItemCopy	TH20.RoomItem..ctor(TH20.RoomItem;TH20.FloorPlan)	public	i
 H	Bridge_SaveAs	TH20.App.Save(System.String)	public	instance
 H	Bridge_SaveMetagame	TH20.App.SaveMetagameInstantly()	public	instance
 H	Bridge_SellInvalidItems	TH20.BuildingLogic.SellInvalidItems(TH20.BlueprintFloorPlan)	nonpublic	instance
+H	Bridge_SendForTreatment	TH20.InspectorDataPatient.SendForTreatment()	nonpublic	instance
 H	Bridge_SetPrice	TH20.PriceModifiers.SetModifier(TH20.IPriceModifier;System.Int32)	public	instance
 H	Bridge_SetSalary	TH20.Staff.SetSalary(System.Int32;System.Boolean)	public	instance
 H	Bridge_SimAwardStar	TH20.Metagame.AwardStar(TH20.MetagameHospitalRecord+StarIndex;TH20.LevelConfig;System.Boolean)	public	instance
@@ -77,6 +88,7 @@ H	Bridge_SimItemStartFire	TH20.RoomItemFlammableComponent.StartFire()	nonpublic	
 H	Bridge_SimItemStopFire	TH20.RoomItemFlammableComponent.StopFire()	nonpublic	instance
 H	Bridge_SimItemWreck	TH20.RoomItemFlammableComponent.SwitchToWreckage()	nonpublic	instance
 H	Bridge_SimObjectiveFinish	TH20.Objective.Finish(TH20.Objective+CompletionType)	public	instance
+H	Bridge_SimQualification	TH20.Staff.IncreaseLearning(TH20.QualificationDefinition;System.Single)	public	instance
 H	Bridge_SimRageQuit	TH20.Patient.RageQuit()	public	instance
 H	Bridge_SimRandomGhost	TH20.CharacterManager.SpawnRandomGhost(UnityEngine.Vector3;System.Single;TH20.GhostDefinition)	public	instance
 H	Bridge_SimResearchComplete	TH20.ResearchManager.CompleteResearchProject(TH20.ResearchProject)	public	instance
@@ -107,6 +119,7 @@ H	Bridge_TakeLoan	TH20.LoanManager.TakeOutLoan(TH20.LoanOffer)	public	instance
 H	Bridge_TogglePause	TH20.GameTime.TogglePause()	public	instance
 H	Bridge_TrainingStart	TH20.TrainingMenu.OnStart()	nonpublic	instance
 H	Bridge_TransitionToNullState	TH20.BuildingLogic.TransitionToNullState(System.Boolean)	public	instance
+H	Bridge_TreatmentLetterAnswer	TH20.NotificationTreatmentDecision.OnTreatmentDecision(System.Int32)	nonpublic	instance
 H	Bridge_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance
 H	Bridge_WhoCanUseToggle	TH20.WhoCanUseRoom.ToggleMember(System.Int32;System.Int32)	public	instance
 H	Life_AutoSave	TH20.App.AutoSaveDeferred()	public	instance

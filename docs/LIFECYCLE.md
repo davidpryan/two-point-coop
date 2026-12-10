@@ -55,7 +55,9 @@ metagame for a sandbox host), **in memory only**:
 * kudosh through `AwardSilver(diff)` (events refresh the menus), cumulative set;
 * missing unlocks through `Metagame.UnlockItem(token, spendSilver:false, showMessage:false)` (fires `OnItemUnlocked`, so build menus, research prerequisites
   and level progression follow); in career mode the client's *extra* unlock tokens are removed from the in-memory list;
-* completed / available research lists; hospital records copied flag by flag (only records this copy has); `ClearUnsavedChangesFlags`.
+* completed / available research lists; hospital records copied flag by flag (only records this copy has); for the level being played, a star the
+  host has is awarded through `Metagame.AwardStar` (star UI, progression; what the Sim `star` decision does) rather than only flagged, so a later star
+  decision is not skipped silently; `ClearUnsavedChangesFlags`.
 
 **The client's career on disk is untouched.** Nothing writes a metagame or level while the host's data is loaded (`SavesBlocked` covers
 `app.Metagame == _hostMetagame`, also after the session ended), the join flow only saves the client's own game *before* it switches to the host's, and leaving

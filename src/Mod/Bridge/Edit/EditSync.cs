@@ -139,6 +139,7 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         int _lockedLocal;   // client: the room (NetId) the local player has asked the host to lock
+        int _releaseRetry, _releaseTries; float _releaseAt;   // client: a release the host refused (it was changing level): sent again
 
         /// <summary>CoopRunner: a player left or was dropped; their edit lock goes with them.</summary>
         public void ReleaseEditLocks(int player)
@@ -172,8 +173,14 @@ namespace TwoPointCoop.Mod.Bridge
                 else if (Locks.RoomOf(0) != 0) Locks.ReleaseAll(0);
                 return;
             }
+            if (_releaseRetry != 0 && rid != _releaseRetry && UnityEngine.Time.realtimeSinceStartup >= _releaseAt)
+            {
+                int again = _releaseRetry; _releaseRetry = 0;
+                Log.Write("BRIDGE edit-lock: asking the host again to release room " + again);
+                Raise(ActionKind.EditLock, new Dictionary<string, string> { { "room", Inv.S(again) }, { "on", "0" } }, null, false);
+            }
             if (rid == _lockedLocal) return;
-            if (rid > 0) { _lockedLocal = rid; Raise(ActionKind.EditLock, new Dictionary<string, string> { { "room", Inv.S(rid) }, { "on", "1" } }, null, false); }
+            if (rid > 0) { _lockedLocal = rid; _releaseTries = 0; Raise(ActionKind.EditLock, new Dictionary<string, string> { { "room", Inv.S(rid) }, { "on", "1" } }, null, false); }
             else { int old = _lockedLocal; _lockedLocal = 0; Raise(ActionKind.EditLock, new Dictionary<string, string> { { "room", Inv.S(old) }, { "on", "0" } }, null, false); }
         }
 
@@ -241,6 +248,13 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: the host refused the lock; cancel the edit this copy already started.</summary>
         bool EditRefused(PlayerAction a)
         {
+            if (a != null && a.Kind == ActionKind.EditLock && a.Get("on") == "0" && Role == Core.Coop.Role.Client)
+            {
+                // a release refused while the host was away (level change, map flicker) would leave the room locked on the host for as
+                // long as this player stays: ask again a little later (a few times; a new level clears every lock anyway)
+                if (_releaseTries++ < 5) { _releaseRetry = Inv.I(a.Get("room")); _releaseAt = UnityEngine.Time.realtimeSinceStartup + 2f; }
+                return true;
+            }
             if (a == null || a.Kind != ActionKind.EditLock || a.Get("on") != "1" || Role != Core.Coop.Role.Client || !InLevel) return false;
             try
             {
