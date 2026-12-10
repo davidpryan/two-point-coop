@@ -18,7 +18,7 @@ static class CoopSessionTest
         try
         {
             Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); DecisionOrder(); DecisionsWaitForLoad();
-            Entities(); Desync(); DropAndRejoin(); JoinMidGame(); Cursors(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
+            Entities(); Desync(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "COOP PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "COOP: " + failed + " FAILED");
@@ -191,6 +191,25 @@ static class CoopSessionTest
         a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
         w.Run(3);
         Check(a.Refused.Count == 1 && a.Refused[0].Contains("did not answer") && a.Game.Rooms.Count == 0, "no answer at all: the player is told and nothing changed here");
+    }
+
+    static void LateJoinKeepsInFlight()
+    {
+        // A's request is on its way (0.4 s each way) when B joins, and again when B is resynced: neither touches A's request or A's world
+        var w = new SimWorld("none", 8, 0);
+        var a = Join(w, "A");
+        long epochBefore = a.Session.Epoch;
+        w.Host.Lag.SetProfile(0.4, 0, 0); a.Lag.SetProfile(0.4, 0, 0);
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        var b = w.AddClient("B");
+        w.RunUntil(() => b.Session.State == ClientState.Active && w.Host.Session.ActivePlayers.Contains(b.Session.LocalIndex), 30);
+        w.Run(3);
+        Check(a.Refused.Count == 0 && w.Host.Game.HostApplied.Count == 1 && a.Game.Rooms.Count == 1 && a.Game.Loads == 1, "a join while A's request is in flight does not invalidate it (refused: " + string.Join(",", a.Refused.ToArray()) + ")");
+        Check(a.Session.Epoch == epochBefore && a.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys) && b.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys), "A's world and epoch are untouched by B's join; B got the same room");
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "xray"));
+        w.Host.Session.Resync(b.Session.LocalIndex);
+        w.Run(4);
+        Check(a.Refused.Count == 0 && w.Host.Game.HostApplied.Count == 2 && a.Game.Loads == 1 && a.Game.Rooms.Count == 2, "a resync of B leaves A's in-flight request and A's game alone");
     }
 
     static void HostStateAndPause()

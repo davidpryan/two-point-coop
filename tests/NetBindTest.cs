@@ -57,6 +57,32 @@ static class NetBindTest
         foreach (var kv in r.Matched) ids.Bind(kv.Key, kv.Value);
         Obj o; Check(ids.Epoch == 7 && ids.Count == 3 && ids.TryGet(3, out o) && o.Name == "patient12", "result binds into NetIds under the host's epoch");
 
+        // 7. Host side: ids are assigned once for the whole session (H1). A second snapshot (join or resync) renumbers nothing.
+        var hostIds = new NetIds<Obj>(); hostIds.NewEpoch();
+        var room = C("room", 1, "GP", 5, 5); var item = C("item", 2, "Desk", 6, 5); var pat = C("patient", 3, "Pat", 1, 1);
+        var snap1 = NetBinder.HostSync(hostIds, new List<BindCandidate<Obj>> { room, item, pat });
+        int epoch1 = hostIds.Epoch;
+        var late = C("staff", 4, "Doc", 2, 2);
+        var snap2 = NetBinder.HostSync(hostIds, new List<BindCandidate<Obj>> { pat, late, room, item });   // another order, a new hire
+        Check(snap1.Select(e => e.NetId).SequenceEqual(new[] { 1, 2, 3 }), "first snapshot numbers 1..3");
+        Check(snap2.Single(e => e.Kind == "room").NetId == 1 && snap2.Single(e => e.Kind == "item").NetId == 2 && snap2.Single(e => e.Kind == "patient").NetId == 3 && snap2.Single(e => e.Kind == "staff").NetId == 4, "second snapshot keeps every id and numbers only the new object");
+        Check(hostIds.Epoch == epoch1, "a join or resync does not change the epoch");
+        var snap3 = NetBinder.HostSync(hostIds, new List<BindCandidate<Obj>> { room, late });   // item and patient gone, then a new one
+        var fresh = C("item", 9, "Desk", 7, 7);
+        var snap4 = NetBinder.HostSync(hostIds, new List<BindCandidate<Obj>> { room, late, fresh });
+        Check(snap3.Count == 2 && hostIds.IdOf(item.Obj) == 0 && snap4.Single(e => e.Kind == "item").NetId == 5, "gone objects are dropped and their ids never reused");
+        // an existing client (bound from snapshot 1) and a late joiner (from snapshot 2) agree on every shared id
+        var mA = new BindManifest { Epoch = epoch1 }; mA.Entries.AddRange(snap1);
+        var mB = new BindManifest { Epoch = epoch1 }; mB.Entries.AddRange(snap2);
+        var cb = new List<BindCandidate<Obj>> { C("room", 1, "GP", 5, 5), C("item", 2, "Desk", 6, 5), C("patient", 3, "Pat", 1, 1), C("staff", 4, "Doc", 2, 2) };
+        var rb = NetBinder.Resolve(mB, cb);
+        Check(rb.Clean && rb.Matched.Single(k => k.Key == 1).Value.Name == "room1" && rb.Matched.Single(k => k.Key == 4).Value.Name == "staff4", "late joiner binds to the same ids");
+
+        // 8. Applicant keys travel in the manifest.
+        var m8 = new BindManifest { Epoch = 2 }; m8.Applicants.Add(new BindApplicant { Type = "Doctor", Index = 3, Key = "h2.17" });
+        var b8 = BindManifest.Decode(m8.Encode());
+        Check(b8.Applicants.Count == 1 && b8.Applicants[0].Key == "h2.17" && b8.Applicants[0].Index == 3 && b8.Applicants[0].Type == "Doctor", "applicant keys round trip in the manifest");
+
         Console.WriteLine(failed == 0 ? "NETBIND PASSED" : "NETBIND: " + failed + " FAILED");
         return failed;
     }

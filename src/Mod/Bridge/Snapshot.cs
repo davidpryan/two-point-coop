@@ -31,7 +31,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (!InLevel) return null;
             try
             {
-                BindManifest manifest = HostNumber();   // host: new epoch, NetIds for rooms/items/staff/patients, manifest rides with the save
+                BindManifest manifest = HostNumber();   // host: stable NetIds (new objects only) for rooms/items/staff/patients, manifest rides with the save
                 string path = Path.Combine(ScratchDir(), SnapshotName + ".sav");
                 foreach (string f in Directory.GetFiles(Path.GetDirectoryName(path), SnapshotName + "*")) { try { File.Delete(f); } catch (Exception) { } }
                 var app = Game.App;
