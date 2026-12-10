@@ -10,6 +10,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 - Co-op core (all three mods): if a player pauses during someone's join, the game stays paused when the join ends.
   Before, the end of the join resumed it.
+- Co-op core (all three mods): every action a player takes shows in the activity feed. A modified client could hide
+  its actions by marking them as the host's own bookkeeping.
 
 ## Hospital 0.10.0 (2026-12-10)
 
