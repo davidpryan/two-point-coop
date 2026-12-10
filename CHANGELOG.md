@@ -8,8 +8,17 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.2 (2026-12-10)
+
 - Co-op core (all three mods): every action a player takes shows in the activity feed. A modified client could hide
   its actions by marking them as the host's own bookkeeping.
+- Two Point Hospital: the game's keyboard can no longer get stuck after chat was open during a resync, level change or
+  leave. Enter and T no longer open co-op chat while you type a name in the game's own text fields.
+- Two Point Hospital: clicks and mouse-wheel zoom over the co-op window no longer reach the hospital, and a drag let go
+  over the window now ends properly.
+- Two Point Hospital: the join save is only compressed when the joiner's game can unpack it, so a join can no longer
+  loop forever asking for a resync.
+- Two Point Hospital: the "Return to the main menu" banner button no longer clicks through to the hospital.
 
 ## Hospital 0.10.1 (2026-12-10)
 
