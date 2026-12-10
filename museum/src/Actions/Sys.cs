@@ -139,7 +139,7 @@ namespace TpmCoop
             return sm.TryGetStaff(StaffIds.Local(hostId), out s) ? s : null;
         }
 
-        static readonly Dictionary<IntPtr, Dictionary<long, unitycore::UnityEngine.Object>> _defs = new Dictionary<IntPtr, Dictionary<long, unitycore::UnityEngine.Object>>();
+        static readonly Dictionary<Type, Dictionary<long, unitycore::UnityEngine.Object>> _defs = new Dictionary<Type, Dictionary<long, unitycore::UnityEngine.Object>>();
 
         /// <summary>A definition asset (ScriptableObjectWithID) by its save-stable long ID [IL: *DefinitionID.ID / ScriptableObjectWithID.ID].
         /// Searches the loaded objects of that type once per type, then caches; a miss rescans (an asset loaded later).</summary>
@@ -149,7 +149,7 @@ namespace TpmCoop
             try
             {
                 var t = Il2CppType.Of<T>();
-                IntPtr key = IL2CPP.il2cpp_class_from_type(t.TypeHandle.value);
+                Type key = typeof(T);
                 Dictionary<long, unitycore::UnityEngine.Object> map;
                 unitycore::UnityEngine.Object o;
                 if (_defs.TryGetValue(key, out map) && map.TryGetValue(id, out o) && o != null) return o.TryCast<T>();
