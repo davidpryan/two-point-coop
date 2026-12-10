@@ -171,6 +171,10 @@ Code: [src/Sync/](src/Sync/). Tags as above; **[IL]** = method exists in the bui
 - **coop.cfg:** `guest_sync=1` (0 = option B: host sends nothing / client keeps its own guests), `guest_ai=0` (1 = client guests keep their AI, snapped only when 4 m off), `guest_move=lerp|snap`, `guest_fallback=1`, `staff_snap=1`.
 - **Known gaps:** VIPs/inspectors (`VisitorInstance`) and their groups are replayed by the existing `visitor.*` decisions without `Pin`, so their companions drift to fallbacks; guest stats in `GuestsManager` (paid guests, monthly counts) are not mirrored; puppets do not occupy seats/queues on the client; walking animation would need `NavMeshAgentWrapper.MoveTo(float3, ...)` (needs a Unity.Mathematics reference). First things to check in the game: log lines `[coop] guests:` (counts per frame), whether `SetActionsEnabled(false)` really freezes a guest, and whether replayed groups produce the host's ids (few "created" fallbacks).
 
+## Live test 1 (2026-12-10) [run]
+
+The merged plugin crashed copy A during BepInEx `Load` (APPCRASH in coreclr, `AccessViolationException` in `il2cpp_runtime_class_init` from `TPS.Game.Save.SaveSystem..cctor`): patching a type makes Il2CppInterop run its native static constructor, and SaveSystem's is not safe that early. The older skeleton started cleanly in the same copy. Fix: only the `GameApp.Update` pump is patched in `Load`; action registration and every other patch class are applied from the pump after 90 frames, each logged before it is patched, and the runner waits for that. Not re-tested: Museum must not be run on the PC for now.
+
 ## Open questions for the person
 
 - BIG-DIPPER's Linux VM is off (hardware virtualization disabled), so on-PC steps need a Remote Control session or PowerShell by hand, as with Hospital.

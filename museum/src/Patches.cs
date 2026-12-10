@@ -14,6 +14,7 @@ namespace TpmCoop
     {
         static void Postfix()
         {
+            CoopPlugin.LatePatchTick();
             var r = Runner.Instance;
             if (r != null) r.Tick();
         }
