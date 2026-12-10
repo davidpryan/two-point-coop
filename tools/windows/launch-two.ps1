@@ -16,6 +16,7 @@ param(
     [int] $Width = 1280,
     [int] $Height = 720,
     [switch] $NoCfg,
+    [switch] $Solo,          # role=solo for every copy; use with -Names A for a single-copy probe run
     [switch] $DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -31,7 +32,7 @@ $records = @()
 $i = 0
 foreach ($name in $Names) {
     $dir = Resolve-Copy $name $Root
-    $role = $(if ($i -eq 0) { 'host' } else { 'client' })
+    $role = $(if ($Solo) { 'solo' } elseif ($i -eq 0) { 'host' } else { 'client' })
     $cfg = "role=$role`r`nip=127.0.0.1`r`nport=$Port`r`nname=$name`r`n"
     $gameArgs = @('-screen-fullscreen', '0', '-screen-width', "$($Width)", '-screen-height', "$($Height)", '-logFile', (Join-Path $dir 'Player.log'))
     if ($DryRun) { Say ('[dry run] ' + $name + ': coop.cfg [' + ($cfg -replace "`r`n", ', ') + '] ; start ' + (Join-Path $dir 'TPH.exe') + ' ' + ($gameArgs -join ' ')); $i++; continue }

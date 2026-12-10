@@ -12,7 +12,11 @@ foreach ($r in $records) {
     $p = Get-Process -Id ([int]$r.pid) -ErrorAction SilentlyContinue
     if (-not $p) { Say ('copy ' + $r.name + ' pid ' + $r.pid + ': already gone'); continue }
     $same = $false
-    try { $same = ([math]::Abs(($p.StartTime - [datetime]::Parse($r.started)).TotalSeconds) -lt 2) -and ($p.Path -eq $r.exe) } catch { }
+    # PowerShell 7's ConvertFrom-Json already turns the ISO string into a DateTime (possibly UTC); 5.1 leaves a string.
+    try {
+        $st = $(if ($r.started -is [datetime]) { $r.started } else { [datetime]::Parse([string]$r.started, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind) })
+        $same = ([math]::Abs(($p.StartTime.ToUniversalTime() - $st.ToUniversalTime()).TotalSeconds) -lt 2) -and ($p.Path -eq $r.exe)
+    } catch { }
     if (-not $same) { Say ('copy ' + $r.name + ' pid ' + $r.pid + ': pid reused by another process, NOT killing it'); continue }
     Stop-Process -Id $p.Id -Force
     Say ('copy ' + $r.name + ' pid ' + $r.pid + ': stopped')
