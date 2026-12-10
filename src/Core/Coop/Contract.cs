@@ -24,6 +24,8 @@ namespace TwoPointCoop.Core.Coop
         HospitalPolicy, ChallengeResponse, PlotChallenge,
         // a game-specific action (Two Point Museum: expeditions, exhibits, tours...): Args["op"] names it
         GameSpecific,
+        // appended (never renumber): player choices on sim objects (src/Mod/Bridge/Sim)
+        PatientSendHome, Vaccinate,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.

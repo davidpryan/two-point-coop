@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TwoPointCoop.Core;
+using TwoPointCoop.Core.Coop;
+
+/// <summary>Host-authoritative sim outcomes (src/Core/SimAuthority.cs): the client books, and two FakeHospital worlds whose clients run
+/// their own patient sim: without authority they drift (forced resyncs), with it they stay on the host's digest.</summary>
+static class SimAuthorityTest
+{
+    static int failed;
+    static void Check(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FAIL ") + "[simauth] " + what); if (!ok) failed++; }
+
+    public static int Run()
+    {
+        failed = 0;
+        try { Treatments(); Departures(); Mirror(); Research(); Keys(); Worlds(); }
+        catch (Exception ex) { Check(false, "unexpected exception " + ex); }
+        Console.WriteLine(failed == 0 ? "SIMAUTH PASSED" : "SIMAUTH: " + failed + " FAILED");
+        return failed;
+    }
+
+    static void Treatments()
+    {
+        var b = new TreatmentBook();
+        // host first: the outcome becomes the patient's pending outcome, the local end then uses it
+        Check(b.OnHost(1, TreatOutcome.Death) == TreatFix.SetPending && b.HostOutcome(1) == TreatOutcome.Death, "host first: set pending");
+        Check(b.Treated(1, TreatOutcome.Death) == TreatFix.None && b.HostFirst == 1, "local end with the host's outcome: nothing to fix");
+        // local first, same result
+        b.Rolled(2, TreatOutcome.Cured);
+        Check(b.HostOutcome(2) == -1 && b.RolledOutcome(2) == TreatOutcome.Cured, "a provisional roll is not the host's");
+        Check(b.Treated(2, TreatOutcome.Cured) == TreatFix.None && b.LocalFirst == 1, "local end before the host's: no fix yet");
+        Check(b.OnHost(2, TreatOutcome.Cured) == TreatFix.None && b.Agreed == 1, "the host's arrives and agrees");
+        // local first, different results
+        b.Treated(3, TreatOutcome.Cured);
+        Check(b.OnHost(3, TreatOutcome.Death) == TreatFix.Kill, "host death after a local cure: kill");
+        Check(b.TreatedOutcome(3) == TreatOutcome.Death, "the book now holds the host's outcome");
+        b.Treated(4, TreatOutcome.Death);
+        Check(b.OnHost(4, TreatOutcome.Ineffective) == TreatFix.Survive, "host survival after a local death: survive");
+        b.Treated(5, TreatOutcome.Ineffective);
+        Check(b.OnHost(5, TreatOutcome.Cured) == TreatFix.Relabel, "cured vs ineffective: relabel only");
+        Check(b.Corrected == 3, "three corrections counted (" + b.Corrected + ")");
+        // a stale pending value: host known, the game still applied another outcome
+        b.OnHost(6, TreatOutcome.Cured);
+        Check(b.Treated(6, TreatOutcome.Death) == TreatFix.Survive, "local end differing from a known host outcome is corrected at once");
+        // re-treatment: the latest host outcome wins
+        b.OnHost(7, TreatOutcome.Ineffective); b.OnHost(7, TreatOutcome.Cured);
+        Check(b.HostOutcome(7) == TreatOutcome.Cured, "latest host outcome wins");
+        b.Forget(7);
+        Check(b.HostOutcome(7) == -1 && b.TreatedOutcome(7) == -1, "forget drops a despawned patient");
+        b.Clear();
+        Check(b.Count == 0 && b.Report().Contains("corrected"), "clear and report");
+    }
+
+    static void Departures()
+    {
+        var d = new DepartureBook { AbsentFrames = 3, MaxParkSeconds = 100 };
+        Check(d.Park(10, 0, "left") && d.IsParked(10) && !d.Park(10, 1, "again"), "park once");
+        Check(!d.Park(0, 0, "x"), "no NetId: not parked");
+        var frame = new HashSet<int> { 10, 11 };
+        Check(d.HostFrame(frame, 1).Count == 0, "the host still has it: stays parked");
+        d.Despawn(10);
+        Check(!d.IsParked(10) && d.IsTombstoned(10) && d.Despawned == 1, "host despawn: unparked, tombstoned");
+        Check(!d.Park(10, 2, "late"), "a tombstoned id is never parked (remove it now)");
+        // the despawn got lost: the host's frames stop listing it
+        d.Park(11, 2, "left");
+        Check(d.HostFrame(new HashSet<int>(), 3).Count == 0 && d.HostFrame(new HashSet<int>(), 4).Count == 0, "absent twice: still waits");
+        var rel = d.HostFrame(new HashSet<int>(), 5);
+        Check(rel.Count == 1 && rel[0] == 11 && !d.IsParked(11) && d.ReleasedAbsent == 1, "absent three frames in a row: released");
+        // listed again resets the count
+        d.Park(12, 10, "left");
+        d.HostFrame(new HashSet<int>(), 11); d.HostFrame(new HashSet<int>(), 12); d.HostFrame(new HashSet<int> { 12 }, 13); d.HostFrame(new HashSet<int>(), 14);
+        Check(d.IsParked(12), "a frame that lists it again resets the absence count");
+        // the host keeps it far longer than this copy did
+        rel = d.HostFrame(new HashSet<int> { 12 }, 200);
+        Check(rel.Count == 1 && d.ReleasedTimeout == 1, "parked longer than the limit: released");
+        d.Park(13, 300, "ghost");
+        Check(d.Expired(350).Count == 0 && d.Expired(401).Count == 1, "expiry without frames");
+        // tombstones are bounded
+        var t = new DepartureBook { TombCap = 3 };
+        for (int i = 1; i <= 5; i++) t.Despawn(i);
+        Check(!t.IsTombstoned(1) && !t.IsTombstoned(2) && t.IsTombstoned(5), "tombstones keep only the newest");
+        Check(d.Report().Contains("parked"), "report");
+    }
+
+    static void Mirror()
+    {
+        Check(StatMirror.Q(52.4f, 1f) == "52" && StatMirror.Q(52.6f, 1f) == "53" && StatMirror.Q(0.1234f, 0.01f) == "0.12", "quantised for the wire");
+        Check(StatMirror.Q(-3.5f, 0f) == "-4" || StatMirror.Q(-3.5f, 0f) == "-3", "step 0 means 1");
+        float v; Check(StatMirror.TryParse("12.5", out v) && v == 12.5f && !StatMirror.TryParse("x", out v), "parse invariant");
+        Check(StatMirror.Delta(50f, 51f, 2f) == 0f, "within tolerance: no correction");
+        Check(StatMirror.Delta(50f, 60f, 2f) == 10f, "outside: the difference");
+        Check(StatMirror.Delta(10f, 0f, 2f, 1f) == -9f, "floor: a mirror never pushes to 0 (the host decides death/rage quit)");
+        Check(StatMirror.Delta(1f, 0f, 2f, 1f) == 0f, "already at the floor");
+        Check(StatMirror.Delta(5f, float.NaN, 1f) == 0f, "NaN is ignored");
+    }
+
+    static void Research()
+    {
+        bool held;
+        float a = ResearchHold.Add(10f, 5f, 100f, out held);
+        Check(a == 15f && !held, "points add normally under the cap");
+        a = ResearchHold.Add(99f, 5f, 100f, out held);
+        Check(a < 100f && a >= 99.8f && held, "never reaches the total on a client (" + a + ")");
+        Check(ResearchHold.Add(99.95f, 1f, 100f, out held) == 99.95f && held, "never goes down when already past the cap");
+        Check(ResearchHold.Add(10f, -3f, 100f, out held) == 10f, "negative points are ignored");
+        var c = new SimCounters();
+        c.Blocked("research"); c.Blocked("research"); c.Applied("research"); c.Emitted("star");
+        Check(c.Count("research", 0) == 2 && c.Count("research", 1) == 1 && c.Report().Contains("research blocked 2/applied 1") && c.Report().Contains("star sent 1"), "counters: " + c.Report());
+    }
+
+    static void Keys()
+    {
+        Check(ObjectiveKey.Make(true, 7, false, null, "x", "d") == "s7", "staff challenge by staff NetId");
+        Check(ObjectiveKey.Make(true, 0, false, null, "x", "d") == null, "staff challenge without NetId: unnamed");
+        Check(ObjectiveKey.Make(false, 0, true, "VIPConfig", "x", "d") == "cVIPConfig", "challenge by config");
+        Check(ObjectiveKey.Make(false, 0, true, "", "x", "d") == null, "challenge without config: unnamed");
+        Check(ObjectiveKey.Make(false, 0, false, null, "goal1", "d") == "ugoal1" && ObjectiveKey.Make(false, 0, false, null, "", "def") == "ddef", "objective by unique reference, else definition");
+        Check(ObjectiveKey.Make(false, 0, false, null, null, null) == null, "nothing names it");
+    }
+
+    static SimWorld World(int seed, bool authority)
+    {
+        var w = new SimWorld("good-wifi", seed);
+        var c = w.AddClient("Ann", game: g => { g.LocalSim = true; g.Authority = authority; });
+        w.RunUntil(() => c.Session.State == ClientState.Active, 30);
+        return w;
+    }
+
+    static void Worlds()
+    {
+        // without authority: the client's own departures and outcomes stand, digests differ and force resyncs
+        var w = World(5, false);
+        var c = w.Clients[0];
+        w.Run(30);
+        Check(c.Game.LocalDepartures > 0, "the client's own sim removed patients (" + c.Game.LocalDepartures + ")");
+        bool drift = c.Game.Loads > 1 || w.Differences() != "" || c.Game.Orphans > 0;
+        Check(drift, "without authority the copies drift (loads " + c.Game.Loads + ", orphans " + c.Game.Orphans + ")");
+
+        // with authority: same local sim, the client parks its departures and takes the host's outcomes; no resync needed
+        for (int seed = 5; seed < 8; seed++)
+        {
+            w = World(seed, true);
+            c = w.Clients[0];
+            w.Run(30);
+            c.Game.Frozen = true;
+            string diff = w.Settled();
+            Check(diff == "", "seed " + seed + ": with authority the client stays on the host's digest: " + diff);
+            Check(c.Game.Loads == 1, "seed " + seed + ": no resync was needed (loads " + c.Game.Loads + ")");
+            Check(c.Game.LocalDepartures > 0 && c.Game.Departures.ParkedTotal > 0 && c.Game.Departures.Despawned > 0, "seed " + seed + ": local departures were parked and the host's despawns released them (" + c.Game.Departures.Report() + ")");
+            Check(c.Game.LocalOutcomes > 0 && c.Game.Orphans == 0, "seed " + seed + ": local rolls happened (" + c.Game.LocalOutcomes + "), no orphan decisions");
+            Check(c.Game.Patients.Values.All(p => p.Outcome == 0 || w.Host.Game.Patients.ContainsKey(p.Id) && w.Host.Game.Patients[p.Id].Outcome == p.Outcome), "seed " + seed + ": every outcome on the client is the host's");
+        }
+    }
+}

@@ -34,12 +34,12 @@ takes them from there. A join or a resync of one client therefore changes nothin
 
 ## Open (documented, not fixed)
 
-### H/M. Patient departures are local
-Patients leave/die/tunnel through local `CharacterManager.DestroyCharacter` (CharacterEvents.DestroyCharacter,
-DepartureMethodTunnel/Subway, GhostComponent) on each copy; host `despawn` decisions only remove what the client still has.
-Counts and `ReadEntities` frames diverge for minutes. **Fix:** block client-side patient `DestroyCharacter` unless applying
-(and hide/park the patient at its exit), after checking that departure behaviours tolerate a character that is not destroyed;
-then a stream-driven patient count can return to the digest.
+### Fixed on branch sim-authority: Patient departures are local (was H/M)
+Client-side patient `DestroyCharacter` is blocked unless applying: the patient is parked (hidden, behaviour stopped) until the host's
+`despawn`, with fallbacks (host frames stop listing it for 3 frames, or 180 s) and tombstones so a late entity frame cannot recreate
+it. The outcomes that make a patient leave are the host's too (treatment result, death, rage quit, send home as an action, ghosts).
+`people.patients` is back in the digest (stream patients only). docs/BRIDGE.md "Sim outcomes". [IL]
+Open edge: `HospitalEditEvents.StartEdit` (hospital edit mode) removes every character; clients park them until the host's despawns.
 
 ### M. Room build/edit replays
 * `Bridge_ApplyRoomChanges.Postfix` puts **all** `newFloorPlan.Items` (UGC included) in `items`, but `RoomPlan.Capture` skips
@@ -60,12 +60,14 @@ Client `ModifyBalance` now runs the event/popup side itself and skips only the `
 ### M. State changed by sim or UI without a chokepoint (was M6; partly done)
 Done on branch more-hooks (see docs/BRIDGE.md): staff training start, staff drop into a room (job assignment), hospital policy, room cosmetics, research shelve, marketing cancel, challenge notice/debrief and staff-challenge intro/outro answers, plot challenge start.
 
+Done on branch sim-authority (docs/BRIDGE.md, "Sim outcomes"): research completion (host decision, client points held under the total), challenge ends with the host's score and reward, objective/level-goal ends, stars, staff resignations and staff challenges (demands), year-end award results, ghosts, vaccination clicks (action Vaccinate), send home (action PatientSendHome); reputation totals and hospital level mirrored through HostState; staff/patient stats mirrored through entity frames.
+
 Still open, with the reason:
 * **Guest trainers**: `GuestTrainers` pool is per-copy random (`_pool`, arrival through `TrainerOnArrival`, `AddSpecialCharacter`), no NetId. Needs a host decision for the pool plus keyed trainers. A client's guest-trainer course is refused with a log line; the host's runs natively but is not broadcast.
-* **Research completion**: `ResearchManager.CompleteResearchProject` runs from each copy's own research points, so copies finish at different moments. Needs a host decision (like challenges) and blocking the local completion.
-* **Emergencies / ambulance dispatch** (`ChallengeAmbulanceEmergency.AssignAmbulance`, `EmergencyChallengeMenu`): ambulances and rival departments have no NetIds, rivals are sim-driven and call the same methods. Not safe to gate without an ambulance id scheme.
-* **VIPs, epidemics, inspections**: the player makes no choice there; each copy rolls them. `ChallengeSchedule.Play` is blocked on clients and only its config reaches them as the `challenge` decision (logged for `play`). Challenge answers are now host-owned, but the challenge objects themselves still tick on every copy.
-* **Challenge rewards**: `RewardUtils.GiveAllRewards` runs on every copy (money through `ModifyBalance` is host-only, metagame rewards land in each player's own metagame).
+* **Emergencies / ambulance dispatch** (`ChallengeAmbulanceEmergency.AssignAmbulance`, `EmergencyChallengeMenu`): ambulances and rival departments have no NetIds, rivals are sim-driven and call the same methods. Not safe to gate without an ambulance id scheme. The emergency's end and reward are host-owned now (challenge end).
+* **Epidemic spread**: the initial infected set (`ChallengeEpidemic.OnChallengeStarted`, `RandomUtils.GlobalRandomInstance`) and contagion are rolled on each copy; the vaccinations and the challenge's end are host-owned. Needs a host decision listing the infected NetIds.
+* **Year-end awards** race: the host sends its results on its year change; a client whose review screen evaluates first keeps its own result (logged `awards evaluated locally`).
+* **Diagnosis room choice** (`GameAlgorithms.GetNextDiagnosisRoom` shuffles): copies may send a patient to different rooms; positions snap, certainty is mirrored, the treatment outcome is the host's.
 * **Staff renames, robo-janitor spawns** (`RoomItemRoboKitComponent.SpawnJanitor`: unkeyed applicant), `HospitalScenario`/`Level.SpawnStaffMember`.
 * Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.
 
@@ -81,5 +83,5 @@ pause everyone, or advance the client by calling `TimelineManager.Update` with t
   the changed object.
 * A host-refused PlaceItem (new item) is invisible to the requester (no local preview was placed), fine; a refused SellItem
   or DeleteRoom leaves no trace either. Consider a toast on `ActionRefused`.
-* `people.staff` still counts staff that quit through the sim on one copy only; a stream-driven count (staff NetIds bound by
-  hire/fire actions) would be exact.
+* `people.staff` counts staff that are still walking out on one copy only (fire and resignation are host-owned now, the walk out
+  is not); a stream-driven count (staff NetIds bound by hire/fire/resign) would be exact.
