@@ -25,7 +25,8 @@ namespace TpcCoop
     /// Generation and the runner drops the old session and starts the new one, so host, join and leave work at runtime.
     /// * Host: listens once a campus is loaded. A port that cannot be opened stops hosting (fatal, shown in the window).
     /// * Client: connects from anywhere. A lost link reconnects with backoff (coop.cfg retries / retry_seconds /
-    ///   retry_max_seconds); a refusal by the host or used-up retries stop it and take it to the main menu without saving.
+    ///   retry_max_seconds); a refusal by the host, the host ending the session (its goodbye) or used-up retries stop it and
+    ///   take it to the main menu without saving.
     /// * Off: nothing; the game stays vanilla.</summary>
     public sealed class CampusRunner
     {
@@ -169,10 +170,13 @@ namespace TpcCoop
         {
             var s = Session;
             if (s != null && s.LocalIndex >= 0) _reached = true;
+            bool hostLeft = s != null && s.HostSaidBye;
             bool wasHost = _hosting;
             Stop(why);
             if (wasHost || _ctl.Mode == CoopMode.Host) return;
             if (rejected) { SetFatal("the host refused this client: " + why); GiveUp(); return; }
+            // the host closed the session on purpose (stop hosting, quit): no reconnects, back to the main menu
+            if (hostLeft) { SetFatal("the host ended the co-op session"); GiveUp(); return; }
             _attempt++;
             if (_reached && _attempt > _cfg.Retries)
             {

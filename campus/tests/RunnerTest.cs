@@ -93,11 +93,12 @@ static class RunnerTest
         Pump(all, () => c.Runner.IsClient && c.Runner.Session.State == ClientState.Active && c.Game.Loads == 2 && h.Runner.Session.ActivePlayers.Count == 1, 15);
         Check(c.Game.Loads == 2 && h.Runner.Session.ActivePlayers.Count == 1, "rejoin works without a restart");
         h.Ctl.Leave();
-        Pump(all, () => c.Runner.Attempt > 0, 5);
+        Pump(all, () => c.Runner.FatalError != null, 10);
         Check(h.Runner.Session == null && h.Game.Bridge.Role == CampusRole.Solo, "host stops hosting");
-        Check(c.Runner.Attempt > 0 && c.Runner.Status.Contains("reconnecting"), "the client starts reconnecting: " + c.Runner.Status);
-        Pump(all, () => c.Runner.FatalError != null, 20);
-        Check(c.Runner.FatalError != null && c.Runner.FatalError.Contains("gave up") && c.Port.Leaves == 2, "after the retries the client gives up and leaves: " + c.Runner.FatalError);
+        Check(c.Runner.FatalError == "the host ended the co-op session" && c.Runner.Attempt == 0 && c.Port.Leaves == 2,
+            "the host's goodbye ends the client at once: no retries, back to the menu (" + c.Runner.FatalError + ", attempt " + c.Runner.Attempt + ")");
+        Pump(all, () => false, 0.5);
+        Check(c.Runner.Session == null && c.Runner.Attempt == 0, "and it stays stopped");
         c.Runner.Shutdown(); h.Runner.Shutdown();
     }
 
