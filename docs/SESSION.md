@@ -1,0 +1,78 @@
+# Session: the game-free co-op layer
+
+`src/Core/Coop` (namespace `TwoPointCoop.Core.Coop`) turns the Core pieces (transport, `Hostask`, `Snapdelta`, `JoinCheck`, `Digestbuckets`) into a running co-op session that drives an `IGameBridge` (see `Contract.cs`). It has no game or Unity references and is tested with `FakeHospital` (`tests/FakeHospital.cs`) over a simulated network and over loopback TCP (`tests/CoopSessionTest.cs`).
+
+Files: `CoopSession.cs` (shared, ordered stream, API), `.Host.cs`, `.Client.cs`, `SessionOptions.cs`, `Wire.cs` (topic names, encoders, `CleanDlc`).
+
+## Using it (what the mod calls)
+
+```csharp
+var s = new CoopSession(bridge, transport, Role.Host /* or Client */, new SessionOptions { Name = "...", ModVersion = "...", Os = "windows", Log = Console.WriteLine });
+// every frame, on the main thread:
+s.Update();
+// host-only random/AI outcomes:
+long seq = s.Decide("patient.spawn", subject, occurrence /* -1 = count per (domain, subject) */, payloadBytes);
+s.Submit(action); s.RequestPause(true); s.RequestSpeed(2);   // same as raising IGameBridge.LocalAction
+s.Dispose();   // says goodbye; the transport is the caller's to dispose
+```
+
+The host's transport is already listening, the client's already connecting (`Transport.Listen/Connect`, or the P2P transports); the session waits for the `Connected` event. To leave and come back, make a new session on a new transport; a client with the same `PlayerKey` (else the same name) gets the same player index back.
+
+Properties and events: `Role`, `State` (`Idle/Connecting/Handshake/Loading/Active/Closed`), `LocalIndex`, `Epoch`, `Seq`, `Players`, `ActivePlayers`, `LoadingCount`, `Resyncs`, `ReplayFailures`; `ActionRefused(action, why)`, `PlayerJoined/PlayerLeft(index, name)`, `LoadProgress(done, total)` (client), `SendProgress(index, sent, total)` (host), `Joined`, `Rejected(text)`, `Closed(text)`. `Host.Resync(index)` forces a fresh snapshot.
+
+## Messages
+
+Everything except the save stream and entity frames is a `MsgType.Game` message: topic in `Text`, string values in `Values` (`Wire`).
+
+| Message | Direction | Content |
+|---|---|---|
+| `Hello` | C to H | protocol, name, game version, mod version, cleaned DLC list, player key, `JoinFacts` (os), level id |
+| `Welcome` / `Reject` | H to C | player index / reason text (refusals use `JoinCheck.JoinerLine`) |
+| `join.info` | H to C | stream number `seq` the snapshot is at, `ep` (epoch), `lv`, `you`, `size`, `join` (1 join, 0 resync) |
+| `SaveBegin`, `SaveChunk` x n (64 KB, bulk lane), `SaveEnd` | H to C | the bridge's `SaveSnapshot()` bytes |
+| `Ready` | C to H | the client loaded and is in step |
+| `act.req` | C to H | `Hostask` fields (`key`, `req`, `ep`) + `p`, `rid`, `kind`, `a.<arg>`, `blob` |
+| `act.ans` | H to requester | `Hostask.MakeAnswer`: `ok` or `why` |
+| `act.done` | H to all | the confirmed action (as `act.req`, with the host's annotations) + `seq` |
+| `dec` | H to all | `seq`, `dom`, `sub`, `occ`, `pl` (base64) |
+| `hs` | H to C | `HostState` (`ep`, `lv`, `bal`, `y/m/d`, `sp`, `pa`, `rep`, `x.<extra>`), 4 Hz and on change |
+| `Snapshot` / `SnapDelta` | H to C | `ReadEntities()` via `SnapdeltaHost`, 2 Hz; client answers `snapack` (or `snapkey`) |
+| `dig` / `dig.res` | H to C / C to H | host digest + `seq`; client's `st` = `ok`, `diff` (with `d.<key>`) or `skip` |
+| `cur` / `players` | C to H / H to all | cursors at 10 Hz; the player list with names and cursors |
+| `Resync`, `Bye` | either | client asks for a fresh snapshot; goodbye |
+
+## Flows
+
+**Join (and late join).** Client connects and sends `Hello`. The host checks protocol, that it is in a level, `JoinCheck.MustChange` (game release, mod version, DLC; the DLC lists are cleaned: blanks dropped, duplicates removed), and a free slot (4 players total; a fifth gets "the game is full"; a known key keeps its index, a stale connection of the same key is replaced). It sends `Welcome`, pauses the game (a `SetPause` action through `Apply`, remembered in order to undo it), calls `SaveSnapshot()` once, sends `join.info` (the stream number the snapshot is at), then the chunks, paced by the bulk backlog. The client calls `LoadSnapshot`, then sends `Ready`. Ordered messages that arrive meanwhile (numbers above the snapshot's) are held and applied in order after the load; older ones are dropped. On `Ready` the host sends `hs` and a keyframe, and resumes the game when no client is still loading. A client that is not loaded within `LoadTimeoutSeconds` is dropped.
+
+**Action.** Client: `LocalAction` -> `act.req` (one `Hostask` key per request; no answer in `ActionSeconds` -> asked once more with the same request id). Host: duplicate (player, request id) -> the remembered answer, nothing applied twice; otherwise `Apply(action, replay:false)`. Success: next stream number, `act.done` to everyone including the requester, who replays it with `Apply(replay:true)` (the requester's own copy changed nothing before). Refusal: `act.ans` with the reason to the requester only, nobody else is told. Host's own action: `Apply`, then `act.done`. A `act.done` of mine also ends my pending request, so a late answer is harmless.
+
+**Ordered stream.** Confirmed actions and decisions share one host number `seq`. A client applies strictly in order, holds what arrives early or while not loaded or not `InLevel`, ignores repeats, and asks for a resync if a gap lasts `GapSeconds`.
+
+**Host state.** `ReadHostState()` is sent to Active clients every 250 ms and at once (at most every 50 ms) when it changes; `Epoch` is the session's. Clients `ApplyHostState` when in step. Pause and speed are ordinary actions (`SetPause`: `Args["paused"]` = "1"/"0"; `SetSpeed`: `Args["speed"]`); the host's `Apply` decides.
+
+**Decisions.** `Decide(domain, subject, occurrence, payload)` on the host (the host's game has already done it) -> `dec` with the next stream number -> clients `ApplyDecision` in host order.
+
+**Entities.** Every 500 ms the host reads `ReadEntities()`, makes a numbered frame, and sends each Active client a delta against its acknowledged frame (or a keyframe: first, every 10 s, after a missed ack, when asked). The client rebuilds the whole list and calls `ApplyEntities`. Skipped when the link has more than 1 MB waiting.
+
+**Desync.** Every `DigestSeconds` (1 s) the host sends `Digest()` with its stream number. A client compares only when it has applied exactly that number and holds nothing; else `skip`. The host logs every difference (`Digestbuckets.Summary`) and after `DesyncLimit` (3) consecutive `diff`s from one client sends it a fresh snapshot with a bumped epoch (not more often than `MinResyncSeconds`). The client's pending requests are dropped (`ActionRefused`: "the game was reloaded").
+
+**Cursors.** Clients send `LocalCursor()` at 10 Hz; the host sends everyone the player list at 10 Hz (and on any join, leave or load); each side calls `ShowCursors` with the other players (not itself).
+
+## What the game bridge must guarantee
+
+1. All calls on the Unity main thread. `Update()` and the bridge's `LocalAction` raise happen on it too.
+2. `Apply(replay:false)` on the host validates, performs the change through the game's own code, and returns false with a reason when it cannot. It may **write into `action.Args` / `Blob`** what it decided (assigned NetIds, prices): the annotated action is what is broadcast, and `Apply(replay:true)` on a client must use those values and never roll its own. A replay of a confirmed action must succeed; a failure is counted in `ReplayFailures` and logged.
+3. `Apply(replay:true)` must not raise `LocalAction`, and must not touch host-owned numbers in a way `ApplyHostState` fights (balance is mirrored: either replay the cost or not, the next `hs` wins).
+4. `SaveSnapshot()` returns bytes that `LoadSnapshot` on another copy turns into the same world (scratch slot, never the player's saves). `LoadSnapshot` calls `done(true)` on the main thread when the level is up and `InLevel` is true again, or `done(false)`.
+5. `Digest()` holds only values that depend on the ordered stream (counts and id lists of rooms, items, staff, patients; prices), never on host-mirrored fields (balance, day, speed) or positions, because those lag on purpose. Keys are `bucket.name`.
+6. `ReadEntities()` is cheap enough for 2 Hz and has stable NetIds; `ApplyEntities` receives the host's full list each time and must tolerate entities it does not have yet (decisions create them) and ones that are gone.
+7. `ApplyDecision` creates host-decided things with the host's NetId from the payload, in call order.
+8. `InstalledDlc` may contain blanks and duplicates; the session cleans it. `LevelId` is "" outside a level (`InLevel` false).
+9. `ReadHostState()` is read often (every frame while someone is connected, for change detection): keep it light.
+
+## Not covered (open)
+
+- Per-peer epochs: a resync bumps the epoch for everyone; other clients adopt it from `hs`.
+- Silence detection: a peer that stops talking without the transport saying so is not timed out (the transports do this).
+- Level change while connected: the host must re-run the join flow (`Resync(index)` per client) after loading another level.
