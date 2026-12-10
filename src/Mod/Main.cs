@@ -56,6 +56,8 @@ namespace TwoPointCoop.Mod
                 if (!Game.VersionTested) Log.Write("WARNING untested game version " + ver + " allowed by override");
 
                 Harmony = new Harmony(HarmonyId);
+                // Test copies only: does nothing unless coop-test.flag is in the game folder (see docs/TESTING.md).
+                Testing.SecondInstance.Apply(Harmony, Log.Write);
                 PatchedCount = PatchProbes(Harmony);
                 Active = true;
                 Status = "probe mode active, " + PatchedCount + " patches";
