@@ -18,10 +18,39 @@ sealed class SimHub
         public int ConnectionCount { get { return Links.Count; } }
         public void Poll() { }
         public bool TryDequeue(out NetEvent e) { return Events.TryDequeue(out e); }
+        /// <summary>Beyond what TCP or Steam reliable can do (they never repeat or reorder), for proving the session does not rely on it:
+        /// each message sent is repeated with probability DupProb, and held back behind the next one with probability ReorderProb.
+        /// Off by default; tests switch it on after the join handshake (the handshake itself needs the real transports' order).</summary>
+        public double DupProb, ReorderProb; public Random Chaos = new Random(1);
+        NetEvent _held; bool _hasHeld; End _heldTo;
+        static readonly HashSet<string> ChaosTopics = new HashSet<string> { Wire.ActDone, Wire.ActAns, Wire.Decision, Wire.HostStateTopic, Wire.Dig, Wire.DigRes, Wire.Players, Wire.Cursor, Wire.ActReq };
+        /// <summary>Only the steady-state traffic is repeated or reordered: not the join handshake and the save stream.</summary>
+        static bool Chaotic(byte[] payload)
+        {
+            try
+            {
+                var m = Protocol.Decode(payload);
+                return m.Type == MsgType.Snapshot || m.Type == MsgType.SnapDelta || (m.Type == MsgType.Game && ChaosTopics.Contains(m.Text));
+            }
+            catch (Exception) { return false; }
+        }
         public void Send(int connId, byte[] payload)
         {
             KeyValuePair<End, int> l;
-            if (Links.TryGetValue(connId, out l)) l.Key.Events.Enqueue(new NetEvent { Kind = NetEventKind.Data, ConnId = l.Value, Data = payload });
+            if (!Links.TryGetValue(connId, out l)) return;
+            var ev = new NetEvent { Kind = NetEventKind.Data, ConnId = l.Value, Data = payload };
+            var q = l.Key.Events;
+            if ((DupProb > 0 || ReorderProb > 0) && !Chaotic(payload)) { q.Enqueue(ev); return; }
+            if (_hasHeld && _heldTo == l.Key) { q.Enqueue(ev); q.Enqueue(_held); _hasHeld = false; return; }
+            if (ReorderProb > 0 && Chaos.NextDouble() < ReorderProb) { if (_hasHeld) _heldTo.Events.Enqueue(_held); _held = ev; _heldTo = l.Key; _hasHeld = true; return; }
+            q.Enqueue(ev);
+            if (DupProb > 0 && Chaos.NextDouble() < DupProb) q.Enqueue(ev);
+        }
+        /// <summary>Releases a held-back message (call from the sim step so a lone message is only late, never lost).</summary>
+        public void ReleaseHeld()
+        {
+            if (!_hasHeld) return;
+            _heldTo.Events.Enqueue(_held); _hasHeld = false;
         }
         public void Disconnect(int connId)
         {
@@ -58,7 +87,7 @@ sealed class SimWorld
     {
         public string Name; public FakeHospital Game; public CoopSession Session; public SimHub.End End; public LagTransport Lag;
         public readonly List<string> Refused = new List<string>(), Log = new List<string>();
-        public string RejectedWith, ClosedWith; public bool Joined; public long LastProgressDone, LastProgressTotal; public int ProgressEvents;
+        public string RejectedWith, ClosedWith; public bool Joined; public int Steps; public long LastProgressDone, LastProgressTotal; public int ProgressEvents;
     }
 
     public readonly SimHub Hub = new SimHub();
@@ -123,7 +152,33 @@ sealed class SimWorld
 
     public IEnumerable<Member> All { get { yield return Host; foreach (var c in Clients) yield return c; } }
 
-    public void Step() { Hub.Now += Dt; foreach (var m in All.ToList()) { m.Game.Tick(Dt); m.Session.Update(); } }
+    public void Step()
+    {
+        Hub.Now += Dt;
+        foreach (var m in All.ToList())
+        {
+            m.Game.Tick(Dt); m.Session.Update();
+            if (m.End != null && ++m.Steps % 4 == 0) m.End.ReleaseHeld();
+            if (m.Steps % 4 == 0 && Hub.HostEnd != null && m == Host) Hub.HostEnd.ReleaseHeld();
+        }
+    }
+
+    /// <summary>Chaos on every end (duplicates and reordering beyond what the real transports do).</summary>
+    public void Chaos(double dup, double reorder)
+    {
+        int s = 1;
+        foreach (var e in new[] { Hub.HostEnd }.Concat(Clients.Where(c => c.End != null).Select(c => c.End))) { e.DupProb = dup; e.ReorderProb = reorder; e.Chaos = new Random(_seed * 13 + s++); }
+    }
+
+    /// <summary>Changes the network of every end now (latency, jitter, loss in seconds/fraction, upload bytes per second; 0 = no cap).</summary>
+    public void SetNet(double latency, double jitter, double loss, double bytesPerSecond)
+    {
+        foreach (var m in All) if (m.Lag != null)
+        {
+            if (bytesPerSecond <= 0 && m.Lag.BytesPerSecond > 0) m.Lag.FlushAll();   // what waits on the old cap goes now (LagTransport cannot drain a queue at speed 0)
+            m.Lag.SetProfile(latency, jitter, loss); m.Lag.BytesPerSecond = bytesPerSecond;
+        }
+    }
 
     public void Run(double seconds) { double end = Hub.Now + seconds; while (Hub.Now < end) Step(); }
 

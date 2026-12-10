@@ -19,12 +19,15 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("Loadlimit", LoadlimitTest.Run),
             new KeyValuePair<string, Func<int>>("Logfile", LogfileTest.Run),
             new KeyValuePair<string, Func<int>>("NetIds", NetIdsTest.Run),
+            new KeyValuePair<string, Func<int>>("NetBind", NetBindTest.Run),
             new KeyValuePair<string, Func<int>>("CoopSession", CoopSessionTest.Run),
+            new KeyValuePair<string, Func<int>>("CoopHarden", CoopHardenTest.Run),
         };
         int failed = 0;
         var bad = new List<string>();
         foreach (var s in suites)
         {
+            if (args.Length > 0 && Array.IndexOf(args, s.Key) < 0) continue;   // mono bin/test.exe CoopHarden: only the named suites
             int f;
             try { f = s.Value(); }
             catch (Exception ex) { Console.WriteLine("FAIL suite " + s.Key + " threw " + ex); f = 1; }

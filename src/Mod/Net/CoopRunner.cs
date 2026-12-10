@@ -66,12 +66,14 @@ namespace TwoPointCoop.Mod.Net
             bridge.LocalName = name;
             Session = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Time.realtimeSinceStartup);
             GameBridge.DecisionSink = (d, s, o, p) => { if (Session != null) Session.Decide(d, s, o, p); };
+            bridge.ResyncWanted += why => { if (Session != null) Session.RequestResync(why); };
             Session.Joined += () => { bridge.LocalPlayer = Session.LocalIndex; Log.Write("[coop] joined as player " + Session.LocalIndex); };
             Session.Rejected += r => { Log.Write("[coop] rejected: " + r); _status = "rejected: " + r; };
             Session.Closed += r => { Log.Write("[coop] closed: " + r); _status = "closed: " + r; };
             Session.PlayerJoined += (i, n) => Log.Write("[coop] player " + i + " joined: " + n);
             Session.PlayerLeft += (i, n) => Log.Write("[coop] player " + i + " left: " + n);
             Session.ActionRefused += (a, r) => Log.Write("[coop] action " + a.Kind + " refused: " + r);
+            Session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
             if (host) { t.Listen(Settings.Port); bridge.LocalPlayer = 0; _status = "host: listening on " + Settings.Port; }
             else { t.Connect(Settings.HostIp, Settings.Port); _status = "client: connecting to " + Settings.HostIp + ":" + Settings.Port; }
             Log.Write("[coop] " + _status + " as " + name);

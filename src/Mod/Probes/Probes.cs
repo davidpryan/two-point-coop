@@ -49,7 +49,7 @@ namespace TwoPointCoop.Mod.Probes
             {
                 RoomItem item = P.Member(__instance, "_roomItem") as RoomItem;
                 object fp = P.Member(__instance, "_floorPlan");
-                return "item=" + (item == null ? "null" : item.Name + " pos=" + item.WorldPosition + " rot=" + item.Rotation + " cost=" + item.Cost) + " floorPlan=" + P.Str(fp) + " mode=" + P.Str(P.Member(__instance, "_mode"));
+                return "item=" + (item == null ? "null" : item.Name + " pos=" + item.WorldPosition + " rot=" + item.Rotation + " cost=" + item.Cost) + " floorPlan=" + P.Str(fp) + " mode=" + P.Str(P.Member(__instance, "_editMode"));
             });
         }
     }

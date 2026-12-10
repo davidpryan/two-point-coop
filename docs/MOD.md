@@ -9,6 +9,11 @@ Namespace `TwoPointCoop.Mod`, Unity Mod Manager + Harmony 2, C# 6, built with mc
 tools/build-mod.sh "<TPH_Data/Managed>"        # -> bin/TwoPointCoop.dll + bin/Info.json
 tools/hook-inventory/run.sh "<TPH_Data/Managed>" 1.30.0   # checks every Harmony target exists; writes hooks/hooks-1.30.0.txt
 ```
+```
+tools/reflect-check/run.sh "<TPH_Data/Managed>"   # cloud-side check of every string-named reflection lookup; exit 1 on a mismatch
+```
+`reflect-check` (no Unity runtime, no PC) scans `src/Mod/**` for `Refl.Get/Set/SetProp/Call`, `P.Member`, `P.Find`, `AccessTools.*`, `SetPublic` and `typeof(X).GetMethod/GetField/GetProperty("...")`, resolves the receiver type (declared type in the file, the enclosing patch class's target for `__instance`, or an entry in `tools/reflect-check/hints.txt`), and checks against the real `Assembly-CSharp` that the member exists as that kind (field vs property), is reachable with the binding flags used, that a `(T)` cast or `as T` fits the member type, that a value passed to `Set/SetProp/SetPublic` has exactly the member's value type (a boxed int into a float field throws at runtime), and that `Refl.Call`/`Invoke` argument counts fit. `AccessTools` lookups run through the real `0Harmony.dll`, so ambiguous overloads show as warnings. Lookups it cannot resolve (variable-name helpers, the network-supplied type name in `ApplyPrice`) are listed under "NOT VERIFIED". When you add a `Refl.*` call on a receiver the scanner cannot type, add a line to `hints.txt`. `tools/test.sh` runs it after the unit tests and skips quietly when the game DLLs or `0Harmony.dll` are absent (set `TPH_MANAGED` to point at the Managed folder). The patch targets themselves (`TargetMethod()`) stay with `hook-inventory`, which already loads the mod and Assembly-CSharp together in mono; going further (running `Patch()`) needs the Unity runtime.
+
 `build-mod.sh` also compiles `src/Core/**` and `src/Mod/Testing/**` when present. Never commit game DLLs (`.gitignore` blocks `*.dll`).
 
 ## Install (TEST COPY ONLY)

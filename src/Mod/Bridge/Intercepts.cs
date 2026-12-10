@@ -41,6 +41,33 @@ namespace TwoPointCoop.Mod.Bridge
             return d;
         }
 
+        /// <summary>The first method of <paramref name="host"/> (or a type nested in it, e.g. a lambda display class) whose IL
+        /// reads field <paramref name="f"/> (ldfld/ldsfld token scan). Used to patch UI lambdas the compiler names
+        /// "&lt;Method&gt;b__N_M", whose exact names are not stable across builds. Throws when none is found (the patch is skipped).</summary>
+        public static MethodBase ClosureReading(Type host, FieldInfo f)
+        {
+            int tok = f.MetadataToken;
+            var types = new List<Type> { host }; types.AddRange(host.GetNestedTypes(BindingFlags.NonPublic | BindingFlags.Public));
+            foreach (Type t in types)
+                foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                {
+                    if (!m.Name.Contains("b__") || m.Module != f.Module) continue;
+                    MethodBody body = m.GetMethodBody(); if (body == null) continue;
+                    byte[] il = body.GetILAsByteArray();
+                    for (int i = 0; i + 4 < il.Length; i++)
+                        if ((il[i] == 0x7B || il[i] == 0x7E) && BitConverter.ToInt32(il, i + 1) == tok) return m;
+                }
+            throw new MissingMethodException(host.FullName + ": no lambda reads " + f.Name);
+        }
+
+        /// <summary>The menu object behind a UI lambda: the lambda's own instance, or the display class's captured "this".</summary>
+        public static object LambdaOwner(object inst)
+        {
+            if (inst == null) return null;
+            FieldInfo outer = inst.GetType().GetField("<>4__this", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            return outer != null ? outer.GetValue(inst) : inst;
+        }
+
         /// <summary>Sell one placed item (all sell paths funnel here). True = skip the game's own sell.</summary>
         public static bool SellItem(RoomItem item)
         {
@@ -195,6 +222,16 @@ namespace TwoPointCoop.Mod.Bridge
                 {
                     GameBridge.Gate(kind, args);
                     bool single = (bool)Refl.Get(__instance, "_endOnPlace") || ((IRoomItemDefinition)Refl.Get(__instance, "_definition")).SinglePlace;
+                    if (existing)
+                    {
+                        // Do what the skipped PlaceItem does for EditMode.Existing before it returns: stop editing and let go of the item.
+                        // Otherwise _roomItem stays set, and the cursor's Destroy (popped by the cancel that follows) runs DestroyRoomItem,
+                        // which SELLS and destroys the item locally (OnRoomItemSold + Destroy) while the move request is in flight.
+                        // The item stays off the floor plan until the host's MoveItem replay puts the same object back.
+                        Game.Level.BuildingLogic.StopEditingRoomObject(item);
+                        if (item.Visual != null) item.Visual.DisableAndDestroyEditingVisuals();
+                        Refl.Set(__instance, "_roomItem", null);
+                    }
                     __result = existing || single;
                     return false;
                 }
@@ -215,6 +252,47 @@ namespace TwoPointCoop.Mod.Bridge
                 b.Raise(st.Kind, st.Args, null, true);
             }
             catch (Exception ex) { Log.Error("Bridge_PlaceItem.Postfix", ex); }
+        }
+    }
+
+    /// <summary>Right-click (or leaving the tool) while moving a placed item: CursorRoomItem.DestroyRoomItem sells it (OnRoomItemSold +
+    /// destroy). This path bypassed BuildEvents.CursorDeleteObject, so the host sold silently (clients kept the item: world.items
+    /// digest diff, resync) and a client sold only its own copy. Host: raise SellItem done=1. Client: ask the host to sell; the local
+    /// copy is already off the floor plan and is destroyed here as in vanilla (ApplySellItem tolerates the missing id on the replay).</summary>
+    [HarmonyPatch] static class Bridge_CancelMoveSell
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(CursorRoomItem), "DestroyRoomItem"); }
+        static void Prefix(object __instance)
+        {
+            try
+            {
+                if (!GameBridge.Active) return;
+                var item = Refl.Get(__instance, "_roomItem") as RoomItem;
+                if (item == null || item is LandscapeRoomItem || Refl.Get(__instance, "_editMode").ToString() != "Existing") return;
+                var fp = Refl.Get(__instance, "_floorPlan") as FloorPlan;
+                if (fp == null || fp is BlueprintFloorPlan) return;
+                var b = GameBridge.Instance;
+                int id = b.Ids.IdOf(item); if (id == 0) return;
+                GameBridge.Gate(ActionKind.SellItem, Intercepts.Args("item", Intercepts.S(id)));
+                b.Ids.Remove(item);
+            }
+            catch (Exception ex) { Log.Error("Bridge_CancelMoveSell", ex); }
+        }
+    }
+
+    /// <summary>Client: remember where a placed item was picked up from, so a refused MoveItem can put it back (GameBridge.OnActionRefused).</summary>
+    [HarmonyPatch] static class Bridge_StartItemEdit
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(BuildEvents), "StartItemEdit"); }
+        static void Prefix(RoomItem roomItem, Room room)
+        {
+            try
+            {
+                if (!GameBridge.IsClient || !GameBridge.Active || roomItem == null || room == null || room.FloorPlan == null) return;
+                if (room.Definition.UseBlueprintEditMode(roomItem.Definition)) return;
+                GameBridge.Instance.RecordMoveOrigin(roomItem, room.FloorPlan);
+            }
+            catch (Exception ex) { Log.Error("Bridge_StartItemEdit", ex); }
         }
     }
 
@@ -334,16 +412,55 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>Client: the "fire" confirmation lambdas of SelectMenuStaff and InspectorDataStaff invoke CharacterEvents.OnStaffFired,
+    /// a multicast delegate with ~15 subscribers (StaffWorkScheduler, WorkLifeBalanceManager, RoomLogicTrainingRoom, FinanceManager,
+    /// LevelStatsDatabase, objectives...). Blocking only the CharacterEvents.StaffFired subscriber (Bridge_StaffFired) let all the
+    /// others run on the client for a fire that never happened, and then run a second time when the host's FireStaff replay arrived.
+    /// So the client blocks the whole invoke here. Host: untouched (Bridge_StaffFired raises the done action).</summary>
+    static class FireUi
+    {
+        public static bool Prefix(object inst, object[] args, bool closeMenu)
+        {
+            try
+            {
+                if (!GameBridge.IsClient || !GameBridge.Active || args == null || args.Length == 0 || !(args[0] is int) || (int)args[0] != 0) return true;
+                object owner = Intercepts.LambdaOwner(inst);
+                var staff = owner == null ? null : Refl.Get(owner, "_staff") as Staff;
+                if (staff == null) return true;
+                int id = GameBridge.Instance.Nid(staff);
+                if (id == 0) { Log.Write("BRIDGE fire blocked: staff has no NetId"); return false; }
+                GameBridge.Gate(ActionKind.FireStaff, Intercepts.Args("staff", Intercepts.S(id)));
+                if (closeMenu) { var m = owner as SelectMenuBase; if (m != null) m.CloseMenu(); }
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_FireStaffUi", ex); return true; }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_FireStaffSelectMenu
+    {
+        static MethodBase TargetMethod() { return Intercepts.ClosureReading(typeof(SelectMenuStaff), typeof(CharacterEvents).GetField("OnStaffFired")); }
+        static bool Prefix(object __instance, object[] __args) { return FireUi.Prefix(__instance, __args, true); }
+    }
+
+    [HarmonyPatch] static class Bridge_FireStaffInspector
+    {
+        static MethodBase TargetMethod() { return Intercepts.ClosureReading(typeof(InspectorDataStaff), typeof(CharacterEvents).GetField("OnStaffFired")); }
+        static bool Prefix(object __instance, object[] __args) { return FireUi.Prefix(__instance, __args, false); }
+    }
+
     [HarmonyPatch] static class Bridge_SetSalary
     {
         static MethodBase TargetMethod() { return P.Find(typeof(Staff), "SetSalary"); }
+        // silent:true is gated too: its only caller, StaffMenuPayReviewRow.Revert, really changes the salary (undo of a pay rise).
+        // Sim-driven salary changes (Staff.Promote from AutoPromote) run under Nested (Bridge_PromoteScope), so Gate ignores them.
         static bool Prefix(Staff __instance, int salary, bool silent)
         {
             try
             {
-                if (silent || !GameBridge.Active) return true;
+                if (!GameBridge.Active) return true;
                 int id = GameBridge.Instance.Nid(__instance); if (id == 0) return !GameBridge.IsClient;
-                return !GameBridge.Gate(ActionKind.SetSalary, Intercepts.Args("staff", Intercepts.S(id), "salary", Intercepts.S(salary)));
+                return !GameBridge.Gate(ActionKind.SetSalary, Intercepts.Args("staff", Intercepts.S(id), "salary", Intercepts.S(salary), "silent", silent ? "1" : "0"));
             }
             catch (Exception ex) { Log.Error("Bridge_SetSalary", ex); return true; }
         }
@@ -356,17 +473,23 @@ namespace TwoPointCoop.Mod.Bridge
         {
             try
             {
-                if (GameBridge.Active)
-                {
-                    int id = GameBridge.Instance.Nid(staff); if (id == 0) return !GameBridge.IsClient;
-                    if (GameBridge.Gate(ActionKind.PromoteStaff, Intercepts.Args("staff", Intercepts.S(id), "salary", Intercepts.S(newSalary)))) return false;
-                }
+                if (!GameBridge.Active) return true;
+                int id = GameBridge.Instance.Nid(staff); if (id == 0) return !GameBridge.IsClient;
+                return !GameBridge.Gate(ActionKind.PromoteStaff, Intercepts.Args("staff", Intercepts.S(id), "salary", Intercepts.S(newSalary)));
             }
             catch (Exception ex) { Log.Error("Bridge_StaffPromote", ex); return true; }
-            GameBridge.Nested++;   // Promote calls SetSalary itself
-            return true;
         }
-        static void Postfix() { if (GameBridge.Nested > 0) GameBridge.Nested--; }
+    }
+
+    /// <summary>Staff.Promote calls SetSalary(silent:false) itself, and is also reached from the sim (Staff.AutoPromote, policy
+    /// "auto promote"), not only from the OnStaffPromote event. Without this scope a client's own AutoPromote sent a SetSalary
+    /// request to the host (and lost its local salary change). Nested is raised only when Promote really runs (prefix/postfix pair
+    /// with __state, so a skipped original never unbalances it).</summary>
+    [HarmonyPatch] static class Bridge_PromoteScope
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(Staff), "Promote"); }
+        static void Prefix(out bool __state) { GameBridge.Nested++; __state = true; }
+        static void Postfix(bool __state) { if (__state && GameBridge.Nested > 0) GameBridge.Nested--; }
     }
 
     [HarmonyPatch] static class Bridge_SetPrice
@@ -390,7 +513,8 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(LoanManager), "TakeOutLoan"); }
         static bool Prefix(LoanManager __instance, LoanOffer offer)
         {
-            try { if (!GameBridge.Active) return true; int i = __instance.Offers.IndexOf(offer); return i < 0 || !GameBridge.Gate(ActionKind.TakeLoan, Intercepts.Args("offer", Intercepts.S(i))); }
+            // "amount": the player picks it on the offer (LoanOffer.Amount, min..max); without it the host used its own copy's amount.
+            try { if (!GameBridge.Active) return true; int i = __instance.Offers.IndexOf(offer); return i < 0 || !GameBridge.Gate(ActionKind.TakeLoan, Intercepts.Args("offer", Intercepts.S(i), "amount", Intercepts.S(offer.Amount))); }
             catch (Exception ex) { Log.Error("Bridge_TakeLoan", ex); return true; }
         }
     }
@@ -400,7 +524,13 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(LoanManager), "RepayLoan"); }
         static bool Prefix(LoanManager __instance, LoanOffer offer)
         {
-            try { if (!GameBridge.Active) return true; int i = __instance.Offers.IndexOf(offer); return i < 0 || !GameBridge.Gate(ActionKind.RepayLoan, Intercepts.Args("offer", Intercepts.S(i))); }
+            // LoanOffer.MakeMonthlyPayment (monthly sim, both copies) calls RepayLoan itself when RemainingMonths reaches 0. That is not
+            // a player action: gating it made each client send a RepayLoan request (host repaid twice) and kept the loan open locally.
+            try
+            {
+                if (!GameBridge.Active || offer == null || offer.RemainingMonths <= 0) return true;
+                int i = __instance.Offers.IndexOf(offer); return i < 0 || !GameBridge.Gate(ActionKind.RepayLoan, Intercepts.Args("offer", Intercepts.S(i)));
+            }
             catch (Exception ex) { Log.Error("Bridge_RepayLoan", ex); return true; }
         }
     }
@@ -456,7 +586,31 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_PausedByUserSetter
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(GameTime), "IsPausedByUser"); }
-        static bool Prefix(GameTime __instance, bool value) { return value == __instance.IsPausedByUser || !TimeGate.Block(ActionKind.SetPause, "paused", value ? "1" : "0"); }
+        static bool Prefix(GameTime __instance, bool value)
+        {
+            if (value == __instance.IsPausedByUser) return true;
+            // MetagameMap.Open sets IsPausedByUser=true for its fade (then restores it in a callback). On a client that became a
+            // SetPause(1) request the restore never undid (the restore was a no-op locally), so opening the map paused the host for
+            // good. The map's own pause is local: skip it (the map sets IsSuperPaused, and Level.Update does not tick under the map).
+            if (GameBridge.IsClient && GameBridge.LocalPauseScope > 0) return false;
+            return !TimeGate.Block(ActionKind.SetPause, "paused", value ? "1" : "0");
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_MapOpenPause
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(MetagameMap), "Open"); }
+        static void Prefix(out bool __state) { GameBridge.LocalPauseScope++; __state = true; }
+        static void Postfix(bool __state) { if (__state && GameBridge.LocalPauseScope > 0) GameBridge.LocalPauseScope--; }
+    }
+
+    /// <summary>Client: while the host's simulation is frozen by something other than the shared user pause (host's pause-time
+    /// menu, map, popups: IsPausedByMenu / IsSuperPaused / HUD.IsPauseTimeMenuOpen; HostState Extra "frozen"), freeze too.
+    /// Otherwise the client kept simulating and was yanked back by ApplyHostState every 2 s (date rewinds, entity snaps).</summary>
+    [HarmonyPatch] static class Bridge_UpdateTimeScale
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(GameTime), "UpdateTimeScale"); }
+        static void Postfix() { if (GameBridge.IsClient && GameBridge.HostFrozen) Time.timeScale = 0f; }
     }
 
     [HarmonyPatch] static class Bridge_IncreaseSpeed
@@ -639,6 +793,6 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_Pump
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
-        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) b.Pump(); } catch (Exception) { } }
+        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) { b.Pump(); b.HostFrozenWatchdog(); } } catch (Exception) { } }
     }
 }

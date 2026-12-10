@@ -28,9 +28,9 @@ Everything except the save stream and entity frames is a `MsgType.Game` message:
 |---|---|---|
 | `Hello` | C to H | protocol, name, game version, mod version, cleaned DLC list, player key, `JoinFacts` (os), level id |
 | `Welcome` / `Reject` | H to C | player index / reason text (refusals use `JoinCheck.JoinerLine`) |
-| `join.info` | H to C | stream number `seq` the snapshot is at, `ep` (epoch), `lv`, `you`, `size`, `join` (1 join, 0 resync) |
+| `join.info` | H to C | stream number `seq` the snapshot is at, `ep` (epoch), `lv`, `you`, `size`, `join` (1 join, 0 resync), `ld` (load number of this peer) |
 | `SaveBegin`, `SaveChunk` x n (64 KB, bulk lane), `SaveEnd` | H to C | the bridge's `SaveSnapshot()` bytes |
-| `Ready` | C to H | the client loaded and is in step |
+| `ready` | C to H | the client loaded and is in step; `ld` = the load number from `join.info`, a Ready for an older save is ignored |
 | `act.req` | C to H | `Hostask` fields (`key`, `req`, `ep`) + `p`, `rid`, `kind`, `a.<arg>`, `blob` |
 | `act.ans` | H to requester | `Hostask.MakeAnswer`: `ok` or `why` |
 | `act.done` | H to all | the confirmed action (as `act.req`, with the host's annotations) + `seq` |
@@ -71,8 +71,23 @@ Everything except the save stream and entity frames is a `MsgType.Game` message:
 8. `InstalledDlc` may contain blanks and duplicates; the session cleans it. `LevelId` is "" outside a level (`InLevel` false).
 9. `ReadHostState()` is read often (every frame while someone is connected, for change detection): keep it light.
 
+## Guarantees (proved in `tests/CoopHardenTest.cs`, `tools/test.sh CoopHarden`)
+
+The real transports (TCP, Steam `k_EP2PSendReliable`) are reliable and ordered per connection, with a priority lane and a bulk lane that are ordered together once on the wire. Loss shows up as stalls and a bandwidth cap as queueing. On top of that the session guarantees, with up to four players:
+
+- **One order.** Every confirmed action and decision has one host stream number; clients apply them strictly in order, once. This also holds when the network repeats or reorders steady-state messages (the sim does this beyond what TCP would).
+- **Idempotent requests.** (player, request id) is applied at most once; a retry (`ActionSeconds`) gets the remembered answer. Ids are per player and per connection: a rejoined player starts a new id space with a new host-side memory.
+- **Conflicts are serialised by the host.** Two players building on one tile: one wins, the others get the game's refusal. Several players spending one balance: the host refuses what the balance cannot pay, so it never goes negative.
+- **Closing tells the truth.** When the link drops, the host says goodbye, or the load fails, a client's session closes once (`Closed`) and every pending request is reported through `ActionRefused` as "may or may not have been applied" (the host might have applied it; the next snapshot or stream shows). A host that leaves sends `Bye`; clients close with "the host left".
+- **Rejoin.** The same `PlayerKey` (else name) gets the same index back, with the current game. A stranger takes a slot kept for a player who left only when no other slot is free, and then the one whose player has been gone longest. Never more than `MaxPlayers`.
+- **One save at a time per peer.** `Resync(index)` and a client's `Resync` message on a peer that is still being sent its save are refused until the save has left the send queue (otherwise chunks of two saves mix). `Ready` carries the load number, so a `Ready` for an earlier save cannot mark a newer load as done.
+- **Backpressure.** The save is paced by the bulk backlog. Host state, player list, digests and entity frames are not sent to a peer with more than 128 KB of priority traffic waiting (the next one replaces them). A peer with more than `MaxBacklogBytes` (default 8 MB) of priority traffic waiting is dropped (it can rejoin).
+- **Desync converges.** `DesyncLimit` consecutive digest mismatches trigger a fresh snapshot; several clients can be resynced at once and end on one epoch. The fuzz (`COOP_FUZZ_SEEDS=n`, default 12 seeds, run 150+ for a soak) mixes random actions from 2 to 4 players, link drops and rejoins, forced and corrupting resyncs, changing latency/loss/bandwidth, short action timeouts and repeated/reordered messages, then checks that after quiescence every client that is in step has the host's digest and host-owned numbers.
+
 ## Not covered (open)
 
 - Per-peer epochs: a resync bumps the epoch for everyone; other clients adopt it from `hs`.
-- Silence detection: a peer that stops talking without the transport saying so is not timed out (the transports do this).
+- Silence detection: a peer that stops talking without the transport saying so is not timed out (the transports do this); only a link with a growing backlog is dropped.
+- A request that ends with "may or may not have been applied" or "the game was reloaded" can have been applied by the host; the player should look before asking again.
+- Repeated or reordered messages are tolerated for steady-state traffic only, not for the join handshake and save stream (TCP and Steam never do that).
 - Level change while connected: the host must re-run the join flow (`Resync(index)` per client) after loading another level.

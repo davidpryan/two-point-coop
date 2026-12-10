@@ -1,0 +1,26 @@
+# Receiver types the scanner cannot infer from the source text. Format (tab or 2+ spaces are NOT needed, use ' | '):
+#   file | receiver expression | Type[,Type2...]
+# Type forms: Name (simple or TH20.Name) | field:Type._field (the field's type) | param:Type.Method#index (a parameter's type) | prop:Type.Prop
+# Several types = the member must exist on every one of them (the runtime object is one of them).
+GameBridge.cs | tm | TimelineManager
+RoomBlob.cs | t | RoomTemplateFloorPlan
+Intercepts.cs | st | field:BuildingLogic._newRoomState,field:BuildingLogic._editRoomBlueprintState
+Entities.cs | a | JobApplicant
+Entities.cs | a.Traits | prop:JobApplicant.Traits
+Entities.cs | slot | QualificationSlot
+Entities.cs | jam | JobApplicantManager
+Entities.cs | cfg | field:JobApplicantManager._config
+Snapshot.cs | app | App
+Snapshot.cs | app.SaveSystem | prop:App.SaveSystem
+Actions.cs | Game.Level.BuildEvents | prop:Level.BuildEvents
+Ops.cs | s | SandboxSettings
+Probes.cs | p | param:FinanceManager.ModifyBalance#0
+Probes.cs | __args[0] | param:App.Load#0
+Probes.cs | fp | field:CursorRoomItem._floorPlan
+SecondInstance.cs | __instance | SteamEOSOSManager
+GameBridge.cs | s.Day | int
+GameBridge.cs | s.Month | int
+GameBridge.cs | s.Year | int
+GameBridge.cs | hostElapsed | float
+Intercepts.cs | owner | SelectMenuStaff,InspectorDataStaff
+GameBridge.cs | gt | GameTime
