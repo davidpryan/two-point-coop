@@ -1,0 +1,696 @@
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using TPS.Game;
+using TPS.Game.UI;
+using TwoPointCoop.Core.Coop;
+using Il2Gen = Il2CppSystem.Collections.Generic;
+
+namespace TpmCoop
+{
+    /// <summary>Staff: applicant pools (host-only generation, mirrored by decisions), hire, reject, job adverts, fire, salary and
+    /// pay rises, training, zone assignment and job exclusions.
+    ///
+    /// Ids: staff are named by the HOST's ManagedEntity id (StaffIds maps to this copy's id) [IL: StaffManager.TryGetStaff(long)].
+    /// Applicants have no id: they are named by (pool index in JobApplicantManager.Pools, list 0=Applicants / 1=_jobAdvertApplicants,
+    /// index in that list, name key). Client pools change only through host decisions, so the indices agree [guess: Pools are
+    /// created in config order on every copy].
+    ///
+    /// Actions (Kind / op: args):
+    ///   HireStaff: pool, list, idx, name                      (HireMenuCVUI.OnHire)
+    ///   op staff.reject: pool, list, idx, name                (HireMenuCVUI.OnReject)
+    ///   op staff.advert: pool, spec (QualificationDefinition id) (JobApplicantPool.RequestJobAdvert)
+    ///   FireStaff: staff                                      (InspectorMenuStaff fire confirmation lambda)
+    ///   SetSalary: staff, salary, silent                      (StaffInstance.SetSalary)
+    ///   op staff.payrise: staff                               (StaffInstance.GivePayrise)
+    ///   TrainStaff: staff, qual                               (WidgetStaffQualificationUI / WidgetQualificationUI.TrainStaff)
+    ///   op staff.traincancel: staff                           (InspectorMenuStaff cancel-training confirmation lambda)
+    ///   AssignStaffJob: staff, zone                           (StaffInstance.AssignZoneID)
+    ///   op staff.jobs: staff, ex (comma list of excluded StaffJobType ids) (StaffJobAssignmentUI.OnJobExclusionChanged)
+    ///   op zone.destroy: zone                                 (StaffZonesManager.DestroyZone)
+    /// Decisions: applicant.add, applicant.remove, applicant.clear, staff.hired.</summary>
+    public static class StaffSync
+    {
+        public static void Register()
+        {
+            ActionRegistry.On(ActionKind.HireStaff, Sys.H(ApplyHire));
+            ActionRegistry.OnOp("staff.reject", Sys.H(ApplyReject));
+            ActionRegistry.OnOp("staff.advert", Sys.H(ApplyAdvert));
+            ActionRegistry.On(ActionKind.FireStaff, Sys.H(ApplyFire));
+            ActionRegistry.On(ActionKind.SetSalary, Sys.H(ApplySalary));
+            ActionRegistry.OnOp("staff.payrise", Sys.H(ApplyPayrise));
+            ActionRegistry.On(ActionKind.TrainStaff, Sys.H(ApplyTrain));
+            ActionRegistry.OnOp("staff.traincancel", Sys.H(ApplyTrainCancel));
+            ActionRegistry.On(ActionKind.AssignStaffJob, Sys.H(ApplyZone));
+            ActionRegistry.OnOp("staff.jobs", Sys.H(ApplyJobs));
+            ActionRegistry.OnOp("zone.destroy", Sys.H(ApplyZoneDestroy));
+
+            DecisionHub.On("applicant.add", OnApplicantAdd);
+            DecisionHub.On("applicant.remove", OnApplicantRemove);
+            DecisionHub.On("applicant.clear", OnApplicantClear);
+            DecisionHub.On("staff.hired", OnStaffHired);
+        }
+
+        // ================================================================ applicants
+
+        public static int PoolIndex(JobApplicantPool p)
+        {
+            var m = JobApplicantManager.Instance;
+            if (m == null || m.Pools == null || p == null) return -1;
+            for (int i = 0; i < m.Pools.Count; i++) if (m.Pools[i].Pointer == p.Pointer) return i;
+            return -1;
+        }
+
+        public static JobApplicantPool Pool(int i)
+        {
+            var m = JobApplicantManager.Instance;
+            return m != null && m.Pools != null && i >= 0 && i < m.Pools.Count ? m.Pools[i] : null;
+        }
+
+        static Il2Gen.List<JobApplicant> List(JobApplicantPool p, int list) { return p == null ? null : list == 1 ? p._jobAdvertApplicants : p.Applicants; }
+
+        public static string NameKey(CharacterName n)
+        {
+            try
+            {
+                if (n == null) return "";
+                string user = n._userSpecifiedName;
+                if (!string.IsNullOrEmpty(user)) return "u:" + user;
+                return (n.FirstName != null ? n.FirstName.Term : "") + "|" + (n.LastName != null ? n.LastName.Term : "");
+            }
+            catch (Exception) { return ""; }
+        }
+
+        /// <summary>Finds where an applicant sits: pool, list, index. False if it is in no pool (e.g. a Twitch applicant).</summary>
+        public static bool Locate(JobApplicant a, out int pool, out int list, out int idx)
+        {
+            pool = list = idx = -1;
+            var m = JobApplicantManager.Instance;
+            if (m == null || m.Pools == null || a == null) return false;
+            for (int p = 0; p < m.Pools.Count; p++)
+                for (int l = 0; l < 2; l++)
+                {
+                    var ls = List(m.Pools[p], l);
+                    if (ls == null) continue;
+                    for (int i = 0; i < ls.Count; i++)
+                        if (ls[i].Pointer == a.Pointer) { pool = p; list = l; idx = i; return true; }
+                }
+            return false;
+        }
+
+        static string[] ApplicantArgs(JobApplicant a)
+        {
+            int p, l, i;
+            if (!Locate(a, out p, out l, out i)) return null;
+            return new[] { "pool", Sys.S(p), "list", Sys.S(l), "idx", Sys.S(i), "name", NameKey(a.Name) };
+        }
+
+        /// <summary>The applicant an action names; checks the name so a stale index never picks someone else.</summary>
+        static JobApplicant FindApplicant(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            var ls = List(Pool(Sys.I(a.Get("pool"), -1)), Sys.I(a.Get("list")));
+            int i = Sys.I(a.Get("idx"), -1);
+            if (ls != null && i >= 0 && i < ls.Count && NameKey(ls[i].Name) == a.Get("name")) return ls[i];
+            if (ls != null)   // the index moved (an earlier removal): match by name in that list
+                for (int k = 0; k < ls.Count; k++) if (NameKey(ls[k].Name) == a.Get("name")) return ls[k];
+            refuse = "that applicant is no longer available";
+            return null;
+        }
+
+        // ---- host: observe generation and removal
+
+        internal static void EmitAdd(JobApplicantPool pool, bool jobAdvert)
+        {
+            if (!DecisionHub.HostLive) return;
+            int p = PoolIndex(pool); if (p < 0) return;
+            int list = 0;
+            var ls = pool.Applicants;
+            if (jobAdvert && pool._jobAdvertApplicants != null && pool._jobAdvertApplicants.Count > 0) { ls = pool._jobAdvertApplicants; list = 1; }
+            if (ls == null || ls.Count == 0) return;
+            var a = ls[ls.Count - 1];
+            var w = new Sys.W().I(p).I(list).B(jobAdvert);
+            WriteApplicant(w, a);
+            DecisionHub.Emit("applicant.add", Sys.S(Sys.DefId(a.Definition)), w.ToArray());
+        }
+
+        static void WriteApplicant(Sys.W w, JobApplicant a)
+        {
+            var n = a.Name;
+            w.L(Sys.DefId(a.Definition)).D(a.ApplicationTime).I(a.Salary).I((int)a.Sex);
+            w.S(n != null && n.FirstName != null ? n.FirstName.Term : "").S(n != null && n.LastName != null ? n.LastName.Term : "").S(n != null ? n._userSpecifiedName : "");
+            var traits = new List<long>();
+            try { if (a.Traits != null && a.Traits.Traits != null) foreach (var t in a.Traits.Traits) traits.Add(Sys.DefId(t)); } catch (Exception) { }
+            w.I(traits.Count); foreach (var t in traits) w.L(t);
+            var q = a.Qualifications;
+            Qualification spec = q != null ? q.Specialisation : null;
+            WriteQual(w, spec);
+            var list = new List<Qualification>();
+            try { if (q != null && q._qualifications != null) foreach (var x in q._qualifications) if (x != null && (spec == null || x.Pointer != spec.Pointer)) list.Add(x); } catch (Exception) { }
+            w.I(list.Count); foreach (var x in list) WriteQual(w, x);
+            var attrs = a.GenericAttributes;
+            int na = attrs != null ? attrs.Count : 0;
+            w.I(na);
+            for (int i = 0; i < na; i++) { var t = attrs[i]; w.L(t.Item1.ID).F(t.Item2); }
+        }
+
+        static void WriteQual(Sys.W w, Qualification q)
+        {
+            w.B(q != null);
+            if (q == null) return;
+            int level = 1;
+            try { if (q.XP != null) level = q.XP.Level; } catch (Exception) { }
+            long fc = 0;
+            try { fc = q.FantasyClass.ID; } catch (Exception) { }
+            w.L(Sys.DefId(q.Definition)).I(level).L(fc);
+        }
+
+        static Qualification ReadQual(Sys.R r)
+        {
+            if (!r.B()) return null;
+            long def = r.L(); int level = r.I(); long fc = r.L();
+            var d = Sys.Def<QualificationDefinition>(def);
+            if (d == null) { CoopPlugin.Say("[coop] applicant: unknown qualification " + def); return null; }
+            return new Qualification(d, level, new StaffFantasyClassDefinitionID(fc));
+        }
+
+        // ---- client: apply
+
+        static void OnApplicantAdd(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            int p = r.I(), list = r.I(); bool advert = r.B();
+            var pool = Pool(p);
+            if (pool == null) { CoopPlugin.Say("[coop] applicant.add: no pool " + p); return; }
+            long defId = r.L(); double t = r.D(); int salary = r.I(); int sex = r.I();
+            string first = r.S(), last = r.S(), user = r.S();
+            int nt = r.I(); var traits = new Il2Gen.List<CharacterTraitDefinition>();
+            for (int i = 0; i < nt; i++) { var td = Sys.Def<CharacterTraitDefinition>(r.L()); if (td != null) traits.Add(td); }
+            var spec = ReadQual(r);
+            int nq = r.I(); var quals = new Il2Gen.List<Qualification>();
+            for (int i = 0; i < nq; i++) { var q = ReadQual(r); if (q != null) quals.Add(q); }
+            int na = r.I(); var attrs = new Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>>();
+            for (int i = 0; i < na; i++)
+            {
+                long id = r.L(); float v = r.F();
+                try { attrs.Add(new Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>(new GenericAttributeDefinitionID(id), v)); } catch (Exception) { }
+            }
+            var def = Sys.Def<StaffDefinition>(defId) ?? pool.StaffDefinition;
+            pool.AddApplicant(def, spec, quals.Cast<Il2Gen.IReadOnlyList<Qualification>>(), advert, attrs);
+            var ls = List(pool, list);
+            if (ls == null || ls.Count == 0) { CoopPlugin.Say("[coop] applicant.add: nothing was added"); return; }
+            var a = ls[ls.Count - 1];
+            try
+            {
+                a.Name = !string.IsNullOrEmpty(user) ? new CharacterName(user) : new CharacterName(first, last);
+                a.Sex = (ESex)sex;
+                a.Salary = salary;
+                a.ApplicationTime = t;
+                a.Qualifications = new Qualifications(spec, quals.Cast<Il2Gen.IReadOnlyList<Qualification>>());
+                a.Traits = new CharacterTraits(traits.Cast<Il2Gen.IEnumerable<CharacterTraitDefinition>>());
+                a.SetAppearance();   // [guess] regenerates the look for the host's sex; the look itself stays random per copy
+            }
+            catch (Exception ex) { CoopPlugin.Error("applicant.add identity", ex); }
+        }
+
+        internal static void EmitRemove(JobApplicantPool pool, JobApplicant a)
+        {
+            if (!DecisionHub.HostLive || a == null) return;
+            int p, l, i;
+            if (!Locate(a, out p, out l, out i)) return;
+            DecisionHub.Emit("applicant.remove", Sys.S(p), new Sys.W().I(p).I(l).I(i).S(NameKey(a.Name)).ToArray());
+        }
+
+        static void OnApplicantRemove(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            int p = r.I(), l = r.I(), i = r.I(); string name = r.S();
+            var pool = Pool(p); var ls = List(pool, l);
+            if (ls == null) return;
+            JobApplicant hit = null;
+            if (i >= 0 && i < ls.Count && NameKey(ls[i].Name) == name) hit = ls[i];
+            else for (int k = 0; k < ls.Count; k++) if (NameKey(ls[k].Name) == name) { hit = ls[k]; break; }
+            if (hit == null) { CoopPlugin.Say("[coop] applicant.remove: " + name + " not found (already gone)"); return; }
+            pool.RemoveApplicant(hit);
+        }
+
+        static void OnApplicantClear(string subject, int occ, byte[] payload)
+        {
+            var pool = Pool(new Sys.R(payload).I());
+            if (pool != null) pool.RemoveAllApplicants();
+        }
+
+        // ================================================================ hire / reject / advert
+
+        static void RaiseHire(JobApplicant a)
+        {
+            var e = new TPS.Game.GameEvent.Staff.Hire(); e.JobApplicant = a;
+            TPS.Core.GameEvents.Instance.Raise(ref e);
+        }
+
+        static bool ApplyHire(PlayerAction a, bool replay, out string refuse)
+        {
+            var ap = FindApplicant(a, out refuse);
+            if (ap == null) return false;
+            var jm = JobApplicantManager.Instance;
+            if (!replay && jm != null && !jm.CanSpawnMoreStaff) { refuse = "the museum cannot take more staff"; return false; }
+            RaiseHire(ap);
+            return true;
+        }
+
+        static bool ApplyReject(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (replay) return true;   // the removal reaches the clients as an applicant.remove decision
+            var ap = FindApplicant(a, out refuse);
+            if (ap == null) return false;
+            var e = new TPS.Game.GameEvent.Staff.Reject(); e.JobApplicant = ap;
+            TPS.Core.GameEvents.Instance.Raise(ref e);
+            return true;
+        }
+
+        static bool ApplyAdvert(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var pool = Pool(Sys.I(a.Get("pool"), -1));
+            if (pool == null) { refuse = "no such applicant pool"; return false; }
+            pool.RequestJobAdvert(Sys.Def<QualificationDefinition>(Sys.L(a.Get("spec"))));
+            return true;
+        }
+
+        // ---- staff id pairing after a hire
+
+        static readonly List<KeyValuePair<string, long>> _pendingHost = new List<KeyValuePair<string, long>>();   // name -> host id (decision first)
+        static readonly List<KeyValuePair<string, long>> _pendingLocal = new List<KeyValuePair<string, long>>();  // name -> local id (local hire first)
+
+        internal static string StaffKey(StaffInstance s)
+        {
+            try { return NameKey(s.CharacterName); } catch (Exception) { return ""; }
+        }
+
+        internal static void OnStaffAdded(StaffInstance s)
+        {
+            long id = Sys.IdOf(s);
+            if (id == 0) return;
+            string key = StaffKey(s);
+            if (DecisionHub.HostLive) { DecisionHub.Emit("staff.hired", key, new Sys.W().L(id).S(key).L(Sys.DefId(s.Definition)).ToArray()); return; }
+            if (!Runner.IsClient) return;
+            for (int i = 0; i < _pendingHost.Count; i++)
+                if (_pendingHost[i].Key == key) { StaffIds.Map(_pendingHost[i].Value, id); _pendingHost.RemoveAt(i); return; }
+            _pendingLocal.Add(new KeyValuePair<string, long>(key, id));
+            if (_pendingLocal.Count > 64) _pendingLocal.RemoveAt(0);
+        }
+
+        static void OnStaffHired(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            long hostId = r.L(); string key = r.S();
+            for (int i = 0; i < _pendingLocal.Count; i++)
+                if (_pendingLocal[i].Key == key) { StaffIds.Map(hostId, _pendingLocal[i].Value); _pendingLocal.RemoveAt(i); return; }
+            var sm = StaffManager.Instance;
+            StaffInstance same;
+            if (sm != null && sm.TryGetStaff(hostId, out same) && StaffKey(same) == key) { StaffIds.Map(hostId, hostId); return; }
+            _pendingHost.Add(new KeyValuePair<string, long>(key, hostId));
+            if (_pendingHost.Count > 64) _pendingHost.RemoveAt(0);
+        }
+
+        // ================================================================ fire
+
+        static bool ApplyFire(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            if (s == null) { refuse = "no such staff member"; return false; }
+            var e = new TPS.Game.GameEvent.Staff.Fire(); e.Staff = s;
+            TPS.Core.GameEvents.Instance.Raise(ref e);
+            return true;
+        }
+
+        // ================================================================ salary
+
+        static bool ApplySalary(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            if (s == null) { refuse = "no such staff member"; return false; }
+            s.SetSalary(Sys.I(a.Get("salary"), s.Salary), Sys.B(a.Get("silent")));
+            return true;
+        }
+
+        static bool ApplyPayrise(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            if (s == null) { refuse = "no such staff member"; return false; }
+            s.GivePayrise();
+            return true;
+        }
+
+        // ================================================================ training
+
+        /// <summary>[guess] What the qualification widget's TrainStaff does is not visible (IL2CPP, no bodies): the host performs
+        /// it as AddTrainingQualification + a StartTraining request event. Needs a check in a running game.</summary>
+        static bool ApplyTrain(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            var q = Sys.Def<QualificationDefinition>(Sys.L(a.Get("qual")));
+            if (s == null || q == null) { refuse = "no such staff member or qualification"; return false; }
+            if (s.Qualifications == null) { refuse = "staff has no qualifications"; return false; }
+            s.Qualifications.AddTrainingQualification(q);
+            var e = new TPS.Game.GameEvent.Staff.StartTraining(); e.Staff = s; e.Qualification = q;
+            TPS.Core.GameEvents.Instance.Raise(ref e);
+            return true;
+        }
+
+        static bool ApplyTrainCancel(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            if (s == null) { refuse = "no such staff member"; return false; }
+            QualificationDefinition training = null;
+            try { if (s.Qualifications != null && s.Qualifications._qualifications != null) foreach (var x in s.Qualifications._qualifications) if (x != null && x.IsTraining) training = x.Definition; } catch (Exception) { }
+            if (s.Qualifications != null) s.Qualifications.RemoveTrainingQualification();
+            var e = new TPS.Game.GameEvent.Staff.TrainingCancelled(); e.Staff = s; e.Qualification = training;
+            TPS.Core.GameEvents.Instance.Raise(ref e);
+            return true;
+        }
+
+        // ================================================================ zones and jobs
+
+        static bool ApplyZone(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            if (s == null) { refuse = "no such staff member"; return false; }
+            s.AssignZoneID(Sys.I(a.Get("zone")), true);
+            return true;
+        }
+
+        static bool ApplyJobs(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var s = Sys.Staff(Sys.L(a.Get("staff")));
+            if (s == null) { refuse = "no such staff member"; return false; }
+            var set = s.JobExclusions;
+            if (set == null) { set = new Il2Gen.HashSet<long>(); s.JobExclusions = set; }
+            set.Clear();
+            foreach (var part in a.Get("ex").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) set.Add(Sys.L(part));
+            if (!replay || Runner.IsClient)
+            {
+                var e = new TPS.Game.GameEvent.Staff.JobExclusionChanged(); e.Staff = s;
+                TPS.Core.GameEvents.Instance.Raise(ref e);   // refreshes the job UI and job scoring [guess]; the listener re-captures nothing (Applying)
+            }
+            return true;
+        }
+
+        internal static string JobsCsv(StaffInstance s)
+        {
+            var parts = new List<string>();
+            try { if (s.JobExclusions != null) foreach (var id in s.JobExclusions) parts.Add(Sys.S(id)); } catch (Exception) { }
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(",", parts);
+        }
+
+        static bool ApplyZoneDestroy(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var zm = StaffZonesManager.Instance;
+            if (zm == null) { refuse = "no staff zones"; return false; }
+            StaffZone z;
+            if (!zm.TryGetZone(Sys.I(a.Get("zone")), out z) || z == null) { refuse = "no such zone"; return false; }
+            zm.DestroyZone(z);
+            return true;
+        }
+    }
+
+    // ==================================================================== intercepts
+
+    // ---- applicant pools: clients never generate or drop applicants themselves; the host's changes arrive as decisions
+
+    [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.Update))]
+    static class Staff_PoolUpdate { static bool Prefix() { return !DecisionHub.BlockLocal; } }
+
+    [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.Fill))]
+    static class Staff_PoolFill { static bool Prefix() { return !DecisionHub.BlockLocal; } }
+
+    [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.GenerateApplicant))]
+    static class Staff_PoolGenerate { static bool Prefix(ref bool __result) { if (!DecisionHub.BlockLocal) return true; __result = false; return false; } }
+
+    [HarmonyPatch(typeof(JobApplicantManager), nameof(JobApplicantManager.RefillAllPools))]
+    static class Staff_RefillAll { static bool Prefix() { return !DecisionHub.BlockLocal; } }
+
+    [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.AddApplicant))]
+    static class Staff_PoolAdd
+    {
+        static bool Prefix() { return !DecisionHub.BlockLocal; }
+        static void Postfix(JobApplicantPool __instance, bool jobAdvertApplicant)
+        {
+            try { StaffSync.EmitAdd(__instance, jobAdvertApplicant); } catch (Exception ex) { CoopPlugin.Error("applicant add", ex); }
+        }
+    }
+
+    [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.RemoveApplicant))]
+    static class Staff_PoolRemove
+    {
+        static bool Prefix(JobApplicantPool __instance, JobApplicant applicant)
+        {
+            if (DecisionHub.BlockLocal) return false;
+            try { StaffSync.EmitRemove(__instance, applicant); } catch (Exception ex) { CoopPlugin.Error("applicant remove", ex); }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.RemoveAllApplicants))]
+    static class Staff_PoolClear
+    {
+        static bool Prefix(JobApplicantPool __instance)
+        {
+            if (DecisionHub.BlockLocal) return false;
+            if (DecisionHub.HostLive) { int p = StaffSync.PoolIndex(__instance); if (p >= 0) DecisionHub.Emit("applicant.clear", Sys.S(p), new Sys.W().I(p).ToArray()); }
+            return true;
+        }
+    }
+
+    [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.RequestJobAdvert))]
+    static class Staff_JobAdvert
+    {
+        static bool Prefix(JobApplicantPool __instance, QualificationDefinition specialisation)
+        {
+            int p = StaffSync.PoolIndex(__instance);
+            if (p < 0) return true;
+            return !Sys.Op("staff.advert", "pool", Sys.S(p), "spec", Sys.S(Sys.DefId(specialisation)));
+        }
+    }
+
+    // ---- hire / reject (the CV panel's buttons; the game raises Staff/Hire and Staff/Reject from them)
+
+    [HarmonyPatch(typeof(HireMenuCVUI), nameof(HireMenuCVUI.OnHire))]
+    static class Staff_Hire
+    {
+        static bool Prefix(HireMenuCVUI __instance)
+        {
+            if (!Sys.Active) return true;
+            try
+            {
+                var a = __instance.JobApplicant;
+                var args = a != null ? StaffSync_Args(a) : null;
+                if (args == null) return true;   // a Twitch or unknown applicant: let it through (not synced)
+                return !Sys.Capture(ActionKind.HireStaff, args);
+            }
+            catch (Exception ex) { CoopPlugin.Error("hire intercept", ex); return true; }
+        }
+        internal static string[] StaffSync_Args(JobApplicant a)
+        {
+            int p, l, i;
+            if (!StaffSync.Locate(a, out p, out l, out i)) return null;
+            return new[] { "pool", Sys.S(p), "list", Sys.S(l), "idx", Sys.S(i), "name", StaffSync.NameKey(a.Name) };
+        }
+    }
+
+    [HarmonyPatch(typeof(HireMenuCVUI), nameof(HireMenuCVUI.OnReject))]
+    static class Staff_Reject
+    {
+        static bool Prefix(HireMenuCVUI __instance)
+        {
+            if (!Sys.Active) return true;
+            try
+            {
+                var a = __instance.JobApplicant;
+                var args = a != null ? Staff_Hire.StaffSync_Args(a) : null;
+                if (args == null) return true;
+                var all = new List<string> { "op", "staff.reject" }; all.AddRange(args);
+                return !Sys.Capture(ActionKind.GameSpecific, all.ToArray());
+            }
+            catch (Exception ex) { CoopPlugin.Error("reject intercept", ex); return true; }
+        }
+    }
+
+    /// <summary>Host: every staff member added during a session is announced (staff.hired) so clients pair ids. Client: records its
+    /// own copy of the hire for the pairing. Load-time adds happen before a session is live, so they are not announced [guess].</summary>
+    [HarmonyPatch(typeof(StaffManager), nameof(StaffManager.AddStaff))]
+    static class Staff_Added
+    {
+        static void Postfix(StaffInstance staff)
+        {
+            if (Runner.Session == null || staff == null) return;
+            try { StaffSync.OnStaffAdded(staff); } catch (Exception ex) { CoopPlugin.Error("staff added", ex); }
+        }
+    }
+
+    // ---- fire: the confirmation lambda. Whether the answer was "yes" is not visible, so the intercept lets it run and looks at
+    // what it raised: a queued Staff/Fire means confirmed. Client: drop the queued events and request; host: broadcast as done.
+
+    [HarmonyPatch(typeof(InspectorMenuStaff.__c__DisplayClass47_0), nameof(InspectorMenuStaff.__c__DisplayClass47_0._OnFired_b__0))]
+    static class Staff_FireConfirm
+    {
+        static void Prefix(out Sys.Tap __state) { __state = Sys.Active ? Sys.Mark() : default(Sys.Tap); }
+        static void Postfix(InspectorMenuStaff.__c__DisplayClass47_0 __instance, Sys.Tap __state)
+        {
+            if (!__state.Valid) return;
+            try
+            {
+                var s = __instance.staff;
+                if (s == null) return;
+                if (Runner.IsClient) { if (Sys.DropSince(__state) == 0) return; }
+                else if (Sys.Mark().Deferred == __state.Deferred && Sys.Mark().Immediate == __state.Immediate) return;
+                Sys.Capture(ActionKind.FireStaff, "staff", Sys.S(StaffIds.HostOf(s)));
+            }
+            catch (Exception ex) { CoopPlugin.Error("fire intercept", ex); }
+        }
+    }
+
+    // ---- salary
+
+    [HarmonyPatch(typeof(StaffInstance), nameof(StaffInstance.SetSalary))]
+    static class Staff_SetSalary
+    {
+        static bool Prefix(StaffInstance __instance, int salary, bool silent)
+        {
+            if (salary == __instance.Salary) return true;
+            return !Sys.Capture(ActionKind.SetSalary, "staff", Sys.S(StaffIds.HostOf(__instance)), "salary", Sys.S(salary), "silent", Sys.S(silent));
+        }
+    }
+
+    [HarmonyPatch(typeof(StaffInstance), nameof(StaffInstance.GivePayrise))]
+    static class Staff_Payrise
+    {
+        static bool Prefix(StaffInstance __instance, out bool __state)
+        {
+            __state = false;
+            if (Sys.Op("staff.payrise", "staff", Sys.S(StaffIds.HostOf(__instance)))) return false;
+            if (Runner.IsHost && Sys.Active) { Sys.SimDepth++; __state = true; }   // the nested SetSalary is part of this action
+            return true;
+        }
+        static void Postfix(bool __state) { if (__state && Sys.SimDepth > 0) Sys.SimDepth--; }
+    }
+
+    /// <summary>Rank recalculation and save restore set salaries as part of the simulation, not as a player action.</summary>
+    [HarmonyPatch(typeof(StaffInstance), nameof(StaffInstance.CalculateRank))]
+    static class Staff_RankScope
+    {
+        static void Prefix() { Sys.SimDepth++; }
+        static void Postfix() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+    }
+
+    // ---- training
+
+    [HarmonyPatch(typeof(WidgetStaffQualificationUI), nameof(WidgetStaffQualificationUI.TrainStaff))]
+    static class Staff_TrainA
+    {
+        static bool Prefix(WidgetStaffQualificationUI __instance)
+        {
+            try
+            {
+                var s = __instance._staff; var q = __instance._qualification;
+                if (s == null || q == null) return true;
+                return !Sys.Capture(ActionKind.TrainStaff, "staff", Sys.S(StaffIds.HostOf(s)), "qual", Sys.S(Sys.DefId(q.Definition)));
+            }
+            catch (Exception ex) { CoopPlugin.Error("train intercept", ex); return true; }
+        }
+    }
+
+    [HarmonyPatch(typeof(WidgetQualificationUI), nameof(WidgetQualificationUI.TrainStaff))]
+    static class Staff_TrainB
+    {
+        static bool Prefix(WidgetQualificationUI __instance)
+        {
+            try
+            {
+                var s = __instance._staff; var q = __instance._qualification;
+                if (s == null || q == null) return true;
+                return !Sys.Capture(ActionKind.TrainStaff, "staff", Sys.S(StaffIds.HostOf(s)), "qual", Sys.S(Sys.DefId(q.Definition)));
+            }
+            catch (Exception ex) { CoopPlugin.Error("train intercept", ex); return true; }
+        }
+    }
+
+    /// <summary>Cancel-training confirmation (InspectorMenuStaff.OnToggleTraining's lambda): same "did it raise anything" test as fire.</summary>
+    [HarmonyPatch(typeof(InspectorMenuStaff), nameof(InspectorMenuStaff._OnToggleTraining_b__48_0))]
+    static class Staff_TrainCancel
+    {
+        static void Prefix(out Sys.Tap __state) { __state = Sys.Active ? Sys.Mark() : default(Sys.Tap); }
+        static void Postfix(InspectorMenuStaff __instance, Sys.Tap __state)
+        {
+            if (!__state.Valid) return;
+            try
+            {
+                var s = __instance.Inspected();
+                if (s == null) return;
+                if (Runner.IsClient) { if (Sys.DropSince(__state) == 0) return; }
+                else if (Sys.Mark().Deferred == __state.Deferred) return;
+                Sys.Op("staff.traincancel", "staff", Sys.S(StaffIds.HostOf(s)));
+            }
+            catch (Exception ex) { CoopPlugin.Error("train cancel intercept", ex); }
+        }
+    }
+
+    static class InspectorExt
+    {
+        /// <summary>The staff member an inspector shows [IL: InspectorMenuStaff._staff].</summary>
+        public static StaffInstance Inspected(this InspectorMenuStaff m)
+        {
+            try { var e = m._staff; return e; } catch (Exception) { return null; }
+        }
+    }
+
+    // ---- zones and job exclusions
+
+    [HarmonyPatch(typeof(StaffInstance), nameof(StaffInstance.AssignZoneID))]
+    static class Staff_AssignZone
+    {
+        static bool Prefix(StaffInstance __instance, int zoneID)
+        {
+            if (zoneID == __instance.ZoneID) return true;
+            return !Sys.Capture(ActionKind.AssignStaffJob, "staff", Sys.S(StaffIds.HostOf(__instance)), "zone", Sys.S(zoneID));
+        }
+    }
+
+    [HarmonyPatch(typeof(StaffZonesManager), nameof(StaffZonesManager.DestroyZone))]
+    static class Staff_DestroyZone
+    {
+        static bool Prefix(StaffZone zone)
+        {
+            if (zone == null) return true;
+            return !Sys.Op("zone.destroy", "zone", Sys.S(zone.ZoneID));
+        }
+    }
+
+    /// <summary>The job assignment grid edits StaffInstance.JobExclusions directly and raises JobExclusionChanged; its own listener
+    /// sees every change. The change is sent as the full set (idempotent); the client's local edit stands until the host's echo.</summary>
+    [HarmonyPatch(typeof(StaffJobAssignmentUI), nameof(StaffJobAssignmentUI.OnJobExclusionChanged))]
+    static class Staff_JobExclusions
+    {
+        static void Postfix(ref TPS.Game.GameEvent.Staff.JobExclusionChanged e)
+        {
+            if (!Sys.Active) return;
+            try
+            {
+                var s = e.Staff;
+                if (s == null) return;
+                Sys.Op("staff.jobs", "staff", Sys.S(StaffIds.HostOf(s)), "ex", StaffSync.JobsCsv(s));
+            }
+            catch (Exception ex) { CoopPlugin.Error("job exclusion intercept", ex); }
+        }
+    }
+}

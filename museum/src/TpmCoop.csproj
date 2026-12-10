@@ -10,6 +10,9 @@
     <!-- GameApp derives from UnityEngine.MonoBehaviour, so patching it needs the interop CoreModule.
          Aliased so its public System.Runtime.CompilerServices.NullableAttribute copy does not hijack lambda codegen (CS0656). -->
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll" Private="false" Aliases="unitycore" />
+    <!-- Worker B: UI widgets used as patch targets (HireMenuCVUI, WidgetStaffQualificationUI...) derive from UnityEngine.UI types. -->
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\Il2CppSystem.Core.dll" Private="false" />
     <!-- Shared co-op core from the Hospital mod, compiled in as source (no game references). -->
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
   </ItemGroup>

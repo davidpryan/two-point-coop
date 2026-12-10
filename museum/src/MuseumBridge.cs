@@ -141,7 +141,19 @@ namespace TpmCoop
 
         // ---- not yet: decisions, entities
 
-        public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload) { }
+        public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload)
+        {
+            if (Runner.IsHost || !InLevel) return;
+            bool was = Applying;
+            Applying = true;
+            try
+            {
+                if (!DecisionHub.Dispatch(domain, subject, occurrence, payload))
+                    CoopPlugin.Say("[coop] decision: unknown domain " + domain);
+            }
+            catch (Exception ex) { CoopPlugin.Error("decision " + domain, ex); }
+            finally { Applying = was; }
+        }
         public IList<EntityState> ReadEntities() { return new List<EntityState>(); }
         public void ApplyEntities(IList<EntityState> host) { }
 

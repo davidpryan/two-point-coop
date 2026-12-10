@@ -30,6 +30,7 @@ namespace TpmCoop
         public static void RegisterAll()
         {
             Try("TimeAndPrice", TimeAndPrice.Register);
+            Try("Staff", StaffSync.Register);
             // feature files add themselves here
         }
 
