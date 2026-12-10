@@ -43,6 +43,15 @@ if (-not $DryRun) {
     if ($real) { Fail 'the real game is running (F:\TPH). Quit it first: test copies and the real game must not run together.' }
 }
 $solo = ($Names.Count -eq 1)
+# The host listens on -Port: if anything else already holds it (on BIG-DIPPER the Kingmaker co-op test copies also use 7777),
+# the host's bind fails and the client connects to the other program instead. Refuse early and say who holds it.
+if (-not $solo -and -not $DryRun) {
+    $busy = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+    if ($busy.Count -gt 0) {
+        $who = ($busy | ForEach-Object { $pp = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; if ($pp) { $pp.Name + ' (pid ' + $pp.Id + ', ' + $pp.Path + ')' } else { 'pid ' + $_.OwningProcess } } | Select-Object -Unique) -join '; '
+        Fail ('port ' + $Port + ' is already in use by ' + $who + '. Pass -Port <free port>, e.g. -Port 7787.')
+    }
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $outDir = Join-Path (Join-Path $Root 'results') $stamp
 
