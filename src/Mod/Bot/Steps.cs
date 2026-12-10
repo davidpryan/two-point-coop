@@ -48,13 +48,14 @@ namespace TwoPointCoop.Mod.Bot
                 case "new-sandbox": return Ops.NewSandbox(c);
                 case "load-level": return Ops.LoadLevel(c);
                 case "set-money": return SetMoney(s);
-                case "build-room": return NeedLevel(s, Ops.BuildRoom);
-                case "place-item": return NeedLevel(s, Ops.PlaceItem);
-                case "hire": return Ops.Hire(c);
-                case "sell-item": return NeedLevel(s, Ops.SellItem);
-                case "fire-staff": return NeedLevel(s, Ops.FireStaff);
-                case "speed": return Speed(s);
-                case "pause": return Pause(s);
+                // On a client these go through the same chokepoints as a human (see Ops) and become requests; Requested waits for the verdict.
+                case "build-room": return Requested(c, () => NeedLevel(s, Ops.BuildRoom), "rooms", 1, false);
+                case "place-item": return Requested(c, () => NeedLevel(s, Ops.PlaceItem), null, 0, false);
+                case "hire": return Requested(c, () => Ops.Hire(c), "staff", 1, false);
+                case "sell-item": return Requested(c, () => NeedLevel(s, Ops.SellItem), null, 0, false);
+                case "fire-staff": return Requested(c, () => NeedLevel(s, Ops.FireStaff), null, 0, false);
+                case "speed": return Requested(c, () => Speed(s), null, 0, true);
+                case "pause": return Requested(c, () => Pause(s), null, 0, true);
                 case "quicksave": return QuickSave(s);
                 case "expect": return Expect(c);
                 case "digest": TestBot.Out(Digest.Line()); return StepResult.Pass();
@@ -68,6 +69,23 @@ namespace TwoPointCoop.Mod.Bot
                 case "open-hospital": return NeedLevel(s, Ops.OpenHospital);
                 default: return StepResult.Fail("unknown step '" + s.Verb + "'");
             }
+        }
+
+        /// <summary>Host and solo: just the operation. Client: run it once (it raises the request through the bridge's gate), then wait
+        /// for the host's verdict; with <c>expect=refused</c> a refusal is the pass. <paramref name="effectKey"/>/<paramref name="delta"/>:
+        /// also wait for that digest key to rise by delta here (the host's replay). allowNone: no request is fine (already in that state).</summary>
+        static StepResult Requested(StepCtx c, Func<StepResult> op, string effectKey, int delta, bool allowNone)
+        {
+            if (!TwoPointCoop.Mod.Bridge.GameBridge.ClientLive) return op();
+            if (!c.Get<bool>("sent"))
+            {
+                int mark = Requests.Mark; double before = 0;
+                if (effectKey != null) Digest.TryGet(effectKey, out before);
+                StepResult r = op();
+                if (r.Outcome != Outcome.Pass) return r;
+                c.State["sent"] = true; c.State["mark"] = mark; c.State["target"] = before + delta; c.State["msg"] = r.Message;
+            }
+            return Requests.Await(c, c.Get<int>("mark"), c.Line.Verb + " (" + c.Get<string>("msg", "") + ")", allowNone, effectKey, c.Get<double>("target"));
         }
 
         delegate StepResult LevelStep(StepLine s);
@@ -191,7 +209,11 @@ namespace TwoPointCoop.Mod.Bot
             var s = Net.CoopRunner.Session;
             if (s == null) return StepResult.Pending;
             if (Settings.Role == Role.Host)
-                return s.ActivePlayers.Count >= 1 ? StepResult.Pass(s.ActivePlayers.Count + " client(s) active: players " + string.Join(",", s.ActivePlayers.Select(i => i.ToString()).ToArray())) : StepResult.Pending;
+            {
+                int want = (int)c.Line.OptNum("clients", 1);
+                c.Note = s.ActivePlayers.Count + "/" + want + " client(s) active; " + Net.CoopRunner.Phase;
+                return s.ActivePlayers.Count >= want ? StepResult.Pass(s.ActivePlayers.Count + " client(s) active: players " + string.Join(",", s.ActivePlayers.Select(i => i.ToString()).ToArray())) : StepResult.Pending;
+            }
             return s.State == TwoPointCoop.Core.Coop.ClientState.Active && Ops.InLevel() ? StepResult.Pass("joined as player " + s.LocalIndex + ", in level " + Game.Level.UniqueID) : StepResult.Pending;
         }
 

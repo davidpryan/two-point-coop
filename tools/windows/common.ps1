@@ -80,6 +80,7 @@ function Resolve-Copy([string] $Copy, [string] $Root) {
     if ($Copy -match '^[A-Za-z0-9_-]{1,8}$') { $path = Join-Path $Root $Copy }
     $path = Get-Full $path
     if (-not (Test-IsUnder $path $Root)) { Fail ($path + ' is not inside the test-copy root ' + $Root) }
+    if (-not (Test-Path -LiteralPath $path)) { Fail ('test copy ' + $Copy + ' does not exist yet: run make-test-copies.ps1 -Names ' + $Copy + ' and install-umm.ps1 -Copy ' + $Copy) }
     if (-not (Test-Path -LiteralPath (Join-Path $path 'coop-test.flag'))) { Fail ($path + ' has no coop-test.flag: not a test copy made by make-test-copies.ps1') }
     return $path
 }

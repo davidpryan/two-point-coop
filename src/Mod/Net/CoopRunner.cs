@@ -118,6 +118,7 @@ namespace TwoPointCoop.Mod.Net
             bridge.ResyncWanted += _resync;
             var session = Session;
             Bot.Sync.Attach(session);
+            Bot.Requests.Attach(session, bridge);
             _got = _total = 0;
             session.Joined += () =>
             {

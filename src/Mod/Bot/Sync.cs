@@ -16,6 +16,7 @@ namespace TwoPointCoop.Mod.Bot
         static CoopSession _session;
         static readonly Dictionary<string, HashSet<int>> _peerArrived = new Dictionary<string, HashSet<int>>();   // barrier -> player indexes seen there
         static readonly HashSet<string> _mine = new HashSet<string>();                                            // barriers this copy has reached
+        static readonly HashSet<string> _released = new HashSet<string>();                                        // host: barriers every active client reached; client: barriers the host released
         public static long ReplyId = -1, ReplySeq = -1;
         public static Dictionary<string, string> ReplyValues = new Dictionary<string, string>();
         static long _nextId;
@@ -33,18 +34,23 @@ namespace TwoPointCoop.Mod.Bot
             {
                 case "barrier":
                 {
+                    // client -> host only (the host does not relay): who has arrived. The host releases a barrier once every active client
+                    // is there ("go", sent to all), so a client never passes before the others.
                     string name = Wire.Get(v, "name");
                     HashSet<int> set;
                     if (!_peerArrived.TryGetValue(name, out set)) _peerArrived[name] = set = new HashSet<int>();
                     set.Add(from);
-                    // answer so the peer sees us even if our first arrival went out while it was not listening (replies are not answered again)
-                    if (_mine.Contains(name) && Wire.Get(v, "re") != "1") SendBarrier(name, true);
+                    if (_session != null && _session.Role == CoopRole.Host && _released.Contains(name)) SendGo(name);   // a late or repeated arrival: release again
                     break;
                 }
+                case "go":
+                    _released.Add(Wire.Get(v, "name"));
+                    break;
                 case "digreq":
-                    if (_session != null && _session.Role == CoopRole.Host) AnswerDigest(v);
+                    if (_session != null && _session.Role == CoopRole.Host) AnswerDigest(from, v);
                     break;
                 case "digres":
+                    if (_session != null && Wire.Get(v, "to").Length > 0 && Wire.GetLong(v, "to") != _session.LocalIndex) break;   // another client's answer (the host broadcasts scenario messages)
                     ReplyId = Wire.GetLong(v, "id"); ReplySeq = Wire.GetLong(v, "seq");
                     ReplyValues = v.Where(kv => kv.Key.StartsWith("v.", StringComparison.Ordinal)).ToDictionary(kv => kv.Key.Substring(2), kv => kv.Value);
                     break;
@@ -53,13 +59,21 @@ namespace TwoPointCoop.Mod.Bot
 
         // ---- barrier
 
-        static bool SendBarrier(string name, bool reply)
+        static bool SendBarrier(string name)
         {
             var s = _session;
-            return s != null && s.SendScenario(new Dictionary<string, string> { { "k", "barrier" }, { "name", name }, { "re", reply ? "1" : "0" } });
+            return s != null && s.SendScenario(new Dictionary<string, string> { { "k", "barrier" }, { "name", name } });
         }
 
-        /// <summary>Barrier step poll: announces this copy at the barrier (repeated once a second) and passes when the peer(s) are there too.</summary>
+        static bool SendGo(string name)
+        {
+            var s = _session;
+            return s != null && s.SendScenario(new Dictionary<string, string> { { "k", "go" }, { "name", name } });
+        }
+
+        /// <summary>Barrier step poll. Client: announces itself to the host (repeated once a second) and passes when the host released the
+        /// barrier. Host: passes when every currently active client has announced itself (so it waits for all N-1 clients), then releases
+        /// all of them. Timeout names who is missing.</summary>
         public static StepResult Barrier(StepCtx c)
         {
             if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
@@ -69,21 +83,29 @@ namespace TwoPointCoop.Mod.Bot
             if (s == null) return StepResult.Pending;
             string name = c.Line.Arg(0);
             if (name.Length == 0) return StepResult.Fail("usage: barrier <name> [timeout=<s>]");
-            if (c.First) _mine.Add(name);
-            if (c.First || c.Elapsed - c.Get<float>("sent", -10f) >= 1f) { c.State["sent"] = c.Elapsed; SendBarrier(name, false); }
+            string took = c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture);
+            if (Settings.Role == Role.Client)
+            {
+                if (c.First || c.Elapsed - c.Get<float>("sent", -10f) >= 1f) { c.State["sent"] = c.Elapsed; SendBarrier(name); }
+                c.Note = "barrier '" + name + "': waiting for the host to release it; " + Net.CoopRunner.Phase;
+                return _released.Contains(name) ? StepResult.Pass("barrier '" + name + "' released by the host after " + took + " s") : StepResult.Pending;
+            }
             HashSet<int> set;
             _peerArrived.TryGetValue(name, out set);
-            int have = set == null ? 0 : set.Count;
-            int need = Settings.Role == Role.Host ? Math.Max(1, s.ActivePlayers.Count) : 1;
-            c.Note = "barrier '" + name + "': " + have + "/" + need + " peer(s) there; " + Net.CoopRunner.Phase;
-            return have >= need ? StepResult.Pass("barrier '" + name + "' reached by " + (have + 1) + " copies after " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " s") : StepResult.Pending;
+            var active = s.ActivePlayers;
+            var missing = active.Where(i => set == null || !set.Contains(i)).ToList();
+            c.Note = "barrier '" + name + "': " + (active.Count - missing.Count) + "/" + active.Count + " client(s) there" + (missing.Count > 0 ? ", missing player " + string.Join(",", missing.Select(i => i.ToString()).ToArray()) : "") + "; " + Net.CoopRunner.Phase;
+            if (active.Count == 0 || missing.Count > 0) return StepResult.Pending;
+            _released.Add(name);
+            SendGo(name);
+            return StepResult.Pass("barrier '" + name + "' reached by " + (active.Count + 1) + " copies after " + took + " s");
         }
 
         // ---- digest compare
 
-        static void AnswerDigest(Dictionary<string, string> v)
+        static void AnswerDigest(int from, Dictionary<string, string> v)
         {
-            var r = new Dictionary<string, string> { { "k", "digres" }, { "id", Wire.Get(v, "id") }, { "seq", Wire.S(_session.Seq) } };
+            var r = new Dictionary<string, string> { { "k", "digres" }, { "id", Wire.Get(v, "id") }, { "to", Wire.S(from) }, { "seq", Wire.S(_session.Seq) } };
             foreach (string key in Wire.Get(v, "keys").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 double d;

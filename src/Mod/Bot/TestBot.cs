@@ -117,7 +117,7 @@ namespace TwoPointCoop.Mod.Bot
                     _index++;
                     if (_index >= _steps.Count) { Finish(); return; }
                     StepLine s = _steps[_index];
-                    if (s.RoleFilter != null && s.RoleFilter != Settings.Role.ToString().ToLowerInvariant())
+                    if (s.RoleFilter != null && !Scenario.RoleMatches(s.RoleFilter, Settings.Role.ToString(), Settings.PlayerName))
                     {
                         Record(s, StepResult.Skip("role filter [" + s.RoleFilter + "] does not match " + Settings.Role));
                         continue;
