@@ -58,15 +58,15 @@ Done on branch sim-authority (docs/BRIDGE.md, "Sim outcomes"): research completi
 
 Still open, with the reason:
 * **Guest trainers**: `GuestTrainers` pool is per-copy random (`_pool`, arrival through `TrainerOnArrival`, `AddSpecialCharacter`), no NetId. Needs a host decision for the pool plus keyed trainers. A client's guest-trainer course is refused with a log line; the host's runs natively but is not broadcast.
-* **Emergencies / ambulance dispatch** (`ChallengeAmbulanceEmergency.AssignAmbulance`, `EmergencyChallengeMenu`): ambulances and rival departments have no NetIds, rivals are sim-driven and call the same methods. Not safe to gate without an ambulance id scheme. The emergency's end and reward are host-owned now (challenge end).
-* **Epidemic spread**: the initial infected set (`ChallengeEpidemic.OnChallengeStarted`, `RandomUtils.GlobalRandomInstance`) and contagion are rolled on each copy; the vaccinations and the challenge's end are host-owned. Needs a host decision listing the infected NetIds.
+* ~~**Emergencies / ambulance dispatch**~~ fixed (sim-remaining): player ambulances are keyed by their item NetId; dispatch is `DlcAction op=amb`; the patients are the host's (`ambpat`); counters mirrored (`chstate`); a client's rivals collect nothing.
+* ~~**Epidemic spread**~~ fixed (sim-remaining): infection status effects are the host's (`infect` by character NetId), counters mirrored.
 * **Year-end awards** race: the host sends its results on its year change; a client whose review screen evaluates first keeps its own result (logged `awards evaluated locally`).
-* **Diagnosis room choice** (`GameAlgorithms.GetNextDiagnosisRoom` shuffles): copies may send a patient to different rooms; positions snap, certainty is mirrored, the treatment outcome is the host's.
+* ~~**Diagnosis room choice**~~ fixed (sim-remaining): the host's trip rides in the entity frames (`goto`) and a differing client patient is redirected (`RouteBook`).
 * **Staff renames, robo-janitor spawns** (`RoomItemRoboKitComponent.SpawnJanitor`: unkeyed applicant), `HospitalScenario`/`Level.SpawnStaffMember`.
 * **Guest trainers (fixed, edit-fidelity)**: the course names the guest by definition; the host picks from its pool, clients take the same definition from theirs and bind the host's NetId. Look/name of the guest object stay per copy; arrival (`TrainerOnArrival`) runs on each copy.
 * **Research completion**: `ResearchManager.CompleteResearchProject` runs from each copy's own research points, so copies finish at different moments. Needs a host decision (like challenges) and blocking the local completion.
-* **Emergencies / ambulance dispatch** (`ChallengeAmbulanceEmergency.AssignAmbulance`, `EmergencyChallengeMenu`): ambulances and rival departments have no NetIds, rivals are sim-driven and call the same methods. Not safe to gate without an ambulance id scheme.
-* **VIPs, epidemics, inspections**: the player makes no choice there; each copy rolls them. `ChallengeSchedule.Play` is blocked on clients and only its config reaches them as the `challenge` decision (logged for `play`). Challenge answers are now host-owned, but the challenge objects themselves still tick on every copy.
+* ~~**Emergencies / ambulance dispatch**~~ fixed (sim-remaining), see above.
+* ~~**VIPs, epidemics, inspections**~~ fixed (sim-remaining): scheduled challenges reach clients at all now (`challenge`/`sched`, seeded; before, a client only logged them, so their `chend` found nothing), the VIP visitor is numbered (`vip`), infection and counters are the host's. The challenge objects still tick on every copy (their ends are blocked on clients and are `chend`).
 * **Challenge rewards**: `RewardUtils.GiveAllRewards` runs on every copy (money through `ModifyBalance` is host-only, metagame rewards land in each player's own metagame).
 * **Staff/patient/room renames, robo-janitor spawns, staff resignation (fixed, edit-fidelity)**: `RenameCharacter`, `RoboJanitor`, `StaffResign` actions (docs/BRIDGE.md). Open: `HospitalScenario`/`Level.SpawnStaffMember` (scenario scripts only), item repair/upgrade done (ItemMaintenance), who-can-use done (RoomWhoCanUse).
 * Policy sliders send one request per changed value while dragged (optimistic locally); cosmetics are optimistic too, so a host refusal leaves the requester's copy different until the next room edit.
@@ -117,3 +117,40 @@ Read of how the three wave-1 subsystems meet (src/Mod/Bridge/Sim, Lifecycle, Edi
 * Hospital edit mode (`HospitalEditEvents.StartEdit`, the level editor) raises `CharacterEvents.OnDestroyCharacter` for every character on the copy that opens it (subscribers only, not traced to `CharacterManager.DestroyCharacter`, so the host may report nothing and a client may park nothing). Developer tool, out of scope; not gated.
 * A client's optimistic queue move that the host's copy cannot repeat (the patient is not in that queue there) stays local; queues follow each copy's sim anyway.
 * The client's own suppressed decision letter is constructed before it is dropped (its constructor shows the "decision required" status icon over the patient and fires the objective event `DiagnosisDecision`/`TreatmentDecision` locally). Cosmetic: the host's mirrored letter does the same.
+
+## Sim remaining (branch sim-remaining)
+
+Second sim-authority wave: routing, scheduled challenges, epidemics, emergencies, VIPs, month statistics, G13. Files: `src/Mod/Bridge/Sim/SimRouting.cs`,
+`SimChallenges.cs`, `SimEmergency.cs`, `SimStats.cs`; game-free `src/Core/SimRemaining.cs` (`RouteBook`, `FieldBlob`, `SentBook`, `AmbulanceLoads`,
+`PendingStats`), `EditLocks.CheckAny/Rooms`; tests `tests/SimRemainingTest.cs`. docs/BRIDGE.md "Sim outcomes". [IL]: nothing here has run.
+
+### Fixed
+
+| # | Sev | Where | Problem | Fix |
+|---|---|---|---|---|
+| S1 | H | Intercepts.cs `Bridge_ChallengePlay`, Entities.cs `ApplyChallengeDecision` | `ChallengeSchedule.Play` (the source of a level's random VIP visits, epidemics, emergencies, earthquakes) is blocked on clients and was sent as a log-only `challenge`/`play`: those challenges never existed on a client, their `chend` found nothing ("not active here"). | `sched` decision (config, schedule, `Random.state`); the client creates the same challenge on the same schedule. `CreateNewChallenge` carries the state too (an emergency's constructor rolls its patient count with `UnityEngine.Random`). |
+| S2 | M | `GameAlgorithms.GetNextDiagnosisRoom`, `GetBestRoomOfType` | Each copy sent a patient to its own choice of room (global random shuffle, local queues). | `goto` entity prop and `RouteBook` redirect (SimRouting.cs). |
+| S3 | M | `ChallengeEpidemic.OnChallengeStarted`, `CharacterModifiersComponent.AddStatusEffect` | Initial infected set and contagion rolled per copy. | Host-only infection (`infect`), blocked on a client in every context but its own replay (`SimEpidemic.Applying`; a challenge-answer replay can start the epidemic under the apply flag). |
+| S4 | M | `ChallengeAmbulanceEmergency`, `PlayerAmbulance`, `AmbulanceSelectionMenu` | Dispatch was local, a client's ambulance came back empty (`CreateAmbulancePatients` returned an empty list there) while the host's patients appeared at the spawn point, counters drifted with each copy's rivals. | `DlcAction op=amb`, `ambpat` + `AmbulanceLoads`, `chstate`, `RivalCollectsPatients` blocked on clients. |
+| S5 | M | `ChallengeVIP.OnVisitorSpawned` | The VIP had no NetId: no position sync, no host-decided departure. | `vip` binding, visitor entity frames, visitor `despawn` (`Bridge_SimDestroyCharacter` postfix no longer skips visitors). |
+| S6 | M | `LevelStatsDatabase` | Finance/hospital reports on a client showed its own sim's numbers. | `mstats` (FieldBlob of every number) per period; `PendingStats` for a period the client has not reached. |
+| S7 | M | EditSync.cs `EditGuard`, `HostBlockedByLock` (G13) | The lock checked only `room`/`item`: a requeue into the room (`qroom`), a sell list, or a staff drop into the footprint of the room the host was editing (out of its world: the drop landed in the corridor) went through; clients kept routing patients into a room the host had closed. | `RoomIdsOfArgs` + `EditLocks.CheckAny`; `rlimbo` closes the client's copy during the host's blueprint edit. |
+| S8 | L | SmallActions.cs `ResolveGuestTrainer` | A guest trainer's name was per copy. | `gfirst`/`glast` from the host's pool; clients force the name. |
+
+**Harmony prefix rule** (a bool prefix returning false skips the later bool prefixes of the same method): new bool prefixes are on
+`CharacterModifiersComponent.AddStatusEffect`, `AmbulanceSelectionMenu.OnRowAssignClicked`, `ChallengeAmbulanceEmergency.RivalCollectsPatients`
+(no other patch on them; the probes are void). `CharacterManager.CreateAmbulancePatients` keeps its single bool prefix (`Bridge_AmbulancePatients`, now
+returning the host's patients) and gains a postfix; `ChallengeSchedule.Play` keeps its single bool prefix (now also capturing the seed); the other new
+patches (`RemoveStatusEffect`, `ChallengeVIP.OnVisitorSpawned`, `LevelStatsDatabase.OnTimelineUpdated`) are void prefixes / postfixes.
+
+### Still open
+
+* Queue order inside a room, needs and wandering stay per copy (positions snap at 4 m; the routing mirror only fixes which room).
+* An ambulance whose trip is futile on one copy only (ETA vs death clock read from each copy's `Time.timeScale` and staff) goes on the host and not
+  here: its patients are let out at the hospital after 120 s. The rival league table and rival map routes are per copy.
+* A client's own emergency `EmergencyIsComplete` still runs its side effects (department `EmergencyOver`, unassign) each tick once its mirrored
+  counters say done; the end itself is `chend`.
+* VIP look and tour route are per copy (the visitor is built by each copy's arrival); only identity, position and departure follow the host.
+* Client month-end subscribers (`OnMonthCompleted`) see this copy's numbers at its own rollover; the host's arrive a moment later (pending month is
+  mirrored every 15 s, so the difference is small).
+* A client's optimistic actions refused by the lock (cosmetics, queue moves) stay on the requester's copy until the next replay.

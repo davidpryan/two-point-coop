@@ -2,6 +2,7 @@
 game	1.30.0
 assembly-mvid	d72f2880-2f82-4527-8377-3a9aa638f2a6
 H	Bridge_AddApplicant	TH20.JobApplicantPool.AddApplicant(System.Single[];TH20.WeightedList`1[[TH20.QualificationDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];TH20.CharacterTraitsManager;TH20.Metagame;TH20.Level)	public	instance
+H	Bridge_AmbulanceDispatch	TH20.UI.AmbulanceSelectionMenu.OnRowAssignClicked(TH20.UI.RibbonDispatchRow;TH20.UI.AmbulanceSelectionMenu+AssignButtonMode)	nonpublic	instance
 H	Bridge_AmbulancePatients	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_ApplyRoomChanges	TH20.BuildingLogic.ApplyRoomChanges(TH20.Room;TH20.FloorPlan;TH20.IWallVisualOverrideDefinition;TH20.IFloorVisualOverrideDefinition)	nonpublic	instance
 H	Bridge_AssignResearch	TH20.ResearchManager.AssignProject(TH20.ResearchProject;TH20.RoomItem)	public	instance
@@ -91,6 +92,7 @@ H	Bridge_SellInvalidItems	TH20.BuildingLogic.SellInvalidItems(TH20.BlueprintFloo
 H	Bridge_SendForTreatment	TH20.InspectorDataPatient.SendForTreatment()	nonpublic	instance
 H	Bridge_SetPrice	TH20.PriceModifiers.SetModifier(TH20.IPriceModifier;System.Int32)	public	instance
 H	Bridge_SetSalary	TH20.Staff.SetSalary(System.Int32;System.Boolean)	public	instance
+H	Bridge_SimAmbulancePatientsReport	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_SimAwardStar	TH20.Metagame.AwardStar(TH20.MetagameHospitalRecord+StarIndex;TH20.LevelConfig;System.Boolean)	public	instance
 H	Bridge_SimChallengeReward	TH20.ChallengeReward.FindRewardForScore(System.Int32)	public	instance
 H	Bridge_SimDeath	TH20.Patient.Death()	nonpublic	instance
@@ -98,6 +100,8 @@ H	Bridge_SimDestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Charact
 H	Bridge_SimDidWinAward	TH20.HospitalAwardsManager.DidWinAward(TH20.HospitalAwardsManager+AwardType;TH20.Staff&;System.Boolean)	public	instance
 H	Bridge_SimFinishChallenge	TH20.Challenge.FinishChallenge()	nonpublic	instance
 H	Bridge_SimGhostFromCharacter	TH20.CharacterManager.SpawnGhostFromCharacter(TH20.Character)	public	instance
+H	Bridge_SimInfectAdd	TH20.CharacterModifiersComponent.AddStatusEffect(TH20.CharacterStatusEffectDefinition)	public	instance
+H	Bridge_SimInfectRemove	TH20.CharacterModifiersComponent.RemoveStatusEffect(TH20.CharacterStatusEffectDefinition)	public	instance
 H	Bridge_SimItemExplode	TH20.RoomItemFlammableComponent.Explode()	nonpublic	instance
 H	Bridge_SimItemStartFire	TH20.RoomItemFlammableComponent.StartFire()	nonpublic	instance
 H	Bridge_SimItemStopFire	TH20.RoomItemFlammableComponent.StopFire()	nonpublic	instance
@@ -109,14 +113,17 @@ H	Bridge_SimRandomGhost	TH20.CharacterManager.SpawnRandomGhost(UnityEngine.Vecto
 H	Bridge_SimResearchComplete	TH20.ResearchManager.CompleteResearchProject(TH20.ResearchProject)	public	instance
 H	Bridge_SimResearchPoints	TH20.ResearchProject.AddPoints(System.Single)	public	instance
 H	Bridge_SimResign	TH20.Staff.Resign()	public	instance
+H	Bridge_SimRivalCollects	TH20.ChallengeAmbulanceEmergency.RivalCollectsPatients(TH20.RivalAmbulance)	public	instance
 H	Bridge_SimSendHome	TH20.Patient.SendHome()	public	instance
 H	Bridge_SimSpawnGhost	TH20.CharacterManager.SpawnGhost(TH20.Character+Sex;TH20.CharacterName;UnityEngine.Vector3;UnityEngine.Quaternion;TH20.GhostDefinition)	nonpublic	instance
 H	Bridge_SimSpawnItemCapture	TH20.RoomItemAlgorithms.SpawnItem(TH20.RoomItemDefinition;UnityEngine.Vector3;System.Single;System.Single;TH20.Level;TH20.Room)	public	static
 H	Bridge_SimStaffChallengeStart	TH20.StaffChallengeManager.OnChallengeStart(TH20.StaffChallengeDefinition;TH20.Staff)	nonpublic	instance
+H	Bridge_SimStatsPeriod	TH20.LevelStatsDatabase.OnTimelineUpdated(System.Int32;System.Int32;System.Int32)	nonpublic	instance
 H	Bridge_SimTick	TH20.MainScript.Update()	nonpublic	instance
 H	Bridge_SimTreatOutcome	TH20.GameAlgorithms.CalculateTreatmentOutcome(TH20.Patient;TH20.Staff;TH20.Room)	public	static
 H	Bridge_SimTreated	TH20.Patient.Treated(TH20.Room;TH20.Treatment+Outcome;TH20.TreatmentCalculationBreakdown)	public	instance
 H	Bridge_SimVaccinate	TH20.ChallengeEpidemic.VaccinateCharacter(TH20.Character)	public	instance
+H	Bridge_SimVipSpawned	TH20.ChallengeVIP.OnVisitorSpawned(TH20.Visitor)	public	instance
 H	Bridge_SnapshotPath	TH20.SaveSystem.GetFullPathFromSaveName(System.String;System.Int32;System.Boolean;System.Int32)	nonpublic	static
 H	Bridge_SpawnNewPatients	TH20.CharacterManager.SpawnNewPatients(System.Single)	nonpublic	instance
 H	Bridge_SpawnPatient	TH20.CharacterManager.SpawnPatient(TH20.IllnessDefinition;TH20.ArrivalMethodDefinition;TH20.IPatientSpawned;System.Boolean)	public	instance

@@ -188,8 +188,37 @@ namespace TwoPointCoop.Mod.Bridge
         string EditGuard(PlayerAction a)
         {
             if (Locks.Count == 0 || a.Kind == ActionKind.EditLock) return null;
-            int rid = RoomIdOfArgs(a.Args);
-            return rid == 0 ? null : Locks.Check(rid, a.Player, NameOfPlayer);
+            return Locks.CheckAny(RoomIdsOfArgs(a.Kind, a.Args), a.Player, NameOfPlayer);
+        }
+
+        /// <summary>Every room (NetId) an action touches: "room" / the room of "item" (RoomIdOfArgs), a patient order's queue room "qroom",
+        /// the rooms of the items an edit sells ("sell"), and for a staff drop the locked room whose footprint holds "pos" (while the host edits
+        /// a blueprint the room is out of the host's world, so the drop spot would otherwise land in the corridor under it). G13.</summary>
+        List<int> RoomIdsOfArgs(ActionKind kind, IDictionary<string, string> args)
+        {
+            var l = new List<int>();
+            int r = RoomIdOfArgs(args); if (r > 0) l.Add(r);
+            string v;
+            if (args.TryGetValue("qroom", out v)) { int q = Inv.I(v); if (q > 0) l.Add(q); }
+            if (args.TryGetValue("sell", out v) && v.Length > 0)
+                foreach (string s in v.Split(','))
+                {
+                    try { RoomItem it = Find<RoomItem>(s); if (it != null && it.FloorPlan != null && it.OwningRoom != null) l.Add(Ids.IdOf(it.OwningRoom)); } catch (Exception) { }
+                }
+            if (kind == ActionKind.AssignStaffJob && args.TryGetValue("pos", out v))
+            {
+                try
+                {
+                    GridCoord c = Inv.V(v).ToGridCoord();
+                    foreach (int lr in Locks.Rooms)
+                    {
+                        Room room = Find<Room>(lr);
+                        if (room != null && room.FloorPlan != null && room.FloorPlan.WorldBounds.IsInBounds(c)) l.Add(lr);
+                    }
+                }
+                catch (Exception ex) { Log.Error("RoomIdsOfArgs pos", ex); }
+            }
+            return l;
         }
 
         /// <summary>The room (NetId) an action's Args name: "room", or the room of "item".</summary>
@@ -210,8 +239,7 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (Locks.Count == 0 || args == null) return false;
-                int rid = RoomIdOfArgs(args); if (rid == 0) return false;
-                string why = Locks.Check(rid, 0, NameOfPlayer);
+                string why = Locks.CheckAny(RoomIdsOfArgs(kind, args), 0, NameOfPlayer);
                 if (why == null) return false;
                 Log.Write("BRIDGE edit-lock: host " + kind + " refused: " + why);
                 CoopUi.Toast(why, ToastKind.Warn);

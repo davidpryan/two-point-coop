@@ -20,11 +20,28 @@ namespace TwoPointCoop.Mod.Bot
         public static long ReplyId = -1, ReplySeq = -1;
         public static Dictionary<string, string> ReplyValues = new Dictionary<string, string>();
         static long _nextId;
+        public static int Notices; public static string NoticeText = "";
+
+        /// <summary>expect-no-resync [allow=N]: this copy saw no desync/resync notice since the session started, the host did no resync
+        /// (CoopSession.Resyncs) and no replay failed (ReplayFailures). Run it on both copies.</summary>
+        public static StepResult NoResync(StepCtx c)
+        {
+            if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
+            var s = _session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            int allow = (int)c.Line.OptNum("allow", 0);
+            string m = "notices=" + Notices + " resyncs=" + s.Resyncs + " replayFailures=" + s.ReplayFailures + " state=" + s.State;
+            if (Notices + s.Resyncs > allow || s.ReplayFailures > allow) return StepResult.Fail(m + (NoticeText.Length > 0 ? " [" + NoticeText + "]" : ""));
+            return StepResult.Pass(m);
+        }
 
         public static void Attach(CoopSession s)
         {
             _session = s;
+            Notices = 0; NoticeText = "";
             s.ScenarioMessage += OnMessage;
+            // "Out of sync with ..." / "Resyncing ..." / "The host is in a new hospital": what expect-no-resync counts
+            s.Notice += m => { Notices++; NoticeText += (NoticeText.Length > 0 ? " | " : "") + m; };
         }
 
         static void OnMessage(int from, Dictionary<string, string> v)
@@ -108,13 +125,13 @@ namespace TwoPointCoop.Mod.Bot
             var r = new Dictionary<string, string> { { "k", "digres" }, { "id", Wire.Get(v, "id") }, { "to", Wire.S(from) }, { "seq", Wire.S(_session.Seq) } };
             foreach (string key in Wire.Get(v, "keys").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
-                double d;
-                if (Digest.TryGet(key.Trim(), out d)) r["v." + key.Trim()] = d.ToString("R", CultureInfo.InvariantCulture);
+                string txt;
+                if (Digest.TryGetText(key.Trim(), out txt)) r["v." + key.Trim()] = txt;
             }
             _session.SendScenario(r);
         }
 
-        static bool StreamKey(string k) { k = k.ToLowerInvariant(); return k == "rooms" || k == "items" || k == "hospital-items" || k == "staff"; }
+        static bool StreamKey(string k) { k = k.ToLowerInvariant(); return k == "rooms" || k == "items" || k == "hospital-items" || k == "staff" || Digest.IsBridgeKey(k); }
 
         /// <summary>Client: asks the host for its values (every 0.25 s until they match). The host answers with its stream number and the
         /// values read in the same frame; keys that follow the ordered stream (rooms, items, staff) are only compared once this copy has
@@ -136,13 +153,12 @@ namespace TwoPointCoop.Mod.Bot
                 int compared = 0;
                 foreach (string k in keys)
                 {
-                    string hv; double mine;
+                    string hv, mine;
                     if (!ReplyValues.TryGetValue(k, out hv)) { diffs.Add(k + ": host has no value"); continue; }
                     if (StreamKey(k) && !streamOk) { diffs.Add(k + ": client at #" + s.Seq + ", host reply at #" + ReplySeq); continue; }
-                    if (!Digest.TryGet(k, out mine)) { diffs.Add(k + ": unknown here"); continue; }
+                    if (!Digest.TryGetText(k, out mine)) { diffs.Add(k + ": unknown here"); continue; }
                     compared++;
-                    double h = double.Parse(hv, CultureInfo.InvariantCulture);
-                    if (Math.Abs(h - mine) > 0.0001) diffs.Add(k + ": host=" + hv + " here=" + mine.ToString("R", CultureInfo.InvariantCulture));
+                    if (!Digest.TextEquals(hv, mine)) diffs.Add(k + ": host=" + hv + " here=" + mine);
                 }
                 if (diffs.Count == 0) return StepResult.Pass("matches host at #" + ReplySeq + " (" + string.Join(",", keys) + ") after " + c.Get<int>("tries") + " ask(s), " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " s");
                 c.Note = "no match yet: " + string.Join("; ", diffs.ToArray());
