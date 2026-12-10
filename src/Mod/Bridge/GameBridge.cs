@@ -85,6 +85,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             CoopRole was = Role;
             CancelJoin(why);
+            ClearLifecycle();
             Role = CoopRole.Solo;
             LocalPlayer = 0;
             DecisionSink = null;
@@ -199,6 +200,7 @@ namespace TwoPointCoop.Mod.Bridge
         public void ApplyHostState(HostState s)
         {
             if (s == null || Role == CoopRole.Host || !InLevel) return;
+            float advance = 0f;
             ApplyDepth++;
             try
             {
@@ -206,7 +208,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (fm != null && fm.Balance != s.Balance) fm.Balance = (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, s.Balance));
 
                 var tm = Game.TimelineManager;
-                if (tm != null) ApplyHostClock(tm, s);
+                if (tm != null) ApplyHostClock(tm, s, out advance);
                 var gt = Game.GameTime;
                 if (gt != null)
                 {
@@ -221,6 +223,22 @@ namespace TwoPointCoop.Mod.Bridge
             try { MirrorKudosh(s); } catch (Exception ex) { Log.Error("MirrorKudosh", ex); }
             try { SimApplyState(s); } catch (Exception ex) { Log.Error("SimApplyState", ex); }
             finally { ApplyDepth--; }
+            if (advance > 0f) AdvanceClock(advance);
+        }
+
+        /// <summary>Client behind the host's calendar (its own pause menu, map, a hitch): run its own TimelineManager forward so each
+        /// midnight it missed fires OnTimelineUpdated (daily/monthly logic). Not under the apply flag: that logic acts as the sim of this
+        /// copy does, with every client block of the bridge in force.</summary>
+        void AdvanceClock(float seconds)
+        {
+            try
+            {
+                var tm = Game.TimelineManager; if (tm == null) return;
+                int days = tm.TotalGameDaysPassed;
+                tm.Update(seconds);
+                if (tm.TotalGameDaysPassed != days) Log.Write("BRIDGE clock: this copy was " + seconds.ToString("0.#") + " s behind the host; ran its own timeline through " + (tm.TotalGameDaysPassed - days) + " missed day(s)");
+            }
+            catch (Exception ex) { Log.Error("AdvanceClock", ex); }
         }
 
         /// <summary>Client in a sandbox join: keep the join metagame's kudosh equal to the host's (it is host state: earned at level
@@ -241,22 +259,26 @@ namespace TwoPointCoop.Mod.Bridge
         /// midnight the client is on day N+1 while the last hs still says day N. The old "date differs -> copy it" rule set the client
         /// back across midnight every day, so TimelineManager fired OnTimelineUpdated (daily/monthly logic) twice for the same day.
         /// Now a small lead or lag (under 2 s of game time) is left alone in both directions.</summary>
-        static void ApplyHostClock(TimelineManager tm, HostState s)
+        static void ApplyHostClock(TimelineManager tm, HostState s, out float advance)
         {
-            string td, el;
+            advance = 0f;
+            string td, el, v;
             float hostElapsed = s.Extra.TryGetValue("elapsed", out el) ? Inv.F(el) : 0f;
             float mine = (float)Refl.Get(tm, "_elapsedTime");
-            bool correct;
+            bool jump;
             if (s.Extra.TryGetValue("totalDays", out td))
             {
-                double spd = GameAlgorithms.Config.SecondsPerDay;
-                double hostAbs = Inv.I(td) * spd + hostElapsed, myAbs = tm.TotalGameDaysPassed * spd + mine;
-                correct = Math.Abs(hostAbs - myAbs) > 2.0;
+                // docs/LIFECYCLE.md "Client-only pauses": behind the host -> run this copy's own timeline forward (its daily and monthly
+                // logic fires for every midnight it missed); ahead inside the day -> set the seconds back; ahead across a midnight -> wait.
+                ClockPlan plan = ClockSync.Plan(Inv.I(td), hostElapsed, tm.TotalGameDaysPassed, mine, GameAlgorithms.Config.SecondsPerDay);
+                if (plan.Action == ClockAction.None) return;
+                if (plan.Action == ClockAction.Advance) { advance = (float)plan.Seconds; return; }
+                if (plan.Action == ClockAction.SetElapsed) { Refl.Set(tm, "_elapsedTime", (float)plan.Seconds); return; }
+                jump = true;
             }
-            else correct = tm.Day != s.Day || tm.Month != s.Month || tm.Year != s.Year || Mathf.Abs(hostElapsed - mine) > 2f;
-            if (!correct) return;
+            else jump = tm.Day != s.Day || tm.Month != s.Month || tm.Year != s.Year || Mathf.Abs(hostElapsed - mine) > 2f;
+            if (!jump) return;
             Refl.Set(tm, "_day", s.Day); Refl.Set(tm, "_month", s.Month); Refl.Set(tm, "_year", s.Year);
-            string v;
             if (s.Extra.TryGetValue("totalDays", out v)) Refl.Set(tm, "_totalGameDaysPassed", Inv.I(v));
             if (s.Extra.TryGetValue("totalMonths", out v)) Refl.Set(tm, "_totalGameMonthsPassed", Inv.I(v));
             if (s.Extra.TryGetValue("totalYears", out v)) Refl.Set(tm, "_totalGameYearsPassed", Inv.I(v));

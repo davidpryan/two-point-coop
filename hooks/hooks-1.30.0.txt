@@ -92,6 +92,11 @@ H	Bridge_TogglePause	TH20.GameTime.TogglePause()	public	instance
 H	Bridge_TrainingStart	TH20.TrainingMenu.OnStart()	nonpublic	instance
 H	Bridge_TransitionToNullState	TH20.BuildingLogic.TransitionToNullState(System.Boolean)	public	instance
 H	Bridge_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance
+H	Life_AutoSave	TH20.App.AutoSaveDeferred()	public	instance
+H	Life_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance
+H	Life_QuickSaveInstantly	TH20.App.QuickSaveInstantly()	public	instance
+H	Life_SaveAs	TH20.App.Save(System.String)	public	instance
+H	Life_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance
 H	Hook_MainScriptUpdate	TH20.MainScript.Update()	nonpublic	instance
 H	Probe_AddApplicant	TH20.JobApplicantPool.AddApplicant(System.Single[];TH20.WeightedList`1[[TH20.QualificationDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];TH20.CharacterTraitsManager;TH20.Metagame;TH20.Level)	public	instance
 H	Probe_AppLoad	TH20.App.Load(TH20.SaveFileHeader)	public	instance

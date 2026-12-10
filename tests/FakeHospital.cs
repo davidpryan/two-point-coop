@@ -10,8 +10,12 @@ using CoopPlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
 
 /// <summary>A game-free IGameBridge: money, day, rooms/items/staff/patients as simple dictionaries. Patients appear and move through the
 /// copy's own seeded RNG, so two copies left alone would drift: only the host's decisions and entity frames keep them together.</summary>
-sealed class FakeHospital : IGameBridge
+sealed class FakeHospital : IGameBridge, ILifecycleBridge
 {
+    public byte[] Meta; public readonly List<byte[]> AppliedMeta = new List<byte[]>();
+    public byte[] ReadMeta() { return Meta; }
+    public void ApplyMeta(byte[] meta) { AppliedMeta.Add(meta); }
+
     public sealed class Patient { public int Id; public float X, Y; public int Mood; public string Illness = ""; public bool Treated; public int Outcome, Pending; public bool Parked; }
 
     public string Name, Level = "hospital-1", Version = "1.30.0 (Windows 1)";

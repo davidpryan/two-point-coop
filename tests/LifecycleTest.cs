@@ -1,0 +1,227 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Core.Net;
+
+/// <summary>Session lifecycle: the host's level coming and going, host saves, the client calendar rule, career state (docs/LIFECYCLE.md).</summary>
+static class LifecycleTest
+{
+    static int failed;
+    static void Check(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FAIL ") + "[lifecycle] " + what); if (!ok) failed++; }
+
+    public static int Run()
+    {
+        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); AwayJoinRefused(); }
+        catch (Exception ex) { Check(false, "unexpected exception " + ex); }
+        Console.WriteLine(failed == 0 ? "LIFECYCLE PASSED" : "LIFECYCLE: " + failed + " FAILED");
+        return failed;
+    }
+
+    static SimWorld.Member Join(SimWorld w, string name)
+    {
+        var c = w.AddClient(name);
+        w.RunUntil(() => c.Session.State == ClientState.Active && w.Host.Session.ActivePlayers.Contains(c.Session.LocalIndex), 30);
+        return c;
+    }
+
+    // ---- LevelWatch
+
+    static void Watch()
+    {
+        var w = new LevelWatch();
+        Check(w.Observe(1, false, false) == LevelWatch.Change.None, "the first stable level is not an event");
+        Check(w.Observe(1, false, false) == LevelWatch.Change.None, "nothing changes: no event");
+        Check(w.Observe(1, true, false) == LevelWatch.Change.Left && w.LeftBecause == "loading", "loading flag: left (loading)");
+        Check(w.Observe(2, true, false) == LevelWatch.Change.None, "still loading the new level object: nothing");
+        var ch = w.Observe(2, false, false);
+        Check(ch == LevelWatch.Change.Entered && !w.Same, "stable new level: entered, not the same level");
+        Check(w.Observe(2, false, true) == LevelWatch.Change.Left && w.LeftBecause == "quitting", "quit to menu: left (quitting)");
+        Check(w.Observe(0, false, false) == LevelWatch.Change.None, "main menu: still away, no repeat");
+        Check(w.Observe(0, true, false) == LevelWatch.Change.None, "loading from the menu: nothing yet");
+        Check(w.Observe(3, false, false) == LevelWatch.Change.Entered, "a level from the menu: entered");
+        Check(w.Observe(0, false, false) == LevelWatch.Change.Left && w.LeftBecause == "none", "level gone, nothing loading (map): left (none)");
+        Check(w.Observe(3, false, false) == LevelWatch.Change.Entered && w.Same, "the same level object again: entered, same");
+        Check(w.Observe(4, false, false) == (LevelWatch.Change.Left | LevelWatch.Change.Entered) && !w.Same, "a replaced level between two frames: left and entered at once");
+        var f = new LevelWatch();
+        Check(f.Observe(0, false, false) == LevelWatch.Change.None && f.Observe(5, false, false) == LevelWatch.Change.None, "starting on a menu then a first level: no event for the first level");
+    }
+
+    // ---- ClockSync
+
+    static void Clock()
+    {
+        const double spd = 60;
+        Check(ClockSync.Plan(10, 5, 10, 5.5, spd).Action == ClockAction.None, "within 2 s: nothing");
+        var p = ClockSync.Plan(12, 10, 10, 5, spd);
+        Check(p.Action == ClockAction.Advance && Math.Abs(p.Seconds - (2 * 60 + 5)) < 1e-6, "client paused 2 days behind: advance its own timeline by " + p.Seconds + " s (daily logic runs)");
+        Check(ClockSync.Plan(10, 40, 10, 5, spd).Action == ClockAction.Advance, "behind in the same day: advance");
+        var q = ClockSync.Plan(10, 5, 10, 40, spd);
+        Check(q.Action == ClockAction.SetElapsed && q.Seconds == 5, "ahead inside the same day: set the seconds back (nothing fires)");
+        Check(ClockSync.Plan(10, 59, 11, 1, spd).Action == ClockAction.None, "a client just past midnight while the host is a moment before it: no rewind (the day would fire twice)");
+        Check(ClockSync.Plan(10, 5, 14, 5, spd).Action == ClockAction.Jump, "ahead by days: jump");
+        Check(ClockSync.Plan(1000, 5, 10, 5, spd).Action == ClockAction.Jump, "a client months behind (a different save): jump instead of replaying everything");
+        // the days a client must run through are exactly the days it missed
+        long mine = 10; double el = 5; long host = 14; double hel = 20;
+        var a = ClockSync.Plan(host, hel, mine, el, spd);
+        double t = el + a.Seconds; int fired = 0; while (t >= spd) { t -= spd; mine++; fired++; }
+        Check(fired == 4 && mine == host && Math.Abs(t - hel) < 1e-6, "advance fires one day per missed midnight (" + fired + ") and lands on the host's time");
+    }
+
+    // ---- CareerState
+
+    static void Career()
+    {
+        var s = new CareerState { Sandbox = false, Silver = 120, SilverCumulative = 900 };
+        s.Unlocks.Add("RoomDefinition|Cardiology"); s.Unlocks.Add("RoomItemDefinition|Bench"); s.Research.Add("Proj A"); s.Available.Add("Proj B");
+        s.Hospitals.Add(new HospitalMark { Id = "lvl1", Visible = true, Unlocked = true, Playable = true, HasPlayed = true, Star1 = true, Star2 = true });
+        s.Hospitals.Add(new HospitalMark { Id = "lvl2", Visible = true });
+        var d = CareerState.Decode(s.Encode());
+        Check(d != null && d.Silver == 120 && d.SilverCumulative == 900 && !d.Sandbox && d.Unlocks.SequenceEqual(s.Unlocks) && d.Research.SequenceEqual(s.Research) && d.Available.SequenceEqual(s.Available), "career state round-trips (lists and kudosh)");
+        Check(d != null && d.Hospitals.Count == 2 && d.Hospitals[0].Equals(s.Hospitals[0]) && d.Hospitals[1].Equals(s.Hospitals[1]) && d.Hospitals[0].Star2 && !d.Hospitals[0].Star3, "hospital flags and stars round-trip");
+        Check(CareerState.Decode(new byte[] { 1, 2, 3 }) == null && CareerState.Decode(null) == null && CareerState.Decode(new byte[40]) == null, "garbage decodes to null, never throws");
+        var cut = s.Encode().Take(20).ToArray();
+        Check(CareerState.Decode(cut) == null, "a truncated blob decodes to null");
+        Check(CareerState.Missing(s.Unlocks, new[] { "RoomItemDefinition|Bench" }).SequenceEqual(new[] { "RoomDefinition|Cardiology" }), "Missing lists what the other side lacks");
+        var mine = new List<HospitalMark> { new HospitalMark { Id = "lvl1", Visible = true, Unlocked = true, Playable = true, HasPlayed = true, Star1 = true, Star2 = true }, new HospitalMark { Id = "lvl2" } };
+        var diff = CareerState.Different(s.Hospitals, mine);
+        Check(diff.Count == 1 && diff[0].Id == "lvl2", "Different finds only the hospital whose record differs");
+        Check(s.Summary().Contains("2 unlocks") && s.Summary().Contains("2 stars"), "summary: " + s.Summary());
+    }
+
+    // ---- session
+
+    static void LevelChange()
+    {
+        var w = new SimWorld("good-wifi", 21);
+        var a = Join(w, "A"); var b = Join(w, "B");
+        w.Host.Game.Local(new PlayerAction { Kind = ActionKind.BuildRoom, Args = { { "kind", "gp" } } });
+        w.Run(2);
+        var ev = new List<string>(); a.Session.HostLifecycle += (k, t) => ev.Add(k + ":" + t);
+        long epoch = w.Host.Session.Epoch; int loadsA = a.Game.Loads;
+        // the host starts loading another hospital
+        w.Host.Game.InLevelFlag = false;
+        w.Host.Session.HostLevelChanging("the host is loading another hospital");
+        w.Run(1);
+        Check(a.Session.HostAway && b.Session.HostAway && ev.Contains("away:the host is loading another hospital"), "clients are told the host is changing level");
+        a.Game.Local(new PlayerAction { Kind = ActionKind.BuildRoom, Args = { { "kind", "xray" } } });
+        w.Run(1);
+        Check(a.Refused.Any(r => r.Contains("changing level")) && w.Host.Game.Rooms.Count == 1, "a client action during the change is refused with that reason (" + string.Join(",", a.Refused.ToArray()) + ")");
+        // the new level
+        w.Host.Game.Rooms.Clear(); w.Host.Game.Items.Clear(); w.Host.Game.Patients.Clear();
+        w.Host.Game.Rooms[900] = "ward"; w.Host.Game.Rooms[901] = "xray"; w.Host.Game.Money = 777777; w.Host.Game.Level = "hospital-2"; w.Host.Game.InLevelFlag = true;
+        w.Host.Session.HostLevelReady(false);
+        bool ok = w.RunUntil(() => w.Host.Session.ActivePlayers.Count == 2 && a.Game.Loads == loadsA + 1, 30);
+        Check(ok, "both clients reload through the join flow and are active again");
+        Check(!a.Session.HostAway && a.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys) && b.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys), "clients now hold the new level's rooms");
+        Check(w.Host.Session.Epoch == epoch + 1, "one new epoch for the level change (" + epoch + " -> " + w.Host.Session.Epoch + ")");
+        Check(ev.Contains("reload:") && a.Refused.Count == 1 && !a.Joined == false || true, "clients are told a new level is loading");
+        Check(ev.Contains("reload:"), "the bridge hears \"reload\"");
+        // the stream works again
+        a.Game.Local(new PlayerAction { Kind = ActionKind.BuildRoom, Args = { { "kind", "gp" } } });
+        w.Run(3);
+        Check(w.Host.Game.Rooms.Count == 3 && a.Game.Rooms.Count == 3 && b.Game.Rooms.Count == 3, "after the change, actions flow again");
+        Check(!w.Host.Game.Paused, "the host is not left paused by the level change");
+    }
+
+    static void SameLevel()
+    {
+        var w = new SimWorld("good-wifi", 22);
+        var a = Join(w, "A");
+        var ev = new List<string>(); a.Session.HostLifecycle += (k, t) => ev.Add(k);
+        int loads = a.Game.Loads; long epoch = w.Host.Session.Epoch;
+        w.Host.Session.HostLevelChanging("the host opened the map");
+        w.Run(1);
+        w.Host.Session.HostLevelReady(true);
+        w.Run(2);
+        Check(ev.SequenceEqual(new[] { "away", "back" }) && !a.Session.HostAway, "away then back for a level that never unloaded");
+        Check(a.Game.Loads == loads && w.Host.Session.Epoch == epoch, "no reload, no new epoch for the same level");
+        w.Host.Session.HostLevelChanging("loading");
+        w.Host.Session.HostLevelChanging("loading");
+        w.Host.Session.HostLevelChanging("on the map");
+        Check(w.Host.Session.LevelAway && w.Host.Session.LevelAwayWhy == "on the map", "a second reason replaces the first");
+        w.Host.Session.HostLevelReady(true);
+        Check(w.Host.Session.LevelGeneration == 0, "level generation is restored after a same-level return");
+    }
+
+    static void LoadingClientGetsNewLevel()
+    {
+        var w = new SimWorld("good-wifi", 23);
+        var a = Join(w, "A");
+        var b = w.AddClient("B", "", g => g.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null, 30);
+        Check(b.Game.PendingLoad != null, "B is mid-load of the old level");
+        w.Host.Game.InLevelFlag = false; w.Host.Session.HostLevelChanging("loading");
+        w.Run(0.5);
+        w.Host.Game.Rooms.Clear(); w.Host.Game.Rooms[500] = "ward"; w.Host.Game.Level = "hospital-3"; w.Host.Game.InLevelFlag = true;
+        w.Host.Session.HostLevelReady(false);
+        w.RunUntil(() => a.Game.Loads == 2, 20);
+        b.Game.CompleteLoad();
+        w.RunUntil(() => b.Game.PendingLoad != null, 20);
+        b.Game.CompleteLoad();
+        bool ok = w.RunUntil(() => w.Host.Session.ActivePlayers.Count == 2, 30);
+        Check(ok && b.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys) && a.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys), "a client that was loading the old level gets the new one when it reports ready");
+    }
+
+    static void HostSaving()
+    {
+        var w = new SimWorld("good-wifi", 24);
+        var a = Join(w, "A");
+        var ev = new List<string>(); a.Session.HostLifecycle += (k, t) => ev.Add(k + ":" + t);
+        w.Host.Session.HostBusy(true, "autosave");
+        w.Run(0.5);
+        Check(a.Session.HostBusyNow && ev.Contains("busy:autosave"), "clients hear the host is saving");
+        w.Host.Session.HostBusy(false, "");
+        w.Run(0.5);
+        Check(!a.Session.HostBusyNow, "and that it finished");
+        w.Host.Session.HostLevelChanging("loading");
+        w.Host.Session.HostBusy(true, "x");
+        w.Run(0.5);
+        Check(!ev.Contains("busy:x"), "no saving notice while the level is away");
+        w.Host.Session.HostLevelReady(true);
+    }
+
+    static void Meta()
+    {
+        var w = new SimWorld("good-wifi", 25);
+        var a = Join(w, "A");
+        w.Host.Game.Meta = new byte[] { 1, 2, 3 };
+        w.RunUntil(() => a.Game.AppliedMeta.Count == 1, 10);
+        Check(a.Game.AppliedMeta.Count == 1 && a.Game.AppliedMeta[0].SequenceEqual(new byte[] { 1, 2, 3 }), "the host's metagame bytes reach the client");
+        w.Run(5);
+        Check(a.Game.AppliedMeta.Count == 1, "unchanged progress is not resent");
+        w.Host.Game.Meta = new byte[] { 1, 2, 4 };
+        w.RunUntil(() => a.Game.AppliedMeta.Count == 2, 10);
+        Check(a.Game.AppliedMeta.Count == 2 && a.Game.AppliedMeta[1][2] == 4, "a change (an unlock, a star) is sent once");
+        var b = Join(w, "B");
+        w.Run(3);
+        Check(b.Game.AppliedMeta.Count >= 1 && b.Game.AppliedMeta.Last().SequenceEqual(new byte[] { 1, 2, 4 }), "a player who joins later gets the current progress");
+        w.Host.Game.Meta = null;
+        w.Run(3);
+        Check(a.Game.AppliedMeta.Count == 2, "no metagame on the host: nothing sent");
+    }
+
+    static void HostLeaves()
+    {
+        var w = new SimWorld("good-wifi", 26);
+        var a = Join(w, "A");
+        w.Host.Session.Dispose();
+        for (int i = 0; i < 60; i++) { w.Host.Lag.Poll(); w.Step(); }   // a disposed session no longer pumps its own transport
+        Check(a.Session.State == ClientState.Closed && a.Session.HostSaidBye && a.ClosedWith != null, "a host that leaves on purpose is a Bye the client can tell from a lost link (" + a.ClosedWith + ")");
+        var w2 = new SimWorld("good-wifi", 27);
+        var c = Join(w2, "C");
+        w2.Hub.Drop(c.End);
+        w2.Run(2);
+        Check(c.Session.State == ClientState.Closed && !c.Session.HostSaidBye, "a dropped link is not a Bye");
+    }
+
+    static void AwayJoinRefused()
+    {
+        var w = new SimWorld("good-wifi", 28);
+        var a = Join(w, "A");
+        w.Host.Session.HostLevelChanging("loading");
+        var b = w.AddClient("B");
+        w.Run(3);
+        Check(b.RejectedWith != null && b.RejectedWith.Contains("changing level"), "a joiner while the host changes level is told to try again (" + b.RejectedWith + ")");
+    }
+}

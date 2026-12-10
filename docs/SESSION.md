@@ -37,6 +37,9 @@ Everything except the save stream and entity frames is a `MsgType.Game` message:
 | `dec` | H to all | `seq`, `dom`, `sub`, `occ`, `pl` (base64) |
 | `hs` | H to C | `HostState` (`ep`, `lv`, `bal`, `y/m/d`, `sp`, `pa`, `rep`, `x.<extra>`), 4 Hz and on change |
 | `Snapshot` / `SnapDelta` | H to C | `ReadEntities()` via `SnapdeltaHost`, 2 Hz; client answers `snapack` (or `snapkey`) |
+| `lc` | H to C | lifecycle notice: `k` = `away` (`t` = why: the host left its level), `back` (same level, resume), `busy` / `idle` (the host is saving); while away the host sends no `hs`, entity frames, digests or stream, and refuses requests |
+| `meta` | H to C | the host's metagame progress (`b` = base64 `CareerState`, `v` version), at 0.5 Hz on change and right after a client is in step |
+| `join.info` `lvl=1` | H to C | the snapshot is of a new host level (not a repair resync) |
 | `dig` / `dig.res` | H to C / C to H | host digest + `seq`; client's `st` = `ok`, `diff` (with `d.<key>`) or `skip` |
 | `cur` / `players` | C to H / H to all | cursors at 10 Hz; the player list with names and cursors |
 | `Resync`, `Bye` | either | client asks for a fresh snapshot; goodbye |
@@ -90,4 +93,4 @@ The real transports (TCP, Steam `k_EP2PSendReliable`) are reliable and ordered p
 - Silence detection: a peer that stops talking without the transport saying so is not timed out (the transports do this); only a link with a growing backlog is dropped.
 - A request that ends with "may or may not have been applied" or "the game was reloaded" can have been applied by the host; the player should look before asking again.
 - Repeated or reordered messages are tolerated for steady-state traffic only, not for the join handshake and save stream (TCP and Steam never do that).
-- Level change while connected: the host must re-run the join flow (`Resync(index)` per client) after loading another level.
+- Level change while connected: done, see docs/LIFECYCLE.md (`HostLevelChanging` / `HostLevelReady`, topics `lc` and `meta`).
