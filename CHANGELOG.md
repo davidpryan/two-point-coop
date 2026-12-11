@@ -6,6 +6,18 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.13.0 (2026-12-11)
+
+- Internet play: when you host over TCP, the mod asks your router to open the port by itself (UPnP) and the co-op window
+  shows the address to give your friends, or says your line is behind your provider's shared address (CGNAT) or a second
+  router and what to use instead. `upnp=0` in `coop.cfg` turns it off. New guide for hosts: `docs/players/HOSTING.md`.
+- A connection that dies without notice (router reboot, a laptop going to sleep) is noticed after 30 seconds: the host
+  drops that player and their game reconnects by itself into the same slot. Before, both sides could wait for ever.
+- Players joining a big hospital over a slow internet upload are no longer dropped while the download is still running;
+  the host's wait limit (`load_timeout`) counts from the end of the download.
+- Players can join a host over IPv6 (`[2001:db8::5]:7777`); the host listens on IPv4 and IPv6 at once.
+- Museum shares the dead-link and download fixes (same session code).
+
 ## Hospital 0.12.1 (2026-12-11)
 
 - Two Point Hospital: fewer false "out of step" reloads (litter and other items the game makes itself are left out of the

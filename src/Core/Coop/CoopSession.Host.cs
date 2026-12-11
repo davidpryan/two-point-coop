@@ -13,6 +13,10 @@ namespace TwoPointCoop.Core.Coop
             public string Name = "", Key = "", Run = "";
             public bool Loading, Active, Dropped, PausedJoin;
             public double LoadStart, LastLoad = -1000;
+            public double LastHeard;   // host clock when anything last came from this peer (SilenceSeconds)
+            // The load limit counts from the end of the save transfer: over a slow internet upload the transfer alone can take
+            // longer than the limit. While bytes still flow, LoadStart follows the last progress (SentMark: save bytes off the link).
+            public long SentMark; public bool Drained;
             public byte[] Save; public int SaveAt; public bool EndSent;
             public readonly Dictionary<long, string> Answers = new Dictionary<long, string>();   // request id -> refusal (null = taken)
             public readonly Queue<long> AnswerOrder = new Queue<long>();
@@ -154,8 +158,9 @@ namespace TwoPointCoop.Core.Coop
         {
             Peer p;
             _byConn.TryGetValue(conn, out p);
-            if (m.Type == MsgType.Hello) { if (p == null) OnHello(conn, m); return; }
+            if (m.Type == MsgType.Hello) { if (p == null) OnHello(conn, m); if (_byConn.TryGetValue(conn, out p)) p.LastHeard = _now; return; }
             if (p == null) return;   // not welcomed: nothing else is taken from it
+            p.LastHeard = _now;
             switch (m.Type)
             {
                 case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
@@ -297,7 +302,7 @@ namespace TwoPointCoop.Core.Coop
             long rawLength = save.Length;
             if (packed != null) save = packed;
             p.SentPacked = packed != null;
-            p.Save = save; p.SaveAt = 0; p.EndSent = false; p.Active = false; p.Loading = true; p.LoadStart = _now; p.LastLoad = _now; p.Mismatch = 0;
+            p.Save = save; p.SaveAt = 0; p.EndSent = false; p.Active = false; p.Loading = true; p.LoadStart = _now; p.LastLoad = _now; p.Mismatch = 0; p.SentMark = 0; p.Drained = false;
             _snap.Drop(p.Conn);
             var info = new Dictionary<string, string>
             {
@@ -461,10 +466,30 @@ namespace TwoPointCoop.Core.Coop
                 foreach (var p in _peers.Where(x => (x.Loading || x.Active) && !x.Dropped).ToList())
                     if (bl.PriorityBytesWaiting(p.Conn) > _o.MaxBacklogBytes) DropPeer(p, "its link cannot keep up (" + bl.PriorityBytesWaiting(p.Conn) + " bytes waiting)", true);
 
+            if (_o.SilenceSeconds > 0)
+                foreach (var p in _peers.Where(x => !x.Dropped).ToList())
+                {
+                    // only an active player in the host's level owes a heartbeat; a loading one has LoadTimeoutSeconds
+                    if (!p.Active || _levelAway) { p.LastHeard = _now; continue; }
+                    if (_now - p.LastHeard > _o.SilenceSeconds)
+                        DropPeer(p, "nothing heard from it for " + (int)(_now - p.LastHeard) + " s (the connection died)", true);
+                }
+
             foreach (var p in _peers.Where(x => x.Loading && !x.Dropped).ToList())
             {
                 PumpSave(p);
-                if (_now - p.LoadStart > _o.LoadTimeoutSeconds) DropPeer(p, "did not finish loading in " + _o.LoadTimeoutSeconds + " s", true);
+                if (!p.Drained)
+                {
+                    if (LoadDrained(p)) { p.Drained = true; p.LoadStart = _now; }
+                    else if (p.Save != null)
+                    {
+                        var lanes = _t as ISendLanes;
+                        long off = p.SaveAt - (lanes != null ? lanes.BulkBytesWaiting(p.Conn) : 0);
+                        if (off > p.SentMark) { p.SentMark = off; p.LoadStart = _now; }
+                    }
+                }
+                if (_now - p.LoadStart > _o.LoadTimeoutSeconds)
+                    DropPeer(p, p.Drained ? "did not finish loading in " + _o.LoadTimeoutSeconds + " s" : "the save transfer made no progress for " + _o.LoadTimeoutSeconds + " s", true);
             }
 
             if (_levelAway) return;   // nothing of the old level goes out while the host loads another

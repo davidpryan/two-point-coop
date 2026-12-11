@@ -24,6 +24,14 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>How often the host looks for a change of its metagame progress (career/sandbox unlocks, kudosh, stars) to send to clients.</summary>
         public double MetaSeconds = 2;
         public double ActionSeconds = 10, LoadTimeoutSeconds = 120;
+        /// <summary>
+        /// A link that has carried nothing for this long while both sides are in the level is taken as dead (a router that
+        /// rebooted, a NAT that forgot the connection, a laptop that slept): the host drops that player, a client closes and
+        /// its runner reconnects. Over the internet TCP may take minutes to notice by itself, Steam about 10-20 s. Clients
+        /// send a heartbeat every second and the host its state 4 times a second, so normal play is never near it; it is
+        /// not counted while the host is away from its level or a player loads. 0 = never.
+        /// </summary>
+        public double SilenceSeconds = 30;
         /// <summary>A client asks the host for a resync when the ordered stream has a gap this long.</summary>
         public double GapSeconds = 5;
         /// <summary>Client: a confirmed action that fails to replay here leaves this copy different from the host's in a way the

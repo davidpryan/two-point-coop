@@ -63,7 +63,7 @@ To update, unzip the new zip over the old one. To uninstall the co-op mod, delet
 
 ## Connecting over the internet
 
-Same as Hospital, but with **TCP port 7787**: a VPN such as Tailscale or ZeroTier (easiest), the host's LAN address in the same house, or forwarding TCP 7787 on the host's router. Museum has no Steam lobby option yet. Details: [Hospital guide](HOSPITAL.md#connecting-over-the-internet).
+Same as Hospital, but with **TCP port 7787**: a VPN such as Tailscale or ZeroTier (easiest), the host's LAN address in the same house, or forwarding TCP 7787 on the host's router. Museum has no Steam lobby option yet. Details: [hosting guide](HOSTING.md).
 
 ## Settings file (optional)
 

@@ -140,9 +140,42 @@ namespace TwoPointCoop.Core.Net
 
         public void Listen(int port)
         {
-            _listener = new TcpListener(IPAddress.Any, port + TestPortOffset);
-            _listener.Start();
+            // IPv6 and IPv4 on one socket (dual stack), so players can join over IPv6, which many internet lines (and most
+            // mobile ones) have without NAT. Where IPv6 is off or not supported the listener falls back to IPv4 only.
+            TcpListener l = null;
+            try
+            {
+                if (Socket.OSSupportsIPv6)
+                {
+                    l = new TcpListener(IPAddress.IPv6Any, port + TestPortOffset);
+                    l.Server.DualMode = true;
+                    l.Start();
+                }
+            }
+            catch (Exception) { try { if (l != null) l.Stop(); } catch (Exception) { } l = null; }
+            if (l == null) { l = new TcpListener(IPAddress.Any, port + TestPortOffset); l.Start(); }
+            _listener = l;
             StartThread("Coop accept", AcceptLoop);
+        }
+
+        /// <summary>The address of an end point as text, an IPv4 address seen through a dual-stack socket as plain IPv4.</summary>
+        internal static string Ep(EndPoint e)
+        {
+            var ip = e as IPEndPoint;
+            if (ip != null && ip.Address.IsIPv4MappedToIPv6) return new IPEndPoint(ip.Address.MapToIPv4(), ip.Port).ToString();
+            return e == null ? "" : e.ToString();
+        }
+
+        /// <summary>The addresses to try for a host name or address, IPv4 first (the usual case, and what port forwards are made for).</summary>
+        internal static IPAddress[] Resolve(string host)
+        {
+            IPAddress one;
+            if (IPAddress.TryParse(host, out one)) return new[] { one };
+            var all = Dns.GetHostAddresses(host);
+            var v4 = new List<IPAddress>(); var v6 = new List<IPAddress>();
+            foreach (IPAddress a in all) { if (a.AddressFamily == AddressFamily.InterNetwork) v4.Add(a); else if (a.AddressFamily == AddressFamily.InterNetworkV6) v6.Add(a); }
+            v4.AddRange(v6);
+            return v4.ToArray();
         }
 
         /// <summary>Starts connecting in the background. A Connected or Error event follows.</summary>
@@ -154,16 +187,34 @@ namespace TwoPointCoop.Core.Net
                 TcpClient client = null;
                 try
                 {
-                    client = new TcpClient();
-                    // Without a limit an unanswered connection can hang for over a minute (a firewall that drops it).
-                    IAsyncResult pending = client.BeginConnect(host, port + TestPortOffset, null, null);
-                    if (!pending.AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(ConnectTimeoutSeconds)))
+                    // A name (a dynamic DNS name, a VPN's machine name) may give IPv4 and IPv6 addresses: each is tried in turn
+                    // within the one time limit. Without a limit an unanswered connection can hang for over a minute (a firewall that drops it).
+                    IPAddress[] addrs = Resolve(host);
+                    if (addrs.Length == 0) throw new SocketException((int)SocketError.HostNotFound);
+                    var deadline = DateTime.UtcNow.AddSeconds(ConnectTimeoutSeconds);
+                    Exception last = null;
+                    for (int i = 0; i < addrs.Length && client == null; i++)
                     {
-                        try { client.Close(); } catch { }
-                        if (!_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = "Could not connect to " + host + ":" + port + ": no answer in " + ConnectTimeoutSeconds + " s (timed out)" });
+                        double left = (deadline - DateTime.UtcNow).TotalSeconds;
+                        if (left <= 0) break;
+                        // the first address gets most of the time; a later one (IPv6 after IPv4) at least a few seconds
+                        if (i < addrs.Length - 1) left = Math.Max(Math.Min(left, 3), left - 3 * (addrs.Length - 1 - i));
+                        var tc = new TcpClient(addrs[i].AddressFamily);
+                        try
+                        {
+                            IAsyncResult pending = tc.BeginConnect(addrs[i], port + TestPortOffset, null, null);
+                            if (!pending.AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(left))) { try { tc.Close(); } catch { } last = null; continue; }
+                            tc.EndConnect(pending);
+                            client = tc;
+                        }
+                        catch (Exception ex) { try { tc.Close(); } catch { } last = ex; }
+                    }
+                    if (client == null)
+                    {
+                        if (!_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = "Could not connect to " + host + ":" + port + ": "
+                            + (last != null ? last.Message : "no answer in " + ConnectTimeoutSeconds + " s (timed out)") });
                         return;
                     }
-                    client.EndConnect(pending);
                     Adopt(client, true);
                 }
                 catch (Exception ex)
@@ -283,7 +334,7 @@ namespace TwoPointCoop.Core.Net
             if (TestCounting)
             {
                 // The joiner's side books the host's Connected event; the host's side marks it arrived.
-                try { string l = client.Client.LocalEndPoint.ToString(), r = client.Client.RemoteEndPoint.ToString(); c.InKey = l + ">" + r; c.OutKey = r + ">" + l; }
+                try { string l = Ep(client.Client.LocalEndPoint), r = Ep(client.Client.RemoteEndPoint); c.InKey = l + ">" + r; c.OutKey = r + ">" + l; }
                 catch (Exception) { }
                 bool gone;
                 if (c.InKey != null) { _testDead.TryRemove(c.InKey, out gone); _testDead.TryRemove(c.OutKey, out gone); }   // a port used again
@@ -291,7 +342,7 @@ namespace TwoPointCoop.Core.Net
             }
             _conns[c.Id] = c;
             string remote = "";
-            try { remote = client.Client.RemoteEndPoint.ToString(); } catch { }
+            try { remote = Ep(client.Client.RemoteEndPoint); } catch { }
             _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, ConnId = c.Id, Text = remote });
             StartThread("Coop recv " + c.Id, () => ReceiveLoop(c));
             StartThread("Coop send " + c.Id, () => SendLoop(c));
@@ -494,9 +545,16 @@ namespace TwoPointCoop.Core.Net
         public readonly string Name;
         public readonly double LatencyMs, JitterMs, LossPercent, UploadKBps;
         public readonly int PacketBytes;
-        public NetProfile(string name, double latencyMs, double jitterMs, double lossPercent, double uploadKBps, int packetBytes)
+        /// <summary>Internet extras: link stalls (nothing gets through for a while: wifi roaming, a mobile hand-over, a
+        /// congested router) per minute and their mean length; SharedUpload = every connection of this end shares the one
+        /// upload (a host's line), instead of each having UploadKBps to itself.</summary>
+        public readonly double StallsPerMinute, StallSeconds;
+        public readonly bool SharedUpload;
+        public NetProfile(string name, double latencyMs, double jitterMs, double lossPercent, double uploadKBps, int packetBytes,
+            double stallsPerMinute = 0, double stallSeconds = 0, bool sharedUpload = false)
         {
             Name = name; LatencyMs = latencyMs; JitterMs = jitterMs; LossPercent = lossPercent; UploadKBps = uploadKBps; PacketBytes = packetBytes;
+            StallsPerMinute = stallsPerMinute; StallSeconds = stallSeconds; SharedUpload = sharedUpload;
         }
 
         /// <summary>The standard profiles. Numbers are one way; a round trip is about twice the delay.</summary>
@@ -506,6 +564,12 @@ namespace TwoPointCoop.Core.Net
             new NetProfile("good-wifi", 60, 20, 1, 1024, LagTransport.SteamPacketBytes),
             // a poor link: far away or a congested line, ~400 ms round trip, 5% loss, ~2 Mbit/s up
             new NetProfile("bad-link", 200, 60, 5, 256, LagTransport.SteamPacketBytes),
+            // internet tier (tests/InternetTest.cs): a friend on another continent, ~300 ms round trip, one shared ~4 Mbit/s upload
+            new NetProfile("far-away", 150, 30, 1, 512, LagTransport.SteamPacketBytes, 0, 0, true),
+            // a phone hotspot or 4G router: jittery, lossy, ~0.8 Mbit/s up, and the link stalls about twice a minute for ~1.5 s
+            new NetProfile("mobile", 70, 50, 2, 96, LagTransport.SteamPacketBytes, 2, 1.5, true),
+            // a host on old DSL: close by but only ~0.4 Mbit/s of upload shared by every player (joins are slow)
+            new NetProfile("slow-upload", 30, 10, 0.5, 48, LagTransport.SteamPacketBytes, 0, 0, true),
         };
 
         /// <summary>A profile by name; case, spaces and underscores are not counted ("Good Wifi" = "good-wifi").</summary>
@@ -521,14 +585,18 @@ namespace TwoPointCoop.Core.Net
         /// <summary>A LagTransport around inner set up as this profile.</summary>
         public LagTransport Wrap(ITransport inner, Func<double> clock = null, int seed = 0)
         {
-            return new LagTransport(inner, LatencyMs / 1000, JitterMs / 1000, LossPercent / 100, clock, seed) { BytesPerSecond = UploadKBps * 1024, PacketBytes = PacketBytes };
+            return new LagTransport(inner, LatencyMs / 1000, JitterMs / 1000, LossPercent / 100, clock, seed)
+            {
+                BytesPerSecond = UploadKBps * 1024, PacketBytes = PacketBytes, StallsPerMinute = StallsPerMinute, StallSeconds = StallSeconds, SharedUpload = SharedUpload
+            };
         }
 
         public override string ToString()
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             return Name + " (" + LatencyMs.ToString("0", inv) + " +/- " + JitterMs.ToString("0", inv) + " ms one way, " + LossPercent.ToString("0.#", inv) + "% loss per "
-                + PacketBytes + "-byte packet" + (UploadKBps > 0 ? ", upload " + UploadKBps.ToString("0", inv) + " KB/s" : "") + ")";
+                + PacketBytes + "-byte packet" + (UploadKBps > 0 ? ", upload " + UploadKBps.ToString("0", inv) + " KB/s" + (SharedUpload ? " shared" : "") : "")
+                + (StallsPerMinute > 0 ? ", " + StallsPerMinute.ToString("0.#", inv) + " stalls/min of ~" + StallSeconds.ToString("0.#", inv) + " s" : "") + ")";
         }
     }
 
@@ -567,6 +635,23 @@ namespace TwoPointCoop.Core.Net
         public int PacketBytes;
         /// <summary>Resent counts lost packets (with PacketBytes 0: lost messages). Delayed counts reliable messages held up by at least one loss.</summary>
         public int Sent, Resent, Dropped, Delayed;
+        /// <summary>
+        /// Internet tier: with SharedUpload, BytesPerSecond is the upload of this whole end (a host's one line), shared
+        /// between its connections in turn, instead of each connection's own.
+        /// </summary>
+        public bool SharedUpload;
+        /// <summary>Random link stalls: about this many a minute, each about StallSeconds long (0 = none). See Stall.</summary>
+        public double StallsPerMinute, StallSeconds;
+        /// <summary>Stalls so far (random and Stall calls) and the messages a dark link swallowed.</summary>
+        public int Stalls, Swallowed;
+        /// <summary>
+        /// A dead link that nobody is told about (a NAT that forgot the mapping, a router that rebooted, a laptop lid
+        /// closed): while set, every message sent is silently thrown away and no Disconnected event comes. The real
+        /// transports only notice after many seconds, or never with nothing to send; the session must notice by itself.
+        /// </summary>
+        public bool Dark;
+        double _stallUntil = -1, _lastPoll = -1, _sharedFreeAt;
+        int _rr;
 
         class Pending { public double Due; public long Order; public int Conn; public byte[] Data; public bool Bulk; }
         class Link
@@ -606,6 +691,25 @@ namespace TwoPointCoop.Core.Net
             LossFraction = Math.Max(0, Math.Min(lossFraction, 0.9));
             RetransmitSeconds = Math.Max(0.2, 2 * LatencySeconds);
         }
+
+        /// <summary>
+        /// The link stalls for this long from now: nothing gets through, then everything waiting arrives in order (like TCP
+        /// or Steam after a short outage: what was on its way is lost and sent again once the link is back). No event.
+        /// </summary>
+        public void Stall(double seconds)
+        {
+            double now = _clock();
+            double until = now + Math.Max(0, seconds);
+            if (until <= _stallUntil) return;
+            _stallUntil = until;
+            Stalls++;
+            double back = until + LatencySeconds;
+            foreach (Pending p in _queue) if (p.Due > now && p.Due < back) p.Due = back;
+            foreach (int k in new List<int>(_lastDue.Keys)) if (_lastDue[k] > now && _lastDue[k] < back) _lastDue[k] = back;
+        }
+
+        /// <summary>True while a stall lasts.</summary>
+        public bool Stalled { get { return _clock() < _stallUntil; } }
 
         /// <summary>
         /// Reads "latency_ms jitter_ms loss_percent" (spaces, tabs or new lines between; decimals with a point).
@@ -726,40 +830,70 @@ namespace TwoPointCoop.Core.Net
         void Admit(int connId, byte[] payload, bool bulk)
         {
             Sent++;
+            if (Dark) { Swallowed++; return; }
             double now = _clock();
             if (BytesPerSecond <= 0) { Schedule(connId, payload, bulk, now); return; }
             Link l;
             if (!_links.TryGetValue(connId, out l)) _links[connId] = l = new Link { FreeAt = now };
-            if (l.Idle && l.FreeAt < now) l.FreeAt = now;
+            if (SharedUpload) { if (_sharedFreeAt < now && AllIdle()) _sharedFreeAt = now; }
+            else if (l.Idle && l.FreeAt < now) l.FreeAt = now;
             if (bulk) { l.Bulk.Enqueue(payload); l.BulkBytes += payload.Length; }
             else { l.Priority.Enqueue(payload); l.PriorityBytes += payload.Length; }
-            Pump(connId, l, now);
+            if (SharedUpload) PumpShared(now); else Pump(connId, l, now);
         }
+
+        bool AllIdle() { foreach (Link x in _links.Values) if (!x.Idle) return false; return true; }
 
         /// <summary>Sends over the simulated link whatever it can start by now: priority first, bulk in slices.</summary>
         void Pump(int connId, Link l, double now)
         {
-            int slice = Math.Max(1024, Transport.SliceBytes);
-            while (l.FreeAt <= now && !l.Idle)
+            while (l.FreeAt <= now && !l.Idle) PumpOne(connId, l, ref l.FreeAt);
+        }
+
+        /// <summary>SharedUpload: one line for every connection, which take turns (one message or bulk slice each).</summary>
+        void PumpShared(double now)
+        {
+            if (_links.Count == 0) return;
+            var keys = new List<int>(_links.Keys);
+            keys.Sort();
+            while (_sharedFreeAt <= now)
             {
-                if (l.Priority.Count > 0)
+                bool any = false;
+                for (int i = 0; i < keys.Count; i++)
                 {
-                    byte[] p = l.Priority.Dequeue();
-                    l.PriorityBytes -= p.Length;
-                    l.FreeAt += (p.Length + 4) / BytesPerSecond;
-                    Schedule(connId, p, false, l.FreeAt);
-                    continue;
+                    int k = keys[(_rr + i) % keys.Count];
+                    Link l = _links[k];
+                    if (l.Idle) continue;
+                    PumpOne(k, l, ref _sharedFreeAt);
+                    _rr = (_rr + i + 1) % keys.Count;
+                    any = true;
+                    break;
                 }
-                if (l.Current == null) { l.Current = l.Bulk.Dequeue(); l.Offset = 0; }
-                int n = Math.Min(slice, l.Current.Length - l.Offset);
-                l.Offset += n;
-                l.BulkBytes -= n;
-                l.FreeAt += (n + 4) / BytesPerSecond;
-                if (l.Offset >= l.Current.Length)
-                {
-                    Schedule(connId, l.Current, true, l.FreeAt);
-                    l.Current = null;
-                }
+                if (!any) break;
+            }
+        }
+
+        /// <summary>Starts one priority message or one bulk slice of the connection over a link free at freeAt.</summary>
+        void PumpOne(int connId, Link l, ref double freeAt)
+        {
+            int slice = Math.Max(1024, Transport.SliceBytes);
+            if (l.Priority.Count > 0)
+            {
+                byte[] p = l.Priority.Dequeue();
+                l.PriorityBytes -= p.Length;
+                freeAt += (p.Length + 4) / BytesPerSecond;
+                Schedule(connId, p, false, freeAt);
+                return;
+            }
+            if (l.Current == null) { l.Current = l.Bulk.Dequeue(); l.Offset = 0; }
+            int n = Math.Min(slice, l.Current.Length - l.Offset);
+            l.Offset += n;
+            l.BulkBytes -= n;
+            freeAt += (n + 4) / BytesPerSecond;
+            if (l.Offset >= l.Current.Length)
+            {
+                Schedule(connId, l.Current, true, freeAt);
+                l.Current = null;
             }
         }
 
@@ -782,6 +916,8 @@ namespace TwoPointCoop.Core.Net
             }
             if (worst > 0) { delay += worst * RetransmitSeconds; Delayed++; }
             double due = sentAt + Math.Max(0, delay);
+            // a stalled link: nothing arrives before it is back, then after the usual delay
+            if (sentAt < _stallUntil && due < _stallUntil + LatencySeconds) due = _stallUntil + LatencySeconds;
             if (!unreliable)
             {
                 // Reliable means in order: nothing overtakes an earlier reliable message of the same connection that
@@ -800,7 +936,14 @@ namespace TwoPointCoop.Core.Net
         public void Poll()
         {
             double now = _clock();
-            foreach (KeyValuePair<int, Link> kv in _links) Pump(kv.Key, kv.Value, now);
+            if (StallsPerMinute > 0 && StallSeconds > 0 && _lastPoll >= 0 && now > _lastPoll)
+            {
+                double chance = StallsPerMinute * (now - _lastPoll) / 60.0;
+                if (_random.NextDouble() < chance) Stall(StallSeconds * (0.5 + _random.NextDouble()));
+            }
+            _lastPoll = now;
+            if (SharedUpload) PumpShared(now);
+            else foreach (KeyValuePair<int, Link> kv in _links) Pump(kv.Key, kv.Value, now);
             int n = 0;
             while (n < _queue.Count && _queue[n].Due <= now) n++;
             if (n > 0)

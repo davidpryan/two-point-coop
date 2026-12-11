@@ -326,6 +326,8 @@ namespace TwoPointCoop.Mod
             {
                 var ctl = Settings.Ctl;
                 GUILayout.Label("Status: " + CoopRunner.Phase);
+                string reach = CoopRunner.Reach;
+                if (!string.IsNullOrEmpty(reach)) GUILayout.Label(reach);
                 var ses = CoopRunner.Session;
                 if (ses != null && ctl.Active)
                 {
