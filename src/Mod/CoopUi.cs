@@ -431,7 +431,27 @@ namespace TwoPointCoop.Mod
             var bridge = GameBridge.Instance;
             if (ctl.Mode == CoopMode.Host && (bridge == null || !bridge.InLevel))
                 GUILayout.Label("Load a save (or start a new hospital): joining opens once a level is running.");
+            DrawResyncButton(CoopRunner.Session);
             if (GUILayout.Button(ctl.Mode == CoopMode.Host ? "Stop hosting" : "Leave")) Later(() => Settings.Ctl.Leave());
+        }
+
+        /// <summary>"Resync" (client: fresh copy of the host's hospital for this player; host: every client). Greyed during the cooldown and while loading.</summary>
+        void DrawResyncButton(CoopSession ses)
+        {
+            if (ses == null) return;
+            bool host = ses.Role == TwoPointCoop.Core.Coop.Role.Host;
+            double wait = ses.ManualResyncWait;
+            bool can = ses.CanManualResync;
+            string label = (host ? "Resync all players" : "Resync with the host") + (wait > 0 ? " (" + (int)Math.Ceiling(wait) + " s)" : "");
+            var old = GUI.enabled; GUI.enabled = old && can;
+            if (GUILayout.Button(label))
+                Later(() =>
+                {
+                    if (host) { if (ses.ResyncAll() == 0) Toast("Nobody to resync right now", ToastKind.Warn); }
+                    else if (!ses.RequestManualResync()) Toast("Resync is not possible right now", ToastKind.Warn);
+                });
+            GUI.enabled = old;
+            GUILayout.Label(host ? "Use it when somebody's game looks different from yours (missing rooms, wrong money). They reload your hospital." : "Use it when your game looks different from the host's. It reloads the host's hospital for you.");
         }
 
         void DrawPlayers()
@@ -459,6 +479,9 @@ namespace TwoPointCoop.Mod
                         bool has = Permissions.Has(p.Perms, cat);
                         if (GUILayout.Toggle(has, Permissions.Label(cat), "Button") != has) { int who = p.Index; var c = cat; Later(() => s.TogglePermission(who, c)); }
                     }
+                    var oe = GUI.enabled; GUI.enabled = oe && !p.Loading && s.ResyncWaitOf(p.Index) <= 0;
+                    if (GUILayout.Button("Resync", GUILayout.Width(60))) { int who = p.Index; Later(() => { if (!s.ResyncPlayer(who)) Toast("Resync is not possible right now", ToastKind.Warn); }); }
+                    GUI.enabled = oe;
                     GUILayout.EndHorizontal();
                 }
             }

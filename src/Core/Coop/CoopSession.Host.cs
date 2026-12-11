@@ -160,7 +160,8 @@ namespace TwoPointCoop.Core.Coop
             {
                 case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
                 case MsgType.Resync:
-                    if (p.Active && !_levelAway) StartLoad(p, false);
+                    if (m.Text == ManualResyncText) HostManualResync(p);
+                    else if (p.Active && !_levelAway) StartLoad(p, false);
                     else if (p.Loading && LoadDrained(p))
                     {
                         // it got a broken save: send it again (whole, when the broken one was deflated)

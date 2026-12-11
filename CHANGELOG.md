@@ -8,6 +8,9 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Co-op: a Resync button in the co-op window fixes a game that looks different from the host's. A client's button reloads the host's
+  hospital for them; the host has "Resync all players" and a Resync button next to each player. Everyone sees who asked. Ten seconds between presses.
+
 ## Hospital 0.10.9 (2026-12-11)
 
 - Two Point Hospital: a player whose game paused a moment before the host's midnight no longer shows the previous day

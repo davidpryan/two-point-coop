@@ -155,6 +155,30 @@ namespace TwoPointCoop.Core.Coop
         }
     }
 
+    /// <summary>One manual resync per <see cref="Seconds"/> per player (the Resync button): the client greys its button for that long,
+    /// and the host applies the same limit to each client so one cannot make it save the hospital over and over.</summary>
+    public sealed class ResyncGate
+    {
+        public double Seconds = 10;
+        readonly Dictionary<string, double> _last = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        /// <summary>Seconds until this player may ask again (0 = now).</summary>
+        public double Remaining(string who, double now)
+        {
+            double t;
+            if (!_last.TryGetValue(who ?? "", out t)) return 0;
+            return Math.Max(0, Seconds - (now - t));
+        }
+
+        /// <summary>True (and starts the cooldown) when this player may ask now.</summary>
+        public bool Allow(string who, double now)
+        {
+            if (Remaining(who, now) > 0) return false;
+            _last[who ?? ""] = now;
+            return true;
+        }
+    }
+
     public sealed class ChatLine { public int From; public string Name = "", Text = ""; public double Born; }
 
     public sealed class ChatLog

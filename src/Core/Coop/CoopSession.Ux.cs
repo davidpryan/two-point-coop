@@ -122,6 +122,77 @@ namespace TwoPointCoop.Core.Coop
             RaiseChat((int)Wire.GetLong(v, "f", -1), Wire.Get(v, "n"), text);
         }
 
+        // ------------------------------------------------------------ manual resync (the Resync buttons)
+
+        /// <summary>Text of the Resync message a player's button sends (the host announces it and rate-limits it per player).</summary>
+        public const string ManualResyncText = "manual";
+        readonly ResyncGate _manualGate = new ResyncGate();
+
+        /// <summary>Seconds until the Resync button works again for this copy (0 = now). Host: the "Resync all" cooldown.</summary>
+        public double ManualResyncWait { get { return _manualGate.Remaining(_role == Role.Host ? "host" : "me", _now); } }
+
+        /// <summary>Host: seconds until the Resync button next to this player works again (0 = now).</summary>
+        public double ResyncWaitOf(int index)
+        {
+            var p = _peers.FirstOrDefault(x => x.Index == index && !x.Dropped);
+            return p == null ? 0 : _manualGate.Remaining("p:" + p.Key, _now);
+        }
+
+        /// <summary>The button may be pressed: connected and not already loading a save (a second request would only be refused).</summary>
+        public bool CanManualResync
+        {
+            get
+            {
+                if (_disposed || ManualResyncWait > 0) return false;
+                if (_role == Role.Host) return _peers.Any(p => p.Active && !p.Dropped) && !_levelAway;
+                return State == ClientState.Active && _hostConn >= 0 && !_hostAway;
+            }
+        }
+
+        /// <summary>Client: the Resync button. Asks the host for a fresh snapshot (the same path as the automatic resync); the host tells everybody.</summary>
+        public bool RequestManualResync()
+        {
+            if (_role != Role.Client || !CanManualResync) return false;
+            _manualGate.Allow("me", _now);
+            Say("asking for a resync: manual");
+            Send(_hostConn, new Message { Type = MsgType.Resync, Text = ManualResyncText });
+            return true;
+        }
+
+        /// <summary>Host: the Resync button next to a player (index 0 or an unknown player: false). Same cooldown rules as a client's own button, kept per player.</summary>
+        public bool ResyncPlayer(int index)
+        {
+            if (_role != Role.Host || _disposed || _levelAway) return false;
+            var p = _peers.FirstOrDefault(x => x.Index == index && !x.Dropped && x.Active);
+            if (p == null || !_manualGate.Allow("p:" + p.Key, _now)) return false;
+            HostChat(-1, "", NameOfPlayer(0) + " is resyncing " + p.Name);
+            return StartLoad(p, false, true);
+        }
+
+        /// <summary>Host: "Resync all" - every active client gets a fresh snapshot. Returns how many were started.</summary>
+        public int ResyncAll()
+        {
+            if (_role != Role.Host || !CanManualResync) return 0;
+            _manualGate.Allow("host", _now);
+            int n = 0;
+            foreach (var p in _peers.Where(x => x.Active && !x.Dropped).ToList()) if (StartLoad(p, false, true)) n++;
+            if (n > 0) HostChat(-1, "", _o.Name + " resynced everybody");
+            return n;
+        }
+
+        void HostManualResync(Peer p)
+        {
+            if (!p.Active || _levelAway) return;
+            if (!_manualGate.Allow("p:" + p.Key, _now))
+            {
+                Send(p.Conn, Wire.Chat, new Dictionary<string, string> { { "f", "-1" }, { "n", "" }, { "t", "Resync: wait " + (int)Math.Ceiling(_manualGate.Remaining("p:" + p.Key, _now)) + " s before asking again." } });
+                return;
+            }
+            Say(p.Name + " asked for a resync (button)");
+            HostChat(-1, "", p.Name + " asked for a resync");
+            StartLoad(p, false, true);
+        }
+
         // ------------------------------------------------------------ sync status
 
         int PeerStatus(Peer p) { return p.Loading ? 1 : p.Mismatch > 0 ? 2 : 0; }

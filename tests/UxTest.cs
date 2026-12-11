@@ -11,7 +11,7 @@ static class UxTest
 
     public static int Run()
     {
-        try { Perms(); Chat(); Activity(); Restore(); SessionPerms(); SessionChat(); SessionActivity(); SessionSync(); }
+        try { Perms(); Chat(); Activity(); Restore(); SessionPerms(); SessionChat(); ManualResync(); SessionActivity(); SessionSync(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "UX PASSED" : "UX: " + failed + " FAILED");
         return failed;
@@ -134,6 +134,35 @@ static class UxTest
         for (int i = 0; i < 12; i++) a.Session.SendChat("spam " + i);
         w.Run(2);
         Check(got["Bob"].Count - before <= 5 && got["Ann"].Any(s => s.StartsWith("-1|") && s.Contains("Slow down")), "spam is limited and the sender is told (" + (got["Bob"].Count - before) + " relayed)");
+    }
+
+    static void ManualResync()
+    {
+        var g = new ResyncGate { Seconds = 10 };
+        Check(g.Remaining("a", 0) == 0 && g.Allow("a", 100), "gate: first ask allowed");
+        Check(!g.Allow("a", 105) && Math.Abs(g.Remaining("a", 105) - 5) < 1e-9 && g.Allow("b", 105) && g.Allow("a", 110), "gate: 10 s per player, others unaffected");
+
+        var w = new SimWorld("good-wifi", 34);
+        var a = w.AddClient("Ann"); var b = w.AddClient("Bob");
+        w.RunUntil(() => w.Clients.All(x => w.Active(x)) && w.Host.Session.ActivePlayers.Count == 2, 40);
+        w.Run(7);   // past MinResyncSeconds
+        var notes = new List<string>();
+        b.Session.ChatReceived += (f, n, t) => notes.Add(f + "|" + t);
+        int before = w.Host.Session.Resyncs; int loads = a.Game.Loads;
+        Check(a.Session.CanManualResync && a.Session.RequestManualResync(), "client button asks the host");
+        Check(!a.Session.CanManualResync && a.Session.ManualResyncWait > 9, "and is on cooldown at once");
+        Check(!a.Session.RequestManualResync(), "a second press is refused locally");
+        w.Run(4);
+        Check(w.Host.Session.Resyncs == before + 1 && a.Game.Loads > loads && w.Active(a), "host resyncs the client (" + (w.Host.Session.Resyncs - before) + ")");
+        Check(notes.Any(t => t.StartsWith("-1|") && t.Contains("Ann asked for a resync")), "everybody is told who asked");
+        w.Run(8);
+        Check(a.Session.CanManualResync, "the button is back after the cooldown");
+        int r2 = w.Host.Session.Resyncs;
+        Check(w.Host.Session.ResyncAll() == 2 && w.Host.Session.ManualResyncWait > 0 && w.Host.Session.ResyncAll() == 0, "host: resync all starts every client, once per cooldown");
+        w.Run(4);
+        Check(w.Host.Session.Resyncs == r2 + 2 && w.Clients.All(x => w.Active(x)), "both clients came back");
+        w.Run(11);
+        Check(w.Host.Session.ResyncPlayer(b.Session.LocalIndex) && !w.Host.Session.ResyncPlayer(b.Session.LocalIndex) && !w.Host.Session.ResyncPlayer(0), "host: per-player resync, rate limited, not for itself");
     }
 
     static void SessionActivity()
