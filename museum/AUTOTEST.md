@@ -213,6 +213,12 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   LogOutput.log can lose its last lines on a native crash, so with -Trace the hits, `step` notes (now also snapshot and
   bridge steps) and the session's log lines go to coop-autotest.log too (`TRACE` lines, written at once).
 
+- Round 8 (2026-12-11): the TRACE lines show the host takes the connection, accepts B's hello, reads its host state, starts
+  the join snapshot and dies inside `SaveSystem.SaveRepairedLevel(ref LevelSaveData, ref SaveFileHeader)` (twice, same line),
+  with no first-call hit from its hook. Like Sys_AddObjective (ref Nullable), a ref IL2CPP struct that holds references is
+  wrapped by Il2CppInterop as a class, and the hook trampoline faults. Block_SaveRepairedLevel is gone; PatchGuard refuses every
+  target with such a ref parameter, and patchcheck lists them as REFSTRUCT (16 game-event handlers, owners: please move them).
+
 ## Finding a crash without screen control
 
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).

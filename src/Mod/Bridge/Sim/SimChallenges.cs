@@ -49,6 +49,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimMoreDomains.AmbulancePatients: ApplyAmbulancePatientsDecision(payload); return true;   // SimEmergency.cs
                 case SimMoreDomains.MonthStats: ApplyStatsDecision(subject, payload); return true;   // SimStats.cs
                 case PestDomain: return ApplyPestDecision(subject, payload);   // SimPests.cs
+                case SubGoalDomain: ApplySubGoalDecision(payload); return true;   // SimSubGoals.cs
                 default: return ApplyFollowupDecision(domain, subject, payload);   // SimSpawnFollowups.cs
             }
         }
@@ -58,6 +59,7 @@ namespace TwoPointCoop.Mod.Bridge
             Sim.Routes.Clear(); Sim.Sent.Clear(); Sim.Loads.Clear(); Sim.PendingStats.Clear(); Sim.PendingVip.Clear();
             Sim.LimboRoom = 0; Sim.LimboHere.Clear(); Sim.NextChState = 0f; Sim.NextStats = 0f;
             SimEpidemic.Cache.Clear();
+            SubGoalReset();   // SimSubGoals.cs
             Follow.Clear(); SimHorde.Destroying.Clear();   // SimSpawnFollowups.cs, horde waves below
         }
 
@@ -72,6 +74,7 @@ namespace TwoPointCoop.Mod.Bridge
                     if (now >= Sim.NextStats) { Sim.NextStats = now + 15f; SimStatsTick(); }   // SimStats.cs
                 }
                 else if (Role == CoopRole.Client) SimLoadsTick(now);   // SimEmergency.cs
+                SubGoalTick(now);   // SimSubGoals.cs: objective sub-goal counters (host sends, client re-applies)
                 SimFollowTick(now);   // SimSpawnFollowups.cs: time tunnel era (host), waiting spawn follow-ups (client)
             }
             catch (Exception ex) { Log.Error("SimMoreTick", ex); }

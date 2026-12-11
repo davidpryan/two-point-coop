@@ -76,6 +76,15 @@ class P {
           if (!rt.IsPrimitive && td != null && td.IsValueType && !td.IsEnum && rt.FullName != "System.Void") sv.Add("returns " + rt.Name); }
         // Nullable`1 parameters (by value or ref): live bisect 2026-12-11, Sys_AddObjective(ref Nullable<ObjectiveSaveData>) alone
         // killed every level load. The plugin's PatchGuard refuses these at run time; here they count as unsafe.
+        // Il2CppSystem.ValueType wrappers (non-blittable IL2CPP structs, generated as classes) passed by ref: live 2026-12-11,
+        // a hook on SaveSystem.SaveRepairedLevel(ref LevelSaveData, ref SaveFileHeader) died in the trampoline before its prefix.
+        var wrap = new List<string>();
+        foreach (var p in c.m.Parameters) {
+          if (!p.ParameterType.IsByReference) continue;
+          TypeDefinition td = null; try { td = ((ByReferenceType)p.ParameterType).ElementType.Resolve(); } catch { }
+          if (td != null && td.IsValueType && !td.IsEnum && HasRefField(td, 0)) wrap.Add(td.Name + " " + p.Name);
+        }
+        if (wrap.Count > 0) { bad++; Console.WriteLine("REFSTRUCT\t" + t.Name + "\t" + key + "\t" + string.Join(", ", wrap) + "\t(refused at run time: hook a caller instead)"); }
         var nul = c.m.Parameters.Where(p => p.ParameterType.Name.TrimEnd('&') == "Nullable`1").Select(p => p.Name).ToList();
         if (nul.Count > 0) { bad++; Console.WriteLine("NULLABLE\t" + t.Name + "\t" + key + "\t" + string.Join(", ", nul) + "\t(refused at run time: hook a caller instead)"); }
         if (sv.Count > 0) { structArgs++; Console.WriteLine("STRUCTARG\t" + t.Name + "\t" + key + "\t" + string.Join(", ", sv)); }
@@ -97,4 +106,21 @@ class P {
     s = s.Trim(); if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) s = s.Substring(2);
     return long.TryParse(s, System.Globalization.NumberStyles.HexNumber, null, out var v) ? v : -1;
   }
+
+  // A struct holding an object reference (string, class, array) somewhere: Il2CppInterop wraps it as a class, not a C# struct.
+  static bool HasRefField(TypeDefinition td, int depth) {
+    if (depth > 6) return false;
+    foreach (var f in td.Fields) {
+      if (f.IsStatic) continue;
+      var ft = f.FieldType;
+      if (ft.IsArray || ft.IsPointer && false) return true;
+      if (ft.IsGenericParameter) continue;
+      TypeDefinition fd = null; try { fd = ft.Resolve(); } catch { }
+      if (fd == null) continue;
+      if (!fd.IsValueType) return true;
+      if (!fd.IsEnum && !fd.IsPrimitive && fd != td && HasRefField(fd, depth + 1)) return true;
+    }
+    return false;
+  }
+
 }
