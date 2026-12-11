@@ -38,6 +38,8 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 
 **Batch 7** (`Actions/HandlerSync2.cs`): claiming a theme enlightenment reward (`ThemeEnlightenmentMenu` -> `ExhibitKnowledgeRatings.ClaimReward`) now runs on the host first and then on every copy, so the claimed set matches. A repeat claim is refused, because the game gives the reward again on every call.
 
+**Batch 8** (`Sync/AttrSync.cs`): the host stream now also carries two ECS components that Burst jobs write on every copy: `ECExhibit` buzz, thrill, prestige and view count, and `ECFlammable` fire state (burning flag and fire level). Clients set them where they differ. Only the simulated fields are sent; ids, theft flags and upgrade level come through player actions. Still open: `ECKnowledgeObject` (the game has no `SetComponentData` for it), wildlife animal stats, and fire start/stop effects on clients (only the component is set, not `FlammableManager`'s events).
+
 ## Still open
 
 ### Player actions not synced yet
@@ -61,7 +63,7 @@ Still open: clients still *see* their own offers and unlock lists, so they can p
 
 ### Simulation that still runs on every copy
 
-**Burst/ECS jobs (cannot be patched):** wildlife, fish and terrarium breeding and deaths (`ESWildlifeAnimal_Update_Job` and others), exhibit buzz, knowledge and prestige, item condition and breakdowns, staff needs and XP, fire spread, litter. The parts that guests drive now only change on the host (clients show guest puppets), so clients drift on exhibit buzz and knowledge, museum level and guest stats. Recommended fix: a slow host stream of per-entity values (buzz, knowledge, condition, animal stats), plus a periodic soft resync (reload the host save) as the catch-all.
+**Burst/ECS jobs (cannot be patched):** wildlife, fish and terrarium breeding and deaths (`ESWildlifeAnimal_Update_Job` and others), exhibit buzz, knowledge and prestige, item condition and breakdowns, staff needs and XP, fire spread (fire state mirrored now, batch 8), litter. The parts that guests drive now only change on the host (clients show guest puppets), so clients drift on exhibit buzz and knowledge, museum level and guest stats. Recommended fix: a slow host stream of per-entity values (buzz, knowledge, condition, animal stats), plus a periodic soft resync (reload the host save) as the catch-all.
 
 **Batch 5** (`Sync/AttrSync.cs`): the slow host stream is in. Every host state (4 per second) carries the generic attribute values of the next 8 items and staff members in a round robin (`GenericAttributeLogic.CreateSaveData` on the host, `TrySetValueByID` on clients where a value differs). Item condition, staff needs and every other stat kept as a generic attribute now converge to the host's. It can be switched off with `attr_sync=0` in coop.cfg, and `attr_per_tick` sets the chunk size. Still open: values kept in ECS components rather than generic attributes (some exhibit buzz and knowledge state, `ECWildlifeAnimal` health, food and breeding), wildlife and fish entities that are not level objects, and the soft resync (reloading the host's save) as a catch-all.
 
