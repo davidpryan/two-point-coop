@@ -8,6 +8,7 @@ wait-session timeout=600
 barrier joined
 
 include act-sweep
+include defs-sweep
 include events
 include pairs
 include fuzz
