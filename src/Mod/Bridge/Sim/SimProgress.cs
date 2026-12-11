@@ -105,6 +105,12 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var r = new R(payload);
             string key = r.S(); int ct = r.I();
+            try { ApplyObjectiveEnd(key, ct); }
+            finally { EndResearchPickScope(key); }   // the host's reward picks for this end are used now or never (SimSpawnFollowups.cs)
+        }
+
+        void ApplyObjectiveEnd(string key, int ct)
+        {
             LevelObjective o = FindObjective(key);
             if (o == null || o.State == Objective.ObjectiveState.Finished) { Sim.Counters.Skipped(SimDomains.Objective); if (o == null) Log.Write("BRIDGE sim: objective " + key + " is not active here"); return; }
             o.Finish((Objective.CompletionType)ct);
@@ -117,6 +123,12 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var r = new R(payload);
             string key = r.S(); int ct = r.I(), score = r.I();
+            try { ApplyChallengeEnd(key, ct, score); }
+            finally { EndResearchPickScope(key); }   // the host's reward picks for this end are used now or never (SimSpawnFollowups.cs)
+        }
+
+        void ApplyChallengeEnd(string key, int ct, int score)
+        {
             var c = FindObjective(key) as Challenge;
             if (c == null || (bool)Refl.Call(c, "IsComplete")) { Sim.Counters.Skipped(SimDomains.ChallengeEnd); if (c == null) Log.Write("BRIDGE sim: challenge " + key + " is not active here"); return; }
             Refl.SetProp(c, "CompletionResult", (Objective.CompletionType)ct);
@@ -157,11 +169,14 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var r = new R(payload);
             int y = r.I(), n = r.I();
-            Sim.Awards.Clear(); Sim.AwardsYear = y;
+            Sim.Awards.Clear(); Sim.AwardsYear = y; Sim.AwardsLevel = LevelId;
             for (int i = 0; i < n; i++) { int t = r.I(); bool won = r.B(); int s = r.I(); Sim.Awards[t] = new KeyValuePair<bool, int>(won, s); }
             Sim.Counters.Applied(SimDomains.Awards);
             Log.Write("BRIDGE sim: the host's awards for year " + y + ": " + Sim.Awards.Count(kv => kv.Value.Key) + " won of " + n);
         }
+
+        /// <summary>Client: the year of the host's award results for this level, -1 when none (kept across a resync of the same level).</summary>
+        internal int HostAwardsYear { get { return Sim.AwardsYear >= 0 && Sim.AwardsLevel == LevelId ? Sim.AwardsYear : -1; } }
 
         /// <summary>Client: the host's result for an award this year, or false when it has not arrived.</summary>
         internal bool HostAward(HospitalAwardsManager.AwardType t, out bool won, out Staff best)
@@ -169,7 +184,7 @@ namespace TwoPointCoop.Mod.Bridge
             won = false; best = null;
             var tm = Game.TimelineManager;
             KeyValuePair<bool, int> v;
-            if (tm == null || Sim.AwardsYear != tm.TotalGameYearsPassed || !Sim.Awards.TryGetValue((int)t, out v)) return false;
+            if (tm == null || HostAwardsYear != tm.TotalGameYearsPassed || !Sim.Awards.TryGetValue((int)t, out v)) return false;
             won = v.Key; best = v.Value > 0 ? Find<Staff>(v.Value) : null;
             return true;
         }

@@ -14,7 +14,9 @@ namespace TwoPointCoop.Mod.Bridge
     // world map or start a game from the main menu: the session would carry on against another hospital (host state written into it,
     // every replay failing) and Replay() would wipe this player's career record of the level. Each entry point is refused with a toast;
     // the mod's own join flow (JoinFlow.cs: StartJoinLoad's App.LoadLevel, StartMode's OpeningScreen buttons) runs inside OwnLoad.
-    // The host is left alone: its loads and restarts are the level-change flow (LifecycleHost.cs). Everything here is [IL].
+    // The host is left alone: its loads and restarts are the level-change flow (LifecycleHost.cs). After the session ended, a former
+    // client that still shows the host's hospital (HostDataLoaded) is refused restarts and map launches/closes too (RefuseRestart);
+    // the main menu and save loads stay open. Everything here is [IL].
     //
     // Entry points (decompile, TH20/):
     //   App.Load(SaveFileHeader)        App.cs:1184   load menus (PauseMenu.cs:81/87, OptionsMenu via MetagameButtonsMenu.cs:227, MetagameSandboxButtons.cs:74)
@@ -44,6 +46,25 @@ namespace TwoPointCoop.Mod.Bridge
             }
         }
 
+        /// <summary>After the session ended a former client still shows the host's hospital (HostDataLoaded; saves stay blocked). A restart
+        /// or another hospital from the map would Replay() the record and play on in the host's metagame, never saved: refused until
+        /// the player returns to the main menu (the co-op banner's button, QuitToMenuDontSave, is not guarded). Save loads and the
+        /// App.LoadLevel backstop stay open: a load replaces the host's data, which is the way out.</summary>
+        internal static bool AfterSessionBlocked
+        {
+            get { var b = Instance; return b != null && LoadGuard.BlocksAfterSession(b.Role != CoopRole.Solo, b.HostDataLoaded, OwnLoadDepth); }
+        }
+
+        /// <summary>A restart or a map launch: refused in a session (RefuseClientLoad) and while the host's hospital is still loaded after it.</summary>
+        internal static bool RefuseRestart(string what)
+        {
+            if (RefuseClientLoad(what)) return true;
+            if (!AfterSessionBlocked) return false;
+            Log.Write("BRIDGE client load guard: refused " + what + " (the host's hospital is still loaded after the session; return to the main menu first)");
+            try { CoopUi.Toast(LoadGuard.HostHospitalLoaded, ToastKind.Warn); } catch (Exception) { }
+            return true;
+        }
+
         /// <summary>Refuse with the co-op toast and one log line per entry point (the toast queue folds repeats).</summary>
         internal static bool RefuseClientLoad(string what)
         {
@@ -62,27 +83,27 @@ namespace TwoPointCoop.Mod.Bridge
 
         internal static bool RefuseCareerLaunch(LevelConfig cfg, bool restart)
         {
-            if (!ClientLoadsBlocked || LoadGuard.MapLaunchAllowed(IsLoadedLevel(cfg), restart, false)) return false;
-            return RefuseClientLoad("world map: " + (restart ? "restart " : "start ") + (cfg == null ? "?" : cfg.UniqueId));
+            if ((!ClientLoadsBlocked && !AfterSessionBlocked) || LoadGuard.MapLaunchAllowed(IsLoadedLevel(cfg), restart, false)) return false;
+            return RefuseRestart("world map: " + (restart ? "restart " : "start ") + (cfg == null ? "?" : cfg.UniqueId));
         }
 
         internal static bool RefuseSandboxLaunch(SandboxSettings s, bool restart, bool newGame)
         {
-            if (!ClientLoadsBlocked) return false;
+            if (!ClientLoadsBlocked && !AfterSessionBlocked) return false;
             bool same = s != null && ReferenceEquals(s, SandboxSaveManager.CurrentSettings) && Game.App != null && Game.App.Level != null;   // the game's own test (SandboxMenu.IsPlayingDifferentLevel)
             if (LoadGuard.MapLaunchAllowed(same, restart, newGame)) return false;
-            return RefuseClientLoad("sandbox map: " + (newGame ? "new game" : restart ? "restart" : "another sandbox"));
+            return RefuseRestart("sandbox map: " + (newGame ? "new game" : restart ? "restart" : "another sandbox"));
         }
 
         internal static bool RefuseMapClose(MetagameMap map, LevelConfig next, bool ignoreSave, bool forceLevelLoad)
         {
-            if (!ClientLoadsBlocked) return false;
+            if (!ClientLoadsBlocked && !AfterSessionBlocked) return false;
             Level lvl = map == null ? null : map.Level;
             bool bankrupt = false;
             try { bankrupt = lvl != null && lvl.FinanceManager != null && lvl.FinanceManager.IsBankrupt; } catch (Exception) { }
             bool loads = LoadGuard.MapCloseLoads(lvl != null, bankrupt, next != null, lvl != null && lvl.Config == next, ignoreSave, forceLevelLoad);
             if (!loads) return false;
-            return RefuseClientLoad("world map close into a load" + (bankrupt ? " (bankrupt hospital: the host's foreclosure decides)" : ""));
+            return RefuseRestart("world map close into a load" + (bankrupt ? " (bankrupt hospital: the host's foreclosure decides)" : ""));
         }
     }
 
@@ -110,7 +131,7 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Guard_HospitalReplay
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MetagameHospitalRecord), "Replay"); }
-        static bool Prefix() { return !GameBridge.RefuseClientLoad("restart level (MetagameHospitalRecord.Replay)"); }
+        static bool Prefix() { return !GameBridge.RefuseRestart("restart level (MetagameHospitalRecord.Replay)"); }
     }
 
     /// <summary>The pause menu's restart fades to white for 1 s and then calls GameMode.RestartLevel (PauseMenu.cs:60). Refusing only the
@@ -123,7 +144,7 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (callbackFinished == null || !(callbackFinished.Target is GameMode) || callbackFinished.Method.Name != "RestartLevel") return true;
-                return !GameBridge.RefuseClientLoad("restart level (fade)");
+                return !GameBridge.RefuseRestart("restart level (fade)");
             }
             catch (Exception ex) { Log.Error("Guard_RestartFade", ex); return true; }
         }
@@ -132,27 +153,27 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Guard_RestartLevel
     {
         static MethodBase TargetMethod() { return P.Find(typeof(GameMode), "RestartLevel"); }
-        static bool Prefix() { return !GameBridge.RefuseClientLoad("GameMode.RestartLevel"); }
+        static bool Prefix() { return !GameBridge.RefuseRestart("GameMode.RestartLevel"); }
     }
 
     /// <summary>The sandbox override loads a fresh metagame before the base restart (GameModeSandbox.cs:43).</summary>
     [HarmonyPatch] static class Guard_RestartSandbox
     {
         static MethodBase TargetMethod() { return P.Find(typeof(GameModeSandbox), "RestartLevel"); }
-        static bool Prefix() { return !GameBridge.RefuseClientLoad("GameModeSandbox.RestartLevel"); }
+        static bool Prefix() { return !GameBridge.RefuseRestart("GameModeSandbox.RestartLevel"); }
     }
 
     /// <summary>World map "restart hospital": shares and Replay() run before LaunchHospital (SelectedHospitalMenu.cs:728-742).</summary>
     [HarmonyPatch] static class Guard_MapRestartCareer
     {
         static MethodBase TargetMethod() { return P.Find(typeof(SelectedHospitalMenu), "RestartLevel"); }
-        static bool Prefix() { return !GameBridge.RefuseClientLoad("world map: restart hospital"); }
+        static bool Prefix() { return !GameBridge.RefuseRestart("world map: restart hospital"); }
     }
 
     [HarmonyPatch] static class Guard_MapRestartSandbox
     {
         static MethodBase TargetMethod() { return P.Find(typeof(SandboxMenu), "RestartLevel"); }
-        static bool Prefix() { return !GameBridge.RefuseClientLoad("sandbox map: restart"); }
+        static bool Prefix() { return !GameBridge.RefuseRestart("sandbox map: restart"); }
     }
 
     /// <summary>Another hospital from the career map. Going back into the loaded (host's) hospital stays allowed: MetagameStateInHospital

@@ -31,6 +31,17 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>The request for this key was refused: the next click starts from the real value again.</summary>
         public void Forget(string key) { if (key != null) _sent.Remove(key); }
 
+        /// <summary>Drops the entries that went stale (older than the hold, or from a clock that went backwards); returns how many went.
+        /// For callers that must react when a pending mark ends without a query (the hire menu lists a hidden row again).</summary>
+        public int Expire(double now)
+        {
+            List<string> gone = null;
+            foreach (var kv in _sent) if (now - kv.Value.At > _hold || now < kv.Value.At) (gone ?? (gone = new List<string>())).Add(kv.Key);
+            if (gone == null) return 0;
+            foreach (string k in gone) _sent.Remove(k);
+            return gone.Count;
+        }
+
         public void Clear() { _sent.Clear(); }
     }
 }

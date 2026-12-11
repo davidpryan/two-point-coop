@@ -26,15 +26,20 @@ namespace TwoPointCoop.Mod.Bridge
     //     the callback (its "patient" decision came first, from inside CreatePatient), and the client runs the same follow-up on its copy:
     //     OnArrival of the alien/anachronistic manager, the alien's rolls overwritten with the host's, the portal component, the owner's
     //     OnPatientSpawned. A decision whose patient is not here yet waits (FollowupBook, retried twice a second, 120 s); a patient that
-    //     an entity frame recreates later (a new object) gets it again.
+    //     an entity frame recreates later (a new object) is registered again only (_aliens with the old object's alien state, the era,
+    //     the portal component, the owner's _patients), without the rolls and OnPatientSpawned's side effects.
     //   * Time tunnel era ("ttunnel"): RoomTimeTunnelComponent.Initialise (:15-19) rolls the era with unseeded UnityEngine.Random and
     //     AttemptRoomPreparation switches it (_eraType, _eraSwitchTimer). The host sends each time tunnel's era (room NetId) when the era
     //     or "switching or not" changes (checked once a second); the client writes it (TunnelMirror).
     //   * Random research rewards ("rpick"): RewardResearchPoints.Apply (:21) without a project calls ResearchManager.AwardResearchPoints
     //     (points, null), which picks GetAllProjectsForLevel().RandomItem() with UnityEngine.Random (ResearchManager.cs:313); a client
     //     replaying the end (chend / objective) put the points on another project. The host makes the same pick itself (one
-    //     Random.Range over the same list, as RandomItem does), passes it to the original and sends it first; the client's replay takes
-    //     the host's picks in order.
+    //     Random.Range over the same list, as RandomItem does), passes it to the original and sends it first, tagged with its reward
+    //     scope (RewardScope: the objective/challenge whose rewards RewardUtils.GiveAllRewards is giving, a research completion, a
+    //     yearly award). A client's reward takes only a pick of the same scope, and the scope's unused picks are dropped when it ends
+    //     there (and when the objective / chend replay for that key ran or was skipped), so a pick for an end the client never replays
+    //     no longer goes to the next reward. A reward of an objective no copy can name (ObjKey null: the client finishes it itself) is
+    //     not sent: each copy picks.
 
     internal static class SimFollowDomains
     {
@@ -47,7 +52,7 @@ namespace TwoPointCoop.Mod.Bridge
         public readonly SentBook TunnelSent = new SentBook();
         public readonly ResearchPicks Picks = new ResearchPicks();
         public float NextBook, NextTunnel;
-        public void Clear() { Book.Clear(); TunnelSent.Clear(); Picks.Clear(); NextBook = 0f; NextTunnel = 0f; }
+        public void Clear() { Book.Clear(); TunnelSent.Clear(); Picks.Clear(); RewardScope.Clear(); NextBook = 0f; NextTunnel = 0f; }
     }
 
     public sealed partial class GameBridge
@@ -127,10 +132,15 @@ namespace TwoPointCoop.Mod.Bridge
         void RunSpawnFollowup(int id, Patient p, byte[] payload)
         {
             if (Follow.Book.IsAppliedTo(id, p)) return;
+            // A patient the entity frames recreated (a new object for a NetId whose follow-up already ran) is only registered again:
+            // no setup rolls kept, no owner side effects (diagnosis, sent to treatment), no alien clock reset (review of PR #54).
+            object prev = Follow.Book.Previous(id);
+            bool recreated = Follow.Book.IsRecreate(id, p);
             Follow.Book.MarkApplied(id, p);   // first: a throw below must not make the retry run it again every tick
             var r = new R(payload);
             r.I(); var kind = (SpawnFollowup)r.I(); string key = r.S(), alien = r.S();
             var notes = new List<string>();
+            if (recreated) notes.Add("recreated: registered again only");
             CharacterManager cm = Game.Level.CharacterManager;
             try
             {
@@ -140,9 +150,24 @@ namespace TwoPointCoop.Mod.Bridge
                     if (am == null) notes.Add("no aliens manager here");
                     else if (!am.Aliens.Contains(p))
                     {
-                        am.OnArrival(p);   // Add: _aliens, AlienComponent.Setup (rolls), advisor triggers
+                        var oldP = prev as Patient;
+                        if (recreated)
+                        {
+                            // Add, not OnArrival: the arrival was counted down (_numAlienSpawnsPending, AliensManager.cs:285) the first time.
+                            // Add still runs Setup (AliensManager.cs:231: RegisterEvents, the rolls), so the rolls are overwritten below.
+                            if (oldP != null) am.Remove(oldP);
+                            am.Add(p);
+                        }
+                        else am.OnArrival(p);   // Add: _aliens, AlienComponent.Setup (rolls), advisor triggers
                         var ac = p.GetComponent<AlienComponent>();
-                        if (ac != null && alien.Length > 0) FieldBlob.Apply(ac, alien);
+                        // the latest state: the old object's component (its days counted down here since the host's rolls), else the rolls
+                        string blob = alien;
+                        if (recreated && oldP != null)
+                        {
+                            try { var oldAc = oldP.GetComponent<AlienComponent>(); if (oldAc != null) blob = FieldBlob.Encode(oldAc, AlienFields); }
+                            catch (Exception) { blob = alien; }
+                        }
+                        if (ac != null && blob.Length > 0) FieldBlob.Apply(ac, blob);
                         notes.Add(ac == null ? "alien (no AlienComponent here)" : "alien");
                     }
                 }
@@ -163,6 +188,7 @@ namespace TwoPointCoop.Mod.Bridge
                     var list = owner == null ? null : Refl.TryGet<List<Patient>>(owner, "_patients");
                     if (owner == null) notes.Add("owner " + key + " is not active here");
                     else if (list != null && list.Contains(p)) notes.Add("owner already has it");
+                    else if (recreated && list != null) { ReRegisterWithOwner(owner, list, p, prev as Patient); notes.Add("owner " + key + " (registered)"); }
                     else { owner.OnPatientSpawned(p); notes.Add("owner " + key); }
                 }
                 Sim.Counters.Applied(SimFollowDomains.Spawn);
@@ -170,6 +196,32 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("RunSpawnFollowup net=" + id, ex); }
             if (Sim.Counters.Count(SimFollowDomains.Spawn, 1) <= 20 || notes.Any(n => n.Contains("not")))
                 Log.Write("BRIDGE sim: patient net=" + id + " follow-up (host): " + string.Join(", ", notes.ToArray()));
+        }
+
+        /// <summary>Client: a recreated challenge patient goes back on its owner's _patients without OnPatientSpawned's one-time side
+        /// effects: ChallengeSpecialPatient (:164-180) and ChallengeEarthquakePatients (:164-172) would set the diagnosis again and send
+        /// the patient to treatment at once; ChallengeWaveObjectivesHorde (:291-298) would count a pending spawn down again. The special
+        /// patient's siren / VIP component (part of the patient, not a side effect) is added when the new object lacks it.</summary>
+        static void ReRegisterWithOwner(IPatientSpawned owner, List<Patient> list, Patient p, Patient old)
+        {
+            if (old != null) list.Remove(old);
+            var sp = owner as ChallengeSpecialPatient;
+            if (sp != null)
+            {
+                bool timed = false;
+                try { timed = sp.Definition != null && sp.Definition.IsTimed; } catch (Exception) { }
+                if (timed)
+                {
+                    if (p.GetComponent<SirenCharacterComponent>() == null)
+                    {
+                        var cfg = Refl.TryGet<ChallengeSpecialPatientConfig>(sp, "_config");
+                        var siren = cfg == null ? null : cfg.SirenCharacterComponentConfig;
+                        if (siren != null) p.AddComponent<SirenCharacterComponent>().Setup(siren);
+                    }
+                }
+                else if (p.GetComponent<SpecialVIPCharacterComponent>() == null) p.AddComponent<SpecialVIPCharacterComponent>();
+            }
+            list.Add(p);
         }
 
         // ---- time tunnel era ----------------------------------------------------------------------------------------------
@@ -214,33 +266,76 @@ namespace TwoPointCoop.Mod.Bridge
 
         // ---- random research reward ---------------------------------------------------------------------------------------
 
-        // rpick: project definition, points
-        internal void EmitResearchPick(ResearchProjectDefinition d, float points)
+        // rpick: project definition, points, reward scope (RewardScope.Key)
+        internal void EmitResearchPick(ResearchProjectDefinition d, float points, string scope)
         {
             string def = Defs.Name(d);
             if (def == "") return;
-            SimGate.HostEmit(SimFollowDomains.ResearchPick, def, new W().S(def).F(points).ToArray());
+            SimGate.HostEmit(SimFollowDomains.ResearchPick, def, new W().S(def).F(points).S(scope ?? "").ToArray());
         }
 
         void ApplyResearchPickDecision(byte[] payload)
         {
             var r = new R(payload);
-            string def = r.S(); float points = r.F();
-            Follow.Picks.Add(def, points);
+            string def = r.S(); float points = r.F(); string scope = r.S();
+            Follow.Picks.Add(scope, def, points);
             Sim.Counters.Applied(SimFollowDomains.ResearchPick);
         }
 
-        /// <summary>Client: the host's next random reward project, or null (none queued: the vanilla pick runs).</summary>
-        internal ResearchProjectDefinition TakeResearchPick(float points)
+        /// <summary>Client: the host's random reward project for this reward scope, or null (none queued: the vanilla pick runs).</summary>
+        internal ResearchProjectDefinition TakeResearchPick(string scope, float points)
         {
             float hostPoints;
-            string def = Follow.Picks.Take(out hostPoints);
-            if (def == null) { Log.Write("BRIDGE sim: random research reward of " + points + " points with no host pick queued (this copy picks)"); return null; }
+            string def = Follow.Picks.Take(scope, out hostPoints);
+            if (def == null) { Log.Write("BRIDGE sim: random research reward of " + points + " points (" + RewardScope.Describe(scope) + ") with no host pick queued (this copy picks)"); return null; }
             var d = Defs.Find<ResearchProjectDefinition>(def);
             if (d == null) Log.Write("BRIDGE sim: the host's research reward project " + def + " is unknown here (this copy picks)");
             else if (Math.Abs(hostPoints - points) > 0.01f) Log.Write("BRIDGE sim: research reward pick " + def + " was for " + hostPoints + " points, this reward gives " + points);
             return d;
         }
+
+        /// <summary>Client: a reward scope ended here (its rewards were given, or its objective / chend replay ran or was skipped): the
+        /// host's picks for it that were not taken are stale and must not reach a later reward of the same key.</summary>
+        internal void EndResearchPickScope(string scope)
+        {
+            if (string.IsNullOrEmpty(scope)) return;
+            int n = Follow.Picks.Drop(scope);
+            if (n > 0) Log.Write("BRIDGE sim: " + n + " host research reward pick(s) for " + scope + " not used here (dropped)");
+        }
+    }
+
+    /// <summary>Where a reward is being given (host and client alike): the innermost of RewardUtils.GiveAllRewards with an objective
+    /// (its ObjKey, null when the objective has none), ResearchManager.CompleteResearchProject ("research:" + project) and
+    /// HospitalAwardsManager.GiveReward ("award:" + year + ":" + type). Outside all of them the scope is "" (untagged).</summary>
+    internal static class RewardScope
+    {
+        internal struct Entry { public bool Synced, Own; public string Key; }
+        static readonly Stack<Entry> Stack = new Stack<Entry>();
+
+        /// <summary>False inside the rewards of an objective that has no key (each copy finishes it itself: its picks are local).</summary>
+        public static bool Current(out string key)
+        {
+            if (Stack.Count == 0) { key = ""; return true; }
+            var e = Stack.Peek(); key = e.Key ?? ""; return e.Synced;
+        }
+
+        /// <summary>Opens a scope; <paramref name="key"/> null means "an objective no copy can name".</summary>
+        public static void Push(string key) { Stack.Push(new Entry { Synced = key != null, Own = true, Key = key }); }
+        /// <summary>A GiveAllRewards without an objective: keeps the enclosing scope (pushed so the finalizer can pop symmetrically).</summary>
+        public static void Inherit()
+        {
+            var e = Stack.Count == 0 ? new Entry { Synced = true, Key = "" } : Stack.Peek();
+            e.Own = false; Stack.Push(e);
+        }
+        public static void Pop()
+        {
+            if (Stack.Count == 0) return;
+            var e = Stack.Pop();
+            var b = GameBridge.Instance;
+            if (e.Own && e.Synced && b != null && b.Role == CoopRole.Client) b.EndResearchPickScope(e.Key);
+        }
+        public static void Clear() { Stack.Clear(); }
+        public static string Describe(string key) { return string.IsNullOrEmpty(key) ? "no reward scope" : key; }
     }
 
     // ---- patches -------------------------------------------------------------------------------------------------------
@@ -320,7 +415,8 @@ namespace TwoPointCoop.Mod.Bridge
     }
 
     /// <summary>Random research reward (RewardResearchPoints without a project). Host: picks the project the way the original would
-    /// (one Random.Range over GetAllProjectsForLevel) and hands it to the original, then reports it. Client: the host's pick.</summary>
+    /// (one Random.Range over GetAllProjectsForLevel) and hands it to the original, then reports it with its reward scope. Client: the
+    /// host's pick of the same scope.</summary>
     [HarmonyPatch] static class Bridge_SimResearchReward
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "AwardResearchPoints"); }
@@ -330,6 +426,8 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 if (definition != null) return;
                 var b = GameBridge.Instance;
+                string scope;
+                if (!RewardScope.Current(out scope)) return;   // an objective the clients finish themselves: each copy picks
                 if (SimGate.HostReports)
                 {
                     var level = Refl.TryGet<Level>(__instance, "_level") ?? Game.Level;
@@ -337,15 +435,66 @@ namespace TwoPointCoop.Mod.Bridge
                     if (all.Count == 0) return;
                     ResearchProject pick = all[UnityEngine.Random.Range(0, all.Count)];   // ArrayUtils.RandomItem (ArrayUtils.cs:154)
                     definition = pick.Definition;
-                    b.EmitResearchPick(definition, points);
+                    b.EmitResearchPick(definition, points, scope);
                 }
                 else if (b != null && b.Role == CoopRole.Client && b.InLevel)
                 {
-                    var d = b.TakeResearchPick(points);
+                    var d = b.TakeResearchPick(scope, points);
                     if (d != null) definition = d;
                 }
             }
             catch (Exception ex) { Log.Error("Bridge_SimResearchReward", ex); }
         }
+    }
+
+    /// <summary>Reward scope of an objective's rewards (RewardUtils.cs:41; LevelObjective.GiveRewards :233, StaffChallenge :160,
+    /// MetagameObjective :214, and with a null objective ResearchManager.CompleteResearchProject :191 and
+    /// HospitalAwardsManager.GiveReward :612). Every copy.</summary>
+    [HarmonyPatch] static class Bridge_SimRewardScopeObjective
+    {
+        static MethodBase TargetMethod()
+        {
+            return P.Find(typeof(RewardUtils), "GiveAllRewards", new[] { typeof(Objective), typeof(IReward[]), typeof(Metagame), typeof(Character) });
+        }
+        static void Prefix(Objective objective, out bool __state)
+        {
+            __state = true;   // pushed: the finalizer pops exactly what this prefix pushed
+            try
+            {
+                var b = GameBridge.Instance;
+                if (objective == null || b == null) RewardScope.Inherit();
+                else RewardScope.Push(b.ObjKey(objective));
+            }
+            catch (Exception ex) { RewardScope.Inherit(); Log.Error("Bridge_SimRewardScopeObjective", ex); }
+        }
+        static void Finalizer(bool __state) { if (__state) RewardScope.Pop(); }
+    }
+
+    /// <summary>Reward scope of a research completion's rewards (host: its own; client: the "research" decision's replay).</summary>
+    [HarmonyPatch] static class Bridge_SimRewardScopeResearch
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "CompleteResearchProject"); }
+        static void Prefix(ResearchProject project, out bool __state)
+        {
+            __state = true;
+            string def = "";
+            try { def = project == null || project.Definition == null ? "" : Defs.Name(project.Definition); } catch (Exception) { }
+            RewardScope.Push("research:" + def);
+        }
+        static void Finalizer(bool __state) { if (__state) RewardScope.Pop(); }
+    }
+
+    /// <summary>Reward scope of a yearly award's hospital rewards (HospitalAwardsManager.GiveReward, :605).</summary>
+    [HarmonyPatch] static class Bridge_SimRewardScopeAward
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(HospitalAwardsManager), "GiveReward"); }
+        static void Prefix(HospitalAwardsManager.AwardType awardType, out bool __state)
+        {
+            __state = true;
+            int y = -1;
+            try { var tm = Game.TimelineManager; if (tm != null) y = tm.TotalGameYearsPassed; } catch (Exception) { }
+            RewardScope.Push("award:" + y + ":" + (int)awardType);
+        }
+        static void Finalizer(bool __state) { if (__state) RewardScope.Pop(); }
     }
 }

@@ -23,6 +23,10 @@ static class PendingTargetsTest {
             Check(p.Base("extra.7", 1, 5.2) == 1, "a refusal forgets the target");
             p.Note("x", 5, 10.0);
             Check(p.Base("x", 4, 9.0) == 4, "a clock that went backwards (new session) does not keep an old target");
+            p.Clear(); p.Note("a", 1, 20.0); p.Note("b", 1, 21.5);
+            Check(p.Expire(21.9) == 0 && p.Count == 2, "expire: nothing stale yet");
+            Check(p.Expire(22.1) == 1 && p.Count == 1 && p.Base("b", 0, 22.1) == 1, "expire: only the stale mark goes (the hire row comes back)");
+            Check(p.Expire(10.0) == 1 && p.Count == 0, "expire: a clock that went backwards drops the rest");
             p.Note("y", 1, 0); p.Clear();
             Check(p.Count == 0 && p.Base(null, 7, 0) == 7, "clear empties; a null key passes the current value");
         } catch (Exception ex) { Check(false, "unexpected exception " + ex); }

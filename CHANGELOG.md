@@ -8,6 +8,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Two Point Hospital: fewer false "out of step" reloads (litter and other items the game makes itself are left out of the
+  item check), random research rewards from challenges go to the same project for everyone, and a yearly review held for
+  the host's awards survives a reload. After a co-op game ends, a player still in the host's hospital cannot restart it.
+
 ## Hospital 0.12.0 (2026-12-11)
 
 - Two Point Hospital: if a player's game fails to repeat another player's action, it now reloads the host's game by

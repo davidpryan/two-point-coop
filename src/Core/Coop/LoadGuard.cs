@@ -19,6 +19,17 @@ namespace TwoPointCoop.Core.Coop
             return (client || joining) && ownDepth <= 0;
         }
 
+        /// <summary>The toast for a restart or another hospital while the host's hospital is still loaded after the session ended.</summary>
+        public const string HostHospitalLoaded = "This is the host's hospital: return to the main menu first (co-op banner)";
+
+        /// <summary>A restart or another hospital from the map (not a save load, not the way back to the main menu) is refused while the
+        /// host's hospital or career metagame is still loaded after the session ended: Replay() and the restart would run on the
+        /// host's metagame, a hospital whose saves stay blocked (review of PR #54). The mod's own loads pass.</summary>
+        public static bool BlocksAfterSession(bool inSession, bool hostDataLoaded, int ownDepth)
+        {
+            return !inSession && hostDataLoaded && ownDepth <= 0;
+        }
+
         /// <summary>A hospital picked on the client's world map: only "go back into the hospital already loaded" (the host's) is allowed,
         /// never a restart, a new game or another hospital.</summary>
         public static bool MapLaunchAllowed(bool sameAsLoaded, bool restart, bool newGame)

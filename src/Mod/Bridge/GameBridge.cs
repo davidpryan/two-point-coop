@@ -124,6 +124,7 @@ namespace TwoPointCoop.Mod.Bridge
             EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
             Steps.Clear(); Optimistic.Clear(); Holds.Clear();
             Bridge_SimFinishChallenge.Finishing.Clear();
+            TrainingDrops.Reset();   // Training.cs: pupils set aside for a host drop
             OrdersReset();
         }
 
@@ -365,7 +366,7 @@ namespace TwoPointCoop.Mod.Bridge
                         int n = SimItems.CountPersistent(r.FloorPlan);   // not sim-spawned clutter (SimItems.cs)
                         if (corridor) hosp += n; else items += n;
                     }
-                    if (held != null && heldFrom != null && !heldFrom.Items.Contains(held) && SimItems.Persistent(held))
+                    if (held != null && heldFrom != null && !heldFrom.Items.Contains(held) && SimItems.Counted(held))
                     {
                         Room o = heldFrom.OwningRoom;
                         if (o != null && o.Definition != null && (o.Definition.IsHospitalOrBay || o.Definition.IsHospitalUnbuilt)) hosp++; else items++;

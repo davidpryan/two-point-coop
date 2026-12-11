@@ -43,6 +43,13 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Package: `tools/package.sh hospital` (output `dist/`). Release steps: `docs/RELEASING.md`.
 - CI: "Core tests (mono)" and "Core as the Museum plugin builds it (.NET)". Merge when both pass.
 
+## Gap sweeps (Hospital)
+
+- Decompile in the cloud: `apt-get install dotnet-sdk-8.0`, `dotnet tool install -g ilspycmd --version 8.2.0.7535`, then `DOTNET_ROLL_FORWARD=Major ilspycmd -p -o /tmp/tphsrc /mnt/project-files/.ref/tph-1.30.0-managed/Assembly-CSharp.dll -r /mnt/project-files/.ref/tph-1.30.0-managed`. Harmony for the mod build: copy `/mnt/project-files/.ref/local/` to `local/`. Never commit game code.
+- Status table of every gap (R1-R8, N1-N9, review fixes): `docs/GAPS-REVIEW.md`. Decisions added by the sweep: `pspawn`, `horde`, `ttunnel`, `rpick` (tagged by reward key), `pest`, `tdrop`; frame prop `rdy`; `icond` carries upgrade levels; digest keys `world.itemhash/research/plots/loans`, `people.salaries` (items use `SimItems.Counted`, same as the counts).
+- Watch in PC runs: false resyncs from the new digest keys, `AwardsHold` timeouts (log "awards"), `pspawn` retries, `ClientLoadGuard` refusals.
+- Parallel fix workers: separate clones (`git clone` the local repo to `/home/claude/wt-x`); Agent worktree isolation is not available.
+
 ## PC testing (BIG-DIPPER)
 
 - Real game at `F:\TPH`: never modify it or the owner's saves. Test copies `F:\tph-coop-test\A` and `B` only (4-player stays in the simulator).
