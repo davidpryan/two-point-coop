@@ -1,0 +1,132 @@
+# Two copies: A=host, B=client. Systems no other scenario touched (the untested-systems sweep): what the second player is told,
+# permissions, chat, refusal messages, a room's who-can-use icons, send home, challenges started on demand (VIP / epidemic /
+# emergency, with a client vaccination), a wrong lobby password, and the host quitting under the client.
+# Every message a copy shows (toast, feed, chat, notice) is logged as "UI <kind>: ..." in autotest.log: read them as a usability
+# review of what the second player sees. expect-message steps are critical=0: a missing message is a usability finding, not a crash.
+# Run: .\run-autotest.ps1 -Scenario coop-systems -Names A,B -Deploy -Port 7787 -TimeoutMinutes 40. Written against the decompile,
+# never run in the game. After leave-session the client is Solo until it joins again: those steps use [B].
+log coop-systems starting as %role
+[host] new-sandbox balance=3000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] messages-mark
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+section body   # what "include coop-systems" takes; it ends with the host quitting, so in a suite it must be last
+# (1) is the host told that someone joined? (usability: PlayerJoined only writes the log today)
+[host] expect-message "B|joined|player 2" timeout=10 critical=0
+[client] expect-message "joined" timeout=10 critical=0
+
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] fill-applicants Doctor 2
+[host] hire Doctor room=GPOffice timeout=300
+[host] hire Assistant timeout=300 critical=0
+barrier staged timeout=600
+
+# (2) permissions: the host takes build and speed away; the client is told, its build and speed requests are refused with a message
+[client] messages-mark
+[host] set-perms 1 staff,finance
+[client] expect-message "permissions" kind=toast timeout=15 critical=0
+[client] build-room GPOffice auto 5 5 expect=refused critical=0
+[client] expect-message "refused|not allowed|permission|cannot|can't" kind=toast timeout=10 critical=0
+[client] speed 3 expect=refused critical=0
+[client] place-item Bench auto 0 expect=refused critical=0
+barrier perms-off timeout=300
+expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0
+[client] messages-mark
+[host] set-perms 1 all
+[client] expect-message "everything" kind=toast timeout=15 critical=0
+[client] place-item Bench auto 0 critical=0
+barrier perms-on timeout=300
+expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0
+
+# (3) chat both ways
+[host] messages-mark
+[client] messages-mark
+barrier chat-ready timeout=300
+[client] chat "hello from B"
+[host] expect-message "hello from B" kind=chat timeout=15 critical=0
+[host] chat "hello from A"
+[client] expect-message "hello from A" kind=chat timeout=15 critical=0
+barrier chatted timeout=300
+
+# (4) a refused request says why (usability): an overlapping room
+[client] messages-mark
+[client] build-room GPOffice overlap 5 5 expect=refused critical=0
+[client] expect-message "refused|overlap|cannot|can't|blocked" kind=toast timeout=10 critical=0
+# and the host sees in the feed what the client did (usability: is there a feed line for a client's build?)
+[host] messages-mark
+[client] build-room Ward auto 6 6 critical=0
+[host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0
+barrier feed timeout=300
+expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
+
+# (5) who-can-use icons, both directions
+[client] room-who GPOffice 0 0 critical=0
+barrier who1 timeout=300
+expect-same-digest keys=whocanuse timeout=60 critical=0
+[host] room-who GPOffice 0 0 critical=0
+barrier who2 timeout=300
+expect-same-digest keys=whocanuse timeout=60 critical=0
+
+# (6) patients arrive; the client sends one home
+[host] open-hospital
+[host] speed 3
+[host] wait-days 2 timeout=600
+barrier patients timeout=600
+[client] send-home critical=0
+[host] wait-seconds 3
+barrier sent-home timeout=300
+expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+
+# (7) challenges on demand: the host's challenge appears on the client too; the client vaccinates during an epidemic
+[host] start-challenge list critical=0
+[host] start-challenge VIP critical=0
+[host] wait-seconds 5
+barrier vip timeout=300
+expect-same-digest keys=challenges timeout=60 critical=0
+[host] start-challenge Epidemic critical=0
+[host] wait-days 1 timeout=600
+barrier epidemic timeout=600
+expect-same-digest keys=challenges timeout=60 critical=0
+[client] vaccinate critical=0
+[host] wait-seconds 3
+barrier vaccinated timeout=300
+expect-same-digest keys=people.patients,challenges timeout=90 critical=0
+[host] start-challenge Emergency critical=0
+[host] wait-days 1 timeout=600
+barrier emergency timeout=600
+expect-same-digest keys=challenges,people.patients timeout=90 critical=0
+[host] speed 1
+expect-no-resync critical=0
+
+# (8) a wrong lobby password is refused with a reason; the right one gets back in
+[host] set-password coop-secret
+barrier pw-set timeout=300
+[B] leave-session timeout=180 critical=0
+[host] wait-clients 0 timeout=180 critical=0
+[B] messages-mark
+[B] join-host password=wrong expect=refused timeout=60 critical=0
+[B] expect-message "password|refused" timeout=15 critical=0
+[B] wait-seconds 3
+[B] join-host password=coop-secret
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=900
+barrier rejoined timeout=900
+[host] set-password none
+
+# (9) the host quits under the client: the client is told and keeps a playable game
+[B] messages-mark
+barrier before-host-quit timeout=300
+[host] quit
+[B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0
+[B] wait-seconds 5
+[B] expect rooms >= 2 critical=0
+section end
+[B] quit

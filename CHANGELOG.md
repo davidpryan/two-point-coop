@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+
+## Unreleased
+
+- Test bot: new scenario `coop-systems` (join/leave and permission messages, chat, refusal and feed messages, who-can-use, send home, challenges on demand with vaccination, wrong lobby password, host quitting) and steps `messages-mark`, `expect-message`, `set-perms`, `chat`, `set-password`, `send-home`, `vaccinate`, `room-who`, `start-challenge`; every message a copy shows is logged for review.
+
 ## Hospital 0.14.23
 
 - Test bot: new steps `set-price`, `set-salary`, `delete-room`, `buy-plot` and `sell-plot` drive the game's own price, salary, room-delete and plot calls (on a client through the mod's requests). coop-features now has a client economy section using them plus `patient-order treat`.

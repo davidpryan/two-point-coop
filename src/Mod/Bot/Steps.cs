@@ -99,6 +99,15 @@ namespace TwoPointCoop.Mod.Bot
                 case "fill-applicants": return JoinEdgeOps.FillApplicants(c);
                 case "hire-place": return JoinEdgeOps.HirePlace(c);
                 case "pick-up-item": return JoinEdgeOps.PickUpItem(c);
+                case "messages-mark": return ExtraOps.MessagesMark(c);
+                case "expect-message": return ExtraOps.ExpectMessage(c);
+                case "set-perms": return ExtraOps.SetPerms(c);
+                case "chat": return ExtraOps.Chat(c);
+                case "set-password": return ExtraOps.SetPassword(c);
+                case "start-challenge": return ExtraOps.StartChallenge(c);
+                case "send-home": return Requested(c, () => NeedLevel(s, ExtraOps.SendHome), null, 0, false);
+                case "vaccinate": return Requested(c, () => NeedLevel(s, ExtraOps.Vaccinate), null, 0, false);
+                case "room-who": return Requested(c, () => NeedLevel(s, ExtraOps.RoomWho), null, 0, false);
                 case "move-item": return JoinEdgeOps.MoveItem(c);
                 case "room-open": return Requested(c, () => ActionOps.RoomOpen(s), null, 0, false);
                 case "item-maint": return Requested(c, () => ActionOps.ItemMaint(s), null, 0, false);

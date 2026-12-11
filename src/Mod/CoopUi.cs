@@ -55,6 +55,7 @@ namespace TwoPointCoop.Mod
         public static void Toast(string text, ToastKind kind)
         {
             try { Toasts.Add(text, kind, Time.realtimeSinceStartup); } catch (Exception) { }
+            Bot.MessageLog.Add("toast", kind + " " + text);
         }
 
         public static void Toggle() { SetOpen(!_open); }
@@ -63,12 +64,14 @@ namespace TwoPointCoop.Mod
         public static void Activity(int player, string name, string text)
         {
             try { Feed.Add(player, name, text, Time.realtimeSinceStartup); } catch (Exception) { }
+            Bot.MessageLog.Add("feed", name + " " + text);
         }
 
         /// <summary>A chat line arrived (from = -1: a notice for us only).</summary>
         public static void ChatIn(int from, string name, string text)
         {
             try { Chat.Add(from, name, text, Time.realtimeSinceStartup); } catch (Exception) { }
+            Bot.MessageLog.Add("chat", name + ": " + text);
         }
 
         /// <summary>A ping marker arrived (own included, relayed by the host).</summary>
