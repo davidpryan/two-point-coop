@@ -279,6 +279,29 @@ namespace TwoPointCoop.Mod.Bridge
         sealed class MoveOrigin { public FloorPlan Fp; public Vector3 Pos; public float Rot; }
         readonly System.Runtime.CompilerServices.ConditionalWeakTable<RoomItem, MoveOrigin> _moveOrigins = new System.Runtime.CompilerServices.ConditionalWeakTable<RoomItem, MoveOrigin>();
 
+        /// <summary>Client: items whose MoveItem request is in flight. Bridge_PlaceItem takes such an item off the cursor and leaves it
+        /// off every floor plan until the host's replay places it (or a refusal puts it back), so the digest walk saw it nowhere and the
+        /// host's counts were one higher for as long as the round trip lasted (run 98, -Net bad-link: world.hospital-items 2 vs 1).
+        /// The digests count them where they were picked up, as they do for an item on the cursor. Pruned by InFlightMoves.</summary>
+        readonly List<RoomItem> _movesInFlight = new List<RoomItem>();
+
+        internal void MoveSent(RoomItem item) { if (item != null && !_movesInFlight.Contains(item)) _movesInFlight.Add(item); }
+
+        /// <summary>The in-flight moved items still off their floor plans, each with the origin it was lifted from; entries that were
+        /// placed (replay, refusal, let go) or lost their origin are dropped.</summary>
+        internal List<KeyValuePair<RoomItem, FloorPlan>> InFlightMoves(out List<Vector3> pos, out List<float> rot)
+        {
+            var list = new List<KeyValuePair<RoomItem, FloorPlan>>(); pos = new List<Vector3>(); rot = new List<float>();
+            for (int i = _movesInFlight.Count - 1; i >= 0; i--)
+            {
+                RoomItem it = _movesInFlight[i]; MoveOrigin o;
+                bool placed = it.FloorPlan != null && it.FloorPlan.Items.Contains(it);
+                if (placed || !_moveOrigins.TryGetValue(it, out o) || o.Fp == null) { _movesInFlight.RemoveAt(i); continue; }
+                list.Add(new KeyValuePair<RoomItem, FloorPlan>(it, o.Fp)); pos.Add(o.Pos); rot.Add(o.Rot);
+            }
+            return list;
+        }
+
         internal void RecordMoveOrigin(RoomItem item, FloorPlan fp)
         {
             if (item == null || fp == null) return;

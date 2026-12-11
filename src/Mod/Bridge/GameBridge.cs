@@ -124,6 +124,7 @@ namespace TwoPointCoop.Mod.Bridge
             ItemHoldReloaded();   // Actions.cs: a client's item hold is released once the new copy runs
             EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
             Steps.Clear(); Optimistic.Clear(); Holds.Clear();
+            _movesInFlight.Clear();   // Actions.cs: the reloaded copy has new item objects
             Bridge_SimFinishChallenge.Finishing.Clear();
             TrainingDrops.Reset();   // Training.cs: pupils set aside for a host drop
             OrdersReset();
@@ -384,6 +385,13 @@ namespace TwoPointCoop.Mod.Bridge
                     if (held != null && heldFrom != null && !heldFrom.Items.Contains(held) && SimItems.Counted(held))
                     {
                         Room o = heldFrom.OwningRoom;
+                        if (o != null && o.Definition != null && (o.Definition.IsHospitalOrBay || o.Definition.IsHospitalUnbuilt)) hosp++; else items++;
+                    }
+                    List<Vector3> mpos; List<float> mrot;
+                    foreach (var mv in InFlightMoves(out mpos, out mrot))
+                    {
+                        if (ReferenceEquals(mv.Key, held) || !SimItems.Counted(mv.Key)) continue;
+                        Room o = mv.Value.OwningRoom;
                         if (o != null && o.Definition != null && (o.Definition.IsHospitalOrBay || o.Definition.IsHospitalUnbuilt)) hosp++; else items++;
                     }
                     d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
