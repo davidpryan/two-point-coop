@@ -85,6 +85,7 @@ namespace TpmCoop
             // offer, so the game removes it from the list; otherwise a rebuilt record stands in.
             var ad = UiActions.FindAdoption(Sys.L(a.Get("def")), Sys.I(a.Get("seed")));
             if (ad != null) { using (GameIds.Pin(a)) m.AdoptAnimal(ad); return true; }
+            if (!replay && !CareerGate.AdoptionOk(Sys.L(a.Get("def")), Sys.I(a.Get("seed")), out refuse)) return false;   // the host's career
             ad = new AnimalAdoptionManager.AnimalAdoption();
             ad.DefinitionID = new ExhibitDefinitionID(Sys.L(a.Get("def")));
             ad.Seed = Sys.I(a.Get("seed"));

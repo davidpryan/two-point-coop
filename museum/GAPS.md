@@ -50,7 +50,11 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 
 ### Career data is per player
 
-Animal adoption offers (`Metagame.AnimalAdoptions`), kudosh unlocks (`Metagame.UnlockItem`), outfits, devotion, world map POIs and the sticker book live in each player's own career, not in the level. So a client can see adoption offers the host doesn't have, or place an item the host hasn't unlocked. Policy to decide: either the host's career is the truth while joined (send the host's unlock lists at join and refuse what it lacks), or each player keeps their own.
+Animal adoption offers (`Metagame.AnimalAdoptions`), kudosh unlocks (`Metagame.UnlockItem`), outfits, devotion, world map POIs and the sticker book live in each player's own career, not in the level.
+
+**Decided: the host's career counts while joined (batch 3, `Actions/Career.cs`).** The client's career save is never changed, because it is that player's own progress. Instead, the host refuses a client's action that needs something the host's career lacks. That covers placing an item the host hasn't unlocked (refused only when the item costs kudosh, isn't initially available, and both `Metagame.HasUnlocked` and `IsAvailable` say no) and adopting an animal the host's career doesn't offer. The client gets the refusal message.
+
+Still open: clients still *see* their own offers and unlock lists, so they can pick something that then gets refused. Showing the host's lists would mean writing into the client's career, so it is not done. Rooms, outfits, devotion and map rewards are not checked yet.
 
 ### Simulation that still runs on every copy
 
