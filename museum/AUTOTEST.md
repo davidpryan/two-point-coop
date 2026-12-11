@@ -236,6 +236,13 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   Logs: `snapshot: save started`, `snapshot hold N s: ... redirect hits N` (TRACE), `snapshot: save finished after`.
   Open: on a level change Core drops clients when the snapshot isn't ready, and they reconnect. A Core "snapshot
   pending" path would avoid that.
+- Round 12 (2026-12-11): the two-step snapshot started, but nothing was written in 45 s (scratch 0 bytes, save system
+  idle, redirect asked 1-3x). Our own PlatformFileInfo for a folder outside the game's save root never gets written; in
+  rounds 10-11 the game's retry went to the real slot file once the redirect was gone. Now the redirect renames instead:
+  while a snapshot save runs, GetLevelFileInfo / GetFileInfoFromSaveName get the name `coopsnap-host`, so the game
+  writes its own kind of file in its own slot folder under that name (never over the level's file). The host reads it
+  and deletes `coopsnap-host*` there. The hold also pumps ProcessSaveQueue every 0.25 s and logs queue and error-ticket
+  counts. Look for `snapshot: writing to <path>`.
 
 ## Finding a crash without screen control
 

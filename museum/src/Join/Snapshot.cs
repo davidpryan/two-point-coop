@@ -35,7 +35,7 @@ namespace TpmCoop
         /// <summary>Set from the start of a snapshot save until its file is complete (or <see cref="HoldSeconds"/> pass): the file
         /// the game must write instead of a slot file. Side effect while held: another save the game starts in that window also
         /// lands in the scratch folder (a lost save, never an overwritten slot).</summary>
-        public static IPlatformFileInfo SaveRedirect;
+        public static string SaveAsName;
 
         const float HoldSeconds = 45f;
         /// <summary>A finished snapshot older than this is stale: the next request starts a fresh save.</summary>
@@ -46,7 +46,8 @@ namespace TpmCoop
         static long _holdLast = -1;
         static int _holdSteady;
         static float _readyAt = -1f;
-        static float _waitNoted;
+        static float _waitNoted, _pumpedAt;
+        static int _pumps;
         /// <summary>Calls to the redirect hooks while the snapshot save is held (live diagnostics: does the writer ask us?).</summary>
         public static int RedirectHits;
 
@@ -64,28 +65,34 @@ namespace TpmCoop
             }
             catch (IOException) { }
             bool busy = SaveBusy();
+            // the game's Update runs the queue too; round 11 showed pumping it is harmless, round 12 that without it nothing moved
+            if (age - _pumpedAt >= 0.25f)
+            {
+                _pumpedAt = age;
+                try { var app = GameApp.Instance; if (app != null) { app.SaveSystem.ProcessSaveQueue(); _pumps++; } } catch (Exception) { }
+            }
             if (len >= MinSaveBytes && len == _holdLast && !busy) _holdSteady++; else _holdSteady = 0;
             _holdLast = len;
-            if (age - _waitNoted >= 1f) { _waitNoted = age; PatchTrace.Note("snapshot hold " + age.ToString("0") + " s: " + len + " bytes, busy=" + busy + ", redirect hits " + RedirectHits); }
+            if (age - _waitNoted >= 1f) { _waitNoted = age; PatchTrace.Note("snapshot hold " + age.ToString("0") + " s: " + len + " bytes, busy=" + busy + ", redirect hits " + RedirectHits + ", pumped " + _pumps + "x, " + QueueState()); }
             if (_holdSteady >= 3)
             {
                 CoopPlugin.Say("[coop] snapshot: save finished after " + age.ToString("0.0") + " s, " + len + " bytes (redirect asked " + RedirectHits + "x); the next join or resync takes it");
-                SaveRedirect = null; _holdSince = -1f; _readyAt = Sys.Now;
+                SaveAsName = null; _holdSince = -1f; _readyAt = Sys.Now;
             }
             else if (age > HoldSeconds || age < 0f)
             {
                 CoopPlugin.Say("[coop] snapshot: gave up waiting for the save after " + age.ToString("0") + " s (scratch file " + len + " bytes, busy=" + busy + ", redirect asked " + RedirectHits + "x)");
-                SaveRedirect = null; _holdSince = -1f; _holdPath = null; _readyAt = -1f;
+                SaveAsName = null; _holdSince = -1f; _holdPath = null; _readyAt = -1f;
             }
         }
 
         /// <summary>After an error in HostSave: drop the redirect unless a pending write still needs it.</summary>
-        public static void AbortRedirect() { if (_holdSince < 0f) SaveRedirect = null; }
+        public static void AbortRedirect() { if (_holdSince < 0f) SaveAsName = null; }
 
         static void Hold(string path)
         {
             if (!_holdTick) { _holdTick = true; Sys.OnTick(HoldTick); }
-            _holdSince = Sys.Now; _holdPath = path; _holdLast = -1; _holdSteady = 0; _waitNoted = 0f; _readyAt = -1f; RedirectHits = 0;
+            _holdSince = Sys.Now; _holdPath = path; _holdLast = -1; _holdSteady = 0; _waitNoted = 0f; _pumpedAt = 0f; _pumps = 0; _readyAt = -1f; RedirectHits = 0;
         }
 
         public static string ScratchDir()
@@ -133,9 +140,6 @@ namespace TpmCoop
             if (app == null || lm == null || lm.Level == null) { CoopPlugin.Say("[coop] snapshot: no level"); return null; }
             PatchTrace.Note("snapshot 1 start");
             var ss = app.SaveSystem;
-            string dir = ScratchDir();
-            string fileName = HostName + Ext();
-            string path = Path.Combine(dir, fileName);
             Level level = lm.Level;
             int levelId = 0; string levelName = ""; bool sandbox = false;
             try { levelId = lm.LevelConfig.LevelID.ID; levelName = lm.LevelConfig.DebugName; sandbox = level.IsSandboxLevel; } catch (Exception) { }
@@ -145,27 +149,32 @@ namespace TpmCoop
                 CoopPlugin.Say("[coop] snapshot: the save is still being written (" + (Sys.Now - _holdSince).ToString("0") + " s); the join waits for it");
                 return null;
             }
-            if (_readyAt >= 0f && _holdPath == path && Sys.Now - _readyAt <= ReadyMaxAge && File.Exists(path))
+            if (_readyAt >= 0f && _holdPath != null && Sys.Now - _readyAt <= ReadyMaxAge && File.Exists(_holdPath))
             {
                 _readyAt = -1f;
                 PatchTrace.Note("snapshot 7 file ready");
-                byte[] file = File.ReadAllBytes(path);
+                byte[] file = File.ReadAllBytes(_holdPath);
+                DeleteOurs(_holdPath);
                 if (file.Length >= MinSaveBytes) return Pack(file, levelId, levelName, sandbox);
                 CoopPlugin.Say("[coop] snapshot: the finished save is only " + file.Length + " bytes; starting again");
             }
             _readyAt = -1f;
-            foreach (var f in Directory.GetFiles(dir, HostName + "*")) { try { File.Delete(f); } catch (Exception) { } }
 
             PatchTrace.Note("snapshot 2 FileInfo");
-            IPlatformFileInfo fi = FileInfo(dir, fileName);
+            SaveResult got = SaveResult.Success;
+            IPlatformFileInfo fi = ss.GetLevelFileInfo(HostName, out got);
+            string path = PathOf(fi);
+            if (fi == null || string.IsNullOrEmpty(path)) { CoopPlugin.Say("[coop] snapshot: the game gave no file for the snapshot save (" + got + ")"); return null; }
+            DeleteOurs(path);
             var data = new LevelSaveData();
             PatchTrace.Note("snapshot 3 CreateSaveData");
             LevelSaveDataCreator.CreateSaveData(level, ref data);
             PatchTrace.Note("snapshot 4 SaveFileHeader");
             var header = new SaveFileHeader(ref data);
             try { header.SetFilePath(fi, HostName); } catch (Exception ex) { CoopPlugin.Say("[coop] snapshot: SetFilePath: " + ex.Message); }
-            SaveRedirect = fi;
+            SaveAsName = HostName;
             Hold(path);
+            CoopPlugin.Say("[coop] snapshot: writing to " + path);
             SaveResult res;
             try
             {
@@ -175,7 +184,7 @@ namespace TpmCoop
             }
             catch (Exception)
             {
-                SaveRedirect = null; _holdSince = -1f; _holdPath = null;
+                SaveAsName = null; _holdSince = -1f; _holdPath = null;
                 throw;
             }
             CoopPlugin.Say("[coop] snapshot: level " + levelId + " save started (SaveRepairedLevel returned " + res + "); the joiner is asked to retry while it is written");
@@ -194,6 +203,37 @@ namespace TpmCoop
             w.Flush();
             CoopPlugin.Say("[coop] snapshot: level " + levelId + " (" + levelName + "), save " + file.Length + " bytes, next id " + GameIds.Next);
             return ms.ToArray();
+        }
+
+        static string PathOf(IPlatformFileInfo fi)
+        {
+            if (fi == null) return null;
+            try { var p = fi.TryCast<PlatformFileInfo>(); if (p != null && !string.IsNullOrEmpty(p._fullPath)) return p._fullPath; } catch (Exception) { }
+            try { var s = fi.TryCast<IPlatformStorageInfo>(); return s != null ? s.GetDebugName() : null; } catch (Exception) { return null; }
+        }
+
+        /// <summary>Delete our snapshot file and any backups or temp files the game made next to it (names start with ours).</summary>
+        static void DeleteOurs(string path)
+        {
+            try
+            {
+                string dir = Path.GetDirectoryName(path);
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+                foreach (var f in Directory.GetFiles(dir, HostName + "*")) { try { File.Delete(f); } catch (Exception) { } }
+            }
+            catch (Exception) { }
+        }
+
+        static string QueueState()
+        {
+            try
+            {
+                var ss = GameApp.Instance.SaveSystem;
+                int q = ss.SaveQueue != null ? ss.SaveQueue.Count : -1;
+                int e = ss.ActiveErrorTickets != null ? ss.ActiveErrorTickets.Count : -1;
+                return "queue " + q + ", error tickets " + e + (ss.IsErrorTicketPending ? " (pending)" : "");
+            }
+            catch (Exception) { return "queue ?"; }
         }
 
         static bool SaveBusy()
