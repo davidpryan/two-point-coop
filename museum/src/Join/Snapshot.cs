@@ -55,7 +55,12 @@ namespace TpmCoop
         /// openable, the same size on 3 frames in a row, save system idle) or the hold times out.</summary>
         static void HoldTick()
         {
-            if (_holdSince < 0f) return;
+            if (_holdSince < 0f)
+            {
+                // a finished snapshot nobody came for: remove it from the player's save folder once it is stale
+                if (_readyAt >= 0f && Sys.Now - _readyAt > ReadyMaxAge) { DeleteOurs(_holdPath); _holdPath = null; _readyAt = -1f; }
+                return;
+            }
             float age = Sys.Now - _holdSince;
             long len = -1;
             try
@@ -82,7 +87,8 @@ namespace TpmCoop
             else if (age > HoldSeconds || age < 0f)
             {
                 CoopPlugin.Say("[coop] snapshot: gave up waiting for the save after " + age.ToString("0") + " s (scratch file " + len + " bytes, busy=" + busy + ", redirect asked " + RedirectHits + "x)");
-                SaveAsName = null; _holdSince = -1f; _holdPath = null; _readyAt = -1f;
+                SaveAsName = null; _holdSince = -1f; _readyAt = -1f;
+                DeleteOurs(_holdPath); _holdPath = null;   // a half-written save must not stay in the player's save folder
             }
         }
 
