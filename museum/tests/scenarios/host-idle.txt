@@ -1,12 +1,21 @@
 # One copy as host with no client (run-autotest -Names A -AsHost -Trace): starts a sandbox museum, starts hosting, and keeps
-# hosting for a while. Live coop-two (2026-12-11): the host died natively within about a minute of "host: listening".
+# hosting for a while. Live coop-two (2026-12-11): the host died natively right after its first LevelManager.QuickSave while
+# hosting, when the client copy started (focus loss?). This repeats focus loss and a quick save with one copy.
 log host-idle starting as %role (%name)
 new-sandbox map=0 mode=0
 wait-until in-level timeout=60
 wait-session clients=0 timeout=60
 digest
-wait-seconds 60
+wait-seconds 20
+log focus loss
+focus off
+wait-seconds 10
+focus on
+wait-seconds 10
+log quick save while hosting
+quicksave
+wait-seconds 30
 speed 2
-wait-seconds 60
+wait-seconds 30
 digest
 quit

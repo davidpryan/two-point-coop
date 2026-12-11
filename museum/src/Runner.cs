@@ -94,9 +94,12 @@ namespace TpmCoop
                 if (bridge == null) return;
                 Ui.CoopUi.Tick();
                 JoinFlow.Pump();
-                if (Steam.InviteSeen == null) Steam.InviteSeen = f => Ui.CoopUi.Toast(f.Name + " invited you to co-op: open the co-op window (" + Ui.Hotkeys.KeyName + ") to join", ToastKind.Good);
-                Steam.Tick(Now);
-                if (Ctl.Mode == CoopMode.Off) TakeSteamInvite();
+                if (_cfg.Steam)
+                {
+                    if (Steam.InviteSeen == null) Steam.InviteSeen = f => Ui.CoopUi.Toast(f.Name + " invited you to co-op: open the co-op window (" + Ui.Hotkeys.KeyName + ") to join", ToastKind.Good);
+                    Steam.Tick(Now);
+                    if (Ctl.Mode == CoopMode.Off) TakeSteamInvite();
+                }
                 if (_gen != Ctl.Generation) ApplyIntent(bridge);
                 if (Ctl.Mode == CoopMode.Off) return;
                 if (Session == null)
@@ -131,6 +134,7 @@ namespace TpmCoop
             bool steam = Ctl.Link == LinkKind.Steam;
             if (steam)
             {
+                if (!_cfg.Steam) { Fail("Steam is off in coop.cfg (steam=0): host or join by address instead", bridge); return; }
                 if (!Steam.Ready) { SetStatus("waiting for Steam: " + Steam.Why); return; }   // retried in 2 s; the game may still be starting Steam
                 ulong lobby = Ctl.Lobby;
                 if (!host && _steamHost != 0) { ulong now = Steam.FriendLobby(_steamHost); if (now != 0) lobby = now; }   // the host came back with a new lobby

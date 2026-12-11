@@ -51,6 +51,8 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
   at run time (PatchGuard) and flagged NULLABLE by patchcheck. If a load still crashes: bisect with -Skip halves.
 - Crash 2 = Eco_CampaignRoomScope (16-byte stub). Crash 3: the host dies about a minute after it starts hosting (no client
   needed?): reproduce with `run-autotest -Names A -AsHost -Scenario host-idle -Trace`.
+- Round 5: solo and host-idle pass with all hooks; coop-two host dies at its first QuickSave when the client copy starts.
+  Next: host-idle (focus loss + quicksave), then coop-two -NoSteam.
 - The GameTime.Init hook never fired live; `MuseumBridge.Time` now falls back to the level's LevelAnalyticsManager._gameTime.
 - Hooks with small structs by value are suspect: `patchcheck.sh` lists them as STRUCTARG. Gap sweeps: `GAPS.md`.
 - Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.

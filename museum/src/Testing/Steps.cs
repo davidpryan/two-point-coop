@@ -16,7 +16,7 @@ namespace TpmCoop.Testing
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly HashSet<string> Verbs = new HashSet<string>
         {
-            "log", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause",
+            "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
         };
 
@@ -34,6 +34,7 @@ namespace TpmCoop.Testing
                 case "expect": return 120;
                 case "expect-same-digest": return 30;
                 case "speed": case "pause": return 30;
+                case "quicksave": return 120;
                 case "wait-seconds": return 100000;
                 default: return 30;
             }
@@ -50,6 +51,8 @@ namespace TpmCoop.Testing
             switch (s.Verb)
             {
                 case "log": Bot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Bot.Role).Replace("%name", Bot.Name)); return StepResult.Pass();
+                case "quicksave": return QuickSave(c);
+                case "focus": return Focus(c);
                 case "wait-seconds": return c.Elapsed >= Num(s.Arg(0), 1) ? StepResult.Pass() : StepResult.Pending;
                 case "new-sandbox": return Unattended.NewSandbox(c);
                 case "ensure-career": return Unattended.EnsureCareer(c);
@@ -67,6 +70,28 @@ namespace TpmCoop.Testing
                 case "quit": return StepResult.Pass("quitting");
                 default: return StepResult.Fail("unknown step '" + s.Verb + "'");
             }
+        }
+
+        /// <summary>quicksave: LevelManager.QuickSave(), as the quick-save key does. Live coop-two: the host died right after its
+        /// first QuickSave while hosting (when the client copy started), so host-idle calls it on purpose.</summary>
+        static StepResult QuickSave(StepCtx c)
+        {
+            if (!InLevel) return StepResult.Pending;
+            var lm = LevelManager.Instance;
+            if (lm == null) return StepResult.Fail("no LevelManager");
+            lm.QuickSave();
+            return StepResult.Pass("QuickSave() returned");
+        }
+
+        /// <summary>focus off|on: GameApp.OnApplicationFocus(false/true), what Unity sends when another window (the second copy)
+        /// takes the focus.</summary>
+        static StepResult Focus(StepCtx c)
+        {
+            var app = GameApp.Instance;
+            if (app == null) return StepResult.Fail("no GameApp");
+            bool on = c.Line.Arg(0) != "off";
+            app.OnApplicationFocus(on);
+            return StepResult.Pass("OnApplicationFocus(" + (on ? "true" : "false") + ") returned");
         }
 
         public static double Num(string t, double dflt) { double d; return double.TryParse(t, NumberStyles.Float, Inv, out d) ? d : dflt; }

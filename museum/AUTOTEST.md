@@ -150,6 +150,8 @@ turns that off) on top of the muted low-settings file.
 | `ensure-career [slot=0]` | passes if this copy has a career save, else starts a new career in that slot and waits for the career map | `SaveSystem.MostRecentMetagameSaveSlotIndex`, `GameModeFrontend.OnStartNewGameInSaveSlot` [guess: a first career may show an intro first] |
 | `join [ip=] [port=]` | client: starts joining (coop.cfg ip/port by default) | `CoopController.TryJoin` |
 | `wait-until in-level\|main-menu\|session` or `wait-until <digest key> <op> <value>` | polls | |
+| `quicksave` | LevelManager.QuickSave() (needs a museum) | |
+| `focus off\|on` | GameApp.OnApplicationFocus(false/true), as when another window takes focus | |
 | `wait-session [clients=N]` | host: N clients active; client: active and in the host's museum | `Runner.Session` |
 | `expect-peer N` | at least N players | |
 | `speed N` | presses + / - until `TimeScaleIndex` is N (unpauses first); on a client each press is a request | `GameTime.IncreaseTimeScale/DecreaseTimeScale/TogglePause` |
@@ -193,6 +195,11 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   "host: listening", then dies natively (0xC0000005) within about a minute; the client is refused. No host-only hook in the
   trace, because every hook had logged its first call before hosting began: `-Trace` now re-arms when a session starts and logs
   the first `emit <domain>` too. Reproduce with one copy: `-Names A -AsHost -Scenario host-idle -Trace`.
+
+- Round 5 (2026-12-11): smoke-solo passes with all 315 hooks; host-idle survives 2 min of hosting. coop-two: the host dies
+  (0xC0000005) right after `hit Block_QuickSave -> LevelManager.QuickSave`, when the client copy starts (host Player.log ends
+  with `OnValidAuthTicketResponse` from Steam). Splits added: host-idle now does `focus off/on` and `quicksave` while hosting;
+  `run-autotest -NoSteam` writes `steam=0` (the mod never calls Steam).
 
 ## Finding a crash without screen control
 
