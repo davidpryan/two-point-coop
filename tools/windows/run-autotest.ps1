@@ -30,8 +30,9 @@ param(
     [string] $Source = 'F:\TPH',
     [int] $Port = 7777,
     [int] $TimeoutMinutes = 20,
-    [int] $GapSeconds = 25,
+    [int] $GapSeconds = 10,       # the client's join retries (2-30 s backoff) cover a host still loading; was 25
     [int] $ExitGraceSeconds = 30,
+    [int] $FailFastSeconds = 20,   # once a copy exits without DONE or finishes with fail>0, stop the others this many seconds later (0 = wait as before)
     [int] $Width = 1280,
     [int] $Height = 720,
     [switch] $LowMemory,          # low-memory profile for the copies (default on with 3 or more copies)
@@ -155,7 +156,7 @@ $sys0 = Get-SystemMemory
 $minCommitFree = $(if ($sys0) { $sys0.CommitFreeMB } else { 0 }); $minPhysFree = $(if ($sys0) { $sys0.FreePhysMB } else { 0 })
 $lastMemLine = Get-Date; $lastSample = [datetime]::MinValue
 if ($sys0) { Say ('Memory before the run: ' + $sys0.FreePhysMB + ' MB of ' + $sys0.TotalPhysMB + ' MB RAM free, commit limit (RAM + page file) ' + $sys0.CommitLimitMB + ' MB, ' + $sys0.CommitFreeMB + ' MB of it free.') }
-$timedOut = $false; $commitWarned = $false
+$timedOut = $false; $commitWarned = $false; $failFastAt = $null; $stoppedEarly = $false
 Say ('Waiting up to ' + $TimeoutMinutes + ' minutes for AUTOTEST DONE in each copy...')
 while ($true) {
     foreach ($c in $copies) {
@@ -192,11 +193,22 @@ while ($true) {
     }
     if ($finished.Count -ge $copies.Count) { break }
     if ((Get-Date) -gt $deadline) { $timedOut = $true; Say 'TIMEOUT: stopping the copies.'; break }
-    Start-Sleep -Seconds 5
+    # Fail fast: once one copy has died or failed, the others would only sit at a barrier or wait-session until their step
+    # timeouts (up to 15 min). Their logs so far are kept.
+    if ($FailFastSeconds -gt 0 -and -not $failFastAt) {
+        foreach ($k in @($finished.Keys)) {
+            $f = [string]$finished[$k]
+            if ($f -like 'EXITED WITHOUT*' -or ($f -match 'fail=(\d+)' -and [int]$Matches[1] -gt 0)) {
+                $failFastAt = (Get-Date).AddSeconds($FailFastSeconds); Say ($k + ' failed (' + $f + '): stopping the other copies in ' + $FailFastSeconds + ' s unless they finish'); break
+            }
+        }
+    }
+    if ($failFastAt -and (Get-Date) -gt $failFastAt) { $stoppedEarly = $true; Say 'Stopped early (fail fast).'; break }
+    Start-Sleep -Seconds $(if ($failFastAt) { 1 } else { 5 })
 }
 # The quit step only starts the game's own shutdown (EOS, UMM and Unity teardown take several seconds). Give each copy
 # up to -ExitGraceSeconds to exit by itself before stop-two.ps1 kills what is left, and say which ones did.
-if (-not $timedOut) {
+if (-not $timedOut -and -not $stoppedEarly) {
     $graceEnd = (Get-Date).AddSeconds($ExitGraceSeconds)
     while ((Get-Date) -lt $graceEnd -and @($procs.Values | Where-Object { -not $_.HasExited }).Count -gt 0) { Start-Sleep -Milliseconds 500 }
 }
@@ -229,6 +241,7 @@ $collectOk = ($LASTEXITCODE -eq 0)
 try { [System.IO.File]::WriteAllText((Join-Path $outDir 'memory.txt'), (($memLines -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false))) } catch { Say ('could not write memory.txt: ' + $_.Exception.Message) }
 if (-not $ownerOk) { Say 'OWNER FILES CHANGED: stop and tell the owner.' }
 if ($timedOut) { Say 'RESULT: TIMEOUT' }
+if ($stoppedEarly) { Say ('RESULT: stopped early after a failure (-FailFastSeconds ' + $FailFastSeconds + ')') }
 elseif ($ownerOk -and $collectOk) { Say 'RESULT: PASS' }
 else { Say 'RESULT: FAIL' }
 if ($ownerOk -and $collectOk -and -not $timedOut) { exit 0 } else { exit 1 }
