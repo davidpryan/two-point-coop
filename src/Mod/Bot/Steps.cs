@@ -194,7 +194,8 @@ namespace TwoPointCoop.Mod.Bot
                 int choice = m.Definition.DefaultChoice;
                 n.Remove(m);
                 if (m.Delegate != null) m.Delegate(choice);
-                return m.GetType().Name + " (choice " + choice + ")";
+                string text = ""; try { text = " '" + m.GetTitleText() + "': '" + m.GetMessageText() + "'"; } catch (System.Exception) { }
+                return m.GetType().Name + text + " (choice " + choice + ")";
             }
             catch (System.Exception ex) { return "? " + ex.GetType().Name + ": " + ex.Message; }
         }

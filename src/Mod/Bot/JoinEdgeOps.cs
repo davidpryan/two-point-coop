@@ -48,7 +48,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (!s.CanPickup() || s.GetComponent<StaffPickedUpState>() != null) continue;
                 if (k++ == want) { pick = s; break; }
             }
-            if (pick == null) return StepResult.Fail("no staff member of type '" + type + "' that can be picked up");
+            if (pick == null) { c.Note = "no staff member of type '" + type + "' that can be picked up yet (busy: InteractionInterruptable)"; return StepResult.Pending; }   // a doctor mid-consultation cannot be picked up: wait for a free moment (the step's timeout decides)
             l.CharacterEvents.OnStaffPickup.InvokeSafe(pick, null);
             bool ok = pick.GetComponent<StaffPickedUpState>() != null;
             return ok ? StepResult.Pass("picked up " + pick.Definition._type + " (game id " + pick.ID + ") onto the cursor") : StepResult.Fail("the pick-up did not take (no StaffPickedUpState)");
