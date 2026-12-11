@@ -9,6 +9,7 @@ using GameEvent = TPS.Game.GameEvent;
 using TwoPointCoop.Core.Coop;
 using Color = unitycore::UnityEngine.Color;
 using V3 = unitycore::UnityEngine.Vector3;
+using EM = TPS.Core.Entities.EntityManager;
 
 namespace TpmCoop
 {
@@ -148,7 +149,6 @@ namespace TpmCoop
             {
                 var e = new GameEvent.Item.CancelUpgrade();
                 e.Item = it;
-                Echo.Expect(ItemsExtra.EchoKey("upgrade.cancel", it.ID));   // Raise is deferred: its listener runs after Applying (Sys.Echo)
                 GameEvents.Instance.Raise(ref e);
                 return true;
             }
@@ -161,7 +161,6 @@ namespace TpmCoop
             }
             var r = new GameEvent.Item.RequestUpgrade();
             r.Item = it;
-            Echo.Expect(ItemsExtra.EchoKey("upgrade", it.ID));   // Raise is deferred: its listener runs after Applying (Sys.Echo)
             GameEvents.Instance.Raise(ref r);
             return true;
         }
@@ -390,63 +389,55 @@ namespace TpmCoop
 
     // ---- intercepts: upgrades
 
-    /// <summary>The upgrade request's money side. Client: becomes a request, nothing is charged here. Host: reported.</summary>
-    [HarmonyPatch(typeof(FinanceManager), nameof(FinanceManager.OnItemRequestUpgrade))]
-    static class ItemX_RequestUpgrade
+    /// <summary>The three inspectors' upgrade toggle raises RequestUpgrade, or CancelUpgrade when the item already has an
+    /// ECItemUpgrade [asm 0x29e2980], through RaiseImmediate; the listeners (FinanceManager.OnItemRequestUpgrade/OnItemCancelUpgrade)
+    /// take ref-struct events, which break a native hook. Client: the toggle becomes a request and is skipped. Host: reported.</summary>
+    static class UpgradeToggle
     {
-        static bool Prefix(ref GameEvent.Item.RequestUpgrade e, out long __state)
+        internal static bool Pre(GameItemInstance it, out long state)
         {
-            __state = 0;
+            state = 0;
             try
             {
-                var it = e == null ? null : e.Item;
                 if (it == null) return true;
-                if (Echo.Take(ItemsExtra.EchoKey("upgrade", it.ID))) return true;   // our own replay's event: run, do not capture
-                if (BuildNet.HostCapture) { __state = it.ID; return true; }
+                bool cancel = EM.HasComponent<ECItemUpgrade>(it.Entity);
+                if (BuildNet.HostCapture) { state = cancel ? -it.ID : it.ID; return true; }
                 if (!BuildNet.ClientGate) return true;
-                var a = BuildNet.Op("upgrade");
+                var a = BuildNet.Op(cancel ? "upgrade.cancel" : "upgrade");
                 a.Args["item"] = BuildNet.S(it.ID);
                 return !BuildNet.Request(a);
             }
-            catch (Exception ex) { CoopPlugin.Error("ItemX_RequestUpgrade", ex); return true; }
+            catch (Exception ex) { CoopPlugin.Error("upgrade toggle", ex); return true; }
         }
 
-        static void Postfix(long __state)
+        internal static void Post(long state)
         {
-            if (__state == 0) return;
-            var a = BuildNet.Op("upgrade");
-            a.Args["item"] = BuildNet.S(__state);
+            if (state == 0) return;
+            var a = BuildNet.Op(state < 0 ? "upgrade.cancel" : "upgrade");
+            a.Args["item"] = BuildNet.S(Math.Abs(state));
             BuildNet.Report(a);
         }
     }
 
-    [HarmonyPatch(typeof(FinanceManager), nameof(FinanceManager.OnItemCancelUpgrade))]
-    static class ItemX_CancelUpgrade
+    [HarmonyPatch(typeof(InspectorMenuItem), nameof(InspectorMenuItem.OnToggleUpgrade))]
+    static class ItemX_UpgradeToggleItem
     {
-        static bool Prefix(ref GameEvent.Item.CancelUpgrade e, out long __state)
-        {
-            __state = 0;
-            try
-            {
-                var it = e == null ? null : e.Item;
-                if (it == null) return true;
-                if (Echo.Take(ItemsExtra.EchoKey("upgrade.cancel", it.ID))) return true;   // our own replay's event: run, do not capture
-                if (BuildNet.HostCapture) { __state = it.ID; return true; }
-                if (!BuildNet.ClientGate) return true;
-                var a = BuildNet.Op("upgrade.cancel");
-                a.Args["item"] = BuildNet.S(it.ID);
-                return !BuildNet.Request(a);
-            }
-            catch (Exception ex) { CoopPlugin.Error("ItemX_CancelUpgrade", ex); return true; }
-        }
+        static bool Prefix(InspectorMenuItem __instance, out long __state) { return UpgradeToggle.Pre(__instance.Item, out __state); }
+        static void Postfix(long __state) { UpgradeToggle.Post(__state); }
+    }
 
-        static void Postfix(long __state)
-        {
-            if (__state == 0) return;
-            var a = BuildNet.Op("upgrade.cancel");
-            a.Args["item"] = BuildNet.S(__state);
-            BuildNet.Report(a);
-        }
+    [HarmonyPatch(typeof(InspectorMenuExhibit), nameof(InspectorMenuExhibit.OnToggleUpgrade))]
+    static class ItemX_UpgradeToggleExhibit
+    {
+        static bool Prefix(InspectorMenuExhibit __instance, out long __state) { return UpgradeToggle.Pre(__instance._item, out __state); }
+        static void Postfix(long __state) { UpgradeToggle.Post(__state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuExhibitRide), nameof(InspectorMenuExhibitRide.OnToggleUpgrade))]
+    static class ItemX_ToggleUpgradeRide
+    {
+        static bool Prefix(InspectorMenuExhibitRide __instance, out long __state) { return UpgradeToggle.Pre(__instance._item, out __state); }
+        static void Postfix(long __state) { UpgradeToggle.Post(__state); }
     }
 
     /// <summary>Clients never queue upgrade work for their own (unsynced) staff: the host's staff do it and the result is
@@ -461,22 +452,39 @@ namespace TpmCoop
         }
     }
 
-    // DonationsTracker, not StaffWorkSchedule: StaffWorkSchedule.OnUpgradeComplete shares native code with OnCancelUpgrade
-    // (museum/tools/patchcheck), so the postfix would read a Cancel event as UpgradeComplete. [guess: DonationsTracker is subscribed in every level]
-    [HarmonyPatch(typeof(DonationsTracker), nameof(DonationsTracker.OnUpgradeComplete))]
+    /// <summary>A finished upgrade: GameItemInstance.Upgrade raises UpgradeComplete (Old, New) [asm 0x3189a30]; the listeners take
+    /// ref-struct events, which break a native hook, so the host reports from Upgrade itself. Upgrade may replace the item: the new
+    /// one is found as ApplyUpgradeDone finds it (same place, id from the counter).</summary>
+    [HarmonyPatch(typeof(GameItemInstance), nameof(GameItemInstance.Upgrade))]
     static class ItemX_UpgradeDone
     {
-        static void Postfix(ref GameEvent.Item.UpgradeComplete e)
+        public sealed class St { public long OldId, Before; public V3 Pos; }
+        static void Prefix(GameItemInstance __instance, bool fromSave, out St __state)
         {
+            __state = null;
             try
             {
-                if (!BuildNet.HostCapture || e == null) return;
+                if (fromSave || !BuildNet.HostCapture) return;
+                __state = new St { OldId = BuildNet.Id(__instance), Before = GameIds.Next, Pos = __instance.WorldPosition };
+            }
+            catch (Exception ex) { CoopPlugin.Error("ItemX_UpgradeDone", ex); }
+        }
+        static void Postfix(GameItemInstance __instance, int upgradeLevel, St __state)
+        {
+            if (__state == null) return;
+            try
+            {
+                GameItemInstance made = null;
+                if (TPS.Core.Entities.ManagedEntity.Exists(__instance) && __instance.AddedToWorld) made = __instance;
+                else
+                    foreach (var it in BuildNet.All<GameItemInstance>())
+                        if (it.ID >= __state.Before && (it.WorldPosition - __state.Pos).sqrMagnitude < 0.01f && (made == null || it.ID < made.ID)) made = it;
+                long newId = made != null ? BuildNet.Id(made) : __state.OldId;
                 var a = BuildNet.Op("upgrade.done");
-                long oldId = BuildNet.Id(e.OldItem), newId = BuildNet.Id(e.NewItem ?? e.OldItem);
-                a.Args["old"] = BuildNet.S(oldId);
+                a.Args["old"] = BuildNet.S(__state.OldId);
                 a.Args["new"] = BuildNet.S(newId);
-                a.Args["lvl"] = BuildNet.S(e.NewItem != null ? e.NewItem.UpgradeLevel : e.OldItem != null ? e.OldItem.UpgradeLevel : 0);
-                if (newId != oldId) a.Args[GameIds.ArgKey] = BuildNet.S(newId);   // a replacement item: replay draws the host's id
+                a.Args["lvl"] = BuildNet.S(made != null ? made.UpgradeLevel : upgradeLevel);
+                if (newId != __state.OldId) a.Args[GameIds.ArgKey] = BuildNet.S(newId);   // a replacement item: replay draws the host's id
                 BuildNet.Report(a);
             }
             catch (Exception ex) { CoopPlugin.Error("ItemX_UpgradeDone", ex); }

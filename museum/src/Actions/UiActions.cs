@@ -547,9 +547,8 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    /// <summary>Job assignment toggles (staff inspector page and the job grid) all end here [IL calls]. The grid's own
-    /// JobExclusionChanged listener (Staff_JobExclusions) only runs while that grid is open; this catches the inspector too. The
-    /// full set is sent after the change (idempotent), and the listener's copy is suppressed with an echo token.</summary>
+    /// <summary>Job assignment toggles (staff inspector page and the job grid) all end here [IL calls]; it is the only raiser of
+    /// JobExclusionChanged [asm]. The full set is sent after the change (idempotent).</summary>
     [HarmonyPatch(typeof(StaffUtils), nameof(StaffUtils.ModifyStaffJobAssignment))]
     static class Ui_JobAssignment
     {
@@ -559,7 +558,6 @@ namespace TpmCoop
             try
             {
                 Sys.Op("staff.jobs", "staff", GameIds.Str(staff), "ex", StaffSync.JobsCsv(staff));
-                Echo.Expect(StaffSync.JobsEchoKey(staff));
             }
             catch (Exception ex) { CoopPlugin.Error("job assignment intercept", ex); }
         }

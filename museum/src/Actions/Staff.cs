@@ -382,7 +382,7 @@ namespace TpmCoop
         const float HoldSeconds = 10f;
         static readonly Dictionary<string, long> _hireNid = new Dictionary<string, long>(StringComparer.Ordinal);      // key -> host counter
         static readonly Dictionary<string, long> _expect = new Dictionary<string, long>(StringComparer.Ordinal);       // key -> host staff id
-        sealed class Held { public string Key; public JobApplicant Applicant; public float At; }
+        sealed class Held { public string Key; public JobApplicant Applicant; public float At; public TPS.Core.GameEvents.IDelayedGameEvent Ev; }
         static readonly List<Held> _held = new List<Held>();
         static bool _rerun, _tick;
         static IDisposable _openPin;
@@ -419,14 +419,37 @@ namespace TpmCoop
             }
         }
 
-        static void RunHire(JobApplicant ap, long nid)
+        static void RunHire(Held h, long nid)
         {
-            var e = new TPS.Game.GameEvent.Staff.Hire(); e.JobApplicant = ap;
             bool was = MuseumBridge.Applying;
             _rerun = true; MuseumBridge.Applying = true;
-            try { using (GameIds.PinCounter(nid)) CharacterLogic.OnStaffHire(ref e); }
+            try
+            {
+                using (nid != 0 ? GameIds.PinCounter(nid) : null)
+                {
+                    if (h.Ev != null) EventStash.Fire(h.Ev);   // the held Staff/Hire event: every listener runs now
+                    else { var e = new TPS.Game.GameEvent.Staff.Hire(); e.JobApplicant = h.Applicant; CharacterLogic.OnStaffHire(ref e); }
+                }
+            }
             catch (Exception ex) { CoopPlugin.Error("held hire", ex); }
             finally { _rerun = false; MuseumBridge.Applying = was; }
+        }
+
+        /// <summary>HireMenuCVUI.OnHire postfix body: the Staff/Hire event it queued is taken out and raised here, under the host's
+        /// id counter (client) or with the counter reported (host), or held until the host's counter arrives. Replaces a hook on the
+        /// listener CharacterLogic.OnStaffHire, whose ref-struct event parameter breaks a native hook.</summary>
+        internal static void HireQueued(JobApplicant ap, TPS.Core.GameEvents.IDelayedGameEvent ev)
+        {
+            if (ev == null) return;
+            IDisposable pin; long nid;
+            if (!HirePrefix(ap, out pin, out nid))
+            {
+                if (_held.Count > 0) { _held[_held.Count - 1].Ev = ev; return; }   // HirePrefix has just added it
+                EventStash.Fire(ev);
+                return;
+            }
+            try { EventStash.Fire(ev); }
+            finally { try { HirePostfix(ap, pin, nid); } catch (Exception ex) { CoopPlugin.Error("hire created", ex); } }
         }
 
         static void OnStaffHire(string subject, int occ, byte[] payload)
@@ -437,7 +460,7 @@ namespace TpmCoop
                 if (_held[i].Key == key)
                 {
                     var h = _held[i]; _held.RemoveAt(i);
-                    RunHire(h.Applicant, nid);
+                    RunHire(h, nid);
                     return;
                 }
             _hireNid[key] = nid;
@@ -462,7 +485,7 @@ namespace TpmCoop
                 if (now - h.At < HoldSeconds && now >= h.At) continue;
                 _held.RemoveAt(i);
                 CoopPlugin.Say("[coop] hire of " + h.Key + ": no id from the host, created with a local id");
-                RunHire(h.Applicant, 0);
+                RunHire(h, 0);
             }
         }
 
@@ -586,9 +609,8 @@ namespace TpmCoop
             if (!replay || Runner.IsClient)
             {
                 var e = new TPS.Game.GameEvent.Staff.JobExclusionChanged(); e.Staff = s;
-                // refreshes the job UI and job scoring [guess]. Raise is deferred, so the listener runs after Applying: the token tells
-                // Staff_JobExclusions this event is our replay's, not a new edit (else request/echo loop while the job grid is open)
-                Echo.Expect(StaffSync.JobsEchoKey(s));
+                // refreshes the job UI and job scoring [guess]. Captures come from StaffUtils.ModifyStaffJobAssignment (Ui_JobAssignment),
+                // which this does not call, so the event cannot loop back as a request
                 TPS.Core.GameEvents.Instance.Raise(ref e);
             }
             return true;
@@ -730,28 +752,22 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>Where a hire creates the staff member [IL: CharacterLogic.OnStaffHire(ref Staff/Hire), the static Hire listener; guess:
-    /// the StaffInstance and its id are made here]. Host: reports its id counter (staff.hire). Client: runs under the host's counter or
-    /// is held until it arrives (StaffSync.HirePrefix).</summary>
-    [HarmonyPatch(typeof(CharacterLogic), nameof(CharacterLogic.OnStaffHire))]
+    /// <summary>The CV's hire button queues Staff/Hire; its listener CharacterLogic.OnStaffHire creates the StaffInstance and its id
+    /// [IL]. That listener cannot be hooked (ref-struct event), so the queued event is taken here and raised by StaffSync.HireQueued
+    /// under the host's id counter.</summary>
+    [HarmonyPatch(typeof(TPS.Game.UI.HireMenuCVUI), nameof(TPS.Game.UI.HireMenuCVUI.OnHire))]
     static class Staff_HireCreate
     {
-        public struct St { public IDisposable Pin; public long Nid; public JobApplicant Ap; }
-        static bool Prefix(ref TPS.Game.GameEvent.Staff.Hire e, out St __state)
+        static void Prefix(out Sys.Tap __state) { __state = Runner.Session != null ? Sys.Mark() : default(Sys.Tap); }
+        static void Postfix(TPS.Game.UI.HireMenuCVUI __instance, Sys.Tap __state)
         {
-            __state = default(St);
-            if (Runner.Session == null) return true;
+            if (!__state.Valid) return;
             try
             {
-                __state.Ap = e != null ? e.JobApplicant : null;
-                return StaffSync.HirePrefix(__state.Ap, out __state.Pin, out __state.Nid);
+                var ev = EventStash.TakeLast(__state, "Staff+Hire", "HireCompleted");
+                if (ev != null) StaffSync.HireQueued(__instance.JobApplicant, ev);
             }
-            catch (Exception ex) { CoopPlugin.Error("hire create", ex); return true; }
-        }
-        static void Postfix(St __state)
-        {
-            if (__state.Pin == null && __state.Nid == 0) return;
-            try { StaffSync.HirePostfix(__state.Ap, __state.Pin, __state.Nid); } catch (Exception ex) { CoopPlugin.Error("hire created", ex); }
+            catch (Exception ex) { CoopPlugin.Error("hire create", ex); }
         }
     }
 
@@ -907,37 +923,4 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    /// <summary>A new hire is put in a zone by every copy's own HireCompleted handling: simulation, not a player action [guess].</summary>
-    [HarmonyPatch(typeof(StaffZonesManager), nameof(StaffZonesManager.OnHireCompleted))]
-    static class Staff_ZoneHireScope
-    {
-        static void Prefix() { Sys.SimDepth++; }
-        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
-    }
-
-    [HarmonyPatch(typeof(StaffZonesManager), nameof(StaffZonesManager.OnStaffDestroyed))]
-    static class Staff_ZoneDestroyedScope
-    {
-        static void Prefix() { Sys.SimDepth++; }
-        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
-    }
-
-    /// <summary>The job assignment grid edits StaffInstance.JobExclusions directly and raises JobExclusionChanged; its own listener
-    /// sees every change. The change is sent as the full set (idempotent); the client's local edit stands until the host's echo.</summary>
-    [HarmonyPatch(typeof(StaffJobAssignmentUI), nameof(StaffJobAssignmentUI.OnJobExclusionChanged))]
-    static class Staff_JobExclusions
-    {
-        static void Postfix(ref TPS.Game.GameEvent.Staff.JobExclusionChanged e)
-        {
-            try
-            {
-                var s = e.Staff;
-                if (s == null) return;
-                if (Echo.Take(StaffSync.JobsEchoKey(s))) return;   // our own replay's event (taken even when inactive: no stale token)
-                if (!Sys.Active) return;
-                Sys.Op("staff.jobs", "staff", Sys.S(GameIds.HostId(s)), "ex", StaffSync.JobsCsv(s));
-            }
-            catch (Exception ex) { CoopPlugin.Error("job exclusion intercept", ex); }
-        }
-    }
 }

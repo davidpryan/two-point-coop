@@ -201,7 +201,7 @@ namespace TpmCoop
         static bool Prefix(RoomInstance room, out bool __state)
         {
             __state = false;
-            if (room == null) return true;
+            if (room == null || Res_EndUi.Depth == 0) return true;   // room destroyed or research finished: simulation
             return Sys.Run(out __state, ActionKind.AssignResearch, "room", Sys.S(GameIds.HostId(room)), "end", "1");
         }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
@@ -257,11 +257,15 @@ namespace TpmCoop
         static void Finalizer(St __state) { if (__state.On && Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
-    [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.OnRoomDestroyed))]
-    static class Res_RoomScope
+    /// <summary>The player ends research from the research widget's confirmation (the only UI caller of EndProject). Room
+    /// destruction and a finished Contribute also call EndProject, as simulation. Res_End captures only inside this scope, so
+    /// no hook is needed on the OnRoomDestroyed listener (a ref-struct event parameter breaks the native hook).</summary>
+    [HarmonyPatch(typeof(TPS.Game.UI.WidgetResearch), nameof(TPS.Game.UI.WidgetResearch._OnEndProject_b__22_0))]
+    static class Res_EndUi
     {
-        static void Prefix() { Sys.SimDepth++; }
-        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        public static int Depth;
+        static void Prefix() { Depth++; }
+        static void Finalizer() { if (Depth > 0) Depth--; }
     }
 
     [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.TryStartProject))]
@@ -284,7 +288,7 @@ namespace TpmCoop
         static bool Prefix(RoomInstance workshopRoom, bool cancelled, ref bool __result, out bool __state)
         {
             __state = false;
-            if (!cancelled || workshopRoom == null) return true;
+            if (!cancelled || workshopRoom == null || Work_CancelUi.Depth == 0) return true;   // room destroyed, project done: simulation
             if (Sys.RunOp(out __state, "workshop.cancel", "room", Sys.S(GameIds.HostId(workshopRoom)))) return true;
             __result = true;
             return false;
@@ -299,17 +303,14 @@ namespace TpmCoop
         static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
     }
 
-    [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.OnRoomDestroyed))]
-    static class Work_RoomScope
+    /// <summary>The player stops a workshop project from the workstation widget (the only UI caller of RemoveProject). Room and
+    /// item destruction and completion also remove projects, as simulation: Work_Cancel captures only inside this scope, so the
+    /// OnRoomDestroyed/OnItemDestroyed listeners (ref-struct event parameters) need no hooks.</summary>
+    [HarmonyPatch(typeof(TPS.Game.UI.WidgetWorkstation.__c__DisplayClass34_0), nameof(TPS.Game.UI.WidgetWorkstation.__c__DisplayClass34_0._OnStartStopProjectClicked_b__0))]
+    static class Work_CancelUi
     {
-        static void Prefix() { Sys.SimDepth++; }
-        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
-    }
-
-    [HarmonyPatch(typeof(WorkshopManager), nameof(WorkshopManager.OnItemDestroyed))]
-    static class Work_ItemScope
-    {
-        static void Prefix() { Sys.SimDepth++; }
-        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
+        public static int Depth;
+        static void Prefix() { Depth++; }
+        static void Finalizer() { if (Depth > 0) Depth--; }
     }
 }

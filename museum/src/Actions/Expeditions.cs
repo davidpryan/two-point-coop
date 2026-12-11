@@ -60,9 +60,57 @@ namespace TpmCoop
         static readonly Dictionary<long, byte[]> _completeSeed = new Dictionary<long, byte[]>();
         internal static bool ReplayingComplete;
 
+        // Deferred completions (Expedition type, not studio): Expedition.Update raised Complete into the GameEvents queue; Exp_Complete
+        // takes it out (EventStash) and it is raised here, on the next tick (not inside ExpeditionManager's expedition loop, since the
+        // listener removes the expedition). Host: under a seed it reports. Client: under the host's seed, held until it arrives.
+        sealed class Queued { public TPS.Core.GameEvents.IDelayedGameEvent Ev; public long Poi; }
+        static readonly List<Queued> _queued = new List<Queued>();
+        static bool _queueTick;
+
+        internal static void QueueComplete(long poi, TPS.Core.GameEvents.IDelayedGameEvent ev)
+        {
+            if (!_queueTick) { _queueTick = true; Sys.OnTick(RunQueued); }
+            _queued.Add(new Queued { Ev = ev, Poi = poi });
+        }
+
+        static void RunQueued()
+        {
+            if (_queued.Count == 0) return;
+            for (int i = 0; i < _queued.Count; i++)
+            {
+                var q = _queued[i];
+                if (DecisionHub.HostLive)
+                {
+                    HostOnly.St h;
+                    HostOnly.Pre(out h);
+                    try { EventStash.Fire(q.Ev); HostOnly.Post(h, "exped.complete", Sys.S(q.Poi), new Sys.W().L(q.Poi)); }
+                    finally { HostOnly.End(h); }
+                }
+                else if (DecisionHub.ClientLive)
+                {
+                    byte[] seed;
+                    if (!_completeSeed.TryGetValue(q.Poi, out seed)) continue;   // held for the host's outcome
+                    _completeSeed.Remove(q.Poi);
+                    byte[] mine = HostOnly.Seed();
+                    HostOnly.SetSeed(seed);
+                    try { EventStash.Fire(q.Ev); } finally { HostOnly.SetSeed(mine); }
+                }
+                else EventStash.Fire(q.Ev);   // the session ended: run it as the game would
+                _queued.RemoveAt(i--);
+            }
+        }
+
         static void OnCompleteDecision(Sys.R r)
         {
             long poi = r.L();
+            for (int i = 0; i < _queued.Count; i++)
+            {
+                if (_queued[i].Poi != poi) continue;
+                var q = _queued[i];
+                _queued.RemoveAt(i);
+                EventStash.Fire(q.Ev);   // HostOnly.Replay has set the host's seed and id counter around this call
+                return;
+            }
             Expedition e;
             if (!HeldComplete.TryGetValue(poi, out e) || e == null)
             {
@@ -74,6 +122,8 @@ namespace TpmCoop
             RunComplete(e);
         }
 
+        /// <summary>A held studio completion (raised immediately, so its Update was skipped): only the ExpeditionManager listener
+        /// runs, called directly.</summary>
         static void RunComplete(Expedition e)
         {
             var em = ExpeditionManager.Instance;
@@ -333,33 +383,56 @@ namespace TpmCoop
         }
     }
 
-    [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.OnExpeditionComplete))]
+    /// <summary>Completion is raised only from Expedition.Update in the DropStaff stage [asm 0x30d3fe0]: a studio expedition raises
+    /// it immediately (its listeners run inside this call), a field expedition queues it once the last staff member is dropped.
+    /// The listener, ExpeditionManager.OnExpeditionComplete, takes a ref-struct event, which breaks a native hook, so this wraps its
+    /// raiser instead: around the call for the immediate case, and by taking the queued event (Expeditions.QueueComplete).</summary>
+    [HarmonyPatch(typeof(Expedition), nameof(Expedition.Update))]
     static class Exp_Complete
     {
-        public sealed class St { public HostOnly.St H; public byte[] Saved; public long Poi; }
+        public sealed class St { public HostOnly.St H; public byte[] Saved; public long Poi; public bool Immediate; public Sys.Tap Tap; }
 
-        static bool Prefix(ref TPS.Game.GameEvent.ExpeditionEvent.Complete e, out St __state)
+        static bool Prefix(Expedition __instance, out St __state)
         {
-            __state = new St();
+            __state = null;
             try
             {
-                var ex = e != null ? e.Expedition : null;
-                __state.Poi = ex != null ? GameIds.DefId(ex.POI) : 0;
-                if (DecisionHub.HostLive) return HostOnly.Pre(out __state.H);
-                if (!DecisionHub.ClientLive) return true;
-                return Expeditions.ClientComplete(ex, out __state.Saved);
+                if (!DecisionHub.HostLive && !DecisionHub.ClientLive) return true;
+                if (__instance.Stage != EExpeditionStage.DropStaff) return true;
+                long poi = __instance.POI != null ? GameIds.DefId(__instance.POI) : 0;
+                if (poi == 0) return true;
+                __state = new St { Poi = poi };
+                if (__instance.ExpeditionType == EExpeditionType.StudioRoom)
+                {
+                    __state.Immediate = true;
+                    if (DecisionHub.HostLive) return HostOnly.Pre(out __state.H);
+                    return Expeditions.ClientComplete(__instance, out __state.Saved);   // false: held, this Update is skipped
+                }
+                __state.Tap = Sys.Mark();
+                return true;
             }
             catch (Exception exn) { CoopPlugin.Error("expedition complete", exn); return true; }
         }
 
-        static void Postfix(St __state)
+        static void Postfix(Expedition __instance, St __state)
         {
             if (__state == null) return;
-            if (__state.Saved != null) { HostOnly.SetSeed(__state.Saved); return; }
-            if (DecisionHub.HostLive && __state.Poi != 0) HostOnly.Post(__state.H, "exped.complete", Sys.S(__state.Poi), new Sys.W().L(__state.Poi));
+            try
+            {
+                if (__state.Immediate)
+                {
+                    if (__state.Saved != null) { HostOnly.SetSeed(__state.Saved); return; }
+                    if (DecisionHub.HostLive) HostOnly.Post(__state.H, "exped.complete", Sys.S(__state.Poi), new Sys.W().L(__state.Poi));
+                    return;
+                }
+                if (__instance.Stage == EExpeditionStage.DropStaff) return;   // staff still being dropped
+                var ev = EventStash.TakeLast(__state.Tap, "ExpeditionEvent+Complete");
+                if (ev != null) Expeditions.QueueComplete(__state.Poi, ev);
+            }
+            catch (Exception ex) { CoopPlugin.Error("expedition complete", ex); }
         }
 
-        static void Finalizer(St __state) { if (__state != null) HostOnly.End(__state.H); }
+        static void Finalizer(St __state) { if (__state != null && __state.Immediate) HostOnly.End(__state.H); }
     }
 
     [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.SelectReward))]
@@ -404,22 +477,35 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    /// <summary>The player claims an expedition reward (the reward scene raises RewardClaimed; this listener applies it).</summary>
-    [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.OnRewardClaimed))]
+    /// <summary>The player claims an expedition reward. The reward scene's exit coroutine raises RewardClaimed when claimReward is
+    /// set, and ExpeditionManager.OnRewardClaimed applies it; that listener takes a ref-struct event (no native hook), so the claim
+    /// is taken where the coroutine is made. The claim then runs at once through the op (host: its native run, under the nest;
+    /// client: a request, applied by the host's replay), and the coroutine is told not to claim [guess: claimReward only gates
+    /// the raise; the fade back to the level still runs].</summary>
+    [HarmonyPatch(typeof(TPS.Game.ExpeditionRewards.ExpeditionRewardScene), nameof(TPS.Game.ExpeditionRewards.ExpeditionRewardScene.TransitionBackToLevel))]
     static class Exp_Claim
     {
-        static bool Prefix(ref TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed e, out bool __state)
+        static void Prefix(ref bool claimReward, bool claimedMoveToInventory, Expedition claimedExpedition, IExpeditionRewardInstance claimedReward)
         {
-            __state = false;
-            if (!Sys.Active || e == null) return true;
+            if (!claimReward || !Sys.Active || claimedExpedition == null || claimedReward == null) return;
             try
             {
-                var args = Expeditions.ClaimArgs(e);
-                if (args == null) return true;
-                return Sys.Run(out __state, ActionKind.GameSpecific, args);
+                var ev = new TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed();
+                ev.Expedition = claimedExpedition;
+                ev.Reward = claimedReward;
+                ev.MoveToInventory = claimedMoveToInventory;
+                var args = Expeditions.ClaimArgs(ev);
+                if (args == null) return;
+                bool nest;
+                if (!Sys.Run(out nest, ActionKind.GameSpecific, args)) { claimReward = false; return; }   // client: requested
+                try
+                {
+                    var em = ExpeditionManager.Instance;
+                    if (em != null) { em.OnRewardClaimed(ref ev); claimReward = false; }
+                }
+                finally { Sys.Unnest(nest); }
             }
-            catch (Exception ex) { CoopPlugin.Error("expedition claim intercept", ex); return true; }
+            catch (Exception ex) { CoopPlugin.Error("expedition claim intercept", ex); }
         }
-        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 }
