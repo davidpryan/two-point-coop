@@ -79,6 +79,7 @@ static class UxTest
     {
         Check(RestorePolicy.NeedsRestore(Act(ActionKind.HospitalPolicy), "the host has not allowed you") && RestorePolicy.NeedsRestore(Act(ActionKind.StaffJobs), "the host did not answer; nothing changed here"), "optimistic refusal needs a restore");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.BuildRoom), "no money") && !RestorePolicy.NeedsRestore(null, "x"), "non-optimistic actions change nothing locally");
+        Check(!RestorePolicy.NeedsRestore(Act(ActionKind.RoomSetting), "a player is editing that room"), "a refused room setting needs no resync (never applied on the client)");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.HospitalPolicy), "the game was reloaded; ask again") && !RestorePolicy.NeedsRestore(Act(ActionKind.RoomCosmetic), "not in step with the host"), "no restore when a reload is already happening");
     }
 

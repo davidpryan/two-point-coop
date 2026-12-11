@@ -324,8 +324,10 @@ namespace TwoPointCoop.Core.Coop
             switch (k)
             {
                 case ActionKind.HospitalPolicy: case ActionKind.RoomCosmetic: case ActionKind.PatientOrder: case ActionKind.StaffJobs:
-                case ActionKind.StaffWorkLife: case ActionKind.StaffOutfit: case ActionKind.AssignStaffJob: case ActionKind.RoomSetting: case ActionKind.RoomWhoCanUse:
+                case ActionKind.StaffWorkLife: case ActionKind.StaffOutfit: case ActionKind.AssignStaffJob: case ActionKind.RoomWhoCanUse:
                     return true;
+                // RoomSetting is not optimistic: the client's gate skips the game's change (it waits for the host's replay), and the
+                // inspector reads its labels from the room each frame, so a refusal leaves nothing to put back (it used to resync).
                 default: return false;
             }
         }
