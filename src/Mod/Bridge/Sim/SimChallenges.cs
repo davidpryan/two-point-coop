@@ -48,6 +48,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimMoreDomains.Limbo: ApplyLimboDecision(payload); return true;
                 case SimMoreDomains.AmbulancePatients: ApplyAmbulancePatientsDecision(payload); return true;   // SimEmergency.cs
                 case SimMoreDomains.MonthStats: ApplyStatsDecision(subject, payload); return true;   // SimStats.cs
+                case PestDomain: return ApplyPestDecision(subject, payload);   // SimPests.cs
                 default: return ApplyFollowupDecision(domain, subject, payload);   // SimSpawnFollowups.cs
             }
         }

@@ -373,6 +373,7 @@ namespace TwoPointCoop.Mod.Bridge
                 // first (src/Mod/Bridge/Sim/SimPatients.cs), and outcomes (treatment, death, rage quit, send home) are the host's.
                 if (cm != null) d["people.staffjobs"] = StaffJobsDigest();   // exclusions + rank per staff (StaffManagement.cs)
                 if (cm != null) d["people.patients"] = Inv.S(StreamPatientCount());
+                DigestHashes(d);   // item/research/plot/loan/salary hashes of request-first state (DigestHashes.cs)
             }
             catch (Exception ex) { Log.Error("Digest", ex); }
             return d;
