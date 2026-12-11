@@ -34,6 +34,7 @@ param(
     [int] $TimeoutMinutes = 30,
     [int] $GapSeconds = 40,
     [int] $ExitGraceSeconds = 30,
+    [int] $FailFastSeconds = 60,   # once a copy has failed or died, the others get this long to finish, then are stopped (0 = wait for all)
     [int] $ProgressSeconds = 30,
     [int] $Width = 960,
     [int] $Height = 540,
@@ -205,6 +206,7 @@ try {
 
     $t0 = Get-Date
     $deadline = $t0.AddMinutes($TimeoutMinutes)
+    $failFastAt = $null; $failFast = $false
     $lastProgress = Get-Date
     Say ('Waiting up to ' + $TimeoutMinutes + ' minutes for AUTOTEST DONE in every copy...')
     while ($true) {
@@ -219,6 +221,13 @@ try {
             if ($done) { $finished[$c.Name] = $done; Say ($c.Name + ': ' + $done) }
         }
         if ($finished.Count -ge $copies.Count) { break }
+        # fail fast: a copy that failed or died usually leaves the others waiting at a barrier or for a join until their step
+        # timeouts (5-10 min); the run's verdict is already known, so give them a short grace and stop
+        if ($FailFastSeconds -gt 0 -and -not $failFastAt) {
+            $badOne = @($finished.Keys | Where-Object { $finished[$_] -match 'fail=[1-9]|EXITED' })
+            if ($badOne.Count -gt 0) { $failFastAt = (Get-Date).AddSeconds($FailFastSeconds); Say ('Fail-fast: ' + ($badOne -join ',') + ' failed; the other copies get ' + $FailFastSeconds + ' s to finish') }
+        }
+        if ($failFastAt -and (Get-Date) -gt $failFastAt) { $failFast = $true; Say 'Fail-fast: stopping the remaining copies.'; break }
         if ((Get-Date) -gt $deadline) { $timedOut = $true; Say ('TIMEOUT after ' + $TimeoutMinutes + ' minutes.'); break }
         if (((Get-Date) - $lastProgress).TotalSeconds -ge $ProgressSeconds) {
             $lastProgress = Get-Date
@@ -232,7 +241,7 @@ try {
         }
         Start-Sleep -Seconds 5
     }
-    if (-not $timedOut) {
+    if (-not $timedOut -and -not $failFast) {
         $graceEnd = (Get-Date).AddSeconds($ExitGraceSeconds)
         while ((Get-Date) -lt $graceEnd -and @($procs.Values | Where-Object { -not $_.HasExited }).Count -gt 0) { Start-Sleep -Milliseconds 500 }
     }
@@ -269,7 +278,7 @@ elseif ($diff.Count -gt 0) {
 foreach ($l in $baseLines) { Say $l }
 
 $summary = New-Object System.Collections.Generic.List[string]
-$summary.Add('Scenario ' + $Scenario + ', ' + $stamp + ', copies ' + (($copies | ForEach-Object { $_.Name + '=' + $_.Role }) -join ', ') + ', port ' + $Port + $(if ($timedOut) { ', TIMEOUT after ' + $TimeoutMinutes + ' min' } else { '' }))
+$summary.Add('Scenario ' + $Scenario + ', ' + $stamp + ', copies ' + (($copies | ForEach-Object { $_.Name + '=' + $_.Role }) -join ', ') + ', port ' + $Port + $(if ($timedOut) { ', TIMEOUT after ' + $TimeoutMinutes + ' min' } elseif ($failFast) { ', stopped early (fail-fast ' + $FailFastSeconds + ' s after a failed copy)' } else { '' }))
 $bad = 0
 foreach ($c in $copies) {
     $dest = Join-Path $outDir $c.Name
