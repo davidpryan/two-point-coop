@@ -584,12 +584,9 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnRejectOffer))]
-    static class Hs2_SponsorReject
-    {
-        static bool Prefix(ref TPS.Game.GameEvent.Sponsorship.Reject e, out bool __state) { return HandlerSync2.GateSponsor(e != null ? e.Offer : null, false, out __state); }
-        static void Finalizer(bool __state) { Sys.Unnest(__state); }
-    }
+    // No hook on SponsorshipManager.OnRejectOffer: it is an 11-byte stub (mov rdx,[rdx]; xor; jmp CancelOffer), the same shape
+    // as the MarketingCampaignManager.OnRoomDestroyed stub whose hook crashed level load. A reject is CancelOffer(offer), which
+    // Eco_SponsorCancel already captures as sponsor.cancel.
 
     [HarmonyPatch(typeof(FoundationsMenu.__c), nameof(FoundationsMenu.__c._OnDemolishToolsNuke_b__100_1))]
     static class Hs2_Nuke
