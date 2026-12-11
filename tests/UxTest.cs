@@ -59,6 +59,7 @@ static class UxTest
     static void Activity()
     {
         Check(ActivityText.Describe(Act(ActionKind.HireStaff), null) == "hired a staff member", "generic hire");
+        Check(ActivityText.Describe(Act(ActionKind.TrainStaff)) == "sent staff to train" && ActivityText.Describe(Act(ActionKind.TrainStaff, "cancel", "1")) == "cancelled a training course", "training start / cancel");
         Check(ActivityText.Describe(Act(ActionKind.BuildRoom), a => "GP Office") == "built GP Office", "noun from the game side");
         Check(ActivityText.Describe(Act(ActionKind.PlaceItem, "def", "BenchSofa"), null) == "placed Bench Sofa", "def key prettified");
         Check(ActivityText.Describe(Act(ActionKind.SetPause, "paused", "1")) == "paused" && ActivityText.Describe(Act(ActionKind.SetPause, "paused", "0")) == "resumed", "pause / resume");

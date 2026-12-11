@@ -290,6 +290,7 @@ namespace TwoPointCoop.Mod.Bridge
         public void OnActionRefused(PlayerAction a)
         {
             StepRefused(a);
+            HireRefused(a);   // HireRow.cs
             if (EditRefused(a)) return;
             if (RevertOptimistic(a)) return;
             if (a == null || a.Kind != ActionKind.MoveItem || Role != Core.Coop.Role.Client || !InLevel) return;
@@ -394,6 +395,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var back = new PlayerAction { Player = a.Player, Kind = a.Kind };
                 foreach (var kv in a.Args) back.Args[kv.Key] = kv.Value;
                 back.Args[field] = backTo;
+                back.Args.Remove("default");   // a refused "apply to all" puts the room back, not the type's default (its old value is not known)
                 string why; bool ok;
                 switch (a.Kind)
                 {
@@ -903,6 +905,7 @@ namespace TwoPointCoop.Mod.Bridge
         bool ApplyTraining(PlayerAction a, out string refuse)
         {
             refuse = null;
+            if (a.Get("cancel") == "1") return ApplyTrainingCancel(a, out refuse);   // src/Mod/Bridge/Training.cs
             Room room = Find<Room>(a.Get("room"));
             var logic = room == null ? null : room.GetComponent<RoomLogicTrainingRoom>();
             var course = Defs.Find<QualificationDefinition>(a.Get("course"));
@@ -986,12 +989,14 @@ namespace TwoPointCoop.Mod.Bridge
                 IFloorVisualOverrideDefinition d = name == "" ? null : Defs.AssetByName<FloorVisualOverrideDefinition>(name);
                 if (name != "" && d == null) { refuse = "unknown floor style " + name; return false; }
                 vis.FloorVisualOverride = d;
+                if (a.Get("default") == "1") Game.Level.RoomCustomisations.SetDefaultFloorVisualOverride(room.Definition._type, d);   // "apply to all"
             }
             else if (a.Get("part") == "wall")
             {
                 IWallVisualOverrideDefinition d = name == "" ? null : Defs.AssetByName<WallVisualOverrideDefinition>(name);
                 if (name != "" && d == null) { refuse = "unknown wall style " + name; return false; }
                 vis.WallVisualOverride = d;
+                if (a.Get("default") == "1") Game.Level.RoomCustomisations.SetDefaultWallVisualOverride(room.Definition._type, d);
             }
             else { refuse = "bad cosmetic part"; return false; }
             return true;

@@ -130,7 +130,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client (under the apply flag): the host's pupil gained a qualification.</summary>
         internal bool ApplyQualificationDecision(string domain, byte[] payload)
         {
-            if (domain != QualDomain) return false;
+            if (domain != QualDomain) return ApplyTrainingDecision(domain, payload);   // src/Mod/Bridge/Training.cs
             var r = new R(payload);
             int id = r.I(); string def = r.S();
             Staff s = Find<Staff>(id);
