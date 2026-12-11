@@ -14,6 +14,15 @@ Two to four players run one museum together. One player hosts: their game is the
 
 ## Install
 
+**Installer script (optional):** `install-bepinex-player.ps1` (in the zip's `tools` folder or [tools/windows](../../tools/windows/install-bepinex-player.ps1)) does both steps below for you, writes only inside the game folder and deletes nothing:
+
+```powershell
+.\install-bepinex-player.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Two Point Museum" `
+    -BepInExZip .\BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793.zip -ModZip .\TwoPointMuseumCoop-<version>-Windows.zip -DryRun
+```
+
+Drop `-DryRun` once the list looks right. Or by hand:
+
 ### 1. BepInEx (once)
 
 1. Download **BepInEx Unity (IL2CPP) for Windows (x64)**, build **#793**, from the [BepInEx bleeding-edge builds page](https://builds.bepinex.dev/projects/bepinex_be).
@@ -44,12 +53,12 @@ To update, unzip the new zip over the old one. To uninstall the co-op mod, delet
 ### Host
 
 1. Load a museum.
-2. Open the window, check the port (**7787** by default) and press **Host**.
+2. Open the window and press **Host via Steam** (friends join from Steam), or check the port (**7787** by default) and press **Host** for TCP.
 3. Give your friends your address (see "Connecting over the internet"). Players can join while you play; the game pauses while someone loads.
 
 ### Join
 
-1. From the main menu, the career map or your own museum, type the host's address and press **Join**.
+1. From the main menu, the career map or your own museum, press **Join <host>** under Steam friends, or type the host's address and press **Join**.
 2. If you were in your own museum, it is saved first, as a normal quicksave.
 3. The host's museum loads. From then until you are back at the main menu, **nothing is saved on your computer**: not the host's museum, and nothing earned in it.
 4. **Leave** returns you to the main menu.
@@ -63,7 +72,9 @@ To update, unzip the new zip over the old one. To uninstall the co-op mod, delet
 
 ## Connecting over the internet
 
-Same as Hospital, but with **TCP port 7787**: a VPN such as Tailscale or ZeroTier (easiest), the host's LAN address in the same house, or forwarding TCP 7787 on the host's router. Museum has no Steam lobby option yet. Details: [hosting guide](HOSTING.md).
+**Steam friends (easiest, experimental):** the host presses **Host via Steam** in the co-op window. Friends then see **Join <host name>** in their own co-op window, or use **Join Game** on the host in the Steam friends list, or type the lobby code the host's window shows. The host can also press **Invite <friend>**: the friend gets a notice in the game and a **Join <host> (invited you)** button. Traffic goes through Steam, so nobody opens ports. This is complete in code and simulated tests but not yet tried between two real Steam accounts; if it does not connect, use TCP.
+
+**TCP (port 7787):** a VPN such as Tailscale or ZeroTier, the host's LAN address in the same house, or forwarding TCP 7787 on the host's router. Details: [hosting guide](HOSTING.md).
 
 ## Settings file (optional)
 

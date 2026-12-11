@@ -10,7 +10,7 @@ Your friends' games connect to yours. On the internet, something has to let them
 |---|---|---|---|
 | **1. Automatic (Hospital, TCP)** | Nothing: press **Host** | No | The mod asks your router to open the port (UPnP). The window tells you the address to give out, or why it could not. |
 | **2. Tailscale or ZeroTier** | Everyone installs it once | Yes | The most reliable choice. No router changes. Friends join with your VPN address (`100.x.y.z`). |
-| **3. Steam (Hospital, experimental)** | Nothing | Yes | Steam relays the game when a direct link fails. Not yet tested between two real Steam accounts. |
+| **3. Steam friends (experimental)** | Nothing | Yes | Steam relays the game when a direct link fails. Not yet tested between two real Steam accounts. |
 | **4. Forward the port by hand** | Router settings | No | When your router has UPnP turned off. |
 
 Museum uses TCP port **7787**; Hospital uses **7777**. Every player must use the same port.
@@ -34,9 +34,11 @@ To turn automatic forwarding off, put `upnp=0` in `coop.cfg`. The mod never open
 
 In the Tailscale menu or `tailscale status`, a friend's connection should say **direct**. **relay** works but adds lag; it usually means one side's router is very strict. Allowing UDP 41641 on the host's router often turns it into direct.
 
-### 3. Steam (Hospital, experimental)
+### 3. Steam friends (experimental)
 
-Choose "Steam (experimental)" in the window, press **Host via Steam**, then **Invite friends** or send them the lobby code. Steam tries a direct link and relays through Valve's servers when that fails, so it works behind CGNAT. If it does not connect, use option 2.
+Hospital: choose "Steam (experimental)" in the window, press **Host via Steam**, then **Invite friends** or send them the lobby code.
+Museum: press **Host via Steam** in the co-op window; friends press **Join <host>** in theirs (or use **Join Game** in the Steam
+friends list, or the lobby code), and the host can press **Invite <friend>** to put a "(invited you)" join button on their screen. Steam tries a direct link and relays through Valve's servers when that fails, so it works behind CGNAT. If it does not connect, use option 2.
 
 ### 4. Forward the port by hand
 
