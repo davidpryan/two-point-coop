@@ -18,7 +18,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
-            "hire", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
+            "hire", "sell-item", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
@@ -33,6 +33,7 @@ namespace TpmCoop.Testing
                 case "wait-session": return 600;
                 case "barrier": return 300;
                 case "hire": return 120;
+                case "sell-item": return 60;
                 case "expect-change": return 90;
                 case "expect": return 120;
                 case "expect-same-digest": return 30;
@@ -71,6 +72,7 @@ namespace TpmCoop.Testing
                 case "pause": return Pause(c);
                 case "ticket": return Ticket(c);
                 case "hire": return Hire(c);
+                case "sell-item": return SellItem(c);
                 case "mark": return MarkKey(c);
                 case "expect-change": return ExpectChange(c);
                 case "digest": Bot.Out("DIGEST " + DigestLine()); return StepResult.Pass();
@@ -353,6 +355,33 @@ namespace TpmCoop.Testing
             try { cv.CloseMenu(null); } catch (Exception) { }
             c.State["before"] = staff;
             c.Note = "pressed Hire; n.staff " + staff;
+            return StepResult.Pending;
+        }
+
+        /// <summary>"sell-item": sells the placed, sellable item with the lowest entity id (the same item on every copy, ids are
+        /// shared after the join) through BuildLogic.SellItem, the sell button's call, and waits until it is gone. On a client
+        /// it is a request. Run on both copies at once it is a competing sell of one item.</summary>
+        static StepResult SellItem(StepCtx c)
+        {
+            if (!Settled(c)) return StepResult.Pending;
+            if (c.State.ContainsKey("id"))
+            {
+                long id = c.Get<long>("id");
+                return GameIds.Item(id) == null ? StepResult.Pass("item " + id + " gone (" + c.Get<string>("what") + ")") : StepResult.Pending;
+            }
+            GameItemInstance best = null;
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null || !it.AddedToWorld || !it.CanBeSold) continue;
+                if (it.GetIl2CppType().Name.IndexOf("Animal", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (best == null || it.ID < best.ID) best = it;
+            }
+            if (best == null) return c.Elapsed > 10 ? StepResult.Fail("no placed item that can be sold") : StepResult.Pending;
+            string what = (best.Definition != null ? best.Definition.name : "?") + (best.HasBeenPurchased ? "" : ", not purchased");
+            c.State["id"] = best.ID;
+            c.State["what"] = what;
+            c.Note = "selling item " + best.ID + " (" + what + ")";
+            BuildLogic.SellItem(best, true, false, false, true);
             return StepResult.Pending;
         }
 }
