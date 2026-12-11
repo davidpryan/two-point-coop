@@ -19,12 +19,12 @@ static class CampusTest
         var sw = Stopwatch.StartNew();
         var log = new List<string>();
         CampusLog.Sink = s => { lock (log) log.Add(s); };
-        try { Solo(); GateRules(); Unsupported(); Tcp(); }
+        try { Solo(); GateRules(); Unsupported(); NotInStepYet(); Tcp(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         if (failed > 0) { lock (log) foreach (var l in log.Skip(Math.Max(0, log.Count - 40))) Console.WriteLine("  log: " + l); }
         Console.WriteLine(failed == 0 ? "CAMPUS PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "CAMPUS: " + failed + " FAILED");
         int more = 0;
-        foreach (var suite in new Func<int>[] { RunnerTest.Run, WindowTest.Run, JoinTest.Run })
+        foreach (var suite in new Func<int>[] { RunnerTest.Run, WindowTest.Run, JoinTest.Run, SteamTest.Run })
         {
             int f = suite();
             if (f > 0) { lock (log) foreach (var l in log.Skip(Math.Max(0, log.Count - 40))) Console.WriteLine("  log: " + l); }
@@ -83,6 +83,23 @@ static class CampusTest
         var bad = new FakeCampus("bad", 5);
         bool added = bad.Bridge.Add(new Throwing());
         Check(!added && bad.Bridge.FeatureNames.All(n => n != "throwing"), "a feature that throws while registering is left out");
+    }
+
+    static void NotInStepYet()
+    {
+        var g = new FakeCampus("connecting", 7);
+        var t = new Transport(); t.Connect("127.0.0.1", 1);   // nothing listens there
+        var l = CampusLink.Client(g.Bridge, t, new SessionOptions { Name = "C", ModVersion = "0.1.0", Os = "windows" });
+        try
+        {
+            l.Update();
+            g.PlayerTogglePause(); g.PlayerSetTuition(1234);
+            Check(g.Paused && g.Fee == 1234, "a client still connecting plays its own game as vanilla (no swallowed keys)");
+            g.NewYear();
+            Check(g.Students > 0, "and its own yearly intake is not blocked");
+        }
+        finally { l.Dispose(); }
+        Check(g.Bridge.ClientInStep == null, "dispose clears the in-step check");
     }
 
     sealed class Throwing : ICampusFeature

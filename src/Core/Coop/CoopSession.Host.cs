@@ -190,6 +190,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Scn: if (p.Active) Raise(ScenarioMessage, p.Index, v); break;
                 case Wire.Chat: HostOnChat(p, v); break;
                 case Wire.Ping: HostOnPing(p, v); break;
+                case Wire.Report: HostOnReport(p, v); break;
                 case Wire.Cursor:
                     p.Held = HeldText.Clean(Wire.Get(v, "hd"));
                     p.CurX = Wire.GetFloat(v, "x"); p.CurY = Wire.GetFloat(v, "y"); p.CurZ = Wire.GetFloat(v, "z");
@@ -617,6 +618,7 @@ namespace TwoPointCoop.Core.Coop
             if (st == "ok") { p.Mismatch = 0; return; }
             if (st != "diff") return;   // "skip": not comparable right now
             p.Mismatch++;
+            _mismatchKeys = v.Keys.Where(k => k.StartsWith("d.", StringComparison.Ordinal)).Select(k => k.Substring(2)).OrderBy(k => k, StringComparer.Ordinal).ToList();
             var lines = v.Where(kv => kv.Key.StartsWith("d.", StringComparison.Ordinal)).Select(kv => kv.Key.Substring(2) + ": " + kv.Value).OrderBy(x => x, StringComparer.Ordinal).ToList();
             RaiseNotice("Out of sync with " + p.Name + " (" + p.Mismatch + "/" + _o.DesyncLimit + ")");
             Say("desync with player " + p.Index + " (" + p.Name + ") #" + p.Mismatch + " at #" + Wire.Get(v, "seq") + ": " + Digestbuckets.Summary(lines) + " | " + string.Join("; ", lines.Take(6).ToArray()));

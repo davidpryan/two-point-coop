@@ -26,7 +26,14 @@ namespace TpmCoop
 
         readonly CoopCfg _cfg;
         readonly Stopwatch _clock = Stopwatch.StartNew();
-        Transport _transport;
+        ITransport _transport;
+        ulong _steamHost;   // the Steam host this client reached (to find its new lobby after it comes back)
+
+        /// <summary>Steam friends co-op over the game's own steam_api64 (the game's Steamworks.NET has no networking).
+        /// Polled, no callbacks; without Steam it only reports why and TCP keeps working.</summary>
+        public static readonly SteamCoopLink Steam = new SteamCoopLink(() => new NativeFlatSteam(), "TwoPointMuseumCoop", CoopPlugin.Version, CoopPlugin.Say);
+        /// <summary>The Steam transport while hosting or joining via Steam (lobby code, invites), else null.</summary>
+        public static P2PTransport SteamTransport { get { var r = Instance; return r == null ? null : r._transport as P2PTransport; } }
         double _nextTry;
         string _status = "off";
         string _fatal;
@@ -83,6 +90,9 @@ namespace TpmCoop
                 if (bridge == null) return;
                 Ui.CoopUi.Tick();
                 JoinFlow.Pump();
+                if (Steam.InviteSeen == null) Steam.InviteSeen = f => Ui.CoopUi.Toast(f.Name + " invited you to co-op: open the co-op window (" + Ui.Hotkeys.KeyName + ") to join", ToastKind.Good);
+                Steam.Tick(Now);
+                if (Ctl.Mode == CoopMode.Off) TakeSteamInvite();
                 if (_gen != Ctl.Generation) ApplyIntent(bridge);
                 if (Ctl.Mode == CoopMode.Off) return;
                 if (Session == null)
@@ -114,7 +124,17 @@ namespace TpmCoop
 
         void Begin(MuseumBridge bridge, bool host)
         {
-            if (Ctl.Link != LinkKind.Tcp) { Fail("Steam links are not built for Two Point Museum yet (the game's Steamworks has no networking); use LAN / VPN", bridge); return; }
+            bool steam = Ctl.Link == LinkKind.Steam;
+            if (steam)
+            {
+                if (!Steam.Ready) { SetStatus("waiting for Steam: " + Steam.Why); return; }   // retried in 2 s; the game may still be starting Steam
+                ulong lobby = Ctl.Lobby;
+                if (!host && _steamHost != 0) { ulong now = Steam.FriendLobby(_steamHost); if (now != 0) lobby = now; }   // the host came back with a new lobby
+                try { _transport = host ? Steam.CreateHost(false, _cfg.AllowOtherVersion) : Steam.CreateJoin(lobby); }
+                catch (Exception ex) { Fail("Steam: " + ex.Message, bridge); return; }
+                Start(bridge, host, _transport, true);
+                return;
+            }
             var t = new Transport();
             if (host)
             {
@@ -127,11 +147,18 @@ namespace TpmCoop
                 }
             }
             _transport = t;
+            Start(bridge, host, t, false);
+        }
+
+        void Start(MuseumBridge bridge, bool host, ITransport t, bool steam)
+        {
             _hosting = host;
             Sys.ResetCounters();   // nesting counters and echo tokens start clean with every session
-            string name = string.IsNullOrEmpty(_cfg.Name) ? (host ? "Host" : "Player") : _cfg.Name;
+            string name = string.IsNullOrEmpty(_cfg.Name) ? (steam ? Steam.PersonaName() : "") : _cfg.Name;
+            if (string.IsNullOrEmpty(name)) name = host ? "Host" : "Player";
             var opt = new SessionOptions
             {
+                PlayerKey = steam ? Steam.MyKey() : "",
                 Name = name, ModVersion = CoopPlugin.Version, Log = CoopPlugin.Say, Os = "Windows",
                 MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
             };
@@ -146,6 +173,8 @@ namespace TpmCoop
             {
                 bridge.LocalPlayer = s.LocalIndex;
                 _attempt = 0;
+                var p2p = _transport as P2PTransport;
+                if (p2p != null && p2p.HostSteamId != 0) _steamHost = p2p.HostSteamId;
                 SetStatus("client: joined as player " + s.LocalIndex);
                 Ui.CoopUi.Toast("Joined the host's museum as player " + (s.LocalIndex + 1), ToastKind.Good);
             };
@@ -157,14 +186,20 @@ namespace TpmCoop
             s.PlayerJoined += (i, n) => CoopPlugin.Say("[coop] player " + i + " joined: " + n);
             s.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; CoopPlugin.Say("[coop] player " + i + " left: " + n); };
             s.ActionRefused += (a, r) => { CoopPlugin.Say("[coop] action " + a.Kind + " refused: " + r); Ui.CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
-            if (host)
+            if (host && steam)
+            {
+                SetStatus("host: opening a Steam lobby as " + name);
+                Ui.CoopUi.Toast("Hosting via Steam: invite friends from the co-op window", ToastKind.Good);
+            }
+            else if (host)
             {
                 SetStatus("host: listening on port " + Ctl.Port + " as " + name);
                 Ui.CoopUi.Toast("Hosting on port " + Ctl.Port, ToastKind.Good);
             }
+            else if (steam) SetStatus("client: joining Steam lobby " + P2PTransport.LobbyCode(Ctl.Lobby) + " as " + name + AttemptText());
             else
             {
-                t.Connect(Ctl.Address, Ctl.Port);
+                ((Transport)t).Connect(Ctl.Address, Ctl.Port);
                 SetStatus("client: connecting to " + Ctl.Address + ":" + Ctl.Port + " as " + name + AttemptText());
             }
         }
@@ -276,6 +311,16 @@ namespace TpmCoop
         }
 
         /// <summary>What the session is doing or waiting for (window, status line, logs).</summary>
+        /// <summary>An invite accepted before the game started (+connect_lobby): join that lobby once co-op is off.</summary>
+        void TakeSteamInvite()
+        {
+            ulong lobby = Steam.TakePendingLobby();
+            if (lobby == 0) return;
+            string err;
+            if (Ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(lobby), Ctl.Port, out err)) Ui.CoopUi.Toast("Joining the invited Steam lobby", ToastKind.Info);
+            else Ui.CoopUi.Toast("Steam invite: " + err, ToastKind.Error);
+        }
+
         public static string Phase
         {
             get
@@ -288,17 +333,20 @@ namespace TpmCoop
                 if (Ctl.Mode == CoopMode.Host)
                 {
                     if (s == null) return r._status;
+                    var p2p = r._transport as P2PTransport;
+                    if (p2p != null && !p2p.LobbyReady) return "opening a Steam lobby";
+                    string where = p2p != null ? "Steam lobby " + P2PTransport.LobbyCode(p2p.LobbyId) : "port " + Ctl.Port;
                     int loading = s.LoadingCount, connected = s.Players.Count - 1;
                     if (s.ActivePlayers.Count > 0) return s.ActivePlayers.Count + " client(s) playing" + (loading > 0 ? ", " + loading + " loading" : "");
                     if (loading > 0) return loading + " client(s) loading the save (host waits up to " + r._cfg.LoadTimeoutSeconds + " s)";
                     if (connected > 0) return connected + " client(s) connected, in the handshake";
-                    if (r._leftCount > 0) return "listening on port " + Ctl.Port + ", no client now; " + r._leftCount + " joined and left (last: " + r._lastLeft + ")";
-                    return "listening on port " + Ctl.Port + ", no client connected yet";
+                    if (r._leftCount > 0) return "open on " + where + ", no client now; " + r._leftCount + " joined and left (last: " + r._lastLeft + ")";
+                    return "open on " + where + ", no client connected yet";
                 }
                 if (s == null) return r._status;
                 switch (s.State)
                 {
-                    case ClientState.Connecting: return "connecting to " + Ctl.Address + ":" + Ctl.Port + r.AttemptText();
+                    case ClientState.Connecting: return (Ctl.Link == LinkKind.Steam ? "joining Steam lobby " + P2PTransport.LobbyCode(Ctl.Lobby) : "connecting to " + Ctl.Address + ":" + Ctl.Port) + r.AttemptText();
                     case ClientState.Handshake: return "connected, handshake with the host";
                     case ClientState.Loading:
                     {

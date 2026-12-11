@@ -26,3 +26,12 @@ Nothing here has been read from Campus's files. Each row gives the Hospital name
 | Entity ids | `Entity.ID` + `NetIds` | `ManagedEntity.ID`, `ManagedEntityDirectory.NextLevelID` | `ManagedEntityDirectory` | step 4 |
 | Per-frame pump | UMM `OnUpdate` | `GameApp.Update` postfix (ClassInjector broken on Unity 6) | own `CampusPump` MonoBehaviour; `GameApp.Update` as fallback | `Plugin` |
 | ECS | none | Unity Entities + Burst + Latios | check for `Unity.Entities.dll` | decides step 6 |
+
+## Checked against Hospital 1.30.0 (TH20, read by reflection from the project's Managed copy, 2026-12-11)
+
+Campus is the next game in the same codebase, so these real Hospital shapes are now fallbacks in `src/Game` (Names.cs, ReflectGame.cs, GameRunnerPort.cs, Patches.cs):
+
+- `TH20.GameTime` is **not** a singleton: it is `App.Instance.Level.GameTime`. It has `TimeScaleIndex` (int), `IsPausedByUser` (bool), `IsPausedByMenu`, `IsSuperPaused`, `Init()`, `Update()`, `TogglePause()`, `IncreaseTimeScale(1 arg)`, `DecreaseTimeScale(1 arg)`, and `Destroy()`. ReflectGame now finds GameTime through the level when no postfix has seen it.
+- `TH20.FinanceManager.Balance` is an int, reached as `Level.FinanceManager`, not a singleton. ReflectGame falls back to the level.
+- `TH20.App` has `Level`, `IsLoading`, `IsQuitting`, `QuitToMenu()` (**saves first**), `QuitToMenuDontSave()`, `AutoSaveDeferred/AutoSaveWithOverlay/QuickSaveInstantly/QuickSaveDeferred/Save(name)/SaveMetagameInstantly/SaveMetagameDeferred`, `LoadLevel(4 args)` and `QuickLoad()`. The quit-to-menu list now holds only no-save variants (Museum uses `GameApp.Debug_QuitToMenuDontSave`). The save guard patches these save names, void methods only.
+- `TH20.Level` has `GameTime`, `FinanceManager` and `HandlePauseLogic()`.

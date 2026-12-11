@@ -11,6 +11,8 @@ namespace TwoPointCoop.Mod
         static readonly object Gate = new object();
         static string _path;
 
+        public static string FilePath { get { return _path; } }
+
         public static void Init(string modFolder)
         {
             try

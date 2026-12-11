@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using TPS.Game;
 using Entity = Unity.Entities.Entity;
+using EM = TPS.Core.Entities.EntityManager;
 
 namespace TpmCoop
 {
@@ -16,7 +17,8 @@ namespace TpmCoop
     ///
     /// Host: each host state (SessionOptions.HostStateHz, 4 per second) carries the attributes of the next few level objects in a
     /// round robin over every item and staff member (guests are left out: clients only show puppets of them). Key "attr" in
-    /// HostState.Extra, base64 of: int count, then per object long hostId, int n, n x (long attributeId, float value).
+    /// HostState.Extra, base64 of: int count, then per object long hostId, int n, n x (long attributeId, float value), int flags
+    /// (1 = ECExhibit buzz/thrill/prestige/views follow, 2 = ECFlammable fire state follows).
     /// Client: each value that differs from the local one is set. A full cycle over 400 objects takes about 12 seconds.
     ///
     /// coop.cfg: attr_sync=1 (0 = off), attr_per_tick=8.</summary>
@@ -84,9 +86,15 @@ namespace TpmCoop
                     Entity e;
                     if (!GameIds.TryEntity(id, out e)) continue;
                     var arr = GenericAttributeLogic.CreateSaveData(e);
-                    if (arr == null || arr.Length == 0) continue;
-                    body.L(id).I(arr.Length);
-                    for (int i = 0; i < arr.Length; i++) body.L(arr[i].AttributeDefID).F(arr[i].Value);
+                    int n = arr == null ? 0 : arr.Length;
+                    ECExhibit ex; ECFlammable fl;
+                    bool hasEx = EM.TryGetComponentData<ECExhibit>(e, out ex), hasFl = EM.TryGetComponentData<ECFlammable>(e, out fl);
+                    if (n == 0 && !hasEx && !hasFl) continue;
+                    body.L(id).I(n);
+                    for (int i = 0; i < n; i++) body.L(arr[i].AttributeDefID).F(arr[i].Value);
+                    body.I((hasEx ? 1 : 0) | (hasFl ? 2 : 0));
+                    if (hasEx) WriteExhibit(body, ex);
+                    if (hasFl) WriteFlammable(body, fl);
                     count++;
                 }
                 if (count == 0) return null;
@@ -98,6 +106,52 @@ namespace TpmCoop
                 return Convert.ToBase64String(all);
             }
             catch (Exception ex) { if (_errors++ < 5) CoopPlugin.Error("attr sync read", ex); return null; }
+        }
+
+        // ---- ECS components kept outside generic attributes (written by Burst jobs on every copy). Only the simulated fields are
+        // sent: ids, theft flags and upgrade level come through player actions. TryGet/SetComponentData of both types are in the
+        // game's own code [annot usages].
+
+        static void WriteExhibit(Sys.W w, ECExhibit x)
+        {
+            w.F(x.BuzzRating).F(x.PotentialBuzzRating).F(x.BuzzMultiplier).F(x.PreviousBuzzRating).F(x.BuzzBaseRating)
+             .F(x.ThrillRating).F(x.PotentialThrillRating).F(x.ThrillMultiplier).F(x.PreviousThrillRating).F(x.ThrillBaseRating)
+             .F(x.Prestige).F(x.PredictedPrestige).F(x.PrestigeModifier).I(x.NumberOfViews);
+        }
+
+        static void ReadExhibit(Sys.R r, bool have, Entity e)
+        {
+            float[] f = new float[13];
+            for (int i = 0; i < 13; i++) f[i] = r.F();
+            int views = r.I();
+            ECExhibit x;
+            if (!have || !EM.TryGetComponentData<ECExhibit>(e, out x)) return;
+            if (Math.Abs(x.BuzzRating - f[0]) <= Epsilon && Math.Abs(x.ThrillRating - f[5]) <= Epsilon && Math.Abs(x.Prestige - f[10]) <= Epsilon
+                && Math.Abs(x.PotentialBuzzRating - f[1]) <= Epsilon && x.NumberOfViews == views) return;
+            x.BuzzRating = f[0]; x.PotentialBuzzRating = f[1]; x.BuzzMultiplier = f[2]; x.PreviousBuzzRating = (int)f[3]; x.BuzzBaseRating = f[4];
+            x.ThrillRating = f[5]; x.PotentialThrillRating = f[6]; x.ThrillMultiplier = f[7]; x.PreviousThrillRating = (int)f[8]; x.ThrillBaseRating = f[9];
+            x.Prestige = f[10]; x.PredictedPrestige = f[11]; x.PrestigeModifier = f[12]; x.NumberOfViews = views;
+            EM.SetComponentData<ECExhibit>(e, x);
+        }
+
+        static void WriteFlammable(Sys.W w, ECFlammable x)
+        {
+            w.B(x.IsBurning).B(x.Level.Disabled).F(x.Level.ChangeOverTime).F(x.Level._Value_k__BackingField).F(x.Level._LastValue_k__BackingField).F(x.PreviousValue);
+        }
+
+        static void ReadFlammable(Sys.R r, bool have, Entity e)
+        {
+            bool burning = r.B(), disabled = r.B();
+            float cot = r.F(), val = r.F(), last = r.F(), prev = r.F();
+            ECFlammable x;
+            if (!have || !EM.TryGetComponentData<ECFlammable>(e, out x)) return;
+            if (x.IsBurning == burning && Math.Abs(x.Level._Value_k__BackingField - val) <= Epsilon) return;
+            x.IsBurning = burning;
+            var lv = x.Level;
+            lv.Disabled = disabled; lv.ChangeOverTime = cot; lv._Value_k__BackingField = val; lv._LastValue_k__BackingField = last;
+            x.Level = lv;
+            x.PreviousValue = prev;
+            EM.SetComponentData<ECFlammable>(e, x);
         }
 
         /// <summary>Client: set every value that differs.</summary>
@@ -127,6 +181,9 @@ namespace TpmCoop
                         if (Math.Abs(cur.UnclampedValue - val) <= Epsilon) continue;
                         GenericAttributeLogic.TrySetValueByID(e, attr, ref val);
                     }
+                    int flags = r.I();
+                    if ((flags & 1) != 0) ReadExhibit(r, have, e);
+                    if ((flags & 2) != 0) ReadFlammable(r, have, e);
                 }
             }
             catch (Exception ex) { if (_errors++ < 5) CoopPlugin.Error("attr sync apply", ex); }

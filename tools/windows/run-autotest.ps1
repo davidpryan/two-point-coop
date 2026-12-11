@@ -36,6 +36,7 @@ param(
     [int] $Height = 720,
     [switch] $LowMemory,          # low-memory profile for the copies (default on with 3 or more copies)
     [switch] $Sound,         # keep the game's sound (test copies are muted by default: mute=1 in coop-test.flag)
+    [string] $Net = '',      # simulated network on every copy: a profile (good-wifi, bad-link) or "latency_ms jitter_ms loss_percent [upload_KBps]"
     [switch] $NoLowMemory,        # off even with 3 or more copies
     [switch] $Headless,           # EXPERIMENTAL: also -batchmode -nographics (no window, no GPU device); untested, see docs/TESTING.md
     [int] $LowFps = 30,           # maximum FPS in the profile (the game's minimum is 30)
@@ -103,6 +104,7 @@ foreach ($c in $copies) {
     # the profile is a property of the test copy's own flag file (rewritten every run, so an old run never sticks)
     Set-LowMemoryFlag $c.Dir $lowMem $LowFps $LowTextureLimit $Root $Source
     Set-MuteFlag $c.Dir (-not $Sound) $Root $Source
+    Set-NetSimFlag $c.Dir $Net $Root $Source
     if ($Deploy) {
         $modDir = Join-Path $c.Dir 'Mods\TwoPointCoop'
         New-Item -ItemType Directory -Force -Path $modDir | Out-Null

@@ -90,6 +90,10 @@ Start a career on your own copy once (any slot), go back to the main menu, then 
 
 A resync reloads the host's game on a client to fix a difference; a few during a long session are normal. Many in a row point to a bug: keep playing if you can, then send everyone's logs.
 
+### Something looks different between players
+
+Press "Report a desync" in the co-op window (any player). Every copy writes a folder under `CoopReports` in its game folder (named with the same time stamp). Zip the folders from each PC and send them with a short note on what looked wrong.
+
 ### Lag or slow joining
 
 - Pings over about 150 ms make requests feel slow; a VPN with a direct connection (Tailscale shows "direct" rather than "relay") helps.

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using TPS.Game;
 using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Core.Net;
 using UnityEngine;
 using Color = unitycore::UnityEngine.Color;
 using Matrix4x4 = unitycore::UnityEngine.Matrix4x4;
@@ -27,7 +28,9 @@ namespace TpmCoop.Ui
     {
         static readonly ToastQueue Toasts = new ToastQueue();
         static bool _open;
-        static string _nameText, _ipText, _portText;
+        static string _nameText, _ipText, _portText, _lobbyText = "";
+        static List<KeyValuePair<ulong, string>> _online = new List<KeyValuePair<ulong, string>>();
+        static double _onlineAt = -1;
         static bool _inited;
         static string _saveNote = "";
         static int _errors;
@@ -131,7 +134,7 @@ namespace TpmCoop.Ui
             }
             y = ctl.Active ? DrawActive(ctl, lx, y, w) : DrawSetup(lx, y, w);
             y = DrawPlayers(lx, y, w);
-            GUI.Label(new Rect(lx, y, w, Line * 2), "Keys: " + Hotkeys.Help + ". Each player needs their own copy; LAN or VPN (Tailscale / ZeroTier)."); y += Line * 2;
+            GUI.Label(new Rect(lx, y, w, Line * 2), "Keys: " + Hotkeys.Help + ". Each player needs their own copy; Steam friends, LAN or VPN (Tailscale / ZeroTier)."); y += Line * 2;
             _h = y - y0 + Pad;
         }
 
@@ -173,6 +176,68 @@ namespace TpmCoop.Ui
             GUI.Label(new Rect(lx, y, w, Line * 3), "Join works from the main menu or the career map: the host's museum is loaded for you and nothing is saved on your side while you play in it. Add :port if it is not " + (CoopCfg.Current == null ? 7787 : CoopCfg.Current.Port) + ".");
             y += Line * 3;
             if (!string.IsNullOrEmpty(_saveNote)) { GUI.Label(new Rect(lx, y, w, Line), _saveNote); y += Line; }
+            return DrawSteamSetup(lx, y, w);
+        }
+
+        /// <summary>Steam friends: host via Steam, join by lobby code, or join a friend who hosts (invites first).</summary>
+        static float DrawSteamSetup(float lx, float y, float w)
+        {
+            var st = Runner.Steam;
+            string err;
+            y += 4;
+            GUI.Label(new Rect(lx, y, w, Line), "Steam friends (no addresses, no port forwarding)"); y += Line;
+            if (!st.Ready) { GUI.Label(new Rect(lx, y, w, Line * 2), "Steam: " + st.Why); return y + Line * 2; }
+            if (Button(new Rect(lx, y, 220, Line + 2), InLevel ? "Host via Steam" : "Host via Steam (after loading)"))
+            {
+                Commit();
+                if (!CoopCfg.Ctl.TryHost(LinkKind.Steam, CoopCfg.Current == null ? 7787 : CoopCfg.Current.Port, out err)) Toast(err, ToastKind.Error);
+            }
+            y += Line + 6;
+            GUI.Label(new Rect(lx, y, 90, Line), "Lobby code");
+            _lobbyText = GUI.TextField(new Rect(lx + 95, y, w - 95 - 100, Line - 2), _lobbyText ?? "");
+            if (Button(new Rect(lx + w - 95, y, 95, Line), "Join code"))
+            {
+                Commit();
+                if (!CoopCfg.Ctl.TryJoin(LinkKind.Steam, _lobbyText, 7787, out err)) Toast(err, ToastKind.Error);
+            }
+            y += Line + 4;
+            int n = 0;
+            foreach (var f in st.Friends)
+            {
+                if (f.Lobby == 0 || n >= 8) continue;
+                n++;
+                if (Button(new Rect(lx, y, w, Line + 2), "Join " + f.Name + (f.InvitedMe ? " (invited you)" : "")))
+                {
+                    if (CoopCfg.Ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(f.Lobby), 7787, out err)) Toast("Co-op: joining a friend through Steam", ToastKind.Info);
+                    else Toast(err, ToastKind.Error);
+                }
+                y += Line + 4;
+            }
+            if (n == 0) { GUI.Label(new Rect(lx, y, w, Line * 2), "No friend is hosting co-op right now. A friend's invite shows up here, or use Join Game in Steam."); y += Line * 2; }
+            return y;
+        }
+
+        /// <summary>Hosting through Steam: the lobby code and an Invite button per online friend.</summary>
+        static float DrawSteamHost(CoopController ctl, float lx, float y, float w)
+        {
+            if (ctl.Mode != CoopMode.Host || ctl.Link != LinkKind.Steam) return y;
+            var t = Runner.SteamTransport;
+            if (t == null || !t.LobbyReady) { GUI.Label(new Rect(lx, y, w, Line), "Opening a Steam lobby..."); return y + Line; }
+            GUI.Label(new Rect(lx, y, w, Line), "Lobby code: " + P2PTransport.LobbyCode(t.LobbyId) + "  (friends can also use Join Game in Steam)"); y += Line + 2;
+            if (Button(new Rect(lx, y, 200, Line + 2), "Steam invite dialog")) t.InviteFriends();
+            y += Line + 6;
+            if (_onlineAt < 0 || Runner.Now - _onlineAt > 5) { _onlineAt = Runner.Now; try { _online = t.OnlineFriends(); } catch (Exception) { _online = new List<KeyValuePair<ulong, string>>(); } }
+            int n = 0;
+            foreach (var f in _online)
+            {
+                if (n++ >= 8) break;
+                if (Button(new Rect(lx, y, w, Line + 2), "Invite " + f.Value))
+                {
+                    if (t.Invite(f.Key)) Toast("Invite sent to " + f.Value, ToastKind.Good);
+                    else Toast("Could not send the invite", ToastKind.Error);
+                }
+                y += Line + 4;
+            }
             return y;
         }
 
@@ -182,7 +247,7 @@ namespace TpmCoop.Ui
             if (ctl.Mode == CoopMode.Host && !InLevel) { GUI.Label(new Rect(lx, y, w, Line * 2), "Load a save (or start a museum): joining opens once a museum is running."); y += Line * 2; }
             if (ctl.Mode == CoopMode.Join) { GUI.Label(new Rect(lx, y, w, Line * 2), "Leaving takes you back to the main menu without saving the host's museum."); y += Line * 2; }
             if (Button(new Rect(lx, y, 160, Line + 2), ctl.Mode == CoopMode.Host ? "Stop hosting" : "Leave")) ctl.Leave();
-            return y + Line + 8;
+            return DrawSteamHost(ctl, lx, y + Line + 8, w);
         }
 
         static float DrawPlayers(float lx, float y, float w)

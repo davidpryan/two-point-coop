@@ -18,14 +18,15 @@ namespace TpcCoop.Game
             _version = version;
             Resolve();
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            Join = new JoinMachine(new PendingJoinSteps(), () => clock.Elapsed.TotalSeconds, () => _version);
+            JoinSteps = new PendingJoinSteps();
+            Join = new JoinMachine(JoinSteps, () => clock.Elapsed.TotalSeconds, () => _version);
         }
 
         /// <summary>Set by the GameTime postfix in Patches; cleared when it is destroyed or a level unloads.</summary>
         public static object GameTimeObj;
 
-        Type _gameTime, _finance, _level;
-        PropertyInfo _paused, _speed, _balance, _levelProp, _levelConfig;
+        Type _gameTime, _finance, _level, _app;
+        PropertyInfo _paused, _speed, _balance, _levelProp, _levelConfig, _appLevel, _levelGameTime, _levelFinance;
 
         void Resolve()
         {
@@ -37,7 +38,44 @@ namespace TpcCoop.Game
             _level = Names.Find(Names.LevelManager);
             _levelProp = Names.Prop(_level, Names.LevelProp);
             _levelConfig = Names.Prop(_level, Names.LevelConfigProp);
+            _app = Names.Find(Names.AppTypes);
+            _appLevel = Names.Prop(_app, Names.AppLevelProp);
         }
+
+        /// <summary>The running level object: LevelManager.Instance.Level (Museum) or App.Instance.Level (Hospital).</summary>
+        object AnyLevel()
+        {
+            var lv = LevelObj();
+            if (lv != null) return lv;
+            var app = Names.Singleton(_app);
+            if (app == null || _appLevel == null) return null;
+            try { return _appLevel.GetValue(app, null); } catch (Exception) { return null; }
+        }
+
+        /// <summary>A property of the running level by name (Hospital keeps GameTime and FinanceManager there).</summary>
+        object FromLevel(ref PropertyInfo cache, string[] names)
+        {
+            var lv = AnyLevel();
+            if (lv == null) return null;
+            if (cache == null || !cache.DeclaringType.IsInstanceOfType(lv)) cache = Names.Prop(lv.GetType(), names);
+            if (cache == null) return null;
+            try { return cache.GetValue(lv, null); } catch (Exception) { return null; }
+        }
+
+        /// <summary>GameTime: the instance the postfix saw, else the level's GameTime property.</summary>
+        object Time
+        {
+            get
+            {
+                if (GameTimeObj != null) return GameTimeObj;
+                var t = FromLevel(ref _levelGameTime, Names.LevelGameTimeProp);
+                if (t != null && _gameTime != null && _gameTime.IsInstanceOfType(t)) GameTimeObj = t;
+                return t;
+            }
+        }
+
+        /// <summary>FinanceManager: singleton (Museum) or the level's property (Hospital).</summary>
+        object Finance { get { return Names.Singleton(_finance) ?? FromLevel(ref _levelFinance, Names.LevelFinanceProp); } }
 
         public Type GameTimeType { get { return _gameTime; } }
 
@@ -52,9 +90,9 @@ namespace TpcCoop.Game
         {
             get
             {
-                if (GameTimeObj == null) return false;
-                if (_level == null || _levelProp == null) return true;   // no level manager found: GameTime alone decides
-                return LevelObj() != null;
+                if (Time == null) return false;
+                if ((_level == null || _levelProp == null) && (_app == null || _appLevel == null)) return true;   // no level holder found: GameTime alone decides
+                return AnyLevel() != null;
             }
         }
 
@@ -79,20 +117,27 @@ namespace TpcCoop.Game
 
         public long Balance
         {
-            get { var fm = Names.Singleton(_finance); return fm != null && _balance != null ? Convert.ToInt64(_balance.GetValue(fm, null)) : 0; }
-            set { var fm = Names.Singleton(_finance); if (fm != null && _balance != null && _balance.CanWrite) _balance.SetValue(fm, Convert.ChangeType(value, _balance.PropertyType), null); }
+            get { var fm = Finance; return fm != null && _balance != null ? Convert.ToInt64(_balance.GetValue(fm, null)) : 0; }
+            set { var fm = Finance; if (fm != null && _balance != null && _balance.CanWrite) _balance.SetValue(fm, To(value, _balance.PropertyType), null); }
         }
 
         public int SpeedIndex
         {
-            get { return GameTimeObj != null && _speed != null ? Convert.ToInt32(_speed.GetValue(GameTimeObj, null)) : 0; }
-            set { if (GameTimeObj != null && _speed != null && _speed.CanWrite) _speed.SetValue(GameTimeObj, Convert.ChangeType(value, _speed.PropertyType), null); }
+            get { var t = Time; return t != null && _speed != null ? Convert.ToInt32(_speed.GetValue(t, null)) : 0; }
+            set { var t = Time; if (t != null && _speed != null && _speed.CanWrite) _speed.SetValue(t, To(value, _speed.PropertyType), null); }
         }
 
         public bool PausedByUser
         {
-            get { return GameTimeObj != null && _paused != null && (bool)_paused.GetValue(GameTimeObj, null); }
-            set { if (GameTimeObj != null && _paused != null && _paused.CanWrite) _paused.SetValue(GameTimeObj, value, null); }
+            get { var t = Time; return t != null && _paused != null && Convert.ToBoolean(_paused.GetValue(t, null)); }
+            set { var t = Time; if (t != null && _paused != null && _paused.CanWrite) _paused.SetValue(t, To(value, _paused.PropertyType), null); }
+        }
+
+        /// <summary>A number or bool converted to a property's type, enums included (Convert.ChangeType cannot make an enum).</summary>
+        public static object To(object value, Type t)
+        {
+            if (t.IsEnum) return Enum.ToObject(t, Convert.ChangeType(value, Enum.GetUnderlyingType(t)));
+            return Convert.ChangeType(value, t);
         }
 
         public void ReadCalendar(out int year, out int month, out int day) { year = 0; month = 0; day = 0; }   // TODO: TimelineManager / academic year
@@ -100,6 +145,7 @@ namespace TpcCoop.Game
 
         /// <summary>Client join steps (src/Shared/Join.cs JoinMachine). The game-specific steps wait for confirmed names.</summary>
         public readonly JoinMachine Join;
+        public readonly IJoinSteps JoinSteps;
 
         public byte[] SaveLevel()
         {
@@ -127,6 +173,6 @@ namespace TpcCoop.Game
         public bool StartCareer() { return false; }
         public void StartLoadHostLevel(CampusSnapshot snap, string scratchPath) { }
         public bool HostLevelUp { get { return false; } }
-        public void StartQuitToMenu() { }
+        public void StartQuitToMenu() { GameRunnerPort.QuitToMenu(); }
     }
 }

@@ -39,6 +39,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Build: `tools/build-mod.sh <TPH_Data/Managed>` (in the cloud: `/mnt/user-data/uploads/TPH/TPH_Data/Managed`, copy at `/mnt/project-files/.ref/tph-1.30.0-managed/`).
 - Test: `tools/test.sh` (game-free suites + reflect-check). Internet tier (stalls, dead links, shared upload, far-away/mobile/slow-upload profiles, UPnP): `docs/INTERNET.md`.
 - Hooks: `tools/hook-inventory/run.sh <Managed> bin/TwoPointCoop.dll`, then rename the `game` line to `1.30.0` into `hooks/hooks-1.30.0.txt`.
+- After a game update: `tools/fingerprint/run.sh check|suggest|make <Managed>` (fingerprints in `hooks/fingerprints-1.30.0.txt`), see `docs/RELEASING.md`.
 - Version: `tools/version.sh set hospital X.Y.Z` plus a `## Hospital X.Y.Z (date)` CHANGELOG entry (CI runs `--check`).
 - Package: `tools/package.sh hospital` (output `dist/`). Release steps: `docs/RELEASING.md`.
 - CI: "Core tests (mono)" and "Core as the Museum plugin builds it (.NET)". Merge when both pass.
@@ -53,7 +54,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 ## PC testing (BIG-DIPPER)
 
 - Real game at `F:\TPH`: never modify it or the owner's saves. Test copies `F:\tph-coop-test\A` and `B` only (4-player stays in the simulator).
-- Scripts: `tools/windows/run-autotest.ps1` (mutes both copies unless `-Sound`), `launch-two.ps1`. Use `-Port 7787` (Kingmaker holds 7777). Stop only pids we started; run `check-owner-untouched -Compare` after.
+- Scripts: `tools/windows/run-autotest.ps1` (mutes both copies unless `-Sound`), `launch-two.ps1`. Use `-Port 7787` (Kingmaker holds 7777). `-Net bad-link` simulates a poor internet link in real game runs. Stop only pids we started; run `check-owner-untouched -Compare` after.
 - Probe builds go on the `probe-build` branch (`dist/` force-added) for the PC to pull.
 - Hospital and Museum take turns on the PC for game tests; bug fixing continues in the cloud at all times.
 - Scenarios: smoke-solo, coop-two/three/four, coop-client-actions, coop-features, coop-soak, coop-marathon (26 x 15 days).
@@ -64,4 +65,5 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Hospital 0.12.0 (main). 0.10.9 was the first all-clean PC batch. Fixed since: long-run item drift (0.11.1, SpawnItem props), mute (0.11.2), decompile-sweep gaps (0.12.0).
 - 0.13.0: internet play (dead-link silence limit 30 s, load limit counts from the end of the save transfer, dual-stack IPv6, UPnP port forwarding with CGNAT advice). Player guide `docs/players/HOSTING.md`.
 - Open: confirm 0.11.1+ marathon has no item drift in game; installer script lacks `exit 0`; Steam path untested between two real accounts.
+- Steam friends co-op for all games: `docs/STEAM.md` (Museum/Campus use the callback-free flat-API backend; tested on a simulated Steam only).
 - Living docs: `docs/GAPS-REVIEW.md` (gap sweeps), `docs/FEATURES.md` (what syncs), `CHANGELOG.md`.

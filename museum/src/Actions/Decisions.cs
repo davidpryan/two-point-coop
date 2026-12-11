@@ -75,7 +75,7 @@ namespace TpmCoop
     ///
     /// The seed record also carries the host's level id counter (GameIds.Next) from before the call: the client replays inside
     /// GameIds.PinCounter, so whatever the generator creates (VIPs, inspectors, guest groups, events, adoptions) gets the host's ids
-    /// and not client-range ones. Record: int s0..s3, long nid, then the domain's own fields.
+    /// and not client-range ones. Record: the random state (see Seed: UnityEngine.Random and RandomUtils), long nid, then the domain's own fields.
     ///
     /// Patch classes: Prefix = <see cref="Pre"/>, Postfix = <see cref="Post"/> (emits), Finalizer = <see cref="End"/> (lowers the depth;
     /// a finalizer also runs when the generator throws, so the depth cannot stay raised and silence every later decision).</summary>
@@ -112,25 +112,87 @@ namespace TpmCoop
             DecisionHub.Emit(domain, subject, all);
         }
 
+        /// <summary>The random state record: UnityEngine.Random (int s0..s3), then the game's other generator,
+        /// TPS.Core.Utils.RandomUtils.GlobalInstance (an Il2CppSystem.Random: int n, then n ints = _inext, _inextp, _seedArray; n = 0
+        /// when it is not there). RandomUtils is what RandomEnum, NextFloat, NextBool and NextInteger draw from (adoptions, reward
+        /// quality, expedition impacts, item spawners) [asm: RandomUtils.NextFloat reads the static GlobalInstance].</summary>
         public static byte[] Seed()
         {
-            var s = unitycore::UnityEngine.Random.state;
-            var w = new Sys.W().I(s.s0).I(s.s1).I(s.s2).I(s.s3);
+            var w = new Sys.W();
+            WriteState(w);
             return w.ToArray();
+        }
+
+        static void WriteState(Sys.W w)
+        {
+            var s = unitycore::UnityEngine.Random.state;
+            w.I(s.s0).I(s.s1).I(s.s2).I(s.s3);
+            int[] g = null;
+            try
+            {
+                var rnd = TPS.Core.Utils.RandomUtils.GlobalInstance;
+                var arr = rnd != null ? rnd._seedArray : null;
+                if (arr != null)
+                {
+                    g = new int[arr.Length + 2];
+                    g[0] = rnd._inext; g[1] = rnd._inextp;
+                    for (int i = 0; i < arr.Length; i++) g[i + 2] = arr[i];
+                }
+            }
+            catch (Exception ex) { if (_rndErrors++ < 3) CoopPlugin.Error("read RandomUtils state", ex); g = null; }
+            w.I(g == null ? 0 : g.Length);
+            if (g != null) foreach (int v in g) w.I(v);
+        }
+
+        static int _rndErrors;
+
+        /// <summary>Reads one random state record (see <see cref="Seed"/>) from <paramref name="r"/> and returns it as bytes.</summary>
+        public static byte[] ReadSeed(Sys.R r)
+        {
+            var w = new Sys.W().I(r.I()).I(r.I()).I(r.I()).I(r.I());
+            int n = r.I();
+            w.I(n);
+            for (int i = 0; i < n; i++) w.I(r.I());
+            return w.ToArray();
+        }
+
+        /// <summary>Appends a random state record made by <see cref="Seed"/> to <paramref name="w"/>.</summary>
+        public static void WriteSeed(Sys.W w, byte[] seed)
+        {
+            var r = new Sys.R(seed);
+            w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
+            int n = r.I();
+            w.I(n);
+            for (int i = 0; i < n; i++) w.I(r.I());
         }
 
         /// <summary>Random state followed by the level id counter (the record <see cref="Replay"/> reads).</summary>
         static byte[] SeedWithCounter()
         {
-            var s = unitycore::UnityEngine.Random.state;
-            return new Sys.W().I(s.s0).I(s.s1).I(s.s2).I(s.s3).L(GameIds.Next).ToArray();
+            var w = new Sys.W();
+            WriteState(w);
+            return w.L(GameIds.Next).ToArray();
         }
 
-        /// <summary>Sets UnityEngine.Random's state from a <see cref="Seed"/> record (no restore).</summary>
-        public static void SetSeed(byte[] seed)
+        /// <summary>Sets both generators from a <see cref="Seed"/> record (no restore).</summary>
+        public static void SetSeed(byte[] seed) { SetState(new Sys.R(seed)); }
+
+        static void SetState(Sys.R r)
         {
-            var r = new Sys.R(seed);
             unitycore::UnityEngine.Random.state = new unitycore::UnityEngine.Random.State { s0 = r.I(), s1 = r.I(), s2 = r.I(), s3 = r.I() };
+            int n = r.I();
+            int[] g = new int[n];
+            for (int i = 0; i < n; i++) g[i] = r.I();
+            if (n < 2) return;
+            try
+            {
+                var rnd = TPS.Core.Utils.RandomUtils.GlobalInstance;
+                var arr = rnd != null ? rnd._seedArray : null;
+                if (arr == null || arr.Length != n - 2) return;
+                rnd._inext = g[0]; rnd._inextp = g[1];
+                for (int i = 0; i < arr.Length; i++) arr[i] = g[i + 2];
+            }
+            catch (Exception ex) { if (_rndErrors++ < 3) CoopPlugin.Error("set RandomUtils state", ex); }
         }
 
         /// <summary>Client: run <paramref name="call"/> under the host's Random state and id counter. The reader is positioned after
@@ -138,12 +200,12 @@ namespace TpmCoop
         public static void Replay(byte[] payload, Action<Sys.R> call)
         {
             var r = new Sys.R(payload);
-            var host = new unitycore::UnityEngine.Random.State { s0 = r.I(), s1 = r.I(), s2 = r.I(), s3 = r.I() };
+            byte[] host = ReadSeed(r);
             long nid = r.L();
-            var mine = unitycore::UnityEngine.Random.state;
-            unitycore::UnityEngine.Random.state = host;
+            byte[] mine = Seed();
+            SetSeed(host);
             try { using (GameIds.PinCounter(nid)) call(r); }
-            finally { unitycore::UnityEngine.Random.state = mine; }
+            finally { SetSeed(mine); }
         }
 
         /// <summary>Registers a decision domain whose handler is a seeded replay.</summary>

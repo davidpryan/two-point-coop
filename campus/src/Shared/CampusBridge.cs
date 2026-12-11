@@ -27,6 +27,14 @@ namespace TpcCoop
         public CampusRole Role = CampusRole.Solo;
         /// <summary>This copy's player index (0 = host), set by the runner once the session knows it.</summary>
         public int LocalPlayer;
+        /// <summary>Client only: true while the session is getting or has the host's game (Loading or Active). While it is
+        /// still connecting, retrying or in the handshake, the local game runs as vanilla. Null = always (tests).</summary>
+        public Func<bool> ClientInStep;
+
+        bool ClientGateOpen
+        {
+            get { var f = ClientInStep; if (f == null) return true; try { return f(); } catch (Exception) { return false; } }
+        }
 
         /// <summary>True while the bridge itself calls game methods (apply, replay, mirror), so the intercepts let those calls
         /// through instead of turning them into requests again.</summary>
@@ -70,7 +78,8 @@ namespace TpcCoop
         {
             if (Applying || Role == CampusRole.Solo || LocalAction == null) return false;
             bool host = Role == CampusRole.Host;
-            if (host && !_game.InLevel) return false;
+            if (host && !InLevel) return false;
+            if (!host && !ClientGateOpen) return false;
             var a = new PlayerAction { Kind = kind, Player = LocalPlayer };
             for (int i = 0; i + 1 < kv.Length; i += 2) a.Args[kv[i]] = kv[i + 1];
             if (host) a.Args["done"] = "1";
@@ -97,7 +106,7 @@ namespace TpcCoop
         }
 
         /// <summary>True on a client in a level while the bridge is not applying: host-only generation must be blocked.</summary>
-        public bool BlockLocalGeneration { get { return Role == CampusRole.Client && !Applying && _game.InLevel; } }
+        public bool BlockLocalGeneration { get { return Role == CampusRole.Client && !Applying && ClientGateOpen && InLevel; } }
 
         // ---- IGameBridge: level
 
@@ -171,16 +180,25 @@ namespace TpcCoop
             Applying = true;
             try
             {
-                if (_game.Balance != s.Balance) _game.Balance = s.Balance;
-                if (_game.SpeedIndex != s.SpeedIndex) _game.SpeedIndex = s.SpeedIndex;
-                if (_game.PausedByUser != s.Paused) _game.PausedByUser = s.Paused;
+                // each value on its own: one that fails (a renamed or retyped member) must not stop the others
+                try { if (_game.Balance != s.Balance) _game.Balance = s.Balance; } catch (Exception ex) { MirrorError("balance", ex); }
+                try { if (_game.SpeedIndex != s.SpeedIndex) _game.SpeedIndex = s.SpeedIndex; } catch (Exception ex) { MirrorError("speed", ex); }
+                try { if (_game.PausedByUser != s.Paused) _game.PausedByUser = s.Paused; } catch (Exception ex) { MirrorError("pause", ex); }
                 foreach (var f in _features)
                 {
-                    try { f.ApplyMirror(s.Extra); } catch (Exception ex) { CampusLog.Error("mirror apply " + f.Name, ex); }
+                    try { f.ApplyMirror(s.Extra); } catch (Exception ex) { MirrorError(f.Name, ex); }
                 }
             }
-            catch (Exception ex) { CampusLog.Error("apply host state", ex); }
             finally { Applying = was; }
+        }
+
+        readonly Dictionary<string, int> _mirrorErrors = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        /// <summary>Host state arrives several times a second: log each failing value a few times, not forever.</summary>
+        void MirrorError(string what, Exception ex)
+        {
+            int n; _mirrorErrors.TryGetValue(what, out n); _mirrorErrors[what] = n + 1;
+            if (n < 3) CampusLog.Error("mirror " + what + (n == 2 ? " (further errors not logged)" : ""), ex);
         }
 
         // ---- decisions and entities

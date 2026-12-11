@@ -18,6 +18,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Players can join a host over IPv6 (`[2001:db8::5]:7777`); the host listens on IPv4 and IPv6 at once.
 - Museum shares the dead-link and download fixes (same session code).
 
+## Hospital 0.12.2 (2026-12-11)
+
+- Two Point Hospital: a "Report a desync" button in the co-op window. One press makes every player's copy save its mod log, game state and a summary into a `CoopReports` folder next to the game; zip those folders from each PC and send them.
+
 ## Hospital 0.12.1 (2026-12-11)
 
 - Two Point Hospital: fewer false "out of step" reloads (litter and other items the game makes itself are left out of the
