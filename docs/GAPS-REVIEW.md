@@ -201,7 +201,7 @@ Traced the host's second request (`Actions.cs` Apply: EditGuard, HostHoldGuard, 
 
 No mod code changed, so no version bump.
 
-## Sweep 9 (2026-12-11, bug review of the sweep 5/6 code and 3-4 player cases, [IL])
+## Sweep 9b (gap thread; 2026-12-11, bug review of the sweep 5/6 code and 3-4 player cases, [IL])
 
 (a) Sweep 5/6 code (SnapshotHeld.cs, Sim/SimTimers.cs, src/Core/SharedRoll.cs, Sim/SimSubGoals.cs and their call sites), checked against the decompile.
 
