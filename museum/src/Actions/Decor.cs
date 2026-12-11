@@ -104,6 +104,15 @@ namespace TpmCoop
                 case "rect": tm.ModifyRectangle(BuildNet.G(a.Get("a")), BuildNet.G(a.Get("b")), mat, out n); break;
                 case "diag": tm.ModifyRectangleDiagonal(BuildNet.G(a.Get("a")), BuildNet.G(a.Get("b")), BuildNet.G(a.Get("anchor")), BuildNet.Tiles(a.Get("mask")), mat, out n); break;
                 case "tri": tm.ModifyTileTriangle(BuildNet.I(a.Get("shift")), BuildNet.G(a.Get("anchor")), mat, out n); break;
+                case "flood":
+                    {
+                        TPS.Core.Grid.NativeGridArray<int> res;
+                        if (tm.FloodFillDiagonalsAndWalls(fa, BuildNet.G(a.Get("anchor")), BuildNet.I(a.Get("shift")), mat, out res, out n, a.Get("same") == "1"))
+                        {
+                            try { tm.ApplyFloodMaterialChanges(fa, res, mat); } finally { try { res.Dispose(); } catch (Exception) { } }
+                        }
+                        break;
+                    }
                 default: refuse = "unknown tiles kind " + a.Get("kind"); return false;
             }
             try { fa.OnTilesChanged(true, true, false, false); } catch (Exception ex) { CoopPlugin.Error("tiles refresh", ex); }
@@ -271,6 +280,29 @@ namespace TpmCoop
         static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
+    /// <summary>The floor tool's fill (bucket) mode: CursorModeFloorTiles.OnDragEnd calls FloodFillDiagonalsAndWalls and, when it
+    /// finds tiles, ApplyFloodMaterialChanges. Neither went through the rect/diag/tri hooks, so fills were never shared. The gate sits
+    /// on the flood search: a blocked client returns false, so the caller applies and charges nothing.</summary>
+    [HarmonyPatch(typeof(FloorAreaTileMaterials), nameof(FloorAreaTileMaterials.FloodFillDiagonalsAndWalls))]
+    static class Tiles_Flood
+    {
+        static bool Prefix(FloorAreaInstance area, GridCoord tile, int hitShift, FloorAreaTileMaterialDefinition tileMaterial, ref int numChanged, bool allowSameMaterial, ref bool __result, out PlayerAction __state)
+        {
+            numChanged = 0;
+            bool run = Decor.Gate(Decor.TilesMode, () =>
+            {
+                if (area == null) return null;
+                var a = BuildNet.Op("tiles");
+                a.Args["kind"] = "flood"; a.Args["area"] = BuildNet.S(area.ID); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
+                a.Args["shift"] = BuildNet.S(hitShift); a.Args["anchor"] = BuildNet.G(tile); a.Args["same"] = allowSameMaterial ? "1" : "0";
+                return a;
+            }, out __state);
+            if (!run) __result = false;
+            return run;
+        }
+        static void Postfix(ref int numChanged, bool __result, PlayerAction __state) { Decor.Done(__state, __result ? Math.Max(numChanged, 1) : 0); }
+    }
+
     // ---- wallpaper
 
     static class WpArgs
@@ -331,6 +363,32 @@ namespace TpmCoop
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("remove", Decor.WallpaperOwner(__instance), wc, null, WallCustomisationSide.None, isInternal), out __state);
         }
         static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+    }
+
+    /// <summary>The wallpaper cursor's erase. In remove mode (LandscapeManager.PlaceMode == 1) CursorModeWallpaper.AddWallpaper
+    /// removes the wall's paper itself: FloorAreaWallpaper.Remove (a one-line Dictionary.Remove) was inlined there, so
+    /// Wallpaper_Remove never fires for the player. isInternal is the cursor's _floorAreaFocus != null, as in the game's code.
+    /// Paint mode is left to the AddSingle hook.</summary>
+    [HarmonyPatch(typeof(CursorModeWallpaper), nameof(CursorModeWallpaper.AddWallpaper))]
+    static class Wallpaper_CursorErase
+    {
+        public sealed class St { public PlayerAction A; }
+
+        static bool Prefix(CursorModeWallpaper __instance, FloorAreaInstance floorArea, ref WallCoord wallCoord, out St __state)
+        {
+            __state = null;
+            try
+            {
+                var lm = LandscapeManager.Instance;
+                if (lm == null || (int)lm.PlaceMode != 1 || floorArea == null) return true;
+                var wc = wallCoord;
+                bool inside = __instance._floorAreaFocus != null;
+                __state = new St();
+                return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("remove", floorArea, wc, null, WallCustomisationSide.None, inside), out __state.A);
+            }
+            catch (Exception ex) { CoopPlugin.Error("wallpaper erase", ex); return true; }
+        }
+        static void Finalizer(St __state) { if (__state != null) Decor.Done(__state.A, 1); }
     }
 
     // ---- landscaping (the cursor mode's own methods: they only run for the player)

@@ -300,6 +300,20 @@ namespace TpmCoop
         }
     }
 
+    /// <summary>The adoption menu does not call AnimalAdoptionManager.RequestAdvert: it has its own copy of the body
+    /// (AnimalAdoptionMenu.Method_Private_Void_ExhibitDefinition_ESex_Int32_PDM_0 [asm 0x28b8380]: writes _advertDefinition,
+    /// _advertGender, AdvertCount and _advertDuration, then pays the cost), reached through a delegate. Nothing in the game calls
+    /// RequestAdvert [riprefs], so the hook above never fired and adverts stayed on the buyer's copy. Same op here.</summary>
+    [HarmonyPatch(typeof(TPS.Game.UI.AnimalAdoptionMenu), nameof(TPS.Game.UI.AnimalAdoptionMenu.Method_Private_Void_ExhibitDefinition_ESex_Int32_PDM_0))]
+    static class Sys_AdoptAdvertMenu
+    {
+        static bool Prefix(ExhibitDefinition definition, ESex sex, int count)
+        {
+            if (definition == null) return true;
+            return !Sys.Op("adopt.advert", "def", Sys.S(GameIds.DefId(definition)), "sex", Sys.S((int)sex), "count", Sys.S(count));
+        }
+    }
+
     // ---- tours (the player's edits in the tour panel)
 
     [HarmonyPatch(typeof(Tour), nameof(Tour.ToggleExhibit))]
@@ -348,6 +362,26 @@ namespace TpmCoop
         static bool Prefix(Tour __instance, QualificationDefinitionID permission, bool enabled, out bool __state)
         {
             return MuseumSystems.TourEdit(__instance, "perm", permission.ID, enabled, out __state);
+        }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    /// <summary>The tour inspector's expert toggles. Tour.SetExpertPermission is a HashSet add/remove that the compiler inlined
+    /// into this closure, so Sys_TourPerm never fires from the UI (it still covers the replay, which calls it directly).</summary>
+    [HarmonyPatch(typeof(TPS.Game.UI.WidgetTourExpertPermissions.__c__DisplayClass6_0), nameof(TPS.Game.UI.WidgetTourExpertPermissions.__c__DisplayClass6_0._Set_b__0))]
+    static class Sys_TourPermWidget
+    {
+        static bool Prefix(TPS.Game.UI.WidgetTourExpertPermissions.__c__DisplayClass6_0 __instance, bool set, out bool __state)
+        {
+            __state = false;
+            try
+            {
+                var w = __instance.__4__this;
+                var t = w != null ? w._tour : null;
+                if (t == null) return true;
+                return MuseumSystems.TourEdit(t, "perm", __instance.specialisation.ID, set, out __state);
+            }
+            catch (Exception ex) { CoopPlugin.Error("tour expert toggle", ex); return true; }
         }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }

@@ -29,6 +29,37 @@ namespace TpmCoop
         {
             ActionRegistry.OnOp("enh.type", Sys.H(ApplyEnhancerType));
             ActionRegistry.OnOp("ride.regular", Sys.H(ApplyRideRegular));
+            ActionRegistry.OnOp("mia.plaque", Sys.H(ApplyMiaPlaque));
+        }
+
+        // ---- mia.plaque: name, rank. The missing-staff inbox message (InboxMessage_MIA.OnChoice) raises
+        // Expedition/OnPlacePlaque immediately; ExpeditionManager.OnPlacePlaque spawns a memorial plaque exhibit (SpawnExhibitItem,
+        // ECMIAPlaque, ECExhibitName, ECMIAStaffName) and drops the entry from MIAManager [asm 0x30f2980]. It ran only on the copy
+        // that clicked. The entry is found again by staff name and rank. The plaque's random look may differ per copy [guess].
+
+        internal static MIAManager.MIAInformation FindMia(string name, int rank)
+        {
+            var m = MIAManager.Instance;
+            var list = m != null ? m.MIAInformationList : null;
+            if (list == null) return null;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var x = list[i];
+                if (x != null && x.StaffName == name && x.StaffRank == rank) return x;
+            }
+            return null;
+        }
+
+        static bool ApplyMiaPlaque(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var info = FindMia(a.Get("name"), Sys.I(a.Get("rank")));
+            var em = ExpeditionManager.Instance;
+            if (info == null || em == null) { refuse = "that missing staff member has no plaque to place"; return false; }
+            var ev = new TPS.Game.GameEvent.ExpeditionEvent.OnPlacePlaque();
+            ev.MIAInformation = info;
+            using (GameIds.Pin(a)) em.OnPlacePlaque(ref ev);
+            return true;
         }
 
         static bool ApplyEnhancerType(PlayerAction a, bool replay, out string refuse)
@@ -110,6 +141,25 @@ namespace TpmCoop
     static class Hs3_RideRegular
     {
         static bool Prefix(InspectorMenuExhibitRide __instance, bool __0, out bool __state) { return HandlerSync3.GateRideRegular(__instance, __0, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.OnPlacePlaque))]
+    static class HS3_MiaPlaque
+    {
+        static bool Prefix(ref TPS.Game.GameEvent.ExpeditionEvent.OnPlacePlaque e, out bool __state)
+        {
+            __state = false;
+            if (!Sys.Active) return true;
+            try
+            {
+                var info = e != null ? e.MIAInformation : null;
+                if (info == null) return true;
+                if (HandlerSync3.FindMia(info.StaffName, info.StaffRank) == null) return false;   // already placed (by another player)
+                return Sys.RunOp(out __state, "mia.plaque", "name", info.StaffName ?? "", "rank", Sys.S(info.StaffRank));
+            }
+            catch (Exception ex) { CoopPlugin.Error("mia plaque", ex); return true; }
+        }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 }

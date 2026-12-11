@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using TPS.Game;
 using Entity = Unity.Entities.Entity;
@@ -156,6 +157,35 @@ namespace TpmCoop
                 if (it != 0) DecisionHub.Emit("bankrupt.repo", Sys.S(it), new Sys.W().L(it).ToArray());
             }
             catch (Exception ex) { CoopPlugin.Error("repossession emit", ex); }
+        }
+    }
+
+    /// <summary>Host: the repossession itself. ReposessExhibit is never called in this build: its body was inlined into
+    /// OnBankruptcyMenuClosed (sell value -> ModifyBalance -> RemoveExhibit for each selected exhibit), so the host's picks are
+    /// read from the selection set before the menu-closed handler runs and announced after it.</summary>
+    [HarmonyPatch(typeof(BankruptcyManager), nameof(BankruptcyManager.OnBankruptcyMenuClosed))]
+    static class Sim_RepossessMenuClosed
+    {
+        static bool Prefix(BankruptcyManager __instance, out List<long> __state)
+        {
+            __state = null;
+            if (DecisionHub.BlockLocal) return false;
+            if (!DecisionHub.HostLive) return true;
+            try
+            {
+                var set = __instance._exhibitForRepossession;
+                if (set == null) return true;
+                __state = new List<long>();
+                foreach (var e in set) { long it = GameIds.HostIdOfEntity(e); if (it != 0) __state.Add(it); }
+            }
+            catch (Exception ex) { CoopPlugin.Error("repossession snapshot", ex); }
+            return true;
+        }
+
+        static void Postfix(List<long> __state)
+        {
+            if (__state == null || !DecisionHub.HostLive) return;
+            foreach (var it in __state) DecisionHub.Emit("bankrupt.repo", Sys.S(it), new Sys.W().L(it).ToArray());
         }
     }
 
