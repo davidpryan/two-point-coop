@@ -25,6 +25,8 @@ namespace TwoPointCoop.Mod.Testing
         public static bool Enabled;
         /// <summary>"mute=1" in coop-test.flag: all the game's volumes at 0 (test copies only; the harness writes it unless -Sound).</summary>
         public static bool Mute;
+        /// <summary>"noinput=1" in coop-test.flag: while the test bot runs, the game ignores keyboard and gamepad (UiInput.Unattended).</summary>
+        public static bool NoInput;
         public static int Fps = 30, TextureLimit = 3;
         static Action<string> _log;
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -43,6 +45,7 @@ namespace TwoPointCoop.Mod.Testing
                     string k = l.Substring(0, eq).Trim(), v = l.Substring(eq + 1).Trim(); int n;
                     if (k == "lowmem") Enabled = v == "1" || v == "true";
                     else if (k == "mute") Mute = v == "1" || v == "true";
+                    else if (k == "noinput") NoInput = v == "1" || v == "true";
                     else if (k == "lowmem-fps" && int.TryParse(v, out n)) Fps = Math.Max(30, Math.Min(300, n));
                     else if (k == "lowmem-texlimit" && int.TryParse(v, out n)) TextureLimit = Math.Max(0, Math.Min(3, n));
                 }
@@ -55,7 +58,7 @@ namespace TwoPointCoop.Mod.Testing
             try { product = UnityEngine.Application.productName ?? ""; } catch (Exception) { }
             if (!product.StartsWith("TPH-Coop-Test", StringComparison.Ordinal))
             {
-                Enabled = false; Mute = false;
+                Enabled = false; Mute = false; NoInput = false;
                 log?.Invoke("[LowMemory] lowmem=1 / mute=1 ignored: product name '" + product + "' is not a test copy's (its settings are the real install's)");
                 return false;
             }

@@ -19,6 +19,8 @@ cd <repo>\tools\windows
 .\run-autotest.ps1 -Scenario smoke-solo -DryRun                       # prints what it would do
 ```
 
+Unattended input: by default the copies ignore keyboard and gamepad while the bot runs (`noinput=1` in `coop-test.flag`; `-AllowInput` turns it off). In the 0.11.1 marathon stray pause presses and a pause menu froze the host's clock for good. `wait-days` also closes any menu that pauses time (pause menu, star award, inbox...) after 20 s stuck and logs its name.
+
 Simulated network: add `-Net bad-link` (or `good-wifi`, or numbers `"latency_ms jitter_ms loss_percent [upload_KBps]"`) to put delay, jitter, loss and a capped upload between each copy's session and its real transport. It writes `netsim=` into each test copy's `coop-test.flag` (ignored outside test copies) and the log says `[NetSim] simulated network on: ...`. Example: `.\run-autotest.ps1 -Scenario coop-features -Names A,B -Deploy -Port 7787 -TimeoutMinutes 75 -Net bad-link`.
 
 Four copies: `.\run-autotest.ps1 -Scenario coop-four -Names A,B,C,D -Deploy -Port 7787 -TimeoutMinutes 60 -GapSeconds 40` (host A, clients B, C, D; low-memory profile and a per-copy memory report come with 3 or more copies, see TESTING.md "Fitting 3-4 copies in memory").
