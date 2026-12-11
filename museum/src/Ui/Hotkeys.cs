@@ -35,19 +35,7 @@ namespace TpmCoop.Ui
             KeyControl kc = kb[_key];
             if (kc == null || !kc.wasPressedThisFrame) return;
             bool ctrl = kb.ctrlKey.isPressed, shift = kb.shiftKey.isPressed;
-            var cfg2 = CoopCfg.Current;
-            string err = null;
-            if (ctrl && shift) { CoopCfg.Ctl.Leave(); CoopUi.Toast("Co-op: leaving", ToastKind.Info); }
-            else if (ctrl)
-            {
-                if (CoopCfg.Ctl.TryHost(LinkKind.Tcp, cfg2.Port, out err)) CoopUi.Toast("Co-op: hosting on port " + cfg2.Port, ToastKind.Info);
-            }
-            else if (shift)
-            {
-                if (CoopCfg.Ctl.TryJoin(LinkKind.Tcp, cfg2.HostIp, cfg2.Port, out err)) CoopUi.Toast("Co-op: joining " + cfg2.HostIp + ":" + cfg2.Port, ToastKind.Info);
-            }
-            else CoopUi.ToggleWindow();
-            if (err != null) CoopUi.Toast(err, ToastKind.Error);
+            CoopUi.Model.Key(ctrl, shift);   // shared: window toggle, host, join, leave (src/Shared/CoopWindowModel.cs)
         }
     }
 }

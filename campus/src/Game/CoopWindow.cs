@@ -116,6 +116,10 @@ namespace TpcCoop.Game
                 bool inlineNext = i + 1 < rows.Count && rows[i + 1].Inline;
                 switch (r.Kind)
                 {
+                    case UiRowKind.Title:
+                        GUI.Label(new Rect(lx, y + 4, w, Line), r.Text);
+                        lastY = y; y += Line + 6;
+                        break;
                     case UiRowKind.Label:
                     case UiRowKind.Error:
                     {
@@ -143,7 +147,7 @@ namespace TpcCoop.Game
                         }
                         else
                         {
-                            if (Button(new Rect(lx, y, 170, Line + 2), r.Text)) click = r.Id;
+                            if (Button(new Rect(lx, y, Math.Max(170f, Math.Min(w, 30f + r.Text.Length * 7.5f)), Line + 2), r.Text)) click = r.Id;
                             lastY = y; y += Line + 8;
                         }
                         break;

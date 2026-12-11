@@ -24,6 +24,7 @@
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.AudioModule.dll" Private="false" />
     <!-- Shared co-op core from the Hospital mod, compiled in as source (no game references). -->
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
+    <Compile Include="..\..\src\Shared\*.cs" LinkBase="Shared" />
     <!-- autotest scenarios (Testing/Bot.cs), resource scenario.<name>.txt -->
     <EmbeddedResource Include="..\tests\scenarios\*.txt" LogicalName="scenario.%(Filename).txt" />
   </ItemGroup>

@@ -13,13 +13,13 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 | Area | Files | Notes |
 |---|---|---|
 | Boot, patching | `Plugin.cs`, `Patches.cs` | Only the `GameApp.Update` pump is patched in Load; everything else after 90 frames (early patching crashed in `SaveSystem..cctor`). Each patch class applied alone and logged first. |
-| Session | `Runner.cs`, `CoopCfg.cs` | Per-frame `Runner.Tick` from the pump. coop.cfg next to TPM.exe; port 7787. TCP or Steam friends (`Runner.Steam`, a `SteamCoopLink` over the game's steam_api64; see `docs/STEAM.md`). |
+| Session | `Runner.cs`, `CoopCfg.cs` | Static facade over the shared `GameRunner` (src/Shared; `MuseumLink` = bridge wiring, `MuseumPort` = JoinFlow/toasts). Per-frame `Runner.Tick` from the pump. `CoopCfg : CoopCfgBase` adds the test keys; coop.cfg next to TPM.exe; port 7787. TCP or Steam friends (`Runner.Steam`; `docs/STEAM.md`). |
 | Bridge | `MuseumBridge.cs` | Gate/Apply, digest (stream-ordered only: `ticket n.*`; never host-mirrored values), entity sync hooks. |
 | Actions | `Actions/*.cs` | One file per area; ops by name via `ActionRegistry` (`ActionKind.GameSpecific`, `Args["op"]`). |
 | Ids | `Ids/GameIds.cs` | Host stamps `NextLevelID`; client-only ids from 2^40. |
 | Join/saves | `Join/` | `JoinFlow` (client needs a career save), `Snapshot`, `SaveGuard` (saves blocked while in the host's museum). |
 | Guests | `Sync/` | Host spawns; clients replay group spawns under the host's seed. |
-| UI | `Ui/` | No ClassInjector: draws from an existing game OnGUI; F8 hotkeys. |
+| UI | `Ui/` | Draws the shared `CoopWindowModel` rows (src/Shared, tested via Campus) from an existing game OnGUI; no ClassInjector. F8 hotkeys go to `Model.Key`. |
 | Test bot | `Testing/` | `autotest=` scenarios, `PatchGuard`, `PatchTrace`, `Unattended` (sandbox/career by code, mute). |
 | PC scripts | `museum/scripts` | `run-autotest.ps1` etc. See `AUTOTEST.md`. |
 | Cloud tools | `museum/tools` | `cloud-setup.sh` (interop from game files), `patchcheck.sh`, `xrefdump`, `annot`. |
