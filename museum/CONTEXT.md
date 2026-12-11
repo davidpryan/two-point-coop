@@ -42,9 +42,12 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 - Scenarios: `museum/tests/scenarios/*.txt`; step table in `AUTOTEST.md`.
 
 ## Status (update after each PC run)
-- Runs on PC: loader, two copies, late patching, co-op window, hands-free bot through the sandbox menu (run 3). Not yet: a
-  museum with the mod loaded. Run 3 died natively during the sandbox load right after `Join_GetSaveForLevel` (LevelID by
-  value); those 3 hooks are now on demand (join only). Next: smoke-solo -Trace again, then coop-two. Run notes: `AUTOTEST.md`.
+- Runs on PC: loader, two copies, late patching, co-op window, hands-free bot through the sandbox menu. A museum loads and
+  runs with only part of the hooks (bisect run 4). The load crash (native, exit -36863) is in one of 17 patch classes:
+  Staff_TrainB, Staff_TrainCancel, Staff_ZoneDestroyedScope, Staff_ZoneHireScope, Sys_AddObjective, Sys_Adopt*, Sys_EventStart/Stop,
+  Sys_Inspection, Sys_LevelLoad, Sys_PermanentInspection, Sys_TickPump, Sys_TourBreak, Sys_TourDown (list in `AUTOTEST.md`).
+  Next: halve those 17 (keep the base 6 on), then smoke-solo with the culprit fixed, then coop-two. Run notes: `AUTOTEST.md`.
+- The GameTime.Init hook never fired live; `MuseumBridge.Time` now falls back to the level's LevelAnalyticsManager._gameTime.
 - Hooks with small structs by value are suspect: `patchcheck.sh` lists them as STRUCTARG. Gap sweeps: `GAPS.md`.
 - Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.
 

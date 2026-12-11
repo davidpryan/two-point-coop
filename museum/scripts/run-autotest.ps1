@@ -176,7 +176,9 @@ foreach ($c in $copies) {
 # ---- run -----------------------------------------------------------------------------------------------------------------------
 $records = @(); $procs = @{}; $finished = @{}; $timedOut = $false; $stopped = $false
 function Get-Last([string] $Log, [string] $Pattern) {
-    $l = @(Read-SharedLines $Log | Where-Object { $_ -cmatch $Pattern })
+    # Read-SharedLines returns its array as ONE object (return ,@(...)): assign it first, never pipe or @() it directly
+    $all = Read-SharedLines $Log
+    $l = @($all | Where-Object { $_ -cmatch $Pattern })
     if ($l.Count -eq 0) { return $null }
     return $l[$l.Count - 1]
 }
@@ -276,7 +278,7 @@ foreach ($c in $copies) {
         }
     }
     $summary.Add('== copy ' + $c.Name + ' (' + $c.Role + ') ==')
-    $log = @(Read-SharedLines $c.Log)
+    $log = Read-SharedLines $c.Log   # already an array; @() around it would nest it and hide fail=N (live run: fail=1 read as PASS)
     $done = @($log | Where-Object { $_ -cmatch 'AUTOTEST DONE' })
     if ($log.Count -eq 0) { $summary.Add('NO coop-autotest.log: the bot never started (check BepInEx\LogOutput.log and coop.cfg autotest=)'); $bad++ }
     elseif ($done.Count -eq 0) { $summary.Add('NO "AUTOTEST DONE" line: ' + $(if ($finished.ContainsKey($c.Name)) { $finished[$c.Name] } else { 'did not finish (timeout)' })); $bad++ }

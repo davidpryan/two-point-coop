@@ -173,6 +173,15 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   (`[OnDemandPatch("join")]`). PatchGuard wrongly refused 7 classes that share a target method (fixed). Player.log went to the
   real LocalLow folder until `app.info` was patched (make-test-copies now does it).
 
+- Round 2 (2026-12-11, smoke-solo, copy A): with PR 92 the join hooks were not applied and still the load died the same way.
+  Bisect (5 runs, `-Only`, base = UiHost_Awake, UiHost_OnGUI, UiHost_Update, Block_SaveSandbox, Track_GameTimeInit,
+  Track_GameTimeDestroy): base alone loads; base + Res_Start..Staff_TrainA loads (the museum ran); base + these 17 crash:
+  Staff_TrainB, Staff_TrainCancel, Staff_ZoneDestroyedScope, Staff_ZoneHireScope, Sys_AddObjective, Sys_Adopt, Sys_AdoptAdvert,
+  Sys_AdoptGenerate, Sys_AdoptPool, Sys_EventStart, Sys_EventStop, Sys_Inspection, Sys_LevelLoad, Sys_PermanentInspection,
+  Sys_TickPump, Sys_TourBreak, Sys_TourDown. No hit line after Block_SaveSandbox in the crashing runs.
+  Also found: `GameTime.Init` was never hit even with the museum running (InLevel stayed false; fixed with a fallback lookup),
+  and run-autotest printed PASS for `fail=1` (Read-SharedLines' array was wrapped again with @(); fixed).
+
 ## Finding a crash without screen control
 
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
