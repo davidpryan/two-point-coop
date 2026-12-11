@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.18
+
+- Test bot: new host step `fill-applicants [StaffType] [n]` waits until a pool holds n applicants, pulling the game's next-applicant timer in each tick; coop-features uses it before the client's reject-applicant (was a 17 s wait). hire-hold pulls the timer in too.
+
 ## Hospital 0.14.17
 
 - Test bot: on the host, hire and reject-applicant bring the applicant pool's next-applicant timer to its end, so the game adds an applicant on its next tick instead of the bot waiting about 20 s per hire (fast=0 opts out).
