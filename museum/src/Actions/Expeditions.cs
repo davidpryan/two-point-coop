@@ -48,6 +48,62 @@ namespace TpmCoop
             ActionRegistry.OnOp("exped.claim", Sys.H(ApplyClaim));
             DecisionHub.On("exped.dilemma", OnDilemmaDecision);
             DecisionHub.On("exped.reward", OnRewardDecision);
+            DecisionHub.On("exped.complete", (subject, occ, payload) => HostOnly.Replay(payload, r => OnCompleteDecision(r)));
+        }
+
+        // ---- completion: ExpeditionManager.OnExpeditionComplete (the Complete listener) shuffles the crew, picks staff with
+        // ArrayUtils.RandomItem for status effects and kills (ExpeditionImpact_Kill -> AddMIAStaff), applies incident effects and
+        // picks the reward [asm 0x30eed40]. Host: seeded decision exped.complete (seed record, then long poi). Client: its own call
+        // waits for the host's seed (held by POI) and runs under it; if the seed came first, the call runs under it at once.
+
+        internal static readonly Dictionary<long, Expedition> HeldComplete = new Dictionary<long, Expedition>();
+        static readonly Dictionary<long, byte[]> _completeSeed = new Dictionary<long, byte[]>();
+        internal static bool ReplayingComplete;
+
+        static void OnCompleteDecision(Sys.R r)
+        {
+            long poi = r.L();
+            Expedition e;
+            if (!HeldComplete.TryGetValue(poi, out e) || e == null)
+            {
+                // the client's expedition has not finished yet: run its completion under this seed when it does
+                _completeSeed[poi] = HostOnly.Seed();
+                return;
+            }
+            HeldComplete.Remove(poi);
+            RunComplete(e);
+        }
+
+        static void RunComplete(Expedition e)
+        {
+            var em = ExpeditionManager.Instance;
+            if (em == null || e == null) return;
+            var ev = new TPS.Game.GameEvent.ExpeditionEvent.Complete();
+            ev.Expedition = e;
+            ReplayingComplete = true;
+            try { em.OnExpeditionComplete(ref ev); }
+            finally { ReplayingComplete = false; }
+        }
+
+        /// <summary>Client prefix body: true = run now (a replay, or the host's seed is already here and has been set; the caller
+        /// restores <paramref name="saved"/>), false = hold until the host's decision.</summary>
+        internal static bool ClientComplete(Expedition e, out byte[] saved)
+        {
+            saved = null;
+            if (ReplayingComplete) return true;
+            long poi = e != null ? GameIds.DefId(e.POI) : 0;
+            if (poi == 0) return true;
+            byte[] seed;
+            if (_completeSeed.TryGetValue(poi, out seed))
+            {
+                _completeSeed.Remove(poi);
+                saved = HostOnly.Seed();
+                HostOnly.SetSeed(seed);
+                return true;
+            }
+            HeldComplete[poi] = e;
+            CoopPlugin.Say("[coop] expedition " + poi + ": completion held for the host's outcome");
+            return false;
         }
 
         internal static Expedition Find(long poiDefId, out string refuse)
@@ -141,7 +197,7 @@ namespace TpmCoop
         static void OnDilemmaDecision(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
-            long poi = r.L(); byte[] seed = new Sys.W().I(r.I()).I(r.I()).I(r.I()).I(r.I()).ToArray(); long dilemma = r.L();
+            long poi = r.L(); byte[] seed = HostOnly.ReadSeed(r); long dilemma = r.L();
             if (RanLocally.Remove(poi))
             {
                 string why;
@@ -156,7 +212,7 @@ namespace TpmCoop
         static void OnRewardDecision(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
-            long poi = r.L(); byte[] seed = new Sys.W().I(r.I()).I(r.I()).I(r.I()).I(r.I()).ToArray(); long reward = r.L();
+            long poi = r.L(); byte[] seed = HostOnly.ReadSeed(r); long reward = r.L();
             if (RanLocally.Remove(-poi)) { CoopPlugin.Say("[coop] expedition " + poi + ": reward picked locally before the host's (" + reward + ")"); return; }
             _rewardSeed[poi] = seed;
         }
@@ -244,7 +300,7 @@ namespace TpmCoop
                 if (Expeditions.LastDilemma.TryGetValue(GameIds.DefId(definition), out last) && last == __result.ID) return;
                 Expeditions.LastDilemma[GameIds.DefId(definition)] = __result.ID;
                 var w = new Sys.W().L(GameIds.DefId(definition));
-                var r = new Sys.R(__state.Seed); w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
+                HostOnly.WriteSeed(w, __state.Seed);
                 DecisionHub.Emit("exped.dilemma", Sys.S(GameIds.DefId(definition)), w.L(__result.ID).ToArray());
                 return;
             }
@@ -256,6 +312,35 @@ namespace TpmCoop
                 __result = new ExpeditionDilemmaID(__state.HostId);
             }
         }
+    }
+
+    [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.OnExpeditionComplete))]
+    static class Exp_Complete
+    {
+        public sealed class St { public HostOnly.St H; public byte[] Saved; public long Poi; }
+
+        static bool Prefix(ref TPS.Game.GameEvent.ExpeditionEvent.Complete e, out St __state)
+        {
+            __state = new St();
+            try
+            {
+                var ex = e != null ? e.Expedition : null;
+                __state.Poi = ex != null ? GameIds.DefId(ex.POI) : 0;
+                if (DecisionHub.HostLive) return HostOnly.Pre(out __state.H);
+                if (!DecisionHub.ClientLive) return true;
+                return Expeditions.ClientComplete(ex, out __state.Saved);
+            }
+            catch (Exception exn) { CoopPlugin.Error("expedition complete", exn); return true; }
+        }
+
+        static void Postfix(St __state)
+        {
+            if (__state == null) return;
+            if (__state.Saved != null) { HostOnly.SetSeed(__state.Saved); return; }
+            if (DecisionHub.HostLive && __state.Poi != 0) HostOnly.Post(__state.H, "exped.complete", Sys.S(__state.Poi), new Sys.W().L(__state.Poi));
+        }
+
+        static void Finalizer(St __state) { if (__state != null) HostOnly.End(__state.H); }
     }
 
     [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.SelectReward))]
@@ -277,7 +362,7 @@ namespace TpmCoop
             if (DecisionHub.HostLive)
             {
                 var w = new Sys.W().L(id);
-                var r = new Sys.R(__state); w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
+                HostOnly.WriteSeed(w, __state);
                 long rid = 0;
                 try { if (__result != null) rid = __result.RewardID; } catch (Exception) { }
                 DecisionHub.Emit("exped.reward", Sys.S(id), w.L(rid).ToArray());
