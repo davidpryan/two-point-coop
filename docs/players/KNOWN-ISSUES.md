@@ -39,4 +39,4 @@ changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not list
 
 ## Two Point Campus (not released)
 
-- Written and tested without the game only; it has never been loaded into Two Point Campus. No player download yet.
+- Written and tested without the game only; it has not been run in Two Point Campus yet. Treat any build as a test build.
