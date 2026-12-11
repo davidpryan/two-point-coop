@@ -272,7 +272,7 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.HireStaff: return "hired " + A(n, "a staff member");
                 case ActionKind.FireStaff: return "fired a staff member";
                 case ActionKind.SetSalary: return "changed a salary";
-                case ActionKind.TrainStaff: return "sent staff to train";
+                case ActionKind.TrainStaff: return a.Get("cancel") == "1" ? "cancelled a training course" : "sent staff to train";
                 case ActionKind.PromoteStaff: return "promoted a staff member";
                 case ActionKind.AssignStaffJob: return "gave staff a job";
                 case ActionKind.StaffResign: return "had a staff member resign";

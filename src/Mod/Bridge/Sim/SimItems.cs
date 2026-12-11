@@ -60,11 +60,13 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 var alive = new HashSet<int>();
                 var changed = new List<KeyValuePair<int, int>>();
+                var upgrades = new List<KeyValuePair<int, int>>();
                 foreach (Room r in Game.WorldState.AllRooms)
                 {
                     if (r.FloorPlan == null) continue;
                     foreach (RoomItem it in r.FloorPlan.Items)
                     {
+                        UpgradeChanged(it, upgrades);
                         var m = it.MaintenanceLevel;
                         if (m == null || !SimItems.Persistent(it)) continue;
                         int id = Ids.IdOf(it);
@@ -75,11 +77,12 @@ namespace TwoPointCoop.Mod.Bridge
                     }
                 }
                 _condBook.Keep(alive);
-                for (int i = 0; i < changed.Count; i += 200)
+                for (int i = 0; i < changed.Count || (i == 0 && upgrades.Count > 0); i += 200)
                 {
                     var w = new W(); int n = Math.Min(200, changed.Count - i);
                     w.I(n);
                     for (int k = 0; k < n; k++) w.I(changed[i + k].Key).I(changed[i + k].Value);
+                    if (i == 0) WriteUpgrades(w, upgrades);
                     SimGate.HostEmit(SimDomains.ItemCond, "c", w.ToArray());
                 }
             }
@@ -103,7 +106,60 @@ namespace TwoPointCoop.Mod.Bridge
                 try { m.Modify(d, 1f); applied++; }
                 finally { SimItems.Mirroring = false; }
             }
+            if (r.More) applied += ApplyUpgrades(r);
             if (applied > 0) Sim.Counters.Applied(SimDomains.ItemCond);
+        }
+
+        // ---- R5: item upgrade level (RoomItem.UpgradeLevel) ------------------------------------------------------------------
+        // The upgrade request is ItemMaintenance (src/Mod/Bridge/Edit/SmallActions.cs), but the handyman's work completes on each copy
+        // (RoomItemUpgradeComponent.UpgradeItem -> RoomItem.Upgrade, RoomItemUpgradeComponent.cs:51-62, RoomItem.cs:1518). Now the host's
+        // level rides on "icond" as a trailing section (count, then item NetId, level; older peers stop reading before it). A client's own
+        // upgrade progress stops just short of completion (Bridge_SimUpgradeHold); the host's level completes it through the game's own
+        // steps: RoomItem.Upgrade (modifiers, visual, OnRoomItemUpgradeComplete: the scheduler drops the job, sub-goals count), the
+        // upgrade effect, and the end of the upgrade component. The host sends an upgrade on the next frame (UpgradeNow), not 10 s later.
+
+        readonly Dictionary<int, int> _upgSent = new Dictionary<int, int>();
+
+        internal void UpgradeNow() { _nextCond = 0f; }
+
+        void UpgradeChanged(RoomItem it, List<KeyValuePair<int, int>> upgrades)
+        {
+            int id = Ids.IdOf(it); if (id == 0) return;
+            int lvl = it.UpgradeLevel, sent;
+            bool known = _upgSent.TryGetValue(id, out sent);
+            if (known ? sent == lvl : lvl == 0) return;
+            _upgSent[id] = lvl;
+            upgrades.Add(new KeyValuePair<int, int>(id, lvl));
+        }
+
+        static void WriteUpgrades(W w, List<KeyValuePair<int, int>> upgrades)
+        {
+            if (upgrades.Count == 0) return;
+            w.I(upgrades.Count);
+            foreach (var kv in upgrades) w.I(kv.Key).I(kv.Value);
+        }
+
+        int ApplyUpgrades(R r)
+        {
+            int n = r.I(), applied = 0;
+            for (int i = 0; i < n; i++)
+            {
+                int id = r.I(), lvl = r.I();
+                RoomItem it = Find<RoomItem>(id);
+                if (it == null || it.FloorPlan is BlueprintFloorPlan || it.UpgradeLevel == lvl) continue;
+                if (it.UpgradeLevel > lvl) { Log.Write("BRIDGE sim: item net=" + id + " is upgrade level " + it.UpgradeLevel + " here, " + lvl + " on the host"); continue; }
+                var comp = it.GetComponent<RoomItemUpgradeComponent>();
+                Staff staff = comp != null && comp.Job != null ? comp.Job.GetStaff() : null;
+                for (int k = 0; k < 8 && it.UpgradeLevel < lvl; k++) it.Upgrade(staff);
+                if (comp != null)
+                {
+                    try { Refl.Call(comp, "TriggerUpgradeEffect"); } catch (Exception ex) { Log.Error("upgrade effect", ex); }
+                    comp.Destroy();
+                }
+                applied++;
+                Log.Write("BRIDGE sim: item net=" + id + " upgraded to level " + it.UpgradeLevel + " (host)");
+            }
+            return applied;
         }
 
         RoomItemFlammableComponent FlammableOf(int id)
@@ -279,5 +335,33 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(RoomItemAlgorithms), "SpawnItem"); }
         static void Postfix(RoomItem __result) { if (SimItems.Capturing && __result != null) SimItems.Captured = __result; }
+    }
+    /// <summary>R5. Client: the handyman's upgrade work stops just short of completion (the host's level in "icond" completes it).
+    /// Host: an upgrade is sent with the next frame's item mirror.</summary>
+    [HarmonyPatch] static class Bridge_SimUpgradeHold
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomItemUpgradeComponent), "UpgradeItem"); }
+        static bool Prefix(RoomItemUpgradeComponent __instance, RoomItem item, Staff staff)
+        {
+            try
+            {
+                var b = GameBridge.Instance;
+                if (b == null || b.Role != CoopRole.Client || !b.InLevel || item == null || staff == null || b.Ids.IdOf(item) == 0) return true;
+                // the step this frame would add (RoomItemUpgradeComponent.cs:53-55): when it would complete, hold instead
+                var next = item.Definition.GetNextUpgrade(item.UpgradeLevel);
+                float points = next != null ? next.Points : 1f;
+                float step = points > 0f ? staff.GetUpgradeItemMultiplier(item.OwningRoom) / points * UnityEngine.Time.deltaTime : 1f;
+                if (__instance.Progress + step < 1f) return true;
+                if (__instance.Progress < 0.999f) __instance.Progress = 0.999f;
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimUpgradeHold", ex); return true; }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_SimUpgradeSend
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(RoomItem), "Upgrade"); }
+        static void Postfix() { try { if (SimGate.HostReports) GameBridge.Instance.UpgradeNow(); } catch (Exception ex) { Log.Error("Bridge_SimUpgradeSend", ex); } }
     }
 }

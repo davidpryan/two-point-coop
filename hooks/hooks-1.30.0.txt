@@ -38,6 +38,7 @@ H	Bridge_ExtraStaffAdd	TH20.RoomExtraStaffJobsComponent.AddJob()	public	instance
 H	Bridge_ExtraStaffRemove	TH20.RoomExtraStaffJobsComponent.RemoveJob()	public	instance
 H	Bridge_FireStaffInspector	TH20.InspectorDataStaff.<Fire>b__44_0(System.Int32)	nonpublic	instance
 H	Bridge_FireStaffSelectMenu	TH20.SelectMenuStaff+<>c__DisplayClass31_0.<FireButton>b__0(System.Int32)	nonpublic	instance
+H	Bridge_HireListRows	TH20.RibbonMenuHireState.SetHireList(System.Collections.Generic.List`1[[TH20.StaffDefinition+Type, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]])	nonpublic	instance
 H	Bridge_HireStart	TH20.CharacterEvents.OnStaffHireEvent(TH20.JobApplicant)	public	instance
 H	Bridge_IncreaseSpeed	TH20.GameTime.IncreaseTimeScale(System.Boolean)	public	instance
 H	Bridge_InspectorCloseRoom	TH20.InspectorDataRoom.CloseRoom()	nonpublic	instance
@@ -116,6 +117,7 @@ H	Bridge_SimObjectiveFinish	TH20.Objective.Finish(TH20.Objective+CompletionType)
 H	Bridge_SimQualification	TH20.Staff.IncreaseLearning(TH20.QualificationDefinition;System.Single)	public	instance
 H	Bridge_SimRageQuit	TH20.Patient.RageQuit()	public	instance
 H	Bridge_SimRandomGhost	TH20.CharacterManager.SpawnRandomGhost(UnityEngine.Vector3;System.Single;TH20.GhostDefinition)	public	instance
+H	Bridge_SimReadyForPromotion	TH20.Staff.ReadyForPromotion()	public	instance
 H	Bridge_SimResearchComplete	TH20.ResearchManager.CompleteResearchProject(TH20.ResearchProject)	public	instance
 H	Bridge_SimResearchPoints	TH20.ResearchProject.AddPoints(System.Single)	public	instance
 H	Bridge_SimResign	TH20.Staff.Resign()	public	instance
@@ -128,8 +130,11 @@ H	Bridge_SimStatsPeriod	TH20.LevelStatsDatabase.OnTimelineUpdated(System.Int32;S
 H	Bridge_SimTick	TH20.MainScript.Update()	nonpublic	instance
 H	Bridge_SimTreatOutcome	TH20.GameAlgorithms.CalculateTreatmentOutcome(TH20.Patient;TH20.Staff;TH20.Room)	public	static
 H	Bridge_SimTreated	TH20.Patient.Treated(TH20.Room;TH20.Treatment+Outcome;TH20.TreatmentCalculationBreakdown)	public	instance
+H	Bridge_SimUpgradeHold	TH20.RoomItemUpgradeComponent.UpgradeItem(TH20.RoomItem;TH20.Staff)	nonpublic	instance
+H	Bridge_SimUpgradeSend	TH20.RoomItem.Upgrade(TH20.Staff)	public	instance
 H	Bridge_SimVaccinate	TH20.ChallengeEpidemic.VaccinateCharacter(TH20.Character)	public	instance
 H	Bridge_SimVipSpawned	TH20.ChallengeVIP.OnVisitorSpawned(TH20.Visitor)	public	instance
+H	Bridge_SimXPMaxReached	TH20.Staff.XPMaxReached()	nonpublic	instance
 H	Bridge_SnapshotPath	TH20.SaveSystem.GetFullPathFromSaveName(System.String;System.Int32;System.Boolean;System.Int32)	nonpublic	static
 H	Bridge_SpawnNewPatients	TH20.CharacterManager.SpawnNewPatients(System.Single)	nonpublic	instance
 H	Bridge_SpawnPatient	TH20.CharacterManager.SpawnPatient(TH20.IllnessDefinition;TH20.ArrivalMethodDefinition;TH20.IPatientSpawned;System.Boolean)	public	instance
@@ -146,6 +151,9 @@ H	Bridge_StartCampaign	TH20.MarketingCampaignComponent.StartCampaign(TH20.Market
 H	Bridge_StartItemEdit	TH20.BuildEvents.StartItemEdit(TH20.RoomItem;TH20.Room)	public	instance
 H	Bridge_TakeLoan	TH20.LoanManager.TakeOutLoan(TH20.LoanOffer)	public	instance
 H	Bridge_TogglePause	TH20.GameTime.TogglePause()	public	instance
+H	Bridge_TrainingCancel	TH20.RoomLogicTrainingRoom.CancelTraining()	public	instance
+H	Bridge_TrainingRemoveExtraPupils	TH20.RoomLogicTrainingRoom.RemoveExtraPupils(TH20.RoomItem)	nonpublic	instance
+H	Bridge_TrainingRoomOpened	TH20.RoomLogicTrainingRoom.OnRoomOpened(TH20.Room)	nonpublic	instance
 H	Bridge_TrainingStart	TH20.TrainingMenu.OnStart()	nonpublic	instance
 H	Bridge_TransitionToNullState	TH20.BuildingLogic.TransitionToNullState(System.Boolean)	public	instance
 H	Bridge_TreatmentLetterAnswer	TH20.NotificationTreatmentDecision.OnTreatmentDecision(System.Int32)	nonpublic	instance
