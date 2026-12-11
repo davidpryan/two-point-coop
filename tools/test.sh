@@ -19,3 +19,4 @@ if [ $# -eq 0 ]; then tools/reflect-check/run.sh --skip-if-missing; fi
 if [ $# -eq 0 ]; then tools/fingerprint/selftest.sh; fi
 # Scenario lint: unknown steps, misspelt options, filtered barriers (no game needed; catches what would otherwise waste a PC run).
 if [ $# -eq 0 ]; then python3 tools/scenario-lint.py; fi
+if [ $# -eq 0 ]; then python3 tools/coverage-map.py --stdout >/dev/null && echo "coverage-map: ok (docs/COVERAGE-MAP.md: python3 tools/coverage-map.py [--logs ...])"; fi

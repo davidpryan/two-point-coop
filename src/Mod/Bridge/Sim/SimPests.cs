@@ -103,6 +103,9 @@ namespace TwoPointCoop.Mod.Bridge
             return true;
         }
 
+        /// <summary>Host, test bot (shoot-pest): the shot a client's request gets (ShootPest), so it is covered in a run.</summary>
+        internal void BotShootPest(MonoBeastManager m, MonoBeast b) { ShootPest(m, b); }
+
         void ShootPest(MonoBeastManager m, MonoBeast b)
         {
             var cfg = Refl.Get(m, "_config") as MonoBeastManager.Config;

@@ -471,6 +471,24 @@ namespace TwoPointCoop.Mod.Bot
             if (def == null) return StepResult.Fail("unknown item '" + s.Arg(0) + "'" + CloseItemMatches(s.Arg(0)) + "; see dump-defs");
             int before = l.FinanceManager.Balance;
             int x, z, rot;
+            string inRoom = s.Opt("in", "");
+            if (inRoom.Length > 0 && s.Arg(1).ToLowerInvariant() == "auto")
+            {
+                // inside a built room (interaction pairs: place in a room the other player deletes or edits): each floor tile, 4 rotations
+                Room target = ActionOps.FindBuiltRoom(l, inRoom, (int)s.OptNum("room-n", 0));
+                if (target == null) return StepResult.Fail("no built room of type '" + inRoom + "' to place in");
+                FloorPlan tfp = target.FloorPlan; string whyIn = "no tile";
+                int ax = tfp.Anchor.X, ay = tfp.Anchor.Y, tries = 0;
+                for (int dx = 0; dx < tfp.Width(); dx++)
+                    for (int dz = 0; dz < tfp.Height(); dz++)
+                        for (int k = 0; k < 4; k++)
+                        {
+                            tries++;
+                            RoomItem placed = TryPlaceItem(l, target, def, ax + dx, ay + dz, 90 * k, out whyIn);
+                            if (placed != null) return StepResult.Pass(SafeName(def) + " in " + inRoom + " at " + (ax + dx) + "," + (ay + dz) + " (" + tries + " tries), balance " + before + " -> " + l.FinanceManager.Balance);
+                        }
+                return StepResult.Fail("no valid placement for '" + SafeName(def) + "' inside " + inRoom + " after " + tries + " tries; last: " + whyIn);
+            }
             if (s.Arg(1).ToLowerInvariant() == "auto")
             {
                 int rot0 = 0;

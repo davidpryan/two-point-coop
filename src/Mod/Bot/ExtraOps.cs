@@ -199,16 +199,35 @@ namespace TwoPointCoop.Mod.Bot
                     foreach (var sd in cfg.Schedules) if (sd != null && sd.Challenges != null) foreach (var it in sd.Challenges) if (it.Config != null && it.Config.Instance != null && !all.Contains(it.Config.Instance)) all.Add(it.Config.Instance);
             }
             catch (Exception) { }
+            int fromSchedules = all.Count;
+            // forced events: every loaded config of every concrete ChallengeConfig type (ambulance emergencies, ghosts, hordes,
+            // raccoons, electricity...) that the sandbox schedules leave out, when the game has the asset in memory
+            try
+            {
+                foreach (Type ct in typeof(ChallengeConfig).Assembly.GetTypes())
+                {
+                    if (ct.IsAbstract || !typeof(ChallengeConfig).IsAssignableFrom(ct)) continue;
+                    foreach (object o in Defs.All(ct)) { var cc = o as ChallengeConfig; if (cc != null && !all.Contains(cc)) all.Add(cc); }
+                }
+                foreach (object o in Defs.All(typeof(ChallengeConfig))) { var cc = o as ChallengeConfig; if (cc != null && !all.Contains(cc)) all.Add(cc); }
+            }
+            catch (Exception ex) { Log.Write("start-challenge: config scan failed: " + ex.Message); }
+            string type = c.Line.Opt("type", "");
+            if (type.Length > 0)
+                all = all.Where(cc => cc.GetType().Name.IndexOf(type, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             Func<ChallengeConfig, string> label = cc => { string n; try { n = cc.NameLocalised.ToString(); } catch (Exception) { n = ""; } return n + " [" + Defs.Name(cc) + ", " + cc.GetType().Name + "]"; };
-            if (want == "list" || want.Length == 0) return StepResult.Pass(all.Count + " challenge configs: " + string.Join("; ", all.Select(label).ToArray()));
+            if (want == "list") return StepResult.Pass(all.Count + " challenge configs (" + fromSchedules + " from the level's schedules" + (type.Length > 0 ? ", type " + type : "") + "): " + string.Join("; ", all.Select(label).ToArray()) + "; by type: " + string.Join(", ", all.GroupBy(cc => cc.GetType().Name).Select(g => g.Key + " " + g.Count()).ToArray()));
+            if (want.Length == 0 && type.Length == 0) return StepResult.Fail("usage: start-challenge <name|list> [type=<ConfigType>]");
+            if (want.Length == 0 && all.Count == 0) return StepResult.Skip("no loaded challenge config of type '" + type + "' (not in this level's data)");
             ChallengeConfig pick = all.FirstOrDefault(cc => label(cc).IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
+            if (pick == null && type.Length > 0 && all.Count > 0 && want.Length == 0) pick = all[0];
             if (pick == null) return StepResult.Fail("no challenge config like '" + want + "' (" + all.Count + " known; start-challenge list names them)");
             int before = ActiveChallenges(l).Count();
             l.ChallengeManager.CreateNewChallenge(pick);
             return StepResult.Pass("started " + label(pick) + "; active challenges " + before + " -> " + ActiveChallenges(l).Count());
         }
 
-        static IEnumerable<Challenge> ActiveChallenges(Level l)
+        internal static IEnumerable<Challenge> ActiveChallenges(Level l)
         {
             var list = Refl.Get(l.ChallengeManager, "_activeChallengeList") as System.Collections.IEnumerable;
             if (list == null) yield break;

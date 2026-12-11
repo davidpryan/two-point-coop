@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Test bot: coverage map of every synced action (`tools/coverage-map.py`, `docs/COVERAGE-MAP.md`; the host logs `COVER` lines for it). New scenarios `coop-events` (every challenge type on demand, pests, challenge answers, a resignation, kudosh, patient letters), `coop-pairs` (two different actions on one object at once) and `coop-random` (random two-player blocks with digest checks); steps `random-actions`, `spawn-pest`, `shoot-pest`, `challenge-answer`, `resign`, `award-kudosh`, `kudosh-unlock`, `start-challenge type=`, `place-item ... in=<Room>`, `patient-order diag|treatdec`.
 - Test bot: `expect` keeps checking a copy's own game after the host ends the session (it failed with "co-op session stopped"); `room-who` on a room without icon groups (GPOffice) names the built rooms that have them, and `coop-systems` toggles a staff room's icons instead.
 
 ## Hospital 0.14.25

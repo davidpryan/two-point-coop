@@ -20,7 +20,7 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             if (action == null) { refuse = "null action"; return false; }
             if (!InLevel) { refuse = "not in a level"; return false; }
-            if (Role == Core.Coop.Role.Host && action.Get("done") == "1") return true;
+            if (Role == Core.Coop.Role.Host && action.Get("done") == "1") { Coverage(action, true); return true; }
             ApplyDepth++;
             string reason = null;
             bool ok = false;
@@ -84,8 +84,25 @@ namespace TwoPointCoop.Mod.Bridge
             if (ok && replay && Role == Core.Coop.Role.Client && action.Player == LocalPlayer) OptimisticAccepted(action);
             if (ok) ClearUiState(action, affected);
             else Log.Write("BRIDGE Apply " + action.Kind + " refused: " + reason);
+            if (Role == Core.Coop.Role.Host) Coverage(action, ok);
             refuse = ok ? null : reason;
             return ok;
+        }
+
+        /// <summary>Host: one "COVER Kind[.sub] p<player> ok|refused" log line per distinct action, sub-op, player and outcome in a
+        /// session, read by tools/coverage-map.py --logs to mark what really went through the host in a PC run.</summary>
+        static readonly HashSet<string> _covered = new HashSet<string>();
+        static void Coverage(PlayerAction a, bool ok)
+        {
+            string sub = null;
+            switch (a.Kind)
+            {
+                case ActionKind.PatientOrder: sub = a.Get("order"); break;
+                case ActionKind.RoomSetting: sub = a.Get("setting"); break;
+                case ActionKind.ItemMaintenance: case ActionKind.DlcAction: case ActionKind.GameSpecific: sub = a.Get("op"); break;
+            }
+            string line = "COVER " + a.Kind + (string.IsNullOrEmpty(sub) ? "" : "." + sub) + " p" + a.Player + (ok ? " ok" : " refused");
+            if (_covered.Add(line)) Log.Write(line);
         }
 
         // ---- rooms ---------------------------------------------------------------------------------------------------
