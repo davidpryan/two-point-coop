@@ -1022,7 +1022,9 @@ namespace TwoPointCoop.Mod.Bridge
             // Several challenges can answer to one config (a finished one waiting for its debrief next to a newer live one, two
             // emergencies): the one with the same key that is waiting for this answer wins, then the same key, then the same config.
             object ch = null; int best = 0;
-            foreach (LevelObjective o in Game.Level.LevelScriptManager.ActiveObjectives.ToArray())
+            // staff challenges live in LevelScriptManager.StaffChallenges, not ActiveObjectives (AddObjective): without them every staff intro/outro answer found no challenge
+            var lsm = Game.Level.LevelScriptManager;
+            foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()).ToArray())
             {
                 var sc = o as StaffChallenge; var c = o as Challenge;
                 int rank = 0;
@@ -1037,7 +1039,13 @@ namespace TwoPointCoop.Mod.Bridge
                 if (Refl.Get(o, field) != null) rank += 2;
                 if (rank > best) { best = rank; ch = o; }
             }
-            if (ch == null) { refuse = "no such active challenge"; return false; }
+            // a client replay of an answer to a challenge this copy no longer (or never) has is stale, not a divergence: challenge
+            // state itself follows the host (chstate / chend decisions). It made a client ask for a full resync in the 0.12.3 marathon.
+            if (ch == null)
+            {
+                if (Role == Core.Coop.Role.Client) { Log.Write("BRIDGE challenge " + stage + " " + key + ": no such active challenge here; skipped (state follows the host)"); return true; }
+                refuse = "no such active challenge"; return false;
+            }
             var notice = Refl.Get(ch, field) as NotificationMessage;
             if (notice == null && Role != Core.Coop.Role.Client) { refuse = "challenge is not waiting for that answer"; return false; }
             if (notice != null) Game.Level.Notifications.Remove(notice);

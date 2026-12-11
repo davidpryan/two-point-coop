@@ -35,6 +35,12 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Players can join a host over IPv6 (`[2001:db8::5]:7777`); the host listens on IPv4 and IPv6 at once.
 - Museum shares the dead-link and download fixes (same session code).
 
+## Hospital 0.12.4 (2026-12-11)
+
+- Two Point Hospital: answers to staff challenges (intro and outro messages) now reach every player; before, a player's
+  message stayed open until it timed out. A late answer to a challenge a player no longer has no longer reloads their game.
+- Two Point Hospital: on a slow connection, changing a staff member's jobs no longer shows a brief "out of step" notice.
+
 ## Hospital 0.12.3 (2026-12-11)
 
 - Testing only: unattended test runs ignore stray keyboard and gamepad input and recover from menus that pause time. No change for players.

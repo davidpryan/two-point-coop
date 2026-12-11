@@ -99,3 +99,23 @@ a client learned spawned definitions locally (now only the host's set counts); `
 side effects on patients the entity frames recreate (now registration only); the awards hold was lost on a resync; restart
 and map launches were allowed after a session ended while the host's hospital was still loaded; a hidden hire row never came
 back after a timeout; pupils set aside for a lost `tdrop` waited forever (now 30 s).
+
+## Sweep 3 (2026-12-11, driven by real-game results, [IL])
+
+1. `people.staffjobs` transient under 200 ms / 5% loss: real, fixed. Job exclusions are optimistic (the requester shows its list at once;
+   `JobsGate`), yet they were hashed in `people.staffjobs`. A digest compared while a client's own StaffJobs request was still open
+   (or being resent after a loss) differed by exactly that. At an equal stream number an open request is by definition not yet in the host's
+   state, so the client now hashes the chain's last confirmed list for such a staff member (`OptimisticChain.ConfirmedWhileOpen`,
+   `StaffJobsDigest`). No ordering bug; rank follows the stream (autopromote decision, PromoteStaff).
+2. `people.patients host=18 here=17` after the VIP Inspect start: not reproduced from code, deferred. The inspector is a `Visitor` (`CharacterManager._visitors`),
+   never in `Patients`, so it is not counted on either copy; VIP spawn only shares the arrivals queue (`ArrivalsManager`) with patient arrivals, and
+   host and client patients are created from the host's `patient` decisions, not that queue. No code path found that counts it early. Needs the
+   PC log around the mismatch (look for a `despawn`/`patient` decision or a parked patient near the VIP start). It cleared by itself.
+3. Staff challenge missing on the client: real, fixed. `StaffChallenge`s are in `LevelScriptManager.StaffChallenges`, not `ActiveObjectives`
+   (`AddObjective`), and `ApplyChallengeResponse` only scanned `ActiveObjectives`, so every staff intro/outro answer ("no such active
+   challenge") was lost on clients and the notice sat until it timed out (the s189 case). The creation and the key (`s<staff NetId>`) were fine.
+   `FindObjective` already scanned both lists. Now `ApplyChallengeResponse` scans both.
+4. Challenge dialogue superPause: read-only check, no change. `ApplyChallengeResponse` -> `Notifications.Remove` -> `MessagePresenter.Remove` ->
+   `CloseCurrentOpenMessage` closes the dialogue and clears `IsSuperPaused` unless `_wasPausedOnOpen` (the copy was already super-paused when it
+   opened, e.g. the map or another dialogue: it then stays paused, which is right). The mod never sets or syncs super pause. The one way a
+   dialogue stayed was finding 3 (staff intro never removed); fixed with it. A queued message opens after the close with its own `_wasPausedOnOpen`.
