@@ -42,6 +42,8 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public int PadBytes;
     /// <summary>The padding is zeros (a save that deflates to almost nothing) instead of noise.</summary>
     public bool PadZeros;
+    /// <summary>Bytes appended to every save as they are (BigJoinTest: a big JSON-like level save).</summary>
+    public byte[] PadData;
     public int Loads;
     public IList<CoopPlayerInfo> LastCursors; public CoopPlayerInfo Cursor = new CoopPlayerInfo();
     public bool SpawnPatients = true, Frozen;
@@ -428,6 +430,7 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             w.Write(JobsOff.Count); foreach (int x in JobsOff) w.Write(x);
             w.Write(Ordered.Count); foreach (int x in Ordered) w.Write(x);
             w.Write(Level);
+            if (PadData != null) w.Write(PadData);   // BigJoinTest: a late-game level save (JSON-like text)
             if (PadBytes > 0) { var pad = new byte[PadBytes]; if (!PadZeros) new Random(PadBytes).NextBytes(pad); w.Write(pad); }   // noise, as a save that does not deflate: the chunk and pacing tests mean to stream every byte (CoopPack covers the packed path)
             w.Flush();
             return ms.ToArray();

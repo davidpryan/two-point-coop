@@ -46,9 +46,13 @@ namespace TwoPointCoop.Core
         /// <summary>Tests: pretend DeflateStream is (un)available in this runtime (null = probe again).</summary>
         internal static void ForceWorks(bool? works) { _works = works == null ? 0 : works.Value ? 1 : -1; }
 
+        /// <summary>How many whole saves were packed in this process (tests: one pack per snapshot, however many joiners share it).</summary>
+        public static int Packs;
+
         public static byte[] Pack(byte[] raw)
         {
             if (raw == null) return null;
+            System.Threading.Interlocked.Increment(ref Packs);
             var ms = new MemoryStream(raw.Length / 3 + 1024);
             using (var z = new DeflateStream(ms, CompressionMode.Compress, true)) z.Write(raw, 0, raw.Length);
             return ms.ToArray();

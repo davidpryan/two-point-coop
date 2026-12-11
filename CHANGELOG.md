@@ -6,6 +6,13 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.13.1 (2026-12-11)
+
+- Joining a big late-game hospital: when two players join at the same moment the host's game now pauses for the
+  compression once instead of twice, and the host no longer keeps the last join's save (up to hundreds of MB) in memory
+  afterwards. Players already in the game are no longer dropped if compressing a very large save takes a while.
+- Museum shares these fixes (same session code).
+
 ## Hospital 0.13.0 (2026-12-11)
 
 - Internet play: when you host over TCP, the mod asks your router to open the port by itself (UPnP) and the co-op window
