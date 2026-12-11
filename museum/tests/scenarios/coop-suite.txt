@@ -1,0 +1,19 @@
+# Several co-op scenarios on one boot and one join (see "include" in museum/AUTOTEST.md). A = host, B = client.
+# Each included scenario contributes only its "section body" lines; its barriers are renamed <name>/<barrier>.
+log coop-suite starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+
+include coop-two
+include client-actions
+
+expect-no-resync
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

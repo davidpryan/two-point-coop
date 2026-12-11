@@ -18,6 +18,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
+            "include", "section", // handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
@@ -43,7 +44,7 @@ namespace TpmCoop.Testing
         public static bool IsCritical(string verb) { return verb == "new-sandbox" || verb == "ensure-career" || verb == "join" || verb == "wait-session" || verb == "wait-until"; }
         public static bool YieldAfter(string verb) { return verb != "log" && verb != "expect" && verb != "digest"; }
 
-        static bool InLevel { get { var b = MuseumBridge.Instance; return b != null && b.InLevel && MuseumBridge.Time != null; } }
+        internal static bool InLevel { get { var b = MuseumBridge.Instance; return b != null && b.InLevel && MuseumBridge.Time != null; } }
 
         public static StepResult Run(StepCtx c)
         {
