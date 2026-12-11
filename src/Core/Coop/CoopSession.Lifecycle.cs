@@ -52,8 +52,11 @@ namespace TwoPointCoop.Core.Coop
             }
             _epoch++;
             Say("the host is in a new level (" + (_bridge.LevelId ?? "") + "): sending it to " + _peers.Count(p => p.Active && !p.Dropped) + " client(s)");
-            foreach (var p in _peers.Where(x => x.Active && !x.Dropped).ToList())
-                if (!StartLoad(p, false, true, true)) DropPeer(p, "the host could not save its new level", true);
+            foreach (var p in _peers.Where(x => (x.Active || x.SaveWait >= 0) && !x.Dropped).ToList())
+            {
+                if (StartLoad(p, false, true, true)) { p.SaveWait = -1; continue; }
+                WaitForSave(p);
+            }
         }
 
         /// <summary>Host: the host is about to stall (autosave, quicksave, save-as). Clients hold their clock until <c>HostBusy(false)</c>

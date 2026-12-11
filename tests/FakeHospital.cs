@@ -409,8 +409,11 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public int Saves;
     /// <summary>Called as a save starts (InternetTest: the host's game freezes for the save of a big hospital).</summary>
     public Action Saving;
+    /// <summary>The next this many SaveSnapshot calls answer null ("not ready yet", as Two Point Museum's asynchronous save does).</summary>
+    public int PendingSaves;
     public byte[] SaveSnapshot()
     {
+        if (PendingSaves > 0) { PendingSaves--; return null; }
         Saves++;
         if (Saving != null) Saving();
         using (var ms = new MemoryStream())
