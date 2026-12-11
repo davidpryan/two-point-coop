@@ -816,6 +816,17 @@ namespace TwoPointCoop.Mod.Bridge
             return true;
         }
 
+        /// <summary>MarketingCampaignDefinition is abstract: the assets are SharedInstance of its three subclasses, so Defs.Find on the base type
+        /// never found anything (every campaign start was refused "unknown marketing item or campaign"). The request names the subclass
+        /// ("dtype"); a request without it tries each.</summary>
+        static MarketingCampaignDefinition FindCampaign(string dtype, string name)
+        {
+            if (string.IsNullOrEmpty(dtype) || dtype == "GeneralMarketingCampaignDefinition") { var g = Defs.Find<GeneralMarketingCampaignDefinition>(name); if (g != null) return g; }
+            if (string.IsNullOrEmpty(dtype) || dtype == "RecruitmentMarketingCampaignDefinition") { var r = Defs.Find<RecruitmentMarketingCampaignDefinition>(name); if (r != null) return r; }
+            if (string.IsNullOrEmpty(dtype) || dtype == "IllnessMarketingCampaignDefinition") return Defs.Find<IllnessMarketingCampaignDefinition>(name);
+            return null;
+        }
+
         bool ApplyCampaign(PlayerAction a, out string refuse)
         {
             refuse = null;
@@ -828,7 +839,7 @@ namespace TwoPointCoop.Mod.Bridge
                 comp.EndCampaign(true);
                 return true;
             }
-            var def = Defs.Find<MarketingCampaignDefinition>(a.Get("def"));
+            MarketingCampaignDefinition def = FindCampaign(a.Get("dtype"), a.Get("def"));
             if (comp == null || def == null) { refuse = "unknown marketing item or campaign"; return false; }
             int months = Inv.I(a.Get("duration"), 1);
             if (Role != Core.Coop.Role.Client)

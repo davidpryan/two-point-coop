@@ -305,7 +305,8 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (!GameBridge.Active || !GameBridge.Instance.InLevel) return true;
-                int id = GameBridge.Instance.Nid(__instance); if (id == 0) return !GameBridge.IsClient;
+                int id = GameBridge.Instance.Nid(__instance);
+                if (id == 0) { if (GameBridge.IsClient) Log.Write("rename ignored: this character has no NetId yet, so the host cannot be asked"); return !GameBridge.IsClient; }
                 return !GameBridge.Gate(ActionKind.RenameCharacter, Intercepts.Args("what", "character", "id", Intercepts.S(id), "name", userSpecifiedName ?? ""));
             }
             catch (Exception ex) { Log.Error("Bridge_RenameCharacter", ex); return true; }

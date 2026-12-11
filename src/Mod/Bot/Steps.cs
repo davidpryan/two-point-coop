@@ -81,7 +81,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "promote": return Requested(c, () => ActionOps.Promote(s), null, 0, false);
                 case "train-staff": return Requested(c, () => ActionOps.TrainStaff(s), null, 0, false);
                 case "assign-staff": return Requested(c, () => ActionOps.AssignStaff(s), null, 0, false);
-                case "research": return Requested(c, () => ActionOps.Research(s), null, 0, false);
+                case "research": return Requested(c, () => ActionOps.Research(c), null, 0, false);
                 case "marketing": return Requested(c, () => ActionOps.Marketing(s), null, 0, false);
                 case "loan": return Requested(c, () => ActionOps.Loan(s), null, 0, false);
                 case "policy": return Requested(c, () => ActionOps.Policy(s), null, 0, false);
@@ -130,6 +130,17 @@ namespace TwoPointCoop.Mod.Bot
             double start = c.Get<double>("start");
             double want = ParseNum(c.Line.Arg(0), 1);
             if (now - start >= want * 24.0) return StepResult.Pass("game hours " + start.ToString("0.#", CultureInfo.InvariantCulture) + " -> " + now.ToString("0.#", CultureInfo.InvariantCulture) + " (day " + Game.Level.TimelineManager.TotalGameDaysPassed + ", " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " real s)");
+            // No clock progress for a while: say why (the log used to show only the timeout), and clear a user pause, which nothing
+            // else in an unattended run would ever lift (a pause toggled by a client's request or a stray hotkey stalled wait-days 2 for 600 s).
+            if (now > c.Get<double>("lastNow", double.MinValue) + 1e-6) { c.State["lastNow"] = now; c.State["lastT"] = c.Elapsed; }
+            else if (c.Elapsed - c.Get<float>("lastT") > 20f)
+            {
+                GameTime gt = Game.GameTime;
+                string why = "clock stuck for " + (c.Elapsed - c.Get<float>("lastT")).ToString("0", CultureInfo.InvariantCulture) + " s: pausedByUser=" + gt.IsPausedByUser + " superPaused=" + gt.IsSuperPaused + " pausedByMenu=" + gt.IsPausedByMenu + " timeScaleIndex=" + gt.TimeScaleIndex;
+                c.Note = why;
+                if (!c.Get<bool>("logged")) { c.State["logged"] = true; TestBot.Out("wait-days: " + why); }
+                if (gt.IsPausedByUser && c.Line.Opt("keep-paused") != "1") { gt.IsPausedByUser = false; c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: lifted the user pause"); }
+            }
             return StepResult.Pending;
         }
 
