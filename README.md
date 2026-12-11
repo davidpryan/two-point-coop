@@ -1,12 +1,34 @@
 # Two Point Co-op
 
-A co-op multiplayer mod for **Two Point Hospital**: two players run one shared hospital online. Campus and Museum may follow once Hospital works.
+Co-op multiplayer mods for the **Two Point** games: two to four players run one shared hospital or museum, each on their
+own copy of the game. One player hosts; everyone else's actions go to the host's game.
 
-Status: co-op works in the real game (see docs/MOD.md, docs/SESSION.md). Hosting and joining is done from an in-game window.
+| Game | Status | Player guide | Download |
+|---|---|---|---|
+| Two Point Hospital | Works in the real game (experimental) | [HOSPITAL.md](docs/players/HOSPITAL.md) | `TwoPointCoop-<version>-Windows.zip` |
+| Two Point Museum | Loads in the game; full co-op not yet played (experimental) | [MUSEUM.md](docs/players/MUSEUM.md) | `TwoPointMuseumCoop-<version>-Windows.zip` |
+| Two Point Campus | In development, not released | [campus/README.md](campus/README.md) | - |
 
-Two Point Museum feasibility recon lives in [museum/](museum/README.md). Two Point Campus (IL2CPP, like Museum) has a first look, plan and tested game-free scaffold in [campus/](campus/README.md).
+**Before you play:** read the [known issues](docs/players/KNOWN-ISSUES.md). Problems: [troubleshooting](docs/players/TROUBLESHOOTING.md).
+Changes: [CHANGELOG.md](CHANGELOG.md).
 
-## Approach
+### Quick start
+
+1. Everyone needs their own copy of the game on Steam, the same game version, the same DLC and the same mod version.
+2. Install: Hospital uses Unity Mod Manager (`tools/windows/install-player.ps1`), Museum uses BepInEx 6
+   (`tools/windows/install-bepinex-player.ps1`, also in the Museum zip). Both scripts write only inside the game folder,
+   delete nothing and have a `-DryRun`. Step-by-step guides are linked above.
+3. In the game press **F8** (or **Co-op** on the main menu).
+4. **Steam friends (no ports to open):** the host presses **Host via Steam**; friends press **Join <host>** in their
+   co-op window, accept the host's invite, or use **Join Game** in the Steam friends list.
+   **Or TCP:** the host presses **Host**, friends type the host's address (a VPN such as Tailscale is easiest).
+5. Your own saves are never touched while you are in someone else's game.
+
+This repo never contains game files. Each player must own the game.
+
+Developers: start at [docs/CONTEXT.md](docs/CONTEXT.md).
+
+## How it works
 
 - Unity Mod Manager + Harmony, patching `TH20` classes in `TPH_Data/Managed/Assembly-CSharp.dll`.
 - Host authority: every copy runs the full game; the host's game is the truth. Player actions go to the host as requests and change nothing locally until the host accepts them.
@@ -19,7 +41,7 @@ See [docs/PLAN.md](docs/PLAN.md).
 
 Each player must own the game. This repo never contains game files.
 
-## How to play
+## How to play (Hospital, in detail)
 
 **Start here: [docs/PLAYING.md](docs/PLAYING.md)** (requirements, install with `tools/windows/install-player.ps1`, host/join, network and firewall, what is synced, saves, troubleshooting, bug reports). `tools/package.sh hospital` builds the player zip `dist/TwoPointCoop-<version>-Windows.zip`.
 

@@ -44,6 +44,7 @@ case "$WHAT" in
     cp "$SRC/TpmCoopPreloadFix.dll" "$STAGE/BepInEx/patchers/"
     cp "$ROOT/packaging/museum/coop.cfg.example" "$STAGE/"
     stamp "$ROOT/packaging/museum/README.txt" "$STAGE/README-coop.txt"
+    mkdir -p "$STAGE/tools"; cp "$ROOT/tools/windows/install-bepinex-player.ps1" "$STAGE/tools/"
     ZIP="TwoPointMuseumCoop-$VER-Windows.zip" ;;
   *) echo "package.sh: hospital or museum" >&2; exit 2 ;;
 esac

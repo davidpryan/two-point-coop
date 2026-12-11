@@ -49,7 +49,7 @@ jobs:
           unzip -Z1 "$DIST/TwoPointMuseumCoop-$m-Windows.zip" | sort > /tmp/m.txt
           cat /tmp/h.txt /tmp/m.txt
           diff -u <(printf '%s\n' TwoPointCoop/Info.json TwoPointCoop/README-PLAYERS.txt TwoPointCoop/TwoPointCoop.dll TwoPointCoop/coop.cfg) /tmp/h.txt
-          diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example) /tmp/m.txt
+          diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example tools/install-bepinex-player.ps1) /tmp/m.txt
           (cd "$DIST" && sha256sum -c SHA256SUMS.txt)
 
   museum-core:
