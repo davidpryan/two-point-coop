@@ -647,7 +647,26 @@ namespace TwoPointCoop.Mod.Bot
             try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), MapStaff(c.Line.Arg(0)), true); }
             catch (Exception) { return StepResult.Fail("unknown staff type '" + c.Line.Arg(0) + "' (Doctor, Nurse, Assistant (=receptionist), Janitor)"); }
             JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
-            if (pool.Applicants.Count == 0) return StepResult.Pending;     // pool fills over game time; timeout applies
+            if (pool.Applicants.Count == 0)
+            {
+                // the pool fills over game time (30-45 s of real time at normal speed in PC runs): the host runs the clock at the
+                // fastest speed until an applicant comes, then puts the speed back (fast=0 keeps the clock as it is; clients follow
+                // the host's speed). The timeout applies.
+                if (!TwoPointCoop.Mod.Bridge.GameBridge.ClientLive && c.Line.Opt("fast") != "0" && !c.State.ContainsKey("speed0"))
+                {
+                    GameTime gt = Game.GameTime;
+                    c.State["speed0"] = gt.TimeScaleIndex; c.State["paused0"] = gt.IsPausedByUser;
+                    gt.IsPausedByUser = false; gt.TimeScaleIndex = 3;   // clamped by the game
+                }
+                c.Note = "waiting for a " + type + " applicant (the pool fills over game time)";
+                return StepResult.Pending;
+            }
+            if (c.State.ContainsKey("speed0"))
+            {
+                GameTime gt = Game.GameTime;
+                gt.TimeScaleIndex = c.Get<int>("speed0"); gt.IsPausedByUser = c.Get<bool>("paused0");
+                c.State.Remove("speed0");
+            }
             JobApplicant app = pool.Applicants[0];
             if (TwoPointCoop.Mod.Bridge.GameBridge.ClientLive)
             {
