@@ -139,7 +139,10 @@ namespace TwoPointCoop.Mod.Net
             var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key };
             bridge.LocalName = name;
             if (host) bridge.BeginHosting();   // a client becomes Client only when it starts loading the host's save
-            Session = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Time.realtimeSinceStartup);
+            // test copies only: "netsim=" in coop-test.flag puts a simulated network between the session and the transport
+            // (_transport stays the real one, for Steam lobby calls and Dispose)
+            ITransport sessionNet = Testing.NetSim.Wrap(t, () => Time.realtimeSinceStartup);
+            Session = new CoopSession(bridge, sessionNet, host ? CoopRole.Host : CoopRole.Client, opt, () => Time.realtimeSinceStartup);
             GameBridge.DecisionSink = (d, s, o, p) => { if (Session != null) Session.Decide(d, s, o, p); };
             _resync = why => { if (Session != null) Session.RequestResync(why); };
             bridge.ResyncWanted += _resync;

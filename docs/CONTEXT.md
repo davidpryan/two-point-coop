@@ -53,7 +53,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 ## PC testing (BIG-DIPPER)
 
 - Real game at `F:\TPH`: never modify it or the owner's saves. Test copies `F:\tph-coop-test\A` and `B` only (4-player stays in the simulator).
-- Scripts: `tools/windows/run-autotest.ps1` (mutes both copies unless `-Sound`), `launch-two.ps1`. Use `-Port 7787` (Kingmaker holds 7777). Stop only pids we started; run `check-owner-untouched -Compare` after.
+- Scripts: `tools/windows/run-autotest.ps1` (mutes both copies unless `-Sound`), `launch-two.ps1`. Use `-Port 7787` (Kingmaker holds 7777). `-Net bad-link` simulates a poor internet link in real game runs. Stop only pids we started; run `check-owner-untouched -Compare` after.
 - Probe builds go on the `probe-build` branch (`dist/` force-added) for the PC to pull.
 - Hospital and Museum take turns on the PC for game tests; bug fixing continues in the cloud at all times.
 - Scenarios: smoke-solo, coop-two/three/four, coop-client-actions, coop-features, coop-soak, coop-marathon (26 x 15 days).
