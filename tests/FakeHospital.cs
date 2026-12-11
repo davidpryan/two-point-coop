@@ -405,9 +405,12 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public string DigestText() { return string.Join(";", Digest().OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + kv.Value).ToArray()); }
 
     public int Saves;
+    /// <summary>Called as a save starts (InternetTest: the host's game freezes for the save of a big hospital).</summary>
+    public Action Saving;
     public byte[] SaveSnapshot()
     {
         Saves++;
+        if (Saving != null) Saving();
         using (var ms = new MemoryStream())
         using (var w = new BinaryWriter(ms))
         {

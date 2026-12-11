@@ -63,8 +63,9 @@ Your own saves are never touched. Nothing you do in the host's hospital is saved
 
 ## Connecting over the internet
 
-The joining players must be able to reach the host's port 7777 (TCP). Pick one:
+The joining players must be able to reach the host's port 7777 (TCP). The host's full guide, with what each line can handle: [HOSTING.md](HOSTING.md). Pick one:
 
+- **Automatic.** When you host over TCP, the mod asks your router to open the port (UPnP) and the co-op window shows the address to give out ("Players can join at 203.0.113.7:7777"), or why that cannot work on your line and what to use instead.
 - **Tailscale or ZeroTier (easiest, recommended).** Everyone installs it, joins the same network (Tailscale: the host shares their machine or invites the others to the tailnet), and joins using the host's VPN address (Tailscale shows a `100.x.y.z` address). No router changes. Windows Firewall may still ask on the host (see Troubleshooting).
 - **Same house (LAN).** Use the host's local address (`ipconfig` in a command prompt, the "IPv4 Address" line, usually `192.168.x.x`).
 - **Port forwarding.** On the host's router, forward TCP 7777 to the host's computer, then give out the host's public IP (search "what is my IP"). Some internet providers (CGNAT, many mobile connections) make this impossible; use a VPN then.

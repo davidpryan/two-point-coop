@@ -328,6 +328,8 @@ namespace TwoPointCoop.Mod
             {
                 var ctl = Settings.Ctl;
                 GUILayout.Label("Status: " + CoopRunner.Phase);
+                string reach = CoopRunner.Reach;
+                if (!string.IsNullOrEmpty(reach)) GUILayout.Label(reach);
                 if (!Game.VersionTested) GUILayout.Label("WARNING: game " + Game.VersionString + " is not a version this mod was tested on (" + string.Join(", ", Game.TestedVersions) + "). Hooks may be broken; expect problems.");
                 var ses = CoopRunner.Session;
                 if (ses != null && ctl.Active)

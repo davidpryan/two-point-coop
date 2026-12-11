@@ -57,7 +57,9 @@ Optional settings: copy `coop.cfg` from the mod folder next to `TPH.exe` (the ga
 
 ## 4. Network: getting friends to the host
 
-The joining players must reach the host's TCP port (7777 unless changed).
+The joining players must reach the host's TCP port (7777 unless changed). Host's guide with line speeds and drop handling: [players/HOSTING.md](players/HOSTING.md).
+
+0. **Automatic (UPnP)**: hosting over TCP asks the router to forward the port and shows the public address to give out, or says the line is behind CGNAT / a second router (`upnp=0` in `coop.cfg` turns it off; never during autotests).
 
 1. **Same network (LAN)**: use the host's local address (`ipconfig`, "IPv4 Address", usually `192.168.x.x`).
 2. **Tailscale or ZeroTier (recommended over the internet)**: everyone installs it and joins the same network; friends join with the host's VPN address (Tailscale: `100.x.y.z`). No router changes, works behind CGNAT. Tailscale shows "direct" instead of "relay" when the connection is good; relays add lag.

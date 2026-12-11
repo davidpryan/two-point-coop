@@ -10,7 +10,8 @@ namespace TwoPointCoop.Mod
     /// (lines "role=host|client|solo", "ip=1.2.3.4", "port=7777", "allow_untested=1"; '#' starts a comment).
     /// Client reconnects: "retries=5" (attempts after a lost or failed connection; 0 = never retry), "retry_seconds=2"
     /// (first wait, doubled per attempt up to "retry_max_seconds=30"). Host: "load_timeout=300" (seconds a joining client
-    /// may take to get its game ready and load the save before it is dropped).</summary>
+    /// may take to get its game ready and load the save before it is dropped; counted from the end of the save transfer).
+    /// Host over TCP: "upnp=0" stops it asking the router to forward the port.</summary>
     public static class Settings
     {
         public static Role Role = Role.Solo;
@@ -24,6 +25,8 @@ namespace TwoPointCoop.Mod
         public static int Retries = 5;
         public static float RetrySeconds = 2f, RetryMaxSeconds = 30f;
         public static float LoadTimeoutSeconds = 300f;
+        /// <summary>Host over TCP: ask the router to forward the port (UPnP) while hosting. "upnp=0" in coop.cfg turns it off.</summary>
+        public static bool Upnp = true;
         /// <summary>Key that opens the co-op window ("hotkey=F8" in coop.cfg; any UnityEngine.KeyCode name).</summary>
         public static string Hotkey = "F8";
         /// <summary>Key that drops a ping marker at the cursor ("pingkey=G" in coop.cfg; any KeyCode name, "none" turns it off).</summary>
@@ -55,6 +58,7 @@ namespace TwoPointCoop.Mod
                     else if (k == "retries") { int n; if (int.TryParse(v, out n) && n >= 0) Retries = n; }
                     else if (k == "retry_seconds") { float f; if (TryF(v, out f) && f > 0f) RetrySeconds = f; }
                     else if (k == "retry_max_seconds") { float f; if (TryF(v, out f) && f > 0f) RetryMaxSeconds = f; }
+                    else if (k == "upnp") Upnp = !(v == "0" || v.ToLowerInvariant() == "false" || v.ToLowerInvariant() == "off");
                     else if (k == "load_timeout") { float f; if (TryF(v, out f) && f >= 10f) LoadTimeoutSeconds = f; }
                     else if (k == "hotkey") { if (v.Length > 0) Hotkey = v; }
                     else if (k == "pingkey") { if (v.Length > 0) PingKey = v; }
@@ -62,7 +66,7 @@ namespace TwoPointCoop.Mod
                     else if (k == "allow_untested") AllowUntestedVersion = v == "1" || v.ToLowerInvariant() == "true";
                 }
                 Log.Write("coop.cfg read from " + path + ": role=" + Role + " ip=" + HostIp + " port=" + Port + " allow_untested=" + AllowUntestedVersion
-                    + " retries=" + Retries + " retry_seconds=" + RetrySeconds + " retry_max_seconds=" + RetryMaxSeconds + " load_timeout=" + LoadTimeoutSeconds);
+                    + " retries=" + Retries + " retry_seconds=" + RetrySeconds + " retry_max_seconds=" + RetryMaxSeconds + " load_timeout=" + LoadTimeoutSeconds + " upnp=" + (Upnp ? 1 : 0));
             }
             catch (Exception ex) { Log.Error("coop.cfg", ex); }
         }

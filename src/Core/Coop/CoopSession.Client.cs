@@ -58,8 +58,13 @@ namespace TwoPointCoop.Core.Coop
             if (_hostConn >= 0 && State != ClientState.Closed) Send(_hostConn, new Message { Type = MsgType.Bye, Text = "left" });
         }
 
+        double _lastHeardHost;
+        /// <summary>While the host said it is busy (saving: an autosave, a save for a join), silence is waited out this long.</summary>
+        public const double BusySilenceSeconds = 300;
+
         void ClientMessage(Message m)
         {
+            _lastHeardHost = _now;
             switch (m.Type)
             {
                 case MsgType.Welcome: LocalIndex = m.PlayerId; break;
@@ -257,7 +262,15 @@ namespace TwoPointCoop.Core.Coop
                 if (pa.Tries < 2 && State == ClientState.Active) { pa.Tries++; Say("no answer for " + p.What + "; asking again"); SendAsk(pa); }
                 else { var h = ActionRefused; if (h != null) h(pa.Action, "the host did not answer; nothing changed here"); }
             }
-            if (State != ClientState.Active) return;
+            if (State != ClientState.Active) { _lastHeardHost = _now; return; }
+            if (_hostAway) _lastHeardHost = _now;
+            else if (_o.SilenceSeconds > 0 && _now - _lastHeardHost > (_hostBusy ? Math.Max(_o.SilenceSeconds, BusySilenceSeconds) : _o.SilenceSeconds))
+            {
+                Say("nothing heard from the host for " + (int)(_now - _lastHeardHost) + " s; the connection is taken as lost");
+                try { if (_hostConn >= 0) _t.Disconnect(_hostConn); } catch (Exception) { }
+                CloseClient("the connection to the host was lost (nothing heard for " + (int)(_now - _lastHeardHost) + " s)");
+                return;
+            }
             if (_now >= _nextCurC && !_hostAway)
             {
                 _nextCurC = _now + 1.0 / _o.CursorHz;

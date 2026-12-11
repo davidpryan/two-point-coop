@@ -19,6 +19,8 @@ namespace TwoPointCoop.Core.Coop
         readonly IGameBridge _bridge;
         readonly ITransport _t;
         readonly SessionOptions _o;
+        /// <summary>The options this session runs with (read only by convention).</summary>
+        public SessionOptions Options { get { return _o; } }
         readonly Func<double> _clock;
         readonly Role _role;
         double _now;
