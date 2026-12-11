@@ -126,9 +126,12 @@ namespace TwoPointCoop.Mod.Bot
             string why;
             RoomItem item = FindPlaced(l, c.Line.Arg(0), (int)c.Line.OptNum("n", 0), out why);
             if (item == null) return StepResult.Fail(why);
+            _picked = item; _pickedFrom = item.WorldPosition;   // a later move-item puts this one down (it is already on the cursor)
             l.BuildEvents.StartItemEdit(item, item.OwningRoom);
             return StepResult.Pending;   // checked on the next poll: the cursor mode is pushed this frame
         }
+
+        static RoomItem _picked; static Vector3 _pickedFrom;
 
         /// <summary>move-item &lt;Item&gt; [n=0] [expect=refused] (either role; on a client the place becomes a MoveItem request): picks the placed item up like pick-up-item and puts it down one to three tiles
         /// away through the cursor's own PlaceItem (Bridge_PlaceItem raises the MoveItem), then closes the cursor as CursorUpdate does
@@ -141,6 +144,11 @@ namespace TwoPointCoop.Mod.Bot
             bool wantRefusal = string.Equals(c.Line.Opt("expect"), "refused", StringComparison.OrdinalIgnoreCase);
             CursorRoomItem cur;
             RoomItem held = GameBridge.HeldItemForBot(out cur);
+            if (held != null && c.Get<RoomItem>("item") == null && ReferenceEquals(held, _picked) && !wantRefusal)
+            {
+                // the item a pick-up-item step left on the cursor: put that one down (no second pickup)
+                c.State["item"] = held; c.State["from"] = _pickedFrom; _picked = null;
+            }
             if (held == null)
             {
                 if (c.Elapsed < c.Get<float>("next")) return StepResult.Pending;
