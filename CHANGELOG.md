@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.12.1 (2026-12-11)
 
 - Two Point Hospital: fewer false "out of step" reloads (litter and other items the game makes itself are left out of the
   item check), random research rewards from challenges go to the same project for everyone, and a yearly review held for
