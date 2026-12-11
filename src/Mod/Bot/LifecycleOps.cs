@@ -33,9 +33,27 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult JoinHost(StepCtx c)
         {
             if (Settings.Role == Role.Host) return StepResult.Skip("host");
-            string err;
-            if (!Settings.Ctl.TryJoin(LinkKind.Tcp, Settings.HostIp + ":" + Settings.Port, Settings.Port, out err)) return StepResult.Fail("join refused: " + err);
-            return StepResult.Pass("joining " + Settings.HostIp + ":" + Settings.Port);
+            // password=<pw|none>: join with that lobby password (kept for later joins); expect=refused: pass once the host refuses
+            // (wrong password; the reason is in the message log), fail if this copy gets in
+            bool wantRefusal = string.Equals(c.Line.Opt("expect"), "refused", StringComparison.OrdinalIgnoreCase);
+            if (c.First)
+            {
+                string pw = c.Line.Opt("password");
+                if (pw.Length > 0) Settings.Password = pw == "none" ? "" : pw;
+                c.State["mark"] = MessageLog.Seq;
+                string err;
+                if (!Settings.Ctl.TryJoin(LinkKind.Tcp, Settings.HostIp + ":" + Settings.Port, Settings.Port, out err)) return wantRefusal ? StepResult.Pass("join refused at once: " + err) : StepResult.Fail("join refused: " + err);
+                if (!wantRefusal) return StepResult.Pass("joining " + Settings.HostIp + ":" + Settings.Port);
+                return StepResult.Pending;
+            }
+            int keep = MessageLog.Mark; MessageLog.Mark = c.Get<int>("mark");
+            string why = MessageLog.Find("refused|rejected|password|wrong", null);
+            MessageLog.Mark = keep;
+            if (why != null) return StepResult.Pass("refused as expected: " + why);
+            var s = Net.CoopRunner.Session;
+            if (s != null && s.State == ClientState.Active) return StepResult.Fail("joined although a refusal was expected");
+            c.Note = "waiting for the host's refusal";
+            return StepResult.Pending;
         }
 
         /// <summary>kill-link (client): closes the connection with no goodbye. The runner then reconnects as after a lost link.</summary>
