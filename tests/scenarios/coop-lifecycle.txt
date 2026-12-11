@@ -23,7 +23,7 @@ expect-same-digest keys=balance,rooms,items,staff critical=0
 [host] wait-clients 0 timeout=120 critical=0
 [host] speed 2
 [host] wait-days 1 timeout=600 critical=0
-[host] build-room Pharmacy auto 4 4 critical=0
+[host] build-room Pharmacy auto 6 6 critical=0
 [B] wait-seconds 5
 [B] join-host
 [B] wait-session timeout=600

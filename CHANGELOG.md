@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.3 (2026-12-11)
+
+- Testing only: join and lifecycle tests build a full-size Pharmacy and wait for a free doctor to pick up. No change for players.
+
 ## Hospital 0.14.2 (2026-12-11)
 
 - Two Point Hospital: a player who joins while the host is rebuilding a room in blueprint mode no longer gets "out of step"
