@@ -169,7 +169,11 @@ namespace TpmCoop
             var ev = new TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed();
             ev.Expedition = e;
             ev.Reward = reward;
-            ev.MoveToInventory = Sys.B(a.Get("inv"));
+            // "place now" puts the exhibit on the cursor of the copy that runs it: only the claiming player's own copy may do that.
+            // Every other copy stores it, and the placement arrives later as MoveItem inv=1 (InventoryPlace.cs finds the stored
+            // record by exhibit and seed). Before, a replay took over the other player's cursor.
+            bool mine = MuseumBridge.Instance != null && a.Player == MuseumBridge.Instance.LocalPlayer;
+            ev.MoveToInventory = Sys.B(a.Get("inv")) || !mine;
             using (GameIds.Pin(a)) em.OnRewardClaimed(ref ev);
             return true;
         }

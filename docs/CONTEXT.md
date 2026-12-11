@@ -66,5 +66,6 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Hospital 0.12.0 (main). 0.10.9 was the first all-clean PC batch. Fixed since: long-run item drift (0.11.1, SpawnItem props), mute (0.11.2), decompile-sweep gaps (0.12.0).
 - 0.13.0: internet play (dead-link silence limit 30 s, load limit counts from the end of the save transfer, dual-stack IPv6, UPnP port forwarding with CGNAT advice). Player guide `docs/players/HOSTING.md`.
 - Open: confirm 0.11.1+ marathon has no item drift in game; installer script lacks `exit 0`; Steam path untested between two real accounts.
+- Player docs: `README.md` (overview), `docs/players/{HOSPITAL,MUSEUM,KNOWN-ISSUES,TROUBLESHOOTING}.md`; installers `tools/windows/install-player.ps1` (Hospital, UMM) and `install-bepinex-player.ps1` (Museum/Campus, BepInEx; shipped in the Museum zip).
 - Steam friends co-op for all games: `docs/STEAM.md` (Museum/Campus use the callback-free flat-API backend; tested on a simulated Steam only).
 - Living docs: `docs/GAPS-REVIEW.md` (gap sweeps), `docs/FEATURES.md` (what syncs), `CHANGELOG.md`.

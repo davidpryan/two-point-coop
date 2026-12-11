@@ -1,0 +1,42 @@
+# Known issues
+
+What does not work yet, or works differently than you might expect, per game. Updated with each release; the newest
+changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not listed here, see
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md) and send your log.
+
+## Every game
+
+- **Steam friends co-op has not been tried between two real Steam accounts yet.** Lobbies, invites, Join Game and relayed
+  traffic pass simulated tests only. If Steam does not connect, use TCP over a VPN (Tailscale or ZeroTier) and send both logs.
+- **Every action is a request to the host.** Nothing changes on a client's screen until the host accepts it, so expect a
+  delay of about your ping. A refused request shows a red notice with the reason.
+- **Everyone must run the same game version, the same mod version and the same DLC.** The host refuses another mod
+  version. Different DLC is not checked everywhere and can make copies drift; turn the same DLC on or off for everyone.
+- **Your own saves are never touched while you are in someone else's game**, and nothing you earn there is kept.
+- **Four players** are tested in simulation and with test copies, not in a long four-person session.
+- Keep backups of your saves while the mod is experimental.
+
+## Two Point Hospital (game 1.30.0)
+
+- Only game version 1.30.0 is supported (Steam: Properties > Betas > None). Other versions refuse to start the mod.
+- Not synced or only partly: year-end award winners can differ per copy, workshop (user-created) items, sandbox settings
+  changed mid-game, the "ping here" marker, mono-beast shots and a few rare DLC details. Full list: [FEATURES.md](../FEATURES.md).
+- Copies resync now and then (a few seconds, with a notice): a few per long session are normal; many in a row are a bug.
+- Long sessions: item drift was fixed in 0.11.1 but not yet confirmed in a full marathon in the real game.
+
+## Two Point Museum (experimental)
+
+- Nobody has played a full co-op session in a real museum yet; the mod loads and the window works.
+- Visitors and staff may walk differently on each screen (each copy runs its own visitor AI). Money, ratings, buildings
+  and exhibits come from the host.
+- Not synced yet: ride upgrades bought from the ride menu, temple enhancer type, staff and entertainer outfits, some
+  item-on-item drops (smelter, mulcher), queues, item customisation, perks, staff breaks and promotions, drawing staff zones.
+  Leave those to the host. Full list: [museum/GAPS.md](../../museum/GAPS.md).
+- Career progress (adoption offers, kudosh unlocks, outfits, world map, sticker book) stays per player; in the host's
+  museum the host's career counts.
+- A joining player needs a career save on their own copy.
+- First start with BepInEx takes several minutes.
+
+## Two Point Campus (not released)
+
+- Written and tested without the game only; it has not been run in Two Point Campus yet. Treat any build as a test build.

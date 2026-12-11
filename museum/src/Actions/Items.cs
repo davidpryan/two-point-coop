@@ -12,7 +12,7 @@ namespace TpmCoop
     ///
     /// Actions (ids are ManagedEntity.ID, see BuildNet):
     ///  * PlaceItem  item=&lt;id, host-assigned&gt; def=&lt;GameItemDefinition.ID&gt; area=&lt;FloorAreaInstance.ID&gt; lp=x,y,z rot=&lt;local yaw&gt; var=&lt;variation&gt;
-    ///  * MoveItem   item def area lp rot [inv=1 placed from inventory]
+    ///  * MoveItem   item def area lp rot [inv=1 placed from inventory, xdef seed: the stored record (InventoryPlace.cs)]
     ///  * SellItem   item [mode=release for animals]
     /// Items placed while a room is in build mode are not sent here: they travel with the room (Building.cs).
     ///
@@ -67,10 +67,17 @@ namespace TpmCoop
         {
             refuse = null;
             if (BuildNet.AlreadyDone(a, replay)) return true;
-            var it = BuildNet.Item(BuildNet.L(a.Get("item")));
-            if (it == null) { refuse = "no item " + a.Get("item"); return false; }
+            long id = BuildNet.L(a.Get("item"));
+            var it = BuildNet.Item(id);
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
+            if (it == null && a.Get("inv") == "1")
+            {
+                // a new object from storage, a ride buy, an adoption...: only the placing copy knows its id (InventoryPlace.cs)
+                it = InventoryPlace.Resolve(a, area);
+                if (it != null && replay) BuildNet.Bind(id, it);
+            }
+            if (it == null) { refuse = "no item " + a.Get("item"); return false; }
             MoveTo(it, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")));
             Final(a, it, replay);
             return true;
@@ -205,7 +212,7 @@ namespace TpmCoop
                 Items.Describe(it, area, a);
                 if (area != null && (it.FloorArea == null || it.FloorArea.Pointer != area.Pointer)) a.Args["usewp"] = "1";
                 if (!existing) a.Args.Remove("item");   // the host assigns the id
-                if (inv) a.Args["inv"] = "1";
+                if (inv) { a.Args["inv"] = "1"; InventoryPlace.Describe(it, a); }
                 if (!BuildNet.Request(a)) return true;
                 if (existing || __instance._forceSinglePlace) BuildNet.Later(() => BuildLogic.CancelPlacement());
                 return false;
@@ -244,7 +251,7 @@ namespace TpmCoop
                 if (it == null || it.FloorArea == null) return;
                 var a = BuildNet.New(st.Existing ? ActionKind.MoveItem : ActionKind.PlaceItem);
                 Items.Describe(it, null, a);
-                if (st.Inv) a.Args["inv"] = "1";
+                if (st.Inv) { a.Args["inv"] = "1"; InventoryPlace.Describe(it, a); }
                 BuildNet.Report(a);
             }
             catch (Exception ex) { CoopPlugin.Error("Item_PlaceCommit.Postfix", ex); }
