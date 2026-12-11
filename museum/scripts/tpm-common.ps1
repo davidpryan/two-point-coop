@@ -199,12 +199,12 @@ function Test-CopyPatched([string] $Dir, [string] $Name) {
 
 # Lines of a file another process is writing (opened with sharing, so the game is never blocked).
 function Read-SharedLines([string] $Path) {
-    if (-not (Test-Path -LiteralPath $Path)) { return @() }
+    if (-not (Test-Path -LiteralPath $Path)) { return ,@() }
     try {
         $fs = New-Object System.IO.FileStream($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, ([System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete))
         try { $sr = New-Object System.IO.StreamReader($fs); $text = $sr.ReadToEnd() } finally { $fs.Dispose() }
-        return @($text -split "`r?`n" | Where-Object { $_ -ne '' })
-    } catch { return @() }
+        return ,@($text -split "`r?`n" | Where-Object { $_ -ne '' })
+    } catch { return ,@() }
 }
 
 # Bytes of a file another process may still hold open.
@@ -215,7 +215,7 @@ function Read-SharedBytes([string] $Path) {
 
 # Game processes (TPM.exe) whose image is inside $Dir.
 function Get-CopyProcesses([string] $Dir) {
-    return @(Get-Process -Name 'TPM' -ErrorAction SilentlyContinue | Where-Object { $p = $null; try { $p = $_.Path } catch { }; $p -and (Test-IsUnder $p $Dir) })
+    return ,@(Get-Process -Name 'TPM' -ErrorAction SilentlyContinue | Where-Object { $p = $null; try { $p = $_.Path } catch { }; $p -and (Test-IsUnder $p $Dir) })
 }
 
 # Process from a pids.json record, only if pid, image path and start time all match. Returns $null otherwise.
