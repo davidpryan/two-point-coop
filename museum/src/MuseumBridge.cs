@@ -163,6 +163,7 @@ namespace TpmCoop
 
         public HostState ReadHostState()
         {
+            PatchTrace.Note("bridge ReadHostState");
             var s = new HostState { LevelId = LevelId };
             if (!InLevel) return s;
             var fm = FinanceManager.Instance;
@@ -172,8 +173,11 @@ namespace TpmCoop
             var tp = TicketPriceManager.Instance;
             if (tp != null) s.Extra["ticket"] = tp.TicketPrice.ToString(Inv);
             s.Extra["t"] = GameTime.time.ToString("R", Inv);
+            PatchTrace.Note("bridge ReadHostState ids");
             GameIds.WriteHostState(s);
+            PatchTrace.Note("bridge ReadHostState extra");
             MuseumSystems.ReadExtra(s.Extra);
+            PatchTrace.Note("bridge ReadHostState done");
             return s;
         }
 
@@ -220,9 +224,11 @@ namespace TpmCoop
         /// <summary>Host: guests (and staff positions) for the entity stream (Sync/Guests.cs).</summary>
         public IList<EntityState> ReadEntities()
         {
+            PatchTrace.Note("bridge ReadEntities");
             var list = new List<EntityState>();
             if (!InLevel) return list;
             GuestSync.Read(list);
+            PatchTrace.Note("bridge ReadEntities done");
             return list;
         }
 
@@ -235,6 +241,7 @@ namespace TpmCoop
 
         public IDictionary<string, string> Digest()
         {
+            PatchTrace.Note("bridge Digest");
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
             if (!InLevel) return d;
             // Stream-ordered values only (docs/SESSION.md rule 5): balance, speed and paused are host-mirrored and lag on purpose, so
@@ -249,6 +256,7 @@ namespace TpmCoop
 
         public byte[] SaveSnapshot()
         {
+            PatchTrace.Note("bridge SaveSnapshot");
             if (!InLevel) return null;
             try { return Snapshot.HostSave(); }
             catch (Exception ex) { CoopPlugin.Error("SaveSnapshot", ex); Snapshot.AbortRedirect(); return null; }

@@ -208,6 +208,11 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   Fix tried: with autotest set the bot unregisters the game's Steam ValidateAuthTicketResponse callback (Hospital never
   validates tickets, and its two copies run fine): look for `LOG auth check:` in coop-autotest.log.
 
+- Round 7 (2026-12-11): with the auth callback unregistered the host still dies; two solo copies run side by side fine
+  (`-AllSolo`). The client's first connect reached the host, then the host died before logging "connection opened".
+  LogOutput.log can lose its last lines on a native crash, so with -Trace the hits, `step` notes (now also snapshot and
+  bridge steps) and the session's log lines go to coop-autotest.log too (`TRACE` lines, written at once).
+
 ## Finding a crash without screen control
 
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
