@@ -205,6 +205,8 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   B started 120 s later) always kills the host right after copy B starts, before any connection; A's Player.log ends with the
   game's own `[SteamworksPlatform] OnValidAuthTicketResponse - False`. Suspect: a second game on the same Steam account.
   Split: `-Names A,B -AllSolo -Scenario host-idle` (no co-op at all). Use -Deploy whenever B runs (B kept an old DLL once).
+  Fix tried: with autotest set the bot unregisters the game's Steam ValidateAuthTicketResponse callback (Hospital never
+  validates tickets, and its two copies run fine): look for `LOG auth check:` in coop-autotest.log.
 
 ## Finding a crash without screen control
 

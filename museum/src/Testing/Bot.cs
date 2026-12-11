@@ -108,11 +108,15 @@ namespace TpmCoop.Testing
         }
 
         /// <summary>Every frame (GameApp.Update postfix). Waits for the late patches, then 3 s, then polls the current step.</summary>
+        static bool _authDetached;
+        static double _nextAuth;
+
         public static void Tick()
         {
             if (!_begun) return;
             double now = Now;
             if (CoopCfg.Current != null && CoopCfg.Current.Mute && now >= _nextMute) { _nextMute = now + 2; Unattended.Mute(); }
+            if (!_authDetached && now >= _nextAuth) { _nextAuth = now + 2; _authDetached = Unattended.DetachAuthCheck(); }
             if (_finished || _steps == null || !Runner.PatchesReady) return;
             Sync.Poll();
             if (_startAt < 0) { _startAt = now + 3; Unattended.Prepare(); return; }
