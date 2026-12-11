@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.24
+
+- Test bot: `set-price` falls back to any illness the game defines when none has been diagnosed yet (it skipped in a fresh sandbox), and a new bot digest key `prices` (every price modifier) checks that the client's price change reached the host.
+
 ## Hospital 0.14.23
 
 - Test bot: new steps `set-price`, `set-salary`, `delete-room`, `buy-plot` and `sell-plot` drive the game's own price, salary, room-delete and plot calls (on a client through the mod's requests). coop-features now has a client economy section using them plus `patient-order treat`.

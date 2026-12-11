@@ -140,6 +140,14 @@ namespace TwoPointCoop.Mod.Bridge
 
         static void Ensure(Type t) { if (!ByName.ContainsKey(t)) Build(t); }
 
+        /// <summary>Every loaded definition of a type, in name order (test bot fallbacks).</summary>
+        public static List<object> All(Type t)
+        {
+            Ensure(t);
+            var keys = new List<string>(ByName[t].Keys); keys.Sort(StringComparer.Ordinal);
+            var r = new List<object>(); foreach (string k in keys) r.Add(ByName[t][k]); return r;
+        }
+
         /// <summary>The key of a definition object ("" when it has none, e.g. a UGC definition).</summary>
         public static string Name(object def)
         {

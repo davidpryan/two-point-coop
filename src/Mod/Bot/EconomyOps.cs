@@ -33,7 +33,14 @@ namespace TwoPointCoop.Mod.Bot
                     || Defs.Name(d).IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0
                     || d.GetType().Name.IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0) { ill = d; break; }
             }
-            if (ill == null) return StepResult.Skip("no discovered treatment matches '" + who + "' (no patient has been diagnosed yet)");
+            // nothing diagnosed yet (a fresh sandbox): any illness the game defines; its price modifier is set and synced the same way
+            if (ill == null)
+                foreach (object o in Bridge.Defs.All(typeof(IllnessDefinition)))
+                {
+                    var d = o as IllnessDefinition; if (d == null) continue;
+                    if (who.Equals("first", StringComparison.OrdinalIgnoreCase) || Bridge.Defs.Name(d).IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0) { ill = d; break; }
+                }
+            if (ill == null) return StepResult.Fail("no illness matches '" + who + "'");
             PriceModifiers pm = Game.FinanceManager.PriceModifiers;
             int cur = pm.GetModifier(ill), v;
             if (!Delta(val, out v)) { if (!int.TryParse(val, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out v)) return StepResult.Fail("bad price value '" + val + "'"); }

@@ -230,7 +230,7 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 # ---------------- economy and plots, client-driven through the real game methods (EconomyOps; Toilets is used by no other section)
 [client] set-price first +10 critical=0
 barrier econ-price timeout=120
-expect-same-digest keys=balance,world.rooms,world.items,world.hospital-items,staff critical=0 timeout=40
+expect-same-digest keys=prices,balance critical=0 timeout=40
 [client] set-salary Nurse +100 critical=0
 barrier econ-salary timeout=120
 expect-same-digest keys=people.salaries,balance,staff critical=0 timeout=40
