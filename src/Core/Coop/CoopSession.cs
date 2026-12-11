@@ -215,13 +215,26 @@ namespace TwoPointCoop.Core.Coop
                 if (a == null) { Say("confirmed action of an unknown kind"); ReplayFailures++; return; }
                 string why;
                 bool ok = _bridge.Apply(a, true, out why);
-                if (!ok) { ReplayFailures++; Say("replay of " + a.Kind + " #" + a.RequestId + " from player " + a.Player + " failed: " + why); }
+                if (!ok) { ReplayFailures++; Say("replay of " + a.Kind + " #" + a.RequestId + " from player " + a.Player + " failed: " + why); ResyncAfterReplayFailure(a, why); }
                 else RaiseApplied(a.Player, NameOfPlayer(a.Player), a);
             }
             else
             {
                 _bridge.ApplyDecision(Wire.Get(v, "dom"), Wire.Get(v, "sub"), (int)Wire.GetLong(v, "occ"), Wire.FromB64(Wire.Get(v, "pl")));
             }
+        }
+
+        double _replayResyncAt = double.NegativeInfinity;
+
+        /// <summary>Client: the host applied this action and this copy could not, so the two now differ (a moved item, a price, a plot,
+        /// a salary...), and the digest compares counts, so it may never notice. Ask for a fresh snapshot, throttled; the host
+        /// rate-limits resyncs as well.</summary>
+        void ResyncAfterReplayFailure(PlayerAction a, string why)
+        {
+            if (_role != Role.Client || _o.ReplayResyncSeconds <= 0) return;
+            if (_now - _replayResyncAt < _o.ReplayResyncSeconds) return;
+            _replayResyncAt = _now;
+            RequestResync("replay of " + a.Kind + " failed here: " + why);
         }
 
         static Dictionary<string, string> ReadCursorValues(PlayerInfo p)

@@ -8,6 +8,9 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Two Point Hospital: if a player's game fails to repeat another player's action, it now reloads the host's game by
+  itself (at most once every 30 seconds), instead of staying different from the host's without anyone noticing.
+
 ## Hospital 0.10.9 (2026-12-11)
 
 - Two Point Hospital: a player whose game paused a moment before the host's midnight no longer shows the previous day

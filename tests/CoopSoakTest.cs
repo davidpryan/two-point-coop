@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin();
+            HostStateWaitsForStream(); ReplayFailureAsksResync(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -305,6 +305,33 @@ static class CoopSoakTest
         FromHost(c, Wire.ActDone, done);
         c.Session.Update();
         Check(c.Game.Loans == 1 && c.Game.Money == money + 5000 && c.Session.ReplayFailures == 0, "the loan is replayed once, then the held state lands: one loan, not two (loans " + c.Game.Loans + ", money " + c.Game.Money + ")");
+    }
+
+    /// <summary>A confirmed action this copy cannot replay (here: a sell of an item it does not have) leaves it different from the
+    /// host's in a way the count-only digest may not see: the client asks for a resync itself, at most once per ReplayResyncSeconds.</summary>
+    static void ReplayFailureAsksResync()
+    {
+        var w = new SimWorld("none", 4002);
+        var c = Joined(w);
+        w.Run(6);   // past the host's own MinResyncSeconds since the join
+        int before = w.Host.Session.Resyncs;
+        Func<long, Dictionary<string, string>> sell = sq =>
+        {
+            var a = new PlayerAction { Player = 0, RequestId = 900 + (int)sq, Kind = ActionKind.SellItem }; a.Args["id"] = "987654";
+            var v = new Dictionary<string, string>(); Wire.WriteAction(a, v); v["seq"] = sq.ToString(); return v;
+        };
+        FromHost(c, Wire.ActDone, sell(c.Session.Seq + 1));
+        c.Session.Update();
+        Check(c.Session.ReplayFailures == 1, "the sell of an unknown item fails to replay (" + c.Session.ReplayFailures + ")");
+        int asked = c.Log.Count(l => l.Contains("asking for a resync"));
+        Check(asked == 1, "the client asks the host for a resync after a failed replay (" + asked + ")");
+        w.RunUntil(() => w.Host.Session.Resyncs > before && w.Active(c), 30);
+        w.Run(1);
+        Check(w.Host.Session.Resyncs > before && w.Active(c), "the host sends a fresh snapshot and the client is back in step (resyncs " + before + " -> " + w.Host.Session.Resyncs + ")");
+        FromHost(c, Wire.ActDone, sell(c.Session.Seq + 1));
+        c.Session.Update();
+        int asked2 = c.Log.Count(l => l.Contains("asking for a resync"));
+        Check(asked2 == asked, "a second failure inside the throttle window does not ask again (" + asked2 + ")");
     }
 
     /// <summary>An older host state that arrives after a newer one is ignored (it would put money back until the next change).</summary>

@@ -26,6 +26,9 @@ namespace TwoPointCoop.Core.Coop
         public double ActionSeconds = 10, LoadTimeoutSeconds = 120;
         /// <summary>A client asks the host for a resync when the ordered stream has a gap this long.</summary>
         public double GapSeconds = 5;
+        /// <summary>Client: a confirmed action that fails to replay here leaves this copy different from the host's in a way the
+        /// digest (counts only) may never see, so the client asks for a resync, at most once per this many seconds. 0 = never.</summary>
+        public double ReplayResyncSeconds = 30;
         /// <summary>A client whose link has more than this waiting to be sent (it is not reading, or cannot keep up) is dropped. 0 = never.</summary>
         public long MaxBacklogBytes = 8L * 1024 * 1024;
         public bool AllowOtherModVersion;
