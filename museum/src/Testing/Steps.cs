@@ -53,7 +53,11 @@ namespace TpmCoop.Testing
                 case "log": Bot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Bot.Role).Replace("%name", Bot.Name)); return StepResult.Pass();
                 case "quicksave": return QuickSave(c);
                 case "focus": return Focus(c);
-                case "wait-seconds": return c.Elapsed >= Num(s.Arg(0), 1) ? StepResult.Pass() : StepResult.Pending;
+                case "wait-seconds":
+                    // a co-op wait is pointless once the other side is gone (its outcome is already known): end it early
+                    if (Bot.Role == "host" && Sync.PeerDone != null) return StepResult.Skip(Sync.PeerDone);
+                    if (Bot.Role == "client" && Runner.FatalError != null) return StepResult.Skip("co-op stopped: " + Runner.FatalError);
+                    return c.Elapsed >= Num(s.Arg(0), 1) ? StepResult.Pass() : StepResult.Pending;
                 case "new-sandbox": return Unattended.NewSandbox(c);
                 case "ensure-career": return Unattended.EnsureCareer(c);
                 case "join": return Join(c);
@@ -180,6 +184,7 @@ namespace TpmCoop.Testing
                 int want = (int)c.Line.OptNum("clients", 1);
                 var act = s.ActivePlayers;
                 c.Note = act.Count + "/" + want + " client(s) active; " + Runner.Status;
+                if (act.Count < want && Sync.PeerDone != null) return StepResult.Fail(Sync.PeerDone);
                 return act.Count >= want ? StepResult.Pass(act.Count + " client(s) active") : StepResult.Pending;
             }
             return s.State == ClientState.Active && InLevel ? StepResult.Pass("joined as player " + s.LocalIndex) : StepResult.Pending;

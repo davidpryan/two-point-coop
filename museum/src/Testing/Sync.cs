@@ -41,6 +41,7 @@ namespace TpmCoop.Testing
                     break;
                 }
                 case "go": _released.Add(Wire.Get(v, "name")); break;
+                case "bye": PeerDone = "client " + from + " finished its scenario (" + Wire.Get(v, "t") + ")"; break;
                 case "digreq":
                     if (_session != null && _session.Role == Role.Host) Answer(from, v);
                     break;
@@ -50,6 +51,18 @@ namespace TpmCoop.Testing
                     _reply = v.Where(kv => kv.Key.StartsWith("v.", StringComparison.Ordinal)).ToDictionary(kv => kv.Key.Substring(2), kv => kv.Value);
                     break;
             }
+        }
+
+        /// <summary>Host: set when a client's bot finished (its last step ran, or it aborted): the host's barriers and digest waits
+        /// for it then fail at once instead of running into their 5-minute timeouts (the run's verdict is already known).</summary>
+        public static string PeerDone;
+
+        /// <summary>Client, from Bot.Finish: tell the host this copy's scenario is over.</summary>
+        public static void Bye(string text)
+        {
+            var s = _session;
+            if (s == null || s.Role == Role.Host) return;
+            try { s.SendScenario(new Dictionary<string, string> { { "k", "bye" }, { "t", text } }); } catch (Exception) { }
         }
 
         static bool Send(string k, string name)
@@ -77,6 +90,7 @@ namespace TpmCoop.Testing
             var active = s.ActivePlayers;
             var missing = active.Where(i => set == null || !set.Contains(i)).ToList();
             c.Note = (active.Count - missing.Count) + "/" + active.Count + " client(s) at '" + name + "'";
+            if ((active.Count == 0 || missing.Count > 0) && PeerDone != null) return StepResult.Fail(PeerDone + "; it will not reach '" + name + "'");
             if (active.Count == 0 || missing.Count > 0) return StepResult.Pending;
             _released.Add(name);
             Send("go", name);

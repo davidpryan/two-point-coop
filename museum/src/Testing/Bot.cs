@@ -186,6 +186,7 @@ namespace TpmCoop.Testing
             if (_finished) return;
             _finished = true;
             Out("AUTOTEST DONE pass=" + _pass + " fail=" + _fail + " skip=" + _skip);
+            if (Role == "client") Sync.Bye("pass=" + _pass + " fail=" + _fail + (_abort ? " aborted" : ""));
         }
 
         // ---- scenario text

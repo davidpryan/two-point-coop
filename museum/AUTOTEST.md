@@ -173,6 +173,11 @@ Ready for once the join works (run with `-Scenario <name> -Names A,B`):
 - `soak`: about 15 minutes of the museum running at speed 3 with periodic digest checks, a host quicksave while the client
   is connected, and a host focus loss and return. It ends with a no-resync check.
 
+Faster failing runs (rounds 11-12 each spent 5-25 minutes with one copy waiting for a peer that had already given up):
+- Bot: a client sends `bye` when its scenario ends, and from then on the host's barriers and `wait-session` fail at once
+  and its `wait-seconds` are skipped. A client's `wait-seconds` are skipped once co-op has stopped (`Runner.FatalError`).
+- Once joins work, skip `join-only`: `client-actions` and `soak` each start with the same join.
+
 ## Live runs
 
 - Run 3 (2026-12-11, smoke-solo, copy A): the bot clicked through the sandbox menu by code (OpenSandboxMenu ... StartNewGame)
