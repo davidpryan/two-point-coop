@@ -40,16 +40,19 @@ jobs:
       - name: Release zip layout
         run: |
           mkdir -p /tmp/fake
-          touch /tmp/fake/TwoPointCoop.dll /tmp/fake/TpmCoop.dll /tmp/fake/TpmCoopPreloadFix.dll
+          touch /tmp/fake/TwoPointCoop.dll /tmp/fake/TpmCoop.dll /tmp/fake/TpmCoopPreloadFix.dll /tmp/fake/TpcCoop.dll
           export DIST=/tmp/dist
           tools/package.sh hospital /tmp/fake
           tools/package.sh museum /tmp/fake
-          v=$(tools/version.sh hospital); m=$(tools/version.sh museum)
+          tools/package.sh campus /tmp/fake
+          v=$(tools/version.sh hospital); m=$(tools/version.sh museum); c=$(tools/version.sh campus)
           unzip -Z1 "$DIST/TwoPointCoop-$v-Windows.zip" | sort > /tmp/h.txt
           unzip -Z1 "$DIST/TwoPointMuseumCoop-$m-Windows.zip" | sort > /tmp/m.txt
-          cat /tmp/h.txt /tmp/m.txt
+          unzip -Z1 "$DIST/TwoPointCampusCoop-$c-Windows.zip" | sort > /tmp/c.txt
+          cat /tmp/h.txt /tmp/m.txt /tmp/c.txt
           diff -u <(printf '%s\n' TwoPointCoop/Info.json TwoPointCoop/README-PLAYERS.txt TwoPointCoop/TwoPointCoop.dll TwoPointCoop/coop.cfg) /tmp/h.txt
           diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example) /tmp/m.txt
+          diff -u <(printf '%s\n' BepInEx/plugins/TpcCoop/TpcCoop.dll README-coop.txt coop.cfg.example) /tmp/c.txt
           (cd "$DIST" && sha256sum -c SHA256SUMS.txt)
 
   museum-core:

@@ -70,6 +70,8 @@ Recon aids: the plugin always writes `BepInEx\campus-recon.txt`; with `probe=1` 
 
 Design choice: **the plugin references no game assembly.** Every game type and member is looked up by name at runtime (`src/Game/Names.cs`). That lets it build before anyone has seen Campus's types, a renamed member costs one feature instead of the build, and the first PC run writes `BepInEx\campus-recon.txt` listing what resolved, what did not, and the members of every candidate type. Once names are confirmed, hot paths can move to typed references.
 
+Release zip: `tools/package.sh campus <dir with TpcCoop.dll>` (preview; layout checked in CI; version from `tools/version.sh campus`).
+
 Run the cloud checks: `campus/tools/test.sh` (needs `mono-mcs` and `mono-runtime`; about a second).
 
 ## Plan
