@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.20
+
+- Fix: an applicant a client rejected in the hire menu now leaves that client's pool too. The host removed it but sent no removal while applying the request, so the client's next hire named the rejected applicant and the host refused it.
+- Test bot: new digest key `applicants` (each pool's applicant keys); coop-features compares it after the client's reject. coop-client-actions waits for a balance of 4,900,000 after setting 5,000,000 (wages come off at once).
+
 ## Hospital 0.14.19
 
 - Test bot: coop-suite also runs the coop-client-actions, coop-two and coop-ux bodies on the same boot (each was a separate 61 s run, about 45 s of it boot and join). Their absolute room counts became lower bounds, with exact checks left to expect-same-digest.

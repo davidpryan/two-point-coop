@@ -262,6 +262,22 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         internal void SetApplicantKey(JobApplicant a, string key) { _applicantKeys.Remove(a); _applicantKeys.Add(a, key); }
+        /// <summary>Bot digest "applicants": every pool's applicant keys in pool order, "Doctor:h1.3,h1.5 Nurse:..." (a pool with no
+        /// key-less applicant shows "?" for it). Host and client must agree once the host's adds and removes have arrived.</summary>
+        internal static string ApplicantDigest()
+        {
+            var l = Game.Level; if (l == null || Instance == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
+            {
+                var pool = l.JobApplicantManager.GetJobApplicantPool(t);
+                if (pool == null) continue;
+                sb.Append(sb.Length > 0 ? " " : "").Append(t).Append(':');
+                sb.Append(string.Join(",", pool.Applicants.Select(a => Instance.ApplicantKey(a) ?? "?").ToArray()));
+            }
+            return sb.ToString();
+        }
+
         internal string ApplicantKey(JobApplicant a) { string k; return a != null && _applicantKeys.TryGetValue(a, out k) ? k : null; }
 
         /// <summary>Client: applicants the host removed (ApplyApplicantRemove), kept briefly by key so a HireStaff that arrives after
