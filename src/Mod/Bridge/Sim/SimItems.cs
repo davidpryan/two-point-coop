@@ -71,7 +71,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var alive = new HashSet<int>();
                 var changed = new List<KeyValuePair<int, int>>();
                 var upgrades = new List<KeyValuePair<int, int>>();
-                foreach (Room r in Game.WorldState.AllRooms)
+                foreach (Room r in SyncedRooms(Game.WorldState, Game.Level))
                 {
                     if (r.FloorPlan == null) continue;
                     foreach (RoomItem it in r.FloorPlan.Items)

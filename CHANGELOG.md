@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.6 (2026-12-11)
+
+- Fix: while a player has a room open in blueprint edit, that room is no longer missed by the joiner DLC list, the item condition and time tunnel era mirrors, the training pupil lookup, the room style and the who-can-use lookups.
+
 ## Hospital 0.14.3 (2026-12-11)
 
 - Testing only: join and lifecycle tests build a full-size Pharmacy and wait for a free doctor to pick up. No change for players.
