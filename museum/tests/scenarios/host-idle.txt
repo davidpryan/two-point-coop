@@ -1,0 +1,12 @@
+# One copy as host with no client (run-autotest -Names A -AsHost -Trace): starts a sandbox museum, starts hosting, and keeps
+# hosting for a while. Live coop-two (2026-12-11): the host died natively within about a minute of "host: listening".
+log host-idle starting as %role (%name)
+new-sandbox map=0 mode=0
+wait-until in-level timeout=60
+wait-session clients=0 timeout=60
+digest
+wait-seconds 60
+speed 2
+wait-seconds 60
+digest
+quit

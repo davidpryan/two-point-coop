@@ -188,6 +188,12 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   parameters. PatchGuard now refuses every hook whose target takes one (Sys_AddObjective, Raid_Start, ItemX_Tint,
   GuestEconomy_Modify5/7/Earned; patchcheck lists them as NULLABLE) until they hook a caller instead.
 
+- Round 4 (2026-12-11): crash 2 = Eco_CampaignRoomScope (MarketingCampaignManager.OnRoomDestroyed, a 16-byte tail-call stub;
+  -Skip of it alone passes, with it alone added back crashes). coop-two with it skipped: the host loads the museum, logs
+  "host: listening", then dies natively (0xC0000005) within about a minute; the client is refused. No host-only hook in the
+  trace, because every hook had logged its first call before hosting began: `-Trace` now re-arms when a session starts and logs
+  the first `emit <domain>` too. Reproduce with one copy: `-Names A -AsHost -Scenario host-idle -Trace`.
+
 ## Finding a crash without screen control
 
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).

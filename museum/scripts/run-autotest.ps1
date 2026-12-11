@@ -45,6 +45,7 @@ param(
     [string] $Skip = '',           # coop.cfg skip_patches=  (patch classes to leave out, comma list)
     [string] $Only = '',           # coop.cfg only_patches=  (apply only these, for bisecting a crash)
     [switch] $Trace,               # coop.cfg trace_hits=1   (log the first call of every hook)
+    [switch] $AsHost,              # one copy only: role=host instead of solo (hosts with no client; scenario host-idle)
     [switch] $Sound,               # leave game audio on (default: mute=1 in coop.cfg, and the low prefs mute too)
     [switch] $Force,               # start even with little free RAM or Two Point Hospital running
     [switch] $DryRun
@@ -74,7 +75,7 @@ $copies = @()
 $i = 0
 foreach ($name in $Names) {
     $dir = Resolve-Copy $name $Root
-    $role = $(if ($Names.Count -eq 1) { 'solo' } elseif ($i -eq 0) { 'host' } else { 'client' })
+    $role = $(if ($Names.Count -eq 1) { $(if ($AsHost) { 'host' } else { 'solo' }) } elseif ($i -eq 0) { 'host' } else { 'client' })
     $copies += [pscustomobject]@{
         Name = $name; Dir = $dir; Role = $role; Exe = (Join-Path $dir $script:ExeName)
         Log = (Join-Path $dir 'BepInEx\coop-autotest.log'); SaveDir = (Get-CopySaveDir $name)

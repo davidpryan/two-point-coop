@@ -173,6 +173,7 @@ namespace TpmCoop
                 MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
             };
             var s = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Now);
+            PatchTrace.Rearm(host ? "hosting" : "joining");
             Session = s;
             bridge.LocalPlayer = host ? 0 : -1;
             MuseumBridge.DecisionSink = (d, subj, o, p) => { var cur = Session; if (cur != null && cur.Role == CoopRole.Host) cur.Decide(d, subj, o, p); };

@@ -49,6 +49,8 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
   Next: halve those 17 (keep the base 6 on), then smoke-solo with the culprit fixed, then coop-two. Run notes: `AUTOTEST.md`.
 - Crash 1 = Sys_AddObjective (ref Nullable param), confirmed. Hooks on methods with Il2CppSystem.Nullable params are refused
   at run time (PatchGuard) and flagged NULLABLE by patchcheck. If a load still crashes: bisect with -Skip halves.
+- Crash 2 = Eco_CampaignRoomScope (16-byte stub). Crash 3: the host dies about a minute after it starts hosting (no client
+  needed?): reproduce with `run-autotest -Names A -AsHost -Scenario host-idle -Trace`.
 - The GameTime.Init hook never fired live; `MuseumBridge.Time` now falls back to the level's LevelAnalyticsManager._gameTime.
 - Hooks with small structs by value are suspect: `patchcheck.sh` lists them as STRUCTARG. Gap sweeps: `GAPS.md`.
 - Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.
