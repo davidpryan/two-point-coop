@@ -101,15 +101,20 @@ namespace TpcCoop.Game
             return null;
         }
 
-        /// <summary>First non-generic method with one of these names (fewest parameters first).</summary>
+        /// <summary>First non-generic method with one of these names (fewest parameters first), declared on the type itself
+        /// before any inherited one: patching a base-class method would hook every other type that shares it.</summary>
         public static MethodInfo Method(Type t, string[] names)
         {
             if (t == null) return null;
-            foreach (var n in names)
+            foreach (var declaredOnly in new[] { true, false })
             {
-                var m = t.GetMethods(Any).Where(x => x.Name == n && !x.IsGenericMethodDefinition && !x.IsAbstract)
-                    .OrderBy(x => x.GetParameters().Length).FirstOrDefault();
-                if (m != null) return m;
+                foreach (var n in names)
+                {
+                    var m = t.GetMethods(Any | (declaredOnly ? BindingFlags.DeclaredOnly : 0))
+                        .Where(x => x.Name == n && !x.IsGenericMethodDefinition && !x.IsAbstract)
+                        .OrderBy(x => x.GetParameters().Length).FirstOrDefault();
+                    if (m != null) return m;
+                }
             }
             return null;
         }

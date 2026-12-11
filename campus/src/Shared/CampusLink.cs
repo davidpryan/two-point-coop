@@ -22,6 +22,8 @@ namespace TpcCoop
             Session = new CoopSession(bridge, transport, host ? Role.Host : Role.Client, options, clock);
             bridge.Role = host ? CampusRole.Host : CampusRole.Client;
             bridge.LocalPlayer = host ? 0 : -1;
+            var session = Session;
+            bridge.ClientInStep = host ? (Func<bool>)null : () => session.State == ClientState.Loading || session.State == ClientState.Active;
             if (host) bridge.DecisionSink = (d, subj, occ, p) => { if (!_disposed) Session.Decide(d, subj, occ, p); };
         }
 
@@ -50,6 +52,7 @@ namespace TpcCoop
             try { Session.Dispose(); } catch (Exception ex) { CampusLog.Error("session dispose", ex); }
             Bridge.Role = CampusRole.Solo;
             Bridge.DecisionSink = null;
+            Bridge.ClientInStep = null;
             Bridge.LocalPlayer = 0;
         }
     }
