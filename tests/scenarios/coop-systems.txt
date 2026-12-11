@@ -69,11 +69,14 @@ barrier feed-mark timeout=300
 barrier feed timeout=300
 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
 
-# (5) who-can-use icons, both directions
-[client] room-who GPOffice 0 0 critical=0
+# (5) who-can-use icons, both directions (GPOffice has no icon groups; a staff room has them)
+[host] build-room StaffRoom auto 6 6 critical=0
+barrier who0 timeout=300
+expect-same-digest keys=rooms timeout=60 critical=0
+[client] room-who StaffRoom 0 0 critical=0
 barrier who1 timeout=300
 expect-same-digest keys=whocanuse timeout=60 critical=0
-[host] room-who GPOffice 0 0 critical=0
+[host] room-who StaffRoom 0 0 critical=0
 barrier who2 timeout=300
 expect-same-digest keys=whocanuse timeout=60 critical=0
 
