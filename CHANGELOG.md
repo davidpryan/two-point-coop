@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.22
+
+- Fix: an item a client moves is counted where it was picked up while the move request is on its way to the host. On a slow link the client's digest missed it for the round trip and showed a brief "out of sync" notice.
+
 ## Hospital 0.14.21
 
 - PC tests: two sets of copies can run at once (each run has its own pid file and results folder; stop-two takes -PidFile). Test runs set COOP_LISTEN_LOOPBACK=1 so a test host listens on 127.0.0.1 only and a copy that never hosted raises no firewall prompt. Players are unaffected (the variable is unset in the game).

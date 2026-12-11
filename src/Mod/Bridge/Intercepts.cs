@@ -286,6 +286,7 @@ namespace TwoPointCoop.Mod.Bridge
                         Game.Level.BuildingLogic.StopEditingRoomObject(item);
                         if (item.Visual != null) item.Visual.DisableAndDestroyEditingVisuals();
                         Refl.Set(__instance, "_roomItem", null);
+                        b.MoveSent(item);   // counted where it was lifted from until the replay or refusal (digests)
                     }
                     __result = existing || single;
                     return false;

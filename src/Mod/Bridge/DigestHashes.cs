@@ -65,6 +65,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (_moveOrigins.TryGetValue(held, out o) && o.Fp != null) AddItemLines(held, o.Fp.GetAnchorWorldPos() + o.Pos, o.Rot, items, desks);
                 else if (held.FloorPlan != null) AddItemLines(held, held.WorldPosition, held.Rotation, items, desks);   // no record: where the cursor has it
             }
+            List<Vector3> mpos; List<float> mrot;   // a client's moves in flight: where they were lifted from (Actions.cs)
+            var inflight = InFlightMoves(out mpos, out mrot);
+            for (int i = 0; i < inflight.Count; i++)
+                if (!ReferenceEquals(inflight[i].Key, held)) AddItemLines(inflight[i].Key, inflight[i].Value.GetAnchorWorldPos() + mpos[i], mrot[i], items, desks);
             _dhLines.EndPass();
             d["world.itemhash"] = _dhItemHash.Hash(items);
             d["world.research"] = _dhDeskHash.Hash(desks);
