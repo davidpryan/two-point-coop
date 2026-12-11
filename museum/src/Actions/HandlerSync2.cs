@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using HarmonyLib;
 using TPS.Game;
@@ -25,7 +26,11 @@ namespace TpmCoop
     ///                              0x2882860] on the room entity (stage: its item entity, stage+0xC0): d &gt; 0 makes
     ///                              EDBStaffJob.Create(_jobDefinition, 0), StaffWorkSchedule.AddEntityJob(entity, ref job) and appends it to
     ///                              the entity's EDBStaffJob buffer; d &lt; 0 takes the last element, RemoveJob(id, true) + JobsByID.Remove(id)
-    ///                              and shortens the buffer. Every copy runs the same steps, so job ordinals stay in step.</summary>
+    ///                              and shortens the buffer. Every copy runs the same steps, so job ordinals stay in step.
+    ///   theme.claim: theme, rid, dlc  ThemeEnlightenmentMenu closure _RefreshData_b__0 -> ExhibitKnowledgeRatings.ClaimReward(theme,
+    ///                              rewardData, dlc) [asm 0x33bfda0: marks the reward id claimed in ThemeRewards, then gives its IReward].
+    ///                              Run on every copy (host first) so the claimed set matches; the RewardData is found by scanning the
+    ///                              loaded ThemeEnlightenmentRewards assets for the theme and reward id.</summary>
     public static class HandlerSync2
     {
         public static void Register()
@@ -35,6 +40,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("animal.remove", Sys.H(ApplyAnimalRemove));
             ActionRegistry.OnOp("guest.reveal", Sys.H(ApplyReveal));
             ActionRegistry.OnOp("staff.count", Sys.H(ApplyStaffCount));
+            ActionRegistry.OnOp("theme.claim", Sys.H(ApplyThemeClaim));
         }
 
         // ---- temple
@@ -287,6 +293,45 @@ namespace TpmCoop
             return GateStaffCount(stage.PerformanceItem.Entity, w._jobDefinition, delta, out nest);
         }
 
+        // ---- theme enlightenment reward claim
+
+        static ThemeEnlightenmentRewards.RewardData FindThemeReward(long theme, int rid)
+        {
+            var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<ThemeEnlightenmentRewards>());
+            if (all == null) return null;
+            foreach (var o in all)
+            {
+                var r = o == null ? null : o.TryCast<ThemeEnlightenmentRewards>();
+                if (r == null || r.ExhibitTheme.ID != theme || r.Rewards == null) continue;
+                foreach (var d in r.Rewards) if (d != null && d.ID == rid) return d;
+            }
+            return null;
+        }
+
+        static bool ApplyThemeClaim(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            long theme = Sys.L(a.Get("theme"));
+            var d = FindThemeReward(theme, (int)Sys.L(a.Get("rid")));
+            var k = ExhibitKnowledgeRatings.Instance;
+            if (d == null || k == null) { refuse = "no such theme reward"; return false; }
+            ExhibitKnowledgeRatings.ThemeRewardData tr;
+            if (k.ThemeRewards != null && k.ThemeRewards.TryGetValue(new ExhibitThemeID(theme), out tr) && tr != null && tr.Claimed != null && tr.Claimed.Contains(d.ID))
+            {
+                if (replay) return true;   // already claimed here (the game gives the reward again on a repeat call)
+                refuse = "reward already claimed"; return false;
+            }
+            k.ClaimReward(new ExhibitThemeID(theme), d, (TPS.Core.DLCName)(int)Sys.L(a.Get("dlc")));
+            return true;
+        }
+
+        internal static bool GateThemeClaim(ExhibitThemeID theme, ThemeEnlightenmentRewards.RewardData d, TPS.Core.DLCName dlc, out bool nest)
+        {
+            nest = false;
+            if (d == null) return true;
+            return UiActions.Gate(out nest, "theme.claim", "theme", Sys.S(theme.ID), "rid", Sys.S((long)d.ID), "dlc", Sys.S((long)(int)dlc));
+        }
+
         internal static bool GateAnimalRemove(InspectorMenuAnimal m, out bool nest)
         {
             nest = false;
@@ -315,6 +360,16 @@ namespace TpmCoop
     static class Hs2_StaffCountStage
     {
         static bool Prefix(WidgetStaffPerformanceStage __instance, int count, PerformanceStage stage, out bool __state) { return HandlerSync2.GateStaffStage(__instance, count, stage, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(ThemeEnlightenmentMenu.__c__DisplayClass41_1), nameof(ThemeEnlightenmentMenu.__c__DisplayClass41_1._RefreshData_b__0))]
+    static class Hs2_ThemeClaimScope { static void Prefix(out bool __state) { UiScope.Enter(out __state); } static void Finalizer(bool __state) { UiScope.Exit(__state); } }
+
+    [HarmonyPatch(typeof(ExhibitKnowledgeRatings), nameof(ExhibitKnowledgeRatings.ClaimReward))]
+    static class Hs2_ThemeClaim
+    {
+        static bool Prefix(ExhibitThemeID exhibitThemeID, ThemeEnlightenmentRewards.RewardData rewardData, TPS.Core.DLCName dlc, out bool __state) { return HandlerSync2.GateThemeClaim(exhibitThemeID, rewardData, dlc, out __state); }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
