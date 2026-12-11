@@ -104,6 +104,7 @@ namespace TpmCoop
             var app = GameApp.Instance;
             var lm = LevelManager.Instance;
             if (app == null || lm == null || lm.Level == null) { CoopPlugin.Say("[coop] snapshot: no level"); return null; }
+            PatchTrace.Note("snapshot 1 start");
             var ss = app.SaveSystem;
             string dir = ScratchDir();
             string fileName = HostName + Ext();
@@ -114,9 +115,12 @@ namespace TpmCoop
             int levelId = 0; string levelName = ""; bool sandbox = false;
             try { levelId = lm.LevelConfig.LevelID.ID; levelName = lm.LevelConfig.DebugName; sandbox = level.IsSandboxLevel; } catch (Exception) { }
 
+            PatchTrace.Note("snapshot 2 FileInfo");
             IPlatformFileInfo fi = FileInfo(dir, fileName);
             var data = new LevelSaveData();
+            PatchTrace.Note("snapshot 3 CreateSaveData");
             LevelSaveDataCreator.CreateSaveData(level, ref data);
+            PatchTrace.Note("snapshot 4 SaveFileHeader");
             var header = new SaveFileHeader(ref data);
             try { header.SetFilePath(fi, HostName); } catch (Exception ex) { CoopPlugin.Say("[coop] snapshot: SetFilePath: " + ex.Message); }
             SaveResult res = SaveResult.Success;
@@ -124,7 +128,9 @@ namespace TpmCoop
             bool release = true;
             try
             {
+                PatchTrace.Note("snapshot 5 SaveRepairedLevel");
                 res = ss.SaveRepairedLevel(ref data, ref header);
+                PatchTrace.Note("snapshot 6 SaveRepairedLevel returned " + res);
                 // [guess] SaveRepairedLevel writes synchronously. If the write went to a worker instead, wait a little on this (main)
                 // thread: IGameBridge.SaveSnapshot must return the bytes at once. Short polls only (at most ~0.5 s; the host is paused
                 // for joins anyway); the redirect stays set while the save system is busy, so a late write still goes to scratch.
@@ -141,6 +147,7 @@ namespace TpmCoop
                 CoopPlugin.Say("[coop] snapshot: the game wrote no file (SaveRepairedLevel returned " + res + (release ? "" : ", the save is still running") + "); the join is refused");
                 return null;
             }
+            PatchTrace.Note("snapshot 7 file written");
             byte[] file = File.ReadAllBytes(path);
             var ms = new MemoryStream();
             var w = new BinaryWriter(ms);

@@ -96,6 +96,18 @@ namespace TpmCoop.Testing
             catch (Exception ex) { CoopPlugin.Error("autotest begin", ex); Out("FAIL begin: " + ex.Message); _fail++; Finish(); }
         }
 
+        /// <summary>Appends to coop-autotest.log only (written at once, unlike LogOutput.log, whose last lines a native crash can
+        /// lose): trace hits, steps and the session's own log lines, so the last line before a crash is really the last.</summary>
+        public static void Trace(string line)
+        {
+            try
+            {
+                if (_logPath != null)
+                    File.AppendAllText(_logPath, "[" + DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + "] TRACE " + line + Environment.NewLine, Encoding.UTF8);
+            }
+            catch (Exception) { }
+        }
+
         public static void Out(string line)
         {
             try

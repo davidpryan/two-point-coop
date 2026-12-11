@@ -157,6 +157,7 @@ namespace TpmCoop
         {
             if (!Enabled) return;
             _seen.Clear(); _notes.Clear();
+            Testing.Bot.Trace("trace re-armed (" + why + ")");
             CoopPlugin.Say("[coop] trace re-armed (" + why + "): first calls are logged again");
         }
 
@@ -164,6 +165,7 @@ namespace TpmCoop
         public static void Note(string what)
         {
             if (!Enabled || what == null || !_notes.TryAdd(what, true)) return;
+            Testing.Bot.Trace("step " + what);
             CoopPlugin.Say("[coop] step " + what);
         }
 
@@ -173,7 +175,9 @@ namespace TpmCoop
             {
                 if (__originalMethod == null || !_seen.TryAdd(__originalMethod, true)) return;
                 string cls; _owner.TryGetValue(__originalMethod, out cls);
-                CoopPlugin.Say("[coop] hit " + (cls ?? "?") + " -> " + __originalMethod.DeclaringType.Name + "." + __originalMethod.Name);
+                string line = "hit " + (cls ?? "?") + " -> " + __originalMethod.DeclaringType.Name + "." + __originalMethod.Name;
+                Testing.Bot.Trace(line);
+                CoopPlugin.Say("[coop] " + line);
             }
             catch (Exception) { }
         }
