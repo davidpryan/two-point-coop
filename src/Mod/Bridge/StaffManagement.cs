@@ -295,7 +295,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (slot == null || slot.IsComplete()) { Sim.Counters.Skipped(DomQualify); return; }
             if (!s.IncreaseLearning(def, def.TrainingPoints)) { Sim.Counters.Skipped(DomQualify); return; }   // the apply flag keeps our block off
             Staff teacher = null;
-            foreach (Room room in Game.WorldState.AllRooms)
+            foreach (Room room in SyncedRooms(Game.WorldState, Game.Level))
             {
                 var logic = room.GetComponent<RoomLogicTrainingRoom>();
                 if (logic == null || logic.Pupils == null || !logic.Pupils.Contains(s)) continue;

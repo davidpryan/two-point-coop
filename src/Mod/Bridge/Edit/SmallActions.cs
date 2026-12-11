@@ -283,7 +283,7 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (!GameBridge.Active || Game.WorldState == null) return true;
-                Room room = Game.WorldState.AllRooms.FirstOrDefault(r => ReferenceEquals(r.WhoCanUse, __instance));
+                Room room = GameBridge.SyncedRooms(Game.WorldState, Game.Level).FirstOrDefault(r => ReferenceEquals(r.WhoCanUse, __instance));
                 if (room == null) return true;
                 int rid = GameBridge.Instance.Nid(room); if (rid == 0) return !GameBridge.IsClient;
                 bool now = __instance.IsMember(groupIndex, memberIndex);

@@ -883,7 +883,7 @@ namespace TwoPointCoop.Mod.Bridge
                 string name = def == null ? "" : Defs.AssetName(def);
                 if (def != null && name == "") { Log.Write("BRIDGE cosmetic skipped: UGC/unnamed override"); return; }
                 var ws = Game.WorldState; if (ws == null) return;
-                foreach (Room r in ws.AllRooms)
+                foreach (Room r in GameBridge.SyncedRooms(ws, Game.Level))
                     if (ReferenceEquals(r.FloorPlanVisual, v))
                     {
                         int id = GameBridge.Instance.Nid(r); if (id == 0) return;

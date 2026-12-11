@@ -109,7 +109,7 @@ namespace TwoPointCoop.Mod.Bridge
                 DLCItemDefinition lp = lv == null ? null : lv.Config.GetRequiredDlcPack();
                 if (lp != null) set.Add(lp.AppID);
                 if (Game.WorldState != null)
-                    foreach (Room r in Game.WorldState.AllRooms)
+                    foreach (Room r in SyncedRooms(Game.WorldState, lv))
                     {
                         if (r.Definition.DlcPackRequired != null && !r.Definition.DlcPackRequired.IsNull()) set.Add(r.Definition.DlcPackRequired.Instance.AppID);
                         if (r.FloorPlan != null)

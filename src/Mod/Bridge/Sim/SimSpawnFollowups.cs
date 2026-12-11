@@ -231,7 +231,7 @@ namespace TwoPointCoop.Mod.Bridge
             var ws = Game.WorldState;
             if (ws == null) return;
             var live = new HashSet<string>();
-            foreach (Room room in ws.AllRooms)
+            foreach (Room room in SyncedRooms(ws, Game.Level))
             {
                 if (room == null || room.Definition == null || room.Definition._type != RoomDefinition.Type.TimeTunnel) continue;
                 var tc = room.GetComponent<RoomTimeTunnelComponent>();
