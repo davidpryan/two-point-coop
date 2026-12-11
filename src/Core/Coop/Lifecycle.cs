@@ -90,14 +90,22 @@ namespace TwoPointCoop.Core.Coop
             double spd = secondsPerDay <= 0 ? 1 : secondsPerDay;
             double host = hostDays * spd + hostElapsed, mine = myDays * spd + myElapsed, diff = host - mine;
             var p = new ClockPlan();
-            if (Math.Abs(diff) <= tolerance) return p;
+            // Same day: a small difference is noise. On different days the calendars must meet even when the gap is under the
+            // tolerance (a day can be only a few seconds long): a client paused one moment before the host's midnight showed the
+            // previous day for as long as the pause lasted.
+            if (hostDays == myDays)
+            {
+                if (Math.Abs(diff) <= tolerance) return p;
+                if (diff > 0) { p.Action = ClockAction.Advance; p.Seconds = diff; }
+                else { p.Action = ClockAction.SetElapsed; p.Seconds = hostElapsed; }
+                return p;
+            }
             if (diff > 0)
             {
                 if (diff <= maxAdvanceDays * spd) { p.Action = ClockAction.Advance; p.Seconds = diff; }
                 else { p.Action = ClockAction.Jump; }
                 return p;
             }
-            if (hostDays == myDays) { p.Action = ClockAction.SetElapsed; p.Seconds = hostElapsed; return p; }
             if (-diff > 1.5 * spd) { p.Action = ClockAction.Jump; return p; }
             // Ahead across a midnight by under a day and a half: setting the date back would run that midnight's daily logic twice, so
             // the client holds its calendar (the rest of its sim runs) for the lead and lets the host catch up. Without the hold the

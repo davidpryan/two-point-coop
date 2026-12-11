@@ -8,6 +8,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.9 (2026-12-11)
+
+- Two Point Hospital: a player whose game paused a moment before the host's midnight no longer shows the previous day
+  for as long as the pause lasts.
+
 ## Hospital 0.10.8 (2026-12-11)
 
 - Two Point Hospital: a player's calendar no longer drifts a day or two ahead of the host's. When it gets ahead across a

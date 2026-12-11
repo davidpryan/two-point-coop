@@ -301,7 +301,9 @@ namespace TwoPointCoop.Mod.Bridge
                 // docs/LIFECYCLE.md "Client-only pauses": behind the host -> run this copy's own timeline forward (its daily and monthly
                 // logic fires for every midnight it missed); ahead inside the day -> set the seconds back; ahead across a midnight -> wait.
                 ClockPlan plan = ClockSync.Plan(Inv.I(td), hostElapsed, tm.TotalGameDaysPassed, mine, GameAlgorithms.Config.SecondsPerDay);
-                ClockLead = plan.Action == ClockAction.Hold ? (float)plan.Seconds : 0f;   // Bridge_ClockHold drains it from the calendar's time
+                float lead = plan.Action == ClockAction.Hold ? (float)plan.Seconds : 0f;   // Bridge_ClockHold drains it from the calendar's time
+                if (lead > 0f && ClockLead <= 0f) Log.Write("BRIDGE clock: this copy is " + lead.ToString("0.#") + " s ahead of the host across a midnight; holding its calendar");
+                ClockLead = lead;
                 if (plan.Action == ClockAction.None || plan.Action == ClockAction.Hold) return;
                 if (plan.Action == ClockAction.Advance) { advance = (float)plan.Seconds; return; }
                 if (plan.Action == ClockAction.SetElapsed) { Refl.Set(tm, "_elapsedTime", (float)plan.Seconds); return; }

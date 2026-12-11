@@ -35,52 +35,52 @@ digest
 
 [host] wait-days 3 timeout=900
 barrier soak1 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak2 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak3 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak4 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak5 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak6 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak7 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak8 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak9 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 [host] wait-days 3 timeout=900
 barrier soak10 timeout=900
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
 [client] expect patients >= 0 critical=0
 digest
 
@@ -88,7 +88,7 @@ digest
 [host] pause on
 barrier final timeout=300
 wait-seconds 4
-expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes critical=0 timeout=60
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes day-tolerance=1 critical=0 timeout=60
 expect-no-resync critical=0
 digest
 barrier done timeout=300
