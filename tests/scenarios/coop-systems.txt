@@ -130,6 +130,7 @@ barrier rejoined timeout=900
 # (9) the host quits under the client: the client is told and keeps a playable game
 [B] messages-mark
 barrier before-host-quit timeout=300
+[host] wait-seconds 3   # let the barrier release reach the client over a slow link before the host goes
 [host] quit
 [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0
 [B] wait-seconds 5
