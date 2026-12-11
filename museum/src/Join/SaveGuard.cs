@@ -20,31 +20,32 @@ namespace TpmCoop
         }
     }
 
-    // ---- host snapshot: the level file goes to our scratch file, never a slot
+    // ---- host snapshot: while a snapshot save runs, every level-file lookup uses our save name ("coopsnap-host"), so the game
+    // writes its own kind of file, in its own folder, under that name, never over the player's level file. Live rounds 10-12:
+    // handing the game our own PlatformFileInfo for a folder outside its save root never got written (0 bytes); the game's
+    // retries then went to the real slot file once the redirect was gone.
 
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetLevelFileInfo))]
     static class Snap_GetLevelFileInfo
     {
-        static bool Prefix(ref IPlatformFileInfo __result, ref SaveResult result)
+        static void Prefix(ref string sanitisedSaveName)
         {
-            var f = Snapshot.SaveRedirect;
-            if (f == null) return true;
+            var n = Snapshot.SaveAsName;
+            if (n == null) return;
             Snapshot.RedirectHits++;
-            __result = f; result = SaveResult.Success;
-            return false;
+            sanitisedSaveName = n;
         }
     }
 
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetFileInfoFromSaveName))]
     static class Snap_GetFileInfoFromSaveName
     {
-        static bool Prefix(int backupNumber, ref IPlatformFileInfo __result)
+        static void Prefix(ref string saveName)
         {
-            var f = Snapshot.SaveRedirect;
-            if (f == null) return true;
+            var n = Snapshot.SaveAsName;
+            if (n == null) return;
             Snapshot.RedirectHits++;
-            __result = backupNumber > 0 ? Snapshot.FileInfo(Snapshot.ScratchDir(), Snapshot.HostName + ".bak" + backupNumber) : f;
-            return false;
+            saveName = n;
         }
     }
 
