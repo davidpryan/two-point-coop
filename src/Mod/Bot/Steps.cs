@@ -59,6 +59,11 @@ namespace TwoPointCoop.Mod.Bot
                 case "hire": return Requested(c, () => Ops.Hire(c), "staff", 1, false);
                 case "sell-item": return Requested(c, () => NeedLevel(s, Ops.SellItem), null, 0, false);
                 case "fire-staff": return Requested(c, () => NeedLevel(s, Ops.FireStaff), null, 0, false);
+                case "set-price": return Requested(c, () => NeedLevel(s, EconomyOps.SetPrice), null, 0, false);
+                case "set-salary": return Requested(c, () => NeedLevel(s, EconomyOps.SetSalary), null, 0, false);
+                case "delete-room": return Requested(c, () => NeedLevel(s, EconomyOps.DeleteRoom), "rooms", -1, false);
+                case "buy-plot": return Requested(c, () => NeedLevel(s, EconomyOps.BuyPlot), null, 0, false);
+                case "sell-plot": return Requested(c, () => NeedLevel(s, EconomyOps.SellPlot), null, 0, false);
                 case "patient-order": return Requested(c, () => NeedLevel(s, OrderOps.PatientOrder), null, 0, false);
                 case "speed": return Requested(c, () => Speed(s), null, 0, true);
                 case "pause": return Requested(c, () => Pause(s), null, 0, true);

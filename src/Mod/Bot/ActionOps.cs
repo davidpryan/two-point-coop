@@ -48,7 +48,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (want.Length == 0 || want == "any" || string.Equals(st.Definition._type.ToString(), want, StringComparison.OrdinalIgnoreCase)) yield return st;
         }
 
-        static Staff FindStaff(Level l, string type, int nth)
+        internal static Staff FindStaff(Level l, string type, int nth)
         {
             int n = 0;
             foreach (Staff st in StaffOf(l, type)) if (n++ == nth) return st;
@@ -71,7 +71,7 @@ namespace TwoPointCoop.Mod.Bot
         static bool Client { get { return GameBridge.ClientLive; } }
         static bool Blocked(ActionKind k, params string[] kv) { return GameBridge.Gate(k, Intercepts.Args(kv)); }
         static int Nid(Entity e) { return GameBridge.Instance == null || e == null ? 0 : GameBridge.Instance.Nid(e); }
-        static string Sent(string what) { return (Client ? "request sent: " : "") + what; }
+        internal static string Sent(string what) { return (Client ? "request sent: " : "") + what; }
         static T Uninit<T>() { return (T)FormatterServices.GetUninitializedObject(typeof(T)); }
         static void SetField(object o, string name, object v) { AccessTools.Field(o.GetType(), name).SetValue(o, v); }
 

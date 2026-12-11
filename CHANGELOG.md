@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.23
+
+- Test bot: new steps `set-price`, `set-salary`, `delete-room`, `buy-plot` and `sell-plot` drive the game's own price, salary, room-delete and plot calls (on a client through the mod's requests). coop-features now has a client economy section using them plus `patient-order treat`.
+- Test bot: `build-room ... auto` and `place-item ... auto` start their search where that room size or item last went (each took 7-9 s in one frame in coop-suite).
+
 ## Hospital 0.14.22
 
 - Fix: an item a client moves is counted where it was picked up while the move request is on its way to the host. On a slow link the client's digest missed it for the round trip and showed a brief "out of sync" notice.
