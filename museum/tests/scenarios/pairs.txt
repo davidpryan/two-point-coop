@@ -1,0 +1,79 @@
+# Interaction pairs: two different actions on the same object at the same moment (host one, client the other). Each pair
+# must end with both copies agreeing and nothing applied twice. A = host, B = client.
+log pairs starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include pairs" takes
+[host] speed 3
+[host] hire
+[client] hire
+[host] hire
+barrier pairs-ready
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+
+# Salary change vs firing the same person.
+mark n.staff
+barrier p1
+[host] act SetSalary staff=$staff salary=2500 silent=1
+[client] act FireStaff staff=$staff
+barrier p1-done
+expect-change n.staff -1 settle=5
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+
+# Break vs pay rise on the same person.
+barrier p2
+[host] act staff.break staff=$staff on=1
+[client] act staff.payrise staff=$staff
+barrier p2-done
+wait-seconds 3
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+[host] act staff.break staff=$staff on=0
+
+# Place a copy vs sell the template item it copies (client places, host sells the original).
+mark n.items
+barrier p3
+[client] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+3 rot=0 var=-1
+[host] sell-item
+barrier p3-done
+wait-seconds 5
+[client] expect-same-digest keys=n.items,newest.id,newest.pos timeout=60
+
+# Move vs move-and-turn vs sell on the newest item, three requests in flight at once.
+barrier p4
+[client] act MoveItem item=$newest def=$itemdef area=$itemarea lp=$itemlp+5 rot=90
+[host] act MoveItem item=$newest def=$itemdef area=$itemarea lp=$itemlp+7 rot=180
+[client] act SellItem item=$newest
+barrier p4-done
+wait-seconds 5
+[client] expect-same-digest keys=n.items,newest.id,newest.pos,newest.rot timeout=60
+
+# Close a room vs buy a plot vs take a loan: unrelated objects, all at once (ordering only).
+barrier p5
+[host] act room.open room=$room open=0
+[client] act plot.start area=$plot up=0 chk=1
+[client] act TakeLoan offer=0
+[host] act RepayLoan offer=0
+barrier p5-done
+wait-seconds 5
+[client] expect-same-digest keys=rooms.open,plots.owned,plots.building,n.loans timeout=60
+[host] act room.open room=$room open=1
+
+# Pause toggles vs a speed change at once.
+barrier p6
+[host] pause on
+[client] speed 3
+barrier p6-done
+wait-seconds 3
+[client] expect-same-digest keys=paused,speed timeout=30
+pause off
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

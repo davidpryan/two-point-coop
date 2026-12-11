@@ -255,21 +255,21 @@ namespace TwoPointCoop.Core.Coop
             if (a == null || a.Get("sys") == "1") return null;
             string n = null;
             if (noun != null) { try { n = noun(a); } catch (Exception) { n = null; } }
-            if (string.IsNullOrEmpty(n)) n = Pretty(a.Get("def"));
+            if (string.IsNullOrEmpty(n)) n = Clean(a.Get("def"));
             switch (a.Kind)
             {
                 case ActionKind.EditLock: case ActionKind.StaffWorkLife: case ActionKind.StaffBreak: case ActionKind.PatientOrder: case ActionKind.ItemMaintenance:
                 case ActionKind.RoboJanitor: case ActionKind.RenameCharacter: case ActionKind.ChallengeResponse: case ActionKind.ObjectiveAccept: case ActionKind.RejectApplicant:
                     return null;
-                case ActionKind.BuildRoom: return "built " + A(n, "a room");
-                case ActionKind.EditRoom: return "edited " + A(n, "a room");
+                case ActionKind.BuildRoom: return "built " + Art(n, "a room");
+                case ActionKind.EditRoom: return "edited " + Art(n, "a room");
                 case ActionKind.DeleteRoom: return "sold a room";
-                case ActionKind.PlaceItem: return "placed " + A(n, "an item");
+                case ActionKind.PlaceItem: return "placed " + Art(n, "an item");
                 case ActionKind.MoveItem: return "moved an item";
                 case ActionKind.SellItem: return "sold an item";
                 case ActionKind.BuyPlot: return "bought a plot";
                 case ActionKind.SellPlot: return "sold a plot";
-                case ActionKind.HireStaff: return "hired " + A(n, "a staff member");
+                case ActionKind.HireStaff: { string role = HireRole(a); return "hired " + (role == null ? "a staff member" : Art(role, "a staff member")); }
                 case ActionKind.FireStaff: return "fired a staff member";
                 case ActionKind.SetSalary: return "changed a salary";
                 case ActionKind.TrainStaff: return a.Get("cancel") == "1" ? "cancelled a training course" : "sent staff to train";
@@ -296,6 +296,37 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.Vaccinate: return "vaccinated";
                 default: return CoopText.Nice(a.Kind.ToString());
             }
+        }
+
+        /// <summary>"Ward" -> "a Ward", "Item" starting with a vowel -> "an ...". Empty noun = the default text.</summary>
+        static string Art(string noun, string dflt)
+        {
+            if (string.IsNullOrEmpty(noun)) return dflt;
+            return ("AEIOUaeiou".IndexOf(noun[0]) >= 0 ? "an " : "a ") + noun;
+        }
+
+        /// <summary>The role of a hire from the applicant key ("e1.Doctor.3"); null when the key has no word in it.</summary>
+        static string HireRole(PlayerAction a)
+        {
+            string r = a.Get("role");
+            if (!string.IsNullOrEmpty(r)) return r;
+            string k = a.Get("applicant");
+            if (string.IsNullOrEmpty(k)) return null;
+            var parts = k.Split('.');
+            if (parts.Length < 2 || parts[1].Length == 0) return null;
+            foreach (char c in parts[1]) if (!char.IsLetter(c)) return null;
+            return parts[1];
+        }
+
+        /// <summary>A definition key as player-facing words, when no localised name is reachable: "Room_DT_Ward" -> "Ward", "Item_Bench_TwoSeater" -> "Bench Two Seater".</summary>
+        public static string Clean(string def)
+        {
+            string p = Pretty(def);
+            if (p.Length == 0) return p;
+            var words = new List<string>(p.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries));
+            if (words.Count > 1 && (words[0] == "Room" || words[0] == "Item")) words.RemoveAt(0);
+            if (words.Count > 1 && (words[0] == "D" || words[0] == "DT" || words[0] == "T")) words.RemoveAt(0);
+            return string.Join(" ", words.ToArray());
         }
 
         static string A(string noun, string dflt) { return string.IsNullOrEmpty(noun) ? dflt : noun; }

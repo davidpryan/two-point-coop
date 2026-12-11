@@ -1,0 +1,57 @@
+# Requests that need a definition id: $def:Type[:n] = the n-th loaded TPS.Game.<Type> by id (the same on every copy).
+# A refusal here can be a fair "not valid in this museum" (logged as a TOAST); a resync or a count mismatch is a bug.
+# A = host, B = client.
+log defs-sweep starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include defs-sweep" takes
+[host] hire
+[client] hire
+barrier defs-ready
+
+# Staff: training and a job advert.
+[client] act TrainStaff staff=$staff qual=$def:QualificationDefinition
+[client] act staff.advert pool=0 spec=$def:QualificationDefinition
+barrier staff-defs
+wait-seconds 3
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+
+# Money: a global price, a marketing campaign on the first room and its cancel.
+[client] act price.global cfg=$def:GeneralPricingConfig price=7
+[client] act StartCampaign room=$room def=$def:MarketingCampaignDefinition size=0 auto=0
+barrier campaign
+wait-seconds 3
+[client] expect-same-digest keys=n.campaigns timeout=60
+[host] act StartCampaign room=$room cancel=1
+barrier campaign-cancel
+wait-seconds 3
+[client] expect-same-digest keys=n.campaigns timeout=60
+
+# Research: greenlight the first project; adoption advert for the first exhibit definition; a visitor request.
+[client] act research.greenlight project=$def:ResearchProjectDefinition
+[client] act adopt.advert def=$def:ExhibitDefinition sex=0 count=1
+[client] act visitor.request def=$def:VisitorDefinition
+barrier misc-defs
+wait-seconds 5
+[client] expect-same-digest keys=n.research,ev.adoptads,ev.visits timeout=60
+
+# Answers to forced offers: accept an auction from the client, answer a sponsor inbox item from the host.
+[host] force auction
+barrier auction-up
+[client] expect-same-digest keys=ev.auction timeout=30
+[client] act auction.accept
+barrier auction-accepted
+wait-seconds 3
+[client] expect-same-digest keys=ev.auction timeout=30
+expect-no-resync
+status
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

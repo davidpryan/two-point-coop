@@ -414,7 +414,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (!block) room.GetComponent<RoomLogicTrainingRoom>().StartTraining(q, trainer, trainees);
                 return StepResult.Pass(Sent("course " + Defs.Name(q) + " in " + room.Definition._type + ", trainer " + trainer.Definition._type + ", 1 trainee"));
             }
-            return StepResult.Fail("no (trainer, trainee, course) combination is ready" + (want.Length > 0 ? " for course '" + want + "'" : ""));
+            return StepResult.Pending;   // a trainer or trainee may still be walking or busy (slow links): wait, the step timeout applies
         }
 
         // ---------------------------------------------------------------- assign-staff <StaffType> <RoomType>: drop a staff member into a room

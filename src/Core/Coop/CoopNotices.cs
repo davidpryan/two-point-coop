@@ -23,6 +23,9 @@ namespace TwoPointCoop.Core.Coop
         public void Add(string text, ToastKind kind, double now)
         {
             if (string.IsNullOrEmpty(text)) return;
+            // warnings and errors are written lowercase after a prefix ("the host ended ..."): shown as sentences. Info and good toasts
+            // often start with a player's name ("ann joined", "host invited you"), which keeps its own case.
+            if (kind == ToastKind.Warn || kind == ToastKind.Error) text = char.ToUpperInvariant(text[0]) + text.Substring(1);
             foreach (var t in _items) if (t.Text == text && now - t.Born < DedupeSeconds) { t.Born = now; return; }
             _items.Add(new Toast { Text = text, Kind = kind, Born = now });
             while (_items.Count > 20) _items.RemoveAt(0);
@@ -83,7 +86,16 @@ namespace TwoPointCoop.Core.Coop
 
         public static string RefusedText(PlayerAction a, string reason)
         {
-            return "Not allowed (" + Nice(a == null ? "action" : a.Kind.ToString()) + "): " + (string.IsNullOrEmpty(reason) ? "refused by the host" : reason);
+            string what = Nice(a == null ? "action" : a.Kind.ToString());
+            if (string.IsNullOrEmpty(reason)) reason = "refused by the host";
+            // a permission refusal (the host switched that off for you) reads differently from a request that could not be done
+            if (IsPermissionRefusal(reason)) return "Not allowed (" + what + "): " + reason;
+            return "The host couldn't do that (" + what + "): " + reason;
+        }
+
+        public static bool IsPermissionRefusal(string reason)
+        {
+            return reason != null && reason.StartsWith("the host has not allowed", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>"BuildRoom" -> "build room"</summary>

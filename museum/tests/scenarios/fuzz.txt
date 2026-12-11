@@ -1,0 +1,29 @@
+# Random two-player play: both copies take a random valid action every 1.5 s for 2 minutes (fuzz), over each other.
+# Then everything settles and the copies must agree. Rerun with another seed= for other combinations. A = host, B = client.
+log fuzz starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include fuzz" takes
+[host] speed 2
+[host] hire
+[client] hire
+[host] hire
+barrier fuzz-ready
+fuzz seconds=120 every=1.5 seed=1
+barrier fuzz-done
+pause on
+wait-seconds 10
+barrier settled
+[client] expect-same-digest keys=n.rooms,n.items,n.staff,n.loans,ticket,paused,sum.salary,newest.id,newest.pos,plots.owned,rooms.open timeout=90
+expect-no-resync allow=1
+pause off
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

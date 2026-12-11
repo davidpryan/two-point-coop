@@ -9,6 +9,22 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 ## Unreleased
 
 - Test bot: coverage map of every synced action (`tools/coverage-map.py`, `docs/COVERAGE-MAP.md`; the host logs `COVER` lines for it). New scenarios `coop-events` (every challenge type on demand, pests, challenge answers, a resignation, kudosh, patient letters), `coop-pairs` (two different actions on one object at once) and `coop-random` (random two-player blocks with digest checks); steps `random-actions`, `spawn-pest`, `shoot-pest`, `challenge-answer`, `resign`, `award-kudosh`, `kudosh-unlock`, `start-challenge type=`, `place-item ... in=<Room>`, `patient-order diag|treatdec`.
+
+## Hospital 0.14.28
+
+- Fix (test copies with a simulated network only): leaving disposed the real transport under the simulated one, so the delayed goodbye never left and the client saw "connection lost". The runner now disposes the transport the session sends through.
+- Test bot: `vaccinate` and `train-staff` wait (up to 90 s by default) for an infected character or a ready trainer and trainee instead of failing at once.
+
+## Hospital 0.14.27
+
+- Fix: when the host quits, its connections now close gracefully (send the goodbye, then wait briefly for the other side to close). A plain close could reset the link and throw away the goodbye on the client's side, so a client on a slow link saw "connection lost" and retried a host that had quit.
+- A client whose reconnects are refused twice in a row (nobody is hosting any more) stops with one message instead of retrying five times.
+- Messages: hires name the role ("B hired a Doctor"); the host's feed says "B isn't allowed to build ..." instead of "the host has not allowed you to ..."; "The host ended the co-op session." and "Gave up after ..." start with a capital letter.
+
+## Hospital 0.14.26
+
+- Fix: the host's goodbye reaches clients on a slow link too, so a client sees "the host left" instead of a lost connection followed by retries. A failed reconnect to a host that has quit now says "nobody is hosting there now" instead of the raw Windows socket error.
+- Messages: a refused join shows its reason once (it was doubled and shown in two toasts); refusals for a reason other than permissions no longer say "Not allowed" and name rooms by their player-facing names; feed lines use the game's room and item names ("B built a Ward") and name the role hired; "The host lets you do everything" is good news, not a warning; toasts start with a capital letter; the host's feed notes when a player's request was refused.
 - Test bot: `expect` keeps checking a copy's own game after the host ends the session (it failed with "co-op session stopped"); `room-who` on a room without icon groups (GPOffice) names the built rooms that have them, and `coop-systems` toggles a staff room's icons instead.
 
 ## Hospital 0.14.25

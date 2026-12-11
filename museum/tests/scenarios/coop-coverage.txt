@@ -1,0 +1,21 @@
+# The coverage expansions on one boot and one join: forced events, interaction pairs, then random play. A = host, B = client.
+log coop-coverage starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+
+include act-sweep
+include defs-sweep
+include events
+include pairs
+include fuzz
+
+expect-no-resync
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

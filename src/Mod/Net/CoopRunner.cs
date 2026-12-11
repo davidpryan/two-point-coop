@@ -18,6 +18,7 @@ namespace TwoPointCoop.Mod.Net
         public static CoopRunner Instance { get; private set; }
         public static CoopSession Session { get; private set; }
         ITransport _transport;
+        ITransport _sessionNet;   // what the session sends through: _transport, or the test copies' simulated network around it
         float _nextTry;
         string _status = "off";
         int _leftCount; string _lastLeft;   // clients that joined and left, for Phase
@@ -164,6 +165,7 @@ namespace TwoPointCoop.Mod.Net
             // test copies only: "netsim=" in coop-test.flag puts a simulated network between the session and the transport
             // (_transport stays the real one, for Steam lobby calls and Dispose)
             ITransport sessionNet = Testing.NetSim.Wrap(t, () => Time.realtimeSinceStartup);
+            _sessionNet = sessionNet;
             Session = new CoopSession(bridge, sessionNet, host ? CoopRole.Host : CoopRole.Client, opt, () => Time.realtimeSinceStartup);
             GameBridge.DecisionSink = (d, s, o, p) => { if (Session != null) Session.Decide(d, s, o, p); };
             _resync = why => { if (Session != null) Session.RequestResync(why); };
@@ -193,6 +195,16 @@ namespace TwoPointCoop.Mod.Net
                 string line = ActivityText.Describe(a, ActionNoun);
                 if (line != null) CoopUi.Activity(pl, nm, line);
             };
+            session.ClientActionRefused += (a, nm, why) =>
+            {
+                float tnow = Time.realtimeSinceStartup;
+                if (tnow - _lastRefusalFeed < 2f) return;   // a refused action can repeat (a drag, a held key): one quiet line per 2 s
+                _lastRefusalFeed = tnow;
+                string shown = why.StartsWith("the host has not allowed you to ", StringComparison.Ordinal)
+                    ? "isn't allowed to " + why.Substring("the host has not allowed you to ".Length) + " (" + CoopText.Nice(a.Kind.ToString()) + " refused)"   // the host's own screen: not "you"
+                    : "had a " + CoopText.Nice(a.Kind.ToString()) + " request refused: " + why;
+                CoopUi.Activity(a.Player, nm, shown);
+            };
             session.ChatReceived += (from, nm, text) => CoopUi.ChatIn(from, nm, text);
             session.PingReceived += (from, nm, x, y, z) => CoopUi.PingIn(from, nm, x, y, z);
             session.ReportRequested += (id, from) => CoopUi.WriteReport(session, id, from);
@@ -207,7 +219,7 @@ namespace TwoPointCoop.Mod.Net
                 CoopUi.Toast("Joined the host's game as player " + (session.LocalIndex + 1), ToastKind.Good);
                 Log.Write("[coop] joined as player " + session.LocalIndex);
             };
-            session.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; CoopUi.Toast("The host refused you: " + r, ToastKind.Error); };
+            session.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; CoopUi.Toast(r, ToastKind.Error); };
             session.Notice += n => CoopUi.Toast(n, ToastKind.Warn);
             session.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
             session.LoadProgress += (got, total) => { _got = got; _total = total; };
@@ -236,15 +248,36 @@ namespace TwoPointCoop.Mod.Net
         /// <summary>The object an action is about, for the who-did-what feed: the room type of a build (the plan in the blob). Null = generic text.</summary>
         static string ActionNoun(PlayerAction a)
         {
-            if ((a.Kind == ActionKind.BuildRoom || a.Kind == ActionKind.EditRoom) && a.Blob != null)
+            try
             {
-                var plan = RoomPlan.FromBytes(a.Blob);
-                return plan == null ? null : ActivityText.Pretty(plan.RoomDef);
+                if ((a.Kind == ActionKind.BuildRoom || a.Kind == ActionKind.EditRoom) && a.Blob != null)
+                {
+                    var plan = RoomPlan.FromBytes(a.Blob);
+                    if (plan == null) return null;
+                    return LocalRoomName(plan.RoomDef) ?? ActivityText.Clean(plan.RoomDef);
+                }
+                if (a.Kind == ActionKind.PlaceItem) return LocalItemName(a.Get("def"));
             }
+            catch (Exception) { }
             return null;
         }
 
-        float _lastRestore = -100f;
+        /// <summary>The game's own player-facing room name (its localised text), null when the definition is not found.</summary>
+        static string LocalRoomName(string key)
+        {
+            var d = string.IsNullOrEmpty(key) ? null : Defs.Find<TH20.RoomDefinition>(key);
+            string n = d == null ? null : d.GetLocalisedName();
+            return string.IsNullOrEmpty(n) ? null : n;
+        }
+
+        static string LocalItemName(string key)
+        {
+            var d = string.IsNullOrEmpty(key) ? null : Defs.Find<TH20.RoomItemDefinition>(key);
+            string n = d == null ? null : d.ToLocalisedString();
+            return string.IsNullOrEmpty(n) ? null : n;
+        }
+
+        float _lastRestore = -100f, _lastRefusalFeed = -100f;
 
         /// <summary>Optimistic local changes (policy, cosmetics, queue moves, staff jobs and sliders) stay on screen while the request is out. When the
         /// host refuses one (permission, a stale object, no answer), this copy's value is wrong: ask the host for a fresh snapshot, which puts every
@@ -268,6 +301,8 @@ namespace TwoPointCoop.Mod.Net
             return _reached ? " (retry " + _attempt + "/" + Settings.Retries + ")" : " (attempt " + (_attempt + 1) + ", waiting for the host)";
         }
 
+        int _refusedInRow;
+
         /// <summary>Client: the session closed (link lost, host dropped us, load failed) or the host refused us.</summary>
         void AfterClose(string why, bool rejected)
         {
@@ -278,7 +313,7 @@ namespace TwoPointCoop.Mod.Net
             if (Settings.Role == Role.Host) return;
             if (rejected)
             {
-                SetFatal("the host refused this client: " + why);
+                _fatal = why; Ctl.ReportStopped(why);   // the Rejected handler already toasted it
                 Log.Write("[coop] client: " + _fatal + " (not retrying)");
                 KeepPaused(bridge);
                 return;
@@ -286,15 +321,28 @@ namespace TwoPointCoop.Mod.Net
             if (hostLeft)
             {
                 // the host closed the session on purpose (Stop hosting, quit): no reconnect attempts; the hospital stays, paused
-                SetFatal("the host ended the co-op session");
+                SetFatal("The host ended the co-op session.");
                 Log.Write("[coop] client: " + _fatal + " (not retrying)");
                 KeepPaused(bridge);
                 return;
             }
             _attempt++;
+            // a host that has gone (the game closed: the port refuses) won't come back within the retries; two refusals in a row end
+            // it with one message instead of a toast per attempt (PC run, coop-systems -Net bad-link: five identical toasts)
+            if (_reached && why != null && why.Contains("nobody is hosting there now"))
+            {
+                if (++_refusedInRow >= 2)
+                {
+                    SetFatal("The host has closed the game: nobody is hosting there now. Join again from the co-op window when they host again.");
+                    Log.Write("[coop] client: " + _fatal);
+                    KeepPaused(bridge);
+                    return;
+                }
+            }
+            else _refusedInRow = 0;
             if (_reached && _attempt > Settings.Retries)
             {
-                SetFatal("gave up after " + Settings.Retries + " reconnect attempt(s); last: " + why);
+                SetFatal("Gave up after " + Settings.Retries + " reconnect attempt(s); last: " + why);
                 Log.Write("[coop] client: " + _fatal);
                 KeepPaused(bridge);
                 return;
@@ -337,7 +385,7 @@ namespace TwoPointCoop.Mod.Net
             bool hadSession = Session != null || _transport != null;
             if (hadSession) Stop("changed by the player");
             if (was == CoopMode.Join && Ctl.Mode != CoopMode.Join) GiveUp(bridge);   // leaving a host's game: back to the menu, nothing saved
-            _fatal = null; _attempt = 0; _reached = false; _leftCount = 0; _lastLeft = null;
+            _fatal = null; _attempt = 0; _refusedInRow = 0; _reached = false; _leftCount = 0; _lastLeft = null;
             _closeWhy = null; _closeRejected = false; _nextTry = 0; _got = _total = 0;
             _roster.Reset();
             Settings.Role = Ctl.Mode == CoopMode.Host ? Role.Host : Ctl.Mode == CoopMode.Join ? Role.Client : Role.Solo;
@@ -399,8 +447,11 @@ namespace TwoPointCoop.Mod.Net
             }
             _resync = null;
             GameBridge.DecisionSink = null;
-            var d = _transport as IDisposable; if (d != null) try { d.Dispose(); } catch (Exception) { }
-            _transport = null;
+            // Dispose the transport the session sent through: the simulated network of a test copy still holds the goodbye it delayed,
+            // and only its Dispose hands it on (disposing the real transport under it lost the Bye on -Net bad-link runs). It
+            // disposes the real one in turn.
+            var d = (_sessionNet ?? _transport) as IDisposable; if (d != null) try { d.Dispose(); } catch (Exception) { }
+            _transport = null; _sessionNet = null;
             if (_upnp != null) { try { _upnp.Dispose(); } catch (Exception) { } _upnp = null; }
             _status = "stopped: " + why;
         }

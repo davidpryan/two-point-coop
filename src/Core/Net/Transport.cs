@@ -224,7 +224,7 @@ namespace TwoPointCoop.Core.Net
                     if (client == null)
                     {
                         if (!_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = "Could not connect to " + host + ":" + port + ": "
-                            + (last != null ? last.Message : "no answer in " + ConnectTimeoutSeconds + " s (timed out)") });
+                            + (last != null ? ConnectFailText(last) : "no answer in " + ConnectTimeoutSeconds + " s (timed out)") });
                         return;
                     }
                     Adopt(client, true);
@@ -309,6 +309,16 @@ namespace TwoPointCoop.Core.Net
             }
         }
 
+        /// <summary>A connect failure in plain words: Windows' "No connection could be made because the target machine actively
+        /// refused it" means the address answered but nothing listens on the port (the host closed the game or is not hosting).</summary>
+        internal static string ConnectFailText(Exception ex)
+        {
+            var se = ex as SocketException;
+            if (se != null && se.SocketErrorCode == SocketError.ConnectionRefused)
+                return "nobody is hosting there now (the host may have closed the game or stopped hosting)";
+            return ex.Message;
+        }
+
         /// <summary>How long Dispose waits for priority messages already queued (a goodbye) to reach the sockets. 0 = not at all.</summary>
         public int DisposeFlushMilliseconds = 300;
 
@@ -318,6 +328,20 @@ namespace TwoPointCoop.Core.Net
             // A session's goodbye (Bye: "the host left") was queued just before; without this the socket closed under it most
             // of the time and the other side saw a lost connection (and reconnected) instead of a deliberate leave.
             if (DisposeFlushMilliseconds > 0) { try { Flush(DisposeFlushMilliseconds); } catch (Exception) { } }
+            // Then close gracefully: send FIN after the goodbye and keep reading until the other end closes too (or the wait ends).
+            // A plain Close with unread data in this end's receive buffer (the peer streams digests and cursors) sends a RST, and a
+            // RST makes the peer drop what it had received but not yet read, the goodbye included: on a slow link the client saw
+            // "the connection to the host was lost" 30 ms after the host quit, then retried a host that was gone.
+            if (DisposeFlushMilliseconds > 0)
+            {
+                try
+                {
+                    foreach (var kv in _conns) { try { kv.Value.Client.Client.Shutdown(SocketShutdown.Send); } catch (Exception) { } }
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    while (!_conns.IsEmpty && clock.ElapsedMilliseconds < DisposeFlushMilliseconds) Thread.Sleep(5);   // receive loops close on EOF
+                }
+                catch (Exception) { }
+            }
             _disposed = true;
             try { if (_listener != null) _listener.Stop(); } catch { }
             foreach (var kv in _conns) Close(kv.Value, false, true);
@@ -1026,6 +1050,10 @@ namespace TwoPointCoop.Core.Net
 
         public void Dispose()
         {
+            // The goodbye a session queues just before Dispose (the host's Bye) is still held back by the simulated delay: hand it to
+            // Inner now, whose own Dispose waits for it to reach the socket. Dropping it here made a client on a slow link see a lost
+            // connection and retry a host that had quit (PC run, coop-systems -Net bad-link).
+            try { FlushAll(); } catch (Exception) { }
             _queue.Clear();
             _links.Clear();
             Inner.Dispose();
