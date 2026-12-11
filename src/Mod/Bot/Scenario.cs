@@ -12,6 +12,7 @@ namespace TwoPointCoop.Mod.Bot
         public int LineNo;
         public string Text;                 // original text, for the log
         public string Verb;
+        public string Scope;                // set when the line came in through "include": the included scenario's tag
         public List<string> Args = new List<string>();
         public Dictionary<string, string> Opts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public string RoleFilter;           // null = every role; "host", "client", "solo", "client:<name>" or "<name>"
@@ -61,6 +62,53 @@ namespace TwoPointCoop.Mod.Bot
             if (filter == "host" || filter == "client" || filter == "solo") return false;
             if (filter.StartsWith("client:")) return role == "client" && filter.Substring(7) == name;
             return filter == name;
+        }
+
+        /// <summary>"include &lt;name&gt; [section=body] [as=tag]" splices another scenario's steps in at load, so several scenarios
+        /// share one boot and one join. Only the lines after "section body" up to the next "section" line are taken (the whole
+        /// file when it has no such section). Included barriers become "&lt;tag&gt;/&lt;name&gt;" (tag = the name, or as=; a repeat gets
+        /// "#2") so they never meet an already-released barrier; steps log as "&lt;tag&gt;: ...". "section" lines are dropped.
+        /// No role filter on the include line; nesting stops at depth 4.</summary>
+        public static List<StepLine> Expand(List<StepLine> steps, string modFolder, List<string> errs, Action<string> log, int depth = 0, Dictionary<string, int> tags = null)
+        {
+            if (tags == null) tags = new Dictionary<string, int>();
+            var res = new List<StepLine>();
+            foreach (StepLine s in steps)
+            {
+                if (s.Verb == "section") continue;
+                if (s.Verb != "include") { res.Add(s); continue; }
+                string name = s.Arg(0);
+                if (name.Length == 0 || s.RoleFilter != null) { errs.Add("line " + s.LineNo + ": usage: include <scenario> [section=body] [as=tag] (no role filter)"); continue; }
+                if (depth >= 4) { errs.Add("line " + s.LineNo + ": include '" + name + "' nested too deep"); continue; }
+                string src, text = Load(name, modFolder, out src);
+                if (text == null) { errs.Add("line " + s.LineNo + ": include '" + name + "' not found"); continue; }
+                List<string> inner;
+                List<StepLine> lines = Parse(text, out inner);
+                foreach (string e in inner) errs.Add(name + " " + e);
+                lines = Section(lines, s.Opt("section", "body"));
+                string tag = s.Opt("as", name);
+                int n; tags.TryGetValue(tag, out n); tags[tag] = ++n;
+                if (n > 1) tag += "#" + n;
+                lines = Expand(lines, modFolder, errs, log, depth + 1, tags);
+                foreach (StepLine t in lines)
+                {
+                    if (t.Verb == "barrier" && t.Args.Count > 0) t.Args[0] = tag + "/" + t.Args[0];
+                    t.Scope = t.Scope == null ? tag : tag + "/" + t.Scope;
+                    t.Text = tag + ": " + t.Text;
+                    res.Add(t);
+                }
+                if (log != null) log("INCLUDE " + name + " as " + tag + " from " + src + ", " + lines.Count + " steps");
+            }
+            return res;
+        }
+
+        static List<StepLine> Section(List<StepLine> lines, string part)
+        {
+            int start = lines.FindIndex(l => l.Verb == "section" && string.Equals(l.Arg(0), part, StringComparison.OrdinalIgnoreCase));
+            if (start < 0) return lines;
+            var res = new List<StepLine>();
+            for (int i = start + 1; i < lines.Count && lines[i].Verb != "section"; i++) res.Add(lines[i]);
+            return res;
         }
 
         public static string[] EmbeddedNames()
