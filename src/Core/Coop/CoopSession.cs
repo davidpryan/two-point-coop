@@ -110,7 +110,7 @@ namespace TwoPointCoop.Core.Coop
             State = ClientState.Closed;
         }
 
-        void Say(string s) { var l = _o.Log; if (l != null) { try { l(Tag + (_role == Role.Host ? "host " : "client ") + _o.Name + ": " + s); } catch (Exception) { } } }
+        void Say(string s) { NoteResync(s); var l = _o.Log; if (l != null) { try { l(Tag + (_role == Role.Host ? "host " : "client ") + _o.Name + ": " + s); } catch (Exception) { } } }
 
         T Guard2<T>(Func<T> f, string what) where T : class
         {

@@ -16,7 +16,9 @@ namespace TwoPointCoop.Core.Coop
             // appended (W7): text chat (client -> host: text; host -> everyone: from, name, text)
             Chat = "chat",
             // appended: a ping marker (client -> host: x y z; host -> everyone: from, name, x y z)
-            Ping = "ping";
+            Ping = "ping",
+            // appended: "report a desync" (client -> host: id; host -> everyone: id, from, name)
+            Report = "rep";
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
