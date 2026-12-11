@@ -79,7 +79,7 @@ research *progress points* are not mirrored (only completion and availability); 
 | within 2 s | nothing |
 | behind (its pause menu, map, a hitch) | `TimelineManager.Update(diff)` outside the apply flag: each missed midnight fires `OnTimelineUpdated` (daily/monthly logic) |
 | ahead, same day | set `_elapsedTime` back (nothing fires) |
-| ahead across a midnight, under 1.5 days | nothing (the host catches up; going back would fire the day twice) |
+| ahead across a midnight, under 1.5 days | hold the calendar (Bridge_ClockHold) for the lead while the rest of the sim runs; going back would fire the day twice |
 | 120+ days behind or 1.5+ days ahead (another save) | write the date fields (as before) |
 
 ## 5. The host leaves or crashes

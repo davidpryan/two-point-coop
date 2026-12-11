@@ -66,6 +66,8 @@ static class LifecycleTest
         var q = ClockSync.Plan(10, 5, 10, 40, spd);
         Check(q.Action == ClockAction.SetElapsed && q.Seconds == 5, "ahead inside the same day: set the seconds back (nothing fires)");
         Check(ClockSync.Plan(10, 59, 11, 1, spd).Action == ClockAction.None, "a client just past midnight while the host is a moment before it: no rewind (the day would fire twice)");
+        var hd = ClockSync.Plan(10, 50, 11, 20, spd);
+        Check(hd.Action == ClockAction.Hold && Math.Abs(hd.Seconds - 30) < 1e-6, "ahead across a midnight: hold the calendar for the lead (" + hd.Seconds + " s), no rewind");
         Check(ClockSync.Plan(10, 5, 14, 5, spd).Action == ClockAction.Jump, "ahead by days: jump");
         Check(ClockSync.Plan(1000, 5, 10, 5, spd).Action == ClockAction.Jump, "a client months behind (a different save): jump instead of replaying everything");
         // the days a client must run through are exactly the days it missed

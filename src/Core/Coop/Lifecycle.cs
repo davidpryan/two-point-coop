@@ -65,7 +65,7 @@ namespace TwoPointCoop.Core.Coop
         public void Start(long token, bool loading, bool quitting) { Observe(token, loading, quitting); _seen = true; }
     }
 
-    public enum ClockAction { None, Advance, SetElapsed, Jump }
+    public enum ClockAction { None, Advance, SetElapsed, Jump, Hold }
 
     public struct ClockPlan
     {
@@ -99,7 +99,11 @@ namespace TwoPointCoop.Core.Coop
             }
             if (hostDays == myDays) { p.Action = ClockAction.SetElapsed; p.Seconds = hostElapsed; return p; }
             if (-diff > 1.5 * spd) { p.Action = ClockAction.Jump; return p; }
-            return p;   // ahead across a midnight by under a day and a half: the host catches up
+            // Ahead across a midnight by under a day and a half: setting the date back would run that midnight's daily logic twice, so
+            // the client holds its calendar (the rest of its sim runs) for the lead and lets the host catch up. Without the hold the
+            // client kept its lead for good and drifted further ahead whenever the host's frames were slower (seen as +2 days on a PC).
+            p.Action = ClockAction.Hold; p.Seconds = -diff;
+            return p;
         }
     }
 
