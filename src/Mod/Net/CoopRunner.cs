@@ -35,7 +35,7 @@ namespace TwoPointCoop.Mod.Net
         bool _closeRejected;
         long _got, _total;
         Action<string> _resync;
-        Action<string> _onLeft; Action<bool> _onEntered; Action<bool, string> _onSaving;   // host: the bridge's level-lifecycle events, forwarded to the session
+        Action _onSandbox; Action<string> _onLeft; Action<bool> _onEntered; Action<bool, string> _onSaving;   // host: the bridge's level-lifecycle events, forwarded to the session
 
         /// <summary>Steam host: the lobby id (0 until Steam has opened it, or when not hosting via Steam).</summary>
         public static ulong LobbyId { get { var r = Instance; var p = r == null ? null : r._transport as P2PTransport; return p == null || !p.LobbyReady ? 0UL : p.LobbyId; } }
@@ -150,7 +150,8 @@ namespace TwoPointCoop.Mod.Net
                 _onLeft = why => { var s = Session; if (s != null) s.HostLevelChanging(why); };
                 _onEntered = same => { var s = Session; if (s != null) s.HostLevelReady(same); };
                 _onSaving = (on, why) => { var s = Session; if (s != null) s.HostBusy(on, why); };
-                bridge.HostLevelLeft += _onLeft; bridge.HostLevelEntered += _onEntered; bridge.HostSaving += _onSaving;
+                _onSandbox = () => { var s = Session; if (s != null) foreach (int i in s.ActivePlayers) if (i != 0) s.Resync(i); };   // sandbox settings changed mid-game: the snapshot carries them
+                bridge.HostLevelLeft += _onLeft; bridge.HostLevelEntered += _onEntered; bridge.HostSaving += _onSaving; bridge.SandboxChanged += _onSandbox;
             }
             else
             {
@@ -365,7 +366,8 @@ namespace TwoPointCoop.Mod.Net
             if (_onLeft != null) bridge.HostLevelLeft -= _onLeft;
             if (_onEntered != null) bridge.HostLevelEntered -= _onEntered;
             if (_onSaving != null) bridge.HostSaving -= _onSaving;
-            _onLeft = null; _onEntered = null; _onSaving = null;
+            if (_onSandbox != null) bridge.SandboxChanged -= _onSandbox;
+            _onLeft = null; _onEntered = null; _onSaving = null; _onSandbox = null;
                 try { bridge.EndSession(why); } catch (Exception ex) { Log.Error("coop end session", ex); }
             }
             _resync = null;

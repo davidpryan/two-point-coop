@@ -71,6 +71,7 @@ namespace TwoPointCoop.Mod.Bridge
                         case ActionKind.ObjectiveAccept: ok = ApplyObjectiveAccept(action, replay, out reason); break;   // src/Mod/Bridge/Objectives.cs
                         case ActionKind.RoomSetting: ok = ApplyRoomSetting(action, out reason); break;
                         case ActionKind.DlcAction: ok = ApplyDlcAction(action, out reason); break;
+                        case ActionKind.KudoshUnlock: ok = ApplyKudoshUnlock(action, replay, out reason); break;   // src/Mod/Bridge/Lifecycle/KudoshShop.cs
                         case ActionKind.StaffJobs: case ActionKind.StaffWorkLife: case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
                             ok = ApplyStaffManagement(action, replay, out reason); break;
                         default: ok = ApplySimAction(action, replay, out reason); break;   // src/Mod/Bridge/Sim

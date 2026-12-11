@@ -8,6 +8,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Two Point Hospital: a player (not the host) who buys something with kudosh (a room, item or look) now asks the host: the host spends its
+  kudosh and unlocks it, so it is no longer free on that player's copy only. It is refused when the host cannot afford it.
+- Two Point Hospital: a player (not the host) no longer gets their own bankruptcy letter and map; they follow the host.
+- Two Point Hospital: when the host changes the sandbox settings during a game, every player is resynced so they play with the same settings.
+
 ## Hospital 0.10.9 (2026-12-11)
 
 - Two Point Hospital: a player whose game paused a moment before the host's midnight no longer shows the previous day

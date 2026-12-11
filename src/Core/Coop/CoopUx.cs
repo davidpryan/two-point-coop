@@ -53,7 +53,7 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
                     return PermCategory.Staff;
                 case ActionKind.SetPrice: case ActionKind.SetSalary: case ActionKind.TakeLoan: case ActionKind.RepayLoan:
-                case ActionKind.StartCampaign: case ActionKind.AssignResearch: case ActionKind.HospitalPolicy:
+                case ActionKind.StartCampaign: case ActionKind.AssignResearch: case ActionKind.HospitalPolicy: case ActionKind.KudoshUnlock:
                     return PermCategory.Finance;
                 case ActionKind.SetSpeed: case ActionKind.SetPause:
                     return PermCategory.Speed;
@@ -254,6 +254,7 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.StaffResign: return "had a staff member resign";
                 case ActionKind.StaffJobs: return "changed staff jobs";
                 case ActionKind.StaffOutfit: return "changed an outfit";
+                case ActionKind.KudoshUnlock: return "spent kudosh on an unlock";
                 case ActionKind.SetPrice: return string.IsNullOrEmpty(n) ? "changed a price" : "changed the price of " + n;
                 case ActionKind.StartCampaign: return a.Get("cancel") == "1" ? "cancelled a campaign" : "started a campaign";
                 case ActionKind.TakeLoan: return string.IsNullOrEmpty(a.Get("amount")) ? "took a loan" : "took a loan of " + a.Get("amount");

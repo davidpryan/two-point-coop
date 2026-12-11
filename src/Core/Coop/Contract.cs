@@ -35,6 +35,8 @@ namespace TwoPointCoop.Core.Coop
         RoomSetting, DlcAction,
         // appended: staff management (src/Mod/Bridge/StaffManagement.cs): job exclusions, work-life balance, applicant reject, break toggle, outfits
         StaffJobs, StaffWorkLife, RejectApplicant, StaffBreak, StaffOutfit,
+        // appended: a client's kudosh purchase (Args token = "Type|asset name", the career mirror's token); the host spends and unlocks
+        KudoshUnlock,
     }
 
     /// <summary>One requested action. Objects are named by NetId (host-assigned), never by the game's Entity.ID.
