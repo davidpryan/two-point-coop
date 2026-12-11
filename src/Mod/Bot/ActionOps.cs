@@ -206,8 +206,8 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
             string op = s.Arg(1);
-            // MaintenanceLevel is the item's breakdown attribute (machines); the component lookup alone missed the X-ray on a client.
-            Func<RoomItem, bool> pred = it => it.MaintenanceLevel != null || it.GetComponent<RoomItemMaintenanceComponent>() != null || (op.StartsWith("upgrade") && it.GetComponent<RoomItemUpgradeComponent>() != null);
+            // Repair needs RoomItemMaintenanceComponent (the host refuses others: "item cannot be repaired"); upgrade either component.
+            Func<RoomItem, bool> pred = it => it.GetComponent<RoomItemMaintenanceComponent>() != null || (op.StartsWith("upgrade") && it.GetComponent<RoomItemUpgradeComponent>() != null);
             RoomItem item = FindItem(l, s.Arg(0), it => it.Definition.ItemType == RoomItemDefinition.Type.Machine && pred(it)) ?? FindItem(l, s.Arg(0), pred);   // machines first
             if (item == null) return StepResult.Fail("no placed '" + s.Arg(0) + "' with a maintenance component");
             BuildEvents be = l.BuildEvents;

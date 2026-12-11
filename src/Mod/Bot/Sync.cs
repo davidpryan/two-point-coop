@@ -158,7 +158,13 @@ namespace TwoPointCoop.Mod.Bot
                     if (StreamKey(k) && !streamOk) { diffs.Add(k + ": client at #" + s.Seq + ", host reply at #" + ReplySeq); continue; }
                     if (!Digest.TryGetText(k, out mine)) { diffs.Add(k + ": unknown here"); continue; }
                     compared++;
-                    if (!Digest.TextEquals(hv, mine)) diffs.Add(k + ": host=" + hv + " here=" + mine);
+                    if (Digest.TextEquals(hv, mine)) continue;
+                    double hd, md, dayTol = c.Line.OptNum("day-tolerance", 0);
+                    // A client may sit up to a day ahead across a midnight and wait for the host (ClockSync.Plan: setting it back would
+                    // run the daily logic twice), also while the host is paused.
+                    if (k.ToLowerInvariant() == "day" && dayTol > 0 && double.TryParse(hv, NumberStyles.Float, CultureInfo.InvariantCulture, out hd)
+                        && double.TryParse(mine, NumberStyles.Float, CultureInfo.InvariantCulture, out md) && md >= hd && md - hd <= dayTol) continue;
+                    diffs.Add(k + ": host=" + hv + " here=" + mine);
                 }
                 if (diffs.Count == 0) return StepResult.Pass("matches host at #" + ReplySeq + " (" + string.Join(",", keys) + ") after " + c.Get<int>("tries") + " ask(s), " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " s");
                 c.Note = "no match yet: " + string.Join("; ", diffs.ToArray());
