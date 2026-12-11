@@ -194,16 +194,30 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.RemoveCampaign))]
-    static class Eco_CancelCampaign
+    /// <summary>Player cancel: the two UI buttons tail-call RemoveCampaign(room, cancelled: true). Captured here, not in
+    /// RemoveCampaign, because room destruction and EndCampaign also pass cancelled: true and those are simulation.</summary>
+    static class CampaignCancelUi
     {
-        static bool Prefix(RoomInstance marketingRoom, bool cancelled, ref bool __result)
+        internal static bool Run(RoomInstance room, out bool nest)
         {
-            if (!cancelled || marketingRoom == null) return true;
-            if (!Sys.Capture(ActionKind.StartCampaign, "room", Sys.S(GameIds.HostId(marketingRoom)), "cancel", "1")) return true;
-            __result = true;
-            return false;
+            nest = false;
+            if (room == null) return true;
+            return Sys.Run(out nest, ActionKind.StartCampaign, "room", Sys.S(GameIds.HostId(room)), "cancel", "1");
         }
+    }
+
+    [HarmonyPatch(typeof(TPS.Game.UI.WidgetMarketingCampaign), nameof(TPS.Game.UI.WidgetMarketingCampaign.OnClickCancel))]
+    static class Eco_CancelCampaignWidget
+    {
+        static bool Prefix(TPS.Game.UI.WidgetMarketingCampaign __instance, out bool __state) { return CampaignCancelUi.Run(__instance._room, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(TPS.Game.UI.InspectorMenuRoom), nameof(TPS.Game.UI.InspectorMenuRoom.OnOpenMarketingCancel))]
+    static class Eco_CancelCampaignInspector
+    {
+        static bool Prefix(TPS.Game.UI.InspectorMenuRoom __instance, out bool __state) { return CampaignCancelUi.Run(__instance._room, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
     [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.EndRoomAutoCampaign))]
@@ -218,9 +232,11 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    /// <summary>Campaign completion, the per-frame update and room destruction end/remove campaigns as simulation.</summary>
-    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.CompleteCampaign))]
-    static class Eco_CampaignCompleteScope
+    /// <summary>Every RemoveCampaign is simulation once the UI cancel above has been captured: completion, EndCampaign, room
+    /// destruction and the per-frame update all end campaigns on each copy. Hooked here because CompleteCampaign,
+    /// EndCampaign and OnRoomDestroyed are 11-14 byte tail-call stubs; a detour on OnRoomDestroyed crashed level load.</summary>
+    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.RemoveCampaign))]
+    static class Eco_RemoveCampaignScope
     {
         static void Prefix() { Sys.SimDepth++; }
         static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
@@ -228,13 +244,6 @@ namespace TpmCoop
 
     [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.UpdateActiveCampaigns))]
     static class Eco_CampaignUpdateScope
-    {
-        static void Prefix() { Sys.SimDepth++; }
-        static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }
-    }
-
-    [HarmonyPatch(typeof(MarketingCampaignManager), nameof(MarketingCampaignManager.OnRoomDestroyed))]
-    static class Eco_CampaignRoomScope
     {
         static void Prefix() { Sys.SimDepth++; }
         static void Finalizer() { if (Sys.SimDepth > 0) Sys.SimDepth--; }

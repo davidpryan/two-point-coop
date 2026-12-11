@@ -22,6 +22,12 @@ class P {
         n.Add((rva, md));
       }
     }
+    // Listed as TINY so each can be checked, not a failure: six other <=16-byte stubs (SponsorshipManager.OnRejectOffer has the
+    // same mov/xor/jmp shape) load and run. Prefer hooking the callee or the callers for new patches.
+    // Function size bound: the gap to the next known method address. IL2CPP pads functions to 16 bytes, so a gap of 16 or
+    // less means a stub of at most 16 bytes, usually a tail-call (jmp) wrapper. Live bisect 2026-12-11: a detour on
+    // MarketingCampaignManager.OnRoomDestroyed (14 bytes: mov, xor, mov, jmp RemoveCampaign) crashed level load.
+    var starts = byRva.Keys.Select(ParseRva).Where(x => x > 0).Distinct().OrderBy(x => x).ToArray();
     var res = new DefaultAssemblyResolver(); res.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(a[0]))); foreach (var d in a.Skip(2)) res.AddSearchDirectory(d);
     var allow = new Dictionary<string, string>();
     var allowFile = Path.Combine(AppContext.BaseDirectory, "allow.txt");
@@ -32,7 +38,7 @@ class P {
         int sp = l.IndexOfAny(new[] { ' ', '\t' }); allow[sp < 0 ? l : l.Substring(0, sp)] = sp < 0 ? "" : l.Substring(sp).Trim();
       }
     var plug = ModuleDefinition.ReadModule(a[0], new ReaderParameters { AssemblyResolver = res });
-    int bad = 0, total = 0, unresolved = 0, structArgs = 0;
+    int bad = 0, total = 0, unresolved = 0, structArgs = 0, tiny = 0;
     foreach (var t in plug.GetTypes()) {
       var atts = t.CustomAttributes.Where(c => c.AttributeType.Name == "HarmonyPatch").ToList();
       TypeReference tgt = null; string meth = null; TypeReference[] args = null;
@@ -73,6 +79,9 @@ class P {
         var nul = c.m.Parameters.Where(p => p.ParameterType.Name.TrimEnd('&') == "Nullable`1").Select(p => p.Name).ToList();
         if (nul.Count > 0) { bad++; Console.WriteLine("NULLABLE\t" + t.Name + "\t" + key + "\t" + string.Join(", ", nul) + "\t(refused at run time: hook a caller instead)"); }
         if (sv.Count > 0) { structArgs++; Console.WriteLine("STRUCTARG\t" + t.Name + "\t" + key + "\t" + string.Join(", ", sv)); }
+        long at = ParseRva(c.rva); int ix = Array.BinarySearch(starts, at);
+        if (ix >= 0 && ix + 1 < starts.Length && starts[ix + 1] - at <= 16) {
+          tiny++; Console.WriteLine("TINY\t" + t.Name + "\t" + key + "\t" + c.rva + "\tsize<=" + (starts[ix + 1] - at) + "\t(stub: hook the method it calls, or its callers)"); }
         int shared = byRva[c.rva].Count;
         bool allowed = allow.ContainsKey(t.Name);
         string tag = shared <= 1 ? "ok" : allowed ? "ALLOWED" : "SHARED";
@@ -81,7 +90,11 @@ class P {
           + (shared > 1 ? "\twith " + string.Join(" | ", byRva[c.rva].Where(x => x != key).Take(3)) + (allowed ? "\tallowed: " + allow[t.Name] : "") : ""));
       }
     }
-    Console.WriteLine($"# patch classes {total}, unsafe (shared native code or Nullable parameter) {bad}, unresolved {unresolved}, struct-by-value targets {structArgs}");
+    Console.WriteLine($"# patch classes {total}, unsafe (shared native code, Nullable parameter) {bad}, unresolved {unresolved}, struct-by-value targets {structArgs}, tiny stubs {tiny}");
     return bad > 0 ? 1 : 0;
+  }
+  static long ParseRva(string s) {
+    s = s.Trim(); if (s.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) s = s.Substring(2);
+    return long.TryParse(s, System.Globalization.NumberStyles.HexNumber, null, out var v) ? v : -1;
   }
 }
