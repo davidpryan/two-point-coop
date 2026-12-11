@@ -19,7 +19,7 @@ static class CoopFourTest
     {
         try
         {
-            Join(); Conflicts(); LockContention(); LeaverFreesLock(); LateJoinDuringLevelChange(); ResyncOne(); LevelChangeClearsLocks(); ResyncWhileAway();
+            Join(); Conflicts(); LockContention(); LeaverFreesLock(); LateJoinDuringLevelChange(); ResyncOne(); LevelChangeClearsLocks(); ResyncWhileAway(); TwoJoinsOnePause();
             int only, n;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_FOUR_ONLY"), out only)) Fuzz(only, true);
             else
@@ -368,6 +368,32 @@ static class CoopFourTest
         w.Host.Session.HostLevelReady(false);
         bool ok = w.RunUntil(() => w.Clients.All(c => w.Active(c) && c.Game.Level == "hospital-9"), 60);
         Check(ok && Settle(w) == "", "every client, the one whose resync was refused included, is on the new level");
+    }
+
+    /// <summary>Sweep 9: the join pause with two (and three) joiners loading at once. The game stays paused until the last one is in, a
+    /// joiner whose link dies mid-load does not end the pause for the one still loading, and the game runs again once nobody loads.</summary>
+    static void TwoJoinsOnePause()
+    {
+        ResetLedgers();
+        var w = new SimWorld("good-wifi", 79);
+        var g = w.Host.Game; g.SpawnPatients = false; g.SpawnApplicants = false;
+        var b = Add(w, "B", "kB", x => x.DeferLoads = true);
+        var c = Add(w, "C", "kC", x => x.DeferLoads = true);
+        var d = Add(w, "D", "kD", x => x.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null && c.Game.PendingLoad != null && d.Game.PendingLoad != null, 30);
+        Check(g.Paused, "three joins loading at once pause the game");
+        b.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(b), 30); w.Run(1);
+        Check(g.Paused, "the first joiner in does not resume while two still load (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        w.Hub.Drop(c.End); w.Run(2);
+        Check(g.Paused, "a joiner whose link dies mid-load does not resume while another still loads");
+        d.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(d), 30); w.Run(1);
+        Check(!g.Paused && !b.Game.Paused && !d.Game.Paused, "the last joiner in resumes the game everywhere (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        Check(g.PauseLog.Count(x => x == "resume") == 1, "resumed exactly once (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        var c2 = Add(w, "C", "kC");
+        w.RunUntil(() => w.Active(c2), 30); w.Run(1);
+        Check(!g.Paused && Settle(w) == "", "the dropped player rejoins; running and converged");
     }
 
     // ---- 8. randomized four-player play with the new kinds

@@ -121,6 +121,7 @@ namespace TwoPointCoop.Mod.Bridge
             int held = Role == CoopRole.Client ? (_lockedLocal != 0 ? _lockedLocal : _releaseRetry) : 0;
             Locks.Clear(); _lockedLocal = 0; _releaseRetry = 0; _releaseTries = 0;
             if (held != 0) { _releaseRetry = held; _releaseAt = Time.realtimeSinceStartup + 2f; Log.Write("BRIDGE edit-lock: copy reloaded while holding room " + held + "; the release will be sent"); }
+            ItemHoldReloaded();   // Actions.cs: a client's item hold is released once the new copy runs
             EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
             Steps.Clear(); Optimistic.Clear(); Holds.Clear();
             Bridge_SimFinishChallenge.Finishing.Clear();
