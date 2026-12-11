@@ -169,6 +169,7 @@ namespace TwoPointCoop.Mod.Net
                 if (line != null) CoopUi.Activity(pl, nm, line);
             };
             session.ChatReceived += (from, nm, text) => CoopUi.ChatIn(from, nm, text);
+            session.PingReceived += (from, nm, x, y, z) => CoopUi.PingIn(from, nm, x, y, z);
             Bot.Sync.Attach(session);
             Bot.Requests.Attach(session, bridge);
             _got = _total = 0;

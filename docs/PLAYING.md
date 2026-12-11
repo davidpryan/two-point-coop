@@ -51,7 +51,7 @@ Press **F8** in game (or click **Co-op** top right on the main menu) to open the
 - **Host**: load a hospital (a save or a new one) and press **Host this game**. The window shows the phase, who has joined, their ping, and whether they are still loading. Pressing Host at the main menu works too: hosting starts when a hospital is loaded. Give your friends your address and the port.
 - **Join**: at the main menu or in any game, type the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port) and press **Join**. The host's hospital is streamed to you and loaded. "Joined the host's game" means it worked. **Leave** returns you to the main menu.
 - Default port: **TCP 7777**, the same for everyone (`port=` in `coop.cfg`).
-- The window has more: **Tab** (hold) shows a players overlay, **Enter** or **T** opens chat, the host sets per-player permissions (Build, Staff, Money, Speed).
+- The window has more: **Tab** (hold) shows a players overlay, **Enter** or **T** opens chat, **G** drops a ping marker at your cursor (everyone sees it with your name for 5 seconds; the window has a Ping button too; `pingkey=` in `coop.cfg` changes the key, `pingkey=none` turns it off), another player's cursor label shows what they are holding in brackets (a staff member, an item, a room), the host sets per-player permissions (Build, Staff, Money, Speed).
 
 Optional settings: copy `coop.cfg` from the mod folder next to `TPH.exe` (the game folder; the mod reads it there, not from `Mods\`). The window also saves your name, last address and port there.
 

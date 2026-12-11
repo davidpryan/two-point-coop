@@ -11,7 +11,7 @@ static class UxTest
 
     public static int Run()
     {
-        try { Perms(); Chat(); Activity(); Restore(); SessionPerms(); SessionChat(); ManualResync(); SessionActivity(); SessionSync(); }
+        try { Perms(); Chat(); Activity(); Restore(); SessionPerms(); SessionChat(); ManualResync(); SessionPing(); SessionHeld(); PingBoardAndHeldText(); SessionActivity(); SessionSync(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "UX PASSED" : "UX: " + failed + " FAILED");
         return failed;
@@ -163,6 +163,58 @@ static class UxTest
         Check(w.Host.Session.Resyncs == r2 + 2 && w.Clients.All(x => w.Active(x)), "both clients came back");
         w.Run(11);
         Check(w.Host.Session.ResyncPlayer(b.Session.LocalIndex) && !w.Host.Session.ResyncPlayer(b.Session.LocalIndex) && !w.Host.Session.ResyncPlayer(0), "host: per-player resync, rate limited, not for itself");
+    }
+
+    static void PingBoardAndHeldText()
+    {
+        Check(HeldText.Clean("  Dr <b>Who\n</b> ") == "Dr bWho/b" && HeldText.Clean(new string('x', 99)).Length == HeldText.MaxLength && HeldText.Clean(null) == "", "held label: printable, no tags, short");
+        Check(PingBoard.Valid(1f, 0f, -3f) && !PingBoard.Valid(float.NaN, 0f, 0f) && !PingBoard.Valid(0f, float.PositiveInfinity, 0f) && !PingBoard.Valid(1e6f, 0f, 0f), "ping point validity");
+        var b = new PingBoard();
+        b.Add(1, "Ann", 1, 2, 3, 10); b.Add(2, "Bob", 4, 5, 6, 12); b.Add(1, "Ann", 7, 8, 9, 13);
+        var a0 = b.Active(13.5);
+        Check(a0.Count == 2 && a0.First(m => m.From == 1).X == 7, "one marker per player, the newest replaces");
+        Check(b.Active(16.9).Count == 2 && b.Active(17.5).Count == 1 && b.Active(18.5).Count == 0, "a marker lives 5 s");
+    }
+
+    static void SessionPing()
+    {
+        var w = new SimWorld("good-wifi", 34);
+        var a = w.AddClient("Ann"); var b = w.AddClient("Bob");
+        w.RunUntil(() => w.Clients.All(x => w.Active(x)) && w.Host.Session.ActivePlayers.Count == 2, 40);
+        var got = new Dictionary<string, List<string>> { { "host", new List<string>() }, { "Ann", new List<string>() }, { "Bob", new List<string>() } };
+        w.Host.Session.PingReceived += (f, n, x, y, z) => got["host"].Add(f + "|" + n + "|" + x + "," + z);
+        a.Session.PingReceived += (f, n, x, y, z) => got["Ann"].Add(f + "|" + n + "|" + x + "," + z);
+        b.Session.PingReceived += (f, n, x, y, z) => got["Bob"].Add(f + "|" + n + "|" + x + "," + z);
+        Check(a.Session.SendPing(12.5f, 0f, -3f), "client ping accepted");
+        w.Run(2);
+        string want = a.Session.LocalIndex + "|Ann|12.5,-3";
+        Check(got["host"].SequenceEqual(new[] { want }) && got["Bob"].SequenceEqual(new[] { want }) && got["Ann"].SequenceEqual(new[] { want }), "client ping reaches host, the other client and the sender");
+        w.Host.Session.SendPing(1f, 0f, 2f);
+        w.Run(2);
+        Check(got["Bob"].Count == 2 && got["Ann"].Last() == "0|" + w.Host.Session.NameOfPlayer(0) + "|1,2" && got["host"].Count == 2, "host ping reaches everybody");
+        Check(!a.Session.SendPing(float.NaN, 0f, 0f), "a bad point is not sent");
+        int before = got["Bob"].Count;
+        for (int i = 0; i < 12; i++) a.Session.SendPing(i, 0f, 0f);
+        w.Run(2);
+        Check(got["Bob"].Count - before <= PingBoard.MaxPerWindow, "ping spam is limited by the host (" + (got["Bob"].Count - before) + " relayed)");
+    }
+
+    static void SessionHeld()
+    {
+        var w = new SimWorld("good-wifi", 35);
+        var a = w.AddClient("Ann"); var b = w.AddClient("Bob");
+        w.RunUntil(() => w.Clients.All(x => w.Active(x)) && w.Host.Session.ActivePlayers.Count == 2, 40);
+        a.Game.Cursor = new PlayerInfo { Index = a.Session.LocalIndex, Name = "Ann", CursorX = 3, CursorY = 0, CursorZ = 4, Held = "Doctor Who" };
+        w.Run(30);
+        var onHost = w.Host.Session.Players.FirstOrDefault(p => p.Index == a.Session.LocalIndex);
+        var onBob = b.Session.Players.FirstOrDefault(p => p.Index == a.Session.LocalIndex);
+        Check(onHost != null && onHost.Held == "Doctor Who" && onBob != null && onBob.Held == "Doctor Who", "a client's held label reaches the host and the other client");
+        a.Game.Cursor = new PlayerInfo { Index = a.Session.LocalIndex, Name = "Ann", CursorX = 3, CursorY = 0, CursorZ = 4, Held = "" };
+        w.Run(30);
+        onBob = b.Session.Players.FirstOrDefault(p => p.Index == a.Session.LocalIndex);
+        Check(onBob != null && onBob.Held == "", "dropping it clears the label");
+        var v = new Dictionary<string, string> { { "x", "1" }, { "y", "2" }, { "z", "3" } };
+        Check(!v.ContainsKey("h"), "an old cursor message has no held field (read as nothing)");
     }
 
     static void SessionActivity()

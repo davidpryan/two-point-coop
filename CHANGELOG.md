@@ -8,12 +8,17 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.11.0 (2026-12-11)
+
 - Co-op: a Resync button in the co-op window fixes a game that looks different from the host's. A client's button reloads the host's
   hospital for them; the host has "Resync all players" and a Resync button next to each player. Everyone sees who asked. Ten seconds between presses.
 - Two Point Hospital: a player (not the host) who buys something with kudosh (a room, item or look) now asks the host: the host spends its
   kudosh and unlocks it, so it is no longer free on that player's copy only. It is refused when the host cannot afford it.
 - Two Point Hospital: a player (not the host) no longer gets their own bankruptcy letter and map; they follow the host.
 - Two Point Hospital: when the host changes the sandbox settings during a game, every player is resynced so they play with the same settings.
+- Co-op: the label on another player's cursor now shows what they are holding (staff member, patient, item or room), for example `Ann [Doctor Who]`.
+- Co-op: ping marker. Press G (or use the Ping button in the co-op window) to drop a marker with your name at your cursor; everyone sees it for 5 seconds. `pingkey=` in `coop.cfg` changes the key.
+- Docs: moving a queued patient to another room's queue was already synced (the feature list was out of date).
 
 ## Hospital 0.10.9 (2026-12-11)
 

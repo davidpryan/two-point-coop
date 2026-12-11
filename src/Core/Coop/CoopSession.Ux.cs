@@ -193,6 +193,53 @@ namespace TwoPointCoop.Core.Coop
             StartLoad(p, false, true);
         }
 
+        // ------------------------------------------------------------ ping markers
+
+        /// <summary>A ping marker arrived (host: from a client or the host's own SendPing; client: relayed by the host, our own included).
+        /// Arguments: player index, name, world x, y, z.</summary>
+        public event Action<int, string, float, float, float> PingReceived;
+        readonly ChatLimiter _pingLimit = new ChatLimiter { Count = PingBoard.MaxPerWindow, Window = PingBoard.Window };
+
+        /// <summary>Drop a ping marker at a world point as the local player. Host: relayed to everyone; client: sent to the host, which relays
+        /// it back to everyone including the sender. False when the point is not valid or there is no link.</summary>
+        public bool SendPing(float x, float y, float z)
+        {
+            if (_disposed || !PingBoard.Valid(x, y, z)) return false;
+            if (_role == Role.Host) { HostPing(0, _o.Name, x, y, z); return true; }
+            if (State != ClientState.Active || _hostConn < 0) return false;
+            Send(_hostConn, Wire.Ping, new Dictionary<string, string> { { "x", Wire.S(x) }, { "y", Wire.S(y) }, { "z", Wire.S(z) } });
+            return true;
+        }
+
+        void HostPing(int from, string name, float x, float y, float z)
+        {
+            var v = new Dictionary<string, string> { { "f", Wire.S(from) }, { "n", name ?? "" }, { "x", Wire.S(x) }, { "y", Wire.S(y) }, { "z", Wire.S(z) } };
+            var data = Wire.Encode(Wire.Ping, v);
+            foreach (var p in _peers) if (p.Active && !p.Dropped) _t.Send(p.Conn, data);
+            RaisePing(from, name, x, y, z);
+        }
+
+        void RaisePing(int from, string name, float x, float y, float z)
+        {
+            var h = PingReceived;
+            if (h != null) { try { h(from, name, x, y, z); } catch (Exception) { } }
+        }
+
+        void HostOnPing(Peer p, Dictionary<string, string> v)
+        {
+            if (!p.Active) return;
+            float x = Wire.GetFloat(v, "x"), y = Wire.GetFloat(v, "y"), z = Wire.GetFloat(v, "z");
+            if (!PingBoard.Valid(x, y, z) || !_pingLimit.Allow(p.Key, _now)) return;   // over the limit: dropped silently
+            HostPing(p.Index, p.Name, x, y, z);
+        }
+
+        void ClientOnPing(Dictionary<string, string> v)
+        {
+            float x = Wire.GetFloat(v, "x"), y = Wire.GetFloat(v, "y"), z = Wire.GetFloat(v, "z");
+            if (!PingBoard.Valid(x, y, z)) return;
+            RaisePing((int)Wire.GetLong(v, "f", -1), Wire.Get(v, "n"), x, y, z);
+        }
+
         // ------------------------------------------------------------ sync status
 
         int PeerStatus(Peer p) { return p.Loading ? 1 : p.Mismatch > 0 ? 2 : 0; }

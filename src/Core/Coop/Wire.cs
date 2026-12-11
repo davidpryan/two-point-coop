@@ -14,7 +14,9 @@ namespace TwoPointCoop.Core.Coop
             // appended: lifecycle notices (host away / back / saving) and the host's metagame progress
             Life = "lc", Meta = "meta",
             // appended (W7): text chat (client -> host: text; host -> everyone: from, name, text)
-            Chat = "chat";
+            Chat = "chat",
+            // appended: a ping marker (client -> host: x y z; host -> everyone: from, name, x y z)
+            Ping = "ping";
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
