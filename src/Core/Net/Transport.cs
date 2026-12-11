@@ -138,14 +138,26 @@ namespace TwoPointCoop.Core.Net
             catch (Exception) { return 0; }
         }
 
+        /// <summary>
+        /// Tests only: COOP_LISTEN_LOOPBACK=1 (set by tools/windows/run-autotest.ps1) makes the host listen on 127.0.0.1 only. A test
+        /// copy that hosts for the first time then raises no Windows firewall prompt (the PC runs unattended); unset in the game.
+        /// </summary>
+        public static readonly bool ListenLoopbackOnly = ReadLoopbackOnly();
+        static bool ReadLoopbackOnly()
+        {
+            try { return Environment.GetEnvironmentVariable("COOP_LISTEN_LOOPBACK") == "1"; }
+            catch (Exception) { return false; }
+        }
+
         public void Listen(int port)
         {
             // IPv6 and IPv4 on one socket (dual stack), so players can join over IPv6, which many internet lines (and most
             // mobile ones) have without NAT. Where IPv6 is off or not supported the listener falls back to IPv4 only.
             TcpListener l = null;
+            if (ListenLoopbackOnly) { l = new TcpListener(IPAddress.Loopback, port + TestPortOffset); l.Start(); }
             try
             {
-                if (Socket.OSSupportsIPv6)
+                if (l == null && Socket.OSSupportsIPv6)
                 {
                     l = new TcpListener(IPAddress.IPv6Any, port + TestPortOffset);
                     l.Server.DualMode = true;

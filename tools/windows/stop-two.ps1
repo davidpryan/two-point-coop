@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS  Stop only the test copies that launch-two.ps1 started (by pid AND start time AND image path).
 #>
-param([string] $Root = 'F:\tph-coop-test')
+param([string] $Root = 'F:\tph-coop-test', [string] $PidFile = '')
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'common.ps1')
 $Root = Get-Full $Root
-$pidFile = Join-Path $Root 'pids.json'
+$pidFile = $(if ($PidFile) { $PidFile } else { Join-Path $Root 'pids.json' })
 if (-not (Test-Path -LiteralPath $pidFile)) { Say 'No pids.json: nothing recorded, nothing stopped.'; exit 0 }
 $records = @(Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json)
 foreach ($r in $records) {

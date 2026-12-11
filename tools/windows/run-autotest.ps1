@@ -5,7 +5,7 @@
   1. Writes <copy>\coop.cfg with autotest=<scenario> and the copy's name (role=solo for one copy; otherwise the FIRST name in -Names
      is the host and every other name a client, e.g. -Names A,B,C = host A, clients B and C; scenarios address one client with [client:B]).
   2. Optionally (-Deploy) copies bin\TwoPointCoop.dll and Info.json into <copy>\Mods\TwoPointCoop\.
-  3. Starts the copies (same way as launch-two.ps1; pids go to <Root>\pids.json so stop-two.ps1 works), windowed.
+  3. Starts the copies (same way as launch-two.ps1; pids go to <Root>\pids-<names>.json, one per set, so stop-two.ps1 -PidFile stops only this run's copies), windowed.
   4. Waits until every copy's Mods\TwoPointCoop\autotest.log has an "AUTOTEST DONE" line, or -TimeoutMinutes.
   5. Stops only the pids it started (stop-two.ps1), runs check-owner-untouched.ps1 -Compare, runs collect-results.ps1
      into <Root>\results\<timestamp>\ and prints the summary. Exit code 0 only when every copy finished with fail=0
@@ -48,6 +48,7 @@ param(
     [switch] $Deploy,
     [string] $BinDir = '',
     [switch] $SkipOwnerCheck,
+    [string] $PidFile = '',       # default <Root>\pids-<names>.json (one per set: parallel runs on other copies are safe)
     [switch] $DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -55,7 +56,8 @@ $ErrorActionPreference = 'Stop'
 $Root = Get-Full $Root; $Source = Get-Full $Source
 if ($Scenario -notmatch '^[A-Za-z0-9_.-]+$') { Fail 'scenario name may only contain letters, digits, _ . -' }
 if (-not $BinDir) { $BinDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'bin' }
-$pidFile = Join-Path $Root 'pids.json'
+# one pid file per set of copies, so two runs on different copies (and ports) never stop each other's games
+$pidFile = $(if ($PidFile) { $PidFile } else { Join-Path $Root ('pids-' + ($Names -join '') + '.json') })
 if (-not $DryRun) {
     if (Test-Path -LiteralPath $pidFile) { Fail ($pidFile + ' exists: copies may still be running. Run stop-two.ps1 first.') }
     if (-not (Get-Process -Name 'steam' -ErrorAction SilentlyContinue)) { Fail 'Steam is not running. Start Steam and sign in first.' }
@@ -92,7 +94,7 @@ if (-not $solo -and -not $DryRun) {
         Fail ('port ' + $Port + ' is already in use by ' + $who + '. Pass -Port <free port>, e.g. -Port 7787.')
     }
 }
-$stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$stamp = (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + ($Names -join '')   # names too: two sets may start in the same second
 $outDir = Join-Path (Join-Path $Root 'results') $stamp
 
 $copies = @()
@@ -140,6 +142,7 @@ foreach ($c in $copies) {
     if ($Headless) { $gameArgs += @('-batchmode', '-nographics') }
     Say ('Starting ' + $c.Name + ' (' + $c.Role + ', autotest=' + $Scenario + ')...')
     $env:SteamAppId = $script:AppId; $env:SteamGameId = $script:AppId
+    $env:COOP_LISTEN_LOOPBACK = '1'   # the host listens on 127.0.0.1 only: no firewall prompt for a copy that never hosted
     $p = Start-Process -FilePath (Join-Path $c.Dir 'TPH.exe') -ArgumentList $gameArgs -WorkingDirectory $c.Dir -PassThru
     $procs[$c.Name] = $p
     $records += [ordered]@{ name = $c.Name; pid = $p.Id; started = $p.StartTime.ToString('o'); exe = (Join-Path $c.Dir 'TPH.exe') }
@@ -218,7 +221,7 @@ foreach ($c in $copies) {
     else { Say ($c.Name + ': still running' + $(if ($timedOut) { '' } else { ' ' + $ExitGraceSeconds + ' s after the run' }) + '; stopping it') }
 }
 
-& (Join-Path $PSScriptRoot 'stop-two.ps1') -Root $Root
+& (Join-Path $PSScriptRoot 'stop-two.ps1') -Root $Root -PidFile $pidFile
 
 # memory report: one line per copy, the sum, and the system's tightest moment
 $memLines = @('Memory per copy (peak while the run lasted; low-memory profile ' + $(if ($lowMem) { 'ON' } else { 'off' }) + ', window ' + $Width + 'x' + $Height + ')')
