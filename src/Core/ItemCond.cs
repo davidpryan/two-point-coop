@@ -50,17 +50,65 @@ namespace TwoPointCoop.Core
         }
     }
 
-    /// <summary>What counts as a persistent item for the digest and the condition mirror. Transient clutter (litter, vomit,
-    /// medical waste, ectoplasm, ghost capture items, debris, splats) is what a janitor clears (maintenance description Litter,
-    /// MedicalWaste or Ghost) or what the level caps by spawn category. It is decided from the item's definition, which is the same
-    /// on every copy. HasBeenPurchased is not usable: loading a save sets it on every item (RoomItem.RestoreFromSave), so a copy
-    /// that joined or resynced counted all its clutter and pre-placed level items while the host did not, and resynced forever.</summary>
+    /// <summary>Which items count in the digest (world.items, world.hospital-items) and which the condition mirror follows.
+    /// Transient clutter (litter, vomit, medical waste, ectoplasm, ghost capture items) is what a janitor clears (maintenance
+    /// description Litter, MedicalWaste or Ghost) or what the level caps by spawn category; the condition mirror skips only that.
+    /// The digest is stricter: an item counts only when its definition has a build price (players buy it; props, debris, splats and
+    /// clutter cost nothing) and it was never seen coming out of RoomItemAlgorithms.SpawnItem (<see cref="SpawnedDefs"/>), because
+    /// every SpawnItem caller but machine wreckage is each copy's own sim (animation-event props, explosion and earthquake debris,
+    /// splats, racoon litter, ghost items) and those items appear and vanish at different times on each copy. All of it is decided
+    /// from the definition, which is the same on every copy and survives a save load. HasBeenPurchased is not usable: loading a save
+    /// sets it on every item (RoomItem.RestoreFromSave), so a copy that joined or resynced counted all its clutter and pre-placed
+    /// level items while the host did not, and resynced forever.</summary>
     public static class ItemRules
     {
         public static bool IsClutter(string maintenanceDescription, bool spawnLimited)
         {
             return spawnLimited || maintenanceDescription == "Litter" || maintenanceDescription == "MedicalWaste" || maintenanceDescription == "Ghost";
         }
-        public static bool CountsInDigest(string maintenanceDescription, bool spawnLimited) { return !IsClutter(maintenanceDescription, spawnLimited); }
+
+        /// <summary>The condition mirror: every item but janitor clutter.</summary>
+        public static bool Persistent(string maintenanceDescription, bool spawnLimited) { return !IsClutter(maintenanceDescription, spawnLimited); }
+
+        /// <summary>The digest: not clutter, has a build price, and not a definition SpawnItem produces.</summary>
+        public static bool CountsInDigest(string maintenanceDescription, bool spawnLimited, int cost, bool simSpawned)
+        {
+            return !IsClutter(maintenanceDescription, spawnLimited) && cost > 0 && !simSpawned;
+        }
+    }
+
+    /// <summary>Item definitions seen coming out of RoomItemAlgorithms.SpawnItem (the sim's own items), by definition key. Each copy
+    /// learns from its own spawns, and a client also merges the host's set (HostState "spawned"), so a client that loaded the host's
+    /// save holding such items excludes them the way the host does even before its own sim spawned one. Kept for the whole process:
+    /// definitions do not change between levels, and a resync must not forget them.</summary>
+    public sealed class SpawnedDefs
+    {
+        readonly HashSet<string> _names = new HashSet<string>(StringComparer.Ordinal);
+
+        public int Count { get { return _names.Count; } }
+
+        /// <summary>True when the key is new (empty keys are ignored).</summary>
+        public bool Add(string name) { return !string.IsNullOrEmpty(name) && _names.Add(name); }
+
+        public bool Contains(string name) { return !string.IsNullOrEmpty(name) && _names.Contains(name); }
+
+        /// <summary>The set as text: keys sorted, one per line (the same set always gives the same text).</summary>
+        public string Pack()
+        {
+            var l = new List<string>(_names);
+            l.Sort(StringComparer.Ordinal);
+            return string.Join("\n", l.ToArray());
+        }
+
+        /// <summary>Adds every key of a <see cref="Pack"/> text; returns the keys that were new.</summary>
+        public List<string> Merge(string packed)
+        {
+            var added = new List<string>();
+            if (string.IsNullOrEmpty(packed)) return added;
+            foreach (string n in packed.Split('\n')) if (Add(n.Trim())) added.Add(n.Trim());
+            return added;
+        }
+
+        public void Clear() { _names.Clear(); }
     }
 }

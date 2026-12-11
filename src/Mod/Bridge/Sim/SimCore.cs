@@ -138,6 +138,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimDomains.ItemFire: ApplyItemFireDecision(payload); return true;
                 case SimDomains.ItemExplode: ApplyItemExplodeDecision(payload); return true;
                 case SimDomains.ItemWreck: ApplyItemWreckDecision(payload); return true;
+                case SimSpawned.Domain: ApplySpawnedDecision(payload); return true;   // SimSpawned.cs
                 default: return ApplyMoreSimDecision(domain, subject, payload);   // SimChallenges.cs, SimEmergency.cs, SimStats.cs
             }
         }
@@ -312,7 +313,7 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
             }
-            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); }
+            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); SimSpawnedTick(); }
             SimMoreTick(now);   // SimChallenges.cs: challenge counters, limbo rooms, stats, ambulance loads
             if (now >= Sim.NextReport)
             {

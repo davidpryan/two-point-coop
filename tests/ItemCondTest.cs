@@ -23,9 +23,25 @@ static class ItemCondTest
         Check(ItemCondBook.Delta(80f, 20f) == -60f, "repaired on the host: correct down");
         Check(ItemCondBook.Delta(50f, 100f) == 49f, "a host value at 100 is capped, the explosion is a decision");
         Check(ItemCondBook.Delta(99.5f, 100f) == 0f, "already at the cap: nothing");
-        Check(ItemRules.CountsInDigest("None", false) && ItemRules.CountsInDigest("BrokenDown", false), "bought and pre-placed items count in the digest");
-            Check(!ItemRules.CountsInDigest("Litter", false) && !ItemRules.CountsInDigest("MedicalWaste", false) && !ItemRules.CountsInDigest("Ghost", false), "janitor clutter does not count");
-            Check(!ItemRules.CountsInDigest("None", true), "spawn-limited items do not count");
+        Check(ItemRules.CountsInDigest("None", false, 500, false) && ItemRules.CountsInDigest("BrokenMachine", false, 3000, false), "bought items count in the digest");
+        Check(!ItemRules.CountsInDigest("Litter", false, 0, false) && !ItemRules.CountsInDigest("MedicalWaste", false, 0, false) && !ItemRules.CountsInDigest("Ghost", false, 0, false), "janitor clutter does not count");
+        Check(!ItemRules.CountsInDigest("Litter", false, 100, false), "clutter does not count even with a price");
+        Check(!ItemRules.CountsInDigest("None", true, 100, false), "spawn-limited items do not count");
+        Check(!ItemRules.CountsInDigest("None", false, 0, false), "unpriced items (animation props, debris, splats, wreckage) do not count");
+        Check(!ItemRules.CountsInDigest("None", false, 250, true), "a priced definition SpawnItem produced does not count");
+        Check(ItemRules.Persistent("None", false) && ItemRules.Persistent("BrokenMachine", false) && !ItemRules.Persistent("Litter", false) && !ItemRules.Persistent("None", true), "the condition mirror skips only clutter");
+
+        // learned SpawnItem definitions: host set merged into a client's, survives (process-wide), deterministic text
+        var host = new SpawnedDefs(); var client = new SpawnedDefs();
+        Check(host.Add("PropMug") && !host.Add("PropMug") && !host.Add("") && !host.Add(null), "a key is new once; empty keys ignored");
+        host.Add("DebrisChunk"); client.Add("Vomit");
+        Check(host.Pack() == "DebrisChunk\nPropMug", "packed sorted, one per line");
+        var added = client.Merge(host.Pack());
+        Check(added.Count == 2 && client.Contains("PropMug") && client.Contains("DebrisChunk") && client.Contains("Vomit") && client.Count == 3, "client merges the host's set and keeps its own");
+        Check(client.Merge(host.Pack()).Count == 0, "merging the same set again adds nothing");
+        Check(client.Merge("").Count == 0 && client.Merge(null).Count == 0, "empty payload is harmless");
+        var a = new SpawnedDefs(); a.Add("b"); a.Add("a"); var b2 = new SpawnedDefs(); b2.Add("a"); b2.Add("b");
+        Check(a.Pack() == b2.Pack(), "the same set gives the same text whatever the order learned");
         Console.WriteLine(failed == 0 ? "ITEMCOND PASSED" : "ITEMCOND: " + failed + " FAILED");
         return failed;
     }
