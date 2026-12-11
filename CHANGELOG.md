@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.7 (2026-12-11)
 
 - Fix: objective and staff challenge progress bars on a client now show the host's progress (money earned, cures, item uses, jobs done and other counters), so a goal no longer reads "Done" on a client while the host still needs more, or the reverse.
 
