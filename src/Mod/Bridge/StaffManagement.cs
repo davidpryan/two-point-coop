@@ -66,7 +66,9 @@ namespace TwoPointCoop.Mod.Bridge
             foreach (Staff s in cm.StaffMembers)
             {
                 int id = Ids.IdOf(s); if (id == 0) continue;
-                rows.Add(new KeyValuePair<int, string>(id, id + ":" + s.Rank + ":" + ExclusionCsv(s)));
+                // an exclusion change this client sent and the host has not answered yet is optimistic: compare the last confirmed list
+                string excl = Optimistic.ConfirmedWhileOpen("StaffJobs|staff=" + id, UnityEngine.Time.realtimeSinceStartup) ?? ExclusionCsv(s);
+                rows.Add(new KeyValuePair<int, string>(id, id + ":" + s.Rank + ":" + excl));
             }
             rows.Sort((a, b) => a.Key.CompareTo(b.Key));
             uint h = 2166136261u;
