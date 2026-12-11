@@ -28,6 +28,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "training": text = Training(l, b); return true;
                 case "marketing": text = Marketing(l, b); return true;
                 case "policy": text = Policy(l); return true;
+                case "prices": text = Prices(); return true;
             }
             return false;
         }
@@ -78,6 +79,20 @@ namespace TwoPointCoop.Mod.Bot
                 }
             }
             return RollDigest.Line(pairs);
+        }
+
+        /// <summary>"prices": every price modifier set (PriceModifiers._modifiers), "Name=value" sorted. Prices are optimistic on the
+        /// requester, so compare after the host's answer (a barrier).</summary>
+        static string Prices()
+        {
+            var fm = Game.FinanceManager; if (fm == null || fm.PriceModifiers == null) return "";
+            var dict = HarmonyLib.AccessTools.Field(typeof(PriceModifiers), "_modifiers").GetValue(fm.PriceModifiers) as System.Collections.IDictionary;
+            if (dict == null) return "?";
+            var parts = new List<string>();
+            foreach (System.Collections.DictionaryEntry e in dict)
+                parts.Add(Defs.Name(e.Key) + "=" + Convert.ToInt32(e.Value).ToString(CultureInfo.InvariantCulture));
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(",", parts.ToArray());
         }
 
         static string Policy(Level l)
