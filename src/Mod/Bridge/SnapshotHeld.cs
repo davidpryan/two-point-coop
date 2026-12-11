@@ -43,7 +43,7 @@ namespace TwoPointCoop.Mod.Bridge
 
         /// <summary>The rooms that get NetIds: AllRooms plus a room this copy has in blueprint edit (out of AllRooms here, back in it on a copy
         /// that loads this save).</summary>
-        static List<Room> SyncedRooms(WorldState ws, Level lv)
+        internal static List<Room> SyncedRooms(WorldState ws, Level lv)
         {
             var rooms = new List<Room>(ws.AllRooms);
             try

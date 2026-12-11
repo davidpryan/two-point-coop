@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.5 (2026-12-11)
+
+Test bot only (no gameplay change):
+- The bot's `rooms` and `items` digest keys count a room in blueprint edit on the editor's copy too (as `world.rooms` and `world.items` already did). A client's expect-same-digest timed out while the host edited GP's Office (host 1 room, 2 items; client 2 rooms, 6 items).
+
 ## Hospital 0.14.4 (2026-12-11)
 
 Test bot only (no gameplay change):
