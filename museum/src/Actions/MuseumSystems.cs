@@ -144,6 +144,8 @@ namespace TpmCoop
                 if (ad != null) x["care"] = ad.TotalCarePoints.ToString(Inv);
                 x["pools"] = StaffSync.Fingerprint();
                 x["rsch"] = Research.ReadProgress();
+                var attr = AttrSync.Read();
+                if (attr != null) x[AttrSync.Key] = attr;
             }
             catch (Exception ex) { CoopPlugin.Error("host extras read", ex); }
         }
@@ -166,6 +168,7 @@ namespace TpmCoop
                 if (ad != null && x.TryGetValue("care", out v)) { int c = Sys.I(v, ad.TotalCarePoints); if (c != ad.TotalCarePoints) ad.TotalCarePoints = c; }
                 if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v);
                 if (x.TryGetValue("rsch", out v)) Research.ApplyProgress(v);
+                if (x.TryGetValue(AttrSync.Key, out v)) AttrSync.Apply(v);
             }
             catch (Exception ex) { CoopPlugin.Error("host extras apply", ex); }
         }
