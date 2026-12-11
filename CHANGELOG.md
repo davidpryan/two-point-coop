@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.4 (2026-12-11)
+
+Test bot only (no gameplay change):
+- build-room answers the "Sell Invalid Items?" prompt with its sell choice; the default choice declined and the prompt returned at once.
+- coop-joinedge picks up any staff member that is free (doctors were busy for the whole minute) and waits on a `held` barrier so the client leaves only once the host holds someone.
+
 ## Hospital 0.14.3 (2026-12-11)
 
 - Testing only: join and lifecycle tests build a full-size Pharmacy and wait for a free doctor to pick up. No change for players.

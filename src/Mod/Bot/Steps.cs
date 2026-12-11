@@ -184,20 +184,32 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>Answers the message dialogue that holds the game superPaused with its definition's default choice (what a time-out
         /// does); returns its type and default, or null when none is open.</summary>
-        internal static string AnswerOpenMessage()
+        internal static string AnswerOpenMessage(int choiceOverride = -1)
         {
             try
             {
                 var n = Game.Level.Notifications;
                 NotificationMessage m = n == null ? null : Bridge.Refl.Get(Bridge.Refl.Get(n, "_messagePresenter"), "_currentOpenMessage") as NotificationMessage;
                 if (m == null) return null;
-                int choice = m.Definition.DefaultChoice;
+                int choice = choiceOverride >= 0 ? choiceOverride : m.Definition.DefaultChoice;
                 n.Remove(m);
                 if (m.Delegate != null) m.Delegate(choice);
                 string text = ""; try { text = " '" + m.GetTitleText() + "': '" + m.GetMessageText() + "'"; } catch (System.Exception) { }
                 return m.GetType().Name + text + " (choice " + choice + ")";
             }
             catch (System.Exception ex) { return "? " + ex.GetType().Name + ": " + ex.Message; }
+        }
+
+        /// <summary>The title of the message dialogue that holds the game superPaused, or "" when none is open.</summary>
+        internal static string OpenMessageTitle()
+        {
+            try
+            {
+                var n = Game.Level.Notifications;
+                NotificationMessage m = n == null ? null : Bridge.Refl.Get(Bridge.Refl.Get(n, "_messagePresenter"), "_currentOpenMessage") as NotificationMessage;
+                return m == null ? "" : (m.GetTitleText() ?? "");
+            }
+            catch (System.Exception) { return ""; }
         }
 
         /// <summary>Open menus that pause the game clock (IPauseTimeMenu), by type name, comma separated.</summary>

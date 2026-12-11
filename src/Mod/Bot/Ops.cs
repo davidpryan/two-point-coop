@@ -300,7 +300,10 @@ namespace TwoPointCoop.Mod.Bot
                 // holds the build state: answer it as a time-out would, then accept again
                 if (bl.CurrentState != BuildingLogic.State.Null && !client && Game.GameTime.IsSuperPaused)
                 {
-                    string answered = Steps.AnswerOpenMessage();
+                    // "Sell Invalid Items?" (sell N invalid items for $X): the default choice (1) declines and the prompt returns at once,
+                    // so take the first choice (sell) for that one; anything else gets its default as a time-out would
+                    string title = Steps.OpenMessageTitle();
+                    string answered = Steps.AnswerOpenMessage(title.IndexOf("Sell", System.StringComparison.OrdinalIgnoreCase) >= 0 ? 0 : -1);
                     if (answered != null) { TestBot.Out("build-room: answered the open message " + answered + "; accepting again"); bl.TryAcceptRoomChanges(); }
                 }
                 if (bl.CurrentState != BuildingLogic.State.Null)
