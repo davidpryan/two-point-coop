@@ -53,6 +53,89 @@ namespace TpmCoop
             ActionRegistry.OnOp("tour.pause", Sys.H(ApplyTourPause));
             ActionRegistry.OnOp("vet.send", Sys.H(ApplyVet));
             ActionRegistry.OnOp("dice.spin", Sys.H(ApplyDice));
+            ActionRegistry.OnOp("stage.emotion", Sys.H(ApplyStageEmotion));
+            ActionRegistry.OnOp("stage.perf", Sys.H(ApplyStagePerf));
+        }
+
+        /// <summary>True when this replay is our own action coming back: the game already ran it here.</summary>
+        static bool Own(PlayerAction a, bool replay)
+        {
+            var b = MuseumBridge.Instance;
+            return replay && b != null && a.Player == b.LocalPlayer;
+        }
+
+        // ---- performance stage
+
+        internal static PerformanceStage StageOf(long item)
+        {
+            var m = PerformanceStageManager.Instance;
+            PerformanceStage st;
+            if (m == null || !m.TryGetPerformance(new GameItemInstanceID(item), out st)) return null;
+            return st;
+        }
+
+        static bool ApplyStageEmotion(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var st = StageOf(Sys.L(a.Get("item")));
+            if (st == null) { refuse = "no such performance stage"; return false; }
+            var set = st._disabledEmotions;
+            if (set == null) return true;
+            var id = new EmotionDefinitionID(Sys.L(a.Get("emo")));
+            bool on = Sys.B(a.Get("on"));
+            if (set.Contains(id) != on) return true;   // already in that state
+            // WidgetPerformanceStageEmotionPermissions' toggle [asm 0x2863dc0]: the disabled set, the EmotionsUpdated callback with
+            // its count, and the stage's staff member is unassigned
+            if (on) set.Remove(id); else set.Add(id);
+            try { var cb = st.EmotionsUpdated; if (cb != null) cb.Invoke(set.Count); } catch (Exception ex) { CoopPlugin.Error("stage emotions callback", ex); }
+            var staff = st._staff;
+            if (staff.ID != 0) st.UnassignStaff(staff);
+            return true;
+        }
+
+        internal static void SendStageEmotion(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0 c)
+        {
+            if (!Sys.Active || c == null) return;
+            try
+            {
+                var w = c.__4__this;
+                var st = w != null ? w._performance : null;
+                var set = st != null ? st._disabledEmotions : null;
+                long item = st != null && st.PerformanceItem != null ? GameIds.HostId(st.PerformanceItem) : 0;
+                if (item == 0 || set == null) return;
+                var id = c.emotion;
+                Sys.Op("stage.emotion", "item", Sys.S(item), "emo", Sys.S(id.ID), "on", Sys.S(!set.Contains(id)));
+            }
+            catch (Exception ex) { CoopPlugin.Error("stage emotion intercept", ex); }
+        }
+
+        static bool ApplyStagePerf(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (Own(a, replay)) return true;
+            var st = StageOf(Sys.L(a.Get("item")));
+            var def = Sys.Def<PerformanceTypeDefinition>(Sys.L(a.Get("def")));
+            if (st == null || def == null) { refuse = "no such performance stage or performance"; return false; }
+            // WidgetPerformanceStageSelection.ChangePerformance [asm 0x2865290]: CurrentPerformanceSelected = the definition's
+            // PerformanceIdentifier, then its PerformanceUpdated callback (the stage's PerformanceUpdated: traits and knowledge)
+            st.CurrentPerformanceSelected = def.PerformanceIdentifier;
+            st.PerformanceUpdated(def);
+            return true;
+        }
+
+        internal static void SendStagePerf(WidgetPerformanceStageSelection w)
+        {
+            if (!Sys.Active || w == null) return;
+            try
+            {
+                var st = w._performance;
+                var list = w._performances;
+                int i = w._listIterator;
+                long item = st != null && st.PerformanceItem != null ? GameIds.HostId(st.PerformanceItem) : 0;
+                if (item == 0 || list == null || i < 0 || i >= list.Count || list[i] == null) return;
+                Sys.Op("stage.perf", "item", Sys.S(item), "def", Sys.S(GameIds.DefId(list[i])));
+            }
+            catch (Exception ex) { CoopPlugin.Error("stage performance intercept", ex); }
         }
 
         // ---- item toggles
@@ -291,6 +374,7 @@ namespace TpmCoop
         {
             refuse = null;
             Entity room;
+            if (Own(a, replay)) return true;
             if (!UiActions.Ent(a, "room", out room)) { refuse = "no such lecture room"; return false; }
             ECLectureTalk t;
             if (!EM.TryGetComponentData<ECLectureTalk>(room, out t)) { refuse = "not a lecture room"; return false; }
@@ -500,4 +584,10 @@ namespace TpmCoop
         static bool Prefix(ref Entity entity, out bool __state) { return UiActions.Gate(out __state, "dice.spin", "item", UiActions.IdOf(entity)); }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
+
+    [HarmonyPatch(typeof(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0), nameof(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0._UpdateEmotionsAvailable_b__0))]
+    static class Hs_StageEmotion { static void Postfix(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0 __instance) { HandlerSync.SendStageEmotion(__instance); } }
+
+    [HarmonyPatch(typeof(WidgetPerformanceStageSelection), nameof(WidgetPerformanceStageSelection.ChangePerformance))]
+    static class Hs_StagePerf { static void Postfix(WidgetPerformanceStageSelection __instance) { HandlerSync.SendStagePerf(__instance); } }
 }

@@ -32,6 +32,8 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 
 **Batch 2** (`Actions/SimSync.cs`): bankruptcy now starts only on the host (`BankruptcyManager.OnBalanceUpdated` is blocked on clients, which went bankrupt too because the balance is mirrored), and its repossessions are replayed. Guest personal goals complete only on the host. The exhibit dice roll (made in the `ESExhibitDice` job) is applied only on the host, and clients get the host's number.
 
+**Batch 4** (`Actions/HandlerSync.cs`): performance stage emotion toggles (the stage's disabled-emotion set, its callback, and the staff member unassigned) and the choice of performance (`CurrentPerformanceSelected` + `PerformanceStage.PerformanceUpdated`). A lecture topic is no longer applied twice on the client that picked it. The wildlife "sliders" listed before turned out to be read-only displays (`InspectorPageWildlifeOverview` only reads attributes into them), so they are not a gap.
+
 ## Still open
 
 ### Player actions not synced yet
@@ -40,9 +42,8 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 |---|---|---|
 | Reveal a thief (guest inspector) | `InspectorMenuGuest.OnRevealThief` writes `ECGuest` for every member of the guest's group, then `CharacterModifiers.AddStatusEffectWithDuration` | Guests are host-only, so the host has to run it. Not done yet |
 | Temple activation, shrine | `Metagame.ModifyDevotion` | Career data (see below) |
-| Performance stage emotions, expert permissions, performance choice | emotion and expert permission widgets (`WidgetPerformanceStage*Permission`), `WidgetPerformanceStageSelection.ChangePerformance` | Staff picking on the stage is synced (batch 1); the rest is not started |
-| Staff count per room (+/-) | `WidgetStaffInRoom/WidgetStaffPerformanceStage.ModifyNumberOfJobs` -> `StaffWorkSchedule.RemoveJob`, job creation inline | The method belongs to the widget, and the add path creates the job through an unnamed generic. Read it with tools/annot next |
-| Wildlife sliders (cleanliness and others) | `InspectorPageWildlifeOverview` sliders write generic attributes | Same as the toggles above |
+| Performance stage expert permissions | `WidgetPerformanceStageExpertPermission.OnClick` is folded with the tour and emotion versions, and no stage-side callback was found | Look for the callback that `Set(..., onToggled)` is given |
+| Staff count per room (+/-) | `WidgetStaffInRoom/WidgetStaffPerformanceStage.ModifyNumberOfJobs` edits the room's `EDBStaffJob` buffer (`AddBufferSafe`/`GetBuffer<EDBStaffJob>`), then `StaffWorkSchedule.AddEntityJob` or `RemoveJob` [asm] | Needs `DynamicBuffer<EDBStaffJob>` access from the mod. Not done yet |
 | Staff outfits, entertainer outfits | `StaffCustomisationMenu`, `CharacterManager.AddOrUpdateOutfitForSpecialisation`, `EntertainerTour.AssignOutfit` | Cosmetic |
 | Smelter, mulcher, item-on-item drops | `DropOnItem_Validator_*`, `Item/DroppedOnItem` | The drop goes through the item cursor: check it in the live test |
 | Location map rewards, POI unlock, theme enlightenment rewards | `RewardUtils.GiveAllRewards`, `WorldMap.UnlockPOI`, `ExhibitKnowledgeRatings.ClaimReward` | Partly career data. Decide which copy gets the reward |
