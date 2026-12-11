@@ -64,3 +64,29 @@ A fresh decompile of 1.30.0 was swept for player actions (UI layer against every
 
 The three [check] items: training can be cancelled (N7, fixed); the hire menu has no other paid option (only hire and
 reject); every letter with a choice is handled except restart level (N1, fixed).
+
+## Sweep 2 (2026-12-11, read-only audit against the 1.30.0 decompile, [IL])
+
+Scope: (1) every `UnityEngine.Random` / `RandomUtils.GlobalRandomInstance` / `RandomItem` / `WeightedRandomItem` site in TH20 against
+the SimGate decisions in `src/Mod/Bridge/Sim/`; (2) UI-driven mutators against `ActionKind`; (3) state not in the save or not re-applied
+after a resync. Result: no new unguarded gameplay roll and no missing `ActionKind` was found, so nothing was changed in code.
+
+Checked and already covered (not gaps): patient spawn / illness choice (`NextPatientSelector`, `IllnessDefinition.ChooseDefinition`, sex,
+traits, applicants), treatment outcome incl. `ToughLuckBalancer` (host rolls; the client's balance value is never advanced, harmless
+unless a client ever becomes host), ghost on death (`CharacterEvents.PatientDied` -> `SpawnGhostFromCharacter` hooked), random research
+reward (`rpick`), staff challenges, challenge schedule / epidemic / special-patient / earthquake-patient / ambulance picks, time tunnel era,
+portal landing slot, alien spawn chance, pests, fire and wreckage.
+
+Local by design, documented elsewhere: transient sim items (earthquake debris, raccoon litter, explosion debris; `SimSpawned`), rival
+ambulance timers and league stats (`RivalAmbulance`, `AmbulanceDepartmentStats`), tannoy / radio line injection, animal-magnetism visuals
+(it saves and restores the global Random state), idle / emote / animation picks, `Room` staff-patient interaction choice, `WorldState`
+entrance pick, `ElectricShockComponent` flicker, low-hygiene status effect pick (N9).
+
+UI mutators: every `SelectMenu*` / `HoverMenu*` / `Inspector*` / `Ribbon*` action maps to an existing kind or hook; the only unhooked ones are
+the room UGC export buttons (local file) and the landscape / plot editor (`CursorEditHospital*`, dev editor, already "out of scope" in
+FEATURES). `Debug_*` console commands (open/close hospital, assign ambulance) are not player actions.
+
+Deferred, with reason:
+* Low-hygiene status effect (`LowHygieneComponent.ChooseRandomStatusEffect`): not confirmed whether any of its effects change shared
+  state (happiness, infection); needs the asset list (`CharacterManager.LowHygieneStatusEffects`), which is not in the decompile.
+* `ToughLuckBalancer._currentBalance` on clients: only matters if roles can swap in a session; not reachable today.
