@@ -64,7 +64,7 @@ barrier broke
 barrier refuse2
 [host] set-money 5000000   # large enough for the sections that follow in coop-suite
 barrier rich
-[client] wait-until balance >= 5000000 timeout=60
+[client] wait-until balance >= 4900000 timeout=60   # not 5000000: the host pays wages and upkeep right after set-money (run 92)
 expect-same-digest keys=balance,rooms,items,hospital-items,staff
 [client] expect rooms >= 1   # exact counts come from expect-same-digest (coop-suite has other rooms)
 digest
