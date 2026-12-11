@@ -118,3 +118,9 @@ The run prints `memory (working set MB / commit MB): A 2410/2890, ...` once a mi
 7. Windows Defender or SmartScreen may block a `winhttp.dll` proxy; add an exclusion for `F:\tph-coop-test` only if it does.
 8. The `coop.cfg` keys are our assumption until the mod's config reader exists.
 9. `SecondInstance.cs` compiles against the game's managed DLLs and Harmony 2.x (mcs); it has never run in the game.
+
+## Muted test copies
+
+`run-autotest.ps1` and `launch-two.ps1` write `mute=1` into each test copy's `coop-test.flag` unless `-Sound` is given. The mod
+(src/Mod/Testing/LowMemory.cs) then sets every game volume to 0 when that copy loads its preferences. Like `lowmem=1`, it only acts
+when the product name is a test copy's (`TPH-Coop-Test-*`), so a flag copied into the real install changes nothing.
