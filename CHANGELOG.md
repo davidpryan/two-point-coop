@@ -8,6 +8,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.4 (2026-12-11)
+
+- Two Point Hospital: the host no longer logs an error while sending the running total statistics (left over from 0.10.3).
+
 ## Hospital 0.10.3 (2026-12-11)
 
 - Two Point Hospital: a player who joined no longer gets reloaded over and over. Their game counted litter and the

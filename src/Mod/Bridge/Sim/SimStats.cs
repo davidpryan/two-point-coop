@@ -25,7 +25,8 @@ namespace TwoPointCoop.Mod.Bridge
 
         static string DateKey(string kind, object stats)
         {
-            var d = stats == null ? null : Refl.Get(stats, "StartGameDate") as GameDate;
+            if (stats == null || kind == "c") return null;   // cumulative stats have no StartGameDate (MissingFieldException on 1.30.0)
+            var d = Refl.Get(stats, "StartGameDate") as GameDate;
             return ReferenceEquals(d, null) ? null : PendingStats.Key(kind, d.Year, d.Month, d.Day);
         }
 
