@@ -220,6 +220,8 @@ barrier days timeout=600
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40
 # objective and staff challenge progress: the client's bars follow the host's counters (sgoal, mirrored every 2 s)
 expect-same-digest keys=objectives critical=0 timeout=40
+# host rolls (gap N9): raccoon raids, alien flash countdowns, low-hygiene effects follow the host (empty on a level without them)
+expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40
 expect-no-resync critical=0
 digest
 

@@ -75,6 +75,8 @@ The mod part runs when the game loads its preferences (a Harmony postfix on `Loa
 
 Page file and PC settings for 4 copies: with a fixed page file, make it at least 16 GB (initial = maximum) or let Windows manage it for the test, close the browser and anything else large, and turn the Steam overlay off in Steam's settings (an overlay DLL is injected into every copy). 4 x about 3 GB is 12 GB of commit, which fits in 32 GB of RAM plus any page file; if copies still crash, the report's "lowest free commit" says whether it was the commit limit.
 
+Before the run the script warns when free RAM or free commit (RAM + page file) is below about 2.9 GB per copy with the profile (3.5 GB without) plus 1 GB, and during the run it warns once when free commit drops below 1 GB. A cloud rehearsal of `-Scenario coop-three -Names A,B,C` (pwsh 7 on Linux, `-DryRun`, then the full script with stand-in game processes and stubbed Windows memory queries) checked the profile switches, the per-copy peaks, the sum and both warnings; it says nothing about the game's real numbers.
+
 `-Headless` (experimental, off by default) adds `-batchmode -nographics`: no window and no GPU device, which would save the most (no texture or shadow memory on the GPU side, no driver shadow copies) [guess]. The bot only calls game code, so it might work, but the game was never run this way: it may crash on the first camera or render texture it creates. Try it with `-Names A,B` and one headless copy before relying on it; if a copy exits at startup or the bot never starts, run without it.
 
 ```powershell

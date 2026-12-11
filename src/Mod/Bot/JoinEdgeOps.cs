@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
 using TH20;
@@ -107,6 +108,94 @@ namespace TwoPointCoop.Mod.Bot
             if (!gone) { c.Note = "waiting for the exit animation to finish"; return StepResult.Pending; }
             if (hire) { _newHire = null; _newApplicant = null; }
             return StepResult.Pass((hire ? "hired and placed into " : "dropped into ") + c.Get<string>("room", "?"));
+        }
+
+        /// <summary>pick-up-item &lt;Item&gt; [n=0]: the move tool's click on a placed corridor item (BuildEvents.StartItemEdit, as
+        /// CursorDragSelect does); the item goes onto this copy's cursor. Either role: on a client Bridge_StartItemEdit asks the host to
+        /// hold the item for this player. Passes when the item is on the cursor.</summary>
+        public static StepResult PickUpItem(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            CursorRoomItem cur;
+            if (!c.First)
+            {
+                RoomItem held = GameBridge.HeldItemForBot(out cur);
+                return held != null ? StepResult.Pass("holding " + Ops.SafeName(held.Definition as RoomItemDefinition) + " (game id " + held.ID + ") on the cursor") : StepResult.Fail("the pickup did not take (no item on the cursor)");
+            }
+            if (GameBridge.HeldItemForBot(out cur) != null) return StepResult.Fail("an item is already on the cursor");
+            string why;
+            RoomItem item = FindPlaced(l, c.Line.Arg(0), (int)c.Line.OptNum("n", 0), out why);
+            if (item == null) return StepResult.Fail(why);
+            l.BuildEvents.StartItemEdit(item, item.OwningRoom);
+            return StepResult.Pending;   // checked on the next poll: the cursor mode is pushed this frame
+        }
+
+        /// <summary>move-item &lt;Item&gt; [n=0] (host): picks the placed item up like pick-up-item and puts it down one to three tiles
+        /// away through the cursor's own PlaceItem (Bridge_PlaceItem raises the MoveItem), then closes the cursor as CursorUpdate does
+        /// after a place. A refused pickup (a client is moving that item: HostPickupConflict) is retried every 2 s until the timeout,
+        /// so a hold a client lost with a resync shows as a timeout here. With no free spot nearby it is put back where it was.</summary>
+        public static StepResult MoveItem(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            CursorRoomItem cur;
+            RoomItem held = GameBridge.HeldItemForBot(out cur);
+            if (held == null)
+            {
+                if (c.Elapsed < c.Get<float>("next")) return StepResult.Pending;
+                c.State["next"] = c.Elapsed + 2f;
+                string why;
+                RoomItem item = FindPlaced(l, c.Line.Arg(0), (int)c.Line.OptNum("n", 0), out why);
+                if (item == null) return StepResult.Fail(why);
+                c.State["tries"] = c.Get<int>("tries") + 1;
+                l.BuildEvents.StartItemEdit(item, item.OwningRoom);
+                if (GameBridge.HeldItemForBot(out cur) == null) { c.Note = "the pickup was refused " + c.Get<int>("tries") + " time(s) (a client still holds the item?)"; return StepResult.Pending; }
+                c.State["item"] = item; c.State["from"] = item.WorldPosition;
+                return StepResult.Pending;   // the cursor validates on its own update first
+            }
+            if (!ReferenceEquals(held, c.Get<RoomItem>("item"))) return StepResult.Fail("another item is on the cursor");
+            Vector3 from = c.Get<Vector3>("from");
+            string where = null;
+            foreach (Vector3 off in Offsets())
+            {
+                held.WorldPosition = from + off;
+                if ((bool)Refl.Call(cur, "ValidatePlacement", false, true)) { where = off.x + "," + off.z; break; }
+            }
+            if (where == null) { held.WorldPosition = from; where = "0,0 (no free spot nearby)"; }
+            bool placed = (bool)Refl.Call(cur, "PlaceItem");
+            if (!placed) return StepResult.Fail("the cursor refused the place (a client is editing the room?)");
+            Refl.Call(cur, "CancelItem", false);
+            return StepResult.Pass("moved " + Ops.SafeName(held.Definition as RoomItemDefinition) + " by " + where + " after " + c.Get<int>("tries") + " pickup(s)");
+        }
+
+        static IEnumerable<Vector3> Offsets()
+        {
+            for (int d = 1; d <= 3; d++)
+            {
+                yield return new Vector3(d, 0, 0); yield return new Vector3(-d, 0, 0);
+                yield return new Vector3(0, 0, d); yield return new Vector3(0, 0, -d);
+            }
+        }
+
+        /// <summary>The n-th placed, non-blueprint item of that kind on a hospital floor plan that the move tool can pick up.</summary>
+        static RoomItem FindPlaced(Level l, string name, int n, out string why)
+        {
+            why = null;
+            RoomItemDefinition def = Ops.FindItem(name);
+            if (def == null) { why = "unknown item '" + name + "'"; return null; }
+            int k = 0;
+            var rooms = new List<Room>();
+            foreach (HospitalMap hm in l.WorldState.HospitalMaps) if (hm.Room != null) rooms.Add(hm.Room);   // corridors first
+            foreach (Room r in l.WorldState.AllRooms) if (!rooms.Contains(r)) rooms.Add(r);
+            foreach (Room room in rooms)
+            {
+                if (room == null || room.FloorPlan == null || room.FloorPlan is BlueprintFloorPlan) continue;
+                if (room.Definition.UseBlueprintEditMode(def)) continue;
+                foreach (RoomItem it in room.FloorPlan.Items.ToArray())
+                    if (ReferenceEquals(it.Definition, def) && k++ == n) return it;
+            }
+            why = "no placed '" + Ops.SafeName(def) + "' (n=" + n + ") outside blueprint rooms";
+            return null;
         }
 
         static bool IsNew(StaffPickedUpState p)

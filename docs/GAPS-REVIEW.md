@@ -60,7 +60,7 @@ A fresh decompile of 1.30.0 was swept for player actions (UI layer against every
 | N6 | Fixed: challenge reward research points (`rpick`) | SimSpawnFollowups.cs |
 | N7 | Fixed: training "Cancel course" (`TrainStaff cancel=1`), random pupil drop (`tdrop`) | Training.cs |
 | N8 | Fixed: "apply to all" room style default (`default=1`) | Intercepts/Actions cosmetic |
-| N9 | Left local (low): low-hygiene status effects, raccoon raid timing, eco rating from clutter (unconfirmed), alien daily rolls after arrival | - |
+| N9 | Fixed (follow-up round): raccoon raids (`racoon`), alien flash appearances (`alienfx`), low-hygiene status effects (`hyg`). Still local: eco rating from clutter (unconfirmed), an alien's queue jump and diagnosis-room pick (queue order and routing are per copy by design) | Sim/SimHostRolls.cs |
 
 The three [check] items: training can be cancelled (N7, fixed); the hire menu has no other paid option (only hire and
 reject); every letter with a choice is handled except restart level (N1, fixed).
@@ -80,7 +80,7 @@ portal landing slot, alien spawn chance, pests, fire and wreckage.
 Local by design, documented elsewhere: transient sim items (earthquake debris, raccoon litter, explosion debris; `SimSpawned`), rival
 ambulance timers and league stats (`RivalAmbulance`, `AmbulanceDepartmentStats`), tannoy / radio line injection, animal-magnetism visuals
 (it saves and restores the global Random state), idle / emote / animation picks, `Room` staff-patient interaction choice, `WorldState`
-entrance pick, `ElectricShockComponent` flicker, low-hygiene status effect pick (N9).
+entrance pick, `ElectricShockComponent` flicker. (The low-hygiene status effect pick is the host's since the follow-up round, N9.)
 
 UI mutators: every `SelectMenu*` / `HoverMenu*` / `Inspector*` / `Ribbon*` action maps to an existing kind or hook; the only unhooked ones are
 the room UGC export buttons (local file) and the landscape / plot editor (`CursorEditHospital*`, dev editor, already "out of scope" in
@@ -266,3 +266,18 @@ Changed (values unchanged; no protocol change):
 - Tests: `DigestLinesTest` checks the cached lines and hashes against the plain ones over 60 passes of moves, turns, float noise, definition swaps, items that come and go and a reversed walk; PerfBench `DigestHashing` checks the values and the time (budget 2 ms unchanged / 5 ms with moves per digest).
 
 Left: `GetComponent<ResearchProjectComponent>` per counted item per digest (a component could be added later; not cached), the `rdy` strings (small), the 2 s `sgoal` resend of a counter that changes all the time (a slower rate would change what the client panel shows).
+
+## Follow-up round (2026-12-11, [IL])
+
+N9's host rolls are now decisions (`src/Mod/Bridge/Sim/SimHostRolls.cs`, game-free parts in `src/Core/HostRolls.cs`, tests in
+`tests/HostRollsTest.cs`):
+- Raccoon raids (`ChallengeRacoonAttack.AttackNextBin`): the client's own raid is blocked; the host sends the raided bin and its remaining
+  list (`racoon`), which becomes the client's (`RaccoonBins.Merge`). The litter stays local clutter; the raid's end was already the host's (`chend`).
+- Alien flashes (`AlienComponent.SetAlienAppearancePending`): blocked on clients; the host sends the patient and its next countdown (`alienfx`).
+- Low-hygiene effects (`LowHygieneComponent.ChooseRandomStatusEffect`, `DisableStatusEffect`): the roll and the removal are the host's
+  (`hyg` on/off); the component's Destroy still removes the effect on every copy. Hygiene itself stays per copy.
+- Events for a character not on the client yet wait up to 60 s (`RollQueue`).
+- Bot digest keys `racoons`, `aliens`, `hygiene` (coop-features). Not run in the game yet.
+
+Also: coop-joinedge step (4) checks the sweep 9b fix in game (client holds an item, resyncs, the host moves it; `pick-up-item`,
+`move-item`). The 4-player simulator passed 300 seeds (`COOP_FOUR_SEEDS=300`, 0 failures).

@@ -50,6 +50,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimMoreDomains.MonthStats: ApplyStatsDecision(subject, payload); return true;   // SimStats.cs
                 case PestDomain: return ApplyPestDecision(subject, payload);   // SimPests.cs
                 case SubGoalDomain: ApplySubGoalDecision(payload); return true;   // SimSubGoals.cs
+                case SimRollDomains.Racoon: case SimRollDomains.AlienFlash: case SimRollDomains.Hygiene: return ApplyHostRollDecision(domain, subject, payload);   // SimHostRolls.cs
                 default: return ApplyFollowupDecision(domain, subject, payload);   // SimSpawnFollowups.cs
             }
         }
@@ -60,6 +61,7 @@ namespace TwoPointCoop.Mod.Bridge
             Sim.LimboRoom = 0; Sim.LimboHere.Clear(); Sim.NextChState = 0f; Sim.NextStats = 0f;
             SimEpidemic.Cache.Clear();
             SubGoalReset();   // SimSubGoals.cs
+            HostRollsReset();   // SimHostRolls.cs
             Follow.Clear(); SimHorde.Destroying.Clear();   // SimSpawnFollowups.cs, horde waves below
         }
 
@@ -76,6 +78,7 @@ namespace TwoPointCoop.Mod.Bridge
                 else if (Role == CoopRole.Client) SimLoadsTick(now);   // SimEmergency.cs
                 SubGoalTick(now);   // SimSubGoals.cs: objective sub-goal counters (host sends, client re-applies)
                 SimFollowTick(now);   // SimSpawnFollowups.cs: time tunnel era (host), waiting spawn follow-ups (client)
+                HostRollsTick(now);   // SimHostRolls.cs: alien flashes / hygiene effects that waited for their character (client)
             }
             catch (Exception ex) { Log.Error("SimMoreTick", ex); }
         }
