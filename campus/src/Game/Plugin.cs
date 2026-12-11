@@ -39,6 +39,7 @@ namespace TpcCoop.Game
             GameImpl = new ReflectGame(ReadGameVersion(root));
             Bridge = new CampusBridge(GameImpl);
             try { Bridge.Ids.Counter = ReflectIds.TryCreate(); } catch (Exception ex) { CampusLog.Error("ids", ex); }
+            Bridge.Seeded.Random = new UnityRandom();
             if (Bridge.Ids.Counter == null) CampusLog.Say("[coop] ids: no level id counter found by name; created objects may get different ids per copy");
             var clock = System.Diagnostics.Stopwatch.StartNew();
             RunnerImpl = new CampusRunner(cfg, CoopCfg.Ctl, Bridge, new GameRunnerPort(), Version, null, () => clock.Elapsed.TotalSeconds);

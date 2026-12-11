@@ -90,8 +90,18 @@ namespace TpcCoop
         public IDisposable Pin(PlayerAction a)
         {
             string v; long hostNext;
-            if (_counter == null || a == null || !a.Args.TryGetValue(ArgKey, out v) || !long.TryParse(v, NumberStyles.Integer, Inv, out hostNext))
+            if (a == null || !a.Args.TryGetValue(ArgKey, out v) || !long.TryParse(v, NumberStyles.Integer, Inv, out hostNext))
                 return new Restore(null, 0, 0);
+            return Pin(hostNext);
+        }
+
+        /// <summary>The host's counter value when known (from a seeded decision); -1 or no counter = no pin.</summary>
+        public long HostNextOrNone() { return _counter == null ? -1 : Read(); }
+
+        /// <summary>Replay under the host's counter value <paramref name="hostNext"/> (negative = nothing to pin).</summary>
+        public IDisposable Pin(long hostNext)
+        {
+            if (_counter == null || hostNext < 0) return new Restore(null, 0, 0);
             long mine = Read();
             Write(hostNext);
             return new Restore(this, mine, hostNext);

@@ -57,6 +57,9 @@ namespace TpcCoop
         /// <summary>Object ids equal on every copy (host stamps actions, clients replay under Pin). Its counter is set by the
         /// game side once the id names are confirmed; until then it does nothing.</summary>
         public readonly CampusIds Ids = new CampusIds();
+        /// <summary>Seeded replay of host-only generation (see HostOnly).</summary>
+        public HostOnly Seeded { get { return _seeded ?? (_seeded = new HostOnly(this)); } }
+        HostOnly _seeded;
 
         public ICampusGame Game { get { return _game; } }
         public ActionTable Table { get { return _table; } }
