@@ -30,7 +30,24 @@ namespace TpmCoop
     ///   theme.claim: theme, rid, dlc  ThemeEnlightenmentMenu closure _RefreshData_b__0 -> ExhibitKnowledgeRatings.ClaimReward(theme,
     ///                              rewardData, dlc) [asm 0x33bfda0: marks the reward id claimed in ThemeRewards, then gives its IReward].
     ///                              Run on every copy (host first) so the claimed set matches; the RewardData is found by scanning the
-    ///                              loaded ThemeEnlightenmentRewards assets for the theme and reward id.</summary>
+    ///                              loaded ThemeEnlightenmentRewards assets for the theme and reward id.
+    ///   level.nuke                FoundationsMenu demolish tools "nuke" (second confirm, closure __c._OnDemolishToolsNuke_b__100_1(0))
+    ///                              [asm 0x29936d0]: starts LevelNukeManager (stage 1, CheckPlotData, PauseGame, ShowProgressMessage),
+    ///                              whose OnUpdate then sells every nukeable room and item over many frames. Every copy runs it itself
+    ///                              (the replay calls the same closure), and LevelNukeManager.OnUpdate runs with capture off
+    ///                              (Sys.SimDepth and BuildNet.Suppress raised), so its sells are not sent as player actions.
+    ///   sponsor.answer: def, yes  FinanceMenu sponsorship offer Accept/Reject buttons raise Sponsorship/Accept or /Reject (one raise site
+    ///                              each [annot usages]); the listeners SponsorshipManager.OnAcceptOffer (static) / OnRejectOffer are gated:
+    ///                              a client asks the host, and every copy calls the listener for its own offer of that definition.
+    ///   staff.break: staff, on    InspectorMenuStaff.OnToggleBreak [asm 0x2a243c0] and StaffListUI_RowOverview.ToggleStaffBreakStatus
+    ///                              toggle a break: StaffUtils.ForceOnBreak, or end it with inline ECS writes and
+    ///                              ECAction.ResetTimer&lt;ECActionWork&gt;. A client asks the host; every copy whose staff member is not
+    ///                              already in the asked state runs the inspector's own handler on a loaded InspectorMenuStaff with
+    ///                              _staff swapped in (the handler reads only _staff, then refreshes the menu).
+    ///   staff.fantasy: staff, spent, a  AssignFantasyStatsPanel.OnConfirmStats [asm 0x2924d40] adds the chosen points to the staff's
+    ///                              generic stat attributes (TrySetValueByID) and ECStaff.SpentFantasyStatPoints, then raises
+    ///                              Staff/FantasyStatsChanged. Sent as the values after the confirm (a = attrId:value,...), so a
+    ///                              repeat is harmless; the attribute stream would otherwise put the host's old values back.</summary>
     public static class HandlerSync2
     {
         public static void Register()
@@ -41,6 +58,10 @@ namespace TpmCoop
             ActionRegistry.OnOp("guest.reveal", Sys.H(ApplyReveal));
             ActionRegistry.OnOp("staff.count", Sys.H(ApplyStaffCount));
             ActionRegistry.OnOp("theme.claim", Sys.H(ApplyThemeClaim));
+            ActionRegistry.OnOp("level.nuke", Sys.H(ApplyNuke));
+            ActionRegistry.OnOp("sponsor.answer", Sys.H(ApplySponsorAnswer));
+            ActionRegistry.OnOp("staff.break", Sys.H(ApplyStaffBreak));
+            ActionRegistry.OnOp("staff.fantasy", Sys.H(ApplyFantasy));
         }
 
         // ---- temple
@@ -332,6 +353,162 @@ namespace TpmCoop
             return UiActions.Gate(out nest, "theme.claim", "theme", Sys.S(theme.ID), "rid", Sys.S((long)d.ID), "dlc", Sys.S((long)(int)dlc));
         }
 
+        // ---- sponsorship offer accept / reject (finance menu)
+
+        static bool ApplySponsorAnswer(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var m = SponsorshipManager.Instance;
+            SponsorshipDefinition def;
+            if (m == null || !m.TryGetSponsorshipDefinition(new SponsorshipDefinitionID(Sys.L(a.Get("def"))), out def) || def == null) { refuse = "unknown sponsorship"; return false; }
+            SponsorshipOffer offer;
+            if (m._offers == null || !m._offers.TryGetValue(def, out offer) || offer == null) { refuse = "no such sponsorship offer"; return false; }
+            if (Sys.B(a.Get("yes")))
+            {
+                var e = new TPS.Game.GameEvent.Sponsorship.Accept(); e.Offer = offer;
+                SponsorshipManager.OnAcceptOffer(ref e);
+            }
+            else
+            {
+                var e = new TPS.Game.GameEvent.Sponsorship.Reject(); e.Offer = offer;
+                m.OnRejectOffer(ref e);
+            }
+            return true;
+        }
+
+        internal static bool GateSponsor(SponsorshipOffer offer, bool yes, out bool nest)
+        {
+            nest = false;
+            if (!Sys.Active || offer == null) return true;
+            try
+            {
+                long def = GameIds.DefId(offer.Definition);
+                if (def == 0) return true;
+                return Sys.RunOp(out nest, "sponsor.answer", "def", Sys.S(def), "yes", Sys.S(yes));
+            }
+            catch (Exception ex) { CoopPlugin.Error("sponsorship answer intercept", ex); return true; }
+        }
+
+        // ---- staff break toggle
+
+        static bool ApplyStaffBreak(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var st = GameIds.Staff(Sys.L(a.Get("staff")));
+            if (st == null) { refuse = "no such staff member"; return false; }
+            bool want = Sys.B(a.Get("on"));
+            if (StaffUtils.IsOnBreakOrBreakRequested(st.Entity) == want) return true;   // already there (our own echo, or a repeat)
+            InspectorMenuStaff menu = null;
+            var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<InspectorMenuStaff>());
+            if (all != null) foreach (var o in all) { menu = o == null ? null : o.TryCast<InspectorMenuStaff>(); if (menu != null) break; }
+            if (menu == null)
+            {
+                if (want) { StaffUtils.ForceOnBreak(st); return true; }
+                refuse = "no staff inspector loaded to end the break"; return false;
+            }
+            var prev = menu._staff;
+            menu._staff = st;
+            try { menu.OnToggleBreak(); }
+            catch (Exception ex) { CoopPlugin.Say("[coop] staff break: the inspector refresh failed after the toggle (" + ex.Message + ")"); }
+            finally { menu._staff = prev; }
+            return true;
+        }
+
+        internal static bool GateStaffBreak(StaffInstance st, out bool nest)
+        {
+            nest = false;
+            if (!Sys.Active || st == null) return true;
+            try
+            {
+                long id = GameIds.HostId(st);
+                if (id == 0) return true;
+                bool on = !StaffUtils.IsOnBreakOrBreakRequested(st.Entity);
+                return Sys.RunOp(out nest, "staff.break", "staff", Sys.S(id), "on", Sys.S(on));
+            }
+            catch (Exception ex) { CoopPlugin.Error("staff break intercept", ex); return true; }
+        }
+
+        // ---- fantasy stat points (staff)
+
+        static bool ApplyFantasy(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (HandlerSync.Own(a, replay)) return true;
+            var st = GameIds.Staff(Sys.L(a.Get("staff")));
+            if (st == null) { refuse = "no such staff member"; return false; }
+            var e = st.Entity;
+            foreach (var pair in (a.Get("a") ?? "").Split(','))
+            {
+                int c = pair.IndexOf(':');
+                if (c <= 0) continue;
+                long attr = Sys.L(pair.Substring(0, c));
+                float v = BuildNet.Fl(pair.Substring(c + 1));
+                GenericAttributeValue cur;
+                if (GenericAttributeLogic.TryGetValueByID(e, attr, out cur)) GenericAttributeLogic.TrySetValueByID(e, attr, ref v);
+            }
+            ECStaff s;
+            if (EM.TryGetComponentData<ECStaff>(e, out s))
+            {
+                s.SpentFantasyStatPoints = (int)Sys.L(a.Get("spent"));
+                EM.SetComponentData<ECStaff>(e, s);
+            }
+            var ev = new TPS.Game.GameEvent.Staff.FantasyStatsChanged();
+            ev.Staff = st;
+            TPS.Core.GameEvents.Instance.RaiseImmediate(ref ev);
+            return true;
+        }
+
+        internal static System.Collections.Generic.List<long> FantasyKeys(AssignFantasyStatsPanel p)
+        {
+            var keys = new System.Collections.Generic.List<long>();
+            try
+            {
+                var d = p != null ? p._statsToAdd : null;
+                if (d != null) foreach (var k in d.Keys) keys.Add(k.ID);
+            }
+            catch (Exception ex) { CoopPlugin.Error("fantasy stats keys", ex); }
+            return keys;
+        }
+
+        internal static void SendFantasy(AssignFantasyStatsPanel p, System.Collections.Generic.List<long> keys)
+        {
+            if (!Sys.Active || p == null || keys == null || keys.Count == 0) return;
+            try
+            {
+                var st = p._staffInstance;
+                long id = st != null ? GameIds.HostId(st) : 0;
+                ECStaff s;
+                if (id == 0 || !EM.TryGetComponentData<ECStaff>(st.Entity, out s)) return;
+                var sb = new System.Text.StringBuilder();
+                foreach (long k in keys)
+                {
+                    GenericAttributeValue v;
+                    if (!GenericAttributeLogic.TryGetValueByID(st.Entity, k, out v)) continue;
+                    if (sb.Length > 0) sb.Append(',');
+                    sb.Append(Sys.S(k)).Append(':').Append(BuildNet.F(v.UnclampedValue));
+                }
+                Sys.Op("staff.fantasy", "staff", Sys.S(id), "spent", Sys.S((long)s.SpentFantasyStatPoints), "a", sb.ToString());
+            }
+            catch (Exception ex) { CoopPlugin.Error("fantasy stats send", ex); }
+        }
+
+        // ---- level nuke (demolish everything)
+
+        static bool ApplyNuke(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var c = FoundationsMenu.__c.__9 ?? new FoundationsMenu.__c();   // the closure does not use its instance [asm]
+            c._OnDemolishToolsNuke_b__100_1(0);
+            return true;
+        }
+
+        internal static bool GateNuke(int response, out bool nest)
+        {
+            nest = false;
+            if (response != 0) return true;
+            return Sys.RunOp(out nest, "level.nuke");
+        }
+
         internal static bool GateAnimalRemove(InspectorMenuAnimal m, out bool nest)
         {
             nest = false;
@@ -371,6 +548,82 @@ namespace TpmCoop
     {
         static bool Prefix(ExhibitThemeID exhibitThemeID, ThemeEnlightenmentRewards.RewardData rewardData, TPS.Core.DLCName dlc, out bool __state) { return HandlerSync2.GateThemeClaim(exhibitThemeID, rewardData, dlc, out __state); }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(AssignFantasyStatsPanel), nameof(AssignFantasyStatsPanel.OnConfirmStats))]
+    static class Hs2_Fantasy
+    {
+        static void Prefix(AssignFantasyStatsPanel __instance, out System.Collections.Generic.List<long> __state) { __state = Sys.Active ? HandlerSync2.FantasyKeys(__instance) : null; }
+        static void Postfix(AssignFantasyStatsPanel __instance, System.Collections.Generic.List<long> __state) { HandlerSync2.SendFantasy(__instance, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuStaff), nameof(InspectorMenuStaff.OnToggleBreak))]
+    static class Hs2_BreakInspector
+    {
+        static bool Prefix(InspectorMenuStaff __instance, out bool __state) { __state = false; return __instance == null || HandlerSync2.GateStaffBreak(__instance._staff, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(StaffListUI_RowOverview), nameof(StaffListUI_RowOverview.ToggleStaffBreakStatus))]
+    static class Hs2_BreakList
+    {
+        static bool Prefix(StaffListUI_RowOverview __instance, out bool __state)
+        {
+            __state = false;
+            var d = __instance != null ? __instance._currentData : null;
+            return d == null || HandlerSync2.GateStaffBreak(d.Staff, out __state);
+        }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnAcceptOffer))]
+    static class Hs2_SponsorAccept
+    {
+        static bool Prefix(ref TPS.Game.GameEvent.Sponsorship.Accept e, out bool __state) { return HandlerSync2.GateSponsor(e != null ? e.Offer : null, true, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnRejectOffer))]
+    static class Hs2_SponsorReject
+    {
+        static bool Prefix(ref TPS.Game.GameEvent.Sponsorship.Reject e, out bool __state) { return HandlerSync2.GateSponsor(e != null ? e.Offer : null, false, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(FoundationsMenu.__c), nameof(FoundationsMenu.__c._OnDemolishToolsNuke_b__100_1))]
+    static class Hs2_Nuke
+    {
+        static bool Prefix(int nukeResponse, ref bool __result, out bool __state)
+        {
+            bool run = HandlerSync2.GateNuke(nukeResponse, out __state);
+            if (!run) __result = true;   // the popup closes as it would after the game's own run
+            return run;
+        }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    /// <summary>The nuke's own sells and staff/guest processing run on every copy: no capture while it updates.</summary>
+    [HarmonyPatch(typeof(LevelNukeManager), nameof(LevelNukeManager.OnUpdate))]
+    static class Hs2_NukeUpdate
+    {
+        static void Prefix(out bool __state)
+        {
+            __state = false;
+            try
+            {
+                if (!LevelNukeManager.IsNukeInProgress()) return;
+                __state = true;
+                Sys.SimDepth++;
+                BuildNet.Suppress++;
+            }
+            catch (Exception) { }
+        }
+        static void Finalizer(bool __state)
+        {
+            if (!__state) return;
+            if (Sys.SimDepth > 0) Sys.SimDepth--;
+            if (BuildNet.Suppress > 0) BuildNet.Suppress--;
+        }
     }
 
     [HarmonyPatch(typeof(InspectorMenuGuest), nameof(InspectorMenuGuest.OnRevealThief))]

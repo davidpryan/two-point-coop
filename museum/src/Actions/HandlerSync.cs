@@ -58,7 +58,7 @@ namespace TpmCoop
         }
 
         /// <summary>True when this replay is our own action coming back: the game already ran it here.</summary>
-        static bool Own(PlayerAction a, bool replay)
+        internal static bool Own(PlayerAction a, bool replay)
         {
             var b = MuseumBridge.Instance;
             return replay && b != null && a.Player == b.LocalPlayer;
