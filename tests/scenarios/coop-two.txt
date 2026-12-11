@@ -29,7 +29,7 @@ barrier built
 [client] expect rooms >= 1
 [client] expect staff >= 2
 expect-same-digest keys=balance,rooms,items,hospital-items,staff
-[host] speed 2
+[host] speed 3
 [host] wait-days 2 timeout=600
 barrier days
 expect-same-digest keys=day,speed

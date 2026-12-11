@@ -251,6 +251,7 @@ barrier econ-order timeout=120
 expect-same-digest keys=people.patients,balance,staff critical=0 timeout=40
 
 # ---------------- let the game run, then a final compare and a check that nothing resynced
+[host] speed 3   # long wait: the top speed the soak and marathon proved (the UI stops at 2)
 [host] wait-days 2 timeout=600
 barrier days timeout=600
 # A client a moment past midnight holds its calendar until the host catches up (it never runs the daily logic twice), so its
