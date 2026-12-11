@@ -64,11 +64,13 @@ expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=
 barrier h-edits timeout=300
 [client] room-setting GPOffice high 1 expect=refused critical=0
 [client] edit-room GPOffice start expect=refused critical=0
+barrier c-tried timeout=300
 [host] edit-room GPOffice cancel critical=0
 barrier h-released timeout=300
 [client] edit-room GPOffice start critical=0
 barrier c-edits timeout=300
 [host] edit-room GPOffice start expect=refused critical=0
+barrier h-tried timeout=300
 [client] edit-room GPOffice cancel critical=0
 barrier c-released timeout=300
 
