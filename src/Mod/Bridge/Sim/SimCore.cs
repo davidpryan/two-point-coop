@@ -114,6 +114,7 @@ namespace TwoPointCoop.Mod.Bridge
             Sim.LastYear = -1; Sim.AwardsYear = -1; Sim.Awards.Clear();
             HostChallengeScore = null; HostChallengeResult = null; HostChallengeEnding = null; LastGhost = null;
             SimMoreReset();
+            PestReset();   // SimPests.cs
         }
 
         // ---- decisions -------------------------------------------------------------------------------------------------------

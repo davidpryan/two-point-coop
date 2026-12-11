@@ -13,8 +13,8 @@ namespace TwoPointCoop.Mod.Bridge
     //   elec: Off the Grid electricity allocation. type = ChallengeElectricity.ElectricityType name (Applicants | PatientFlow; Rooms follows
     //         open/close), value = ABSOLUTE number of units assigned. Host refuses when there is no active electricity challenge or not enough spare.
     //   amb:  ambulance dispatch (assign / reassign / unassign a player ambulance to an emergency), see Sim/SimEmergency.cs.
-    // Not covered: mono-beast shots (the beasts spawn from per-copy randomness; needs a spawn decision first). Moving a queued patient to
-    // another room (CursorMovePatientToQueue) is the PatientOrder "queue" action (PatientOrders.cs).
+    //   pest: a client's shot at a mono-beast (pest = key, eid = host game id when the key is not known yet), see Sim/SimPests.cs.
+    // Moving a queued patient to another room (CursorMovePatientToQueue) is the PatientOrder "queue" action (PatientOrders.cs).
 
     public sealed partial class GameBridge
     {
@@ -28,6 +28,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             refuse = null;
             if (a.Get("op") == "amb") return ApplyAmbulanceDispatch(a, out refuse);   // Sim/SimEmergency.cs
+            if (a.Get("op") == "pest") return ApplyPestShot(a, out refuse);   // Sim/SimPests.cs
             if (a.Get("op") != "elec") { refuse = "unknown DLC op " + a.Get("op"); return false; }
             var ch = ActiveElectricity();
             if (ch == null) { refuse = "no electricity challenge is running"; return false; }
