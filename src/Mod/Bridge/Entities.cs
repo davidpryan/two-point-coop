@@ -43,6 +43,10 @@ namespace TwoPointCoop.Mod.Bridge
                     if (r.FloorPlan != null)
                         foreach (RoomItem it in r.FloorPlan.Items.ToArray())
                         {
+                            // Transient clutter (vomit, litter) is local sim (docs/BRIDGE.md, G1): each copy's janitors and loads decide which
+                            // exist (a room in blueprint edit loses it on the joiner), so it never gets a NetId; the edit-room join log showed
+                            // host item #215 Item_Vomit_1 "has no local match" and two pointless resyncs.
+                            if (!SimItems.Persistent(it)) continue;
                             Vector3 p = it.WorldPosition;
                             list.Add(new BindCandidate<Entity> { Obj = it, Kind = "item", GameId = it.ID, Def = Defs.Name(it.Definition), X = p.x, Y = p.y, Z = p.z });
                         }
