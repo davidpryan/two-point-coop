@@ -1,0 +1,123 @@
+using System;
+using System.Linq;
+using HarmonyLib;
+using TH20;
+using TwoPointCoop.Mod.Bridge;
+using UnityEngine;
+
+namespace TwoPointCoop.Mod.Bot
+{
+    /// <summary>Host-side steps for the join/resync edge cases (docs/GAPS-REVIEW.md sweep 5): a room held open in blueprint edit, a staff
+    /// member on the cursor, a new hire on the cursor. Each calls what the UI calls (BuildingLogic, CharacterEvents.OnStaffPickup /
+    /// OnStaffHireEvent, the drop sequence of CursorStaffHeld.CursorUpdate). Scenario: tests/scenarios/coop-joinedge.txt.</summary>
+    public static class JoinEdgeOps
+    {
+        static Staff _newHire; static JobApplicant _newApplicant;
+
+        /// <summary>edit-room-accept: the editor's accept button (BuildingLogic.TryAcceptRoomChanges), then waits for the editor to close.
+        /// The edit lock is released by the bridge's EditTick.</summary>
+        public static StepResult EditAccept(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            var bl = l.BuildingLogic;
+            bool open = bl.CurrentState == BuildingLogic.State.EditRoomBlueprint || bl.CurrentState == BuildingLogic.State.EditRoomObjects;
+            if (c.First)
+            {
+                if (!open) return StepResult.Fail("no room edit is open (state " + bl.CurrentState + ")");
+                c.State["from"] = bl.CurrentState.ToString();
+                bl.TryAcceptRoomChanges();
+                return StepResult.Pending;
+            }
+            if (open) { c.Note = "waiting for the editor to close (a confirm popup would hold it)"; return StepResult.Pending; }
+            if (c.Elapsed < 1f) return StepResult.Pending;   // EditTick releases the lock a frame later
+            return StepResult.Pass("accepted the " + c.Get<string>("from", "") + " edit, editor closed");
+        }
+
+        /// <summary>pick-up-staff [StaffType] [n=0]: the inspector's pick-up button (CharacterEvents.OnStaffPickup(staff, null)); the game
+        /// pushes CursorStaffHeld and adds StaffPickedUpState. Host only.</summary>
+        public static StepResult PickUpStaff(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            string type = c.Line.Arg(0);
+            int want = (int)c.Line.OptNum("n", 0), k = 0;
+            Staff pick = null;
+            foreach (Staff s in l.CharacterManager.StaffMembers.ToArray())
+            {
+                if (type.Length > 0 && type != "any" && !string.Equals(s.Definition._type.ToString(), type, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!s.CanPickup() || s.GetComponent<StaffPickedUpState>() != null) continue;
+                if (k++ == want) { pick = s; break; }
+            }
+            if (pick == null) return StepResult.Fail("no staff member of type '" + type + "' that can be picked up");
+            l.CharacterEvents.OnStaffPickup.InvokeSafe(pick, null);
+            bool ok = pick.GetComponent<StaffPickedUpState>() != null;
+            return ok ? StepResult.Pass("picked up " + pick.Definition._type + " (game id " + pick.ID + ") onto the cursor") : StepResult.Fail("the pick-up did not take (no StaffPickedUpState)");
+        }
+
+        /// <summary>drop-staff [room=<RoomType>] [n=0]: lets go of the carried staff member the way CursorStaffHeld.CursorUpdate does on a
+        /// click in a room: RequestExit, OnRequestStaffDrop, pop the cursor mode; the exit animation then ends in OnStaffDrop. Without
+        /// room= the staff goes into the first built room. Passes when the pickup state is gone.</summary>
+        public static StepResult DropStaff(StepCtx c) { return Drop(c, false); }
+
+        /// <summary>hire-hold [StaffType]: the hire button (CharacterEvents.OnStaffHireEvent) for the first applicant of the pool: the new
+        /// hire is spawned and held on the cursor, not hired yet. Host only.</summary>
+        public static StepResult HireHold(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            StaffDefinition.Type type;
+            try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), Mapped(c.Line.Arg(0, "Doctor")), true); }
+            catch (Exception) { return StepResult.Fail("unknown staff type '" + c.Line.Arg(0) + "'"); }
+            JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            if (pool.Applicants.Count == 0) return StepResult.Pending;   // the pool fills over game time
+            JobApplicant app = pool.Applicants[0];
+            if (!l.FinanceManager.CanAfford(app.RecruitmentFee)) return StepResult.Fail("cannot afford fee " + app.RecruitmentFee);
+            int n0 = l.CharacterManager.StaffMembers.Count;
+            l.CharacterEvents.OnStaffHireEvent(app);
+            _newApplicant = app;
+            _newHire = l.CharacterManager.StaffMembers.ToArray().FirstOrDefault(s => { var p = s.GetComponent<StaffPickedUpState>(); return p != null && !p.Exiting && IsNew(p); });
+            if (_newHire == null) return StepResult.Fail("the new hire is not on the cursor");
+            return StepResult.Pass("new " + type + " on the cursor, not hired (staff list " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + ")");
+        }
+
+        /// <summary>hire-place [room=<RoomType>]: places the held new hire (OnStaffHired with the fee, then OnRequestStaffDrop), as the click does.</summary>
+        public static StepResult HirePlace(StepCtx c) { return Drop(c, true); }
+
+        static StepResult Drop(StepCtx c, bool hire)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            Staff staff = hire ? _newHire : l.CharacterManager.StaffMembers.ToArray().FirstOrDefault(s => { var p = s.GetComponent<StaffPickedUpState>(); return p != null && !p.Exiting; });
+            if (c.First)
+            {
+                if (staff == null) return StepResult.Fail(hire ? "no new hire is held (run hire-hold first)" : "no staff member is on the cursor (run pick-up-staff first)");
+                var comp = staff.GetComponent<StaffPickedUpState>();
+                if (comp == null) return StepResult.Fail("the held staff member has no pickup state");
+                Room room = ActionOps.FindBuiltRoom(l, c.Line.Opt("room"), (int)c.Line.OptNum("n", 0));
+                if (room == null) return StepResult.Fail("no built room to drop into");
+                comp.SetPosition(RoomAlgorithms.GetRandomSpawnPositionForCharacter(room.FloorPlan));
+                comp.RequestExit();
+                if (hire) l.CharacterEvents.OnStaffHired.InvokeSafe(staff, _newApplicant, _newApplicant.RecruitmentFee);
+                l.CharacterEvents.OnRequestStaffDrop.InvokeSafe(staff, room);
+                l.CursorManager.PopMode<CursorStaffHeld>();
+                c.State["room"] = room.Definition._type.ToString();
+                return StepResult.Pending;
+            }
+            bool gone = staff == null || staff.GetComponent<StaffPickedUpState>() == null;
+            if (!gone) { c.Note = "waiting for the exit animation to finish"; return StepResult.Pending; }
+            if (hire) { _newHire = null; _newApplicant = null; }
+            return StepResult.Pass((hire ? "hired and placed into " : "dropped into ") + c.Get<string>("room", "?"));
+        }
+
+        static bool IsNew(StaffPickedUpState p)
+        {
+            try { return (bool)AccessTools.Field(typeof(StaffPickedUpState), "_newCharacter").GetValue(p); } catch (Exception) { return false; }
+        }
+
+        static string Mapped(string s)
+        {
+            switch ((s ?? "").ToLowerInvariant()) { case "receptionist": return "Assistant"; case "gp": return "Doctor"; case "cleaner": return "Janitor"; }
+            return s ?? "";
+        }
+    }
+}

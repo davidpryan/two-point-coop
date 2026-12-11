@@ -1,0 +1,91 @@
+# Join/resync edge cases fixed in gap sweep 5 (docs/GAPS-REVIEW.md S5-1, S5-2). Host A, client B. Written against the decompile, never run in the game yet.
+# (1) the host holds an existing room open in blueprint edit while the client leaves and rejoins; then the host accepts the edit.
+# (2) the host carries a staff member on its cursor while the client rejoins; then drops it.
+# (3) the host holds a new hire on its cursor (not hired yet) while the client rejoins; then places it. No duplicate hire.
+# After leave-session the client's role is Solo until it joins again: address it as [B] (its coop.cfg name), not [client].
+log coop-joinedge starting as %role
+[host] new-sandbox balance=2000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+barrier joined timeout=900
+
+[host] build-room GPOffice auto 5 5
+[host] place-item Reception auto 0
+[host] hire Doctor room=GPOffice timeout=300
+[host] hire Doctor room=GPOffice timeout=300
+[host] build-room Pharmacy auto 4 4
+[host] speed 2
+barrier built timeout=900
+expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs critical=0
+
+# (1) room held in blueprint edit across a rejoin
+[host] edit-room GPOffice start mode=blueprint timeout=60 critical=0
+[host] wait-seconds 3
+[B] leave-session timeout=180 critical=0
+[host] wait-clients 0 timeout=180 critical=0
+[B] wait-seconds 5
+[B] join-host
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=900
+barrier rejoined1 timeout=900
+# still editing: the room is in the client's list and the host's later accept replays without a failure
+[host] wait-seconds 3
+[host] edit-room-accept timeout=60 critical=0
+[host] wait-seconds 3
+barrier accepted timeout=300
+expect-no-resync critical=0
+expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+
+# (2) a staff member on the host's cursor across a rejoin
+[host] pick-up-staff Doctor timeout=60 critical=0
+[host] wait-seconds 3
+[B] leave-session timeout=180 critical=0
+[host] wait-clients 0 timeout=180 critical=0
+[B] wait-seconds 5
+[B] join-host
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=900
+barrier rejoined2 timeout=900
+[host] wait-seconds 3
+[host] drop-staff room=Pharmacy timeout=60 critical=0
+[host] wait-seconds 3
+barrier dropped timeout=300
+expect-no-resync critical=0
+expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+
+# (3) a new hire held on the host's cursor across a rejoin (the game's pickup puts it in the staff list before it is hired)
+[host] hire-hold Doctor timeout=300 critical=0
+[host] wait-seconds 3
+[B] leave-session timeout=180 critical=0
+[host] wait-clients 0 timeout=180 critical=0
+[B] wait-seconds 5
+[B] join-host
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=900
+barrier rejoined3 timeout=900
+[host] wait-seconds 3
+[host] hire-place room=GPOffice timeout=60 critical=0
+[host] wait-seconds 3
+barrier placed timeout=300
+expect-no-resync critical=0
+expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+
+# the same three, resynced instead of rejoined: a resync is one allowed event
+[host] hire-hold Nurse timeout=300 critical=0
+[host] wait-seconds 3
+[B] manual-resync timeout=600 critical=0
+[host] wait-seconds 3
+[host] hire-place room=Pharmacy timeout=60 critical=0
+[host] wait-seconds 3
+barrier resynced timeout=900
+expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+
+barrier done timeout=300
+[B] quit
+[host] wait-seconds 2
+[host] quit
