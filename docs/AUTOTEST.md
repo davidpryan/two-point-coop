@@ -96,7 +96,7 @@ All go through `Steps.Requested`: host and solo run the op natively (the bridge 
 | `accept-objective` | the first `NotificationOptionalObjective`'s delegate with choice 0 (SKIP when none is on offer) |
 | `expect-no-resync [allow=N]` | this copy saw no co-op notice (out of sync / resyncing / new hospital), `CoopSession.Resyncs` and `ReplayFailures` are within N (default 0). Run it on both copies |
 
-`expect-same-digest` now also takes the bridge's digest keys (`world.rooms`, `world.items`, `world.hospital-items`, `world.roomsettings`, `people.staff`, `people.staffjobs`, `people.patients`; strings or hashes, compared exactly, only once the client applied the host's stream number). New bot digest keys `outcomes`, `cured`, `died` count the copy's own `OnPatientCured/Died/SentHome/RageQuit` events since the level was first read (host outcomes are decisions, so equal at a paused moment; `outcomes` is the key to compare in the soak).
+`expect-same-digest` now also takes the bridge's digest keys (`world.rooms`, `world.items`, `world.hospital-items`, `world.roomsettings`, `people.staff`, `people.staffjobs`, `people.patients`; strings or hashes, compared exactly, only once the client applied the host's stream number). Bot digest keys `outcomes`, `cured`, `died` read the level's cumulative totals (`LevelStatsDatabase.GetCumulativeLevelStats`: `NumberOfTreatmentCures`, `NumberOfPatientDeaths`, `NumberOfPatientsSentHome`, `NumberOfPatientRageQuits`); they are saved with the level, so they survive a join or resync (event counters restarted at 0), and the host mirrors them every 15 s (`mstats` cum). Host outcomes are decisions, so they are equal at a paused moment; `outcomes` is the key to compare in the soak.
 
 ## Actions on a client (requests)
 

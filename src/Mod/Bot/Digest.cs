@@ -29,25 +29,29 @@ namespace TwoPointCoop.Mod.Bot
                 case "gamehours": value = GameHours(l); return true;
                 case "speed": value = l.GameTime.TimeScaleIndex; return true;
                 case "paused": value = l.GameTime.IsPausedByUser ? 1 : 0; return true;
-                case "outcomes": EnsureOutcomes(l); value = _cured + _died + _sentHome + _rageQuit; return true;
-                case "cured": EnsureOutcomes(l); value = _cured; return true;
-                case "died": EnsureOutcomes(l); value = _died; return true;
+                case "outcomes": return Outcomes(l, 0, out value);
+                case "cured": return Outcomes(l, 1, out value);
+                case "died": return Outcomes(l, 2, out value);
             }
             return false;
         }
 
-        // ---- patient outcomes: counted from the level's own events on each copy (cured, died, sent home, rage quit). Host decides each
-        // outcome, so the totals agree once the stream has been applied; cheap soak check. The counters start when the level is first read.
-        static Level _outLevel; static int _cured, _died, _sentHome, _rageQuit;
-        static void EnsureOutcomes(Level l)
+        // ---- patient outcomes: the level's own cumulative totals (LevelStatsDatabase.GetCumulativeLevelStats: treatment cures, deaths,
+        // patients sent home, rage quits). They are saved with the level, so they survive a join or a resync on every copy (event
+        // counters started at 0 after each reload), and the host mirrors them to clients ("mstats" cum, SimStats.cs) every 15 s.
+        static bool Outcomes(Level l, int which, out double value)
         {
-            if (ReferenceEquals(_outLevel, l)) return;
-            _outLevel = l; _cured = _died = _sentHome = _rageQuit = 0;
-            CharacterEvents ce = l.CharacterEvents;
-            ce.OnPatientCured += (p, st) => _cured++;
-            ce.OnPatientDied += p => _died++;
-            ce.OnPatientSentHome += p => _sentHome++;
-            ce.OnPatientRageQuit += p => _rageQuit++;
+            value = 0;
+            var db = l.LevelStatsDatabase;
+            var c = db == null ? null : db.GetCumulativeLevelStats();
+            if (c == null) return false;
+            switch (which)
+            {
+                case 1: value = c.NumberOfTreatmentCures; break;
+                case 2: value = c.NumberOfPatientDeaths; break;
+                default: value = (double)c.NumberOfTreatmentCures + c.NumberOfPatientDeaths + c.NumberOfPatientsSentHome + c.NumberOfPatientRageQuits; break;
+            }
+            return true;
         }
 
         /// <summary>Value of any key as text: a bot key (number) or a key of the bridge's own digest (world.roomsettings, people.staffjobs,

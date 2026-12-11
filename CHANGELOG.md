@@ -8,6 +8,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.11.1 (2026-12-11)
+
+- Two Point Hospital: long co-op games no longer keep resyncing after a few months. Items the game spawns by itself (props characters use in
+  their animations, debris and the like) could be counted when the copies compared their hospitals, so they looked different every few seconds. Only items players buy are counted now. The test bot's patient-outcome totals also survive a resync.
+
 ## Hospital 0.11.0 (2026-12-11)
 
 - Co-op: a Resync button in the co-op window fixes a game that looks different from the host's. A client's button reloads the host's
