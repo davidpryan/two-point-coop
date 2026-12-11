@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using TwoPointCoop.Core;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
 using TwoPointCoop.Mod.Bridge;
@@ -452,6 +454,7 @@ namespace TwoPointCoop.Mod
             if (ctl.Mode == CoopMode.Host && (bridge == null || !bridge.InLevel))
                 GUILayout.Label("Load a save (or start a new hospital): joining opens once a level is running.");
             DrawResyncButton(CoopRunner.Session);
+            DrawReportButton(CoopRunner.Session);
             if (GUILayout.Button(ctl.Mode == CoopMode.Host ? "Stop hosting" : "Leave")) Later(() => Settings.Ctl.Leave());
         }
 
@@ -472,6 +475,35 @@ namespace TwoPointCoop.Mod
                 });
             GUI.enabled = old;
             GUILayout.Label(host ? "Use it when somebody's game looks different from yours (missing rooms, wrong money). They reload your hospital." : "Use it when your game looks different from the host's. It reloads the host's hospital for you.");
+        }
+
+        /// <summary>"Report a desync": every player's copy writes a bundle (log tail, digest, summary) under CoopReports/ in the game folder.</summary>
+        void DrawReportButton(CoopSession ses)
+        {
+            if (ses == null) return;
+            if (GUILayout.Button("Report a desync"))
+                Later(() => { if (!ses.SendReport(DesyncReport.NewId(DateTime.Now))) Toast("Not connected: nothing to report", ToastKind.Warn); });
+            GUILayout.Label("Saves this game's logs and state in the CoopReports folder on every player's PC. Zip those folders and send them.");
+        }
+
+        /// <summary>A report was requested (by anybody): write this copy's bundle and show where it is. Main thread.</summary>
+        public static void WriteReport(CoopSession ses, string id, string from)
+        {
+            try
+            {
+                string game = System.IO.Path.GetDirectoryName(Application.dataPath);
+                string name = ses.NameOfPlayer(ses.LocalIndex);
+                var f = new DesyncReport.Facts
+                {
+                    ReportId = id, Name = name, Role = ses.Role.ToString(), ModVersion = Main.ModVersion, GameVersion = Game.VersionString, AskedBy = from, Date = DateTime.Now,
+                    Players = ses.Players.Select(p => p.Name).ToList(), ResyncReasons = ses.RecentResyncReasons, MismatchKeys = ses.LastMismatchKeys,
+                };
+                string dir = game == null ? null : DesyncReport.Write(System.IO.Path.Combine(game, "CoopReports"), f, Log.FilePath, ses.CurrentDigest(), null);
+                if (dir == null) { Toast("Could not write the desync report", ToastKind.Error); return; }
+                Log.Write("[coop] desync report " + id + " written to " + dir);
+                Toast("Desync report saved: " + dir, ToastKind.Good);
+            }
+            catch (Exception ex) { Log.Write("desync report failed: " + ex.Message); Toast("Could not write the desync report", ToastKind.Error); }
         }
 
         void DrawPlayers()
