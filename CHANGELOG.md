@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Hospital 0.14.8 (2026-12-11)
 
+- Test bot: new `objectives` digest key (each live objective's sub-goal progress); coop-features compares it between host and client.
 - Fix: when a client resynced while moving an item, nobody else (the host included) could move that item or edit its room for up to three minutes. The client now releases the item as soon as its game is back.
 - Fix: an objective's progress bar on a client now follows the host from the start, even when the client's copy adds the objective a moment after the host.
 

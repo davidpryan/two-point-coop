@@ -61,6 +61,7 @@ namespace TwoPointCoop.Mod.Bot
             double d;
             if (TryGet(key, out d)) { text = d.ToString("R", CultureInfo.InvariantCulture); return true; }
             text = null;
+            if (string.Equals(key, "objectives", StringComparison.OrdinalIgnoreCase)) return Objectives(out text);
             try
             {
                 var b = TwoPointCoop.Mod.Bridge.GameBridge.Instance;
@@ -70,6 +71,33 @@ namespace TwoPointCoop.Mod.Bot
             }
             catch (Exception) { }
             return false;
+        }
+
+        /// <summary>"objectives": each live objective and staff challenge with its sub-goals' progress (percent, 1 decimal), in the
+        /// level script's order. Sub-goals that each copy recomputes from its own world every frame (attractiveness, thermal comfort)
+        /// are left out, as the host does not mirror them (Sim/SimSubGoals.cs).</summary>
+        static bool Objectives(out string text)
+        {
+            text = null;
+            var lsm = Game.Level == null ? null : Game.Level.LevelScriptManager;
+            if (lsm == null) return false;
+            var sb = new StringBuilder();
+            foreach (LevelObjective o in System.Linq.Enumerable.Concat(lsm.ActiveObjectives, System.Linq.Enumerable.Cast<LevelObjective>(lsm.StaffChallenges)))
+            {
+                if (o == null || o.State != Objective.ObjectiveState.Active || o.SubGoals == null) continue;
+                sb.Append(o.GetType().Name).Append('[');
+                foreach (ObjectiveSubGoal sg in o.SubGoals)
+                {
+                    if (sg == null) continue;
+                    string t = sg.GetType().Name;
+                    if (t.IndexOf("Attractiveness", StringComparison.Ordinal) >= 0 || t.IndexOf("ThermalComfort", StringComparison.Ordinal) >= 0) continue;
+                    float pc; try { pc = sg.PercentComplete(); } catch (Exception) { pc = -1; }
+                    sb.Append(t).Append('=').Append((Math.Round(pc * 1000) / 10).ToString("0.0", CultureInfo.InvariantCulture)).Append(';');
+                }
+                sb.Append(']');
+            }
+            text = sb.Length == 0 ? "none" : sb.ToString();
+            return true;
         }
 
         /// <summary>True when the key is a bridge digest key (the ordered-stream ones; compared once the client applied the host's number).</summary>
