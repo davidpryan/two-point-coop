@@ -154,6 +154,12 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
   [Troubleshooting](docs/players/TROUBLESHOOTING.md)), release zips (`tools/package.sh`), version stamping
   (`tools/version.sh`) and CI. No change to either mod.
 
+## Campus 0.1.0 (2026-12-11)
+
+Preview only: not run in a real campus yet, and joining is refused until the game's save and load names are confirmed.
+Pause and speed sharing, the co-op window (F8), TCP and Steam hosting, host-assigned object ids, seeded host-only
+outcomes and automatic resync are in place and tested without the game. Release zip: `tools/package.sh campus`.
+
 ## Museum 0.1.0 (2026-12-10)
 
 First pass, built but not yet played in a real museum.

@@ -12,10 +12,14 @@
 #          BepInEx/plugins/TpmCoop/TpmCoop.dll, BepInEx/patchers/TpmCoopPreloadFix.dll, coop.cfg.example, README-coop.txt
 #          Unzip into the game folder (next to TPM.exe), over a working BepInEx 6 IL2CPP install.
 #
+#   tools/package.sh campus <dir>     dir holds TpcCoop.dll (dotnet build campus/src/TpcCoop.csproj -c Release output)
+#       -> dist/TwoPointCampusCoop-<v>-Windows.zip   (preview: joining is refused until the game's names are confirmed)
+#          BepInEx/plugins/TpcCoop/TpcCoop.dll, coop.cfg.example, README-coop.txt
+#
 # The version comes from tools/version.sh (run tools/version.sh --check first). Each zip gets a line in dist/SHA256SUMS.txt.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-WHAT="${1:?usage: package.sh hospital [dir] | museum <dir>}"
+WHAT="${1:?usage: package.sh hospital [dir] | museum <dir> | campus <dir>}"
 DIST="${DIST:-$ROOT/dist}"
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 need() { [ -f "$1" ] || { echo "package.sh: missing $1" >&2; exit 1; }; }
@@ -45,7 +49,17 @@ case "$WHAT" in
     cp "$ROOT/packaging/museum/coop.cfg.example" "$STAGE/"
     stamp "$ROOT/packaging/museum/README.txt" "$STAGE/README-coop.txt"
     ZIP="TwoPointMuseumCoop-$VER-Windows.zip" ;;
-  *) echo "package.sh: hospital or museum" >&2; exit 2 ;;
+  campus)
+    SRC="${2:?usage: package.sh campus <dir with TpcCoop.dll>}"; VER="$("$ROOT/tools/version.sh" campus)"
+    need "$SRC/TpcCoop.dll"
+    mkdir -p "$STAGE/BepInEx/plugins/TpcCoop"
+    cp "$SRC/TpcCoop.dll" "$STAGE/BepInEx/plugins/TpcCoop/"
+    cp "$ROOT/packaging/campus/coop.cfg.example" "$STAGE/"
+    stamp "$ROOT/packaging/campus/README.txt" "$STAGE/README-coop.txt"
+    if grep -Eiq '^[[:space:]]*(autotest|role|probe)[[:space:]]*=' "$STAGE/coop.cfg.example"; then
+      echo "package.sh: campus coop.cfg.example has a test/developer key (autotest, role, probe)" >&2; exit 1; fi
+    ZIP="TwoPointCampusCoop-$VER-Windows.zip" ;;
+  *) echo "package.sh: hospital, museum or campus" >&2; exit 2 ;;
 esac
 
 mkdir -p "$DIST"; rm -f "$DIST/$ZIP"
