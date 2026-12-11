@@ -224,3 +224,4 @@ else {
     Say 'Done. Start the game from Steam; press Ctrl+F10 for the Unity Mod Manager window (the mod shows a green light), then F8 for the co-op window.'
     Say 'Everyone must use the same mod version and game version 1.30.0. Guide: docs/PLAYING.md'
 }
+exit 0
