@@ -1,0 +1,38 @@
+# Two-copy scenario for the co-op buttons "Report a desync" and "Resync" (host A, client B). Never run in the game yet.
+# report-desync = the button (every copy writes CoopReports/<id>/...); expect-report checks the bundle on this copy.
+# manual-resync = client: "Resync with the host"; host: "Resync all players". Both wait until the reload finished.
+log coop-ux starting as %role
+[host] new-sandbox balance=1000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+barrier joined timeout=600
+
+[host] build-room GPOffice auto 5 5
+[host] place-item Reception auto 0
+[host] hire Doctor room=GPOffice
+barrier built timeout=600
+expect-same-digest keys=balance,rooms,items,staff critical=0
+
+# 1. Report a desync, pressed on the client: both copies write a bundle.
+[client] report-desync
+expect-report files=summary.txt,digest.txt,mod-log-tail.txt timeout=30 critical=0
+barrier reported timeout=300
+
+# 2. The host resyncs everybody; the client reloads and must end up identical.
+[host] manual-resync timeout=300 critical=0
+[client] wait-until in-level timeout=300 critical=0
+barrier host-resynced timeout=600
+expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
+
+# 3. The client asks for its own resync (waits out the cooldown first).
+[client] manual-resync timeout=300 critical=0
+[host] wait-seconds 5
+barrier client-resynced timeout=600
+expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
+
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit

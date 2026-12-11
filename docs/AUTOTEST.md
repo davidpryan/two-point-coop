@@ -16,6 +16,7 @@ cd <repo>\tools\windows
 .\run-autotest.ps1 -Scenario coop-three -Names A,B,C -Deploy -TimeoutMinutes 45 -Port 7787          # A=host, B and C=clients
 .\run-autotest.ps1 -Scenario coop-features -Names A,B -Deploy -TimeoutMinutes 60 -Port 7787      # the CLIENT does ~60 new actions, digest compare after each
 .\run-autotest.ps1 -Scenario coop-soak -Names A,B -Deploy -TimeoutMinutes 40 -Port 7787          # 30 game days at speed 3, digest every 3 days, no-resync check
+.\run-autotest.ps1 -Scenario coop-ux -Names A,B -Port 7787 -TimeoutMinutes 30                   # "Report a desync" bundle on both copies, host and client manual Resync (steps report-desync, expect-report, manual-resync); written against the decompile, never run in the game
 .\run-autotest.ps1 -Scenario smoke-solo -DryRun                       # prints what it would do
 ```
 

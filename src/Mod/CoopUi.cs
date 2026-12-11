@@ -491,9 +491,21 @@ namespace TwoPointCoop.Mod
         {
             if (ses == null) return;
             if (GUILayout.Button("Report a desync"))
-                Later(() => { if (!ses.SendReport(DesyncReport.NewId(DateTime.Now))) Toast("Not connected: nothing to report", ToastKind.Warn); });
+                Later(() => RequestReport(ses));
             GUILayout.Label("Saves this game's logs and state in the CoopReports folder on every player's PC. Zip those folders and send them.");
         }
+
+        /// <summary>The report button's action (also used by the bot's report-desync step): asks every copy to write a bundle under one new id. Returns that id, or null when not connected.</summary>
+        public static string RequestReport(CoopSession ses)
+        {
+            string id = DesyncReport.NewId(DateTime.Now);
+            if (ses.SendReport(id)) return id;
+            Toast("Not connected: nothing to report", ToastKind.Warn);
+            return null;
+        }
+
+        /// <summary>Folder of the last bundle this copy wrote (for the bot's expect-report).</summary>
+        public static string LastReportDir;
 
         /// <summary>A report was requested (by anybody): write this copy's bundle and show where it is. Main thread.</summary>
         public static void WriteReport(CoopSession ses, string id, string from)
@@ -509,6 +521,7 @@ namespace TwoPointCoop.Mod
                 };
                 string dir = game == null ? null : DesyncReport.Write(System.IO.Path.Combine(game, "CoopReports"), f, Log.FilePath, ses.CurrentDigest(), null);
                 if (dir == null) { Toast("Could not write the desync report", ToastKind.Error); return; }
+                LastReportDir = dir;
                 Log.Write("[coop] desync report " + id + " written to " + dir);
                 Toast("Desync report saved: " + dir, ToastKind.Good);
             }
