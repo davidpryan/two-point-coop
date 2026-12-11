@@ -99,7 +99,8 @@ expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
 barrier vip timeout=300
 expect-same-digest keys=challenges timeout=60 critical=0
 [host] start-challenge Epidemic critical=0
-[host] wait-days 1 timeout=600
+# no wait-days: vaccinate polls for an infected patient (infection comes with the notice, ~20 s in); on a slow link a game day is
+# ~40 s real and the epidemic is over (debrief) before a client step after wait-days 1 can run
 barrier epidemic timeout=600
 expect-same-digest keys=challenges timeout=60 critical=0
 [client] vaccinate critical=0
