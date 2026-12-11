@@ -38,7 +38,7 @@ expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0
 barrier saved timeout=300
 [host] set-money 123456
 [host] wait-seconds 3
-[host] quickload timeout=300 critical=0
+[host] quickload timeout=300 not-money=123456 critical=0
 [B] wait-reload timeout=600 critical=0
 barrier reloaded timeout=900
 [host] expect balance > 200000 critical=0
