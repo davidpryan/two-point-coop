@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Test bot: `expect` keeps checking a copy's own game after the host ends the session (it failed with "co-op session stopped"); `room-who` on a room without icon groups (GPOffice) names the built rooms that have them, and `coop-systems` toggles a staff room's icons instead.
+
 ## Hospital 0.14.25
 
 - Test bot: new scenario `coop-systems` (join/leave and permission messages, chat, refusal and feed messages, who-can-use, send home, challenges on demand with vaccination, wrong lobby password, host quitting) and steps `messages-mark`, `expect-message`, `set-perms`, `chat`, `set-password`, `send-home`, `vaccinate`, `room-who`, `start-challenge`; every message a copy shows is logged as `UI <kind>: ...` for review.

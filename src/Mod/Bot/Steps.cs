@@ -321,10 +321,12 @@ namespace TwoPointCoop.Mod.Bot
             if (Settings.Role != Role.Solo)
             {
                 // a co-op copy that is joining or being resynced (loading the host's save) is not in a level for a moment: wait for it
+                // once the session has ended (e.g. the host quit), a copy still in its level checks its own game: that is what
+                // "the client keeps a playable game" means; without a level there is nothing to wait for
                 string fatal = Net.CoopRunner.FatalError;
-                if (fatal != null) return StepResult.Fail("co-op session stopped: " + fatal);
+                if (fatal != null && !Ops.InLevel()) return StepResult.Fail("co-op session stopped: " + fatal);
                 var cs = Net.CoopRunner.Session;
-                bool ready = Ops.InLevel() && cs != null && cs.State == TwoPointCoop.Core.Coop.ClientState.Active;
+                bool ready = fatal != null || (Ops.InLevel() && cs != null && cs.State == TwoPointCoop.Core.Coop.ClientState.Active);
                 if (!ready) { c.Note = "waiting for a level in step (" + (cs == null ? "no session" : cs.State.ToString()) + "); " + Net.CoopRunner.Phase; return StepResult.Pending; }
             }
             if (!Ops.InLevel()) return StepResult.Fail("not in a level");
