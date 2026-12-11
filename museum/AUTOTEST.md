@@ -163,6 +163,13 @@ turns that off) on top of the muted low-settings file.
 | `barrier <name>` | every copy waits for the others | `CoopSession.SendScenario` |
 | `expect-no-resync [allow=N]` | no desync notices, resyncs or failed replays | |
 | `quit` | writes DONE, leaves the session, quits | `TPS.Core.Utils.Misc.QuitGame.Quit` |
+| `include <name> [section=body] [as=tag]` | splices another scenario's steps in at load, so several scenarios share one boot and one join: only its lines between `section body` and the next `section` line (the whole file if it has none). Its barriers become `<tag>/<name>` (tag = the name, a repeat gets `#2`), its steps log as `<tag>: ...`. No role filter on the include line; nesting up to 4 | `Bot.Expand` |
+| `section <name>` | a marker for `include` only; dropped at load | |
+
+Timing: every PASS/FAIL line ends `[N s]` (how long that step took), and before `AUTOTEST DONE` the bot writes
+`TIMING load= patches= first-step= level= session= join= end= steps=` (seconds since the process started; `join` = from the
+`join` step to an active session) and `TIMING slowest ...` (the five longest steps). `coop-suite` = `coop-two` and
+`client-actions` on one boot and one join.
 
 Scenarios now: `smoke-solo` (one copy: sandbox, speed, pause, quit) and `coop-two` (A hosts a sandbox, B makes a career and
 joins; speed and pause from both sides; digest compares; no-resync check).

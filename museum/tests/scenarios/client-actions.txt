@@ -8,6 +8,7 @@ log client-actions starting as %role (%name)
 [client] join
 wait-session timeout=600
 barrier joined
+section body   # what "include client-actions" takes; the setup above and the quit below stay out
 [client] expect-same-digest keys=balance,ticket,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
 
 # Ticket price: client first (a request), then host.
@@ -43,6 +44,7 @@ wait-seconds 30
 [client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
 expect-no-resync
 digest
+section end
 barrier done
 [client] quit
 [host] wait-seconds 3
