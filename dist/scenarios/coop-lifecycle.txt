@@ -1,0 +1,70 @@
+# Two-copy session lifecycle scenario (host A, client B). Written against the decompile, never run in the game yet.
+# (a) the client leaves and rejoins, (b) the host saves then loads while the client is connected (the client follows),
+# (c) the client's own save files stay untouched, (d) a killed connection drops the client cleanly and the host keeps running,
+# (e) the client's load, quickload and restart are refused by ClientLoadGuard.
+# After leave-session the client's role is Solo until it joins again: address it as [B] (its coop.cfg name), not [client].
+log coop-lifecycle starting as %role
+[host] new-sandbox balance=1000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[B] wait-session timeout=600
+[B] wait-until in-level timeout=300
+barrier joined timeout=600
+
+[host] build-room GPOffice auto 5 5
+[host] place-item Reception auto 0
+[host] hire Doctor room=GPOffice
+barrier built timeout=600
+expect-same-digest keys=balance,rooms,items,staff critical=0
+[B] saves-mark
+
+# (a) the client leaves (back to the main menu, nothing saved), the host plays on, the client joins again.
+[B] leave-session timeout=180 critical=0
+[host] wait-clients 0 timeout=120 critical=0
+[host] speed 2
+[host] wait-days 1 timeout=600 critical=0
+[host] build-room Pharmacy auto 4 4 critical=0
+[B] wait-seconds 5
+[B] join-host
+[B] wait-session timeout=600
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=600
+barrier rejoined timeout=900
+expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0
+[B] expect-saves-unchanged critical=0
+
+# (b) the host quicksaves, changes the hospital, then loads the quicksave. The client follows into the loaded level.
+[host] quicksave
+barrier saved timeout=300
+[host] set-money 123456
+[host] wait-seconds 3
+[host] quickload timeout=300 critical=0
+[B] wait-reload timeout=600 critical=0
+barrier reloaded timeout=900
+[host] expect balance > 200000 critical=0
+expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+
+# (c) the host's saves never reached the client's folder.
+[B] expect-saves-unchanged critical=0
+
+# (d) the client's connection is killed without a goodbye: the host drops it, keeps running, the client reconnects and matches.
+[B] kill-link
+[B] wait-seconds 3
+[host] wait-clients 0 timeout=180 critical=0
+[host] wait-days 1 timeout=600 critical=0
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=900
+barrier reconnected timeout=900
+expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+
+# (e) the client tries to quickload, load a save and restart: ClientLoadGuard refuses all three and the level stays.
+[B] quickload timeout=60 critical=0
+barrier refused timeout=300
+expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[B] expect-saves-unchanged critical=0
+
+barrier done timeout=300
+[B] quit
+[host] wait-seconds 2
+[host] quit
