@@ -104,6 +104,27 @@ foreach ($name in $Names) {
         Say ('  patched ' + $srcHits.Count + ' place(s): product name is now ' + $product)
     }
 
+    # ---- app.info: Unity reads the company and product name for Player.log's folder from here ------------------------------------
+    # (line 1 company, line 2 product). Unpatched, every copy's Player.log went to the real "Two Point Museum" LocalLow folder
+    # (seen on the PC, 2026-12-10). The original is kept as app.info.orig.
+    $ai = Join-Path $dir ($script:DataDir + '\app.info')
+    if (-not (Test-Path -LiteralPath $ai)) { Say '  WARNING: TPM_Data\app.info is missing; Player.log may go to the real folder.' }
+    else {
+        $aiLines = @(([System.IO.File]::ReadAllText($ai)) -split "`n")
+        if ($aiLines.Count -lt 2) { Say '  WARNING: app.info has fewer than 2 lines; left alone.' }
+        elseif ($aiLines[1].Trim() -eq $product) { Say ('  app.info product = ' + $product + ' (ok)') }
+        elseif ($aiLines[1].Trim() -ne $script:ProductName) { Say ('  WARNING: app.info line 2 is "' + $aiLines[1].Trim() + '", expected "' + $script:ProductName + '"; left alone.') }
+        elseif ($DryRun) { Say ('  [dry run] would set app.info line 2 to ' + $product + ' (original kept as app.info.orig)') }
+        else {
+            $aiOrig = $ai + '.orig'
+            if (-not (Test-Path -LiteralPath $aiOrig)) { Write-PrivateBytes $aiOrig ([System.IO.File]::ReadAllBytes($ai)) $Root }
+            Set-Private $ai $Root
+            $aiLines[1] = $product
+            Write-PrivateText $ai ($aiLines -join "`n") $Root
+            Say ('  app.info product set to ' + $product + ' (original kept as app.info.orig)')
+        }
+    }
+
     # ---- steam_appid.txt -----------------------------------------------------------------------------------------------------
     $appidFile = Join-Path $dir 'steam_appid.txt'
     $have = $null

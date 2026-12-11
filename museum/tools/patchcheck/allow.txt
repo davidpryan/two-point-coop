@@ -2,3 +2,5 @@
 # <PatchClass> <reason>
 Block_RequestSave   RequestSave(), RequestSave(CallbackContext) and OnRequestQuickSaveEvent are all save requests; the argument-free prefix blocks each while saves are blocked
 Staff_PoolClear     same code as JobApplicantPoolTwitch.OnTwitchViewerStaffStartRaffle (clears the pool); argument-free prefix, blocks both on clients
+Hs_MaintBird        same code as InspectorMenuGhost.OnToggleMaintenancePriority; postfix takes the base InspectorMenu and works for both
+Ui_RenameBird       same code as InspectorMenuGhost.OnRenameFinished; prefix takes the base InspectorMenu and reads InspectedEntity, right for both

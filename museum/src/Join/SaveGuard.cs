@@ -64,18 +64,25 @@ namespace TpmCoop
         }
     }
 
+    // On demand ("join"): applied when a client starts loading the host's save, never on a host or solo copy. These three take a
+    // LevelID struct by value, and live run 3 (2026-12-11) died natively right after Join_GetSaveForLevel's first call while a
+    // sandbox loaded, three times [guess: Il2CppInterop's detour mishandles small by-value structs; museum/tools/patchcheck lists
+    // them as STRUCTARG]. If a joining client dies at the same point, replace these with a hook further up.
+    [OnDemandPatch("join")]
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetSaveForLevel), new Type[] { typeof(LevelID), typeof(bool) })]
     static class Join_GetSaveForLevel
     {
         static bool Prefix(LevelID levelID, ref SaveFileHeader __result) { return !JoinHeader.Answer(levelID.ID, ref __result); }
     }
 
+    [OnDemandPatch("join")]
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetSaveForLevel), new Type[] { typeof(int), typeof(LevelID), typeof(bool) })]
     static class Join_GetSaveForLevelSlot
     {
         static bool Prefix(LevelID levelID, ref SaveFileHeader __result) { return !JoinHeader.Answer(levelID.ID, ref __result); }
     }
 
+    [OnDemandPatch("join")]
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetSaveHeaderForLevelID))]
     static class Join_GetSaveHeaderForLevelID
     {
