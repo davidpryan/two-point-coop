@@ -1,0 +1,117 @@
+# Two copies: A=host, B=client. Interaction pairs: each block has the two players act at the same moment on ONE object with two
+# DIFFERENT actions (coop-contest races the same action): place an item in a room the other deletes, edit a room the other is
+# furnishing, fire a staff member the other is paying or renaming or assigning, close a room the other is configuring, delete a
+# room whose who-can-use icons the other is toggling, sell an item the other is moving, send home a patient the other is ordering.
+# Steps without a barrier between them run at the same time on the two copies. Either may win; the second is refused or lands
+# on what is left. After each block the copies must agree (expect-same-digest) and nothing may resync.
+# Run: .\run-autotest.ps1 -Scenario coop-pairs -Names A,B -Deploy -Port 7787 -TimeoutMinutes 40. Written against the decompile,
+# never run in the game.
+log coop-pairs starting as %role
+[host] new-sandbox balance=3000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+section body   # what "include coop-pairs" takes
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] build-room StaffRoom auto 6 6 critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] place-item Bench auto 0
+[host] fill-applicants Doctor 3
+[host] hire Doctor room=GPOffice timeout=300
+[host] hire Doctor timeout=300 critical=0
+[host] hire Nurse timeout=300 critical=0
+[host] hire Assistant timeout=300 critical=0
+[host] hire Janitor timeout=300 critical=0
+barrier staged timeout=600
+expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critical=0
+
+# (1) the client furnishes a room the host deletes
+[client] place-item Bench auto in=Toilets expect=either critical=0
+[host] delete-room Toilets critical=0
+[host] wait-seconds 3
+barrier p1 timeout=300
+expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
+
+# (2) the host furnishes a room the client deletes
+[host] place-item Bench auto in=Toilets critical=0
+[client] delete-room Toilets expect=either critical=0
+[host] wait-seconds 3
+barrier p2 timeout=300
+expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
+
+# (3) the client opens a room for editing while the host places an item in it; then the client gives the room back
+[client] edit-room GPOffice start critical=0
+[host] place-item Bench auto in=GPOffice expect=either critical=0
+[host] wait-seconds 3
+barrier p3 timeout=300
+[client] edit-room GPOffice cancel critical=0
+[host] wait-seconds 3
+barrier p3b timeout=300
+expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
+
+# (4) the host fires a nurse the client is giving a raise
+[host] fire-staff Nurse critical=0
+[client] set-salary Nurse +100 expect=either critical=0
+[host] wait-seconds 3
+barrier p4 timeout=300
+expect-same-digest keys=staff,people.staff,people.salaries,balance timeout=90 critical=0
+
+# (5) the client fires the assistant the host is renaming
+[client] fire-staff Assistant expect=either critical=0
+[host] rename staff Assistant Asst_Host critical=0
+[host] wait-seconds 3
+barrier p5 timeout=300
+expect-same-digest keys=staff,people.staff,names timeout=90 critical=0
+
+# (6) the client moves a doctor into a room the host closes
+[host] room-open Pharmacy close critical=0
+[client] assign-staff Doctor Pharmacy expect=either critical=0
+[client] room-setting Pharmacy high expect=either critical=0
+[host] wait-seconds 3
+barrier p6 timeout=300
+expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critical=0
+[host] room-open Pharmacy open critical=0
+
+# (7) the client deletes the staff room whose who-can-use icons the host is changing
+[host] room-who StaffRoom 0 0 critical=0
+[client] delete-room StaffRoom expect=either critical=0
+[host] wait-seconds 3
+barrier p7 timeout=300
+expect-same-digest keys=rooms,whocanuse,balance timeout=90 critical=0
+
+# (8) the host sells a bench the client is moving
+[client] move-item Bench expect=either timeout=30 critical=0
+[host] sell-item Bench critical=0
+[host] wait-seconds 3
+barrier p8 timeout=300
+expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
+
+# (9) patients: the client sends one home while the host sends one for treatment
+[host] open-hospital
+[host] speed 3
+[host] wait-days 2 timeout=600
+barrier patients timeout=600
+[client] wait-until patients > 0 timeout=180 critical=0
+[client] send-home critical=0
+[host] patient-order treat critical=0
+[host] wait-seconds 3
+barrier p9 timeout=300
+expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+
+# (10) the client deletes the GP's office the host is assigning a doctor to
+[host] assign-staff Doctor GPOffice critical=0
+[client] delete-room GPOffice expect=either critical=0
+[host] wait-seconds 3
+barrier p10 timeout=300
+expect-same-digest keys=rooms,people.staff,balance timeout=90 critical=0
+[host] speed 1
+expect-no-resync critical=0
+section end
+quit

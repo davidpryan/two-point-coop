@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Test bot: coverage map of every synced action (`tools/coverage-map.py`, `docs/COVERAGE-MAP.md`; the host logs `COVER` lines for it). New scenarios `coop-events` (every challenge type on demand, pests, challenge answers, a resignation, kudosh, patient letters), `coop-pairs` (two different actions on one object at once) and `coop-random` (random two-player blocks with digest checks); steps `random-actions`, `spawn-pest`, `shoot-pest`, `challenge-answer`, `resign`, `award-kudosh`, `kudosh-unlock`, `start-challenge type=`, `place-item ... in=<Room>`, `patient-order diag|treatdec`.
+
 ## Hospital 0.14.28
 
 - Fix (test copies with a simulated network only): leaving disposed the real transport under the simulated one, so the delayed goodbye never left and the client saw "connection lost". The runner now disposes the transport the session sends through.

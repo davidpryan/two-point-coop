@@ -4,7 +4,7 @@ using TwoPointCoop.Mod.Bridge;
 
 namespace TwoPointCoop.Mod.Bot
 {
-    /// <summary>Bot step "patient-order treat|queue": a patient order through the same gate as the UI (src/Mod/Bridge/PatientOrders.cs).
+    /// <summary>Bot step "patient-order treat|queue|diag|treatdec": a patient order through the same gate as the UI (src/Mod/Bridge/PatientOrders.cs).
     /// treat: the first synced patient that is not leaving is sent for treatment now. queue: the first patient that is not at the front of
     /// a room queue moves to the front. On a client this is a request; the step waits for the host's verdict.</summary>
     public static class OrderOps
@@ -14,7 +14,8 @@ namespace TwoPointCoop.Mod.Bot
             Level l = Game.Level;
             if (l == null) return StepResult.Fail("not in a level");
             string order = s.Arg(0, "treat").ToLowerInvariant();
-            if (order != "treat" && order != "queue") return StepResult.Fail("patient-order: treat or queue");
+            if (order == "diag" || order == "treatdec") return Letter(l, order == "diag", (int)s.OptNum("choice", 2));
+            if (order != "treat" && order != "queue") return StepResult.Fail("patient-order: treat, queue, diag or treatdec");
             foreach (Patient p in l.CharacterManager.Patients)
             {
                 if (p == null || p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) continue;
@@ -26,6 +27,26 @@ namespace TwoPointCoop.Mod.Bot
                 return StepResult.Pass(order + " for " + p.Name + " (solo, native)");
             }
             return StepResult.Fail("patient-order " + order + ": no suitable patient");
+        }
+
+        /// <summary>diag / treatdec [choice=N]: answers the first diagnosis or treatment decision letter in this copy's inbox through the
+        /// letter's own handler (OnDiagnosisDecision / OnTreatmentDecision), as the letter's buttons do; a client's answer is a request.
+        /// Letters come when a patient needs a room that is not built (a diagnosis letter at low certainty, a treatment letter).</summary>
+        static StepResult Letter(Level l, bool diag, int choice)
+        {
+            var n = l.Notifications; if (n == null) return StepResult.Fail("no notifications");
+            var all = new System.Collections.Generic.List<NotificationMessage>(n.NotificationMessages);
+            var pop = Refl.Get(n, "_popupMessages") as System.Collections.Generic.List<NotificationMessage>;
+            if (pop != null) all.AddRange(pop);
+            if (n.OpenMessage != null) all.Add(n.OpenMessage);
+            foreach (NotificationMessage m in all)
+            {
+                if (m == null || m.HasBeenDestroyed()) continue;
+                if (diag ? !(m is NotificationDiagnosisDecision) : !(m is NotificationTreatmentDecision)) continue;
+                Refl.Call(m, diag ? "OnDiagnosisDecision" : "OnTreatmentDecision", choice);
+                return StepResult.Pass((diag ? "diagnosis" : "treatment") + " letter answered " + choice);
+            }
+            return StepResult.Fail("no " + (diag ? "diagnosis" : "treatment") + " decision letter waiting (" + all.Count + " notifications)");
         }
     }
 }
