@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.9 (2026-12-11)
 
 - Raccoon raids now follow the host on every client: the same bins are raided at the same moments (before, each copy picked its own bins and times).
 - An alien's flash appearance now happens on the host's day for every player, so everyone gets the same chance to spot it.
@@ -15,6 +15,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Test bot: new `names`, `training`, `marketing` and `policy` digest keys; coop-features now checks that renames, promotion, training, marketing and policy changes match on host and client.
 - Test bot: new two-copy scenario `coop-contest`: host and client act on the same thing at the same moment (sell, room setting, speed/pause, moving an item, room edits, firing, building on one spot).
 - Test tools: `tools/scenario-lint.py` checks the bot scenarios for unknown steps and misspelt options before a PC run (part of `tools/test.sh` and CI).
+- Test scripts: `run-autotest.ps1` stops the other copies 20 s after one copy crashes or finishes with failures (`-FailFastSeconds`), and starts copies 10 s apart instead of 25.
 - Test scripts: `run-autotest.ps1` also warns before the run when the free commit (RAM + page file) is too small for the copies, warns during the run when it is nearly exhausted, and `-DryRun` works in PowerShell on Linux.
 
 ## Hospital 0.14.8 (2026-12-11)
