@@ -11,7 +11,7 @@ using TwoPointCoop.Core.Net;
 static class P2PSessionTest
 {
     static int failed;
-    static void Check(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FAIL ") + "[p2p] " + what); if (!ok) failed++; }
+    static void Check(bool ok, string what) { Console.WriteLine((ok ? "ok   " : "FAIL ") + "[p2p] " + Label + what); if (!ok) failed++; }
 
     public static int Run()
     {
@@ -28,6 +28,21 @@ static class P2PSessionTest
     }
 
     const string Tag = "tpc-test";
+
+    /// <summary>The Steam backend the transports use: FakeSteam itself, or (RunFlat) the flat-API backend over a FakeFlatSteam.</summary>
+    static Func<FakeSteam, IP2PBackend> Wrap = s => s;
+    static string Label = "";
+
+    /// <summary>The same scenarios through FlatSteamBackend + IFlatSteam (Museum and Campus's Steam path).</summary>
+    public static int RunFlat()
+    {
+        var flat = new Dictionary<FakeSteam, IP2PBackend>();
+        Wrap = s => { IP2PBackend b; if (!flat.TryGetValue(s, out b)) flat[s] = b = new FlatSteamBackend(new FakeFlatSteam(s.Net, s, 1), () => s.Net.Now); return b; };
+        Label = "flat ";
+        failed = 0;
+        try { FakeFlatSteam.Reset(); return Run(); }
+        finally { Wrap = s => s; Label = ""; FakeFlatSteam.Reset(); }
+    }
 
     sealed class Member
     {
@@ -51,7 +66,7 @@ static class P2PSessionTest
             _seed = seed;
             Host = new Member { Name = "host", Steam = Net.NewUser("host") };
             Host.Game = new FakeHospital("host", seed * 31 + 1) { PadBytes = hostPad };
-            Host.T = P2PTransport.Host(Host.Steam, Tag, "0.1.0", false, Clock);
+            Host.T = P2PTransport.Host(Wrap(Host.Steam), Tag, "0.1.0", false, Clock);
             Host.Session = new CoopSession(Host.Game, Host.T, Role.Host, Opts(Host), Clock);
             Host.Game.Session = Host.Session;
             Hook(Host);
@@ -79,7 +94,7 @@ static class P2PSessionTest
             m.Steam.Offline = false;
             m.Game = new FakeHospital(name, _seed * 31 + 100 + Clients.Count) { InLevelFlag = false };
             if (game != null) game(m.Game);
-            m.T = transport != null ? transport(m.Steam) : P2PTransport.Join(m.Steam, Lobby, Tag, "0.1.0", 0, Clock);
+            m.T = transport != null ? transport(m.Steam) : P2PTransport.Join(Wrap(m.Steam), Lobby, Tag, "0.1.0", 0, Clock);
             m.Session = new CoopSession(m.Game, m.T, Role.Client, Opts(m), Clock);
             m.Game.Session = m.Session;
             Hook(m);
@@ -240,7 +255,7 @@ static class P2PSessionTest
             // B is not the host's Steam friend: it never sees the host's presence, and finds the new lobby by a lobby search (#327)
             bool friend = name != "B";
             Func<ulong, string, ulong> search = (host, tag) => w.Net.Lobbies.Values.Where(l => l.Data.ContainsKey(P2PTransport.LobbyHostKey) && l.Data[P2PTransport.LobbyHostKey] == host.ToString() && l.Data["mod"] == tag).Select(l => l.Id).LastOrDefault();
-            var m = w.Join(name, key, null, steam => { r = new P2PRejoin(() => steam, friend ? presence : (id => 0UL), Tag, "0.1.0", oldLobby) { Clock = w.Clock, SearchLobby = search }; return r.First(); });
+            var m = w.Join(name, key, null, steam => { r = new P2PRejoin(() => Wrap(steam), friend ? presence : (id => 0UL), Tag, "0.1.0", oldLobby) { Clock = w.Clock, SearchLobby = search }; return r.First(); });
             rejoins[m] = r;
             return m;
         };
@@ -282,8 +297,8 @@ static class P2PSessionTest
         ulong oldLobby = w.Lobby;
         Func<ulong, ulong> presence = id => w.Net.Lobbies.Values.Where(l => l.Members.Contains(id) && l.Owner == id).Select(l => l.Id).FirstOrDefault();
         var rejoins = new Dictionary<string, P2PRejoin>();
-        var a = w.Join("A", "ka", null, s => (rejoins["A"] = new P2PRejoin(() => s, presence, Tag, "0.1.0", oldLobby) { Clock = w.Clock }).First());
-        var b = w.Join("B", "kb", null, s => (rejoins["B"] = new P2PRejoin(() => s, presence, Tag, "0.1.0", oldLobby) { Clock = w.Clock }).First());
+        var a = w.Join("A", "ka", null, s => (rejoins["A"] = new P2PRejoin(() => Wrap(s), presence, Tag, "0.1.0", oldLobby) { Clock = w.Clock }).First());
+        var b = w.Join("B", "kb", null, s => (rejoins["B"] = new P2PRejoin(() => Wrap(s), presence, Tag, "0.1.0", oldLobby) { Clock = w.Clock }).First());
         w.RunUntil(() => w.Active(a) && w.Active(b), 30);
         a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp")); b.Game.Local(Act(ActionKind.HireStaff, "kind", "nurse"));
         w.Run(2);
@@ -304,7 +319,7 @@ static class P2PSessionTest
                 h.Steam.Offline = false;
                 h.Game = new FakeHospital("host", 77) { SpawnPatients = false };
                 h.Game.LoadSnapshot(saved, ok => { });
-                h.T = P2PTransport.Host(h.Steam, Tag, "0.1.0", false, w.Clock);
+                h.T = P2PTransport.Host(Wrap(h.Steam), Tag, "0.1.0", false, w.Clock);
                 h.Session = new CoopSession(h.Game, h.T, Role.Host, new SessionOptions { Name = "host", ModVersion = "0.1.0", Os = "windows", Log = s => h.Log.Add(s) }, w.Clock);
                 h.Game.Session = h.Session;
                 w.Host = h;

@@ -40,7 +40,7 @@ Risks: Denuvo may object to a proxy DLL (it did not on Museum); the IL2CPP metad
 | Museum join flow (host save to scratch file, client loads it without touching its slots), window, hotkeys, `GameIds` | Patterns only; the type names will differ | Plan steps 2 and 3 |
 | Museum `tools/cloud-setup.sh` (Cpp2IL + Il2CppInterop generator in the cloud) | Yes, with `TPM_GAME_ASSEMBLY`/`TPM_METADATA` pointed at Campus files and `TPM_UNITY_VERSION` set to Campus's Unity 2020 version | `il2cpp-meta-dump.py` reads metadata v31 only; Unity 2020 writes v27, so use Cpp2IL (cloud-setup) or Il2CppDumper for names |
 | Hospital `src/Mod` (UMM, Mono Harmony, bot) | No | Different runtime |
-| Steam transport | Later | Museum found the game's Steamworks.dll stripped of networking; expect the same; TCP first |
+| Steam transport | Done in code (simulated tests) | Flat steam_api64 backend shared with Museum: Host via Steam, invites, Join Game, relay. See `docs/STEAM.md` |
 
 ## The scaffold (`campus/`)
 

@@ -69,6 +69,8 @@ sealed class FakeSteam : IP2PBackend, IP2PQueueInfo
     readonly HashSet<ulong> _accepted = new HashSet<ulong>();
     ulong _lobbyResult; double _lobbyReadyAt = -1; ulong _pendingLobby; bool _pendingCreate; int _pendingMax;
 
+    public FakeSteamNet Net { get { return _net; } }
+
     public FakeSteam(FakeSteamNet net, ulong id, string name) { _net = net; MyId = id; Name = name; }
 
     public void Pump()
