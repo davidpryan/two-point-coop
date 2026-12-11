@@ -182,6 +182,12 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   Also found: `GameTime.Init` was never hit even with the museum running (InLevel stayed false; fixed with a fallback lookup),
   and run-autotest printed PASS for `fail=1` (Read-SharedLines' array was wrapped again with @(); fixed).
 
+- Bisect round 2 (2026-12-11): `-Only` base6 + Sys_AddObjective crashes (-36863); base6 + each half of the other 16 loads,
+  and smoke-solo passed 12/12 for the first time (GameTime fallback worked). With Sys_AddObjective skipped a second crash shows
+  (access violation 0xC0000005, last hits Raid_End then Inv_NoCursor; not the Inv_* hooks). Common factor: Il2CppSystem.Nullable
+  parameters. PatchGuard now refuses every hook whose target takes one (Sys_AddObjective, Raid_Start, ItemX_Tint,
+  GuestEconomy_Modify5/7/Earned; patchcheck lists them as NULLABLE) until they hook a caller instead.
+
 ## Finding a crash without screen control
 
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
