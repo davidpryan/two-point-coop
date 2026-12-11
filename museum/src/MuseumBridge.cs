@@ -21,12 +21,38 @@ namespace TpmCoop
     /// the client loads it through the game's own level load from wherever it is (Join/JoinFlow.cs) without touching its
     /// own career or slots (Join/SaveGuard.cs).
     ///
-    /// Singletons: managers derive from TPS.Core.StaticGameSystem&lt;T&gt; (static Instance). GameTime is not one; it is
-    /// cached by the GameTime.Init / Destroy postfixes.</summary>
+    /// Singletons: managers derive from TPS.Core.StaticGameSystem&lt;T&gt; (static Instance). GameTime is not one; see <see cref="Time"/>.</summary>
     public sealed class MuseumBridge : IGameBridge
     {
         public static MuseumBridge Instance { get; private set; }
-        public static GameTime Time;           // set by Patches (GameTime.Init postfix), cleared on Destroy
+        /// <summary>The level's GameTime. Set by the GameTime.Init postfix and cleared on Destroy; when that hook never fires (live
+        /// run 4 of the bisect: the museum ran but "GameTime ready" was never logged), it is found through the loaded level's
+        /// LevelAnalyticsManager._gameTime [guess: that manager keeps the level's clock] and tied to that level.</summary>
+        public static GameTime Time
+        {
+            get
+            {
+                try
+                {
+                    var lm = LevelManager.Instance;
+                    var lvl = lm != null ? lm.Level : null;
+                    if (lvl == null) return _timeLevel == IntPtr.Zero ? _time : null;
+                    if (_time != null && (_timeLevel == IntPtr.Zero || _timeLevel == lvl.Pointer)) return _time;
+                    if (lm.LoadingLevel) return null;
+                    var la = lvl.LevelAnalyticsManager;
+                    var t = la != null ? la._gameTime : null;
+                    if (t == null) return null;
+                    _time = t; _timeLevel = lvl.Pointer;
+                    if (!_timeFallbackSaid) { _timeFallbackSaid = true; CoopPlugin.Say("[coop] GameTime found through the level (the Init hook did not fire)"); }
+                    return _time;
+                }
+                catch (Exception) { return _timeLevel == IntPtr.Zero ? _time : null; }
+            }
+            set { _time = value; _timeLevel = IntPtr.Zero; }
+        }
+        static GameTime _time;
+        static IntPtr _timeLevel;
+        static bool _timeFallbackSaid;
 
         /// <summary>True while the bridge itself calls game methods, so the intercepts let those calls through.</summary>
         public static bool Applying;
