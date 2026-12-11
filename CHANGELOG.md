@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.15 (2026-12-11)
+
+- Test bot: coop-suite also runs coop-contest's body (after features, before joinedge), so competing commands share the suite's one game start and join.
+- Test bot: `reject-applicant` on the host runs the clock at top speed while the pool is empty (as `hire` does), and coop-features runs speed 3 around the client's reject.
+
 ## Hospital 0.14.14 (2026-12-11)
 
 - Fix: joining while the host has a room in blueprint edit no longer reports a missing vomit item and resyncs twice. Transient clutter (vomit, litter) is local sim and no longer gets a NetId, on the host or the client, so the join lists stay the same.

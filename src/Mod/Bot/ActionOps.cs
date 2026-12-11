@@ -269,7 +269,24 @@ namespace TwoPointCoop.Mod.Bot
             try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), MapStaff(c.Line.Arg(0)), true); }
             catch (Exception) { return StepResult.Fail("usage: reject-applicant <Doctor|Nurse|Assistant|Janitor>"); }
             JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
-            if (pool.Applicants.Count == 0) return StepResult.Pending;
+            if (pool.Applicants.Count == 0)
+            {
+                // as hire: the host runs the clock at the fastest speed until one applies (a client waits on the host's clock)
+                if (!Client && c.Line.Opt("fast") != "0" && !c.State.ContainsKey("speed0"))
+                {
+                    GameTime gt = Game.GameTime;
+                    c.State["speed0"] = gt.TimeScaleIndex; c.State["paused0"] = gt.IsPausedByUser;
+                    gt.IsPausedByUser = false; gt.TimeScaleIndex = 3;
+                }
+                c.Note = "waiting for a " + type + " applicant (the pool fills over game time)";
+                return StepResult.Pending;
+            }
+            if (c.State.ContainsKey("speed0"))
+            {
+                GameTime gt = Game.GameTime;
+                gt.TimeScaleIndex = c.Get<int>("speed0"); gt.IsPausedByUser = c.Get<bool>("paused0");
+                c.State.Remove("speed0");
+            }
             JobApplicant app = pool.Applicants[pool.Applicants.Count - 1];
             if (Client)
             {
