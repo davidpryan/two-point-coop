@@ -1,4 +1,4 @@
-# Systems beyond coop-suite on one boot and one join: loans, staff operations. A = host, B = client.
+# Systems beyond coop-suite on one boot and one join: loans, staff operations, item placement and moves. A = host, B = client.
 log coop-systems starting as %role (%name)
 [host] new-sandbox map=0 mode=0
 [host] wait-until in-level timeout=60
@@ -9,6 +9,7 @@ barrier joined
 
 include economy
 include staff-ops
+include items
 
 expect-no-resync
 digest

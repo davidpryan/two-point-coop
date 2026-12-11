@@ -167,7 +167,7 @@ turns that off) on top of the muted low-settings file.
 | `sell-item` | sells the placed, sellable item with the lowest entity id (the same item on every copy) and waits until it is gone; on a client it is a request | `BuildLogic.SellItem` |
 | `mark <key>` | remembers a digest number for `expect-change` | |
 | `expect-change <key> <delta> [settle=5]` | waits until the key is exactly mark+delta and stays there `settle` s; fails at once if it goes past (something applied twice) | |
-| `act <ActionKind\|op> key=value ...` | submits one synced action like a player's request (client: request; host: applied and broadcast). `$staff`, `$staff2`, `$item`, `$room` = lowest host ids | `CoopSession.Submit` |
+| `act <ActionKind\|op> key=value ...` | submits one synced action like a player's request (client: request; host: applied and broadcast). `$staff`, `$staff2`, `$item`, `$room` = lowest host ids; `$newest` = highest-id placed item; `$itemdef`, `$itemarea`, `$itemlp+N` = the first placed item's definition, area and local position moved N along x. Bot digest adds `sum.salary`, `newest.id`, `newest.pos`, `newest.rot` | `CoopSession.Submit` |
 | `leave` | leaves (client) or stops hosting (host) | `CoopController.Leave` |
 | `wait-clients N` | host: exactly N clients active | |
 | `wait-until no-session` | the session is gone (client: Closed) | |

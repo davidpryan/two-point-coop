@@ -139,6 +139,14 @@ namespace TpmCoop.Testing
                         long sal = 0; var sm = StaffManager.Instance;
                         if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) sal += st.Salary;
                         d["sum.salary"] = sal.ToString(Inv);
+                        var nw = PlacedItem(true);
+                        if (nw != null)
+                        {
+                            var wp = nw.WorldPosition;
+                            d["newest.id"] = GameIds.HostId(nw).ToString(Inv);
+                            d["newest.pos"] = Math.Round(wp.x, 1).ToString(Inv) + "," + Math.Round(wp.z, 1).ToString(Inv);
+                            d["newest.rot"] = Math.Round(nw.LocalRotation).ToString(Inv);
+                        }
                     }
                     catch (Exception) { }
                 }
@@ -457,6 +465,19 @@ namespace TpmCoop.Testing
                     int n = v == "$staff" ? 0 : 1;
                     return ids.Count > n ? ids[n].ToString(Inv) : null;
                 }
+                if (v == "$newest" || v.StartsWith("$itemdef", StringComparison.Ordinal) || v.StartsWith("$itemarea", StringComparison.Ordinal) || v.StartsWith("$itemlp", StringComparison.Ordinal))
+                {
+                    var it = v == "$newest" ? PlacedItem(true) : PlacedItem(false);
+                    if (it == null) return null;
+                    if (v == "$newest") return GameIds.HostId(it).ToString(Inv);
+                    if (v.StartsWith("$itemdef", StringComparison.Ordinal)) return BuildNet.DefId(it.Definition).ToString(Inv);
+                    if (v.StartsWith("$itemarea", StringComparison.Ordinal)) return GameIds.HostId(it.FloorArea).ToString(Inv);
+                    // $itemlp or $itemlp+N: the item's local position moved N along x
+                    double dx = v.Length > 7 ? Num(v.Substring(7), 0) : 0;
+                    var lp = it.LocalPosition;
+                    lp.x += (float)dx;
+                    return BuildNet.V(lp);
+                }
                 if (v == "$item" || v == "$room")
                 {
                     long best = long.MaxValue;
@@ -473,6 +494,20 @@ namespace TpmCoop.Testing
             }
             catch (Exception ex) { Bot.Out("resolve " + v + ": " + ex.Message); }
             return null;
+        }
+
+        /// <summary>The placed item with the lowest (or highest) host id: the same item on every copy.</summary>
+        static GameItemInstance PlacedItem(bool newest)
+        {
+            GameItemInstance best = null; long bestId = 0;
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null || !it.AddedToWorld) continue;
+                long id = GameIds.HostId(it);
+                if (id <= 0) continue;
+                if (best == null || (newest ? id > bestId : id < bestId)) { best = it; bestId = id; }
+            }
+            return best;
         }
 
         /// <summary>"wait-clients N" (host): exactly N clients active, e.g. 0 after the client left.</summary>

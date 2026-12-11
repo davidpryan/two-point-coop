@@ -13,17 +13,18 @@ player's request (tests the handler and the replay on the other copy, not the bu
 | Selling an item (both sides, same item at once) | conflicts | `sell-item` (BuildLogic.SellItem) |
 | Loans: take, repay, both at once | economy | `act TakeLoan/RepayLoan` |
 | Staff: salary, pay rise, breaks, fire, both fire at once | staff-ops | `act` |
+| Items: place, move, competing move, move vs sell | items | `act PlaceItem/MoveItem/SellItem` (copies of the first placed item) |
 | Window, leave, rejoin, dead-port join, host leaves | session-life | `window`, `leave`, `join`, `status`, TOAST log |
 | Focus loss, quicksave while hosting | host-idle, soak | `focus`, `quicksave` |
 
-Suites: `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops).
+Suites: `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items).
 `session-life` runs alone (it ends the session).
 
 ## Not tested in-game yet
 
 Needs placement steps first (the sandbox starts nearly empty):
 - Rooms: build, edit, move, delete, plots; renovations and construction progress.
-- Items: place and move (cursor commit), upgrades, procedural items, decor (tiles, wallpaper, tint, landscape), queues.
+- Items: the cursor commit path (act tests the handler), upgrades, procedural items, decor (tiles, wallpaper, tint, landscape), queues.
 - Rides and tracks.
 
 Need ids or definitions the bot does not pick yet:
