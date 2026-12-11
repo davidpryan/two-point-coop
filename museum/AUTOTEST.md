@@ -167,13 +167,15 @@ turns that off) on top of the muted low-settings file.
 | `sell-item` | sells the placed, sellable item with the lowest entity id (the same item on every copy) and waits until it is gone; on a client it is a request | `BuildLogic.SellItem` |
 | `mark <key>` | remembers a digest number for `expect-change` | |
 | `expect-change <key> <delta> [settle=5]` | waits until the key is exactly mark+delta and stays there `settle` s; fails at once if it goes past (something applied twice) | |
-| `act <ActionKind\|op> key=value ...` | submits one synced action like a player's request (client: request; host: applied and broadcast). `$staff`, `$staff2`, `$item`, `$room` = lowest host ids; `$newest` = highest-id placed item; `$plot` = lowest-id unbought plot; `$itemdef`, `$itemarea`, `$itemlp+N` = the first placed item's definition, area and local position moved N along x. Bot digest adds `sum.salary`, `newest.id`, `newest.pos`, `newest.rot`, `plots.building`, `plots.owned`, `rooms.open` | `CoopSession.Submit` |
+| `act <ActionKind\|op> key=value ...` | submits one synced action like a player's request (client: request; host: applied and broadcast). `$staff`, `$staff2`, `$item`, `$room` = lowest host ids; `$newest` = highest-id placed item; `$plot` = lowest-id unbought plot; `$def:Type[:n]` = the n-th loaded `TPS.Game.<Type>` definition by id; `$itemdef`, `$itemarea`, `$itemlp+N` = the first placed item's definition, area and local position moved N along x. Bot digest adds `sum.salary`, `newest.id`, `newest.pos`, `newest.rot`, `plots.building`, `plots.owned`, `rooms.open`, `ev.tempexhibit`, `ev.auction`, `ev.visits`, `ev.sponsors`, `ev.adoptads`, `n.campaigns` | `CoopSession.Submit` |
 | `leave` | leaves (client) or stops hosting (host) | `CoopController.Leave` |
 | `wait-clients N` | host: exactly N clients active | |
 | `wait-until no-session` | the session is gone (client: Closed) | |
 | `window open\|close`, `expect-ui` | the F8 window; fails on draw errors or when it cannot draw | `CoopUi` |
 | `status` | logs `STATUS phase= mode= stopped= lastError= fatal= session= status=` | |
 | `expect-toast <text>` | a notice with that text was shown (every notice is logged as `TOAST kind: text`) | |
+| `force vip\|inspection\|sponsor\|tempexhibit\|adoption\|auction\|raid` | host: runs that generator now (its HostOnly hook emits it to clients) | `VisitorManager.CreateVIP/CreateInspection`, `SponsorshipManager.GenerateRandomOffer`, `TemporaryExhibitManager.GenerateOffer`, `AnimalAdoptionManager.GenerateAdoption`, `AuctionsManager.StartAuction`, `CrimeManager.StartRandomRaid` |
+| `fuzz [seconds=120] [every=1.5] [seed=1] [actions=a,b]` | random valid actions from this copy every `every` s without waiting (Testing/Fuzz.cs); TRACE `fuzz n action args` per action | |
 | `include <name> [section=body] [as=tag]` | splices another scenario's steps in at load, so several scenarios share one boot and one join: only its lines between `section body` and the next `section` line (the whole file if it has none). Its barriers become `<tag>/<name>` (tag = the name, a repeat gets `#2`), its steps log as `<tag>: ...`. No role filter on the include line; nesting up to 4 | `Bot.Expand` |
 | `section <name>` | a marker for `include` only; dropped at load | |
 

@@ -16,6 +16,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "new-sandbox": case "load-level": return 240f;
                 case "wait-until": return 180f;
                 case "wait-days": return 900f;
+                case "random-actions": return 1800f;
                 case "hire": case "reject-applicant": case "hire-hold": case "fill-applicants": return 120f;
                 case "drop-staff": case "hire-place": case "edit-room-accept": return 30f;
                 case "wait-session": return 600f;
@@ -110,6 +111,13 @@ namespace TwoPointCoop.Mod.Bot
                 case "start-challenge": return ExtraOps.StartChallenge(c);
                 case "send-home": return Requested(c, () => NeedLevel(s, ExtraOps.SendHome), null, 0, false);
                 case "vaccinate": return Requested(c, () => NeedLevel(s, ExtraOps.Vaccinate), null, 0, false);
+                case "random-actions": return RandomOps.Run(c);
+                case "spawn-pest": return NeedLevel(s, EventOps.SpawnPest);
+                case "shoot-pest": return Requested(c, () => NeedLevel(s, EventOps.ShootPest), null, 0, false);
+                case "challenge-answer": return Requested(c, () => NeedLevel(s, EventOps.ChallengeAnswer), null, 0, false);
+                case "resign": return NeedLevel(s, EventOps.Resign);
+                case "award-kudosh": return NeedLevel(s, EventOps.AwardKudosh);
+                case "kudosh-unlock": return Requested(c, () => NeedLevel(s, EventOps.KudoshUnlock), null, 0, false);
                 case "room-who": return Requested(c, () => NeedLevel(s, ExtraOps.RoomWho), null, 0, false);
                 case "move-item": return JoinEdgeOps.MoveItem(c);
                 case "room-open": return Requested(c, () => ActionOps.RoomOpen(s), null, 0, false);
