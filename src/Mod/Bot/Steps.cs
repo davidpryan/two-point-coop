@@ -19,6 +19,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "hire": case "reject-applicant": return 120f;
                 case "wait-session": return 600f;
                 case "barrier": return 300f;
+                case "expect-report": return 30f;
+                case "manual-resync": return 300f;
                 case "expect": return 120f;      // waits through a join/resync load
                 case "expect-same-digest": return 30f;
                 case "wait-seconds": return 100000f;
@@ -67,6 +69,9 @@ namespace TwoPointCoop.Mod.Bot
                 case "expect-peer": return ExpectPeer(c);
                 case "expect-same-digest": return ExpectSameDigest(c);
                 case "barrier": return Sync.Barrier(c);
+                case "report-desync": return UxOps.ReportDesync(c);
+                case "expect-report": return UxOps.ExpectReport(c);
+                case "manual-resync": return UxOps.ManualResync(c);
                 case "expect-no-resync": return Sync.NoResync(c);
                 case "room-setting": return Requested(c, () => ActionOps.RoomSetting(s), null, 0, false);
                 case "edit-room": return ActionOps.EditRoom(c);
