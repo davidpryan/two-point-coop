@@ -388,30 +388,41 @@ namespace TpmCoop
 
     // ---- objectives: new objectives are picked on the host (GetNewConcurrentObjective is random); loads pass saveData
 
-    /// <summary>Host: every new objective (not from a save) goes out as objective.add with the id counter from before it was made.
-    /// Client: only that decision adds objectives (<see cref="MuseumSystems.ObjectiveDispatch"/>); local and replayed paths are blocked.
-    /// A blocked add inside a pinned replay moves the counter by one, as the host's objective did [guess: one id per Objective], so the
-    /// rest of the replay keeps the host's ids.</summary>
-    [HarmonyPatch(typeof(LevelObjectivesManager), nameof(LevelObjectivesManager.AddObjective))]
-    static class Sys_AddObjective
+    /// <summary>The random pick of new level objectives. LevelObjectivesManager.AddObjective is no longer hooked: its
+    /// ref Nullable&lt;ObjectiveSaveData&gt; parameter breaks the native trampoline and crashed every level load (live PC test).
+    /// The random part is LevelObjectivesManager.OnUpdate filling an empty concurrent slot: GetNewConcurrentObjective(index)
+    /// picks a definition, and when it is not null OnUpdate calls AddObjective(def, empty save) right away [asm 0x349f875].
+    /// Host: a pick made inside OnUpdate goes out as objective.add with the id counter as it is now (AddObjective runs next, so
+    /// this is the counter the objective is made with). Client: a pick inside OnUpdate returns null, so the slot stays empty and
+    /// only the host's objective.add adds objectives this way. Other new objectives (prestige, end of act, raids, loans, plots,
+    /// rewards) come from events every copy sees and now run on each copy [guess: deterministic]. Loads are untouched.</summary>
+    [HarmonyPatch(typeof(LevelObjectivesManager), nameof(LevelObjectivesManager.OnUpdate))]
+    static class Sys_ObjectiveUpdate
     {
-        static bool Prefix(ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData, ref Objective __result, out long __state)
+        internal static int Depth;
+        static void Prefix() { Depth++; }
+        static void Finalizer() { if (Depth > 0) Depth--; }
+    }
+
+    [HarmonyPatch(typeof(LevelObjectivesManager), nameof(LevelObjectivesManager.GetNewConcurrentObjective))]
+    static class Sys_ObjectivePick
+    {
+        static bool Prefix(ref ObjectiveDefinition __result)
         {
-            __state = 0;
-            bool fromSave = false;
-            try { fromSave = saveData != null && saveData.HasValue; } catch (Exception) { }
-            if (fromSave) return true;
-            if (DecisionHub.HostLive) { __state = GameIds.Next; return true; }
+            if (Sys_ObjectiveUpdate.Depth == 0) return true;
             if (!DecisionHub.ClientLive || MuseumSystems.ObjectiveDispatch) return true;
-            if (GameIds.Pinned) GameIds.Next = GameIds.Next + 1;
             __result = null;
             return false;
         }
-        static void Postfix(ObjectiveDefinition definition, ref Il2CppSystem.Nullable<ObjectiveSaveData> saveData, long __state)
+        static void Postfix(ObjectiveDefinition __result)
         {
-            if (!DecisionHub.HostLive || definition == null || __state == 0) return;
-            long id = GameIds.DefId(definition);
-            DecisionHub.Emit("objective.add", Sys.S(id), new Sys.W().L(id).L(__state).ToArray());
+            if (Sys_ObjectiveUpdate.Depth == 0 || !DecisionHub.HostLive || __result == null) return;
+            try
+            {
+                long id = GameIds.DefId(__result);
+                DecisionHub.Emit("objective.add", Sys.S(id), new Sys.W().L(id).L(GameIds.Next).ToArray());
+            }
+            catch (Exception ex) { CoopPlugin.Error("objective pick", ex); }
         }
     }
 }
