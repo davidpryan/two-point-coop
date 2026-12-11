@@ -110,8 +110,11 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] reject-applicant Janitor critical=0
 barrier a20 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# the host's hires emptied the Doctor pool: run the clock fast until one applies (was 35 s at speed 2 on the PC)
+[host] speed 3
 [client] reject-applicant Doctor critical=0
 barrier a21 timeout=120
+[host] speed 2
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
 [client] staff-break Doctor critical=0
 barrier a22 timeout=120
