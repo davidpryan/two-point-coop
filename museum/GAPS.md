@@ -15,6 +15,8 @@ With it:
 
 Limits: calls through delegates, interfaces and virtual methods, and code inlined by IL2CPP, are not in the graph. Burst/ECS jobs are native and cannot be patched at all.
 
+For handlers the graph can't explain, [tools/annot](tools/annot/) prints a method's machine code with every call, generic instance (`EntityManager.AddComponentData<ECPlayerRequestMaintenance>`), metadata use and string named, and a type's field offsets and vtable slots. That is how the inline ECS writes and field writes in batch 1 below were read. Its output is game-derived too: never commit it.
+
 ## Fixed
 
 **PR 57** (`Actions/UiActions.cs`): plot buy from the plot inspector, cafe menu slots, room and ride open/close, track ride reset, full repair, exhibit temperature, spirit room theme, habitat and terrarium theme, exhibit gear equip/unequip, room permissions, analysis cancel, renames (staff, guests, animals, exhibits, rides, habitats), adoption dismiss, job assignment from the staff inspector, training cancel from the training menu, and "start visit" on a client.
@@ -26,24 +28,22 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 - **Theft**: `CrimeManager.ToggleSteal` runs only on the host and is mirrored. Thieves are host guests, so on clients exhibits were never stolen, and the clients' own staff could "recover" exhibits.
 - **Hand tool drops**: picking up a staff member, guest or animal and dropping it (`CursorModePlaceCharacter.PlaceInWorld`, then `Character/Dropped`) now reaches the other copies. This covers dropping staff on jobs and zones, and exhibit animals into analysis rooms, vet rooms, aquariums and terrariums.
 
+**Batch 1 after PR 57** (`Actions/HandlerSync.cs`): maintenance priority (the `ECPlayerRequestMaintenance` tag and its icon), donation box collection (`ECDonationStand.CollectRequested`), picking or removing the staff member for a room, performance stage, full maintenance or item job (the widgets' `AssignStaffToJob`/`UnassignJob`, which write the job and staff drop links inline), lecture topic (`ECLectureTalk` plus its event), tour pause (`Tour.IsPaused`), send to vet room, and the exhibit dice spin.
+
 ## Still open
 
 ### Player actions not synced yet
 
 | Action | Game code (from the call graph) | Why it isn't done yet |
 |---|---|---|
-| Reveal a thief (guest inspector) | `InspectorMenuGuest.OnRevealThief` -> `CharacterModifiers.AddStatusEffectWithDuration` | Guests are host-only. Needs a host-side run of the inspector's logic for that guest |
-| Send an animal to the vet room | `InspectorMenuAnimal.OnVetRoom` -> `TerrariumUtils.RemoveAnimal` + an event | The event and its arguments are not visible (inlined raise) |
-| Maintenance priority, donation collection toggles | `InspectorMenu*.OnToggleMaintenancePriority/OnToggleDonationCollect` write ECS data inline | No managed call to hook. Capture at the handler, replay by writing the component |
-| Exhibit dice spin | `ECPExhibitDice.Spin(ref Entity)` | Random: make it host-only with a seed |
+| Reveal a thief (guest inspector) | `InspectorMenuGuest.OnRevealThief` writes `ECGuest` for every member of the guest's group, then `CharacterModifiers.AddStatusEffectWithDuration` | Guests are host-only, so the host has to run it. Not done yet |
+| Exhibit dice result | `ESExhibitDice.OnUpdate` -> `ECPExhibitDice.SetDiceResult` | The spin is synced (batch 1), but the roll still happens on each copy. Block it on clients and mirror the host's trait |
 | Temple activation, shrine | `Metagame.ModifyDevotion` | Career data (see below) |
 | Bankruptcy repossession choice | `BankruptcyMenu_ExhibitRepossession` -> `BankruptcyManager.AddExhibitForRepossession` | Bankruptcy also starts on every copy from the mirrored balance. Make the whole flow host-only |
-| Performance stage staff and permissions | `PerformanceStage.AssignStaff/UnassignStaff`, emotion and expert permission widgets, cooldown | Not started |
-| Staff count per room (+/-) | `WidgetStaffInRoom.OnIncreaseStaff/OnDecreaseStaff` | Calls not resolved in the graph |
-| Lecture topic | `LectureTopicMenu.OnSelectClicked` raises `Room/SelectLectureTopic` | Hook its listener |
+| Performance stage emotions, expert permissions, performance choice | emotion and expert permission widgets (`WidgetPerformanceStage*Permission`), `WidgetPerformanceStageSelection.ChangePerformance` | Staff picking on the stage is synced (batch 1); the rest is not started |
+| Staff count per room (+/-) | `WidgetStaffInRoom/WidgetStaffPerformanceStage.ModifyNumberOfJobs` -> `StaffWorkSchedule.RemoveJob`, job creation inline | The method belongs to the widget, and the add path creates the job through an unnamed generic. Read it with tools/annot next |
 | Wildlife sliders (cleanliness and others) | `InspectorPageWildlifeOverview` sliders write generic attributes | Same as the toggles above |
 | Staff outfits, entertainer outfits | `StaffCustomisationMenu`, `CharacterManager.AddOrUpdateOutfitForSpecialisation`, `EntertainerTour.AssignOutfit` | Cosmetic |
-| Tour pause | `InspectorMenuTour.OnTogglePause` | Calls not resolved |
 | Smelter, mulcher, item-on-item drops | `DropOnItem_Validator_*`, `Item/DroppedOnItem` | The drop goes through the item cursor: check it in the live test |
 | Location map rewards, POI unlock, theme enlightenment rewards | `RewardUtils.GiveAllRewards`, `WorldMap.UnlockPOI`, `ExhibitKnowledgeRatings.ClaimReward` | Partly career data. Decide which copy gets the reward |
 | Twitch viewer events | `Twitch.*` | Host only, blocked on clients (already) |

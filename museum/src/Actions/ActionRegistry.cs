@@ -49,7 +49,7 @@ namespace TpmCoop
             Try("Guests", GuestSync.Register);
             Try("UiActions", UiActions.Register);
             Try("SimSync", SimSync.Register);
-            Try("CharDrop", CharDrop.Register);
+            Try("CharDrop", CharDrop.Register); Try("HandlerSync", HandlerSync.Register);
             // feature files add themselves here
         }
 
