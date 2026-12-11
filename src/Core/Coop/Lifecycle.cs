@@ -211,6 +211,16 @@ namespace TwoPointCoop.Core.Coop
             return res;
         }
 
+        /// <summary>Host: may a client's kudosh purchase go through? Null = yes, otherwise the refusal reason.</summary>
+        public static string KudoshRefusal(bool known, bool owned, int cost, int silver)
+        {
+            if (!known) return "unknown kudosh item";
+            if (owned) return "already unlocked";
+            if (cost < 0) return "bad price";
+            if (silver < cost) return "not enough kudosh (" + silver + " of " + cost + ")";
+            return null;
+        }
+
         /// <summary>A short line for logs.</summary>
         public string Summary()
         {

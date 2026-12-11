@@ -240,7 +240,12 @@ namespace TwoPointCoop.Core.Coop
         static Dictionary<string, string> ReadCursorValues(PlayerInfo p)
         {
             var v = new Dictionary<string, string>();
-            if (p != null) { v["x"] = Wire.S(p.CursorX); v["y"] = Wire.S(p.CursorY); v["z"] = Wire.S(p.CursorZ); }
+            if (p != null)
+            {
+                v["x"] = Wire.S(p.CursorX); v["y"] = Wire.S(p.CursorY); v["z"] = Wire.S(p.CursorZ);
+                string h = HeldText.Clean(p.Held);
+                if (h.Length > 0) v["hd"] = h;   // optional: an older host ignores it
+            }
             return v;
         }
 

@@ -57,7 +57,7 @@ namespace TwoPointCoop.Mod.Bridge
                     return;
                 }
                 LevelWatch.Change ch = _watch.Observe(tok, loading, quitting);
-                if ((ch & LevelWatch.Change.Left) != 0) { _hostAway = true; RaiseLeft(AwayText(_watch.LeftBecause, app)); }
+                if ((ch & LevelWatch.Change.Left) != 0) { _hostAway = true; if (_watch.LeftBecause != "none") _sandboxAt = 0f; RaiseLeft(AwayText(_watch.LeftBecause, app)); }   // another level: everybody reloads anyway
                 else if (_hostAway && _watch.Current == 0)
                 {
                     string t = AwayText(loading ? "loading" : quitting ? "quitting" : "none", app);
@@ -75,6 +75,7 @@ namespace TwoPointCoop.Mod.Bridge
                     _saving = false;
                     var s = HostSaving; if (s != null) s(false, "");
                 }
+                SandboxResyncTick();
             }
             catch (Exception ex) { Log.Error("LifecycleTick", ex); }
         }
@@ -84,6 +85,24 @@ namespace TwoPointCoop.Mod.Bridge
             _awayText = text;
             Log.Write("BRIDGE lifecycle: the host's level is away: " + text);
             var h = HostLevelLeft; if (h != null) h(text);
+        }
+
+        /// <summary>Host: raised once after the host changed its sandbox settings mid-game; the runner resyncs every client.</summary>
+        public event Action SandboxChanged;
+        float _sandboxAt;
+
+        /// <summary>SandboxMenu applied settings to the running level (hooked after the fact). Clients resync once the menu is gone.</summary>
+        internal void NoteSandboxApplied()
+        {
+            if (Role == CoopRole.Host && Game.Level != null) _sandboxAt = Time.realtimeSinceStartup;
+        }
+
+        void SandboxResyncTick()
+        {
+            if (_sandboxAt <= 0f || _hostAway || Time.realtimeSinceStartup - _sandboxAt < 1.5f) return;
+            _sandboxAt = 0f;
+            Log.Write("BRIDGE sandbox settings changed by the host: resyncing every client");
+            var h = SandboxChanged; if (h != null) h();
         }
 
         /// <summary>A save is about to run on the host (autosave, quicksave, save-as, metagame save): clients are told so they hold their

@@ -1,0 +1,212 @@
+# coop-marathon: A=host, B=client (run-autotest.ps1 -Scenario coop-marathon -Names A,B -Port 7787 -TimeoutMinutes 120).
+# A long two-player session: a larger hospital at speed 3 for about 13 game months (26 blocks of 15 days), so monthly and yearly
+# cycles, VIPs, inspections, emergencies, epidemics, machine wear, staff demands and level-ups all get a chance to happen.
+# The client also acts every few blocks (hire, build, place, settings) while the sim runs. Every block both copies meet at a
+# barrier and the client compares the stream-ordered digest keys with the host's; the end checks that nothing resynced.
+log coop-marathon starting as %role
+[host] new-sandbox balance=20000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+barrier joined timeout=600
+
+[host] build-room GPOffice auto 5 5
+[host] build-room GPOffice auto 5 5 critical=0
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] build-room Ward auto 8 8 critical=0
+[host] build-room XRay auto 7 7 critical=0
+[host] build-room StaffRoom auto 6 6 critical=0
+[host] build-room Training auto 7 7 critical=0
+[host] build-room Research auto 7 7 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] hire Doctor room=GPOffice
+[host] hire Doctor
+[host] hire Doctor critical=0
+[host] hire Nurse critical=0
+[host] hire Nurse critical=0
+[host] hire Assistant
+[host] hire Janitor critical=0
+[host] hire Janitor critical=0
+[host] open-hospital
+barrier built timeout=600
+expect-same-digest keys=rooms,items,hospital-items,staff critical=0
+[host] speed 3
+[host] wait-until patients >= 1 timeout=400 critical=0
+barrier flowing timeout=600
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m1 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m2 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m3 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] hire Doctor critical=0
+[client] hire Nurse critical=0
+barrier m3a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m4 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m5 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m6 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] build-room GPOffice auto 5 5 critical=0
+[client] place-item Bench auto 0 critical=0
+barrier m6a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m7 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m8 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m9 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] hire Janitor critical=0
+[client] item-maint any repair critical=0
+barrier m9a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m10 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m11 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m12 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] build-room Pharmacy auto 6 6 critical=0
+[client] hire Nurse critical=0
+barrier m12a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m13 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m14 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m15 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] hire Assistant critical=0
+[client] place-item Bench auto 0 critical=0
+barrier m15a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m16 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m17 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m18 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] item-maint any upgrade critical=0
+[client] hire Doctor critical=0
+barrier m18a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m19 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m20 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m21 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] build-room StaffRoom auto 6 6 critical=0
+barrier m21a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m22 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m23 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m24 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+[client] hire Janitor critical=0
+barrier m24a timeout=300
+expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+
+[host] wait-days 15 timeout=1800
+barrier m25 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+[host] wait-days 15 timeout=1800
+barrier m26 timeout=1800
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+digest
+
+# Final: freeze the game so the counters stop moving, then compare outcomes and balance.
+[host] pause on
+barrier final timeout=300
+wait-seconds 4
+expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes day-tolerance=1 critical=0 timeout=60
+expect-no-resync critical=0
+digest
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit

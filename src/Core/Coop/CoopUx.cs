@@ -53,7 +53,7 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.RejectApplicant: case ActionKind.StaffBreak: case ActionKind.StaffOutfit:
                     return PermCategory.Staff;
                 case ActionKind.SetPrice: case ActionKind.SetSalary: case ActionKind.TakeLoan: case ActionKind.RepayLoan:
-                case ActionKind.StartCampaign: case ActionKind.AssignResearch: case ActionKind.HospitalPolicy:
+                case ActionKind.StartCampaign: case ActionKind.AssignResearch: case ActionKind.HospitalPolicy: case ActionKind.KudoshUnlock:
                     return PermCategory.Finance;
                 case ActionKind.SetSpeed: case ActionKind.SetPause:
                     return PermCategory.Speed;
@@ -151,6 +151,30 @@ namespace TwoPointCoop.Core.Coop
             while (q.Count > 0 && now - q.Peek() >= Window) q.Dequeue();
             if (q.Count >= Count) return false;
             q.Enqueue(now);
+            return true;
+        }
+    }
+
+    /// <summary>One manual resync per <see cref="Seconds"/> per player (the Resync button): the client greys its button for that long,
+    /// and the host applies the same limit to each client so one cannot make it save the hospital over and over.</summary>
+    public sealed class ResyncGate
+    {
+        public double Seconds = 10;
+        readonly Dictionary<string, double> _last = new Dictionary<string, double>(StringComparer.Ordinal);
+
+        /// <summary>Seconds until this player may ask again (0 = now).</summary>
+        public double Remaining(string who, double now)
+        {
+            double t;
+            if (!_last.TryGetValue(who ?? "", out t)) return 0;
+            return Math.Max(0, Seconds - (now - t));
+        }
+
+        /// <summary>True (and starts the cooldown) when this player may ask now.</summary>
+        public bool Allow(string who, double now)
+        {
+            if (Remaining(who, now) > 0) return false;
+            _last[who ?? ""] = now;
             return true;
         }
     }
@@ -254,6 +278,7 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.StaffResign: return "had a staff member resign";
                 case ActionKind.StaffJobs: return "changed staff jobs";
                 case ActionKind.StaffOutfit: return "changed an outfit";
+                case ActionKind.KudoshUnlock: return "spent kudosh on an unlock";
                 case ActionKind.SetPrice: return string.IsNullOrEmpty(n) ? "changed a price" : "changed the price of " + n;
                 case ActionKind.StartCampaign: return a.Get("cancel") == "1" ? "cancelled a campaign" : "started a campaign";
                 case ActionKind.TakeLoan: return string.IsNullOrEmpty(a.Get("amount")) ? "took a loan" : "took a loan of " + a.Get("amount");
@@ -324,5 +349,48 @@ namespace TwoPointCoop.Core.Coop
     public static class SyncText
     {
         public static string Of(SyncLevel l) { return l == SyncLevel.Ok ? "in sync" : l == SyncLevel.Busy ? "syncing" : "out of sync"; }
+    }
+
+    /// <summary>The held-object label on a remote cursor: one short printable line (what travels in the optional "hd" field).</summary>
+    public static class HeldText
+    {
+        public const int MaxLength = 24;
+        public static string Clean(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in s) { if (c >= ' ' && c != '\u007f' && c != '<' && c != '>') sb.Append(c); if (sb.Length >= MaxLength) break; }
+            return sb.ToString().Trim();
+        }
+    }
+
+    public sealed class PingMark { public int From; public string Name = ""; public float X, Y, Z; public double Born; }
+
+    /// <summary>Live ping markers: one per player (a new ping replaces that player's old one), gone after <see cref="Life"/> seconds.</summary>
+    public sealed class PingBoard
+    {
+        public const double Life = 5.0;
+        /// <summary>The host lets one player send at most MaxPerWindow pings per Window seconds.</summary>
+        public const int MaxPerWindow = 3; public const double Window = 6.0;
+        readonly List<PingMark> _marks = new List<PingMark>();
+
+        public static bool Valid(float x, float y, float z)
+        {
+            return IsOk(x) && IsOk(y) && IsOk(z);
+        }
+        static bool IsOk(float f) { return !float.IsNaN(f) && !float.IsInfinity(f) && Math.Abs(f) < 100000f; }
+
+        public void Add(int from, string name, float x, float y, float z, double now)
+        {
+            _marks.RemoveAll(m => m.From == from);
+            _marks.Add(new PingMark { From = from, Name = name ?? "", X = x, Y = y, Z = z, Born = now });
+        }
+        /// <summary>The markers still alive at <paramref name="now"/> (expired ones are dropped).</summary>
+        public List<PingMark> Active(double now)
+        {
+            _marks.RemoveAll(m => now - m.Born >= Life);
+            return new List<PingMark>(_marks);
+        }
+        public void Clear() { _marks.Clear(); }
     }
 }

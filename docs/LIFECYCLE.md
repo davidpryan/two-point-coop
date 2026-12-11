@@ -64,6 +64,17 @@ metagame for a sandbox host), **in memory only**:
 co-op quits to the menu with `QuitToMenuDontSave`. So the mirrored values live and die with the session. If the client quits the game process while still
 in the host's hospital, the game's own quit path calls the same blocked save methods.
 
+**Kudosh purchases** (`Lifecycle/KudoshShop.cs`): a client's `Metagame.UnlockItem(spendSilver:true)` (build ribbon, room/staff customisation) is a `KudoshUnlock`
+request (`token` = the career token `Type|name`; skipped on the metagame the host's level was loaded into only). The host checks `CareerState.KudoshRefusal`
+(unknown, owned, too dear), then spends its own kudosh through the same game call; the unlock and the lower kudosh reach clients with the career mirror. The client
+does nothing locally, so no free unlock. A refusal is the usual "host refused" notice. The host's own purchases need no request: the mirror carries them.
+
+**Bankruptcy**: `HospitalFailState.IssueForeclosureLetter` is skipped on a client (`Life_ForeclosureLetter`); only the host's letter acts, and its
+"open the map / reload" ends the host's level, which clients follow through the level-change flow. The warning letter still shows everywhere.
+
+**Sandbox settings changed mid-game**: `SandboxMenu.ApplyAndSaveSettings` on the host (Life_SandboxApplied) arms `SandboxChanged`; once the host is back in its
+level (1.5 s, not away) the runner resyncs every active client, and the snapshot header carries the new settings.
+
 Sandbox: items the host unlocks after the start (research, kudosh shop) now sync the same way (was a documented gap).
 
 Known limits: the map UI of a client that already has the world map open refreshes at its next open (no `OnHospitalUnlocked` replay); an unlock the client

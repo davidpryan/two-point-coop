@@ -48,6 +48,7 @@ H	Bridge_JobAltToggle	TH20.StaffMenuRowProvider.OnAlternativeTogglePressed(TH20.
 H	Bridge_JobColumn	TH20.StaffMenuRowProvider.OnColumnPressed(TH20.JobDescription)	public	instance
 H	Bridge_JobRow	TH20.StaffMenuRowProvider.OnRowPressed(TH20.Staff)	public	instance
 H	Bridge_JobToggle	TH20.StaffJobToggle.OnToggled()	public	instance
+H	Bridge_KudoshUnlock	TH20.Metagame.UnlockItem(TH20.ISilverUnlockable;System.Boolean;System.Boolean)	public	instance
 H	Bridge_LetterRemove	TH20.Notifications.Remove(TH20.NotificationMessage;System.Boolean)	public	instance
 H	Bridge_LetterSend	TH20.Notifications.Send(TH20.NotificationMessage)	public	instance
 H	Bridge_LetterTimeoutScope	TH20.Notifications.Update()	public	instance
@@ -158,8 +159,10 @@ H	Bridge_WhoCanUseToggle	TH20.WhoCanUseRoom.ToggleMember(System.Int32;System.Int
 H	Bridge_WorkLife	TH20.WorkLifeBalanceManager.SetWorkLifeBalance(TH20.StaffDefinition+Type;System.Int32;System.Single)	public	instance
 H	Bridge_WorkLifeFlush	TH20.MainScript.Update()	nonpublic	instance
 H	Life_AutoSave	TH20.App.AutoSaveDeferred()	public	instance
+H	Life_ForeclosureLetter	TH20.HospitalFailState.IssueForeclosureLetter()	nonpublic	instance
 H	Life_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance
 H	Life_QuickSaveInstantly	TH20.App.QuickSaveInstantly()	public	instance
+H	Life_SandboxApplied	TH20.SandboxMenu.ApplyAndSaveSettings()	nonpublic	instance
 H	Life_SaveAs	TH20.App.Save(System.String)	public	instance
 H	Life_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance
 H	Hook_MainScriptUpdate	TH20.MainScript.Update()	nonpublic	instance
