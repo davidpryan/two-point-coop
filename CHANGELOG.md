@@ -10,6 +10,20 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 - Two Point Hospital: if a player's game fails to repeat another player's action, it now reloads the host's game by
   itself (at most once every 30 seconds), instead of staying different from the host's without anyone noticing.
+- Two Point Hospital: players (not the host) can no longer load a save, quick-load, restart the level or start another
+  hospital while connected ("Leave the co-op game first"). Online challenges are off during co-op.
+- Two Point Hospital: a player's yearly review waits briefly for the host's awards, so everyone gets the same awards.
+- Two Point Hospital: challenge patients (special patients, earthquakes, hordes), aliens, time-period and time-portal
+  patients now behave on every player's game as on the host's. Horde waves, countdown, construction and income bonus,
+  time tunnel eras and random research-point rewards follow the host.
+- Two Point Hospital: "Cancel course" on a training room works for every player; pupils dropped from a shrunk training
+  room, staff promotion readiness and machine upgrade levels follow the host.
+- Two Point Hospital: a hired applicant leaves your hire list at once; "apply to all" room styles also set the default for
+  new rooms of that type.
+- Two Point Hospital: pests are the same for everyone (the host's game decides where they appear and when they go), and a
+  player's shot counts toward the hospital's objectives.
+- Two Point Hospital: the out-of-step check also compares where items stand, research desk projects, plots, active loans
+  and staff salaries, and no longer reports a difference while someone is moving an item or editing a room.
 
 ## Hospital 0.11.2 (2026-12-11)
 

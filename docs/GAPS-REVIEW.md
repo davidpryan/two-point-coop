@@ -1,4 +1,4 @@
-# Hospital co-op gap review (2026-12-11, mod 0.10.9)
+# Hospital co-op gap review (2026-12-11, mod 0.10.9; status updated for 0.11.x)
 
 A second read for anything players see that is still not synced or can drift, after the work in docs/FEATURES.md (W1 to W8,
 (a) (b) (c), open items O1 to O8). Gaps already being closed elsewhere are left out: kudosh purchases, bankruptcy, sandbox
@@ -37,3 +37,30 @@ chokepoint. Worth one grep of the decompile:
 * Any hire-menu option that costs money or changes the applicant pool besides hire and reject.
 * Inbox letters with choices other than diagnosis, treatment, optional objective, promotion, staff challenge and challenge
   notices (each would need the host-owned letter treatment of W5).
+
+## Status after the fix round (branch claude/project-thread-dl1m2e, [IL], compiled against 1.30.0, reflect-check 0 FAIL)
+
+A fresh decompile of 1.30.0 was swept for player actions (UI layer against every hook target) and simulation systems
+(random rolls, money/metagame/spawn paths, timers). Items found by that sweep are N1 to N9.
+
+| # | Status | Where |
+|---|---|---|
+| R1 | Fixed: resync after a failed replay; digest adds `world.itemhash`, `world.research`, `world.plots`, `world.loans`, `people.salaries`; counts no longer differ while an item is moved or a room is in blueprint edit | CoopSession.cs, DigestHashes.cs, GameBridge.Digest |
+| R2 | Fixed: client loads, quick-load, map launches, main menu buttons blocked with a toast | Lifecycle/ClientLoadGuard.cs |
+| R3 | Fixed: pests are host decisions (`pest` spawn/end), client shots are `DlcAction op=pest` | Sim/SimPests.cs |
+| R4 | Fixed: promotion readiness follows the host (`rdy` frame prop); XPMaxReached once per rank on clients | Sim/SimPromotion.cs |
+| R5 | Fixed: upgrade levels ride on `icond` | Sim/SimItems.cs |
+| R6 | Fixed: client's yearly review is held until the host's awards (15 s of running host, 120 s cap) | Sim/AwardsHold.cs |
+| R7 | Hire row fixed (HireRow.cs); the rest of R7 is by design; R8 still needs an in-game check | - |
+| N1 | Fixed: restart level blocked on clients (host restart is a level change) | ClientLoadGuard.cs |
+| N2 | Fixed: online challenges blocked during a session | ClientLoadGuard.cs |
+| N3 | Fixed: post-spawn follow-ups (`pspawn`: challenge patients, aliens, anachronistic, time portal) | Sim/SimSpawnFollowups.cs |
+| N4 | Fixed: horde / special-patient / earthquake-patient state (`chstate`, `horde` decision, income multiplier) | SimChallenges.cs, SimSpawnFollowups.cs |
+| N5 | Fixed: time tunnel era (`ttunnel`) | SimSpawnFollowups.cs |
+| N6 | Fixed: challenge reward research points (`rpick`) | SimSpawnFollowups.cs |
+| N7 | Fixed: training "Cancel course" (`TrainStaff cancel=1`), random pupil drop (`tdrop`) | Training.cs |
+| N8 | Fixed: "apply to all" room style default (`default=1`) | Intercepts/Actions cosmetic |
+| N9 | Left local (low): low-hygiene status effects, raccoon raid timing, eco rating from clutter (unconfirmed), alien daily rolls after arrival | - |
+
+The three [check] items: training can be cancelled (N7, fixed); the hire menu has no other paid option (only hire and
+reject); every letter with a choice is handled except restart level (N1, fixed).

@@ -39,13 +39,8 @@ namespace TwoPointCoop.Mod.Bridge
             var ws = Game.WorldState; var lv = Game.Level;
             if (ws == null || lv == null) return;
             var items = new List<string>(); var desks = new List<string>();
-            var rooms = new List<Room>(ws.AllRooms);
-            Room edited = null;
-            try { if (lv.BuildingLogic != null && lv.BuildingLogic.CurrentState == BuildingLogic.State.EditRoomBlueprint) edited = EditSync.EditedRoom(lv.BuildingLogic); }
-            catch (Exception) { }
-            if (edited != null && !rooms.Contains(edited)) rooms.Add(edited);
-            CursorRoomItem cur;
-            RoomItem held = HeldItem(out cur);
+            RoomItem held; FloorPlan heldFrom;
+            var rooms = DigestRooms(out held, out heldFrom);
             foreach (Room r in rooms)
             {
                 FloorPlan fp = r.FloorPlan;
@@ -85,6 +80,23 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 d["people.salaries"] = DigestLines.Hash(pay);
             }
+        }
+
+        /// <summary>The rooms the digest walks: AllRooms plus a room this copy has in blueprint edit; and the item this copy's
+        /// cursor is moving with the floor plan it was picked up from (null when unknown).</summary>
+        List<Room> DigestRooms(out RoomItem held, out FloorPlan heldFrom)
+        {
+            var lv = Game.Level; var ws = Game.WorldState;
+            var rooms = ws == null ? new List<Room>() : new List<Room>(ws.AllRooms);
+            Room edited = null;
+            try { if (lv != null && lv.BuildingLogic != null && lv.BuildingLogic.CurrentState == BuildingLogic.State.EditRoomBlueprint) edited = EditSync.EditedRoom(lv.BuildingLogic); }
+            catch (Exception) { }
+            if (edited != null && !rooms.Contains(edited)) rooms.Add(edited);
+            CursorRoomItem cur;
+            held = HeldItem(out cur); heldFrom = null;
+            MoveOrigin o;
+            if (held != null && _moveOrigins.TryGetValue(held, out o)) heldFrom = o.Fp;
+            return rooms;
         }
 
         static void AddItemLines(RoomItem it, Vector3 world, float rot, List<string> items, List<string> desks)
