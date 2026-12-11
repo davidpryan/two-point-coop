@@ -4,6 +4,8 @@ using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TPS.Core;
 using TPS.Game;
+using TPS.Game.UI;
+using GameEvent = TPS.Game.GameEvent;
 using TwoPointCoop.Core.Coop;
 using Color = unitycore::UnityEngine.Color;
 using V3 = unitycore::UnityEngine.Vector3;
@@ -13,7 +15,7 @@ namespace TpmCoop
     /// <summary>Item extras: tint colours, customisation swatches, upgrades and procedural (drawn) items.
     ///
     /// Actions (GameSpecific ops; item = GameItemInstance.ID):
-    ///  * op=tint item has=0|1 c=r,g,b,a prop=&lt;ETintColorProperty&gt;   GameItemInstance.SetTintColors(Nullable&lt;ECItemTintColors&gt;) [IL]
+    ///  * op=tint item has=0|1 c=r,g,b,a prop=&lt;ETintColorProperty&gt;   inspector colour-picker closures -> GameItemInstance.SetTintColors [asm]
     ///  * op=cust item cust=&lt;ItemCustomisation.ID, 0 = none&gt;            GameItemInstance.SetCustomisation(ItemCustomisation) [IL]
     ///  * op=upgrade item / op=upgrade.cancel item                       GameEvent/Item/RequestUpgrade, CancelUpgrade raised
     ///    through GameEvents (FinanceManager and StaffWorkSchedule listen) [IL names; guess: those two listeners are what the
@@ -265,37 +267,96 @@ namespace TpmCoop
 
     // ---- intercepts: tint, swatch
 
-    [HarmonyPatch(typeof(GameItemInstance), nameof(GameItemInstance.SetTintColors))]
-    static class ItemX_Tint
+    /// <summary>Tint changes from the inspectors' colour pickers. GameItemInstance.SetTintColors is no longer hooked: its
+    /// Nullable&lt;ECItemTintColors&gt; parameter breaks the native trampoline (live PC test). Its callers outside loads and the
+    /// placement cursor are the eight inspector closures below (riprefs), which take the colours by value and call
+    /// item.SetTintColors(colours). The cursor's own tint travels with the placement (Items.Describe).</summary>
+    static class TintGate
     {
-        static bool Prefix(GameItemInstance __instance, Il2CppSystem.Nullable<ECItemTintColors> tintColors, out bool __state)
+        internal static bool Pre(GameItemInstance it, ECItemTintColors c, out bool report)
         {
-            __state = false;
+            report = false;
             try
             {
-                if (!ItemsExtra.Placed(__instance)) return true;
-                if (BuildNet.HostCapture) { __state = true; return true; }
+                if (it == null || !ItemsExtra.Placed(it)) return true;
+                if (BuildNet.HostCapture) { report = true; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op("tint");
-                a.Args["item"] = BuildNet.S(__instance.ID);
-                ItemsExtra.DescribeTint(tintColors, a);
+                a.Args["item"] = BuildNet.S(it.ID);
+                ItemsExtra.DescribeTint(new Il2CppSystem.Nullable<ECItemTintColors>(c), a);
                 return !BuildNet.Request(a);
             }
-            catch (Exception ex) { CoopPlugin.Error("ItemX_Tint", ex); return true; }
+            catch (Exception ex) { CoopPlugin.Error("tint gate", ex); return true; }
         }
 
-        static void Postfix(GameItemInstance __instance, Il2CppSystem.Nullable<ECItemTintColors> tintColors, bool __state)
+        internal static void Post(GameItemInstance it, ECItemTintColors c, bool report)
         {
-            if (!__state) return;
+            if (!report || it == null) return;
             try
             {
                 var a = BuildNet.Op("tint");
-                a.Args["item"] = BuildNet.S(__instance.ID);
-                ItemsExtra.DescribeTint(tintColors, a);
+                a.Args["item"] = BuildNet.S(it.ID);
+                ItemsExtra.DescribeTint(new Il2CppSystem.Nullable<ECItemTintColors>(c), a);
                 BuildNet.Report(a);
             }
-            catch (Exception ex) { CoopPlugin.Error("ItemX_Tint.Postfix", ex); }
+            catch (Exception ex) { CoopPlugin.Error("tint report", ex); }
         }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuEnhancerItem), nameof(InspectorMenuEnhancerItem._OnShowColorPickerMenu_b__35_0))]
+    static class ItemX_Tint_EnhancerItem
+    {
+        static bool Prefix(InspectorMenuEnhancerItem __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance.Item, newColors, out __state); }
+        static void Postfix(InspectorMenuEnhancerItem __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance.Item, newColors, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuExhibit), nameof(InspectorMenuExhibit._OnShowColorPickerMenu_b__77_0))]
+    static class ItemX_Tint_Exhibit
+    {
+        static bool Prefix(InspectorMenuExhibit __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance._item, newColors, out __state); }
+        static void Postfix(InspectorMenuExhibit __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance._item, newColors, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuExhibitRide), nameof(InspectorMenuExhibitRide._OnShowColorPickerMenu_b__86_0))]
+    static class ItemX_Tint_ExhibitRide
+    {
+        static bool Prefix(InspectorMenuExhibitRide __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance._item, newColors, out __state); }
+        static void Postfix(InspectorMenuExhibitRide __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance._item, newColors, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuItem), nameof(InspectorMenuItem._OnShowColorPickerMenu_b__73_0))]
+    static class ItemX_Tint_Item
+    {
+        static bool Prefix(InspectorMenuItem __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance.Item, newColors, out __state); }
+        static void Postfix(InspectorMenuItem __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance.Item, newColors, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuPerformanceStage), nameof(InspectorMenuPerformanceStage._OnShowColorPickerMenu_b__38_0))]
+    static class ItemX_Tint_PerformanceStage
+    {
+        static bool Prefix(InspectorMenuPerformanceStage __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance.Item, newColors, out __state); }
+        static void Postfix(InspectorMenuPerformanceStage __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance.Item, newColors, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuEntertainerTour), nameof(InspectorMenuEntertainerTour._OnShowColorPickerMenu_b__45_0))]
+    static class ItemX_Tint_EntertainerTour
+    {
+        static bool Prefix(InspectorMenuEntertainerTour __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance.Item, newColors, out __state); }
+        static void Postfix(InspectorMenuEntertainerTour __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance.Item, newColors, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuTour), nameof(InspectorMenuTour._OnShowColorPickerMenu_b__42_0))]
+    static class ItemX_Tint_Tour
+    {
+        static bool Prefix(InspectorMenuTour __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance.Item, newColors, out __state); }
+        static void Postfix(InspectorMenuTour __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance.Item, newColors, __state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuWildlife), nameof(InspectorMenuWildlife._OnShowColorPickerMenu_b__45_0))]
+    static class ItemX_Tint_Wildlife
+    {
+        static bool Prefix(InspectorMenuWildlife __instance, ECItemTintColors newColors, out bool __state) { return TintGate.Pre(__instance._item, newColors, out __state); }
+        static void Postfix(InspectorMenuWildlife __instance, ECItemTintColors newColors, bool __state) { TintGate.Post(__instance._item, newColors, __state); }
     }
 
     [HarmonyPatch(typeof(GameItemInstance), nameof(GameItemInstance.SetCustomisation))]

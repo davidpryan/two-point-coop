@@ -167,7 +167,7 @@ namespace TpmCoop
         }
 
         /// <summary>Random state followed by the level id counter (the record <see cref="Replay"/> reads).</summary>
-        static byte[] SeedWithCounter()
+        internal static byte[] SeedWithCounter()
         {
             var w = new Sys.W();
             WriteState(w);

@@ -13,9 +13,7 @@ namespace TpmCoop
     /// Money that guests make counts on the host only. The host's balance reaches clients through HostState (MuseumBridge), so a
     /// client's own guest income would only make its balance jump between mirrors and fill its monthly summaries with money the
     /// host never had. On a client in a live session, outside a bridge apply, these are skipped [IL: FinanceManager signatures]:
-    /// * <c>ModifyBalance</c> (both overloads) and <c>ModifyBalanceAsEarned</c> when the budget type is guest income (Donation,
-    ///   ItemsIncome, TicketSales, GiftShop, FoodSales, Tours, RideTickets, VIPSale, TrackRide) or the source character is a
-    ///   GuestInstance; they return 0;
+    /// * (no longer: ModifyBalance / ModifyBalanceAsEarned, see below)
     /// * <c>EarnFromItem</c> (shop/food/ride income from a character using an item) always.
     /// [guess] every guest payment reaches one of these managed methods (Burst code cannot call managed code, so ECS purchases
     /// must come back through a managed system or a GameEvent listener that calls them). Expenses are left alone here.
@@ -68,37 +66,10 @@ namespace TpmCoop
         }
     }
 
-    [HarmonyPatch(typeof(FinanceManager), nameof(FinanceManager.ModifyBalance),
-        new[] { typeof(long), typeof(Budget), typeof(Il2CppSystem.Nullable<V3>), typeof(GameObject), typeof(ManagedEntity) })]
-    static class GuestEconomy_Modify5
-    {
-        static bool Prefix(long amount, Budget budgetType, ManagedEntity sourceCharacterInstance, ref long __result)
-        {
-            if (!GuestEconomy.Skip(amount, budgetType, sourceCharacterInstance)) return true;
-            __result = 0; return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(FinanceManager), nameof(FinanceManager.ModifyBalance),
-        new[] { typeof(long), typeof(Budget), typeof(Il2CppSystem.Nullable<V3>), typeof(GameObject), typeof(ManagedEntity), typeof(bool), typeof(bool) })]
-    static class GuestEconomy_Modify7
-    {
-        static bool Prefix(long amount, Budget budgetType, ManagedEntity sourceCharacterInstance, ref long __result)
-        {
-            if (!GuestEconomy.Skip(amount, budgetType, sourceCharacterInstance)) return true;
-            __result = 0; return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(FinanceManager), nameof(FinanceManager.ModifyBalanceAsEarned))]
-    static class GuestEconomy_Earned
-    {
-        static bool Prefix(long amount, Budget budgetType, ManagedEntity sourceCharacterInstance, ref long __result)
-        {
-            if (!GuestEconomy.Skip(amount, budgetType, sourceCharacterInstance)) return true;
-            __result = 0; return false;
-        }
-    }
+    // FinanceManager.ModifyBalance (both overloads) and ModifyBalanceAsEarned are no longer hooked: their
+    // Nullable<Vector3> position parameter breaks the native trampoline (live PC test), and the game has no Nullable-free
+    // method under them. A client's own guest income from those paths now reaches its local balance until the next host state
+    // (4 per second) overwrites it, and it shows in the client's own monthly summary. EarnFromItem is still skipped.
 
     [HarmonyPatch(typeof(FinanceManager), nameof(FinanceManager.EarnFromItem))]
     static class GuestEconomy_EarnFromItem

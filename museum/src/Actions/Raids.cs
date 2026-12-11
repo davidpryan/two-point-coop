@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using TPS.Game;
 
@@ -45,22 +46,116 @@ namespace TpmCoop
         }
     }
 
-    [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.StartActiveRaid))]
-    static class Raid_Start
+    /// <summary>Raid starts without hooking StartActiveRaid: its Nullable&lt;CrimeRaid.SaveData&gt; parameter breaks the native
+    /// trampoline (live PC test: access violation). Its callers are hooked instead:
+    ///  * CrimeManager.OnUpdate (the raid timer calls StartActiveRaid directly): on a client the timer is held off for the call
+    ///    (_nextActiveRaidTime = MaxValue, restored after), so only the host's timer starts raids; on the host (outside a raid, to keep the per-frame cost down) a raid that began
+    ///    during the call is announced as crime.raid with the seed taken before the call.
+    ///  * StartRandomRaid, StartRaid, RewardCrime_StartRaid.Apply, TwitchEvent_CrimeEpidemic.OnApply: HostOnly (a client's own
+    ///    call is skipped; the host announces the raid it started).
+    /// The load paths (CustomLoad, StartDefaultRaid) are not hooked and run as is on every copy.</summary>
+    static class RaidScope
     {
-        static bool Prefix(Il2CppSystem.Nullable<CrimeRaid.SaveData> poolSave, out HostOnly.St __state)
+        public sealed class St { public HostOnly.St H; public bool Host; public IntPtr Before; public byte[] Seed; public double HeldTimer; public bool Held; }
+
+        static IntPtr _lastAnnounced;
+
+        internal static IntPtr Current()
         {
-            bool loading = false;
-            try { loading = poolSave != null && poolSave.HasValue; } catch (Exception) { }
-            if (loading) { __state = default(HostOnly.St); return true; }   // restoring a save: every copy runs it as is
-            return HostOnly.Pre(out __state);
+            try { var m = CrimeManager.Instance; var r = m != null ? m.CurrentRaid : null; return r != null ? r.Pointer : IntPtr.Zero; }
+            catch (Exception) { return IntPtr.Zero; }
         }
-        static void Postfix(CrimeRaidDefinition raidDef, HostOnly.St __state)
+
+        /// <summary>Host: announce the current raid if it is new since <paramref name="before"/>.</summary>
+        internal static void Announce(IntPtr before, byte[] seed)
         {
-            if (raidDef == null) __state.Emit = false;
-            HostOnly.Post(__state, "crime.raid", "", new Sys.W().I(raidDef == null ? 0 : raidDef.ID));
+            try
+            {
+                var m = CrimeManager.Instance;
+                var r = m != null ? m.CurrentRaid : null;
+                if (r == null || r.Pointer == before || r.Pointer == _lastAnnounced || seed == null) return;
+                _lastAnnounced = r.Pointer;
+                var def = r.Definition;
+                if (def == null) return;
+                var w = new Sys.W();
+                var all = new List<byte>(seed);
+                all.AddRange(w.I(def.ID).ToArray());
+                DecisionHub.Emit("crime.raid", "", all.ToArray());
+            }
+            catch (Exception ex) { CoopPlugin.Error("crime raid announce", ex); }
         }
-        static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
+
+        internal static bool Pre(out St st)
+        {
+            st = new St();
+            bool run = HostOnly.Pre(out st.H);
+            if (run && st.H.Emit) { st.Host = true; st.Before = Current(); st.Seed = st.H.Seed; }
+            return run;
+        }
+        internal static void Post(St st) { if (st != null && st.Host) Announce(st.Before, st.Seed); }
+        internal static void End(St st) { if (st != null) HostOnly.End(st.H); }
+    }
+
+    [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.OnUpdate))]
+    static class Raid_Timer
+    {
+        static void Prefix(CrimeManager __instance, out RaidScope.St __state)
+        {
+            __state = null;
+            try
+            {
+                if (DecisionHub.BlockLocal)
+                {
+                    __state = new RaidScope.St { Held = true, HeldTimer = __instance._nextActiveRaidTime };
+                    __instance._nextActiveRaidTime = double.MaxValue;
+                    return;
+                }
+                if (DecisionHub.HostLive && !__instance.IsInActiveRaid) __state = new RaidScope.St { Host = true, Before = RaidScope.Current(), Seed = HostOnly.SeedWithCounter() };
+            }
+            catch (Exception ex) { CoopPlugin.Error("raid timer", ex); }
+        }
+        static void Finalizer(CrimeManager __instance, RaidScope.St __state)
+        {
+            if (__state == null) return;
+            try
+            {
+                if (__state.Held) __instance._nextActiveRaidTime = __state.HeldTimer;
+                else RaidScope.Post(__state);
+            }
+            catch (Exception ex) { CoopPlugin.Error("raid timer end", ex); }
+        }
+    }
+
+    [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.StartRandomRaid))]
+    static class Raid_StartRandom
+    {
+        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state); }
+        static void Postfix(RaidScope.St __state) { RaidScope.Post(__state); }
+        static void Finalizer(RaidScope.St __state) { RaidScope.End(__state); }
+    }
+
+    [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.StartRaid))]
+    static class Raid_StartNamed
+    {
+        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state); }
+        static void Postfix(RaidScope.St __state) { RaidScope.Post(__state); }
+        static void Finalizer(RaidScope.St __state) { RaidScope.End(__state); }
+    }
+
+    [HarmonyPatch(typeof(RewardCrime_StartRaid), nameof(RewardCrime_StartRaid.Apply))]
+    static class Raid_Reward
+    {
+        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state); }
+        static void Postfix(RaidScope.St __state) { RaidScope.Post(__state); }
+        static void Finalizer(RaidScope.St __state) { RaidScope.End(__state); }
+    }
+
+    [HarmonyPatch(typeof(TwitchEvent_CrimeEpidemic), nameof(TwitchEvent_CrimeEpidemic.OnApply))]
+    static class Raid_Twitch
+    {
+        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state); }
+        static void Postfix(RaidScope.St __state) { RaidScope.Post(__state); }
+        static void Finalizer(RaidScope.St __state) { RaidScope.End(__state); }
     }
 
     [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.EndCurrentRaid))]
