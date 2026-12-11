@@ -7,6 +7,7 @@ using TwoPointCoop.Core.Coop;
 
 namespace TpmCoop.Testing
 {
+    // digest: MuseumBridge.Digest (stream-ordered: ticket, n.*) plus balance, speed, paused read here
     /// <summary>Step vocabulary of the Museum bot (museum/AUTOTEST.md has the table). Player actions go through the same game
     /// methods a button press reaches (GameTime.IncreaseTimeScale / TogglePause, ...), so on a client the co-op patches turn them
     /// into requests exactly as for a human.</summary>
@@ -74,7 +75,20 @@ namespace TpmCoop.Testing
 
         public static IDictionary<string, string> Digest()
         {
-            try { var b = MuseumBridge.Instance; return b == null ? new Dictionary<string, string>() : b.Digest(); }
+            try
+            {
+                var b = MuseumBridge.Instance;
+                var d = b == null ? new Dictionary<string, string>() : new Dictionary<string, string>(b.Digest());
+                // host-mirrored values, not in the session digest (they lag on purpose): the bot compares them with retries
+                if (b != null && b.InLevel && MuseumBridge.Time != null)
+                {
+                    var fm = FinanceManager.Instance;
+                    if (fm != null) d["balance"] = fm.Balance.ToString(Inv);
+                    d["speed"] = MuseumBridge.Time.TimeScaleIndex.ToString(Inv);
+                    d["paused"] = MuseumBridge.Time.IsPausedByUser ? "1" : "0";
+                }
+                return d;
+            }
             catch (Exception ex) { return new Dictionary<string, string> { { "error", ex.Message } }; }
         }
 

@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.12.3 (2026-12-11)
+
+- Testing only: unattended test runs ignore stray keyboard and gamepad input and recover from menus that pause time. No change for players.
+
 ## Hospital 0.12.2 (2026-12-11)
 
 - Two Point Hospital: a "Report a desync" button in the co-op window. One press makes every player's copy save its mod log, game state and a summary into a `CoopReports` folder next to the game; zip those folders from each PC and send them.
@@ -153,6 +157,12 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Player guides ([Hospital](docs/players/HOSPITAL.md), [Museum](docs/players/MUSEUM.md),
   [Troubleshooting](docs/players/TROUBLESHOOTING.md)), release zips (`tools/package.sh`), version stamping
   (`tools/version.sh`) and CI. No change to either mod.
+
+## Campus 0.1.0 (2026-12-11)
+
+Preview only: not run in a real campus yet, and joining is refused until the game's save and load names are confirmed.
+Pause and speed sharing, the co-op window (F8), TCP and Steam hosting, host-assigned object ids, seeded host-only
+outcomes and automatic resync are in place and tested without the game. Release zip: `tools/package.sh campus`.
 
 ## Museum 0.1.0 (2026-12-10)
 

@@ -17,3 +17,7 @@ obj/
 
 # release zips (tools/package.sh)
 dist/
+
+# python bytecode
+__pycache__/
+*.pyc

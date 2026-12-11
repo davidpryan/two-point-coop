@@ -54,6 +54,7 @@ namespace TpcCoop
             Bridge.Role = CampusRole.Solo;
             Bridge.DecisionSink = null;
             Bridge.ClientInStep = null;
+            Bridge.Ids.Reset();
             Bridge.LocalPlayer = 0;
         }
     }

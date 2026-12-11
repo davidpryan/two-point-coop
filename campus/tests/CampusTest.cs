@@ -24,7 +24,7 @@ static class CampusTest
         if (failed > 0) { lock (log) foreach (var l in log.Skip(Math.Max(0, log.Count - 40))) Console.WriteLine("  log: " + l); }
         Console.WriteLine(failed == 0 ? "CAMPUS PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "CAMPUS: " + failed + " FAILED");
         int more = 0;
-        foreach (var suite in new Func<int>[] { RunnerTest.Run, WindowTest.Run, JoinTest.Run, SteamTest.Run })
+        foreach (var suite in new Func<int>[] { RunnerTest.Run, WindowTest.Run, JoinTest.Run, IdsTest.Run, SeededTest.Run, SteamTest.Run })
         {
             int f = suite();
             if (f > 0) { lock (log) foreach (var l in log.Skip(Math.Max(0, log.Count - 40))) Console.WriteLine("  log: " + l); }
@@ -133,7 +133,7 @@ static class CampusTest
             var hg = new FakeCampus("host", 10);
             hg.Courses.Add("Scientography"); hg.Fee = 11000; hg.Money = 80000;
             games.Add(hg);
-            var host = CampusLink.Host(hg.Bridge, ht, new SessionOptions { Name = "host", ModVersion = "0.1.0", Os = "windows" });
+            var host = CampusLink.Host(hg.Bridge, ht, new SessionOptions { Name = "host", ModVersion = "0.1.0", Os = "windows", DigestSeconds = 0.2, DesyncLimit = 2, MinResyncSeconds = 0.5 });
             links.Add(host);
             var refused = new List<string>();
             for (int i = 0; i < 3; i++)
@@ -176,6 +176,26 @@ static class CampusTest
             Pump(links, () => games.All(g => g.Money == 123456), 10);
             Check(games.All(g => g.Money == 123456), "tcp: the host's balance is mirrored");
             Check(games.Skip(1).All(g => g.DigestText() == hg.DigestText()), "tcp: digests match: " + hg.DigestText());
+
+            // the host's balance moves every frame (income, wages) between host-state ticks: that alone is not a desync
+            int loads0 = games[1].Loads;
+            var drift = Stopwatch.StartNew();
+            Pump(links, () => { hg.Money += 13; return drift.Elapsed.TotalSeconds > 1.5; }, 3);
+            Check(games.Skip(1).All(g => g.Loads == loads0), "tcp: a host balance that changes every frame causes no resync");
+
+            // desync: a client's state drifts behind the bridge's back; the digest sees it and the host resyncs that client
+            int loadsBefore = games[3].Loads;
+            games[3].Students += 7;
+            games[3].Courses.Add("Knight School");
+            Pump(links, () => games[3].Loads > loadsBefore && games[3].Students == hg.Students, 15);
+            Check(games[3].Loads == loadsBefore + 1, "tcp: a drifted client is resynced automatically (loads " + loadsBefore + " -> " + games[3].Loads + ")");
+            Check(games[3].Students == hg.Students && games[3].Courses.SequenceEqual(hg.Courses), "tcp: after the resync it matches the host again");
+            Check(games[1].Loads == loadsBefore && games[2].Loads == loadsBefore, "tcp: clients in step are not reloaded");
+            Pump(links, () => false, 1);
+            Check(games[3].Loads == loadsBefore + 1, "tcp: and no resync loop follows");
+            games[3].PlayerAddCourse("Knight School");
+            Pump(links, () => games.All(g => g.Courses.Contains("Knight School")), 10);
+            Check(games.All(g => g.Courses.Contains("Knight School")), "tcp: the resynced client's actions still reach everyone");
 
             links[2].Dispose();
             Check(games[2].Bridge.Role == CampusRole.Solo, "leaving puts the bridge back to solo");

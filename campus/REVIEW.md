@@ -17,3 +17,8 @@ Running summary of reviews and gap sweeps for `campus/` (cloud only; nothing has
 | 9 | Patch targets could resolve to inherited base-class methods; the GameTime postfix could store another type | `Names.Method` prefers methods declared on the type; GameTime tracking checks the instance type and compares native pointers | type-check only |
 | 10 | Host broadcast a predicted speed (index ± 1) before the game clamped it | pause/speed gates are client-only; the host's real values reach clients through the host-state mirror | type-check only |
 | 11 | A truncated snapshot header could allocate up to 512 MB | size checked against the bytes left | JoinTest "a cut-short snapshot is refused" |
+
+## Desync check (cloud, Dec 11)
+
+- Core already compares digests every second and resyncs a client after 3 mismatches in a row. New TCP test: a client whose state drifts behind the bridge's back is reloaded once, matches the host again, clients in step are left alone, and no resync loop follows.
+- Found by a new test: the Campus digest held `balance`, `speed` and `paused`, which host state mirrors and which lag on purpose. With a balance that moves every frame the test resynced every client for nothing. The digest now follows docs/SESSION.md rule 5 (stream-ordered values only).

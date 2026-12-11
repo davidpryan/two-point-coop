@@ -54,6 +54,13 @@ namespace TpcCoop
             _table.On(ActionKind.SetSpeed, ApplySpeed);
         }
 
+        /// <summary>Object ids equal on every copy (host stamps actions, clients replay under Pin). Its counter is set by the
+        /// game side once the id names are confirmed; until then it does nothing.</summary>
+        public readonly CampusIds Ids = new CampusIds();
+        /// <summary>Seeded replay of host-only generation (see HostOnly).</summary>
+        public HostOnly Seeded { get { return _seeded ?? (_seeded = new HostOnly(this)); } }
+        HostOnly _seeded;
+
         public ICampusGame Game { get { return _game; } }
         public ActionTable Table { get { return _table; } }
 
@@ -82,7 +89,7 @@ namespace TpcCoop
             if (!host && !ClientGateOpen) return false;
             var a = new PlayerAction { Kind = kind, Player = LocalPlayer };
             for (int i = 0; i + 1 < kv.Length; i += 2) a.Args[kv[i]] = kv[i + 1];
-            if (host) a.Args["done"] = "1";
+            if (host) { a.Args["done"] = "1"; Ids.HostStamp(a); }
             try { LocalAction(a); } catch (Exception ex) { CampusLog.Error("LocalAction", ex); }
             return !host;
         }
@@ -123,6 +130,7 @@ namespace TpcCoop
             if (!InLevel) { refuse = "not in a campus"; return false; }
             // the host's own action, already done natively (Gate): nothing to apply, the session broadcasts it
             if (!replay && Role == CampusRole.Host && a.Get("done") == "1" && a.Player == LocalPlayer) return true;
+            if (!replay && Role == CampusRole.Host) Ids.HostStamp(a);
             ActionHandler h;
             if (!_table.TryGet(a, out h)) { refuse = ActionTable.Describe(a) + " is not supported in Two Point Campus co-op yet"; return false; }
             bool was = Applying;
@@ -166,6 +174,7 @@ namespace TpcCoop
                 s.Reputation = _game.Rating;
             }
             catch (Exception ex) { CampusLog.Error("read host state", ex); }
+            Ids.WriteHostState(s);
             foreach (var f in _features)
             {
                 try { f.ReadMirror(s.Extra); } catch (Exception ex) { CampusLog.Error("mirror read " + f.Name, ex); }
@@ -176,6 +185,7 @@ namespace TpcCoop
         public void ApplyHostState(HostState s)
         {
             if (Role != CampusRole.Client || !InLevel || s == null) return;
+            Ids.ReadHostState(s);
             bool was = Applying;
             Applying = true;
             try
@@ -223,13 +233,9 @@ namespace TpcCoop
         {
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
             if (!InLevel) return d;
-            try
-            {
-                d["balance"] = _game.Balance.ToString(Inv);
-                d["speed"] = _game.SpeedIndex.ToString(Inv);
-                d["paused"] = _game.PausedByUser ? "1" : "0";
-            }
-            catch (Exception ex) { CampusLog.Error("digest", ex); }
+            // Only values that follow the ordered action/decision stream (docs/SESSION.md rule 5): no balance, speed, pause or
+            // date. Host state mirrors those a few times a second and they lag on purpose; the balance moves every frame, so a
+            // client's copy is briefly behind at almost every digest and three in a row would resync it for nothing.
             foreach (var f in _features)
             {
                 try { f.Digest(d); } catch (Exception ex) { CampusLog.Error("digest " + f.Name, ex); }
@@ -248,7 +254,14 @@ namespace TpcCoop
 
         public void LoadSnapshot(byte[] save, Action<bool> done)
         {
-            try { _game.LoadLevel(save, done); }
+            // after every load of the host's save (join or resync) the level's counter is the host's again: forget the old
+            // exception map and move this copy's own objects to the high range
+            Action<bool> after = ok =>
+            {
+                if (ok && Role == CampusRole.Client) { Ids.Reset(); Ids.EnterClientRange(); }
+                if (done != null) done(ok);
+            };
+            try { _game.LoadLevel(save, after); }
             catch (Exception ex) { CampusLog.Error("LoadSnapshot", ex); if (done != null) done(false); }
         }
 

@@ -88,13 +88,18 @@ namespace TwoPointCoop.Mod
 
         internal static bool KeyGate(ref bool result)
         {
-            try { if (TypingNow) { result = false; return false; } } catch (Exception) { }
+            try { if (TypingNow || Unattended) { result = false; return false; } } catch (Exception) { }
             return true;
         }
 
+        /// <summary>An unattended test run ("noinput=1" in coop-test.flag, written by run-autotest.ps1 unless -AllowInput) while the bot
+        /// runs: the game sees no keys, buttons or axes (mouse is left alone: the bot's cursor tools may read it). A stray key press or a gamepad (Rewired reads pads in the
+        /// background) toggled pause and opened the pause menu in a marathon, freezing the clock for good.</summary>
+        internal static bool Unattended { get { return Testing.LowMemory.NoInput && Bot.TestBot.Running; } }
+
         internal static bool AxisGate(ref float result)
         {
-            try { if (TypingNow) { result = 0f; return false; } } catch (Exception) { }
+            try { if (TypingNow || Unattended) { result = 0f; return false; } } catch (Exception) { }
             return true;
         }
 
