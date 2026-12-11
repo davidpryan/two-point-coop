@@ -192,6 +192,7 @@ try {
     foreach ($c in $copies) {
         Say ('Starting ' + $c.Name + ' (' + $c.Role + ')...')
         $env:SteamAppId = $script:AppId; $env:SteamGameId = $script:AppId
+        $env:COOP_LISTEN_LOOPBACK = '1'   # the host listens on 127.0.0.1 only: no Windows firewall prompt for a test copy (Core Transport.Listen)
         $p = Start-Process -FilePath $c.Exe -ArgumentList $gameArgs -WorkingDirectory $c.Dir -PassThru
         $null = $p.Handle   # keeps the handle so ExitCode is readable after the game exits (Windows PowerShell 5.1)
         $procs[$c.Name] = $p
