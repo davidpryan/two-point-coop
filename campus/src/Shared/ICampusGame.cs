@@ -7,9 +7,10 @@ namespace TpcCoop
     /// <summary>Where co-op logs go. The plugin points these at BepInEx's log; tests at the console or a list.</summary>
     public static class CampusLog
     {
-        public static Action<string> Sink = s => { };
-        public static void Say(string s) { try { Sink(s); } catch (Exception) { } }
-        public static void Error(string what, Exception ex) { Say("[coop] ERROR " + what + ": " + ex); }
+        /// <summary>Same sink as the shared layer's TwoPointCoop.Shared.CoopLog.</summary>
+        public static Action<string> Sink { get { return TwoPointCoop.Shared.CoopLog.Sink; } set { TwoPointCoop.Shared.CoopLog.Sink = value; } }
+        public static void Say(string s) { TwoPointCoop.Shared.CoopLog.Say(s); }
+        public static void Error(string what, Exception ex) { TwoPointCoop.Shared.CoopLog.Error(what, ex); }
     }
 
     public enum CampusRole { Solo, Host, Client }

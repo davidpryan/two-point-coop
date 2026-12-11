@@ -93,6 +93,7 @@ namespace TpmCoop
         /// loaded by then is the host's, never this player's).</summary>
         public static void Begin(byte[] save, Action<bool> done)
         {
+            CoopPlugin.ApplyOnDemand("join");   // the save-lookup redirects (SaveGuard.cs), only ever needed from here
             if (done == null) done = ok => { };
             if (_plan != null)
             {

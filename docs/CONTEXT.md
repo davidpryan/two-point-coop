@@ -16,6 +16,7 @@ A short map of the project for people and agents. Read this instead of re-readin
 | Path | What |
 |---|---|
 | `src/Core/` | Game-free logic: net, decisions, digests, contract (`Coop/Contract.cs` ActionKind, append-only, sent by name), lifecycle/clock (`Coop/Lifecycle.cs`), item rules (`ItemCond.cs`). Also built into the Museum plugin (.NET). |
+| `src/Shared/` | Game-free co-op layer shared by the IL2CPP games (Campus now, Museum next): `GameRunner` (session lifecycle, TCP/Steam, reconnects), `CoopCfgBase` (coop.cfg), `CoopWindowModel` (F8 window rows/clicks/hotkeys), `CoopLog`, `GameWords`. A game adds a bridge link (`IGameLink`), a port (`IGamePort`) and an IMGUI drawer. Tested by `campus/tools/test.sh`; built in CI by `tools/ci/CoreNet6.csproj`. |
 | `src/Mod/` | Hospital mod (UMM + Harmony, Mono). `Bridge/` game hooks and apply code, `Bridge/Sim/` sim gates and digests, `Bridge/Edit/` actions, `Bot/` scripted test bot, `Testing/` autotest + LowMemory/mute, `CoopUi.cs` window. |
 | `tests/` | Game-free test suites (`tools/test.sh`). `tests/scenarios/*.txt` bot scenarios, embedded in the DLL. |
 | `hooks/` | Hook inventory per game version (`hooks-1.30.0.txt`). |
@@ -37,7 +38,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 ## Commands
 
 - Build: `tools/build-mod.sh <TPH_Data/Managed>` (in the cloud: `/mnt/user-data/uploads/TPH/TPH_Data/Managed`, copy at `/mnt/project-files/.ref/tph-1.30.0-managed/`).
-- Test: `tools/test.sh` (game-free suites + reflect-check).
+- Test: `tools/test.sh` (game-free suites + reflect-check). Internet tier (stalls, dead links, shared upload, far-away/mobile/slow-upload profiles, UPnP): `docs/INTERNET.md`.
 - Hooks: `tools/hook-inventory/run.sh <Managed> bin/TwoPointCoop.dll`, then rename the `game` line to `1.30.0` into `hooks/hooks-1.30.0.txt`.
 - After a game update: `tools/fingerprint/run.sh check|suggest|make <Managed>` (fingerprints in `hooks/fingerprints-1.30.0.txt`), see `docs/RELEASING.md`.
 - Version: `tools/version.sh set hospital X.Y.Z` plus a `## Hospital X.Y.Z (date)` CHANGELOG entry (CI runs `--check`).
@@ -63,6 +64,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 ## Status (update on each release)
 
 - Hospital 0.12.0 (main). 0.10.9 was the first all-clean PC batch. Fixed since: long-run item drift (0.11.1, SpawnItem props), mute (0.11.2), decompile-sweep gaps (0.12.0).
+- 0.13.0: internet play (dead-link silence limit 30 s, load limit counts from the end of the save transfer, dual-stack IPv6, UPnP port forwarding with CGNAT advice). Player guide `docs/players/HOSTING.md`.
 - Open: confirm 0.11.1+ marathon has no item drift in game; installer script lacks `exit 0`; Steam path untested between two real accounts.
 - Player docs: `README.md` (overview), `docs/players/{HOSPITAL,MUSEUM,KNOWN-ISSUES,TROUBLESHOOTING}.md`; installers `tools/windows/install-player.ps1` (Hospital, UMM) and `install-bepinex-player.ps1` (Museum/Campus, BepInEx; shipped in the Museum zip).
 - Steam friends co-op for all games: `docs/STEAM.md` (Museum/Campus use the callback-free flat-API backend; tested on a simulated Steam only).

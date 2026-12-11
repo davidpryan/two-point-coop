@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Threading;
 using TpcCoop;
 using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Shared;
 
 /// <summary>CampusRunner lifecycle over real loopback TCP: host waits for a level, join, leave and rejoin at runtime,
 /// reconnect with backoff, refusal is final, port in use is fatal.</summary>

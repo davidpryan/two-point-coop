@@ -32,7 +32,7 @@ class P {
         int sp = l.IndexOfAny(new[] { ' ', '\t' }); allow[sp < 0 ? l : l.Substring(0, sp)] = sp < 0 ? "" : l.Substring(sp).Trim();
       }
     var plug = ModuleDefinition.ReadModule(a[0], new ReaderParameters { AssemblyResolver = res });
-    int bad = 0, total = 0, unresolved = 0;
+    int bad = 0, total = 0, unresolved = 0, structArgs = 0;
     foreach (var t in plug.GetTypes()) {
       var atts = t.CustomAttributes.Where(c => c.AttributeType.Name == "HarmonyPatch").ToList();
       TypeReference tgt = null; string meth = null; TypeReference[] args = null;
@@ -56,6 +56,19 @@ class P {
         if (f.Count > 0) pick = f;
       }
       foreach (var c in pick) {
+        // Value-type parameters passed by value (not ref/out, not primitives or enums) and struct returns: Il2CppInterop's detour
+        // marshals these differently from the native ABI for small structs [guess from live test 2's silent crash right after
+        // Join_GetSaveForLevel(LevelID, bool) ran]. Listed as STRUCTARG so each can be checked; not a failure by itself.
+        var sv = new List<string>();
+        foreach (var p in c.m.Parameters) {
+          var pt = p.ParameterType;
+          if (pt.IsByReference || pt.IsPrimitive || pt.IsArray || pt.IsPointer) continue;
+          TypeDefinition td = null; try { td = pt.Resolve(); } catch { }
+          if (td != null && td.IsValueType && !td.IsEnum) sv.Add(pt.Name + " " + p.Name);
+        }
+        { var rt = c.m.ReturnType; TypeDefinition td = null; try { td = rt.Resolve(); } catch { }
+          if (!rt.IsPrimitive && td != null && td.IsValueType && !td.IsEnum && rt.FullName != "System.Void") sv.Add("returns " + rt.Name); }
+        if (sv.Count > 0) { structArgs++; Console.WriteLine("STRUCTARG\t" + t.Name + "\t" + key + "\t" + string.Join(", ", sv)); }
         int shared = byRva[c.rva].Count;
         bool allowed = allow.ContainsKey(t.Name);
         string tag = shared <= 1 ? "ok" : allowed ? "ALLOWED" : "SHARED";
@@ -64,7 +77,7 @@ class P {
           + (shared > 1 ? "\twith " + string.Join(" | ", byRva[c.rva].Where(x => x != key).Take(3)) + (allowed ? "\tallowed: " + allow[t.Name] : "") : ""));
       }
     }
-    Console.WriteLine($"# patch classes {total}, unsafe (shared native code) {bad}, unresolved {unresolved}");
+    Console.WriteLine($"# patch classes {total}, unsafe (shared native code) {bad}, unresolved {unresolved}, struct-by-value targets {structArgs}");
     return bad > 0 ? 1 : 0;
   }
 }

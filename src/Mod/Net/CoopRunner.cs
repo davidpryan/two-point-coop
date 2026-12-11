@@ -32,6 +32,10 @@ namespace TwoPointCoop.Mod.Net
         /// against the retry limit: the host may still be loading its level).</summary>
         bool _reached;
         string _closeWhy;
+        UpnpMapper _upnp;
+
+        /// <summary>Host over TCP: how players reach this computer (automatic port forwarding's result), or "".</summary>
+        public static string Reach { get { var r = Instance; var u = r != null ? r._upnp : null; return u != null ? u.Advice : ""; } }
         bool _closeRejected;
         long _got, _total;
         Action<string> _resync;
@@ -127,6 +131,12 @@ namespace TwoPointCoop.Mod.Net
                         try { tcp.Dispose(); } catch (Exception) { }
                         Fail("cannot listen on port " + Ctl.Port + ": " + ex.Message + " (is another copy or program using it? pick another port)", bridge);
                         return;
+                    }
+                    // over the internet: ask the router to forward the port (UPnP), and learn the public address (docs/players/HOSTING.md)
+                    if (Settings.Upnp && _upnp == null && string.IsNullOrEmpty(Settings.AutoTest))   // never during test runs on the PC
+                    {
+                        _upnp = new UpnpMapper { Log = Log.Write };
+                        try { _upnp.Start(Ctl.Port); } catch (Exception ex) { Log.Error("upnp", ex); _upnp = null; }
                     }
                 }
                 t = tcp;
@@ -379,6 +389,7 @@ namespace TwoPointCoop.Mod.Net
             GameBridge.DecisionSink = null;
             var d = _transport as IDisposable; if (d != null) try { d.Dispose(); } catch (Exception) { }
             _transport = null;
+            if (_upnp != null) { try { _upnp.Dispose(); } catch (Exception) { } _upnp = null; }
             _status = "stopped: " + why;
         }
 

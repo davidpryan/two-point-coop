@@ -74,7 +74,7 @@ To update, unzip the new zip over the old one. To uninstall the co-op mod, delet
 
 **Steam friends (easiest, experimental):** the host presses **Host via Steam** in the co-op window. Friends then see **Join <host name>** in their own co-op window, or use **Join Game** on the host in the Steam friends list, or type the lobby code the host's window shows. The host can also press **Invite <friend>**: the friend gets a notice in the game and a **Join <host> (invited you)** button. Traffic goes through Steam, so nobody opens ports. This is complete in code and simulated tests but not yet tried between two real Steam accounts; if it does not connect, use TCP.
 
-**TCP (port 7787):** a VPN such as Tailscale or ZeroTier, the host's LAN address in the same house, or forwarding TCP 7787 on the host's router. Details: [Hospital guide](HOSPITAL.md#connecting-over-the-internet).
+**TCP (port 7787):** a VPN such as Tailscale or ZeroTier, the host's LAN address in the same house, or forwarding TCP 7787 on the host's router. Details: [hosting guide](HOSTING.md).
 
 ## Settings file (optional)
 

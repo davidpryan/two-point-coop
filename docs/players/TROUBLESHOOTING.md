@@ -29,7 +29,7 @@ Work through these in order:
      ```
      Remove it later with `Remove-NetFirewallRule -DisplayName "Two Point Co-op"`.
    - Other antivirus suites (Norton, Bitdefender, Kaspersky...) have their own firewall; allow the game there too.
-5. **Over the internet without a VPN:** the host's router must forward TCP 7777 (or 7787) to the host's computer, and the host's internet provider must give a public address. If the router's WAN address differs from what "what is my IP" shows, or starts with `100.64`–`100.127`, you are behind CGNAT and forwarding cannot work: use Tailscale or ZeroTier instead.
+5. **Over the internet without a VPN:** look at the line under "Status" in the host's co-op window (Hospital): it says whether the router opened the port by itself and which address to use. Otherwise the host's router must forward TCP 7777 (or 7787) to the host's computer, and the host's internet provider must give a public address. If the router's WAN address differs from what "what is my IP" shows, or starts with `100.64`–`100.127`, you are behind CGNAT and forwarding cannot work: use Tailscale or ZeroTier instead.
 6. **Test the port** from the joining computer in PowerShell: `Test-NetConnection <host address> -Port 7777`. `TcpTestSucceeded : True` means the network is fine and the problem is in the game; `False` means firewall, address or forwarding.
 
 ### The host cannot host (a listen error in the window or the log)
@@ -97,7 +97,8 @@ Press "Report a desync" in the co-op window (any player). Every copy writes a fo
 ### Lag or slow joining
 
 - Pings over about 150 ms make requests feel slow; a VPN with a direct connection (Tailscale shows "direct" rather than "relay") helps.
-- The host's whole save is sent at join. Large hospitals or museums on slow uploads take a while; raise `load_timeout=` on the host if players are dropped while loading.
+- The host's whole save is sent at join. Large hospitals or museums on slow uploads take a while (numbers in [HOSTING.md](HOSTING.md#what-your-internet-line-can-handle)); the wait limit counts only once the download has finished, so raise `load_timeout=` on the host only if a slow computer is dropped while loading the save itself.
+- A player whose link dies without notice (router reboot, sleep) is dropped after 30 s of silence and reconnects by itself.
 
 ### Visitors or staff walk differently on each screen (Museum)
 

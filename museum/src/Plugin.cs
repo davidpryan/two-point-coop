@@ -16,6 +16,15 @@ namespace TpmCoop
     ///
     /// Each Harmony patch class is applied on its own: a target that a game update renamed loses only that patch (logged),
     /// not every patch after it.</summary>
+    /// <summary>A patch class applied only when its group is needed (CoopPlugin.ApplyOnDemand), not in the late patch pass. Used for
+    /// hooks that are risky on every load and only matter in one situation.</summary>
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class OnDemandPatchAttribute : Attribute
+    {
+        public readonly string Group;
+        public OnDemandPatchAttribute(string group) { Group = group; }
+    }
+
     [BepInPlugin("tpm.coop", "Two Point Museum co-op", Version)]
     public class CoopPlugin : BasePlugin
     {
@@ -58,19 +67,41 @@ namespace TpmCoop
             if (++_frames < LatePatchFrames) return;
             _latePatched = true;
             ActionRegistry.RegisterAll();   // also late: feature classes' static state may touch game types
-            int ok = 0, failed = 0, skipped = 0;
+            int ok = 0, failed = 0, skipped = 0, onDemand = 0;
             var cfg = CoopCfg.Current;
             foreach (var t in AccessTools.GetTypesFromAssembly(typeof(CoopPlugin).Assembly))
             {
                 if (t == typeof(Pump_GameAppUpdate)) continue;
                 if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0) continue;
+                if (t.GetCustomAttributes(typeof(OnDemandPatchAttribute), false).Length > 0) { onDemand++; continue; }
                 if (cfg != null && !cfg.WantsPatch(t.Name)) { L.LogMessage("[coop] skipping " + t.Name + " (coop.cfg skip_patches / only_patches)"); skipped++; continue; }
                 if (!PatchGuard.Check(t)) { failed++; continue; }
                 if (PatchClass(t)) ok++; else failed++;
             }
-            L.LogMessage("[coop] " + (ok + 1) + " patch classes applied, " + failed + " failed" + (skipped > 0 ? ", " + skipped + " skipped by coop.cfg" : ""));
+            L.LogMessage("[coop] " + (ok + 1) + " patch classes applied, " + failed + " failed" + (skipped > 0 ? ", " + skipped + " skipped by coop.cfg" : "") + (onDemand > 0 ? ", " + onDemand + " left for later (on demand)" : ""));
             if (cfg != null && cfg.TraceHits) PatchTrace.Install(_harmony);
             Runner.OnPatchesReady();
+        }
+
+        static readonly System.Collections.Generic.HashSet<string> _onDemandDone = new System.Collections.Generic.HashSet<string>();
+
+        /// <summary>Applies the [OnDemandPatch(group)] classes of that group once (e.g. "join" when a client starts loading the host's
+        /// save). Main thread only.</summary>
+        public static void ApplyOnDemand(string group)
+        {
+            if (_harmony == null || !_latePatched || !_onDemandDone.Add(group)) return;
+            var cfg = CoopCfg.Current;
+            int ok = 0, failed = 0;
+            foreach (var t in AccessTools.GetTypesFromAssembly(typeof(CoopPlugin).Assembly))
+            {
+                var a = t.GetCustomAttributes(typeof(OnDemandPatchAttribute), false);
+                if (a.Length == 0 || ((OnDemandPatchAttribute)a[0]).Group != group) continue;
+                if (cfg != null && !cfg.WantsPatch(t.Name)) { L.LogMessage("[coop] skipping " + t.Name + " (coop.cfg)"); continue; }
+                if (!PatchGuard.Check(t)) { failed++; continue; }
+                if (PatchClass(t)) ok++; else failed++;
+            }
+            L.LogMessage("[coop] on-demand patches '" + group + "': " + ok + " applied, " + failed + " failed");
+            if (cfg != null && cfg.TraceHits) PatchTrace.Install(_harmony);
         }
 
         static bool PatchClass(Type t)

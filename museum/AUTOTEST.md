@@ -74,7 +74,9 @@ A real run takes longer than a shell tool call may last (two starts 40 s apart, 
 `-TimeoutMinutes` 30). Start it detached with its output in a file, then poll:
 
 ```powershell
-Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command "& D:\tpm-coop-test\repo\museum\scripts\run-autotest.ps1 -Scenario <name> -Names A,B -Deploy *> D:\tpm-coop-test\last-run.txt; exit $LASTEXITCODE"'
+Start-Process pwsh -WindowStyle Hidden -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command "& D:\tpm-coop-test\repo\museum\scripts\run-autotest.ps1 -Scenario <name> -Names A,B -Deploy *> D:\tpm-coop-test\last-run.txt; exit $LASTEXITCODE"'
+# Use pwsh 7: the same line under Windows PowerShell 5.1 died silently after "Recording the baseline" (live run 3).
+# A pwsh background job (Start-Job) also works.
 ```
 
 (one string on purpose: Windows PowerShell 5.1 does not quote array arguments that contain spaces; or use the shell
@@ -161,6 +163,15 @@ turns that off) on top of the muted low-settings file.
 
 Scenarios now: `smoke-solo` (one copy: sandbox, speed, pause, quit) and `coop-two` (A hosts a sandbox, B makes a career and
 joins; speed and pause from both sides; digest compares; no-resync check).
+
+## Live runs
+
+- Run 3 (2026-12-11, smoke-solo, copy A): the bot clicked through the sandbox menu by code (OpenSandboxMenu ... StartNewGame)
+  with no screen control. The game then died natively while the sandbox loaded (exit -36863, no managed exception), right
+  after the first call of `Join_GetSaveForLevel` (`SaveSystem.GetSaveForLevel(LevelID, bool)`), in all 3 runs including two
+  bisects. Fix tried: the three LevelID-by-value save-lookup hooks are now applied only when a client joins
+  (`[OnDemandPatch("join")]`). PatchGuard wrongly refused 7 classes that share a target method (fixed). Player.log went to the
+  real LocalLow folder until `app.info` was patched (make-test-copies now does it).
 
 ## Finding a crash without screen control
 

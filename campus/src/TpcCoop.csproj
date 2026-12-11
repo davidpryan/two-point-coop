@@ -29,6 +29,7 @@
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.InputLegacyModule.dll" Private="false" />
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
+    <Compile Include="..\..\src\Shared\*.cs" LinkBase="Shared" />
     <Compile Remove="..\tools\**" />
   </ItemGroup>
 </Project>

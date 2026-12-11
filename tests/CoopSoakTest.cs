@@ -69,7 +69,7 @@ static class CoopSoakTest
     static void Soak(int seed)
     {
         var rng = new Random(seed * 6151 + 17);
-        string profile = new[] { "none", "good-wifi", "bad-link" }[seed % 3];
+        string profile = new[] { "none", "good-wifi", "bad-link", "far-away", "mobile", "slow-upload" }[seed % 6];
         bool chaos = seed % 4 == 1, authority = seed % 2 == 0, lifecycle = seed % 5 != 4;
         int players = 2 + rng.Next(3);
         var w = new SimWorld(profile, seed + 5000, rng.Next(5) == 0 ? 300 * 1024 : 16 * 1024);

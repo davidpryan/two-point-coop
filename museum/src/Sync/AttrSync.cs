@@ -15,7 +15,7 @@ namespace TpmCoop
     /// <c>GenericAttributeLogic.CreateSaveData(Entity)</c> (every attribute: id, value, ...) and
     /// <c>GenericAttributeLogic.TrySetValueByID(Entity, long, ref float)</c> [IL signatures, build 12.1.249096].
     ///
-    /// Host: each host state (SessionOptions.HostStateHz, 4 per second) carries the attributes of the next few level objects in a
+    /// Host: each host state (SessionOptions.HostStateHz, 4 per second; MuseumSystems.ReadExtra reads at most every 0.2 s) carries the attributes of the next few level objects in a
     /// round robin over every item and staff member (guests are left out: clients only show puppets of them). Key "attr" in
     /// HostState.Extra, base64 of: int count, then per object long hostId, int n, n x (long attributeId, float value), int flags
     /// (1 = ECExhibit buzz/thrill/prestige/views follow, 2 = ECFlammable fire state follows).
