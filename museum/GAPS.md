@@ -1,0 +1,63 @@
+# Two Point Museum co-op: full code sweep (build 12.1.249096)
+
+Done 2026-12-11 in the cloud, read-only, from the test copy's `GameAssembly.dll` and `global-metadata.dat`. Nothing was run in the game, so every fix here still needs the live check.
+
+## How the sweep was done
+
+IL2CPP keeps no method bodies, but the Il2CppInterop generator scans the native code for direct calls and stores the result next to the interop DLLs (`MethodXrefScanCache.db`, `MethodAddressToToken.db`). [tools/xrefdump](tools/xrefdump/) turns them into a call graph: 233,000 resolved caller-to-callee pairs for TPS.Game and TPS.Core, plus each method's caller count. It also writes `<out>.addr`, every method compiled to each native address: more than one name on a line means identical-code folding, so a Harmony patch on one of them hooks all of them. Never commit its output (it is game-derived).
+
+With it:
+
+1. **Every menu handler** (1,002 `On*` methods in 294 `TPS.Game.UI` classes) was traced to the game methods it calls and compared with the mod's 196 Harmony targets.
+2. **Every system with saved state** (106 `*/SaveData` types, about 130 managers) was checked for whether the mod touches it.
+3. **Every mod hook** was checked for callers. A hook with no callers that is not an event listener or virtual method never fires.
+4. All 527 `GameEvent/*` types were listed by area to find actions with no hook.
+
+Limits: calls through delegates, interfaces and virtual methods, and code inlined by IL2CPP, are not in the graph. Burst/ECS jobs are native and cannot be patched at all.
+
+## Fixed
+
+**PR 57** (`Actions/UiActions.cs`): plot buy from the plot inspector, cafe menu slots, room and ride open/close, track ride reset, full repair, exhibit temperature, spirit room theme, habitat and terrarium theme, exhibit gear equip/unequip, room permissions, analysis cancel, renames (staff, guests, animals, exhibits, rides, habitats), adoption dismiss, job assignment from the staff inspector, training cancel from the training menu, and "start visit" on a client.
+
+Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.SetFoodOptionDefinitionInSlot` have no callers in the game. The plot inspector calls `FloorAreaPlotInstance.StartBuilding`, and the cafe page writes the slot itself.
+
+**Same PR, second batch** (`Actions/SimSync.cs` and `CharDrop` in `UiActions.cs`):
+- **Exhibit awards** were drawn at random on every copy (`ExhibitAwardsManager.InternalProcessAwards`, `EvaluateAward`). Now they are drawn only on the host, and clients get each winner and its inbox message.
+- **Theft**: `CrimeManager.ToggleSteal` runs only on the host and is mirrored. Thieves are host guests, so on clients exhibits were never stolen, and the clients' own staff could "recover" exhibits.
+- **Hand tool drops**: picking up a staff member, guest or animal and dropping it (`CursorModePlaceCharacter.PlaceInWorld`, then `Character/Dropped`) now reaches the other copies. This covers dropping staff on jobs and zones, and exhibit animals into analysis rooms, vet rooms, aquariums and terrariums.
+
+## Still open
+
+### Player actions not synced yet
+
+| Action | Game code (from the call graph) | Why it isn't done yet |
+|---|---|---|
+| Reveal a thief (guest inspector) | `InspectorMenuGuest.OnRevealThief` -> `CharacterModifiers.AddStatusEffectWithDuration` | Guests are host-only. Needs a host-side run of the inspector's logic for that guest |
+| Send an animal to the vet room | `InspectorMenuAnimal.OnVetRoom` -> `TerrariumUtils.RemoveAnimal` + an event | The event and its arguments are not visible (inlined raise) |
+| Maintenance priority, donation collection toggles | `InspectorMenu*.OnToggleMaintenancePriority/OnToggleDonationCollect` write ECS data inline | No managed call to hook. Capture at the handler, replay by writing the component |
+| Exhibit dice spin | `ECPExhibitDice.Spin(ref Entity)` | Random: make it host-only with a seed |
+| Temple activation, shrine | `Metagame.ModifyDevotion` | Career data (see below) |
+| Bankruptcy repossession choice | `BankruptcyMenu_ExhibitRepossession` -> `BankruptcyManager.AddExhibitForRepossession` | Bankruptcy also starts on every copy from the mirrored balance. Make the whole flow host-only |
+| Performance stage staff and permissions | `PerformanceStage.AssignStaff/UnassignStaff`, emotion and expert permission widgets, cooldown | Not started |
+| Staff count per room (+/-) | `WidgetStaffInRoom.OnIncreaseStaff/OnDecreaseStaff` | Calls not resolved in the graph |
+| Lecture topic | `LectureTopicMenu.OnSelectClicked` raises `Room/SelectLectureTopic` | Hook its listener |
+| Wildlife sliders (cleanliness and others) | `InspectorPageWildlifeOverview` sliders write generic attributes | Same as the toggles above |
+| Staff outfits, entertainer outfits | `StaffCustomisationMenu`, `CharacterManager.AddOrUpdateOutfitForSpecialisation`, `EntertainerTour.AssignOutfit` | Cosmetic |
+| Tour pause | `InspectorMenuTour.OnTogglePause` | Calls not resolved |
+| Smelter, mulcher, item-on-item drops | `DropOnItem_Validator_*`, `Item/DroppedOnItem` | The drop goes through the item cursor: check it in the live test |
+| Location map rewards, POI unlock, theme enlightenment rewards | `RewardUtils.GiveAllRewards`, `WorldMap.UnlockPOI`, `ExhibitKnowledgeRatings.ClaimReward` | Partly career data. Decide which copy gets the reward |
+| Twitch viewer events | `Twitch.*` | Host only, blocked on clients (already) |
+
+### Career data is per player
+
+Animal adoption offers (`Metagame.AnimalAdoptions`), kudosh unlocks (`Metagame.UnlockItem`), outfits, devotion, world map POIs and the sticker book live in each player's own career, not in the level. So a client can see adoption offers the host doesn't have, or place an item the host hasn't unlocked. Policy to decide: either the host's career is the truth while joined (send the host's unlock lists at join and refuse what it lacks), or each player keeps their own.
+
+### Simulation that still runs on every copy
+
+**Burst/ECS jobs (cannot be patched):** wildlife, fish and terrarium breeding and deaths (`ESWildlifeAnimal_Update_Job` and others), exhibit buzz, knowledge and prestige, item condition and breakdowns, staff needs and XP, fire spread, litter. The parts that guests drive now only change on the host (clients show guest puppets), so clients drift on exhibit buzz and knowledge, museum level and guest stats. Recommended fix: a slow host stream of per-entity values (buzz, knowledge, condition, animal stats), plus a periodic soft resync (reload the host save) as the catch-all.
+
+**Managed systems with their own randomness or guest input:** `CrimeManager` raids and criminal assignment (theft is mirrored now), `BankruptcyManager`, `DynamicArtManager`/`StudioManager` (random paintings and sculptures), `PersonalGoalManager`, `PerformanceStageManager`, ghost events, `FlammableManager`, `ScienceMaterialManager` (insight amounts), analysis and vet room completion rewards, `MIAManager`, `MuseumStatsManager`, `LitterManager`, `PopUpChallengeManager`. Each needs the same treatment as awards: block on clients and mirror the host's results.
+
+### Hooks that never fire
+
+`TicketPriceManager.SetTicketPrice` (in Patches.cs) has no callers. The ticket price menu uses `GlobalPrices.SetPrice`, which Pricing.cs already captures, so nothing is lost. `BuildLogic.StartBuildPlot` and `CafeUtils.SetFoodOptionDefinitionInSlot` are covered by PR 57. Other zero-caller targets are event listeners, UI handlers or virtual methods, which is expected.

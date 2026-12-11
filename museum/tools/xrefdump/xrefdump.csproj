@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Call graph of the game from Il2CppInterop's MethodXrefScanCache.db + MethodAddressToToken.db (see museum/GAPS.md).
+       dotnet run -c Release (then) GameDir/BepInEx/interop <out.tsv> TPS.Game TPS.Core    (never commit the output: game-derived) -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><AllowUnsafeBlocks>true</AllowUnsafeBlocks></PropertyGroup>
+  <PropertyGroup><GameDir Condition="'$(GameDir)'==''">$(HOME)/tpm-build/GameDir</GameDir></PropertyGroup>
+  <ItemGroup><Reference Include="Mono.Cecil"><HintPath>$(GameDir)/BepInEx/core/Mono.Cecil.dll</HintPath></Reference></ItemGroup>
+</Project>
