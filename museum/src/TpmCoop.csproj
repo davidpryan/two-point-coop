@@ -4,6 +4,8 @@
     <RootNamespace>TpmCoop</RootNamespace>
     <!-- The shared Core is game-free C# 6; NOSTEAM leaves out its Steamworks.NET transport (the game's Steamworks.dll has no networking classes). -->
     <DefineConstants>$(DefineConstants);NOSTEAM</DefineConstants>
+    <!-- HandlerSync2 staff count: the room job buffer is written through its BufferHeader, as the game does inline. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CS0162;CS0168;CS0219;CS0414;CS0649;CS0169;CS8632</NoWarn>
   </PropertyGroup>
   <ItemGroup>
