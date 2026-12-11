@@ -1,0 +1,55 @@
+# Smoke test, one copy, no networking. Run with coop.cfg: role=solo / autotest=smoke-solo
+# Syntax: one step per line, '#' starts a comment, key=value are options (timeout=<real seconds>).
+# Reference: docs/AUTOTEST.md
+log smoke-solo starting
+new-sandbox balance=1000000 timeout=300
+wait-until in-level timeout=60
+digest
+dump-defs
+expect balance >= 900000
+expect rooms = 0
+speed 1
+
+# Reception desk goes in the hospital corridor, a GP office is a real room.
+build-room GPOffice auto 5 5
+place-item Reception auto 0
+place-item Bench auto 0
+place-item Bench auto 0
+expect rooms = 1
+# A new sandbox corridor starts with 139 items (in-game run, 0.3.0), so three placements make 142.
+expect hospital-items = 142
+
+# Co-op surface: sell one bench, then check it is gone.
+sell-item Bench
+expect hospital-items = 141
+
+hire Doctor room=GPOffice
+hire Assistant
+expect staff = 2
+
+# No patients came in 4 days of the first run. CharacterManager spawns none after OnHospitalClosed (and a sandbox is not NeverSpawnPatients), and
+# the level script that raises OnHospitalOpened may not run in unattended runs, so open the hospital as the OpenHospital console command does
+# (it also spawns the first patient at once). Patients feed the decision/entity sync that co-op has to test. critical=0: keep going if none come.
+speed 2
+open-hospital
+wait-until patients >= 1 timeout=240 critical=0
+
+# Three game days (a day is 4 game seconds, so 2 real seconds at speed 2) at speed 2.
+speed 2
+wait-days 3 timeout=900
+expect day >= 3
+expect gamehours >= 72
+digest
+
+# Fire the receptionist (OnStaffFired -> Staff.Fire).
+fire-staff Assistant
+# Staff.Fire only starts the leaving: the member is removed from the staff list once it has walked out.
+wait-until staff <= 1 timeout=120
+quicksave
+pause on
+expect paused = 1
+pause off
+digest
+expect balance > 0
+log smoke-solo finished
+quit
