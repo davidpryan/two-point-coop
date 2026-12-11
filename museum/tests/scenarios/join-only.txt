@@ -1,0 +1,25 @@
+# The join alone, nothing else: A = host (new sandbox museum), B = client (makes a career if missing, then joins).
+# Run this first once a join works; client-actions and soak build on it.
+log join-only starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+digest
+
+# The client's museum is the host's: same counts, money and ticket price.
+[client] expect-same-digest keys=balance,ticket,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
+
+# Hold for 30 s at normal speed: no resync, nothing drifts.
+[host] speed 1
+barrier running
+wait-seconds 30
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+expect-no-resync
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

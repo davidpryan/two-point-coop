@@ -1,0 +1,77 @@
+# A long run once joined: about 15 minutes of the museum running at speed 3, with digest checks every minute,
+# a host quicksave while the client is in, and a host focus loss and return. A = host, B = client. Use -TimeoutMinutes 40.
+log soak starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+[client] expect-same-digest keys=balance,ticket,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
+[host] speed 3
+barrier fast
+[client] expect-same-digest keys=speed timeout=30
+
+wait-seconds 60
+barrier minute-1
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-2
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-3
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-4
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-5
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+# the host saves its own museum with the client in: clients hold their clock meanwhile
+[host] quicksave
+barrier saved
+digest
+wait-seconds 60
+barrier minute-6
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-7
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-8
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-9
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-10
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+# the host's window loses focus and gets it back
+[host] focus off
+[host] wait-seconds 20
+[host] focus on
+barrier refocused
+digest
+wait-seconds 60
+barrier minute-11
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-12
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-13
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-14
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+wait-seconds 60
+barrier minute-15
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+digest
+
+expect-no-resync
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
