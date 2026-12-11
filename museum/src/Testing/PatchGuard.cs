@@ -18,6 +18,7 @@ namespace TpmCoop
     static class PatchGuard
     {
         static readonly Dictionary<IntPtr, string> _hooked = new Dictionary<IntPtr, string>();
+        static readonly Dictionary<IntPtr, MethodBase> _method = new Dictionary<IntPtr, MethodBase>();
         static MethodInfo _fieldFor;
         static bool _broken;
 
@@ -31,6 +32,10 @@ namespace TpmCoop
                 IntPtr code = NativeCode(target);
                 if (code == IntPtr.Zero) return true;
                 string other;
+                MethodBase seen;
+                // Several patch classes on the SAME method are normal Harmony (they chain); only two different methods on one
+                // native function are folding. (Live run 3 wrongly refused 7 classes on GameApp.Update etc.)
+                if (_method.TryGetValue(code, out seen) && SameMethod(seen, target)) return true;
                 if (_hooked.TryGetValue(code, out other))
                 {
                     CoopPlugin.L.LogError("[coop] patch " + patchClass.Name + " refused: " + target.DeclaringType.Name + "." + target.Name
@@ -38,6 +43,7 @@ namespace TpmCoop
                     return false;
                 }
                 _hooked[code] = patchClass.Name;
+                _method[code] = target;
                 return true;
             }
             catch (Exception ex)
@@ -46,6 +52,12 @@ namespace TpmCoop
                 CoopPlugin.L.LogWarning("[coop] patch guard off: " + (ex.InnerException ?? ex).Message);
                 return true;
             }
+        }
+
+        static bool SameMethod(MethodBase a, MethodBase b)
+        {
+            if (a == b) return true;
+            try { return a.DeclaringType == b.DeclaringType && a.MetadataToken == b.MetadataToken && a.Module == b.Module; } catch (Exception) { return false; }
         }
 
         static MethodBase Target(Type patchClass)
@@ -98,6 +110,8 @@ namespace TpmCoop
             catch (Exception) { }
         }
 
+        static readonly HashSet<MethodBase> _traced = new HashSet<MethodBase>();
+
         public static void Install(Harmony h)
         {
             var prefix = new HarmonyMethod(typeof(PatchTrace).GetMethod(nameof(Hit), BindingFlags.NonPublic | BindingFlags.Static)) { priority = Priority.First };
@@ -105,6 +119,7 @@ namespace TpmCoop
             foreach (var kv in _owner)
             {
                 if (kv.Value == nameof(Pump_GameAppUpdate)) continue;   // every frame
+                if (!_traced.Add(kv.Key)) continue;                       // already traced (Install runs again after on-demand patches)
                 try { h.Patch(kv.Key, prefix: prefix); n++; }
                 catch (Exception ex) { CoopPlugin.L.LogWarning("[coop] trace " + kv.Value + ": " + (ex.InnerException ?? ex).Message); }
             }

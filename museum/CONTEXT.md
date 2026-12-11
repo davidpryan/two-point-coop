@@ -42,9 +42,10 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 - Scenarios: `museum/tests/scenarios/*.txt`; step table in `AUTOTEST.md`.
 
 ## Status (update after each PC run)
-- Runs on PC: loader, two copies, late patching (196 classes, 0 failed), co-op window. Not yet: a museum with the mod loaded
-  (live test 2 crashed: hook folding, fixed in PR 60; a second silent crash during level load not yet identified).
-- Bot and scripts (PRs 60, 61) not yet run in the game. Gap sweeps: `GAPS.md`.
+- Runs on PC: loader, two copies, late patching, co-op window, hands-free bot through the sandbox menu (run 3). Not yet: a
+  museum with the mod loaded. Run 3 died natively during the sandbox load right after `Join_GetSaveForLevel` (LevelID by
+  value); those 3 hooks are now on demand (join only). Next: smoke-solo -Trace again, then coop-two. Run notes: `AUTOTEST.md`.
+- Hooks with small structs by value are suspect: `patchcheck.sh` lists them as STRUCTARG. Gap sweeps: `GAPS.md`.
 - Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.
 
 ## Docs
