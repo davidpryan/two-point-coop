@@ -23,7 +23,9 @@ namespace TwoPointCoop.Core.Coop
         public void Add(string text, ToastKind kind, double now)
         {
             if (string.IsNullOrEmpty(text)) return;
-            text = char.ToUpperInvariant(text[0]) + text.Substring(1);   // messages are written lowercase after a prefix ("the host ended ..."): shown as sentences
+            // warnings and errors are written lowercase after a prefix ("the host ended ..."): shown as sentences. Info and good toasts
+            // often start with a player's name ("ann joined", "host invited you"), which keeps its own case.
+            if (kind == ToastKind.Warn || kind == ToastKind.Error) text = char.ToUpperInvariant(text[0]) + text.Substring(1);
             foreach (var t in _items) if (t.Text == text && now - t.Born < DedupeSeconds) { t.Born = now; return; }
             _items.Add(new Toast { Text = text, Kind = kind, Born = now });
             while (_items.Count > 20) _items.RemoveAt(0);
