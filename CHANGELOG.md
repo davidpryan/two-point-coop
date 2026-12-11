@@ -8,6 +8,13 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.3 (2026-12-11)
+
+- Two Point Hospital: a player who joined no longer gets reloaded over and over. Their game counted litter and the
+  level's own items differently from the host's after loading the host's save, so the two never looked in step.
+- Two Point Hospital: the host no longer logs an error every 15 seconds while sending the month's statistics.
+- Two Point Hospital: a VIP or time-travelling patient arriving by car no longer throws an error on the other players' games.
+
 ## Hospital 0.10.2 (2026-12-10)
 
 - Co-op core (all three mods): every action a player takes shows in the activity feed. A modified client could hide
