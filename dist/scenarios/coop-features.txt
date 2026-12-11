@@ -218,6 +218,8 @@ barrier days timeout=600
 # A client a moment past midnight holds its calendar until the host catches up (it never runs the daily logic twice), so its
 # day may lead by one for a moment. No pause here: a paused calendar cannot catch up.
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40
+# objective and staff challenge progress: the client's bars follow the host's counters (sgoal, mirrored every 2 s)
+expect-same-digest keys=objectives critical=0 timeout=40
 expect-no-resync critical=0
 digest
 
