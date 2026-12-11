@@ -1,0 +1,27 @@
+# Hiring from both sides (covers the held hire event, Staff_HireCreate). A = host, B = client.
+log staff-actions starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include staff-actions" takes
+[client] expect-same-digest keys=n.staff timeout=60
+[host] speed 3
+barrier speed
+
+# Client hires first (a request the host carries out), then the host hires.
+[client] hire
+barrier client-hire
+[client] expect-same-digest keys=n.staff timeout=60
+[host] hire
+barrier host-hire
+[client] expect-same-digest keys=n.staff timeout=60
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
