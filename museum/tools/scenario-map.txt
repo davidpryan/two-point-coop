@@ -1,0 +1,17 @@
+# Museum: changed path (regex on the repo-relative path) -> scenarios it can affect, comma separated. TAB between the columns.
+# Used by tools/pick-scenarios.sh --game museum and museum/scripts/run-scenarios.ps1 -Changed. First matching rule wins.
+# Scenarios coop-two, client-actions, staff-actions, conflicts run as coop-suite; economy, staff-ops, items, plots-rooms as coop-systems.
+# Unmatched game-facing paths fall back to coop-suite. soak (long) always runs last.
+^museum/tests/scenarios/([a-z0-9-]+)\.txt$	@1
+^museum/src/Testing/	smoke-solo,coop-suite
+^museum/src/Join/	coop-suite,session-life
+^museum/src/Actions/(Economy|Funds|Pricing|Research|Perks|Expeditions|MuseumSystems|Sys|Queues|Raids)\.cs$	coop-systems,coop-suite
+^museum/src/Actions/(Staff|StaffExtras)\.cs$	coop-systems,coop-suite
+^museum/src/Actions/(Items|ItemsExtra|Building|BuildNet|Construction|Decor|InventoryPlace|InventorySell|Renovations|Rides|ArtSync)\.cs$	coop-systems,coop-suite
+^museum/src/Actions/TimeAndPrice\.cs$	coop-suite
+^museum/src/Actions/	coop-suite,coop-systems
+^museum/src/Sync/	coop-suite,soak
+^museum/src/(MuseumBridge|DigestCounts)\.cs$	coop-suite,soak
+^museum/src/(Runner|CoopCfg|Plugin|Patches)\.cs$	smoke-solo,coop-suite,session-life
+^museum/src/	coop-suite
+^src/Core/	coop-suite,session-life

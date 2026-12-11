@@ -39,7 +39,7 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
   `museum/tools/patchcheck.sh`, repo `tools/test.sh` (Core). CI: "Core tests (mono)" + "Core as the Museum plugin builds it".
 - PC (Hospital and Museum take turns; never both): `museum\scripts\run-autotest.ps1 -Scenario smoke-solo -Names A -Deploy -Trace`,
   then `-Scenario coop-two -Names A,B -Deploy`. No screen control, muted, low settings. Crash hunting: `-Trace`, `-Skip`, `-Only`.
-- Scenarios: `museum/tests/scenarios/*.txt`; step table in `AUTOTEST.md`.
+- Scenarios: `museum/tests/scenarios/*.txt`; step table in `AUTOTEST.md`. One boot per run: `coop-suite` and `coop-systems` include the others; `tools/pick-scenarios.sh --game museum` (map `museum/tools/scenario-map.txt`) orders affected first, soak last; `museum\scripts\run-scenarios.ps1 -Changed` runs the list and stops at the first failure (not yet run on the PC); long waits run at speed 3.
 
 ## Status (update after each PC run)
 - Runs on PC: loader, two copies, late patching, co-op window, hands-free bot through the sandbox menu. A museum loads and
