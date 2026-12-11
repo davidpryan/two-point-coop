@@ -1,0 +1,59 @@
+# Context summary (read this first)
+
+A short map of the project for people and agents. Read this instead of re-reading the big docs or source files; open a specific file only when the task needs its details. Keep this file under about 150 lines and update it when a fact here changes.
+
+## How to work efficiently
+
+- Start from this file and the doc it points to for your area. Search (`grep -rn`) for the symbol you need and read only that range (`sed -n 'A,Bp'`), not whole files.
+- Don't re-read a file you already read in this session unless it changed. Write down what you learned in your notes or a doc, and reuse that.
+- Long runs and reviews: keep a running summary (findings, decisions, open items) in a doc such as `docs/GAPS-REVIEW.md` or the PR body, and build on it next time rather than starting over.
+- Subagents: give them a narrow brief that names the files and the facts they need from here. Use a cheaper model (sonnet) for routine fixes, sweeps and scenario edits. Ask for a short result, not file dumps.
+- Test runs: read the summary lines (`PASS`/`FAIL`, `BRIDGE digest`, resync counts) with grep; never paste whole logs.
+- Re-run only what failed while fixing; run the full suite once before a release.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/Core/` | Game-free logic: net, decisions, digests, contract (`Coop/Contract.cs` ActionKind, append-only, sent by name), lifecycle/clock (`Coop/Lifecycle.cs`), item rules (`ItemCond.cs`). Also built into the Museum plugin (.NET). |
+| `src/Mod/` | Hospital mod (UMM + Harmony, Mono). `Bridge/` game hooks and apply code, `Bridge/Sim/` sim gates and digests, `Bridge/Edit/` actions, `Bot/` scripted test bot, `Testing/` autotest + LowMemory/mute, `CoopUi.cs` window. |
+| `tests/` | Game-free test suites (`tools/test.sh`). `tests/scenarios/*.txt` bot scenarios, embedded in the DLL. |
+| `hooks/` | Hook inventory per game version (`hooks-1.30.0.txt`). |
+| `tools/` | build, test, version, package, hook inventory; `tools/windows/*.ps1` PC scripts. |
+| `museum/`, `campus/` | Other games (Museum is its own thread; see `museum/README.md`). |
+
+## Design in one paragraph
+
+Host-authoritative. Every copy runs the full game; the host is the truth. Client actions become requests (ActionKind) that the host applies (`Actions.cs`) and broadcasts. Sim outcomes (patients, illnesses, events, spawns) are host decisions on one ordered channel (SimGate; keys like `ispawn`, `pspawn`, `horde`, `pest`). HostState mirrors balance, date, speed, pause, kudosh. Copies compare digests; 3 mismatches trigger a resync (save stream). A manual Resync button exists. ClockSync holds, advances or jumps a client's calendar to the host's. Clients can't load, restart or launch maps (ClientLoadGuard). More: `docs/BRIDGE.md`, `docs/SESSION.md`, `docs/LIFECYCLE.md`, `docs/CORE.md`.
+
+## Gotchas learned the hard way
+
+- Mono inlines methods under ~20 bytes of IL: don't hook tiny methods.
+- Save loads set HasBeenPurchased on every item. Item digests use the definition-based rule (`ItemRules.CountsInDigest`: not clutter, cost > 0, not SpawnItem-spawned).
+- `GameDate` `==` can throw on null: use `ReferenceEquals`. Cumulative stats have no StartGameDate.
+- Components like MaintenanceLevel are added lazily: check for null before treating a request as stale.
+- Abstract definitions (e.g. MarketingCampaignDefinition) need a concrete lookup.
+
+## Commands
+
+- Build: `tools/build-mod.sh <TPH_Data/Managed>` (in the cloud: `/mnt/user-data/uploads/TPH/TPH_Data/Managed`, copy at `/mnt/project-files/.ref/tph-1.30.0-managed/`).
+- Test: `tools/test.sh` (game-free suites + reflect-check).
+- Hooks: `tools/hook-inventory/run.sh <Managed> bin/TwoPointCoop.dll`, then rename the `game` line to `1.30.0` into `hooks/hooks-1.30.0.txt`.
+- Version: `tools/version.sh set hospital X.Y.Z` plus a `## Hospital X.Y.Z (date)` CHANGELOG entry (CI runs `--check`).
+- Package: `tools/package.sh hospital` (output `dist/`). Release steps: `docs/RELEASING.md`.
+- CI: "Core tests (mono)" and "Core as the Museum plugin builds it (.NET)". Merge when both pass.
+
+## PC testing (BIG-DIPPER)
+
+- Real game at `F:\TPH`: never modify it or the owner's saves. Test copies `F:\tph-coop-test\A` and `B` only (4-player stays in the simulator).
+- Scripts: `tools/windows/run-autotest.ps1` (mutes both copies unless `-Sound`), `launch-two.ps1`. Use `-Port 7787` (Kingmaker holds 7777). Stop only pids we started; run `check-owner-untouched -Compare` after.
+- Probe builds go on the `probe-build` branch (`dist/` force-added) for the PC to pull.
+- Hospital and Museum take turns on the PC for game tests; bug fixing continues in the cloud at all times.
+- Scenarios: smoke-solo, coop-two/three/four, coop-client-actions, coop-features, coop-soak, coop-marathon (26 x 15 days).
+- Agents never handle passwords; never commit game code or DLLs.
+
+## Status (update on each release)
+
+- Hospital 0.12.0 (main). 0.10.9 was the first all-clean PC batch. Fixed since: long-run item drift (0.11.1, SpawnItem props), mute (0.11.2), decompile-sweep gaps (0.12.0).
+- Open: confirm 0.11.1+ marathon has no item drift in game; installer script lacks `exit 0`; Steam path untested between two real accounts.
+- Living docs: `docs/GAPS-REVIEW.md` (gap sweeps), `docs/FEATURES.md` (what syncs), `CHANGELOG.md`.
