@@ -24,8 +24,9 @@ player's request (tests the handler and the replay on the other copy, not the bu
 | Interaction pairs (salary vs fire, break vs pay rise, place vs sell template, move vs move vs sell, mixed) | pairs | `act` + button steps |
 | Random two-player play | fuzz | `fuzz` (15 actions, seeded) |
 | Item/room/staff menu requests with no probe | act-sweep | `act` |
+| Requests needing definition ids (training, advert, global price, campaigns, research, adoption advert, visitor request, auction accept) | defs-sweep | `act` with `$def:Type` |
 
-Suites: `coop-coverage` (act-sweep, events, pairs, fuzz), `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items, plots-rooms).
+Suites: `coop-coverage` (act-sweep, defs-sweep, events, pairs, fuzz), `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items, plots-rooms).
 `session-life` runs alone (it ends the session).
 
 ## Not tested in-game yet

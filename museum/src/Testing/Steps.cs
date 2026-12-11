@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -154,6 +155,7 @@ namespace TpmCoop.Testing
                             var au = AuctionsManager.Instance; if (au != null) d["ev.auction"] = au.HasActiveAuction ? "1" : "0";
                             var vm = VisitorManager.Instance; if (vm != null && vm._schedules != null) d["ev.visits"] = vm._schedules.Count.ToString(Inv);
                             var sp = SponsorshipManager.Instance; if (sp != null && sp.Offers != null) d["ev.sponsors"] = BuildNet.Enumerate(sp.Offers).Count().ToString(Inv);
+                            var mc = MarketingCampaignManager.Instance; if (mc != null && mc._campaigns != null) d["n.campaigns"] = mc._campaigns.Count.ToString(Inv);
                             var ad = AnimalAdoptionManager.Instance; if (ad != null) d["ev.adoptads"] = ad.AdvertCount.ToString(Inv);
                         }
                         catch (Exception) { }
@@ -495,6 +497,24 @@ namespace TpmCoop.Testing
                     var lp = it.LocalPosition;
                     lp.x += (float)dx;
                     return BuildNet.V(lp);
+                }
+                if (v.StartsWith("$def:", StringComparison.Ordinal))
+                {
+                    // $def:TypeName[:n] = the n-th (from 0) loaded TPS.Game definition of that type by id: the same one on every copy
+                    var parts = v.Substring(5).Split(':');
+                    var type = typeof(GameItemDefinition).Assembly.GetType("TPS.Game." + parts[0]);
+                    if (type == null) { Bot.Out("resolve " + v + ": no type TPS.Game." + parts[0]); return null; }
+                    int n = parts.Length > 1 ? (int)Num(parts[1], 0) : 0;
+                    var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.From(type));
+                    var ids = new List<long>();
+                    if (all != null)
+                        foreach (var o in all)
+                        {
+                            var so = o == null ? null : o.TryCast<TPS.Core.Serialisation.ScriptableObjectWithID>();
+                            if (so != null && so.ID != 0) ids.Add(so.ID);
+                        }
+                    ids = ids.Distinct().OrderBy(x => x).ToList();
+                    return ids.Count > n ? ids[n].ToString(Inv) : null;
                 }
                 if (v == "$plot")
                 {
