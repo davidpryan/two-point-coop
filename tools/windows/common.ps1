@@ -138,6 +138,15 @@ function Set-NetSimFlag([string] $CopyDir, [string] $Spec, [string] $Root, [stri
     Write-PrivateText $flag (($keep -join "`r`n") + "`r`n") $Root $Source
 }
 
+# One "key=value" line in a test copy's coop-test.flag: replaced, or removed when $Value is empty.
+function Set-FlagLine([string] $CopyDir, [string] $Key, [string] $Value, [string] $Root, [string] $Source) {
+    $flag = Join-Path $CopyDir 'coop-test.flag'
+    if (-not (Test-Path -LiteralPath $flag)) { Fail ($flag + ' is missing: not a test copy') }
+    $keep = @(Get-Content -LiteralPath $flag | Where-Object { $_ -notmatch ('^\s*' + [regex]::Escape($Key) + '\s*=') })
+    if ($Value) { $keep += @($Key + '=' + $Value) }
+    Write-PrivateText $flag (($keep -join "`r`n") + "`r`n") $Root $Source
+}
+
 # One memory sample of a process: working set (RAM in use) and private bytes (commit charge: what the page file must back), in MB.
 function Get-ProcMemory($Proc) {
     try {

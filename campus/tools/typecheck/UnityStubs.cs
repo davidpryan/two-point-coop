@@ -19,4 +19,5 @@ namespace UnityEngine
     public static class Screen { public static int width = 1920, height = 1080; }
     public enum KeyCode { None = 0, F1 = 282, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, LeftShift = 304, RightShift = 303, LeftControl = 306, RightControl = 305 }
     public static class Time { public static float realtimeSinceStartup; }
+    public static class Random { public struct State { public int s0, s1, s2, s3; } public static State state; }
 }
