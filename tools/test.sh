@@ -17,3 +17,5 @@ mono bin/test.exe "$@"
 if [ $# -eq 0 ]; then tools/reflect-check/run.sh --skip-if-missing; fi
 # Fingerprint tool self-test on two tiny compiled assemblies (about 1 s; skips without Mono.Cecil).
 if [ $# -eq 0 ]; then tools/fingerprint/selftest.sh; fi
+# Scenario lint: unknown steps, misspelt options, filtered barriers (no game needed; catches what would otherwise waste a PC run).
+if [ $# -eq 0 ]; then python3 tools/scenario-lint.py; fi
