@@ -43,7 +43,11 @@ namespace TpmCoop
     ///                              toggle a break: StaffUtils.ForceOnBreak, or end it with inline ECS writes and
     ///                              ECAction.ResetTimer&lt;ECActionWork&gt;. A client asks the host; every copy whose staff member is not
     ///                              already in the asked state runs the inspector's own handler on a loaded InspectorMenuStaff with
-    ///                              _staff swapped in (the handler reads only _staff, then refreshes the menu).</summary>
+    ///                              _staff swapped in (the handler reads only _staff, then refreshes the menu).
+    ///   staff.fantasy: staff, spent, a  AssignFantasyStatsPanel.OnConfirmStats [asm 0x2924d40] adds the chosen points to the staff's
+    ///                              generic stat attributes (TrySetValueByID) and ECStaff.SpentFantasyStatPoints, then raises
+    ///                              Staff/FantasyStatsChanged. Sent as the values after the confirm (a = attrId:value,...), so a
+    ///                              repeat is harmless; the attribute stream would otherwise put the host's old values back.</summary>
     public static class HandlerSync2
     {
         public static void Register()
@@ -57,6 +61,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("level.nuke", Sys.H(ApplyNuke));
             ActionRegistry.OnOp("sponsor.answer", Sys.H(ApplySponsorAnswer));
             ActionRegistry.OnOp("staff.break", Sys.H(ApplyStaffBreak));
+            ActionRegistry.OnOp("staff.fantasy", Sys.H(ApplyFantasy));
         }
 
         // ---- temple
@@ -423,6 +428,70 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("staff break intercept", ex); return true; }
         }
 
+        // ---- fantasy stat points (staff)
+
+        static bool ApplyFantasy(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (HandlerSync.Own(a, replay)) return true;
+            var st = GameIds.Staff(Sys.L(a.Get("staff")));
+            if (st == null) { refuse = "no such staff member"; return false; }
+            var e = st.Entity;
+            foreach (var pair in (a.Get("a") ?? "").Split(','))
+            {
+                int c = pair.IndexOf(':');
+                if (c <= 0) continue;
+                long attr = Sys.L(pair.Substring(0, c));
+                float v = BuildNet.Fl(pair.Substring(c + 1));
+                GenericAttributeValue cur;
+                if (GenericAttributeLogic.TryGetValueByID(e, attr, out cur)) GenericAttributeLogic.TrySetValueByID(e, attr, ref v);
+            }
+            ECStaff s;
+            if (EM.TryGetComponentData<ECStaff>(e, out s))
+            {
+                s.SpentFantasyStatPoints = (int)Sys.L(a.Get("spent"));
+                EM.SetComponentData<ECStaff>(e, s);
+            }
+            var ev = new TPS.Game.GameEvent.Staff.FantasyStatsChanged();
+            ev.Staff = st;
+            TPS.Core.GameEvents.Instance.RaiseImmediate(ref ev);
+            return true;
+        }
+
+        internal static System.Collections.Generic.List<long> FantasyKeys(AssignFantasyStatsPanel p)
+        {
+            var keys = new System.Collections.Generic.List<long>();
+            try
+            {
+                var d = p != null ? p._statsToAdd : null;
+                if (d != null) foreach (var k in d.Keys) keys.Add(k.ID);
+            }
+            catch (Exception ex) { CoopPlugin.Error("fantasy stats keys", ex); }
+            return keys;
+        }
+
+        internal static void SendFantasy(AssignFantasyStatsPanel p, System.Collections.Generic.List<long> keys)
+        {
+            if (!Sys.Active || p == null || keys == null || keys.Count == 0) return;
+            try
+            {
+                var st = p._staffInstance;
+                long id = st != null ? GameIds.HostId(st) : 0;
+                ECStaff s;
+                if (id == 0 || !EM.TryGetComponentData<ECStaff>(st.Entity, out s)) return;
+                var sb = new System.Text.StringBuilder();
+                foreach (long k in keys)
+                {
+                    GenericAttributeValue v;
+                    if (!GenericAttributeLogic.TryGetValueByID(st.Entity, k, out v)) continue;
+                    if (sb.Length > 0) sb.Append(',');
+                    sb.Append(Sys.S(k)).Append(':').Append(BuildNet.F(v.UnclampedValue));
+                }
+                Sys.Op("staff.fantasy", "staff", Sys.S(id), "spent", Sys.S((long)s.SpentFantasyStatPoints), "a", sb.ToString());
+            }
+            catch (Exception ex) { CoopPlugin.Error("fantasy stats send", ex); }
+        }
+
         // ---- level nuke (demolish everything)
 
         static bool ApplyNuke(PlayerAction a, bool replay, out string refuse)
@@ -479,6 +548,13 @@ namespace TpmCoop
     {
         static bool Prefix(ExhibitThemeID exhibitThemeID, ThemeEnlightenmentRewards.RewardData rewardData, TPS.Core.DLCName dlc, out bool __state) { return HandlerSync2.GateThemeClaim(exhibitThemeID, rewardData, dlc, out __state); }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(AssignFantasyStatsPanel), nameof(AssignFantasyStatsPanel.OnConfirmStats))]
+    static class Hs2_Fantasy
+    {
+        static void Prefix(AssignFantasyStatsPanel __instance, out System.Collections.Generic.List<long> __state) { __state = Sys.Active ? HandlerSync2.FantasyKeys(__instance) : null; }
+        static void Postfix(AssignFantasyStatsPanel __instance, System.Collections.Generic.List<long> __state) { HandlerSync2.SendFantasy(__instance, __state); }
     }
 
     [HarmonyPatch(typeof(InspectorMenuStaff), nameof(InspectorMenuStaff.OnToggleBreak))]
