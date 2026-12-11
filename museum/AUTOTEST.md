@@ -219,6 +219,12 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   wrapped by Il2CppInterop as a class, and the hook trampoline faults. Block_SaveRepairedLevel is gone; PatchGuard refuses every
   target with such a ref parameter, and patchcheck lists them as REFSTRUCT (16 game-event handlers, owners: please move them).
 
+- Round 9 (2026-12-11): with PR 127 the host survives the join and writes the snapshot (SaveRepairedLevel returned
+  `Undefined`, file present at once); client B then dies (-36863) while loading it, in every bisect run, also with 139 hook
+  classes skipped (dying right after Join_LoadSaveData). Suspect: a cut-off save (the host read the file before the writer
+  finished). The host now waits up to 3 s for an idle save system, a closed file and a steady size, and logs the size; the
+  client logs the size it received.
+
 ## Finding a crash without screen control
 
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
