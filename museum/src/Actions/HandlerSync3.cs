@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using HarmonyLib;
 using TPS.Core;
@@ -36,6 +37,24 @@ namespace TpmCoop
         // Expedition/OnPlacePlaque immediately; ExpeditionManager.OnPlacePlaque spawns a memorial plaque exhibit (SpawnExhibitItem,
         // ECMIAPlaque, ECExhibitName, ECMIAStaffName) and drops the entry from MIAManager [asm 0x30f2980]. It ran only on the copy
         // that clicked. The entry is found again by staff name and rank. The plaque's random look may differ per copy [guess].
+
+        /// <summary>Removes an inbox message the way the message's own OnChoice does (InboxMessages.Pop), found through the inbox
+        /// menu, which is open while the player answers it [guess].</summary>
+        internal static void PopInbox(InboxMessage msg)
+        {
+            try
+            {
+                var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<TPS.Game.UI.InboxMenu>());
+                if (all == null) return;
+                foreach (var o in all)
+                {
+                    var menu = o == null ? null : o.TryCast<TPS.Game.UI.InboxMenu>();
+                    var inbox = menu != null ? menu._inbox : null;
+                    if (inbox != null) { inbox.Pop(msg); return; }
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("inbox pop", ex); }
+        }
 
         internal static MIAManager.MIAInformation FindMia(string name, int rank)
         {
@@ -144,19 +163,25 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.OnPlacePlaque))]
+    /// <summary>The missing-staff inbox message's choice raises OnPlacePlaque immediately, then pops the message [asm 0x33aa020].
+    /// The listener (ExpeditionManager.OnPlacePlaque) takes a ref-struct event, which breaks a native hook, so the choice is hooked.
+    /// Client: the request goes to the host and the message is popped here, as the game would after its own run.</summary>
+    [HarmonyPatch(typeof(InboxMessage_MIA), nameof(InboxMessage_MIA.OnChoice))]
     static class HS3_MiaPlaque
     {
-        static bool Prefix(ref TPS.Game.GameEvent.ExpeditionEvent.OnPlacePlaque e, out bool __state)
+        static bool Prefix(InboxMessage_MIA __instance, ref bool __result, out bool __state)
         {
             __state = false;
             if (!Sys.Active) return true;
             try
             {
-                var info = e != null ? e.MIAInformation : null;
+                var info = __instance.MIAInformation;
                 if (info == null) return true;
-                if (HandlerSync3.FindMia(info.StaffName, info.StaffRank) == null) return false;   // already placed (by another player)
-                return Sys.RunOp(out __state, "mia.plaque", "name", info.StaffName ?? "", "rank", Sys.S(info.StaffRank));
+                bool gone = HandlerSync3.FindMia(info.StaffName, info.StaffRank) == null;   // already placed (by another player)
+                if (!gone && Sys.RunOp(out __state, "mia.plaque", "name", info.StaffName ?? "", "rank", Sys.S(info.StaffRank))) return true;
+                HandlerSync3.PopInbox(__instance);
+                __result = true;
+                return false;
             }
             catch (Exception ex) { CoopPlugin.Error("mia plaque", ex); return true; }
         }

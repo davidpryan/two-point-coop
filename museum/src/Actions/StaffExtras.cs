@@ -337,13 +337,29 @@ namespace TpmCoop
 
     // ---- levels: the host's level-ups are mirrored
 
-    [HarmonyPatch(typeof(CharacterLogic), nameof(CharacterLogic.OnQualificationLevelUp))]
+    /// <summary>Qualifications.Increase raises QualificationLevelUp when a level is reached [asm]; the listener
+    /// (CharacterLogic.OnQualificationLevelUp) takes a ref-struct event, which breaks a native hook, so the level is compared here.</summary>
+    [HarmonyPatch(typeof(Qualifications), nameof(Qualifications.Increase))]
     static class Lvl_Up
     {
-        static void Postfix(ref TPS.Game.GameEvent.Staff.QualificationLevelUp e)
+        static void Prefix(Qualifications __instance, QualificationDefinitionID qualificationDefinition, out int __state)
         {
-            if (!DecisionHub.HostLive || e == null) return;
-            try { StaffExtras.EmitLevel(e.Staff, e.Qualification, e.Level); } catch (Exception ex) { CoopPlugin.Error("level up", ex); }
+            __state = -1;
+            if (!DecisionHub.HostLive) return;
+            try { Qualification q; if (__instance.TryGet(qualificationDefinition, out q) && q != null && q.XP != null) __state = q.XP.Level; }
+            catch (Exception) { }
+        }
+        static void Postfix(Qualifications __instance, StaffInstance staff, QualificationDefinitionID qualificationDefinition, int __state)
+        {
+            if (__state < 0 || staff == null) return;
+            try
+            {
+                Qualification q;
+                if (!__instance.TryGet(qualificationDefinition, out q) || q == null || q.XP == null) return;
+                int now = q.XP.Level;
+                if (now > __state) StaffExtras.EmitLevel(staff, q.Definition, now);
+            }
+            catch (Exception ex) { CoopPlugin.Error("level up", ex); }
         }
     }
 
@@ -432,9 +448,6 @@ namespace TpmCoop
     }
 
     // ---- Twitch viewer staff: generated only where Twitch is connected; clients never generate them
-
-    [HarmonyPatch(typeof(JobApplicantPoolTwitch), nameof(JobApplicantPoolTwitch.OnTwitchViewerStaffTriggered))]
-    static class Twitch_Triggered { static bool Prefix() { return !DecisionHub.BlockLocal; } }
 
     [HarmonyPatch(typeof(JobApplicantPoolTwitch), nameof(JobApplicantPoolTwitch.OnTwitchViewerStaffTriggeredSingle))]
     static class Twitch_TriggeredSingle { static bool Prefix() { return !DecisionHub.BlockLocal; } }

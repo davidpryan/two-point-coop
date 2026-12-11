@@ -577,11 +577,26 @@ namespace TpmCoop
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
-    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnAcceptOffer))]
+    /// <summary>The sponsorship offer's accept button queues Sponsorship/Accept (all it does [asm 0x2932670]); the listener
+    /// SponsorshipManager.OnAcceptOffer takes a ref-struct event, which breaks a native hook. Client: the button is skipped and the
+    /// answer goes to the host. Host: the queued event is taken and raised at once inside the capture's nest.</summary>
+    [HarmonyPatch(typeof(FinanceMenu_Sponsorship_Offer), nameof(FinanceMenu_Sponsorship_Offer._Awake_b__30_0))]
     static class Hs2_SponsorAccept
     {
-        static bool Prefix(ref TPS.Game.GameEvent.Sponsorship.Accept e, out bool __state) { return HandlerSync2.GateSponsor(e != null ? e.Offer : null, true, out __state); }
-        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+        public struct St { public bool Nest; public Sys.Tap Tap; }
+        static bool Prefix(FinanceMenu_Sponsorship_Offer __instance, out St __state)
+        {
+            __state = default(St);
+            if (!HandlerSync2.GateSponsor(__instance._offer, true, out __state.Nest)) return false;
+            if (__state.Nest) __state.Tap = Sys.Mark();
+            return true;
+        }
+        static void Postfix(St __state)
+        {
+            if (!__state.Nest) return;
+            EventStash.Fire(EventStash.TakeLast(__state.Tap, "Sponsorship+Accept"));
+        }
+        static void Finalizer(St __state) { Sys.Unnest(__state.Nest); }
     }
 
     // No hook on SponsorshipManager.OnRejectOffer: it is an 11-byte stub (mov rdx,[rdx]; xor; jmp CancelOffer), the same shape
