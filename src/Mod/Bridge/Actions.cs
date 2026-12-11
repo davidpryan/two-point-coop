@@ -1037,7 +1037,13 @@ namespace TwoPointCoop.Mod.Bridge
                 if (Refl.Get(o, field) != null) rank += 2;
                 if (rank > best) { best = rank; ch = o; }
             }
-            if (ch == null) { refuse = "no such active challenge"; return false; }
+            // a client replay of an answer to a challenge this copy no longer (or never) has is stale, not a divergence: challenge
+            // state itself follows the host (chstate / chend decisions). It made a client ask for a full resync in the 0.12.3 marathon.
+            if (ch == null)
+            {
+                if (Role == Core.Coop.Role.Client) { Log.Write("BRIDGE challenge " + stage + " " + key + ": no such active challenge here; skipped (state follows the host)"); return true; }
+                refuse = "no such active challenge"; return false;
+            }
             var notice = Refl.Get(ch, field) as NotificationMessage;
             if (notice == null && Role != Core.Coop.Role.Client) { refuse = "challenge is not waiting for that answer"; return false; }
             if (notice != null) Game.Level.Notifications.Remove(notice);

@@ -142,6 +142,14 @@ namespace TwoPointCoop.Mod.Bot
                 c.Note = why;
                 if (!c.Get<bool>("logged")) { c.State["logged"] = true; TestBot.Out("wait-days: " + why); }
                 if (gt.IsPausedByUser && c.Line.Opt("keep-paused") != "1") { gt.IsPausedByUser = false; c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: lifted the user pause"); }
+                // an open message dialogue (challenge offers such as Challenge_Epidemic) superPauses the game, and its timeout counts game
+                // time, so it never times out: answer it with its default choice as a time-out would. Host or solo only: a client's
+                // answer comes from the host (ChallengeGate), and the host's answer closes the client's dialogue.
+                if (gt.IsSuperPaused && !Bridge.GameBridge.IsClient && c.Line.Opt("keep-paused") != "1")
+                {
+                    string answered = AnswerOpenMessage();
+                    if (answered != null) { c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: answered the open message " + answered + " with its default choice"); }
+                }
                 // a menu that pauses time (star award, inbox, research, cutscene...) waits for a click nobody makes in an unattended run
                 if (Game.Level.HUD.IsPauseTimeMenuOpen && c.Line.Opt("keep-paused") != "1")
                 {
@@ -151,6 +159,23 @@ namespace TwoPointCoop.Mod.Bot
                 }
             }
             return StepResult.Pending;
+        }
+
+        /// <summary>Answers the message dialogue that holds the game superPaused with its definition's default choice (what a time-out
+        /// does); returns its type and default, or null when none is open.</summary>
+        static string AnswerOpenMessage()
+        {
+            try
+            {
+                var n = Game.Level.Notifications;
+                NotificationMessage m = n == null ? null : Bridge.Refl.Get(Bridge.Refl.Get(n, "_messagePresenter"), "_currentOpenMessage") as NotificationMessage;
+                if (m == null) return null;
+                int choice = m.Definition.DefaultChoice;
+                n.Remove(m);
+                if (m.Delegate != null) m.Delegate(choice);
+                return m.GetType().Name + " (choice " + choice + ")";
+            }
+            catch (System.Exception ex) { return "? " + ex.GetType().Name + ": " + ex.Message; }
         }
 
         /// <summary>Open menus that pause the game clock (IPauseTimeMenu), by type name, comma separated.</summary>
