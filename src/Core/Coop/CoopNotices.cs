@@ -122,6 +122,14 @@ namespace TwoPointCoop.Core.Coop
         public List<KeyValuePair<string, ToastKind>> Observe(IList<PlayerInfo> players, int localIndex, bool announceFirst = false)
         {
             var res = new List<KeyValuePair<string, ToastKind>>();
+            // A client (index > 0) can see a list without the host for a moment while (re)joining. Priming on it
+            // would announce "<host> joined" when the full list lands, so wait for a list with someone else in it.
+            if (!_primed && !announceFirst && localIndex > 0)
+            {
+                bool others = false;
+                foreach (var p in players) if (p.Index != localIndex) { others = true; break; }
+                if (!others) return res;
+            }
             var now = new Dictionary<int, string>();
             foreach (var p in players) now[p.Index] = string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name;
             foreach (var kv in now)
