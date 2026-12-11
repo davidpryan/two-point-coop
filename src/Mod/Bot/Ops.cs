@@ -637,6 +637,21 @@ namespace TwoPointCoop.Mod.Bot
             return null;
         }
 
+        /// <summary>Host only, test speed-up: brings the pool's next-applicant timer to its end, so the game's own
+        /// JobApplicantPool.Update adds an applicant on its next tick (AddApplicant and OnJobApplicantAdded, as in play) instead of
+        /// the bot waiting 20 s or more of game time. [IL: Update adds one when _nextApplicantTimeElapsed &gt;= _nextApplicantTime.]</summary>
+        internal static void NudgeApplicant(JobApplicantPool pool)
+        {
+            try
+            {
+                var fTime = HarmonyLib.AccessTools.Field(typeof(JobApplicantPool), "_nextApplicantTime");
+                var fElapsed = HarmonyLib.AccessTools.Field(typeof(JobApplicantPool), "_nextApplicantTimeElapsed");
+                float next = (float)fTime.GetValue(pool), elapsed = (float)fElapsed.GetValue(pool);
+                if (next > 0f && elapsed < next) fElapsed.SetValue(pool, next);
+            }
+            catch (Exception) { /* falls back to waiting at speed 3 */ }
+        }
+
         // ------------------------------------------------------------------ hire
         /// <summary>Takes the first applicant from the real pool (waits for one), removes it, SpawnStaff, then raises
         /// OnStaffDrop and OnStaffHired as CursorStaffHeld / Level.SpawnStaffMember do, so FinanceManager charges the fee. [IL].</summary>
@@ -659,6 +674,7 @@ namespace TwoPointCoop.Mod.Bot
                     c.State["speed0"] = gt.TimeScaleIndex; c.State["paused0"] = gt.IsPausedByUser;
                     gt.IsPausedByUser = false; gt.TimeScaleIndex = 3;   // clamped by the game
                 }
+                if (!TwoPointCoop.Mod.Bridge.GameBridge.ClientLive && c.Line.Opt("fast") != "0") NudgeApplicant(pool);
                 c.Note = "waiting for a " + type + " applicant (the pool fills over game time)";
                 return StepResult.Pending;
             }

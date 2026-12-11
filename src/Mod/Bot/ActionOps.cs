@@ -278,6 +278,7 @@ namespace TwoPointCoop.Mod.Bot
                     c.State["speed0"] = gt.TimeScaleIndex; c.State["paused0"] = gt.IsPausedByUser;
                     gt.IsPausedByUser = false; gt.TimeScaleIndex = 3;
                 }
+                if (!Client && c.Line.Opt("fast") != "0") Ops.NudgeApplicant(pool);
                 c.Note = "waiting for a " + type + " applicant (the pool fills over game time)";
                 return StepResult.Pending;
             }

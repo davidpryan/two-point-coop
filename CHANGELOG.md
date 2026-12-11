@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.17
+
+- Test bot: on the host, hire and reject-applicant bring the applicant pool's next-applicant timer to its end, so the game adds an applicant on its next tick instead of the bot waiting about 20 s per hire (fast=0 opts out).
+
 ## Hospital 0.14.16
 
 - Fix: staff who were fired or resigned no longer count in the staff digests (staff count, salaries, staff jobs) while they walk out, so a fire no longer causes false desync notices.
