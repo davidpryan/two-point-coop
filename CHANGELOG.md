@@ -14,6 +14,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
   level's own items differently from the host's after loading the host's save, so the two never looked in step.
 - Two Point Hospital: the host no longer logs an error every 15 seconds while sending the month's statistics.
 - Two Point Hospital: a VIP or time-travelling patient arriving by car no longer throws an error on the other players' games.
+- Two Point Hospital: a player (not the host) can start a marketing campaign again; the host used to refuse every one.
 
 ## Hospital 0.10.2 (2026-12-10)
 

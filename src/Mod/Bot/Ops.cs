@@ -265,7 +265,18 @@ namespace TwoPointCoop.Mod.Bot
                 bool placed = auto ? PlaceBlueprintAuto(l, bp, w, h, out x, out z) : PlaceBlueprintAt(l, bp, x, z, w, h);
                 if (!placed && force && bp.Tiles != null) { TestBot.Out("build-room: force=1, sending an invalid blueprint at " + x + "," + z); placed = true; }
                 if (!placed) { Cancel(bl); return StepResult.Fail("no valid " + w + "x" + h + " tiles " + (auto ? "found" : "at " + x + "," + z) + " (ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + ")"); }
-                string missing = FillRequiredItems(l, bp, w, h);
+                // The greedy layout can box itself in (items placed in a corner block the next one, or leave an item
+                // unreachable: ValidRoomItems=False), so retry with different scan orders before giving up.
+                string missing = null; bool laidOut = false;
+                for (int layout = 0; layout < LayoutCount && !laidOut; layout++)
+                {
+                    if (layout > 0) ClearBlueprintItems(bp);
+                    missing = FillRequiredItems(l, bp, w, h, layout);
+                    if (missing != null) continue;
+                    bp.Validate();
+                    laidOut = bp.CanBeBuilt || bp.ValidRoomItems || force || !bp.ValidFloorTiles;
+                    if (!laidOut) missing = "layout " + layout + " left ValidRoomItems=False";
+                }
                 if (missing != null && force) { TestBot.Out("build-room: force=1, continuing without: " + missing); missing = null; }
                 if (missing != null) { Cancel(bl); return StepResult.Fail("could not place required item(s): " + missing); }
                 bp.Validate();
@@ -336,7 +347,30 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>Place each required item (door first) by trying tile positions and wall-edge offsets until the game's own
         /// validation marks the item valid. Returns null when all are placed, else the names that were not.</summary>
-        static string FillRequiredItems(Level l, BlueprintFloorPlan bp, int w, int h)
+        const int LayoutCount = 4;
+
+        static void ClearBlueprintItems(BlueprintFloorPlan bp)
+        {
+            foreach (RoomItem it in new List<RoomItem>(bp.Items))
+            {
+                try { bp.RemoveItem(it); } catch (Exception) { }
+                try { it.Destroy(); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>Candidate tiles for an item, in the scan order of the given layout attempt (0 = row by row from the corner,
+        /// 1 = reverse, 2 = centre outwards, 3 = checkerboard so neighbours do not wall each other in).</summary>
+        static List<KeyValuePair<int, int>> TileOrder(int w, int h, int layout)
+        {
+            var all = new List<KeyValuePair<int, int>>();
+            for (int i = 0; i < w; i++) for (int j = 0; j < h; j++) all.Add(new KeyValuePair<int, int>(i, j));
+            if (layout == 1) all.Reverse();
+            else if (layout == 2) all.Sort((a, b) => (Math.Abs(2 * a.Key - w + 1) + Math.Abs(2 * a.Value - h + 1)).CompareTo(Math.Abs(2 * b.Key - w + 1) + Math.Abs(2 * b.Value - h + 1)));
+            else if (layout == 3) { all.Sort((a, b) => ((a.Key + a.Value) % 2).CompareTo((b.Key + b.Value) % 2)); all.Reverse(); }
+            return all;
+        }
+
+        static string FillRequiredItems(Level l, BlueprintFloorPlan bp, int w, int h, int layout)
         {
             int guard = 0;
             while (bp.RequiredItems.Count > 0 && guard++ < 12)
@@ -348,7 +382,7 @@ namespace TwoPointCoop.Mod.Bot
                 bool ok = false;
                 foreach (RoomItemDefinition def in valid)
                 {
-                    ok = TryPlaceItem(l, bp, def, w, h, isDoor);
+                    ok = TryPlaceItem(l, bp, def, w, h, isDoor, layout);
                     if (ok) break;
                 }
                 if (!ok) return req.GroupName;
@@ -356,29 +390,29 @@ namespace TwoPointCoop.Mod.Bot
             return bp.RequiredItems.Count == 0 ? null : bp.RequiredItems[0].GroupName;
         }
 
-        static bool TryPlaceItem(Level l, BlueprintFloorPlan bp, RoomItemDefinition def, int w, int h, bool edge)
+        static bool TryPlaceItem(Level l, BlueprintFloorPlan bp, RoomItemDefinition def, int w, int h, bool edge, int layout)
         {
             Vector3[] offs = edge ? new[] { new Vector3(-1, 0, 0), new Vector3(1, 0, 0), new Vector3(0, 0, -1), new Vector3(0, 0, 1) } : new[] { Vector3.zero };
             float[] rots = { 0f, 90f, 180f, 270f };
-            for (int i = 0; i < w; i++)
-                for (int j = 0; j < h; j++)
-                {
-                    if (edge && i != 0 && j != 0 && i != w - 1 && j != h - 1) continue;      // doors sit on the room's outline
-                    foreach (Vector3 off in offs)
-                        foreach (float rot in rots)
+            foreach (var ij in TileOrder(w, h, layout))
+            {
+                int i = ij.Key, j = ij.Value;
+                if (edge && i != 0 && j != 0 && i != w - 1 && j != h - 1) continue;      // doors sit on the room's outline
+                foreach (Vector3 off in offs)
+                    foreach (float rot in rots)
+                    {
+                        RoomItem item = new RoomItem(def, bp, l)
                         {
-                            RoomItem item = new RoomItem(def, bp, l)
-                            {
-                                LocalPosition = GridCoord.GridCoordToWorldPosition(i, j) + off,
-                                Rotation = rot
-                            };
-                            int req = bp.RequiredItems.Count;
-                            bp.AddItem(item);
-                            if (item.IsValid && bp.RequiredItems.Count < req) return true;
-                            bp.RemoveItem(item);
-                            try { item.Destroy(); } catch (Exception) { }
-                        }
-                }
+                            LocalPosition = GridCoord.GridCoordToWorldPosition(i, j) + off,
+                            Rotation = rot
+                        };
+                        int req = bp.RequiredItems.Count;
+                        bp.AddItem(item);
+                        if (item.IsValid && bp.RequiredItems.Count < req) return true;
+                        bp.RemoveItem(item);
+                        try { item.Destroy(); } catch (Exception) { }
+                    }
+            }
             return false;
         }
 

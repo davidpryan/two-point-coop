@@ -326,8 +326,14 @@ namespace TwoPointCoop.Mod.Bot
             }
             if (what == "staff")
             {
-                Staff st = FindStaff(l, s.Arg(1), NthOpt(s));
-                if (st == null) return StepResult.Fail("no staff '" + s.Arg(1) + "'");
+                // a client can only rename staff it can name to the host (NetId bound); Bridge_RenameCharacter drops the rest silently
+                int nth = NthOpt(s), seen = 0; Staff st = null;
+                foreach (Staff cand in StaffOf(l, s.Arg(1)))
+                {
+                    if (Client && Nid(cand) == 0) continue;
+                    if (seen++ == nth) { st = cand; break; }
+                }
+                if (st == null) return StepResult.Fail("no staff '" + s.Arg(1) + "'" + (Client ? " with a NetId" : ""));
                 st.SetUserSpecifiedName(name);
                 return StepResult.Pass(Sent("staff " + st.Definition._type + " renamed " + name));
             }
@@ -411,8 +417,9 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         // ---------------------------------------------------------------- research select|shelve
-        public static StepResult Research(StepLine s)
+        public static StepResult Research(StepCtx ctx)
         {
+            StepLine s = ctx.Line;
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
             string op = s.Arg(0).ToLowerInvariant();
             RoomItem item = null; ResearchProjectComponent comp = null;
@@ -428,7 +435,8 @@ namespace TwoPointCoop.Mod.Bot
                 }
                 if (item != null) break;
             }
-            if (item == null) return StepResult.Fail(op == "shelve" ? "no research item has a project to shelve" : "no free research item");
+            if (item == null && op == "shelve" && Client && ctx.Elapsed < 15f) { ctx.Note = "waiting for the host's replay of the earlier research select to reach this copy"; return StepResult.Pending; }
+            if (item == null) return StepResult.Fail(op == "shelve" ? "no research item has a project to shelve" : "no free research item (every research item is busy; shelve one first)");
             if (op == "shelve")
             {
                 ResearchProject p = comp.Project;
