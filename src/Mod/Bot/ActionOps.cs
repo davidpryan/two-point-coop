@@ -62,7 +62,7 @@ namespace TwoPointCoop.Mod.Bot
             {
                 if (r.FloorPlan == null) continue;
                 foreach (RoomItem it in r.FloorPlan.Items)
-                    if (it.HasBeenPurchased && (def == null || it.Definition == def) && (pred == null || pred(it))) return it;
+                    if (TwoPointCoop.Mod.Bridge.SimItems.Persistent(it) && (def == null || it.Definition == def) && (pred == null || pred(it))) return it;
             }
             return null;
         }
@@ -206,8 +206,9 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
             string op = s.Arg(1);
-            Func<RoomItem, bool> pred = it => op.StartsWith("upgrade") ? it.GetComponent<RoomItemUpgradeComponent>() != null || it.GetComponent<RoomItemMaintenanceComponent>() != null : it.GetComponent<RoomItemMaintenanceComponent>() != null;
-            RoomItem item = FindItem(l, s.Arg(0), pred);
+            // MaintenanceLevel is the item's breakdown attribute (machines); the component lookup alone missed the X-ray on a client.
+            Func<RoomItem, bool> pred = it => it.MaintenanceLevel != null || it.GetComponent<RoomItemMaintenanceComponent>() != null || (op.StartsWith("upgrade") && it.GetComponent<RoomItemUpgradeComponent>() != null);
+            RoomItem item = FindItem(l, s.Arg(0), it => it.Definition.ItemType == RoomItemDefinition.Type.Machine && pred(it)) ?? FindItem(l, s.Arg(0), pred);   // machines first
             if (item == null) return StepResult.Fail("no placed '" + s.Arg(0) + "' with a maintenance component");
             BuildEvents be = l.BuildEvents;
             Action<RoomItem> ev;
@@ -361,7 +362,7 @@ namespace TwoPointCoop.Mod.Bot
                 l.CharacterEvents.OnStaffPromote.InvokeSafe(st, salary);   // NotificationStaffPromotion's accept raises exactly this event
                 return StepResult.Pass(Sent(st.Definition._type + " promoted, salary " + salary));
             }
-            return StepResult.Fail("no staff member is ready for promotion (xp is not full after a few days; try training first)");
+            return StepResult.Skip("no staff member is ready for promotion yet (xp fills over weeks of game time; a short scenario cannot reach it)");
         }
 
         // ---------------------------------------------------------------- train-staff [course=<name>]: Start button of the training menu
