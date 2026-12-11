@@ -40,6 +40,8 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 
 **Batch 8** (`Sync/AttrSync.cs`): the host stream now also carries two ECS components that Burst jobs write on every copy: `ECExhibit` buzz, thrill, prestige and view count, and `ECFlammable` fire state (burning flag and fire level). Clients set them where they differ. Only the simulated fields are sent; ids, theft flags and upgrade level come through player actions. Still open: `ECKnowledgeObject` (the game has no `SetComponentData` for it), wildlife animal stats, and fire start/stop effects on clients (only the component is set, not `FlammableManager`'s events).
 
+**Batch 9** (`Actions/Decisions.cs`): seeded replays now also carry the game's second random generator. `TPS.Core.Utils.RandomUtils` (`RandomEnum`, `NextFloat`, `NextBool`, `NextInteger`) draws from its own `Il2CppSystem.Random` (`GlobalInstance`), not from `UnityEngine.Random`, so a replay that only set `UnityEngine.Random` could still pick differently (adoption offers, reward exhibit quality, expedition impacts, item spawners). The seed record now holds both states. The `annot` tool gained `usages:<text>`, which lists every metadata usage containing the text (used to check that a generic instance exists in the game).
+
 ## Still open
 
 ### Player actions not synced yet

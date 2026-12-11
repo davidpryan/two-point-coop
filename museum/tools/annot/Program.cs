@@ -1,12 +1,10 @@
-// annot <GameAssembly.dll> <global-metadata.dat> <unity version>: reads lines on stdin and prints, for "Namespace.Type::Method" or "0xRVA",
-// the method's x86-64 code with every call, generic instance, metadata use and string named; for "type:Namespace.Type", its field
-// offsets (own and inherited) and vtable slots (slot N is at class+0x138+16*N on this Unity build). Output is game-derived: never commit it.
+// annot <GameAssembly.dll> <global-metadata.dat> <unityver> : reads "Type::Method" or "0xRVA" lines on stdin, prints annotated disassembly.
 using System; using System.Linq; using System.Collections.Generic;
 using AssetRipper.Primitives; using Cpp2IL.Core; using Cpp2IL.Core.InstructionSets; using Cpp2IL.Core.Api;
 using LibCpp2IL; using Iced.Intel;
 
 static class P {
-  static Dictionary<ulong,string> names = new();
+  static Dictionary<ulong,string> names = new(); static List<(ulong, string)> allUses;
   static void Main(string[] a) {
     InstructionSetRegistry.RegisterInstructionSet<X86InstructionSet>(DefaultInstructionSets.X86_64);
     LibCpp2IlBinaryRegistry.RegisterBuiltInBinarySupport();
@@ -24,6 +22,7 @@ static class P {
     while ((line = Console.ReadLine()) != null) {
       line = line.Trim(); if (line == "") continue;
       if (line.StartsWith("type:")) { DumpType(line.Substring(5)); continue; }
+      if (line.StartsWith("usages:")) { var q = line.Substring(7); if (allUses == null) { allUses = new(); for (ulong g = 0x186330000UL; g < 0x186800000UL; g += 8) { try { var u = LibCpp2IlMain.GetAnyGlobalByAddress(g); if (u != null) allUses.Add((g, u.Type + " " + u.ToString())); } catch { } } Console.Error.WriteLine("uses: " + allUses.Count); } foreach (var (g, str) in allUses) if (str.Contains(q)) Console.WriteLine($"  use {g - 0x180000000UL:x} {str}"); continue; }
       List<ulong> addrs = line.StartsWith("0x") ? new() { Convert.ToUInt64(line, 16) + 0x180000000UL } : (byName.TryGetValue(line, out var x) ? x : new());
       if (addrs.Count == 0) { Console.WriteLine("## not found: " + line); continue; }
       foreach (var ad in addrs) Dump(line, ad, bin);

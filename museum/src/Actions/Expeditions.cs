@@ -141,7 +141,7 @@ namespace TpmCoop
         static void OnDilemmaDecision(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
-            long poi = r.L(); byte[] seed = new Sys.W().I(r.I()).I(r.I()).I(r.I()).I(r.I()).ToArray(); long dilemma = r.L();
+            long poi = r.L(); byte[] seed = HostOnly.ReadSeed(r); long dilemma = r.L();
             if (RanLocally.Remove(poi))
             {
                 string why;
@@ -156,7 +156,7 @@ namespace TpmCoop
         static void OnRewardDecision(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
-            long poi = r.L(); byte[] seed = new Sys.W().I(r.I()).I(r.I()).I(r.I()).I(r.I()).ToArray(); long reward = r.L();
+            long poi = r.L(); byte[] seed = HostOnly.ReadSeed(r); long reward = r.L();
             if (RanLocally.Remove(-poi)) { CoopPlugin.Say("[coop] expedition " + poi + ": reward picked locally before the host's (" + reward + ")"); return; }
             _rewardSeed[poi] = seed;
         }
@@ -244,7 +244,7 @@ namespace TpmCoop
                 if (Expeditions.LastDilemma.TryGetValue(GameIds.DefId(definition), out last) && last == __result.ID) return;
                 Expeditions.LastDilemma[GameIds.DefId(definition)] = __result.ID;
                 var w = new Sys.W().L(GameIds.DefId(definition));
-                var r = new Sys.R(__state.Seed); w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
+                HostOnly.WriteSeed(w, __state.Seed);
                 DecisionHub.Emit("exped.dilemma", Sys.S(GameIds.DefId(definition)), w.L(__result.ID).ToArray());
                 return;
             }
@@ -277,7 +277,7 @@ namespace TpmCoop
             if (DecisionHub.HostLive)
             {
                 var w = new Sys.W().L(id);
-                var r = new Sys.R(__state); w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
+                HostOnly.WriteSeed(w, __state);
                 long rid = 0;
                 try { if (__result != null) rid = __result.RewardID; } catch (Exception) { }
                 DecisionHub.Emit("exped.reward", Sys.S(id), w.L(rid).ToArray());
