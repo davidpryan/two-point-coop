@@ -328,6 +328,20 @@ namespace TwoPointCoop.Mod.Bridge
             try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
         }
 
+        /// <summary>Staff who were fired or resigned and are walking out (each copy removes them when its own walk ends).</summary>
+        internal static bool IsLeaving(Staff s)
+        {
+            try { return s != null && (s.HasBeenFired() || s.HasResigned()); } catch (Exception) { return false; }
+        }
+
+        /// <summary>The staff count every copy agrees on: not a held new hire, not someone walking out after a fire or resignation.</summary>
+        internal static int StaffCountInStep(CharacterManager cm)
+        {
+            Staff held = HeldNewHire(); int n = 0;
+            foreach (Staff s in cm.StaffMembers) if (!ReferenceEquals(s, held) && !IsLeaving(s)) n++;
+            return n;
+        }
+
         /// <summary>The host's new hire while it is still on the cursor (CharacterEvents.OnStaffHireEvent spawns it into StaffMembers
         /// at pickup; HireStaff is raised only at the drop). Not yet a synced object: kept out of the digest and the entity frames.</summary>
         internal static Staff HeldNewHire()
@@ -379,7 +393,10 @@ namespace TwoPointCoop.Mod.Bridge
                 // Staff count follows hire/fire actions; the host's held new hire (on the cursor, not hired yet) is left out.
                 // people.patients used to be left out (local departures made it differ for minutes and forced resyncs); see below.
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
-                if (cm != null) d["people.staff"] = Inv.S(cm.StaffMembers.Count - (HeldNewHire() != null ? 1 : 0));
+                // Staff who were fired or resigned walk out on their own copy's sim: each copy drops them from StaffMembers when its own
+                // walk ends (seconds apart, more at speed 3; PC coop-suite 0.14.15 had people.staff 10/11 twice after a fire). Counted
+                // from the fire/resign on (the host's action or decision), the same moment on every copy.
+                if (cm != null) d["people.staff"] = Inv.S(StaffCountInStep(cm));
                 // Patients follow the stream now: spawns and despawns are host decisions, a client parks what its own sim removes
                 // first (src/Mod/Bridge/Sim/SimPatients.cs), and outcomes (treatment, death, rage quit, send home) are the host's.
                 if (cm != null) d["people.staffjobs"] = StaffJobsDigest();   // exclusions + rank per staff (StaffManagement.cs)
