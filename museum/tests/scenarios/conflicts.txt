@@ -49,6 +49,22 @@ ticket 18
 barrier both-ticket
 [client] expect-same-digest keys=ticket timeout=30
 expect ticket = 18
+
+# Selling: the client sells one item (a request), then both sell the same item at once: it goes once, refunded once.
+# Needs a placed item the game lets you sell in the new sandbox; fails with "no placed item that can be sold" otherwise.
+barrier sell-ready
+mark n.items
+[client] sell-item
+barrier client-sold
+expect-change n.items -1 settle=3
+[client] expect-same-digest keys=n.items timeout=60
+barrier both-sell-ready
+mark n.items
+barrier both-sell-go
+sell-item
+barrier both-sold
+expect-change n.items -1 settle=10
+[client] expect-same-digest keys=n.items timeout=60
 expect-no-resync
 section end
 digest
