@@ -38,7 +38,12 @@ namespace TpmCoop
     ///                              (Sys.SimDepth and BuildNet.Suppress raised), so its sells are not sent as player actions.
     ///   sponsor.answer: def, yes  FinanceMenu sponsorship offer Accept/Reject buttons raise Sponsorship/Accept or /Reject (one raise site
     ///                              each [annot usages]); the listeners SponsorshipManager.OnAcceptOffer (static) / OnRejectOffer are gated:
-    ///                              a client asks the host, and every copy calls the listener for its own offer of that definition.</summary>
+    ///                              a client asks the host, and every copy calls the listener for its own offer of that definition.
+    ///   staff.break: staff, on    InspectorMenuStaff.OnToggleBreak [asm 0x2a243c0] and StaffListUI_RowOverview.ToggleStaffBreakStatus
+    ///                              toggle a break: StaffUtils.ForceOnBreak, or end it with inline ECS writes and
+    ///                              ECAction.ResetTimer&lt;ECActionWork&gt;. A client asks the host; every copy whose staff member is not
+    ///                              already in the asked state runs the inspector's own handler on a loaded InspectorMenuStaff with
+    ///                              _staff swapped in (the handler reads only _staff, then refreshes the menu).</summary>
     public static class HandlerSync2
     {
         public static void Register()
@@ -51,6 +56,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("theme.claim", Sys.H(ApplyThemeClaim));
             ActionRegistry.OnOp("level.nuke", Sys.H(ApplyNuke));
             ActionRegistry.OnOp("sponsor.answer", Sys.H(ApplySponsorAnswer));
+            ActionRegistry.OnOp("staff.break", Sys.H(ApplyStaffBreak));
         }
 
         // ---- temple
@@ -378,6 +384,45 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("sponsorship answer intercept", ex); return true; }
         }
 
+        // ---- staff break toggle
+
+        static bool ApplyStaffBreak(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var st = GameIds.Staff(Sys.L(a.Get("staff")));
+            if (st == null) { refuse = "no such staff member"; return false; }
+            bool want = Sys.B(a.Get("on"));
+            if (StaffUtils.IsOnBreakOrBreakRequested(st.Entity) == want) return true;   // already there (our own echo, or a repeat)
+            InspectorMenuStaff menu = null;
+            var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<InspectorMenuStaff>());
+            if (all != null) foreach (var o in all) { menu = o == null ? null : o.TryCast<InspectorMenuStaff>(); if (menu != null) break; }
+            if (menu == null)
+            {
+                if (want) { StaffUtils.ForceOnBreak(st); return true; }
+                refuse = "no staff inspector loaded to end the break"; return false;
+            }
+            var prev = menu._staff;
+            menu._staff = st;
+            try { menu.OnToggleBreak(); }
+            catch (Exception ex) { CoopPlugin.Say("[coop] staff break: the inspector refresh failed after the toggle (" + ex.Message + ")"); }
+            finally { menu._staff = prev; }
+            return true;
+        }
+
+        internal static bool GateStaffBreak(StaffInstance st, out bool nest)
+        {
+            nest = false;
+            if (!Sys.Active || st == null) return true;
+            try
+            {
+                long id = GameIds.HostId(st);
+                if (id == 0) return true;
+                bool on = !StaffUtils.IsOnBreakOrBreakRequested(st.Entity);
+                return Sys.RunOp(out nest, "staff.break", "staff", Sys.S(id), "on", Sys.S(on));
+            }
+            catch (Exception ex) { CoopPlugin.Error("staff break intercept", ex); return true; }
+        }
+
         // ---- level nuke (demolish everything)
 
         static bool ApplyNuke(PlayerAction a, bool replay, out string refuse)
@@ -433,6 +478,25 @@ namespace TpmCoop
     static class Hs2_ThemeClaim
     {
         static bool Prefix(ExhibitThemeID exhibitThemeID, ThemeEnlightenmentRewards.RewardData rewardData, TPS.Core.DLCName dlc, out bool __state) { return HandlerSync2.GateThemeClaim(exhibitThemeID, rewardData, dlc, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(InspectorMenuStaff), nameof(InspectorMenuStaff.OnToggleBreak))]
+    static class Hs2_BreakInspector
+    {
+        static bool Prefix(InspectorMenuStaff __instance, out bool __state) { __state = false; return __instance == null || HandlerSync2.GateStaffBreak(__instance._staff, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(StaffListUI_RowOverview), nameof(StaffListUI_RowOverview.ToggleStaffBreakStatus))]
+    static class Hs2_BreakList
+    {
+        static bool Prefix(StaffListUI_RowOverview __instance, out bool __state)
+        {
+            __state = false;
+            var d = __instance != null ? __instance._currentData : null;
+            return d == null || HandlerSync2.GateStaffBreak(d.Staff, out __state);
+        }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }
 
