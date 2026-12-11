@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using HarmonyLib;
 using TPS.Core.Entities;
@@ -590,8 +591,10 @@ namespace TpmCoop
     [HarmonyPatch(typeof(InspectorMenuGuest), nameof(InspectorMenuGuest.OnRenameFinished))]
     static class Ui_RenameGuest { static bool Prefix(InspectorMenuGuest __instance, string newName) { try { return Rename.Character(__instance._guest, newName); } catch (Exception ex) { CoopPlugin.Error("rename guest", ex); return true; } } }
 
+    /// <summary>InspectorMenuAngryBird.OnRenameFinished shares its native code with InspectorMenuGhost's (identical-code folding), so
+    /// this prefix also runs for ghost renames: read the base class's InspectedEntity, valid for both.</summary>
     [HarmonyPatch(typeof(InspectorMenuAngryBird), nameof(InspectorMenuAngryBird.OnRenameFinished))]
-    static class Ui_RenameBird { static bool Prefix(InspectorMenuAngryBird __instance, string newName) { try { return Rename.Character(__instance._character, newName); } catch (Exception ex) { CoopPlugin.Error("rename character", ex); return true; } } }
+    static class Ui_RenameBird { static bool Prefix(InspectorMenu __instance, string newName) { try { return Rename.Character(__instance.InspectedEntity, newName); } catch (Exception ex) { CoopPlugin.Error("rename character", ex); return true; } } }
 
     [HarmonyPatch(typeof(InspectorMenuAnimal), nameof(InspectorMenuAnimal.OnRenameFinished))]
     static class Ui_RenameAnimal { static bool Prefix(InspectorMenuAnimal __instance, string newName) { try { return Rename.Character(__instance.InspectedEntity, newName); } catch (Exception ex) { CoopPlugin.Error("rename animal", ex); return true; } } }
@@ -619,6 +622,61 @@ namespace TpmCoop
             if (UiScope.Depth == 0 || !Runner.IsClient || !Sys.Active) return;
             try { Sys.Op("visitor.request", "def", Sys.S(visitorDefinitionID.ID)); }
             catch (System.Exception ex) { CoopPlugin.Error("visitor request", ex); }
+        }
+    }
+}
+
+namespace TpmCoop
+{
+    /// <summary>Hand tool: the player picks up a staff member, guest or animal and drops it (CursorModePlaceCharacter). The drop
+    /// raises GameEvent/Character/Dropped, which the analysis room, vet room, aquarium, terrarium and staff job code listen to
+    /// [IL: their OnCharacterDropped listeners]. Nothing of it reached the other copies.
+    ///
+    /// op char.drop: who, x, y, z, zone. The dropping player's copy keeps its own drop (the hand cursor cannot be cancelled
+    /// halfway); every other copy warps the character there and raises Dropped [guess: the listeners read the character's
+    /// position, not cursor state]. A staff zone chosen by the drop is assigned too. Hires placed from the applicant list are
+    /// left to the hire sync (JobApplicant set).</summary>
+    public static class CharDrop
+    {
+        public static void Register() { ActionRegistry.OnOp("char.drop", Sys.H(Apply)); }
+
+        static bool Apply(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var b = MuseumBridge.Instance;
+            if (b != null && a.Player == b.LocalPlayer) return true;   // our own drop already happened here
+            var c = GameIds.Character(Sys.L(a.Get("who")));
+            if (c == null) { refuse = "no such character"; return false; }
+            c.Warp(new unitycore::UnityEngine.Vector3(Sys.F(a.Get("x")), Sys.F(a.Get("y")), Sys.F(a.Get("z"))));
+            int zone = Sys.I(a.Get("zone"), -1);
+            var s = c.TryCast<TPS.Game.StaffInstance>();
+            if (s != null && zone > 0) s.AssignZoneID(zone, true);
+            var e = new TPS.Game.GameEvent.Character.Dropped();
+            e.Character = c;
+            TPS.Core.GameEvents.Instance.Raise(ref e);
+            return true;
+        }
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(TPS.Game.CursorModePlaceCharacter), nameof(TPS.Game.CursorModePlaceCharacter.PlaceInWorld))]
+    static class Ui_CharDrop
+    {
+        static void Postfix(TPS.Game.CursorModePlaceCharacter __instance, bool placeInOriginal)
+        {
+            if (placeInOriginal || !Sys.Active) return;
+            try
+            {
+                if (__instance.JobApplicant != null) return;
+                var c = __instance.Character;
+                if (c == null) return;
+                long id = GameIds.HostId(c);
+                if (id == 0) return;
+                var p = c.Position;
+                int zone = -1;
+                try { zone = __instance._dropStaffZoneID; } catch (System.Exception) { }
+                Sys.Op("char.drop", "who", Sys.S(id), "x", Sys.S(p.x), "y", Sys.S(p.y), "z", Sys.S(p.z), "zone", Sys.S(zone));
+            }
+            catch (System.Exception ex) { CoopPlugin.Error("character drop intercept", ex); }
         }
     }
 }

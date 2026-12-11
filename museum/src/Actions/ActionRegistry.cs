@@ -48,6 +48,8 @@ namespace TpmCoop
             Try("Construction", Construction.Register);
             Try("Guests", GuestSync.Register);
             Try("UiActions", UiActions.Register);
+            Try("SimSync", SimSync.Register);
+            Try("CharDrop", CharDrop.Register);
             // feature files add themselves here
         }
 
