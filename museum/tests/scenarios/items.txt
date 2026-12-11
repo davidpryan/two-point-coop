@@ -1,0 +1,55 @@
+# Item placement, moves and a competing move / move-vs-sell, through "act" (handler + replay). A = host, B = client.
+# The bot copies the first placed item of the new sandbox: $itemdef / $itemarea / $itemlp+N = its definition, floor area and
+# local position moved N along x; $newest = the placed item with the highest host id. newest.pos/rot are in the bot digest.
+log items starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include items" takes
+[host] speed 3
+barrier items-start
+[client] expect-same-digest keys=n.items timeout=60
+
+# The client places a copy 2 m beside the first item (a request), then the host places one 4 m beside it.
+mark n.items
+[client] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+2 rot=0 var=-1
+barrier client-placed
+expect-change n.items 1 settle=3
+[client] expect-same-digest keys=n.items,newest.id,newest.pos timeout=60
+mark n.items
+[host] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+4 rot=0 var=-1
+barrier host-placed
+expect-change n.items 1 settle=3
+[client] expect-same-digest keys=n.items,newest.id,newest.pos timeout=60
+
+# The client moves and turns the newest item.
+[client] act MoveItem item=$newest def=$itemdef area=$itemarea lp=$itemlp+6 rot=90
+barrier client-moved
+[client] expect-same-digest keys=newest.pos,newest.rot timeout=60
+
+# Both move the same item at the same moment to different spots: both copies must end with it in the same place.
+barrier move-go
+[host] act MoveItem item=$newest def=$itemdef area=$itemarea lp=$itemlp+8 rot=0
+[client] act MoveItem item=$newest def=$itemdef area=$itemarea lp=$itemlp+10 rot=180
+barrier both-moved
+wait-seconds 3
+[client] expect-same-digest keys=newest.pos,newest.rot timeout=60
+
+# The host sells it while the client moves it: it is gone on both, once.
+mark n.items
+barrier move-sell-go
+[host] act SellItem item=$newest
+[client] act MoveItem item=$newest def=$itemdef area=$itemarea lp=$itemlp+12 rot=0
+barrier move-sold
+expect-change n.items -1 settle=5
+[client] expect-same-digest keys=n.items,newest.id timeout=60
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

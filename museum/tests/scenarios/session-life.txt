@@ -1,0 +1,62 @@
+# What the second player lives through: the co-op window, leaving and rejoining, a join to a dead port, the host leaving.
+# Every notice shown is logged as TOAST and each "status" line shows phase / mode / last error, for a usability read.
+# Not includable (it ends the session). A = host, B = client.
+log session-life starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] window open
+[client] join
+wait-session timeout=600
+[client] status
+[client] expect-ui
+[client] window close
+barrier joined
+window open
+wait-seconds 3
+expect-ui
+window close
+status
+
+# 1. Client leaves; the host carries on alone; the client comes back.
+[client] leave
+[client] wait-until no-session timeout=30
+[host] wait-clients 0 timeout=60
+status
+[host] speed 3
+wait-seconds 10
+[client] status
+[client] join
+wait-session timeout=600
+barrier rejoined
+[client] expect-same-digest keys=n.rooms,n.items,n.staff timeout=60
+status
+expect-no-resync allow=1
+
+# 2. Client leaves and tries a port nobody listens on: it must stop with a clear message, not hang. Then it rejoins.
+barrier before-bad-join
+[client] leave
+[client] wait-until no-session timeout=30
+[client] join port=1 critical=0
+[client] wait-seconds 25
+[client] status
+[client] leave
+[host] wait-clients 0 timeout=60
+[client] join
+wait-session timeout=600
+barrier rejoined-2
+[client] expect-same-digest keys=n.rooms,n.items,n.staff timeout=60
+
+# 3. The host leaves: the client must see why, stay responsive and not crash.
+barrier host-leaving
+[host] leave
+[host] status
+[client] wait-until no-session timeout=60
+[client] status
+[client] wait-seconds 10
+[client] expect-ui
+[client] status
+digest
+[client] quit
+[host] wait-seconds 15
+[host] quit

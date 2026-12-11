@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TPS.Game;
+using TpmCoop.Ui;
 using TwoPointCoop.Core.Coop;
 
 namespace TpmCoop.Testing
@@ -18,7 +19,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
-            "hire", "sell-item", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
+            "hire", "sell-item", "act", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
@@ -33,6 +34,8 @@ namespace TpmCoop.Testing
                 case "wait-session": return 600;
                 case "barrier": return 300;
                 case "hire": return 120;
+                case "wait-clients": return 120;
+                case "expect-toast": return 30;
                 case "sell-item": return 60;
                 case "expect-change": return 90;
                 case "expect": return 120;
@@ -72,6 +75,13 @@ namespace TpmCoop.Testing
                 case "pause": return Pause(c);
                 case "ticket": return Ticket(c);
                 case "hire": return Hire(c);
+                case "act": return Act(c);
+                case "leave": CoopCfg.Ctl.Leave(); return StepResult.Pass("left; " + StatusLine());
+                case "window": CoopUi.WindowOpen = c.Line.Arg(0) != "close"; return StepResult.Pass("window " + (CoopUi.WindowOpen ? "open" : "closed"));
+                case "status": Bot.Out("STATUS " + StatusLine()); return StepResult.Pass();
+                case "expect-ui": return CoopUi.DrawErrors > 0 ? StepResult.Fail(CoopUi.DrawErrors + " window draw error(s), see LogOutput") : UiHost.Dead ? StepResult.Fail("the window cannot draw (UiHost dead)") : StepResult.Pass("window drew without errors");
+                case "wait-clients": return WaitClients(c);
+                case "expect-toast": return ExpectToast(c);
                 case "sell-item": return SellItem(c);
                 case "mark": return MarkKey(c);
                 case "expect-change": return ExpectChange(c);
@@ -124,6 +134,21 @@ namespace TpmCoop.Testing
                     if (fm != null) d["balance"] = fm.Balance.ToString(Inv);
                     d["speed"] = MuseumBridge.Time.TimeScaleIndex.ToString(Inv);
                     d["paused"] = MuseumBridge.Time.IsPausedByUser ? "1" : "0";
+                    try
+                    {
+                        long sal = 0; var sm = StaffManager.Instance;
+                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) sal += st.Salary;
+                        d["sum.salary"] = sal.ToString(Inv);
+                        var nw = PlacedItem(true);
+                        if (nw != null)
+                        {
+                            var wp = nw.WorldPosition;
+                            d["newest.id"] = GameIds.HostId(nw).ToString(Inv);
+                            d["newest.pos"] = Math.Round(wp.x, 1).ToString(Inv) + "," + Math.Round(wp.z, 1).ToString(Inv);
+                            d["newest.rot"] = Math.Round(nw.LocalRotation).ToString(Inv);
+                        }
+                    }
+                    catch (Exception) { }
                 }
                 return d;
             }
@@ -173,6 +198,9 @@ namespace TpmCoop.Testing
                 case "in-level": return InLevel ? StepResult.Pass() : StepResult.Pending;
                 case "main-menu": return Unattended.AtFrontend() ? StepResult.Pass() : StepResult.Pending;
                 case "session": return WaitSession(c);
+                case "no-session":
+                    c.Note = StatusLine();
+                    return Runner.Session == null || (Bot.Role == "client" && Runner.Session.State == ClientState.Closed) ? StepResult.Pass(c.Note) : StepResult.Pending;
             }
             string have;
             if (!TryGet(cond, out have)) { c.Note = "no digest key '" + cond + "' yet"; return StepResult.Pending; }
@@ -382,6 +410,123 @@ namespace TpmCoop.Testing
             c.State["what"] = what;
             c.Note = "selling item " + best.ID + " (" + what + ")";
             BuildLogic.SellItem(best, true, false, false, true);
+            return StepResult.Pending;
+        }
+
+        // ---- generic actions, session control and what the player sees
+
+        static string StatusLine()
+        {
+            var ctl = CoopCfg.Ctl;
+            var s = Runner.Session;
+            return "phase=" + Runner.Phase + " mode=" + ctl.Mode + " stopped=" + ctl.Stopped + " lastError='" + ctl.LastError + "' fatal='" + Runner.FatalError
+                + "' session=" + (s == null ? "none" : Bot.Role == "client" ? s.State.ToString() : s.ActivePlayers.Count + " client(s)") + " status='" + Runner.Status + "'";
+        }
+
+        /// <summary>"act &lt;ActionKind|op&gt; key=value ...": submits one synced action the way a player's request is submitted
+        /// (client: a request to the host; host: applied here and broadcast). Tests the handler and the replay, not the button's
+        /// intercept. Values: $staff = the staff member with the lowest host id, $staff2 = the second, $item = the placed item
+        /// with the lowest id, $room = the room with the lowest id.</summary>
+        static StepResult Act(StepCtx c)
+        {
+            if (Runner.FatalError != null) return StepResult.Fail("co-op stopped: " + Runner.FatalError);
+            if (!Settled(c)) return StepResult.Pending;
+            var s = Runner.Session;
+            if (s == null) return StepResult.Fail("act needs a co-op session (role=" + Bot.Role + ")");
+            string kind = c.Line.Arg(0);
+            if (kind.Length == 0) return StepResult.Fail("usage: act <ActionKind|op> key=value ...");
+            var a = new PlayerAction();
+            ActionKind k;
+            if (Enum.TryParse(kind, true, out k) && char.IsUpper(kind[0])) a.Kind = k;
+            else { a.Kind = ActionKind.GameSpecific; a.Args["op"] = kind; }
+            foreach (var kv in c.Line.Opts)
+            {
+                if (kv.Key == "timeout" || kv.Key == "critical") continue;
+                string v = Resolve(kv.Value);
+                if (v == null) return StepResult.Fail("nothing for " + kv.Value);
+                a.Args[kv.Key.ToLowerInvariant()] = v;
+            }
+            if (Bot.Role == "client") { var b = MuseumBridge.Instance; if (b != null) a.Player = b.LocalPlayer; }
+            s.Submit(a);
+            return StepResult.Pass("submitted " + a.Kind + " " + string.Join(",", a.Args.Select(x => x.Key + "=" + x.Value).ToArray()));
+        }
+
+        static string Resolve(string v)
+        {
+            if (!v.StartsWith("$", StringComparison.Ordinal)) return v;
+            try
+            {
+                if (v == "$staff" || v == "$staff2")
+                {
+                    var ids = new List<long>();
+                    var sm = StaffManager.Instance;
+                    if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) ids.Add(GameIds.HostId(st));
+                    ids.Sort();
+                    int n = v == "$staff" ? 0 : 1;
+                    return ids.Count > n ? ids[n].ToString(Inv) : null;
+                }
+                if (v == "$newest" || v.StartsWith("$itemdef", StringComparison.Ordinal) || v.StartsWith("$itemarea", StringComparison.Ordinal) || v.StartsWith("$itemlp", StringComparison.Ordinal))
+                {
+                    var it = v == "$newest" ? PlacedItem(true) : PlacedItem(false);
+                    if (it == null) return null;
+                    if (v == "$newest") return GameIds.HostId(it).ToString(Inv);
+                    if (v.StartsWith("$itemdef", StringComparison.Ordinal)) return BuildNet.DefId(it.Definition).ToString(Inv);
+                    if (v.StartsWith("$itemarea", StringComparison.Ordinal)) return GameIds.HostId(it.FloorArea).ToString(Inv);
+                    // $itemlp or $itemlp+N: the item's local position moved N along x
+                    double dx = v.Length > 7 ? Num(v.Substring(7), 0) : 0;
+                    var lp = it.LocalPosition;
+                    lp.x += (float)dx;
+                    return BuildNet.V(lp);
+                }
+                if (v == "$item" || v == "$room")
+                {
+                    long best = long.MaxValue;
+                    foreach (var e in GameIds.All<TPS.Core.Entities.ManagedEntity>())
+                    {
+                        if (e == null) continue;
+                        bool ok = v == "$room" ? e.TryCast<RoomInstance>() != null : (e.TryCast<GameItemInstance>() != null && e.TryCast<GameItemInstance>().FloorArea != null);
+                        if (!ok) continue;
+                        long id = GameIds.HostId(e);
+                        if (id > 0 && id < best) best = id;
+                    }
+                    return best == long.MaxValue ? null : best.ToString(Inv);
+                }
+            }
+            catch (Exception ex) { Bot.Out("resolve " + v + ": " + ex.Message); }
+            return null;
+        }
+
+        /// <summary>The placed item with the lowest (or highest) host id: the same item on every copy.</summary>
+        static GameItemInstance PlacedItem(bool newest)
+        {
+            GameItemInstance best = null; long bestId = 0;
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null || !it.AddedToWorld) continue;
+                long id = GameIds.HostId(it);
+                if (id <= 0) continue;
+                if (best == null || (newest ? id > bestId : id < bestId)) { best = it; bestId = id; }
+            }
+            return best;
+        }
+
+        /// <summary>"wait-clients N" (host): exactly N clients active, e.g. 0 after the client left.</summary>
+        static StepResult WaitClients(StepCtx c)
+        {
+            if (Bot.Role != "host") return StepResult.Skip("host only");
+            int want = (int)Num(c.Line.Arg(0), 0);
+            var s = Runner.Session;
+            int have = s == null ? 0 : s.ActivePlayers.Count;
+            c.Note = have + " client(s) active, want " + want + "; " + StatusLine();
+            return have == want ? StepResult.Pass(c.Note) : StepResult.Pending;
+        }
+
+        /// <summary>"expect-toast &lt;text&gt;": a notice containing the text was shown on this copy (any time so far).</summary>
+        static StepResult ExpectToast(StepCtx c)
+        {
+            string want = string.Join(" ", c.Line.Args.ToArray());
+            foreach (var t in CoopUi.ToastLog) if (t.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0) return StepResult.Pass(t);
+            c.Note = CoopUi.ToastLog.Count + " notice(s), none with '" + want + "'";
             return StepResult.Pending;
         }
 }

@@ -1,0 +1,39 @@
+# Loans from both sides (handler + replay through "act"; the loan menu's own buttons are not pressed). A = host, B = client.
+log economy starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include economy" takes
+[host] speed 3
+barrier eco-start
+[client] expect-same-digest keys=n.loans timeout=60
+
+# Client takes the first offered loan (a request), then the host repays it.
+mark n.loans
+[client] act TakeLoan offer=0
+barrier client-loan
+expect-change n.loans 1 settle=3
+[client] expect-same-digest keys=n.loans timeout=60
+mark n.loans
+[host] act RepayLoan offer=0
+barrier host-repay
+expect-change n.loans -1 settle=3
+[client] expect-same-digest keys=n.loans timeout=60
+
+# Both take a loan at the same moment: both are real requests, so two loans (or one, if the game allows one per offer).
+mark n.loans
+barrier loan-go
+act TakeLoan offer=0
+barrier both-loan
+wait-seconds 5
+[client] expect-same-digest keys=n.loans timeout=60
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

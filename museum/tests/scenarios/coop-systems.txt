@@ -1,0 +1,19 @@
+# Systems beyond coop-suite on one boot and one join: loans, staff operations, item placement and moves. A = host, B = client.
+log coop-systems starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+
+include economy
+include staff-ops
+include items
+
+expect-no-resync
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
