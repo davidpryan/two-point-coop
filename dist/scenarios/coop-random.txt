@@ -1,0 +1,89 @@
+# Two copies: A=host, B=client. Random two-player session: in each block both copies run 25 random player actions at the same
+# time (random-actions: rooms, items, staff, prices, room settings, who-can-use, speed/pause, patients, pests, room edits; every
+# one may be refused or find nothing to act on), then they wait for each other and must agree on a wide digest. Seeds are fixed
+# per block (plus role and name), so a failing block can be replayed: the log lists every pick as "RANDOM i/n: ...". To dig
+# deeper, raise n= or add blocks with new seeds. Nothing may resync (expect-no-resync at the end).
+# Run: .\run-autotest.ps1 -Scenario coop-random -Names A,B -Deploy -Port 7787 -TimeoutMinutes 60. Written against the decompile,
+# never run in the game.
+log coop-random starting as %role
+[host] new-sandbox balance=5000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+section body   # what "include coop-random" takes
+[host] build-room GPOffice auto 5 5
+[host] build-room StaffRoom auto 6 6 critical=0
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] fill-applicants Doctor 2
+[host] hire Doctor room=GPOffice timeout=300
+[host] fill-applicants Janitor 3
+[host] hire Janitor timeout=300 critical=0
+[host] open-hospital
+[host] speed 3
+[host] wait-days 1 timeout=600
+barrier staged timeout=600
+expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+
+[host] random-actions n=25 seed=1
+[client] random-actions n=25 seed=1
+barrier r1 timeout=1800
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r1-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=25 seed=2
+[client] random-actions n=25 seed=2
+barrier r2 timeout=1800
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r2-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=25 seed=3
+[client] random-actions n=25 seed=3
+barrier r3 timeout=1800
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r3-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=25 seed=4
+[client] random-actions n=25 seed=4
+barrier r4 timeout=1800
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r4-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=25 seed=5
+[client] random-actions n=25 seed=5
+barrier r5 timeout=1800
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r5-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=25 seed=6
+[client] random-actions n=25 seed=6
+barrier r6 timeout=1800
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r6-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[host] speed 1
+expect-no-resync critical=0
+section end
+quit

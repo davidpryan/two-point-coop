@@ -22,7 +22,7 @@ expect-same-digest keys=balance,rooms,items,staff critical=0
 # (a) the client leaves (back to the main menu, nothing saved), the host plays on, the client joins again.
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=120 critical=0
-[host] speed 2
+[host] speed 3
 [host] wait-days 1 timeout=600 critical=0
 [host] build-room Pharmacy auto 6 6 critical=0
 [B] wait-seconds 5

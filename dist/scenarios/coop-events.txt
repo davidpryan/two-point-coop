@@ -1,0 +1,148 @@
+# Two copies: A=host, B=client. Forced events: every kind of challenge the game has loaded is started on demand (VIP, epidemic,
+# earthquake, earthquake patients, special-patient waves, and when the level has them ambulance emergencies, ghosts, hordes,
+# raccoons, electricity, eco and budget challenges), then pests on demand, a challenge notice answered by the client and by the
+# host, a staff resignation and a kudosh purchase. Each event is followed by a digest compare, so a desync points at the event
+# that caused it. start-challenge type=<X> skips when no config of that type is loaded here (start-challenge list names them).
+# Run: .\run-autotest.ps1 -Scenario coop-events -Names A,B -Deploy -Port 7787 -TimeoutMinutes 40. Written against the decompile,
+# never run in the game.
+log coop-events starting as %role
+[host] new-sandbox balance=3000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+section body   # what "include coop-events" takes
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] build-room StaffRoom auto 6 6 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] fill-applicants Doctor 3
+[host] hire Doctor room=GPOffice timeout=300
+[host] hire Doctor timeout=300 critical=0
+[host] hire Nurse timeout=300 critical=0
+[host] hire Assistant timeout=300 critical=0
+[host] hire Janitor timeout=300 critical=0
+[host] open-hospital
+[host] speed 3
+[host] wait-days 2 timeout=600
+barrier staged timeout=600
+expect-same-digest keys=rooms,people.staff timeout=90 critical=0
+[host] start-challenge list critical=0
+
+# (1) one challenge of every kind, one after the other; a day each, then the copies compare
+[host] start-challenge type=SpecialPatient critical=0
+[host] wait-days 1 timeout=600
+barrier ev-special timeout=600
+expect-same-digest keys=challenges,people.patients timeout=90 critical=0
+[host] start-challenge type=EarthquakePatients critical=0
+[host] wait-days 1 timeout=600
+barrier ev-quakepat timeout=600
+expect-same-digest keys=challenges,people.patients,items timeout=90 critical=0
+[host] start-challenge type=AmbulanceEmergency critical=0
+[host] wait-days 1 timeout=600
+barrier ev-amb timeout=600
+expect-same-digest keys=challenges,people.patients timeout=90 critical=0
+[host] start-challenge type=Ghosts critical=0
+[host] wait-days 1 timeout=600
+barrier ev-ghosts timeout=600
+expect-same-digest keys=challenges,people.patients timeout=90 critical=0
+[host] start-challenge type=Horde critical=0
+[host] wait-days 1 timeout=600
+barrier ev-horde timeout=600
+expect-same-digest keys=challenges,people.patients timeout=90 critical=0
+[host] start-challenge type=RacoonAttack critical=0
+[host] wait-days 1 timeout=600
+barrier ev-racoon timeout=600
+expect-same-digest keys=challenges,racoons timeout=90 critical=0
+[host] start-challenge type=Electricity critical=0
+[host] wait-days 1 timeout=600
+barrier ev-elec timeout=600
+expect-same-digest keys=challenges,balance timeout=90 critical=0
+[host] start-challenge type=Eco critical=0
+[host] start-challenge type=Budget critical=0
+[host] wait-days 1 timeout=600
+barrier ev-eco timeout=600
+expect-same-digest keys=challenges timeout=90 critical=0
+
+# (2) a challenge notice: the client accepts one, the host declines the next (ChallengeResponse both ways). VIP visits ask first.
+[host] start-challenge VIP critical=0
+[host] wait-seconds 3
+barrier notice1 timeout=300
+[client] challenge-answer resp=0 critical=0
+[host] wait-seconds 3
+barrier answered1 timeout=300
+expect-same-digest keys=challenges timeout=60 critical=0
+[host] start-challenge VIP critical=0
+[host] wait-seconds 3
+barrier notice2 timeout=300
+[host] challenge-answer resp=1 critical=0
+[host] wait-seconds 3
+barrier answered2 timeout=300
+expect-same-digest keys=challenges timeout=60 critical=0
+# both answer the same notice: one wins, the other is told
+[host] start-challenge VIP critical=0
+[host] wait-seconds 3
+barrier notice3 timeout=300
+[client] challenge-answer resp=0 expect=either critical=0
+[host] challenge-answer resp=1 critical=0
+[host] wait-seconds 3
+barrier answered3 timeout=300
+expect-same-digest keys=challenges timeout=60 critical=0
+
+# (3) pests on demand; the client shoots one, the host the next; a shot at a pest the other just shot is refused
+[host] spawn-pest 3 room=GPOffice
+[host] wait-seconds 2
+barrier pests timeout=300
+expect-same-digest keys=pests timeout=30 critical=0
+[client] shoot-pest critical=0
+[host] wait-seconds 2
+barrier shot1 timeout=300
+expect-same-digest keys=pests timeout=30 critical=0
+[host] shoot-pest critical=0
+[host] wait-seconds 2
+barrier shot2 timeout=300
+expect-same-digest keys=pests timeout=30 critical=0
+[host] spawn-pest 1 room=GPOffice
+[host] wait-seconds 2
+barrier pest-race timeout=300
+[client] shoot-pest expect=either critical=0
+[host] shoot-pest critical=0
+[host] wait-seconds 2
+barrier pest-raced timeout=300
+expect-same-digest keys=pests,items timeout=30 critical=0
+
+# (4) a staff member resigns (host decision); the client's staff list follows
+[host] resign Janitor critical=0
+[host] wait-seconds 5
+barrier resigned timeout=300
+expect-same-digest keys=people.staff timeout=90 critical=0
+
+# (5) kudosh: the host is given some, the client buys an item with it (skips in a sandbox that unlocks everything)
+[host] award-kudosh 200 critical=0
+[host] wait-seconds 3
+barrier kudosh timeout=300
+[client] kudosh-unlock critical=0
+[host] wait-seconds 3
+barrier bought timeout=300
+expect-same-digest keys=balance,kudosh timeout=60 critical=0
+# (6) patient letters and queues: with only a GP's office and a pharmacy, diagnosed patients whose treatment room is missing get a
+# treatment decision letter (a low-certainty diagnosis gets a diagnosis letter). The client answers one ("wait for the room"),
+# the host the next ("send home"); the client moves a queued patient to the front.
+[host] speed 3
+[host] wait-days 2 timeout=600
+barrier letters timeout=600
+[client] patient-order treatdec choice=1 critical=0
+[host] wait-seconds 2
+[host] patient-order treatdec choice=0 critical=0
+[host] patient-order diag choice=2 critical=0
+[client] patient-order queue critical=0
+[host] wait-seconds 3
+barrier lettered timeout=300
+expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+[host] speed 1
+expect-no-resync critical=0
+section end
+quit
