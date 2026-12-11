@@ -30,7 +30,15 @@ namespace TpmCoop
     ///   theme.claim: theme, rid, dlc  ThemeEnlightenmentMenu closure _RefreshData_b__0 -> ExhibitKnowledgeRatings.ClaimReward(theme,
     ///                              rewardData, dlc) [asm 0x33bfda0: marks the reward id claimed in ThemeRewards, then gives its IReward].
     ///                              Run on every copy (host first) so the claimed set matches; the RewardData is found by scanning the
-    ///                              loaded ThemeEnlightenmentRewards assets for the theme and reward id.</summary>
+    ///                              loaded ThemeEnlightenmentRewards assets for the theme and reward id.
+    ///   level.nuke                FoundationsMenu demolish tools "nuke" (second confirm, closure __c._OnDemolishToolsNuke_b__100_1(0))
+    ///                              [asm 0x29936d0]: starts LevelNukeManager (stage 1, CheckPlotData, PauseGame, ShowProgressMessage),
+    ///                              whose OnUpdate then sells every nukeable room and item over many frames. Every copy runs it itself
+    ///                              (the replay calls the same closure), and LevelNukeManager.OnUpdate runs with capture off
+    ///                              (Sys.SimDepth and BuildNet.Suppress raised), so its sells are not sent as player actions.
+    ///   sponsor.answer: def, yes  FinanceMenu sponsorship offer Accept/Reject buttons raise Sponsorship/Accept or /Reject (one raise site
+    ///                              each [annot usages]); the listeners SponsorshipManager.OnAcceptOffer (static) / OnRejectOffer are gated:
+    ///                              a client asks the host, and every copy calls the listener for its own offer of that definition.</summary>
     public static class HandlerSync2
     {
         public static void Register()
@@ -41,6 +49,8 @@ namespace TpmCoop
             ActionRegistry.OnOp("guest.reveal", Sys.H(ApplyReveal));
             ActionRegistry.OnOp("staff.count", Sys.H(ApplyStaffCount));
             ActionRegistry.OnOp("theme.claim", Sys.H(ApplyThemeClaim));
+            ActionRegistry.OnOp("level.nuke", Sys.H(ApplyNuke));
+            ActionRegistry.OnOp("sponsor.answer", Sys.H(ApplySponsorAnswer));
         }
 
         // ---- temple
@@ -332,6 +342,59 @@ namespace TpmCoop
             return UiActions.Gate(out nest, "theme.claim", "theme", Sys.S(theme.ID), "rid", Sys.S((long)d.ID), "dlc", Sys.S((long)(int)dlc));
         }
 
+        // ---- sponsorship offer accept / reject (finance menu)
+
+        static bool ApplySponsorAnswer(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var m = SponsorshipManager.Instance;
+            SponsorshipDefinition def;
+            if (m == null || !m.TryGetSponsorshipDefinition(new SponsorshipDefinitionID(Sys.L(a.Get("def"))), out def) || def == null) { refuse = "unknown sponsorship"; return false; }
+            SponsorshipOffer offer;
+            if (m._offers == null || !m._offers.TryGetValue(def, out offer) || offer == null) { refuse = "no such sponsorship offer"; return false; }
+            if (Sys.B(a.Get("yes")))
+            {
+                var e = new TPS.Game.GameEvent.Sponsorship.Accept(); e.Offer = offer;
+                SponsorshipManager.OnAcceptOffer(ref e);
+            }
+            else
+            {
+                var e = new TPS.Game.GameEvent.Sponsorship.Reject(); e.Offer = offer;
+                m.OnRejectOffer(ref e);
+            }
+            return true;
+        }
+
+        internal static bool GateSponsor(SponsorshipOffer offer, bool yes, out bool nest)
+        {
+            nest = false;
+            if (!Sys.Active || offer == null) return true;
+            try
+            {
+                long def = GameIds.DefId(offer.Definition);
+                if (def == 0) return true;
+                return Sys.RunOp(out nest, "sponsor.answer", "def", Sys.S(def), "yes", Sys.S(yes));
+            }
+            catch (Exception ex) { CoopPlugin.Error("sponsorship answer intercept", ex); return true; }
+        }
+
+        // ---- level nuke (demolish everything)
+
+        static bool ApplyNuke(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var c = FoundationsMenu.__c.__9 ?? new FoundationsMenu.__c();   // the closure does not use its instance [asm]
+            c._OnDemolishToolsNuke_b__100_1(0);
+            return true;
+        }
+
+        internal static bool GateNuke(int response, out bool nest)
+        {
+            nest = false;
+            if (response != 0) return true;
+            return Sys.RunOp(out nest, "level.nuke");
+        }
+
         internal static bool GateAnimalRemove(InspectorMenuAnimal m, out bool nest)
         {
             nest = false;
@@ -371,6 +434,56 @@ namespace TpmCoop
     {
         static bool Prefix(ExhibitThemeID exhibitThemeID, ThemeEnlightenmentRewards.RewardData rewardData, TPS.Core.DLCName dlc, out bool __state) { return HandlerSync2.GateThemeClaim(exhibitThemeID, rewardData, dlc, out __state); }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnAcceptOffer))]
+    static class Hs2_SponsorAccept
+    {
+        static bool Prefix(ref TPS.Game.GameEvent.Sponsorship.Accept e, out bool __state) { return HandlerSync2.GateSponsor(e != null ? e.Offer : null, true, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnRejectOffer))]
+    static class Hs2_SponsorReject
+    {
+        static bool Prefix(ref TPS.Game.GameEvent.Sponsorship.Reject e, out bool __state) { return HandlerSync2.GateSponsor(e != null ? e.Offer : null, false, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(FoundationsMenu.__c), nameof(FoundationsMenu.__c._OnDemolishToolsNuke_b__100_1))]
+    static class Hs2_Nuke
+    {
+        static bool Prefix(int nukeResponse, ref bool __result, out bool __state)
+        {
+            bool run = HandlerSync2.GateNuke(nukeResponse, out __state);
+            if (!run) __result = true;   // the popup closes as it would after the game's own run
+            return run;
+        }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    /// <summary>The nuke's own sells and staff/guest processing run on every copy: no capture while it updates.</summary>
+    [HarmonyPatch(typeof(LevelNukeManager), nameof(LevelNukeManager.OnUpdate))]
+    static class Hs2_NukeUpdate
+    {
+        static void Prefix(out bool __state)
+        {
+            __state = false;
+            try
+            {
+                if (!LevelNukeManager.IsNukeInProgress()) return;
+                __state = true;
+                Sys.SimDepth++;
+                BuildNet.Suppress++;
+            }
+            catch (Exception) { }
+        }
+        static void Finalizer(bool __state)
+        {
+            if (!__state) return;
+            if (Sys.SimDepth > 0) Sys.SimDepth--;
+            if (BuildNet.Suppress > 0) BuildNet.Suppress--;
+        }
     }
 
     [HarmonyPatch(typeof(InspectorMenuGuest), nameof(InspectorMenuGuest.OnRevealThief))]
