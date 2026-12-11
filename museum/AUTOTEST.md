@@ -224,6 +224,10 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   classes skipped (dying right after Join_LoadSaveData). Suspect: a cut-off save (the host read the file before the writer
   finished). The host now waits up to 3 s for an idle save system, a closed file and a steady size, and logs the size; the
   client logs the size it received.
+- Round 10 (2026-12-11): the host's snapshot file was 0 bytes. SaveRepairedLevel only queues a save; the game's Update
+  writes it 3 to 6 s later, after the redirect was dropped, so it went to the slot file (1003.sav). The host now pumps
+  `ProcessSaveQueue` every 40 ms (up to 8 s) while the redirect is held, until the scratch file is closed, non-empty and
+  steady. Both sides refuse a save under 4 KB (the host answers "retry", the client won't load it).
 
 ## Finding a crash without screen control
 
