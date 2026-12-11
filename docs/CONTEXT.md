@@ -63,9 +63,9 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 
 ## Status (update on each release)
 
-- Hospital 0.12.0 (main). 0.10.9 was the first all-clean PC batch. Fixed since: long-run item drift (0.11.1, SpawnItem props), mute (0.11.2), decompile-sweep gaps (0.12.0).
+- Hospital 0.12.4 passed the full PC batch (Dec 11): coop-marathon ran to day 402 with 0 fails, 0 desyncs, 0 resyncs; coop-features over `-Net bad-link` 0 fails. Since 0.10.9: item drift (0.11.1), mute (0.11.2), decompile-sweep gaps (0.12.0), desync report / update check / netsim (0.12.2), unattended input guard (0.12.3), staff-challenge answers and staff-job digest (0.12.4).
 - 0.13.0: internet play (dead-link silence limit 30 s, load limit counts from the end of the save transfer, dual-stack IPv6, UPnP port forwarding with CGNAT advice). Player guide `docs/players/HOSTING.md`.
-- Open: confirm 0.11.1+ marathon has no item drift in game; installer script lacks `exit 0`; Steam path untested between two real accounts.
+- Open: Steam path untested between two real accounts; desync report and update check not yet tried in game; a client's ChallengeSchedule retries Play daily (skipped, no RNG used; harmless).
 - Player docs: `README.md` (overview), `docs/players/{HOSPITAL,MUSEUM,KNOWN-ISSUES,TROUBLESHOOTING}.md`; installers `tools/windows/install-player.ps1` (Hospital, UMM) and `install-bepinex-player.ps1` (Museum/Campus, BepInEx; shipped in the Museum zip).
 - Steam friends co-op for all games: `docs/STEAM.md` (Museum/Campus use the callback-free flat-API backend; tested on a simulated Steam only).
 - Living docs: `docs/GAPS-REVIEW.md` (gap sweeps), `docs/FEATURES.md` (what syncs), `CHANGELOG.md`.
