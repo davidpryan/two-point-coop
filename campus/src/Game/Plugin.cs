@@ -44,8 +44,19 @@ namespace TpcCoop.Game
             var clock = System.Diagnostics.Stopwatch.StartNew();
             RunnerImpl = new CampusRunner(cfg, CoopCfg.Ctl, Bridge, new GameRunnerPort(), Version, null, () => clock.Elapsed.TotalSeconds);
             Saves = new SaveGuard(GameImpl.Join, () => RunnerImpl.IsClient);
-            if (cfg.Ui) CoopWindow.Model = new CoopWindowModel(cfg, CoopCfg.Ctl, () => Bridge.InLevel, () => RunnerImpl.Phase,
-                () => RunnerImpl.Session, () => clock.Elapsed.TotalSeconds);
+            // Steam friends co-op through the game's own steam_api64 (polled, no callbacks); without Steam it only reports why.
+            var steam = new TwoPointCoop.Core.Net.SteamCoopLink(() => new TwoPointCoop.Core.Net.NativeFlatSteam(), "TwoPointCampusCoop", Version, CampusLog.Say,
+                () => clock.Elapsed.TotalSeconds);
+            RunnerImpl.Steam = steam;
+            if (cfg.Ui)
+            {
+                var model = new CoopWindowModel(cfg, CoopCfg.Ctl, () => Bridge.InLevel, () => RunnerImpl.Phase,
+                    () => RunnerImpl.Session, () => clock.Elapsed.TotalSeconds);
+                model.Steam = steam;
+                model.SteamHost = () => RunnerImpl.SteamTransport;
+                steam.InviteSeen = f => model.Toast(f.Name + " invited you to co-op: open the co-op window (" + model.KeyName + ") to join", TwoPointCoop.Core.Coop.ToastKind.Good);
+                CoopWindow.Model = model;
+            }
             cfg.ApplyStartupRole(CampusLog.Say);
             var harmony = new Harmony("tpc.coop");
             Patches.Apply(harmony);
