@@ -8,6 +8,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.6 (2026-12-11)
+
+- Test bot only: item repair steps pick an item the game can repair, and the final day comparison allows the client's
+  deliberate lead of up to one day. No change for players.
+
 ## Hospital 0.10.5 (2026-12-11)
 
 - Test bot only: item maintenance steps pick a machine, the final day comparison pauses first, and promotion is skipped
