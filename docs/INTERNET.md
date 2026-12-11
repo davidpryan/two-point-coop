@@ -64,3 +64,28 @@ thread owns that path and can run it through `NetProfile.Wrap`.
     COOP_NET_SEEDS=10 mono bin/test.exe Internet    # more seeds of the play runs (~10 s)
     COOP_NET_ONLY=mobile mono bin/test.exe Internet # one profile, verbose
     COOP_SOAK_SEEDS=60 mono bin/test.exe CoopSoak   # soak over all six profiles (~7 s)
+
+## Large late-game saves (`tests/BigJoinTest.cs`, suite `BigJoin`)
+
+Mid-game joins into saves of JSON-like text (`PerfBench.FakeSave`, packs to ~30%) while the players already in keep
+building and hiring. Host on a ~10 Mbit/s line shared by everyone. Default run: 40 MB (~7 s);
+`COOP_BIGJOIN_MB=15,60,150,250` for the full range (250 MB is the game's own save limit; ~50 s).
+
+| Save | 1 joiner | 2 joiners at once | Pack (host game held) / unpack, build machine |
+|---|---|---|---|
+| 15 MB | 4 s | 8 s | 0.3 s / 0.06 s |
+| 60 MB | 16 s | 30 s | 1.3 s / 0.2 s |
+| 150 MB | 38 s | 75 s | |
+| 250 MB | 63 s | 126 s | 5.3 s / 0.9 s |
+
+Every case: joiners get in, players already in stay and their requests come back within 0.3 s (p95) during the
+download, copies agree. Also: the joiner's link dropping at 90% (the next attempt starts over and gets in), and a 15 MB
+save over a 48 KB/s host line (97 s, over the old load limit's reach).
+
+Found and fixed:
+1. **Two joiners in the same frame packed the same save twice** (each pack of a 250 MB save holds the host's game ~5 s
+   here, longer on the game's Mono). The packed form is now made once per snapshot and shared.
+2. **The host kept the last join snapshot (raw and packed: 325 MB for a 250 MB save) in memory until the next join.**
+   The cache now lives only for the frame it was taken in (`HoldsSnapshot` is false after a join).
+3. **The host's "busy" notice covered the save but not the pack** (see the silence limit above): it now lasts until
+   the save is packed.

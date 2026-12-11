@@ -267,6 +267,8 @@ namespace TwoPointCoop.Core.Coop
 
         // the last snapshot, and the frame, stream number and level it was taken at
         byte[] _snapBytes; double _snapAt = double.NaN; long _snapSeq = -1, _snapGen = -1;
+        // the packed form of _snapBytes, made at most once (packing a big save holds the host's game like the save does)
+        byte[] _snapPacked; bool _snapPackTried, _toldBusy;
 
         /// <summary>One save of the game per frame: several players loading at once (a level change sends the new level to every client,
         /// two friends join together) share it. Writing a big hospital's save takes the host a second or more each time; nothing
@@ -277,12 +279,11 @@ namespace TwoPointCoop.Core.Coop
             byte[] save;
             // a big hospital's save holds the host's game for seconds: the players in the game are told first, so that their
             // silence limit (SilenceSeconds) waits for it like for an autosave (the message leaves on the send thread meanwhile)
-            bool tell = !_levelAway && _peers.Any(x => x.Active && !x.Dropped);
-            if (tell) SendLife("busy", "saving for a join");
+            // (StartLoad says "idle" once the save is also packed, which holds the game as long again for a big save)
+            if (!_levelAway && _peers.Any(x => x.Active && !x.Dropped)) { SendLife("busy", "saving for a join"); _toldBusy = true; }
             try { save = _bridge.SaveSnapshot(); }
             catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
-            if (tell) SendLife("idle", "");
-            _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen;
+            _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen; _snapPacked = null; _snapPackTried = false;
             return save;
         }
 
@@ -296,6 +297,12 @@ namespace TwoPointCoop.Core.Coop
             if (_levelAway && !levelChange) return false;
             if (join || levelChange) JoinPauseBegin(p);
             byte[] save = SnapshotNow();
+            try { return StartLoadWith(p, save, join, levelChange); }
+            finally { if (_toldBusy) { _toldBusy = false; SendLife("idle", ""); } }
+        }
+
+        bool StartLoadWith(Peer p, byte[] save, bool join, bool levelChange)
+        {
             if (save == null) { JoinPauseEnd(p); return false; }
             if (levelChange) Resyncs++;   // the epoch was bumped once for everybody (HostLevelReady)
             else if (!join) { _epoch++; Resyncs++; }
@@ -303,7 +310,12 @@ namespace TwoPointCoop.Core.Coop
             p.LoadNo++;
             // the save goes deflated when that is much smaller (the level save is JSON text; 5-15 MB in a late-game hospital)
             // only for a joiner that said it can inflate (a Unity player without the native MonoPosixHelper cannot), and only while that works
-            byte[] packed = _o.PackSave && p.Inflate && !p.NoPack && Squeeze.Works() ? Guard2(() => Squeeze.PackIfSmaller(save), "packing the save") : null;
+            byte[] packed = null;
+            if (_o.PackSave && p.Inflate && !p.NoPack && Squeeze.Works())
+            {
+                if (!_snapPackTried || !ReferenceEquals(save, _snapBytes)) { _snapPacked = Guard2(() => Squeeze.PackIfSmaller(save), "packing the save"); _snapPackTried = ReferenceEquals(save, _snapBytes); }
+                packed = _snapPacked;
+            }
             if (packed != null) Say("save " + save.Length / 1024 + " KB goes as " + packed.Length / 1024 + " KB (deflated)");
             long rawLength = save.Length;
             if (packed != null) save = packed;
@@ -462,8 +474,13 @@ namespace TwoPointCoop.Core.Coop
 
         // ------------------------------------------------------------ timers
 
+        /// <summary>Tests: whether the host still holds a join snapshot (it should only for the frame it was taken in).</summary>
+        public bool HoldsSnapshot { get { return _snapBytes != null || _snapPacked != null; } }
+
         void HostTick()
         {
+            // the shared snapshot is only for joiners of the same frame; a late-game save is tens of MB, not kept after
+            if (_snapBytes != null && _snapAt != _now) { _snapBytes = null; _snapPacked = null; _snapPackTried = false; }
             for (int i = _closeAt.Count - 1; i >= 0; i--)
                 if (_now >= _closeAt[i].Value) { try { _t.Disconnect(_closeAt[i].Key); } catch (Exception) { } _closeAt.RemoveAt(i); }
 
