@@ -24,6 +24,13 @@ namespace TpmCoop
     ///   ui=1                    0 = no IMGUI window (hotkeys and log only)
     ///   allow_other_version=0   1 = accept a peer with a different mod version
     ///
+    /// Test keys (museum/AUTOTEST.md):
+    ///   autotest=<scenario>     run a scripted scenario (Testing/Bot.cs); log in BepInEx\coop-autotest.log
+    ///   mute=1                  all game audio off (AudioListener); default on when autotest is set
+    ///   skip_patches=A,B        patch classes not to apply (names as in the log; the TPMCOOP_SKIP environment variable adds more)
+    ///   only_patches=A,B        apply only these patch classes (the frame pump always), for bisecting a crash
+    ///   trace_hits=1            log the first call of every patched method (finds the hook running when the process dies)
+    ///
     /// The window writes name, ip and port back (Save): known lines are updated in place, comments and other keys stay.
     /// Role is never written, so a game only starts in co-op when the player put role= there by hand.</summary>
     public sealed class CoopCfg
@@ -40,6 +47,24 @@ namespace TpmCoop
         public bool Ui = true;
         public bool AllowOtherVersion;
         public string Path = "";
+        public string Autotest = "";
+        public bool Mute;
+        public bool TraceHits;
+        public readonly HashSet<string> SkipPatches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> OnlyPatches;
+
+        /// <summary>skip_patches / only_patches / TPMCOOP_SKIP.</summary>
+        public bool WantsPatch(string cls)
+        {
+            if (SkipPatches.Contains(cls)) return false;
+            return OnlyPatches == null || OnlyPatches.Contains(cls);
+        }
+
+        static void AddList(ICollection<string> to, string v)
+        {
+            if (string.IsNullOrEmpty(v)) return;
+            foreach (var w in v.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries)) to.Add(w.Trim());
+        }
 
         /// <summary>What the player wants the session to be right now (window, hotkeys and coop.cfg role set it; Runner carries it out).</summary>
         public static readonly CoopController Ctl = new CoopController();
@@ -49,6 +74,7 @@ namespace TpmCoop
         {
             var c = new CoopCfg { Path = path };
             Current = c;
+            try { AddList(c.SkipPatches, Environment.GetEnvironmentVariable("TPMCOOP_SKIP")); } catch (Exception) { }
             if (!File.Exists(path)) { log("no " + path + ": solo until the co-op window (" + c.Hotkey + ") hosts or joins"); return c; }
             var kv = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (var raw in File.ReadAllLines(path))
@@ -83,6 +109,16 @@ namespace TpmCoop
             if (kv.TryGetValue("ui", out v)) c.Ui = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             if (kv.TryGetValue("allow_other_version", out v)) c.AllowOtherVersion = v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (kv.TryGetValue("digest_counts", out v)) DigestCounts.Enabled = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
+            if (kv.TryGetValue("autotest", out v)) c.Autotest = v;
+            c.Mute = c.Autotest.Length > 0;
+            if (kv.TryGetValue("mute", out v)) c.Mute = Flag(v);
+            if (kv.TryGetValue("trace_hits", out v)) c.TraceHits = Flag(v);
+            if (kv.TryGetValue("skip_patches", out v)) AddList(c.SkipPatches, v);
+            if (kv.TryGetValue("only_patches", out v) && v.Trim().Length > 0) { c.OnlyPatches = new HashSet<string>(StringComparer.OrdinalIgnoreCase); AddList(c.OnlyPatches, v); }
+            if (c.Autotest.Length > 0 || c.Mute || c.TraceHits || c.SkipPatches.Count > 0 || c.OnlyPatches != null)
+                log("coop.cfg test keys: autotest=" + c.Autotest + " mute=" + (c.Mute ? 1 : 0) + " trace_hits=" + (c.TraceHits ? 1 : 0)
+                    + " skip_patches=" + string.Join(",", new List<string>(c.SkipPatches).ToArray())
+                    + (c.OnlyPatches != null ? " only_patches=" + string.Join(",", new List<string>(c.OnlyPatches).ToArray()) : ""));
             log("coop.cfg: role=" + c.Role + " ip=" + c.HostIp + " port=" + c.Port + " name=" + c.Name + " retries=" + c.Retries
                 + " retry_seconds=" + c.RetrySeconds + " retry_max_seconds=" + c.RetryMaxSeconds + " load_timeout=" + c.LoadTimeoutSeconds
                 + " max_players=" + c.MaxPlayers + " hotkey=" + c.Hotkey + " ui=" + (c.Ui ? 1 : 0));
@@ -136,6 +172,7 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("coop.cfg save", ex); return ex.Message; }
         }
 
+        static bool Flag(string v) { return v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase) || v.Equals("on", StringComparison.OrdinalIgnoreCase); }
         static bool TryI(string v, out int i) { return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out i); }
         static bool TryD(string v, out double d) { return double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d); }
     }

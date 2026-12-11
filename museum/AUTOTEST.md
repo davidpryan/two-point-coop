@@ -1,0 +1,174 @@
+# Museum autotest: scripted co-op runs with no screen control
+
+For a Claude session running on the PC (Remote Control) or a person in PowerShell. Windows PowerShell 5.1 is enough. The
+game is played by the in-game test bot (`museum/src`, reads `autotest=<scenario>` from `coop.cfg`); these scripts only
+prepare the copies, start them, wait, stop them and collect the logs. No mouse, keyboard or screenshots.
+
+Scripts: `museum\scripts\` in the repo clone `D:\tpm-coop-test\repo`.
+
+| Script | Does |
+|---|---|
+| `make-test-copies.ps1 [-Names A,B] [-DryRun]` | One-time isolation of the existing copies: patches the product name in `TPM_Data\globalgamemanagers` so each copy has its own save folder, ensures `steam_appid.txt` and the `boot.config` change |
+| `set-low-prefs.ps1 [-Names A,B] [-Template <file>] [-DryRun]` | Copies the low-settings `localpreferences.json` into each copy's own save folder (run-autotest does this every run) |
+| `run-autotest.ps1 -Scenario <name> [-Names A,B] [-Deploy] [-DryRun] ...` | The whole run: checks, baseline, coop.cfg, deploy, start, wait, stop, compare, collect |
+| `stop-copies.ps1` | Stops only the processes listed in `D:\tpm-coop-test\pids.json` (pid + image path + start time must match) |
+| `baseline.ps1 -Out <file>` | Read-only snapshot of the real install, real save folder and real PlayerPrefs registry key |
+| `tpm-common.ps1` | Shared helpers (dot-sourced) |
+
+## Safety rules (enforced by the scripts)
+
+- Never write in the real install `D:\SteamLibrary\steamapps\common\Two Point Museum` or the real save folder
+  `%USERPROFILE%\AppData\LocalLow\Two Point Studios\Two Point Museum`. Writes go only under `D:\tpm-coop-test` or a copy's own
+  `LocalLow\Two Point Studios\TPM-Coop-Test-<name>_` folder; anything else is refused (exit code 2).
+- The copies may be hard links to the real install. Before a file in a copy is written, its old name is deleted (or it is
+  replaced by a private copy), so the real file is never written through. Folder links (junctions) on the way are refused.
+- Only processes this run started are stopped (from `pids.json`, checked by pid, image path and start time). Kingmaker,
+  Two Point Hospital (`TPH*.exe`) and the real game are never touched. If Hospital is running, the run stops and says so;
+  ask the user, or pass `-Force` if they agree to run alongside it.
+- The run refuses to start while the real game or an unknown copy is running, while `pids.json` exists, when the port is in
+  use, or when a copy is not patched (its game would read the real save folder).
+
+## One-time setup
+
+```powershell
+cd D:\tpm-coop-test\repo\museum\scripts
+.\make-test-copies.ps1 -DryRun     # read it: it must find 1 or 2 occurrences of "Two Point Museum" per copy
+.\make-test-copies.ps1             # patches A and B; the original stays as TPM_Data\globalgamemanagers.orig
+```
+
+After this copy A uses `LocalLow\Two Point Studios\TPM-Coop-Test-A_\` and copy B `...\TPM-Coop-Test-B_\` (saves,
+`localpreferences.json`, `Player.log`) and their own PlayerPrefs registry keys. These folders start empty: the first start
+of a copy is like a first start of the game (no saves, default settings, possibly first-run screens or prompts the bot must
+get past). Running `make-test-copies.ps1` again is safe (it reports "already patched").
+
+If it refuses with a count other than 1 or 2, do not force it: report the offsets it printed.
+
+Low-settings template: `D:\tpm-coop-test\prefs-low\localpreferences.json` (already on the PC). The file is MessagePack
+despite its name; to make it again: `python -I make-low-prefs.py . <a localpreferences.json the game wrote> <template path>`
+(`mp.py` reads and writes it byte for byte). Pass `-Template` for another file or `-NoLowPrefs` to skip.
+
+## Build
+
+```powershell
+cd D:\tpm-coop-test\repo
+git pull
+dotnet build museum\src\TpmCoop.csproj -c Release -p:GameDir=D:\tpm-coop-test\A
+dotnet build museum\hello\Patcher -c Release -p:GameDir=D:\tpm-coop-test\A
+```
+
+If `dotnet` is not on PATH, use `D:\tpm-coop-test\tools\dotnet\dotnet.exe`. `-Deploy` takes the newest `TpmCoop.dll` under
+`museum\src\bin\Release` and `TpmCoopPreloadFix.dll` under `museum\hello\Patcher\bin\Release` (or `-PluginDll` /
+`-PatcherDll`) and copies them into each copy's `BepInEx\plugins\` and `BepInEx\patchers\`. It prints the build time of each
+DLL: check that it is the build you just made.
+
+## Run
+
+Steam must be running and signed in; the real game closed.
+
+```powershell
+cd D:\tpm-coop-test\repo\museum\scripts
+.\run-autotest.ps1 -Scenario <name> -Names A,B -Deploy -DryRun     # checks and plan only, changes nothing
+```
+
+A real run takes longer than a shell tool call may last (two starts 40 s apart, loading, the scenario, up to
+`-TimeoutMinutes` 30). Start it detached with its output in a file, then poll:
+
+```powershell
+Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command "& D:\tpm-coop-test\repo\museum\scripts\run-autotest.ps1 -Scenario <name> -Names A,B -Deploy *> D:\tpm-coop-test\last-run.txt; exit $LASTEXITCODE"'
+```
+
+(one string on purpose: Windows PowerShell 5.1 does not quote array arguments that contain spaces; or use the shell
+tool's own background mode). The detached run keeps going if the session ends. Poll every minute or two with
+`Get-Content D:\tpm-coop-test\last-run.txt -Tail 15`; every 30 s the script prints the last `STEP`/`PASS`/`FAIL` line per copy.
+The same text is in `D:\tpm-coop-test\results\<timestamp>\run.txt`. The run is over when the file ends with
+`Results in ...`, or when an `ERROR:` line appears (refused before starting).
+
+Options: `-Port 7787` (Hospital and Kingmaker test copies use 7777), `-TimeoutMinutes 30`, `-GapSeconds 40` (between starts),
+`-ExitGraceSeconds 30` (time to quit by themselves after DONE), `-Force` (start with less than 4 GB free RAM per copy or with
+Two Point Hospital running), `-NoLowPrefs`, `-Width/-Height` (960x540). One name (`-Names A`) runs that copy with `role=solo`.
+Up to 4 names: the first is the host, the rest clients.
+
+`coop.cfg` is rewritten every run (`role`, `ip` for clients, `port`, `name`, `autotest`); other keys you put there by hand are
+dropped. The old `BepInEx\coop-autotest.log` is deleted before the start so a stale `AUTOTEST DONE` cannot count.
+
+The copies are started with `-screen-width 960 -screen-height 540 -screen-fullscreen 0 -screen-quality Fastest`,
+`SteamAppId=2185060` and the copy folder as working directory. They appear as small windows on the desktop; do not click them.
+
+If the run was interrupted (the shell was killed), run `.\stop-copies.ps1`. It stops only what `pids.json` lists and
+removes `pids.json` once they are gone.
+
+## Results
+
+`D:\tpm-coop-test\results\<yyyyMMdd-HHmmss>\`:
+
+- `summary.txt`: per copy the `AUTOTEST DONE pass=N fail=N skip=N` line and every `FAIL`/`ABORT` line, the baseline verdict,
+  and `RESULT: PASS|FAIL|TIMEOUT`.
+- `<copy>\coop-autotest.log`, `<copy>\LogOutput.log` (BepInEx), `<copy>\coop.cfg`, `<copy>\Player.log` (and
+  `Player-prev.log`) from the copy's own LocalLow folder.
+- `baseline-before.txt`, `baseline-after.txt`: snapshots of the real install, save folder and registry key. Any difference is
+  listed in `summary.txt`.
+- `run.txt`: everything the script printed.
+
+Exit code: 0 = every copy logged `AUTOTEST DONE` with `fail=0` and the baseline is unchanged; 1 = a failure, a copy that did
+not finish (timeout, crash: `EXITED WITHOUT AUTOTEST DONE`), or a baseline change; 2 = refused before anything started.
+
+Report back: the `summary.txt` text, and for each FAIL the surrounding lines of that copy's `coop-autotest.log` and any
+exception in `LogOutput.log`. If the baseline changed: stop and tell the user before doing anything else.
+
+## Things to know / not yet verified
+
+- The patch of `globalgamemanagers` follows the Hospital method and the expected layout (`<int32 16>"Two Point Museum"`);
+  it has not been run on this game yet. If the copies still write to the real save folder after it, the baseline check
+  will catch it (save folder file list and hashes).
+- `localpreferences.json` is assumed to sit directly in the product folder. If the game keeps it elsewhere, pass
+  `-FileName` to `set-low-prefs.ps1` (plain name only) or adjust the script.
+- A DONE line without `fail=N` counts as a failure.
+- Unity may also keep window size and quality in the copy's PlayerPrefs; the command-line options override them at start.
+- The free-memory check uses physical free RAM (4 GB per copy); it is a guess at what two copies need.
+
+## The in-game bot (museum/src/Testing)
+
+`coop.cfg autotest=<scenario>` starts it; it is polled from the `GameApp.Update` pump once the late patches are in, and
+drives the game by calling the methods the buttons call (no mouse, keyboard or window control). Log:
+`BepInEx\coop-autotest.log`, same format as the Hospital bot (`STEP n (line L): ...`, `PASS|FAIL|SKIP n ... :: message`,
+`DIGEST ...`, last line `AUTOTEST DONE pass=N fail=N skip=N`). Scenarios: `museum/tests/scenarios/<name>.txt`, embedded in
+the DLL; an override file `BepInEx\scenarios\<name>.txt` or `<copy>\autotest\<name>.txt` wins (edit on the PC, no rebuild).
+Line syntax as in `docs/AUTOTEST.md` (`[host]`, `[client]`, `[client:B]` filters, `key=value` options, `timeout=` on every
+step, `critical=0|1`).
+
+An autotest client does not join at boot: its scenario runs `ensure-career` (a fresh copy has no career save to join inside)
+and then `join`. With `autotest=` set the game is muted (`mute=1`, AudioListener volume 0, re-applied every 2 s; `-Sound`
+turns that off) on top of the muted low-settings file.
+
+| Step | Does | Game API [IL names, build 12.1.249096] |
+|---|---|---|
+| `log <text>` | writes text (`%role`, `%name`) | |
+| `wait-seconds N` | real time | |
+| `new-sandbox [map=0] [mode=0]` | main menu to a new sandbox museum (0 = Memento Mile, 0 = Creative) | `FrontendV2UI.OpenSandboxMenu`, `SandboxMenu.OpenSetupMenu`, `SandboxSetupMenu.OnMapSelected/OnModeSelected/StartNewGame` (the PC's click path: Sandbox, Continue, Start, Memento Mile, Creative, Confirm) |
+| `ensure-career [slot=0]` | passes if this copy has a career save, else starts a new career in that slot and waits for the career map | `SaveSystem.MostRecentMetagameSaveSlotIndex`, `GameModeFrontend.OnStartNewGameInSaveSlot` [guess: a first career may show an intro first] |
+| `join [ip=] [port=]` | client: starts joining (coop.cfg ip/port by default) | `CoopController.TryJoin` |
+| `wait-until in-level\|main-menu\|session` or `wait-until <digest key> <op> <value>` | polls | |
+| `wait-session [clients=N]` | host: N clients active; client: active and in the host's museum | `Runner.Session` |
+| `expect-peer N` | at least N players | |
+| `speed N` | presses + / - until `TimeScaleIndex` is N (unpauses first); on a client each press is a request | `GameTime.IncreaseTimeScale/DecreaseTimeScale/TogglePause` |
+| `pause on\|off` | presses pause until it matches | `GameTime.TogglePause` |
+| `digest` | logs every digest key | `MuseumBridge.Digest`: balance, speed, paused, ticket, n.rooms, n.items, n.staff, n.exped, n.loans, n.research |
+| `expect <key> <op> <value>` | checks a digest value (a co-op client waits while joining) | |
+| `expect-same-digest keys=a,b [balance-tolerance=N]` | client asks the host for its values over the session and compares (`n.*` keys at the same stream position) | `CoopSession.SendScenario` |
+| `barrier <name>` | every copy waits for the others | `CoopSession.SendScenario` |
+| `expect-no-resync [allow=N]` | no desync notices, resyncs or failed replays | |
+| `quit` | writes DONE, leaves the session, quits | `TPS.Core.Utils.Misc.QuitGame.Quit` |
+
+Scenarios now: `smoke-solo` (one copy: sandbox, speed, pause, quit) and `coop-two` (A hosts a sandbox, B makes a career and
+joins; speed and pause from both sides; digest compares; no-resync check).
+
+## Finding a crash without screen control
+
+- `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
+  When the process dies with no exception, the last `hit` lines in `LogOutput.log` name the hooks that were running.
+- `-Skip A,B` (`skip_patches=`) leaves patch classes out; `-Only A,B` (`only_patches=`) applies only those (the frame pump
+  always). Halve the list per run to find a crashing hook. The `TPMCOOP_SKIP` environment variable adds to `skip_patches`.
+- Shared native code: IL2CPP folds identical method bodies into one function, and a hook on one of them runs for all of them
+  (live test 2: `StaffZone.SetDisplayName` was the same code as 136 trivial setters). `museum/tools/patchcheck.sh` (cloud)
+  checks every patch target against the game's method addresses; the plugin also refuses, at run time, a patch class whose
+  target has the same native code as one already patched (`[coop] patch X refused: ... (folded methods)`).

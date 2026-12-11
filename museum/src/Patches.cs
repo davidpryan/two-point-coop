@@ -17,6 +17,7 @@ namespace TpmCoop
             CoopPlugin.LatePatchTick();
             var r = Runner.Instance;
             if (r != null) r.Tick();
+            Testing.Bot.Tick();
         }
     }
 

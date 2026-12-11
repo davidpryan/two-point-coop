@@ -400,7 +400,9 @@ namespace TpmCoop
         }
     }
 
-    [HarmonyPatch(typeof(StaffWorkSchedule), nameof(StaffWorkSchedule.OnUpgradeComplete))]
+    // DonationsTracker, not StaffWorkSchedule: StaffWorkSchedule.OnUpgradeComplete shares native code with OnCancelUpgrade
+    // (museum/tools/patchcheck), so the postfix would read a Cancel event as UpgradeComplete. [guess: DonationsTracker is subscribed in every level]
+    [HarmonyPatch(typeof(DonationsTracker), nameof(DonationsTracker.OnUpgradeComplete))]
     static class ItemX_UpgradeDone
     {
         static void Postfix(ref GameEvent.Item.UpgradeComplete e)

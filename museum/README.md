@@ -50,7 +50,7 @@ Recommend B first (playable sooner, proves the plumbing), then A for characters 
 
 ## Two copies on one PC
 
-Works: see "PC test results". Each copy has `steam_appid.txt` = 2185060 and `single-instance=` removed from its own `boot.config`. Still to do: patch the product name in each copy's `globalgamemanagers` (as Hospital's `docs/TESTING.md` does) so the copies use separate save folders. PlayFab/EOS sign in as the real account in both copies: treat test runs as live.
+Works: see "PC test results". Each copy has `steam_appid.txt` = 2185060 and `single-instance=` removed from its own `boot.config`. Product-name patch for separate save folders: [scripts/make-test-copies.ps1](scripts/make-test-copies.ps1) (written, not yet run on the PC); scripted runs with no screen control: [AUTOTEST.md](AUTOTEST.md). PlayFab/EOS sign in as the real account in both copies: treat test runs as live.
 
 ## What we reuse from the Hospital repo
 
@@ -174,6 +174,21 @@ Code: [src/Sync/](src/Sync/). Tags as above; **[IL]** = method exists in the bui
 ## Live test 1 (2026-12-10) [run]
 
 The merged plugin crashed copy A during BepInEx `Load` (APPCRASH in coreclr, `AccessViolationException` in `il2cpp_runtime_class_init` from `TPS.Game.Save.SaveSystem..cctor`): patching a type makes Il2CppInterop run its native static constructor, and SaveSystem's is not safe that early. The older skeleton started cleanly in the same copy. Fix: only the `GameApp.Update` pump is patched in `Load`; action registration and every other patch class are applied from the pump after 90 frames, each logged before it is patched, and the runner waits for that. Not re-tested: Museum must not be run on the PC for now.
+
+## Live test 2 (2026-12-10) [run]
+
+- Copy A at very low settings (windowed, Very Low preset, 30 fps cap): late patching applied 196 patch classes, 0 failed; the
+  main menu showed the "Co-op (F8)" button and "host: waiting for a museum". The SaveSystem crash of test 1 is gone.
+- Crash 1, clicking Creative in sandbox setup: `ArgumentOutOfRangeException` in `Il2CppStringToManaged` from a
+  `SetDisplayName` trampoline. Cause: `StaffZone.SetDisplayName` has the same native code as 136 trivial setters (IL2CPP
+  identical-code folding), so the `Zone_Rename` hook ran for all of them with non-string arguments. 4 more patch classes had
+  shared targets (`Staff_PoolClear` + `Twitch_Raffle` on one address, `Block_RequestSave`, `ItemX_UpgradeDone` sharing with
+  `OnCancelUpgrade`). Fixed: zone renames come from the zone list's rename box, upgrades from `DonationsTracker`, the raffle
+  patch is gone (its code is `RemoveAllApplicants`), the other two are checked and allow-listed. `tools/patchcheck.sh` checks
+  every target offline, `Testing/PatchGuard.cs` refuses two patch classes on one native function at run time.
+- Crash 2, with `Zone_Rename` skipped: silent exit while the sandbox level loaded (Player.log ends at "Avatar Load
+  Triggered"). Not found yet; the next run uses `-Trace` (first call of every hook logged) to name it.
+- Starting a museum needed screen control (six clicks). Replaced by the in-game test bot and scripts: see [AUTOTEST.md](AUTOTEST.md).
 
 ## Open questions for the person
 

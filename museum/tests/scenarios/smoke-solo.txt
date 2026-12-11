@@ -1,0 +1,13 @@
+# One copy (role=solo or host), no co-op partner: boots, starts a sandbox museum by code, checks the time controls, quits.
+log smoke-solo starting as %role (%name)
+new-sandbox map=0 mode=0
+wait-until in-level timeout=60
+digest
+speed 2
+expect speed = 2
+pause on
+expect paused = 1
+pause off
+wait-seconds 20
+digest
+quit
