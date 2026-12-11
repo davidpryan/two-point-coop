@@ -90,3 +90,12 @@ Deferred, with reason:
 * Low-hygiene status effect (`LowHygieneComponent.ChooseRandomStatusEffect`): not confirmed whether any of its effects change shared
   state (happiness, infection); needs the asset list (`CharacterManager.LowHygieneStatusEffects`), which is not in the decompile.
 * `ToughLuckBalancer._currentBalance` on clients: only matters if roles can swap in a session; not reachable today.
+
+## Review of the fix round (2026-12-11, [IL])
+
+A bug review of the PR #54 code found 8 issues, all fixed: `world.itemhash` and the held-item count used `Persistent`
+instead of `Counted` (sim props in the hash, false resyncs); `rpick` picks were a plain FIFO (now tagged by reward key);
+a client learned spawned definitions locally (now only the host's set counts); `pspawn` re-ran setup rolls and challenge
+side effects on patients the entity frames recreate (now registration only); the awards hold was lost on a resync; restart
+and map launches were allowed after a session ended while the host's hospital was still loaded; a hidden hire row never came
+back after a timeout; pupils set aside for a lost `tdrop` waited forever (now 30 s).
