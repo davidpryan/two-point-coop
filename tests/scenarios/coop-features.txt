@@ -227,6 +227,29 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 barrier hostside timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
 
+# ---------------- economy and plots, client-driven through the real game methods (EconomyOps; Toilets is used by no other section)
+[client] set-price first +10 critical=0
+barrier econ-price timeout=120
+expect-same-digest keys=balance,world.rooms,world.items,world.hospital-items,staff critical=0 timeout=40
+[client] set-salary Nurse +100 critical=0
+barrier econ-salary timeout=120
+expect-same-digest keys=people.salaries,balance,staff critical=0 timeout=40
+[client] build-room Toilets auto 4 4 critical=0
+barrier econ-build timeout=120
+expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40
+[client] delete-room Toilets critical=0
+barrier econ-delroom timeout=120
+expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40
+[client] sell-plot empty critical=0
+barrier econ-sellplot timeout=120
+expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40
+[client] buy-plot next critical=0
+barrier econ-buyplot timeout=120
+expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40
+[client] patient-order treat critical=0
+barrier econ-order timeout=120
+expect-same-digest keys=people.patients,balance,staff critical=0 timeout=40
+
 # ---------------- let the game run, then a final compare and a check that nothing resynced
 [host] wait-days 2 timeout=600
 barrier days timeout=600
