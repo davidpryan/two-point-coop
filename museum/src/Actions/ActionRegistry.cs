@@ -52,6 +52,7 @@ namespace TpmCoop
             Try("CharDrop", CharDrop.Register); Try("HandlerSync", HandlerSync.Register);
             Try("HandlerSync2", HandlerSync2.Register);
             Try("InventorySell", InventorySell.Register);
+            Try("HandlerSync3", HandlerSync3.Register);
             // feature files add themselves here
         }
 
