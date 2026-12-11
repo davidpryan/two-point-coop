@@ -215,6 +215,9 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 # ---------------- let the game run, then a final compare and a check that nothing resynced
 [host] wait-days 2 timeout=600
 barrier days timeout=600
+# The day only matches while the clock stands still: pause first (the host's pause reaches the client).
+[host] pause on
+barrier paused timeout=60
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day critical=0 timeout=40
 expect-no-resync critical=0
 digest

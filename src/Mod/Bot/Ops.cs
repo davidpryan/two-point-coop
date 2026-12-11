@@ -396,7 +396,7 @@ namespace TwoPointCoop.Mod.Bot
                     ok = TryPlaceItem(l, bp, def, w, h, isDoor, layout);
                     if (ok) break;
                 }
-                if (!ok) return req.GroupName;
+                if (!ok) return string.IsNullOrEmpty(req.GroupName) ? "(unnamed required item)" : req.GroupName;
             }
             return bp.RequiredItems.Count == 0 ? null : bp.RequiredItems[0].GroupName;
         }
