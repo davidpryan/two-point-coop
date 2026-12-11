@@ -345,21 +345,36 @@ namespace TwoPointCoop.Mod.Bot
         /// (a door facing another room's wall).</summary>
         static bool PlaceBlueprintAuto(Level l, BlueprintFloorPlan bp, int w, int h, int skip, out int ox, out int oz)
         {
+            // Two passes: first from the spot where a room of this size last went (the spots before it filled up in earlier
+            // steps: in coop-suite a 5x5 GPOffice took 7-8 s of one frame), then the rest from the start.
             ox = oz = 0;
-            int tries = 0;
-            foreach (HospitalMap hm in l.WorldState.HospitalMaps)
+            int tries = 0, mapNo;
+            long from;
+            string size = w + "x" + h;
+            if (!_lastBlueprint.TryGetValue(size, out from)) from = long.MinValue;
+            for (int pass = 0; pass < 2; pass++)
             {
-                if (hm.Plot == null || !hm.Plot.Bought) continue;
-                for (int gx = hm.Anchor.X; gx < hm.Anchor.X + hm.Width; gx++)
-                    for (int gz = hm.Anchor.Y; gz < hm.Anchor.Y + hm.Height; gz++)
-                    {
-                        if (!MostlyIndoor(hm, gx, gz, w, h)) continue;
-                        if (++tries > 600) return false;
-                        if (PlaceBlueprintAt(l, bp, gx, gz, w, h)) { if (skip-- > 0) continue; ox = gx; oz = gz; return true; }
-                    }
+                if (pass == 1 && from == long.MinValue) break;
+                mapNo = 0;
+                foreach (HospitalMap hm in l.WorldState.HospitalMaps)
+                {
+                    mapNo++;
+                    if (hm.Plot == null || !hm.Plot.Bought) continue;
+                    for (int gx = hm.Anchor.X; gx < hm.Anchor.X + hm.Width; gx++)
+                        for (int gz = hm.Anchor.Y; gz < hm.Anchor.Y + hm.Height; gz++)
+                        {
+                            long key = PlaceKey(mapNo, new GridCoord(gx, gz));
+                            if ((pass == 0) != (key >= from)) continue;
+                            if (!MostlyIndoor(hm, gx, gz, w, h)) continue;
+                            if (++tries > 600) return false;
+                            if (PlaceBlueprintAt(l, bp, gx, gz, w, h)) { if (skip-- > 0) continue; ox = gx; oz = gz; _lastBlueprint[size] = key; return true; }
+                        }
+                }
             }
             return false;
         }
+
+        static readonly Dictionary<string, long> _lastBlueprint = new Dictionary<string, long>();
 
         static bool MostlyIndoor(HospitalMap hm, int gx, int gz, int w, int h)
         {
@@ -461,18 +476,36 @@ namespace TwoPointCoop.Mod.Bot
                 int rot0 = 0;
                 int.TryParse(s.Arg(2), out rot0);
                 int tries = 0; string lastWhy = "no free corridor tile";
+                // Every free corridor tile in scan order, started at the tile of this item's last placement: the tiles before it
+                // filled up in earlier steps (in coop-suite a Reception took 200+ tries and 7-9 s of one frame each time). Wraps round.
+                var cands = new List<KeyValuePair<HospitalMap, GridCoord>>();
+                var hms = new List<HospitalMap>();
                 foreach (HospitalMap hm in l.WorldState.HospitalMaps)
                 {
                     if (hm.Room == null || hm.Plot == null || !hm.Plot.Bought) continue;
-                    foreach (GridCoord g in FreeCorridorTiles(l, hm))
-                        for (int k = 0; k < 4; k++)
+                    hms.Add(hm);
+                    foreach (GridCoord g in FreeCorridorTiles(l, hm)) cands.Add(new KeyValuePair<HospitalMap, GridCoord>(hm, g));
+                }
+                int start = 0;
+                long last;
+                if (_lastPlaced.TryGetValue(SafeName(def), out last))
+                    for (int i = 0; i < cands.Count; i++)
+                        if (PlaceKey(hms.IndexOf(cands[i].Key), cands[i].Value) >= last) { start = i; break; }
+                for (int n = 0; n < cands.Count; n++)
+                {
+                    var c = cands[(start + n) % cands.Count];
+                    GridCoord g = c.Value;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        if (++tries > 4000) return StepResult.Fail("gave up after " + tries + " placements; last: " + lastWhy);
+                        int r = (rot0 + 90 * k) % 360;
+                        RoomItem placed = TryPlaceItem(l, c.Key.Room, def, g.X, g.Y, r, out lastWhy);
+                        if (placed != null)
                         {
-                            if (++tries > 4000) return StepResult.Fail("gave up after " + tries + " placements; last: " + lastWhy);
-                            int r = (rot0 + 90 * k) % 360;
-                            RoomItem placed = TryPlaceItem(l, hm.Room, def, g.X, g.Y, r, out lastWhy);
-                            if (placed != null)
-                                return StepResult.Pass(SafeName(def) + " in corridor at " + g.X + "," + g.Y + " rot " + r + " (" + tries + " tries), balance " + before + " -> " + l.FinanceManager.Balance);
+                            _lastPlaced[SafeName(def)] = PlaceKey(hms.IndexOf(c.Key), g);
+                            return StepResult.Pass(SafeName(def) + " in corridor at " + g.X + "," + g.Y + " rot " + r + " (" + tries + " tries), balance " + before + " -> " + l.FinanceManager.Balance);
                         }
+                    }
                 }
                 return StepResult.Fail("no valid free corridor placement for '" + SafeName(def) + "' after " + tries + " tries; last: " + lastWhy);
             }
@@ -529,6 +562,9 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>Corridor tiles of a hospital plot: inside the plot's floor plan, not inside a built room, no item there.
         /// FloorPlan.GetItemsAtCoord returns null (not an empty list) for an untouched tile, which was the old NullReferenceException.</summary>
+        static readonly Dictionary<string, long> _lastPlaced = new Dictionary<string, long>();
+        static long PlaceKey(int map, GridCoord g) { return ((long)map << 40) + ((long)(g.X + 100000) << 20) + (g.Y + 100000); }
+
         static IEnumerable<GridCoord> FreeCorridorTiles(Level l, HospitalMap hm)
         {
             FloorPlan fp = hm.Room.FloorPlan;
