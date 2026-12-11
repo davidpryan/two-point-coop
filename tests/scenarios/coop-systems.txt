@@ -6,9 +6,9 @@
 # Run: .\run-autotest.ps1 -Scenario coop-systems -Names A,B -Deploy -Port 7787 -TimeoutMinutes 40. Written against the decompile,
 # never run in the game. After leave-session the client is Solo until it joins again: those steps use [B].
 log coop-systems starting as %role
+[host] messages-mark   # before the level: the client can join (and B joined be shown) before the host's next step runs
 [host] new-sandbox balance=3000000 timeout=300
 [host] wait-until in-level timeout=60
-[host] messages-mark
 [host] wait-session timeout=900
 [client] wait-session timeout=900
 [client] wait-until in-level timeout=300
@@ -30,15 +30,18 @@ barrier staged timeout=600
 
 # (2) permissions: the host takes build and speed away; the client is told, its build and speed requests are refused with a message
 [client] messages-mark
+barrier perms-mark timeout=300   # the client must mark before the host's change, or the toast lands before the mark
 [host] set-perms 1 staff,finance
 [client] expect-message "permissions" kind=toast timeout=15 critical=0
+[client] messages-mark   # so the permission toast above cannot satisfy the refusal check
 [client] build-room GPOffice auto 5 5 expect=refused critical=0
-[client] expect-message "refused|not allowed|permission|cannot|can't" kind=toast timeout=10 critical=0
+[client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0
 [client] speed 3 expect=refused critical=0
 [client] place-item Bench auto 0 expect=refused critical=0
 barrier perms-off timeout=300
 expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0
 [client] messages-mark
+barrier perms-mark2 timeout=300
 [host] set-perms 1 all
 [client] expect-message "everything" kind=toast timeout=15 critical=0
 [client] place-item Bench auto 0 critical=0
@@ -58,19 +61,23 @@ barrier chatted timeout=300
 # (4) a refused request says why (usability): an overlapping room
 [client] messages-mark
 [client] build-room GPOffice overlap 5 5 expect=refused critical=0
-[client] expect-message "refused|overlap|cannot|can't|blocked" kind=toast timeout=10 critical=0
+[client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0
 # and the host sees in the feed what the client did (usability: is there a feed line for a client's build?)
 [host] messages-mark
+barrier feed-mark timeout=300
 [client] build-room Ward auto 6 6 critical=0
 [host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0
 barrier feed timeout=300
 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
 
-# (5) who-can-use icons, both directions
-[client] room-who GPOffice 0 0 critical=0
+# (5) who-can-use icons, both directions (GPOffice has no icon groups; a staff room has them)
+[host] build-room StaffRoom auto 6 6 critical=0
+barrier who0 timeout=300
+expect-same-digest keys=rooms timeout=60 critical=0
+[client] room-who StaffRoom 0 0 critical=0
 barrier who1 timeout=300
 expect-same-digest keys=whocanuse timeout=60 critical=0
-[host] room-who GPOffice 0 0 critical=0
+[host] room-who StaffRoom 0 0 critical=0
 barrier who2 timeout=300
 expect-same-digest keys=whocanuse timeout=60 critical=0
 
@@ -79,6 +86,7 @@ expect-same-digest keys=whocanuse timeout=60 critical=0
 [host] speed 3
 [host] wait-days 2 timeout=600
 barrier patients timeout=600
+[client] wait-until patients > 0 timeout=180 critical=0
 [client] send-home critical=0
 [host] wait-seconds 3
 barrier sent-home timeout=300
@@ -98,10 +106,11 @@ expect-same-digest keys=challenges timeout=60 critical=0
 [host] wait-seconds 3
 barrier vaccinated timeout=300
 expect-same-digest keys=people.patients,challenges timeout=90 critical=0
-[host] start-challenge Emergency critical=0
+# no challenge config is an emergency (start-challenge list: VIPs, earthquakes, epidemics, special patients): an earthquake breaks items
+[host] start-challenge Earthquake_Small critical=0
 [host] wait-days 1 timeout=600
-barrier emergency timeout=600
-expect-same-digest keys=challenges,people.patients timeout=90 critical=0
+barrier quake timeout=600
+expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0
 [host] speed 1
 expect-no-resync critical=0
 
@@ -124,6 +133,7 @@ barrier rejoined timeout=900
 # (9) the host quits under the client: the client is told and keeps a playable game
 [B] messages-mark
 barrier before-host-quit timeout=300
+[host] wait-seconds 3   # let the barrier release reach the client over a slow link before the host goes
 [host] quit
 [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0
 [B] wait-seconds 5

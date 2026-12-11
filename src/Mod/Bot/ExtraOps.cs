@@ -169,7 +169,16 @@ namespace TwoPointCoop.Mod.Bot
             int g, m;
             if (!int.TryParse(s.Arg(1), out g) || !int.TryParse(s.Arg(2), out m)) return StepResult.Fail("usage: room-who <RoomType> <group> <member>");
             var defs = r.WhoCanUse.Definition;
-            if (defs == null || g < 0 || g >= defs.Length || m < 0 || m >= defs[g].Members.Length) return StepResult.Fail("no group " + g + " member " + m + " in " + s.Arg(0));
+            if (defs == null)
+            {
+                // rooms such as GPOffice have no who-can-use icons (everyone may use them): name the built rooms that do
+                var with = new List<string>();
+                foreach (Room o in l.WorldState.AllRooms)
+                    if (o.Definition != null && !o.Definition.IsHospitalOrBay && !o.Definition.IsHospitalUnbuilt && o.WhoCanUse != null && o.WhoCanUse.Definition != null)
+                    { string n = o.Definition._type.ToString(); if (!with.Contains(n)) with.Add(n); }
+                return StepResult.Fail(s.Arg(0) + " has no who-can-use icon groups (everyone may use it); built rooms with groups: " + (with.Count == 0 ? "none (try StaffRoom or Toilets)" : string.Join(", ", with.ToArray())));
+            }
+            if (g < 0 || g >= defs.Length || m < 0 || m >= defs[g].Members.Length) return StepResult.Fail("no group " + g + " member " + m + " in " + s.Arg(0));
             bool before = r.WhoCanUse.IsMember(g, m);
             r.WhoCanUse.ToggleMember(g, m);
             return StepResult.Pass(s.Arg(0) + " group " + g + " member " + m + " (" + defs[g].Members[m] + "): was " + (before ? "on" : "off"));

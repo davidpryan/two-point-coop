@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.26
+
+- Fix: the host's goodbye reaches clients on a slow link too, so a client sees "the host left" instead of a lost connection followed by retries. A failed reconnect to a host that has quit now says "nobody is hosting there now" instead of the raw Windows socket error.
+- Messages: a refused join shows its reason once (it was doubled and shown in two toasts); refusals for a reason other than permissions no longer say "Not allowed" and name rooms by their player-facing names; feed lines use the game's room and item names ("B built a Ward") and name the role hired; "The host lets you do everything" is good news, not a warning; toasts start with a capital letter; the host's feed notes when a player's request was refused.
+- Test bot: `expect` keeps checking a copy's own game after the host ends the session (it failed with "co-op session stopped"); `room-who` on a room without icon groups (GPOffice) names the built rooms that have them, and `coop-systems` toggles a staff room's icons instead.
+
 ## Hospital 0.14.25
 
 - Test bot: new scenario `coop-systems` (join/leave and permission messages, chat, refusal and feed messages, who-can-use, send home, challenges on demand with vaccination, wrong lobby password, host quitting) and steps `messages-mark`, `expect-message`, `set-perms`, `chat`, `set-password`, `send-home`, `vaccinate`, `room-who`, `start-challenge`; every message a copy shows is logged as `UI <kind>: ...` for review.

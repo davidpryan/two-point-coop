@@ -224,7 +224,7 @@ namespace TwoPointCoop.Core.Net
                     if (client == null)
                     {
                         if (!_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = "Could not connect to " + host + ":" + port + ": "
-                            + (last != null ? last.Message : "no answer in " + ConnectTimeoutSeconds + " s (timed out)") });
+                            + (last != null ? ConnectFailText(last) : "no answer in " + ConnectTimeoutSeconds + " s (timed out)") });
                         return;
                     }
                     Adopt(client, true);
@@ -307,6 +307,16 @@ namespace TwoPointCoop.Core.Net
                 else quiet = 0;
                 Thread.Sleep(5);
             }
+        }
+
+        /// <summary>A connect failure in plain words: Windows' "No connection could be made because the target machine actively
+        /// refused it" means the address answered but nothing listens on the port (the host closed the game or is not hosting).</summary>
+        internal static string ConnectFailText(Exception ex)
+        {
+            var se = ex as SocketException;
+            if (se != null && se.SocketErrorCode == SocketError.ConnectionRefused)
+                return "nobody is hosting there now (the host may have closed the game or stopped hosting)";
+            return ex.Message;
         }
 
         /// <summary>How long Dispose waits for priority messages already queued (a goodbye) to reach the sockets. 0 = not at all.</summary>
@@ -1026,6 +1036,10 @@ namespace TwoPointCoop.Core.Net
 
         public void Dispose()
         {
+            // The goodbye a session queues just before Dispose (the host's Bye) is still held back by the simulated delay: hand it to
+            // Inner now, whose own Dispose waits for it to reach the socket. Dropping it here made a client on a slow link see a lost
+            // connection and retry a host that had quit (PC run, coop-systems -Net bad-link).
+            try { FlushAll(); } catch (Exception) { }
             _queue.Clear();
             _links.Clear();
             Inner.Dispose();
