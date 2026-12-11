@@ -37,17 +37,8 @@ namespace TpmCoop
         }
     }
 
-    [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetFileInfoFromSaveName))]
-    static class Snap_GetFileInfoFromSaveName
-    {
-        static void Prefix(ref string saveName)
-        {
-            var n = Snapshot.SaveAsName;
-            if (n == null) return;
-            Snapshot.RedirectHits++;
-            saveName = n;
-        }
-    }
+    // GetFileInfoFromSaveName is not renamed: in the game code its only caller is GetLevelFileInfo (already renamed above), and
+    // renaming it too would also catch any other save kind that might reach it.
 
     // ---- client join: the level load reads the host's file
 

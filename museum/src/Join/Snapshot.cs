@@ -46,8 +46,7 @@ namespace TpmCoop
         static long _holdLast = -1;
         static int _holdSteady;
         static float _readyAt = -1f;
-        static float _waitNoted, _pumpedAt;
-        static int _pumps;
+        static float _waitNoted;
         /// <summary>Calls to the redirect hooks while the snapshot save is held (live diagnostics: does the writer ask us?).</summary>
         public static int RedirectHits;
 
@@ -70,15 +69,12 @@ namespace TpmCoop
             }
             catch (IOException) { }
             bool busy = SaveBusy();
-            // the game's Update runs the queue too; round 11 showed pumping it is harmless, round 12 that without it nothing moved
-            if (age - _pumpedAt >= 0.25f)
-            {
-                _pumpedAt = age;
-                try { var app = GameApp.Instance; if (app != null) { app.SaveSystem.ProcessSaveQueue(); _pumps++; } } catch (Exception) { }
-            }
+            // No ProcessSaveQueue pumping: in the game code it only runs queued metagame saves (ExecuteMetagameSave), and one run
+            // here would send that save's level file through our rename. SaveRepairedLevel runs its own save Task (SaveProcess,
+            // via Task.RunSynchronously); it returns Undefined when that task has not finished, and the rest happens on later frames.
             if (len >= MinSaveBytes && len == _holdLast && !busy) _holdSteady++; else _holdSteady = 0;
             _holdLast = len;
-            if (age - _waitNoted >= 1f) { _waitNoted = age; PatchTrace.Note("snapshot hold " + age.ToString("0") + " s: " + len + " bytes, busy=" + busy + ", redirect hits " + RedirectHits + ", pumped " + _pumps + "x, " + QueueState()); }
+            if (age - _waitNoted >= 1f) { _waitNoted = age; PatchTrace.Note("snapshot hold " + age.ToString("0") + " s: " + len + " bytes, busy=" + busy + ", redirect hits " + RedirectHits + ", " + QueueState()); }
             if (_holdSteady >= 3)
             {
                 CoopPlugin.Say("[coop] snapshot: save finished after " + age.ToString("0.0") + " s, " + len + " bytes (redirect asked " + RedirectHits + "x); the next join or resync takes it");
@@ -98,7 +94,7 @@ namespace TpmCoop
         static void Hold(string path)
         {
             if (!_holdTick) { _holdTick = true; Sys.OnTick(HoldTick); }
-            _holdSince = Sys.Now; _holdPath = path; _holdLast = -1; _holdSteady = 0; _waitNoted = 0f; _pumpedAt = 0f; _pumps = 0; _readyAt = -1f; RedirectHits = 0;
+            _holdSince = Sys.Now; _holdPath = path; _holdLast = -1; _holdSteady = 0; _waitNoted = 0f; _readyAt = -1f; RedirectHits = 0;
         }
 
         public static string ScratchDir()

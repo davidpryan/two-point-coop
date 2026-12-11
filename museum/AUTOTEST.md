@@ -243,6 +243,21 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   writes its own kind of file in its own slot folder under that name (never over the level's file). The host reads it
   and deletes `coopsnap-host*` there. The hold also pumps ProcessSaveQueue every 0.25 s and logs queue and error-ticket
   counts. Look for `snapshot: writing to <path>`.
+- Cloud review of the join path against the game's native code (xrefdump call graph + llvm-objdump, 2026-12-11):
+  - `SaveSystem.SaveRepairedLevel` calls `GetLevelFileInfo` itself, then runs the generic `SaveProcess` Task with
+    `Task.RunSynchronously`. `Undefined` means that task had not finished; the rest runs on later frames.
+  - `ProcessSaveQueue` only runs queued metagame saves (`ExecuteMetagameSave`), so pumping it never helped a level save,
+    and could push a metagame save through our rename. The pump is removed.
+  - `GetFileInfoFromSaveName`'s only caller is `GetLevelFileInfo`, so only that one is renamed now.
+  - Other `GetLevelFileInfo` caller: `ExecuteSaveImplementation`, the normal save. A normal save during the hold writes
+    its level file under our name, and that copy is then deleted, so it is lost; the player's level file is never
+    overwritten.
+  - Client: `LevelManager.LoadSaveData` = `GetSaveForLevel(levelID)` then `LoadLevel(header file, stats, ref result,
+    null)`, and `LoadLevel` = `LoadLevelImplementation(file, ref stats, false)` + logging. Our `Join_LoadSaveData`
+    replacement makes the same call with the same `false` and no callback; `LoadPerformanceStats` is 7 longs
+    (blittable). Nothing else found on the client path.
+  - Next PC run: if the host still logs `gave up waiting`, grep the host's `Player.log` for TPS `Log.Error` save lines
+    (`SaveRepairedLevel` logs its failures there).
 
 ## Finding a crash without screen control
 
