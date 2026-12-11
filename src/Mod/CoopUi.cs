@@ -301,7 +301,8 @@ namespace TwoPointCoop.Mod
             int now = s.PermissionsOf(s.LocalIndex);
             if (now == _lastPerms) return;
             _lastPerms = now;
-            Toast(now == (int)PermCategory.All ? "The host lets you do everything" : "The host changed your permissions: " + Permissions.Denied(now), ToastKind.Warn);
+            if (now == (int)PermCategory.All) Toast("The host lets you do everything", ToastKind.Good);
+            else Toast("The host changed your permissions: " + Permissions.Denied(now), ToastKind.Warn);
         }
 
         void DrawToasts(float w)

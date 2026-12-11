@@ -152,7 +152,7 @@ namespace TwoPointCoop.Shared
                 SetStatus("client: joined as player " + s.LocalIndex);
                 _game.Toast("Joined the host's " + _w.Place + " as player " + (s.LocalIndex + 1), ToastKind.Good);
             };
-            s.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; _game.Toast("The host refused you: " + r, ToastKind.Error); };
+            s.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; _game.Toast(r, ToastKind.Error); };
             s.Notice += n => _game.Toast(n, ToastKind.Warn);
             s.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
             s.LoadProgress += (got, total) => { _got = got; _total = total; };
@@ -203,7 +203,7 @@ namespace TwoPointCoop.Shared
             bool wasHost = _hosting;
             Stop(why);
             if (wasHost || _ctl.Mode == CoopMode.Host) return;
-            if (rejected) { SetFatal("the host refused this client: " + why); GiveUp(); return; }
+            if (rejected) { _fatal = why; _ctl.ReportStopped(why); CoopLog.Say("[coop] stopped: " + why); GiveUp(); return; }   // the Rejected handler already toasted it
             // the host closed the session on purpose (stop hosting, quit): no reconnects, back to the main menu
             if (hostLeft) { SetFatal("the host ended the co-op session"); GiveUp(); return; }
             _attempt++;

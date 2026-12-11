@@ -96,7 +96,11 @@ static class CoopUiTest
         Check(CoopText.Row(P(0, "H", false, 0), 1).Contains("host"), "host shown as host");
         Check(CoopText.Row(P(2, "", true), 0).Contains("Player 3") && CoopText.Row(P(2, "", true), 0).EndsWith("loading"), "unnamed loading player");
         Check(CoopText.Nice("BuildRoom") == "build room", "nice action name");
-        Check(CoopText.RefusedText(new PlayerAction { Kind = ActionKind.BuyPlot }, "not enough money") == "Not allowed (buy plot): not enough money", "refusal text");
+        Check(CoopText.RefusedText(new PlayerAction { Kind = ActionKind.BuyPlot }, "not enough money") == "The host couldn't do that (buy plot): not enough money", "refusal text");
+        Check(CoopText.RefusedText(new PlayerAction { Kind = ActionKind.BuyPlot }, "the host has not allowed you to spend") == "Not allowed (buy plot): the host has not allowed you to spend", "permission refusal text");
+        { var q = new ToastQueue(); q.Add("the host ended the co-op session", ToastKind.Error, 0); Check(q.Visible(0.1)[0].Text == "The host ended the co-op session", "toast capitalised"); }
+        Check(ActivityText.Clean("Room_DT_Ward") == "Ward" && ActivityText.Clean("Room_D_GP_Office") == "GP Office" && ActivityText.Clean("Item_Bench_TwoSeater") == "Bench Two Seater", "clean def names");
+        { var h = new PlayerAction { Kind = ActionKind.HireStaff }; h.Args["applicant"] = "e1.Doctor.3"; Check(ActivityText.Describe(h) == "hired a Doctor", "hire role"); }
         Check(CoopText.PlayerColor(1)[0] != CoopText.PlayerColor(2)[0] || CoopText.PlayerColor(1)[2] != CoopText.PlayerColor(2)[2], "players differ in colour");
     }
 

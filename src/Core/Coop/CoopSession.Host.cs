@@ -603,6 +603,7 @@ namespace TwoPointCoop.Core.Coop
             if (!_bridge.InLevel) why = "the host is not in a hospital";
             else if ((why = _perms.Check(p.Key, a.Kind)) != null) Say("refused " + a.Kind + " from player " + p.Index + " (" + p.Name + "): " + why);
             else if (HostApplyAndBroadcast(a, out why)) { why = null; RaiseApplied(p.Index, p.Name, a); PlayerPaused(a); }
+            if (why != null) { var hr = ClientActionRefused; if (hr != null) hr(a, p.Name, why); }
             p.Answers[a.RequestId] = why; p.AnswerOrder.Enqueue(a.RequestId);
             while (p.AnswerOrder.Count > AnswerCache) p.Answers.Remove(p.AnswerOrder.Dequeue());
             SendAnswer(p, v, why);

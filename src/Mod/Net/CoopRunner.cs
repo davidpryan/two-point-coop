@@ -193,6 +193,13 @@ namespace TwoPointCoop.Mod.Net
                 string line = ActivityText.Describe(a, ActionNoun);
                 if (line != null) CoopUi.Activity(pl, nm, line);
             };
+            session.ClientActionRefused += (a, nm, why) =>
+            {
+                float tnow = Time.realtimeSinceStartup;
+                if (tnow - _lastRefusalFeed < 2f) return;   // a refused action can repeat (a drag, a held key): one quiet line per 2 s
+                _lastRefusalFeed = tnow;
+                CoopUi.Activity(a.Player, nm, "had a " + CoopText.Nice(a.Kind.ToString()) + " request refused: " + why);
+            };
             session.ChatReceived += (from, nm, text) => CoopUi.ChatIn(from, nm, text);
             session.PingReceived += (from, nm, x, y, z) => CoopUi.PingIn(from, nm, x, y, z);
             session.ReportRequested += (id, from) => CoopUi.WriteReport(session, id, from);
@@ -207,7 +214,7 @@ namespace TwoPointCoop.Mod.Net
                 CoopUi.Toast("Joined the host's game as player " + (session.LocalIndex + 1), ToastKind.Good);
                 Log.Write("[coop] joined as player " + session.LocalIndex);
             };
-            session.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; CoopUi.Toast("The host refused you: " + r, ToastKind.Error); };
+            session.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; CoopUi.Toast(r, ToastKind.Error); };
             session.Notice += n => CoopUi.Toast(n, ToastKind.Warn);
             session.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
             session.LoadProgress += (got, total) => { _got = got; _total = total; };
@@ -236,15 +243,36 @@ namespace TwoPointCoop.Mod.Net
         /// <summary>The object an action is about, for the who-did-what feed: the room type of a build (the plan in the blob). Null = generic text.</summary>
         static string ActionNoun(PlayerAction a)
         {
-            if ((a.Kind == ActionKind.BuildRoom || a.Kind == ActionKind.EditRoom) && a.Blob != null)
+            try
             {
-                var plan = RoomPlan.FromBytes(a.Blob);
-                return plan == null ? null : ActivityText.Pretty(plan.RoomDef);
+                if ((a.Kind == ActionKind.BuildRoom || a.Kind == ActionKind.EditRoom) && a.Blob != null)
+                {
+                    var plan = RoomPlan.FromBytes(a.Blob);
+                    if (plan == null) return null;
+                    return LocalRoomName(plan.RoomDef) ?? ActivityText.Clean(plan.RoomDef);
+                }
+                if (a.Kind == ActionKind.PlaceItem) return LocalItemName(a.Get("def"));
             }
+            catch (Exception) { }
             return null;
         }
 
-        float _lastRestore = -100f;
+        /// <summary>The game's own player-facing room name (its localised text), null when the definition is not found.</summary>
+        static string LocalRoomName(string key)
+        {
+            var d = string.IsNullOrEmpty(key) ? null : Defs.Find<TH20.RoomDefinition>(key);
+            string n = d == null ? null : d.GetLocalisedName();
+            return string.IsNullOrEmpty(n) ? null : n;
+        }
+
+        static string LocalItemName(string key)
+        {
+            var d = string.IsNullOrEmpty(key) ? null : Defs.Find<TH20.RoomItemDefinition>(key);
+            string n = d == null ? null : d.ToLocalisedString();
+            return string.IsNullOrEmpty(n) ? null : n;
+        }
+
+        float _lastRestore = -100f, _lastRefusalFeed = -100f;
 
         /// <summary>Optimistic local changes (policy, cosmetics, queue moves, staff jobs and sliders) stay on screen while the request is out. When the
         /// host refuses one (permission, a stale object, no answer), this copy's value is wrong: ask the host for a fresh snapshot, which puts every
@@ -278,7 +306,7 @@ namespace TwoPointCoop.Mod.Net
             if (Settings.Role == Role.Host) return;
             if (rejected)
             {
-                SetFatal("the host refused this client: " + why);
+                _fatal = why; Ctl.ReportStopped(why);   // the Rejected handler already toasted it
                 Log.Write("[coop] client: " + _fatal + " (not retrying)");
                 KeepPaused(bridge);
                 return;

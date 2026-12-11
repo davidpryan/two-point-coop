@@ -143,6 +143,13 @@ namespace TwoPointCoop.Mod.Bridge
             return true;
         }
 
+        /// <summary>"the GP's Office": the room's localised type name, never its internal id.</summary>
+        static string RoomPlayerName(Room r)
+        {
+            try { var d = r.Definition; string n = d == null ? null : d.GetLocalisedName(); if (!string.IsNullOrEmpty(n)) return "the " + n; } catch (Exception) { }
+            return "another room";
+        }
+
         /// <summary>Host-side sanity check of a requested footprint: plot bought, no overlap with another built room.</summary>
         string CheckRoomSite(RoomPlan p, Room self, FloorPlan fp)
         {
@@ -153,7 +160,7 @@ namespace TwoPointCoop.Mod.Bridge
                     if (!p.Tiles[x, y]) continue;
                     GridCoord c = new GridCoord(p.AnchorX + x, p.AnchorY + y);
                     Room other = ws.GetRoomAtWorldCoord(c, false, false);
-                    if (other != null && !ReferenceEquals(other, self)) return "tile " + c.X + "," + c.Y + " is already in room " + other;
+                    if (other != null && !ReferenceEquals(other, self)) return "that spot overlaps " + RoomPlayerName(other) + " (tile " + c.X + "," + c.Y + ")";
                 }
             if (fp.HospitalMap == null || fp.HospitalMap.Plot == null || !fp.HospitalMap.Plot.Bought) return "plot not bought";
             return null;

@@ -39,6 +39,8 @@ namespace TwoPointCoop.Core.Coop
 
         // events (raised on the thread that calls Update, or Submit)
         public event Action<PlayerAction, string> ActionRefused;
+        /// <summary>Host: a client's request was refused (action, the client's name, why): the host sees it too.</summary>
+        public event Action<PlayerAction, string, string> ClientActionRefused;
         /// <summary>Client: the host took one of this copy's requests (answer or confirmed action). The replay may follow a moment later.</summary>
         public event Action<PlayerAction> ActionAccepted;
         public event Action<int, string> PlayerJoined, PlayerLeft;
