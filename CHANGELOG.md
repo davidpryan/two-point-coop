@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.14 (2026-12-11)
+
+- Fix: joining while the host has a room in blueprint edit no longer reports a missing vomit item and resyncs twice. Transient clutter (vomit, litter) is local sim and no longer gets a NetId, on the host or the client, so the join lists stay the same.
+
 ## Hospital 0.14.13 (2026-12-11)
 
 - Fix: when the host refuses a client's room setting (high priority, extra staff, diagnosis/treatment use) because someone is editing that room, the client no longer resyncs. The setting was never changed on the client, so there is nothing to restore.
