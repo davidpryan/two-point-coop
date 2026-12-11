@@ -351,17 +351,26 @@ namespace TwoPointCoop.Mod.Bridge
                 var ws = Game.WorldState;
                 if (ws != null)
                 {
-                    int rooms = 0, items = 0;
-                    foreach (Room r in ws.AllRooms)
+                    // Same walk as DigestHashes: a room in blueprint edit (out of AllRooms on the editor's copy only) is counted, and an
+                    // item being moved (off its floor plan on the mover's copy only) counts where it was picked up. Otherwise the counts
+                    // differed for as long as a move or an edit lasted and three in a row resynced that player.
+                    RoomItem held; FloorPlan heldFrom;
+                    var walk = DigestRooms(out held, out heldFrom);
+                    int rooms = 0, items = 0, hosp = 0;   // hosp: items on the hospital (corridor) floor plans, all placed by actions
+                    foreach (Room r in walk)
                     {
-                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt)) continue;
-                        rooms++;
-                        if (r.FloorPlan != null) items += SimItems.CountPersistent(r.FloorPlan);   // not sim-spawned clutter (SimItems.cs)
+                        bool corridor = r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt);
+                        if (!corridor) rooms++;
+                        if (r.FloorPlan == null || r.FloorPlan is BlueprintFloorPlan) continue;
+                        int n = SimItems.CountPersistent(r.FloorPlan);   // not sim-spawned clutter (SimItems.cs)
+                        if (corridor) hosp += n; else items += n;
+                    }
+                    if (held != null && heldFrom != null && !heldFrom.Items.Contains(held) && SimItems.Persistent(held))
+                    {
+                        Room o = heldFrom.OwningRoom;
+                        if (o != null && o.Definition != null && (o.Definition.IsHospitalOrBay || o.Definition.IsHospitalUnbuilt)) hosp++; else items++;
                     }
                     d["world.rooms"] = Inv.S(rooms); d["world.items"] = Inv.S(items);
-                    int hosp = 0;   // items on the hospital (corridor) floor plans: reception desk, benches, plants... all placed by actions
-                    foreach (Room r in ws.AllRooms)
-                        if (r.Definition != null && (r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) && r.FloorPlan != null) hosp += SimItems.CountPersistent(r.FloorPlan);
                     d["world.hospital-items"] = Inv.S(hosp);
                 }
                 RoomSettingsDigest(d); DlcDigest(d);   // world.roomsettings, world.electricity (RoomSettings.cs, DlcActions.cs)
@@ -373,6 +382,7 @@ namespace TwoPointCoop.Mod.Bridge
                 // first (src/Mod/Bridge/Sim/SimPatients.cs), and outcomes (treatment, death, rage quit, send home) are the host's.
                 if (cm != null) d["people.staffjobs"] = StaffJobsDigest();   // exclusions + rank per staff (StaffManagement.cs)
                 if (cm != null) d["people.patients"] = Inv.S(StreamPatientCount());
+                DigestHashes(d);   // item/research/plot/loan/salary hashes of request-first state (DigestHashes.cs)
             }
             catch (Exception ex) { Log.Error("Digest", ex); }
             return d;

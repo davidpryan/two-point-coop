@@ -502,7 +502,8 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!GameBridge.IsClient || !GameBridge.Active) return true;
                 string key = GameBridge.Instance.ApplicantKey(applicant);
                 if (key == null) { Log.Write("BRIDGE hire blocked: applicant has no key"); return false; }
-                GameBridge.Gate(ActionKind.HireStaff, Intercepts.Args("applicant", key));
+                if (GameBridge.HireIsPending(key)) { Log.Write("BRIDGE hire: applicant " + key + " already asked for"); return false; }   // HireRow.cs
+                if (GameBridge.Gate(ActionKind.HireStaff, Intercepts.Args("applicant", key))) GameBridge.HireSent(key);
                 return false;
             }
             catch (Exception ex) { Log.Error("Bridge_HireStart", ex); return true; }
@@ -871,6 +872,9 @@ namespace TwoPointCoop.Mod.Bridge
     static class CosmeticGate
     {
         public static int Scope;
+        /// <summary>>0 inside ApplyToAllRoomType, which also sets the room type's default style (RoomCustomisations.SetDefault*VisualOverride,
+        /// RoomCustomisationMenu.cs:820/827; new rooms start with it, BuildingLogic.cs:200-204): its requests carry default=1.</summary>
+        public static int AllScope, AllRaised;
         public static void Raise(RoomFloorPlanVisual v, string part, object def, object was)
         {
             try
@@ -886,6 +890,7 @@ namespace TwoPointCoop.Mod.Bridge
                         var args = Intercepts.Args("room", Intercepts.S(id), "part", part, "def", name);
                         string wasName = was == null ? "" : Defs.AssetName(was);
                         if (was == null || wasName != "") args["was"] = wasName;   // a client puts it back if refused
+                        if (AllScope > 0) { args["default"] = "1"; AllRaised++; }
                         bool blocked = GameBridge.Gate(ActionKind.RoomCosmetic, args);
                         // The setter already ran (postfix). On the host a block means a client holds the room's edit lock: the style
                         // must not stay on the host's copy alone (it was never broadcast), so put the old one back.
@@ -912,8 +917,33 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_CosmeticApplyAll
     {
         static MethodBase TargetMethod() { return P.Find(typeof(RoomCustomisationMenu), "ApplyToAllRoomType"); }
-        static void Prefix(out bool __state) { CosmeticGate.Scope++; __state = true; }
-        static void Finalizer(bool __state) { if (__state && CosmeticGate.Scope > 0) CosmeticGate.Scope--; }
+        static void Prefix(out bool __state) { CosmeticGate.Scope++; CosmeticGate.AllScope++; CosmeticGate.AllRaised = 0; __state = true; }
+        /// <summary>Every room of the type already had the style, so no room request carried the new default: send one for the inspected
+        /// room (its style unchanged) so the default still reaches every copy.</summary>
+        static void Postfix(RoomCustomisationMenu __instance)
+        {
+            try
+            {
+                if (CosmeticGate.AllRaised > 0 || !GameBridge.Active) return;
+                Room room = __instance.InspectedRoom; var vis = room == null ? null : room.FloorPlanVisual;
+                if (vis == null) return;
+                string mode = Convert.ToString(Refl.Get(__instance, "_currentMode"));
+                string part = mode == "InternalWall" ? "wall" : mode == "InternalFloor" ? "floor" : null;
+                if (part == null) return;
+                object cur = part == "wall" ? (object)vis.WallVisualOverride : vis.FloorVisualOverride;
+                string name = cur == null ? "" : Defs.AssetName(cur);
+                int id = GameBridge.Instance.Nid(room);
+                if (id == 0 || (cur != null && name == "")) return;
+                GameBridge.Gate(ActionKind.RoomCosmetic, Intercepts.Args("room", Intercepts.S(id), "part", part, "def", name, "was", name, "default", "1"));
+            }
+            catch (Exception ex) { Log.Error("Bridge_CosmeticApplyAll", ex); }
+        }
+        static void Finalizer(bool __state)
+        {
+            if (!__state) return;
+            if (CosmeticGate.Scope > 0) CosmeticGate.Scope--;
+            if (CosmeticGate.AllScope > 0) CosmeticGate.AllScope--;
+        }
     }
 
     [HarmonyPatch] static class Bridge_CosmeticFloor
