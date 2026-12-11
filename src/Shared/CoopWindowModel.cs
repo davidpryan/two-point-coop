@@ -5,7 +5,7 @@ using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
 using PlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
 
-namespace TpcCoop
+namespace TwoPointCoop.Shared
 {
     public enum UiRowKind { Title, Label, Error, Field, Button, Player }
 
@@ -21,13 +21,13 @@ namespace TpcCoop
         public override string ToString() { return Kind + (Id.Length > 0 ? "[" + Id + "]" : "") + ": " + Text; }
     }
 
-    /// <summary>Everything the Campus co-op window and hotkeys decide, without Unity: which rows to show, what a click or a
-    /// key does, the status line and toasts. The plugin's IMGUI drawer (src/Game/CoopWindow.cs) only draws these rows and
-    /// forwards clicks and text, so the behaviour is tested in the cloud (campus/tests/WindowTest.cs).
-    /// Ported from Museum's Ui/CoopUi.cs and Ui/Hotkeys.cs.</summary>
+    /// <summary>Everything a game's co-op window (F8) and hotkeys decide, without Unity: which rows to show, what a click or a
+    /// key does, the status line and toasts. Each plugin's IMGUI drawer only draws these rows and forwards clicks and text, so
+    /// the behaviour is tested in the cloud (campus/tests/WindowTest.cs, campus/tests/SteamTest.cs). Shared by every game.</summary>
     public sealed class CoopWindowModel
     {
-        readonly CoopCfg _cfg;
+        readonly CoopCfgBase _cfg;
+        readonly GameWords _w;
         readonly CoopController _ctl;
         readonly Func<bool> _inLevel;
         readonly Func<string> _phase;
@@ -48,8 +48,9 @@ namespace TpcCoop
         public string KeyName = "F8";
         string _saveNote = "";
 
-        public CoopWindowModel(CoopCfg cfg, CoopController ctl, Func<bool> inLevel, Func<string> phase, Func<CoopSession> session, Func<double> clock)
+        public CoopWindowModel(CoopCfgBase cfg, CoopController ctl, Func<bool> inLevel, Func<string> phase, Func<CoopSession> session, Func<double> clock, GameWords words = null)
         {
+            _w = words ?? GameWords.Campus;
             _cfg = cfg; _ctl = ctl; _inLevel = inLevel; _phase = phase; _session = session; _clock = clock;
             NameText = cfg.Name ?? "";
             IpText = cfg.HostIp ?? "";
@@ -83,14 +84,14 @@ namespace TpcCoop
         public List<UiRow> Rows()
         {
             var rows = new List<UiRow>();
-            rows.Add(new UiRow { Kind = UiRowKind.Title, Text = "Two Point Campus co-op   (" + KeyName + " to close)" });
+            rows.Add(new UiRow { Kind = UiRowKind.Title, Text = _w.Title + " co-op   (" + KeyName + " to close)" });
             rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Status: " + _phase() });
             if (!string.IsNullOrEmpty(_ctl.LastError)) rows.Add(new UiRow { Kind = UiRowKind.Error, Text = _ctl.LastError });
             if (_ctl.Active)
             {
                 rows.Add(new UiRow { Kind = UiRowKind.Label, Text = _ctl.Describe() });
-                if (_ctl.Mode == CoopMode.Host && !InLevel) rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Load a save (or start a campus): joining opens once a campus is running." });
-                if (_ctl.Mode == CoopMode.Join) rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Leaving takes you back to the main menu without saving the host's campus." });
+                if (_ctl.Mode == CoopMode.Host && !InLevel) rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Load a save (or start a " + _w.Place + "): joining opens once a " + _w.Place + " is running." });
+                if (_ctl.Mode == CoopMode.Join) rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Leaving takes you back to the main menu without saving the host's " + _w.Place + "." });
                 rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "leave", Text = _ctl.Mode == CoopMode.Host ? "Stop hosting" : "Leave" });
                 SteamHostRows(rows);
             }
@@ -98,10 +99,10 @@ namespace TpcCoop
             {
                 rows.Add(new UiRow { Kind = UiRowKind.Field, Id = "name", Text = "Your name" });
                 rows.Add(new UiRow { Kind = UiRowKind.Field, Id = "port", Text = "Port" });
-                rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "host", Inline = true, Text = InLevel ? "Host this campus" : "Host (after loading a save)" });
+                rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "host", Inline = true, Text = InLevel ? "Host this " + _w.Place : "Host (after loading a save)" });
                 rows.Add(new UiRow { Kind = UiRowKind.Field, Id = "ip", Text = "Host IP" });
                 rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "join", Inline = true, Text = "Join" });
-                rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Join works from the main menu: the host's campus is loaded for you and nothing is saved on your side while you play in it. Add :port if it is not " + _cfg.Port + "." });
+                rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Join works from " + _w.JoinFrom + ": the host's " + _w.Place + " is loaded for you and nothing is saved on your side while you play in it. Add :port if it is not " + _cfg.Port + "." });
                 if (!string.IsNullOrEmpty(_saveNote)) rows.Add(new UiRow { Kind = UiRowKind.Error, Text = _saveNote });
                 SteamJoinRows(rows);
             }
@@ -116,7 +117,7 @@ namespace TpcCoop
                     foreach (var p in list) rows.Add(new UiRow { Kind = UiRowKind.Player, Player = p.Index, Text = CoopText.Row(p, s.LocalIndex) });
                 }
             }
-            rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Keys: " + HelpText + ". Each player needs their own copy; LAN or VPN (Tailscale / ZeroTier)." });
+            rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Keys: " + HelpText + ". Each player needs their own copy; Steam friends, LAN or VPN (Tailscale / ZeroTier)." });
             return rows;
         }
 

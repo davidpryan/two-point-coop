@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TpcCoop;
 using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Shared;
 using TwoPointCoop.Core.Net;
 
 /// <summary>Campus co-op through Steam friends on a simulated Steam (tests/FakeFlatSteam.cs) and clock: the window's Steam rows,

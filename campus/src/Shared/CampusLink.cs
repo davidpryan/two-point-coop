@@ -1,16 +1,17 @@
 using System;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
+using TwoPointCoop.Shared;
 
 namespace TpcCoop
 {
     /// <summary>One co-op session wired to the bridge: sets the bridge's role and player index, routes host-only outcomes to
     /// the session's decision stream, and puts the bridge back to Solo when it ends. Game-free, so the whole host/client
     /// path is tested in the cloud; the plugin's runner (src/Game/Runner.cs) adds connect, retry and UI around it.</summary>
-    public sealed class CampusLink : IDisposable
+    public sealed class CampusLink : IGameLink
     {
         public readonly CampusBridge Bridge;
-        public readonly CoopSession Session;
+        public CoopSession Session { get; private set; }
         public readonly bool IsHost;
         bool _disposed;
 

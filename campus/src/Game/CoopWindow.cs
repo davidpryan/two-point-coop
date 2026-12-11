@@ -2,6 +2,7 @@ extern alias unitycore;
 using System;
 using System.Collections.Generic;
 using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Shared;
 using UnityEngine;
 using Color = unitycore::UnityEngine.Color;
 using KeyCode = unitycore::UnityEngine.KeyCode;

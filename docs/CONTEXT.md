@@ -16,6 +16,7 @@ A short map of the project for people and agents. Read this instead of re-readin
 | Path | What |
 |---|---|
 | `src/Core/` | Game-free logic: net, decisions, digests, contract (`Coop/Contract.cs` ActionKind, append-only, sent by name), lifecycle/clock (`Coop/Lifecycle.cs`), item rules (`ItemCond.cs`). Also built into the Museum plugin (.NET). |
+| `src/Shared/` | Game-free co-op layer shared by the IL2CPP games (Campus now, Museum next): `GameRunner` (session lifecycle, TCP/Steam, reconnects), `CoopCfgBase` (coop.cfg), `CoopWindowModel` (F8 window rows/clicks/hotkeys), `CoopLog`, `GameWords`. A game adds a bridge link (`IGameLink`), a port (`IGamePort`) and an IMGUI drawer. Tested by `campus/tools/test.sh`; built in CI by `tools/ci/CoreNet6.csproj`. |
 | `src/Mod/` | Hospital mod (UMM + Harmony, Mono). `Bridge/` game hooks and apply code, `Bridge/Sim/` sim gates and digests, `Bridge/Edit/` actions, `Bot/` scripted test bot, `Testing/` autotest + LowMemory/mute, `CoopUi.cs` window. |
 | `tests/` | Game-free test suites (`tools/test.sh`). `tests/scenarios/*.txt` bot scenarios, embedded in the DLL. |
 | `hooks/` | Hook inventory per game version (`hooks-1.30.0.txt`). |

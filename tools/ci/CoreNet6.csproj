@@ -12,5 +12,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
+    <Compile Include="..\..\src\Shared\*.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

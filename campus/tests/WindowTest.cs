@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using TpcCoop;
 using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Shared;
 
 /// <summary>The co-op window and hotkeys without Unity: rows per state, clicks, keys, coop.cfg write-back.</summary>
 static class WindowTest

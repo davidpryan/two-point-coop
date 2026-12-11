@@ -49,4 +49,4 @@ and shows a toast once per invite. The host also sends Steam's normal lobby invi
 - Whether a mod can read call results while the game dispatches callbacks manually (Hospital relies on the same thing).
 - Two copies on one PC share one Steam account: a lobby cannot be joined by its own owner, so a real test needs two
   accounts (two PCs, or one PC plus a second machine/VM). The simulated tests are the closest the cloud gets.
-- Museum's window and runner wiring is not compiled in the cloud (needs game interop); Campus's is type-checked.
+- Museum's wiring was compiled against the real interop by the Museum thread (PR 82); Campus's is type-checked.
