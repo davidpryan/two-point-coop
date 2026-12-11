@@ -71,6 +71,7 @@ namespace TwoPointCoop.Mod.Bot
                     case "racoons": text = TwoPointCoop.Mod.Bridge.GameBridge.RacoonDigest(); return true;
                     case "aliens": text = TwoPointCoop.Mod.Bridge.GameBridge.AlienDigest(); return true;
                     case "hygiene": text = TwoPointCoop.Mod.Bridge.GameBridge.HygieneDigest(); return true;
+                    case "applicants": text = TwoPointCoop.Mod.Bridge.GameBridge.ApplicantDigest(); return true;
                 }
             }
             catch (Exception ex) { text = "error: " + ex.GetType().Name; return true; }

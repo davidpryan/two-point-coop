@@ -15,7 +15,7 @@ namespace TwoPointCoop.Mod.Bridge
     // Workstream W4, staff management (docs/FEATURES.md 1.4, gaps G6 G7 G8 G9 G12 and the staff part of G16). [IL] only.
     //   StaffJobs        job exclusions of a staff member (Jobs view toggles), absolute list of job keys, optimistic like policies
     //   StaffWorkLife    work-life balance slider (staff type, rank), absolute value, optimistic + coalesced while dragging
-    //   RejectApplicant  a client's reject in the hire menu; the host removes the applicant (its postfix emits applicant.remove)
+    //   RejectApplicant  a client's reject in the hire menu; the host removes the applicant and emits applicant.remove itself
     //   StaffBreak       the inspector's break button (work / cancel / break), a request like fire
     //   StaffOutfit      customisation option of one staff member or of a whole type, optimistic
     // Host decisions (sim pattern, src/Mod/Bridge/Sim): "autopromote" (Staff.AutoPromote) and "qualify" (training completion,
@@ -140,7 +140,15 @@ namespace TwoPointCoop.Mod.Bridge
             foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
             {
                 var pool = Game.Level.JobApplicantManager.GetJobApplicantPool(t);
-                if (pool.Applicants.Contains(app)) { pool.RemoveApplicant(app); return true; }   // its postfix emits applicant.remove
+                if (pool.Applicants.Contains(app))
+                {
+                    // The RemoveApplicant postfix emits only while GameBridge.Active, which is false inside Apply (ApplyDepth > 0): without
+                    // this the client that rejected kept the applicant at the front of its pool, and its next hire named it (run 92:
+                    // "unknown applicant h1.13").
+                    pool.RemoveApplicant(app);
+                    EmitApplicantRemoved(app);
+                    return true;
+                }
             }
             refuse = "applicant not in a pool"; return false;
         }
