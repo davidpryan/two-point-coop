@@ -23,6 +23,8 @@ namespace TwoPointCoop.Mod.Testing
     public static class LowMemory
     {
         public static bool Enabled;
+        /// <summary>"mute=1" in coop-test.flag: all the game's volumes at 0 (test copies only; the harness writes it unless -Sound).</summary>
+        public static bool Mute;
         public static int Fps = 30, TextureLimit = 3;
         static Action<string> _log;
         const BindingFlags All = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
@@ -40,27 +42,28 @@ namespace TwoPointCoop.Mod.Testing
                     string l = raw.Trim().ToLowerInvariant(); int eq = l.IndexOf('='); if (eq <= 0) continue;
                     string k = l.Substring(0, eq).Trim(), v = l.Substring(eq + 1).Trim(); int n;
                     if (k == "lowmem") Enabled = v == "1" || v == "true";
+                    else if (k == "mute") Mute = v == "1" || v == "true";
                     else if (k == "lowmem-fps" && int.TryParse(v, out n)) Fps = Math.Max(30, Math.Min(300, n));
                     else if (k == "lowmem-texlimit" && int.TryParse(v, out n)) TextureLimit = Math.Max(0, Math.Min(3, n));
                 }
             }
             catch (Exception ex) { log?.Invoke("[LowMemory] cannot read the flag file: " + ex.Message); return false; }
-            if (!Enabled) return false;
+            if (!Enabled && !Mute) return false;
             // the game saves these settings to persistentDataPath, which is per copy only because make-test-copies.ps1 patched the product
             // name ("TPH-Coop-Test-<name>"). A flag copied by hand into the real install must not lower (and mute) the owner's settings.
             string product = "";
             try { product = UnityEngine.Application.productName ?? ""; } catch (Exception) { }
             if (!product.StartsWith("TPH-Coop-Test", StringComparison.Ordinal))
             {
-                Enabled = false;
-                log?.Invoke("[LowMemory] lowmem=1 ignored: product name '" + product + "' is not a test copy's (its settings are the real install's)");
+                Enabled = false; Mute = false;
+                log?.Invoke("[LowMemory] lowmem=1 / mute=1 ignored: product name '" + product + "' is not a test copy's (its settings are the real install's)");
                 return false;
             }
             var t = AccessTools.TypeByName("TH20.LocalPreferences");
             var m = t == null ? null : AccessTools.Method(t, "LoadOrCreateNew");
             if (m == null) { log?.Invoke("[LowMemory] NOT FOUND: TH20.LocalPreferences.LoadOrCreateNew (game build changed?)"); return false; }
             harmony.Patch(m, postfix: new HarmonyMethod(typeof(LowMemory), nameof(After)));
-            log?.Invoke("[LowMemory] low-memory profile on (max fps " + Fps + ", texture limit " + TextureLimit + ")");
+            log?.Invoke("[LowMemory] " + (Enabled ? "low-memory profile on (max fps " + Fps + ", texture limit " + TextureLimit + ")" : "") + (Enabled && Mute ? "; " : "") + (Mute ? "muted (test harness)" : ""));
             return true;
         }
 
@@ -76,7 +79,7 @@ namespace TwoPointCoop.Mod.Testing
             if (prefs == null) return;
             object video = Get(prefs, "Video"), audio = Get(prefs, "Audio");
             var done = new List<string>(); var failed = new List<string>();
-            if (video != null)
+            if (video != null && Enabled)
             {
                 // the quality level first: it resets the custom values to that level's defaults, then ours go on top
                 Set(video, "QualitySettingsIndex", 0, done, failed);
@@ -96,7 +99,7 @@ namespace TwoPointCoop.Mod.Testing
                 var apply = video.GetType().GetMethod("Apply", All, null, Type.EmptyTypes, null);
                 if (apply != null) { try { apply.Invoke(video, null); done.Add("Apply()"); } catch (Exception ex) { failed.Add("Apply(): " + (ex.InnerException ?? ex).Message); } }
             }
-            if (audio != null)
+            if (audio != null && (Enabled || Mute))
                 foreach (string n in new[] { "MasterVolume", "MusicVolume", "SFXVolume", "TannoyVolume", "DJVolume" }) Set(audio, n, 0f, done, failed);
             _log?.Invoke("[LowMemory] applied: " + string.Join(", ", done.ToArray()) + (failed.Count > 0 ? " | FAILED: " + string.Join("; ", failed.ToArray()) : ""));
         }

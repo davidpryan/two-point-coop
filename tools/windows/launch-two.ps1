@@ -16,6 +16,7 @@ param(
     [int] $Width = 1280,
     [int] $Height = 720,
     [switch] $LowMemory,     # test-copy low-memory profile (see run-autotest.ps1); default on with 3 or more copies
+    [switch] $Sound,         # keep the game's sound (test copies are muted by default: mute=1 in coop-test.flag)
     [switch] $NoLowMemory,
     [int] $LowFps = 30,
     [int] $LowTextureLimit = 3,
@@ -48,6 +49,7 @@ foreach ($name in $Names) {
     if ($lowMem) { $gameArgs += Get-LowMemoryArgs $JobWorkers }
     if ($DryRun) { Say ('[dry run] ' + $name + ': coop.cfg [' + ($cfg -replace "`r`n", ', ') + '] ; start ' + (Join-Path $dir 'TPH.exe') + ' ' + ($gameArgs -join ' ')); $i++; continue }
     Set-LowMemoryFlag $dir $lowMem $LowFps $LowTextureLimit $Root $script:DefaultSource
+    Set-MuteFlag $dir (-not $Sound) $Root $script:DefaultSource
     if (-not $NoCfg) { Write-PrivateText (Join-Path $dir 'coop.cfg') $cfg $Root $script:DefaultSource }
     Say ('Starting ' + $name + ' (' + $role + ')...')
     $env:SteamAppId = $script:AppId; $env:SteamGameId = $script:AppId

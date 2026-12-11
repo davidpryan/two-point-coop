@@ -8,6 +8,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.11.2 (2026-12-11)
+
+- Test harness only: PC test copies start muted (`mute=1`, `-Sound` keeps the sound). No change for players.
+
 ## Hospital 0.11.1 (2026-12-11)
 
 - Two Point Hospital: long co-op games no longer keep resyncing after a few months. Items the game spawns by itself (props characters use in
