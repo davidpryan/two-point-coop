@@ -211,10 +211,8 @@ namespace TpmCoop
         {
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
             if (!InLevel) return d;
-            var fm = FinanceManager.Instance;
-            if (fm != null) d["balance"] = fm.Balance.ToString(Inv);
-            d["speed"] = Time.TimeScaleIndex.ToString(Inv);
-            d["paused"] = Time.IsPausedByUser ? "1" : "0";
+            // Stream-ordered values only (docs/SESSION.md rule 5): balance, speed and paused are host-mirrored and lag on purpose, so
+            // comparing them here resynced clients for nothing (seen in Campus). The test bot adds them for its own compares (Testing/Steps).
             var tp = TicketPriceManager.Instance;
             if (tp != null) d["ticket"] = tp.TicketPrice.ToString(Inv);
             DigestCounts.Write(d);   // n.rooms, n.items, n.staff, n.exped, n.loans, n.research (cached, at most once per second)

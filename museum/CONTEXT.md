@@ -14,7 +14,7 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 |---|---|---|
 | Boot, patching | `Plugin.cs`, `Patches.cs` | Only the `GameApp.Update` pump is patched in Load; everything else after 90 frames (early patching crashed in `SaveSystem..cctor`). Each patch class applied alone and logged first. |
 | Session | `Runner.cs`, `CoopCfg.cs` | Per-frame `Runner.Tick` from the pump. coop.cfg next to TPM.exe; port 7787. TCP or Steam friends (`Runner.Steam`, a `SteamCoopLink` over the game's steam_api64; see `docs/STEAM.md`). |
-| Bridge | `MuseumBridge.cs` | Gate/Apply, digest (`balance speed paused ticket n.*`), entity sync hooks. |
+| Bridge | `MuseumBridge.cs` | Gate/Apply, digest (stream-ordered only: `ticket n.*`; never host-mirrored values), entity sync hooks. |
 | Actions | `Actions/*.cs` | One file per area; ops by name via `ActionRegistry` (`ActionKind.GameSpecific`, `Args["op"]`). |
 | Ids | `Ids/GameIds.cs` | Host stamps `NextLevelID`; client-only ids from 2^40. |
 | Join/saves | `Join/` | `JoinFlow` (client needs a career save), `Snapshot`, `SaveGuard` (saves blocked while in the host's museum). |

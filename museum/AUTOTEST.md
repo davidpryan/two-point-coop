@@ -152,7 +152,7 @@ turns that off) on top of the muted low-settings file.
 | `expect-peer N` | at least N players | |
 | `speed N` | presses + / - until `TimeScaleIndex` is N (unpauses first); on a client each press is a request | `GameTime.IncreaseTimeScale/DecreaseTimeScale/TogglePause` |
 | `pause on\|off` | presses pause until it matches | `GameTime.TogglePause` |
-| `digest` | logs every digest key | `MuseumBridge.Digest`: balance, speed, paused, ticket, n.rooms, n.items, n.staff, n.exped, n.loans, n.research |
+| `digest` | logs every digest key | `MuseumBridge.Digest` (ticket, n.rooms, n.items, n.staff, n.exped, n.loans, n.research) plus balance, speed, paused read by the bot |
 | `expect <key> <op> <value>` | checks a digest value (a co-op client waits while joining) | |
 | `expect-same-digest keys=a,b [balance-tolerance=N]` | client asks the host for its values over the session and compares (`n.*` keys at the same stream position) | `CoopSession.SendScenario` |
 | `barrier <name>` | every copy waits for the others | `CoopSession.SendScenario` |
