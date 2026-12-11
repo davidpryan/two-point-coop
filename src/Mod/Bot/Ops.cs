@@ -296,7 +296,13 @@ namespace TwoPointCoop.Mod.Bot
                     TestBot.Out("build-room: force=1, local accept refused (CanAfford=" + bp.CanAfford + "); committing through the intercept");
                     bl.TransitionToNullState(true);
                 }
-                if (bl.CurrentState != BuildingLogic.State.Null) { Cancel(bl); return StepResult.Fail("accept did not leave build state (a sell-items popup?)"); }
+                if (bl.CurrentState != BuildingLogic.State.Null)
+                {
+                    string popup = "";
+                    try { var mb = Game.App.MessageBox; if (mb != null && mb.IsVisibleOrClosing) popup = " message box: '" + mb.TitleText + "' / '" + mb.BodyText + "'"; } catch (Exception) { }
+                    try { var cur = Game.Level.Notifications == null ? null : Bridge.Refl.Get(Bridge.Refl.Get(Game.Level.Notifications, "_messagePresenter"), "_currentOpenMessage"); if (cur != null) popup += " open message: " + cur.GetType().Name; } catch (Exception) { }
+                    Cancel(bl); return StepResult.Fail("accept did not leave build state (a sell-items popup?)" + popup);
+                }
             }
             catch (Exception ex) { Cancel(bl); return StepResult.Fail("exception " + ex.GetType().Name + ": " + ex.Message); }
             if (client) return StepResult.Pass("request sent: " + def._type + " at " + x + "," + z + " " + w + "x" + h + (force ? " (forced)" : ""));
