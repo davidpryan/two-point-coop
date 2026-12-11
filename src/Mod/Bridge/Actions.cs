@@ -1022,7 +1022,9 @@ namespace TwoPointCoop.Mod.Bridge
             // Several challenges can answer to one config (a finished one waiting for its debrief next to a newer live one, two
             // emergencies): the one with the same key that is waiting for this answer wins, then the same key, then the same config.
             object ch = null; int best = 0;
-            foreach (LevelObjective o in Game.Level.LevelScriptManager.ActiveObjectives.ToArray())
+            // staff challenges live in LevelScriptManager.StaffChallenges, not ActiveObjectives (AddObjective): without them every staff intro/outro answer found no challenge
+            var lsm = Game.Level.LevelScriptManager;
+            foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()).ToArray())
             {
                 var sc = o as StaffChallenge; var c = o as Challenge;
                 int rank = 0;

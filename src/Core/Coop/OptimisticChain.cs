@@ -48,6 +48,16 @@ namespace TwoPointCoop.Core.Coop
             return back;
         }
 
+        /// <summary>The value the host last confirmed for <paramref name="key"/> while a request for it is open, or null when none is. A digest
+        /// taken meanwhile compares this, not the optimistic local value: the host's state at the compared stream number does not hold the
+        /// open request yet (once it does, its replay is in the stream and has closed the chain).</summary>
+        public string ConfirmedWhileOpen(string key, double now)
+        {
+            Entry e;
+            if (key == null || !_chains.TryGetValue(key, out e) || now - e.At > StaleSeconds || now < e.At) return null;
+            return e.Base;
+        }
+
         public void Clear() { _chains.Clear(); }
     }
 }

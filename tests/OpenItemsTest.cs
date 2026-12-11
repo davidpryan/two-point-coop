@@ -33,7 +33,12 @@ static class OpenItemsTest {
         Check(c.Refused("unknown", "7") == "7", "no chain: the request's own was");
         c.Sent("s", "1", 10); c.Sent("s", "2", 100);
         Check(c.Refused("s", "2") == "2", "a chain with no answer for long is started again by the next request");
-        c.Sent("x", "1", 0); c.Clear();
+        c.Sent("j", "a|b", 0);
+        Check(c.ConfirmedWhileOpen("j", 1) == "a|b" && c.ConfirmedWhileOpen("other", 1) == null, "a digest meanwhile compares the confirmed value");
+        c.Accepted("j", "a|b|c");
+        Check(c.ConfirmedWhileOpen("j", 1) == null, "closed chain: the local value counts");
+        c.Sent("j", "z", 0); Check(c.ConfirmedWhileOpen("j", 100) == null, "stale chain is ignored");
+        c.Clear(); c.Sent("x", "1", 0); c.Clear();
         Check(c.Count == 0 && c.Refused(null, "3") == "3", "clear empties; a null key passes was");
     }
 
