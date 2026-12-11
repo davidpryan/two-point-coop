@@ -48,6 +48,8 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 
 **Batch 12** (`Actions/HandlerSync3.cs`): choosing an enhancer's or a temple's type (`InspectorPageEnhancerItemOverview.AssignEnhancerType`, `WidgetExhibitTemple.AssignEnhancerType`) writes `ECEnhancerObject.TypeDefinition` and `StatusEffect` inline and raises `Item/EnhancerTypeChanged`. The host now runs it, and every copy makes the same writes and raises the same event. Not live-tested.
 
+**Batch 13** (`Sync/AttrSync.cs`): wildlife animals (habitat and terrarium) are now in the host's attribute round robin, and their `ECWildlifeAnimal` needs and breeding clocks (health, food, environment, baby and breeding timers, failed attempts, care points, biodiversity) go to clients with flag 4. A client only writes them when the animal's exhibit definition matches, so an id held by a different animal (bred on one copy only) is left alone. Item-on-item drops (smelter, mulcher, terrarium) are raised by placement validation (`ItemValidator_DropOnItem.ApplyValidation` -> `Item/DroppedOnItem`) inside `BuildLogic.OnGameItemPlace`, which the replayed `Item/Place` runs on every copy, so they are probably covered. Check it in the live test. Staff outfits: nothing in the game's code calls `CharacterManager.AddOrUpdateOutfitForSpecialisation` directly (the menu reaches it through a delegate), so it is left as cosmetic. Moving a stored exhibit whose id every copy knows now takes it out of storage the game's way first (`PlaceInventoryItem(Entity)` with the cursor side off). Before, it was put in the world while still listed in storage. Not live-tested.
+
 ## Still open
 
 ### Player actions not synced yet
@@ -56,7 +58,7 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 |---|---|---|
 | Buy a ride upgrade from the ride building menu | `RideBuildingMenu_Item.OnClickBuyRide` places an inventory exhibit, then upgrades the item and writes `ECFunctional`/`ECExhibitRide` inline [asm] | Placement is synced (batch 11), but other copies get a base-level ride. The cost of a client's buy is not charged on the host |
 | Staff outfits, entertainer outfits | `StaffCustomisationMenu`, `CharacterManager.AddOrUpdateOutfitForSpecialisation`, `EntertainerTour.AssignOutfit` | Cosmetic |
-| Smelter, mulcher, item-on-item drops | `DropOnItem_Validator_*`, `Item/DroppedOnItem` | The drop goes through the item cursor: check it in the live test |
+| Smelter, mulcher, item-on-item drops | `DropOnItem_Validator_*`, `Item/DroppedOnItem` | Probably covered by the replayed `Item/Place` (batch 13): check it in the live test |
 | Location map rewards, POI unlock | `LocationMapObjectivesPanel.OnClaimRewardClicked` -> `RewardUtils.GiveAllRewards`, `WorldMap.UnlockPOI` | World map, outside the level: each player's own career. Left alone (host's career wins in the level) |
 | Twitch viewer events | `Twitch.*` | Host only, blocked on clients (already) |
 

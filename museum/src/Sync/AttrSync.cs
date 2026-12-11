@@ -18,7 +18,8 @@ namespace TpmCoop
     /// Host: each host state (SessionOptions.HostStateHz, 4 per second; MuseumSystems.ReadExtra reads at most every 0.2 s) carries the attributes of the next few level objects in a
     /// round robin over every item and staff member (guests are left out: clients only show puppets of them). Key "attr" in
     /// HostState.Extra, base64 of: int count, then per object long hostId, int n, n x (long attributeId, float value), int flags
-    /// (1 = ECExhibit buzz/thrill/prestige/views follow, 2 = ECFlammable fire state follows).
+    /// (1 = ECExhibit buzz/thrill/prestige/views follow, 2 = ECFlammable fire state follows, 4 = ECWildlifeAnimal needs and
+    /// breeding clocks follow; wildlife animals are in the round robin too).
     /// Client: each value that differs from the local one is set. A full cycle over 400 objects takes about 12 seconds.
     ///
     /// coop.cfg: attr_sync=1 (0 = off), attr_per_tick=8.</summary>
@@ -62,6 +63,14 @@ namespace TpmCoop
             _ids.Clear();
             foreach (var it in GameIds.All<GameItemInstance>()) { long id = GameIds.HostId(it); if (id != 0) _ids.Add(id); }
             foreach (var s in GameIds.All<StaffInstance>()) { long id = GameIds.HostId(s); if (id != 0) _ids.Add(id); }
+            // wildlife (habitat, terrarium) animals: characters with ECWildlifeAnimal; guests and staff are left out
+            foreach (var c in GameIds.All<CharacterInstance>())
+            {
+                if (c.TryCast<StaffInstance>() != null) continue;
+                ECWildlifeAnimal w;
+                try { if (!EM.TryGetComponentData<ECWildlifeAnimal>(c.Entity, out w)) continue; } catch (Exception) { continue; }
+                long id = GameIds.HostId(c); if (id != 0) _ids.Add(id);
+            }
             _ids.Sort();
             if (_cursor >= _ids.Count) _cursor = 0;
             _rebuiltAt = Sys.Now;
@@ -87,14 +96,16 @@ namespace TpmCoop
                     if (!GameIds.TryEntity(id, out e)) continue;
                     var arr = GenericAttributeLogic.CreateSaveData(e);
                     int n = arr == null ? 0 : arr.Length;
-                    ECExhibit ex; ECFlammable fl;
+                    ECExhibit ex; ECFlammable fl; ECWildlifeAnimal wa;
                     bool hasEx = EM.TryGetComponentData<ECExhibit>(e, out ex), hasFl = EM.TryGetComponentData<ECFlammable>(e, out fl);
-                    if (n == 0 && !hasEx && !hasFl) continue;
+                    bool hasWa = EM.TryGetComponentData<ECWildlifeAnimal>(e, out wa);
+                    if (n == 0 && !hasEx && !hasFl && !hasWa) continue;
                     body.L(id).I(n);
                     for (int i = 0; i < n; i++) body.L(arr[i].AttributeDefID).F(arr[i].Value);
-                    body.I((hasEx ? 1 : 0) | (hasFl ? 2 : 0));
+                    body.I((hasEx ? 1 : 0) | (hasFl ? 2 : 0) | (hasWa ? 4 : 0));
                     if (hasEx) WriteExhibit(body, ex);
                     if (hasFl) WriteFlammable(body, fl);
+                    if (hasWa) WriteWildlife(body, wa);
                     count++;
                 }
                 if (count == 0) return null;
@@ -154,6 +165,32 @@ namespace TpmCoop
             EM.SetComponentData<ECFlammable>(e, x);
         }
 
+        // ECWildlifeAnimal: the needs and breeding clocks the wildlife job runs on every copy. Entity links (mate, parents, exhibit),
+        // sex and tuning stay as they are. The exhibit definition is sent so a client never writes onto a different animal that
+        // happens to hold the id (animals bred on one copy only).
+        static void WriteWildlife(Sys.W w, ECWildlifeAnimal x)
+        {
+            w.L(x.ExhibitDefinitionID.ID).F(x.Health).F(x.Food).F(x.Environment).F(x.DecorationEnvironment).B(x.IsBaby).F(x.BabyTime)
+             .F(x.BreedingTime).I(x.NumberOfFailedBreedingAttempts).F(x.CarePoints).F(x.BiodiversityContribution);
+        }
+
+        static void ReadWildlife(Sys.R r, bool have, Entity e)
+        {
+            long def = r.L();
+            float health = r.F(), food = r.F(), env = r.F(), deco = r.F();
+            bool baby = r.B();
+            float babyTime = r.F(), breed = r.F();
+            int fails = r.I();
+            float care = r.F(), bio = r.F();
+            ECWildlifeAnimal x;
+            if (!have || !EM.TryGetComponentData<ECWildlifeAnimal>(e, out x) || x.ExhibitDefinitionID.ID != def) return;
+            if (Math.Abs(x.Health - health) <= Epsilon && Math.Abs(x.Food - food) <= Epsilon && Math.Abs(x.Environment - env) <= Epsilon
+                && x.IsBaby == baby && Math.Abs(x.BreedingTime - breed) <= Epsilon) return;
+            x.Health = health; x.Food = food; x.Environment = env; x.DecorationEnvironment = deco; x.IsBaby = baby; x.BabyTime = babyTime;
+            x.BreedingTime = breed; x.NumberOfFailedBreedingAttempts = fails; x.CarePoints = care; x.BiodiversityContribution = bio;
+            EM.SetComponentData<ECWildlifeAnimal>(e, x);
+        }
+
         /// <summary>Client: set every value that differs.</summary>
         public static void Apply(string v)
         {
@@ -184,6 +221,7 @@ namespace TpmCoop
                     int flags = r.I();
                     if ((flags & 1) != 0) ReadExhibit(r, have, e);
                     if ((flags & 2) != 0) ReadFlammable(r, have, e);
+                    if ((flags & 4) != 0) ReadWildlife(r, have, e);
                 }
             }
             catch (Exception ex) { if (_errors++ < 5) CoopPlugin.Error("attr sync apply", ex); }

@@ -71,7 +71,8 @@ namespace TpmCoop
             var it = BuildNet.Item(id);
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
-            if (it == null && a.Get("inv") == "1")
+            if (it != null && a.Get("inv") == "1") InventoryPlace.Unstore(it);
+            else if (it == null && a.Get("inv") == "1")
             {
                 // a new object from storage, a ride buy, an adoption...: only the placing copy knows its id (InventoryPlace.cs)
                 it = InventoryPlace.Resolve(a, area);
