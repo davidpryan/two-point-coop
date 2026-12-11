@@ -50,7 +50,7 @@ namespace TwoPointCoop.Mod.Bridge
     {
         internal const string SubGoalDomain = "sgoal";
 
-        sealed class HostSubGoals { public Objective Target; public string[] Types; public string[] Blobs; }
+        sealed class HostSubGoals { public Objective Target; public string[] Types; public string[] Blobs; public float LookUntil; }
         readonly SentBook _sgSent = new SentBook();
         readonly Dictionary<string, HostSubGoals> _sgHost = new Dictionary<string, HostSubGoals>(StringComparer.Ordinal);
         float _sgNext;
@@ -101,6 +101,9 @@ namespace TwoPointCoop.Mod.Bridge
                     _sgNext = now + 1f;
                     foreach (var kv in _sgHost.ToArray())
                     {
+                        // sweep 9: the counters came before this copy's level script added the objective; look again for a while
+                        if (kv.Value.Target == null && now < kv.Value.LookUntil) kv.Value.Target = FindObjective(kv.Key);
+                        if (kv.Value.Target == null && now < kv.Value.LookUntil) continue;
                         if (kv.Value.Target == null || kv.Value.Target.State != Objective.ObjectiveState.Active) { _sgHost.Remove(kv.Key); continue; }
                         ApplySubGoals(kv.Value);
                     }
@@ -117,7 +120,11 @@ namespace TwoPointCoop.Mod.Bridge
             var h = new HostSubGoals { Types = new string[n], Blobs = new string[n] };
             for (int i = 0; i < n; i++) { h.Types[i] = r.S(); h.Blobs[i] = r.S(); }
             h.Target = FindObjective(key);
-            if (h.Target == null || h.Target.State != Objective.ObjectiveState.Active) { _sgHost.Remove(key); Sim.Counters.Skipped(SubGoalDomain); return; }
+            // Sweep 9: objectives are added by each copy's own level script, so the host's first counters can come before this copy
+            // has the objective. Only changes are sent, so dropping them left the panel on this copy's own counts until the next
+            // change on the host. Kept for 30 s and looked up again by the 1 s tick.
+            if (h.Target == null) { h.LookUntil = UnityEngine.Time.realtimeSinceStartup + 30f; _sgHost[key] = h; Sim.Counters.Skipped(SubGoalDomain); return; }
+            if (h.Target.State != Objective.ObjectiveState.Active) { _sgHost.Remove(key); Sim.Counters.Skipped(SubGoalDomain); return; }
             _sgHost[key] = h;
             if (ApplySubGoals(h) > 0) Sim.Counters.Applied(SubGoalDomain);
         }

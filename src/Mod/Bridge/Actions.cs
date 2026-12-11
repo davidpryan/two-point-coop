@@ -573,7 +573,41 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (Role != Core.Coop.Role.Client || item == null) return;
             int id = Ids.IdOf(item); if (id == 0) return;
+            if (on) _holdLocal = id; else if (_holdLocal == id) _holdLocal = 0;
             Raise(ActionKind.EditLock, new Dictionary<string, string> { { "item", Inv.S(id) }, { "on", on ? "1" : "0" } }, null, false);
+        }
+
+        // Sweep 9: client, the item this player last asked the host to hold. A resync reloads this copy (the cursor and its item are
+        // gone) while the host keeps the hold for ItemHolds.MaxSeconds (180 s): every other player, the host included, was refused
+        // that item and edits of its room for three minutes. ResetLevelState turns it into a release sent once this copy runs again
+        // (EditTick, ItemReleaseTick). A release of an item this player no longer holds is a no-op on the host (ItemHolds.Release).
+        int _holdLocal, _holdRelease, _holdReleaseTries; float _holdReleaseAt;
+
+        /// <summary>Client, every frame in a level: send the release of a hold lost with a reload (not while this copy holds that item again).</summary>
+        void ItemReleaseTick()
+        {
+            if (_holdRelease == 0 || Time.realtimeSinceStartup < _holdReleaseAt) return;
+            int id = _holdRelease; _holdRelease = 0;
+            CursorRoomItem cur;
+            RoomItem held = HeldItem(out cur);
+            if (held != null && Ids.IdOf(held) == id) return;   // picked up again since: that hold is current
+            Log.Write("BRIDGE item hold: copy reloaded while moving item " + id + "; asking the host to release it");
+            Raise(ActionKind.EditLock, new Dictionary<string, string> { { "item", Inv.S(id) }, { "on", "0" } }, null, false);
+        }
+
+        /// <summary>ResetLevelState (client): a hold this copy had goes with the reload.</summary>
+        void ItemHoldReloaded()
+        {
+            int held = Role == Core.Coop.Role.Client ? _holdLocal : 0;
+            _holdLocal = 0; _holdRelease = held; _holdReleaseTries = 0;
+            if (held != 0) _holdReleaseAt = Time.realtimeSinceStartup + 2f;
+        }
+
+        /// <summary>Client: the host refused a release (it was away): ask again a little later, a few times.</summary>
+        void ItemReleaseRefused(PlayerAction a)
+        {
+            if (a.Get("on") != "0" || _holdReleaseTries++ >= 5) return;
+            _holdRelease = Inv.I(a.Get("item")); _holdReleaseAt = Time.realtimeSinceStartup + 2f;
         }
 
         /// <summary>Host: a client's pickup (on=1) or let-go (on=0) of an item.</summary>

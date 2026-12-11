@@ -175,6 +175,7 @@ namespace TwoPointCoop.Mod.Bridge
                 else if (Locks.RoomOf(0) != 0) Locks.ReleaseAll(0);
                 return;
             }
+            ItemReleaseTick();   // Actions.cs: an item hold lost with a reload
             if (_releaseRetry != 0 && rid != _releaseRetry && UnityEngine.Time.realtimeSinceStartup >= _releaseAt)
             {
                 int again = _releaseRetry; _releaseRetry = 0;
@@ -294,7 +295,8 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (a != null && a.Kind == ActionKind.EditLock && a.Args.ContainsKey("item"))
             {
-                if (Role == Core.Coop.Role.Client && InLevel) ItemHoldRefused(a);   // a release is never retried: the hold expires
+                if (Role == Core.Coop.Role.Client && InLevel) ItemHoldRefused(a);
+                if (Role == Core.Coop.Role.Client) ItemReleaseRefused(a);   // a release refused while the host was away: sent again (Actions.cs)
                 return true;
             }
             if (a != null && a.Kind == ActionKind.EditLock && a.Get("on") == "0" && Role == Core.Coop.Role.Client)
