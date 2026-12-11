@@ -366,7 +366,8 @@ namespace TpmCoop
             if (Sys.B(a.Get("yes")))
             {
                 var e = new TPS.Game.GameEvent.Sponsorship.Accept(); e.Offer = offer;
-                SponsorshipManager.OnAcceptOffer(ref e);
+                // the sponsor's item goes on the accepting player's cursor only; other copies make it with the host's ids
+                using (GameIds.Pin(a)) using (InventoryPlace.Quiet(a)) SponsorshipManager.OnAcceptOffer(ref e);
             }
             else
             {

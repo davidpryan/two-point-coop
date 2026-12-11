@@ -84,7 +84,7 @@ namespace TpmCoop
             // Offers live in each player's career (Metagame.AnimalAdoptions [IL]): use this copy's own record when it has the same
             // offer, so the game removes it from the list; otherwise a rebuilt record stands in.
             var ad = UiActions.FindAdoption(Sys.L(a.Get("def")), Sys.I(a.Get("seed")));
-            if (ad != null) { using (GameIds.Pin(a)) m.AdoptAnimal(ad); return true; }
+            if (ad != null) { using (GameIds.Pin(a)) using (InventoryPlace.Quiet(a)) m.AdoptAnimal(ad); return true; }
             if (!replay && !CareerGate.AdoptionOk(Sys.L(a.Get("def")), Sys.I(a.Get("seed")), out refuse)) return false;   // the host's career
             ad = new AnimalAdoptionManager.AnimalAdoption();
             ad.DefinitionID = new ExhibitDefinitionID(Sys.L(a.Get("def")));
@@ -94,7 +94,7 @@ namespace TpmCoop
             ad.CarePoints = Sys.I(a.Get("care"));
             ad.IsAdvert = Sys.B(a.Get("advert"));
             ad.IsSick = Sys.B(a.Get("sick"));
-            using (GameIds.Pin(a)) m.AdoptAnimal(ad);   // the animal is a new level object: the host's ids
+            using (GameIds.Pin(a)) using (InventoryPlace.Quiet(a)) m.AdoptAnimal(ad);   // a new level object: the host's ids; only the adopter's cursor takes it
             return true;
         }
 

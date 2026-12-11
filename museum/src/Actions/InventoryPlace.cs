@@ -1,0 +1,206 @@
+extern alias unitycore;
+using System;
+using System.Collections.Generic;
+using HarmonyLib;
+using TPS.Core;
+using TPS.Core.Entities;
+using TPS.Game;
+using TwoPointCoop.Core.Coop;
+using V3 = unitycore::UnityEngine.Vector3;
+
+namespace TpmCoop
+{
+    /// <summary>Placing from storage (and every other path that puts a brand new object on the cursor through the inventory).
+    ///
+    /// The gap: <c>Inventory.PlaceInventoryItem(IInventoryItem, bool)</c> [IL] makes a NEW entity from an inventory record
+    /// (InventoryItem_Exhibit: ExhibitRecord; InventoryItem_Item: GameItemDefinitionID) and puts it on the cursor
+    /// (CursorModePlaceItem with _placedFromInventory). Callers [asm call graph]: InventoryMenu.OnItemClicked (storage),
+    /// RideBuildingMenu_Item.OnClickBuyRide, ExpeditionReward_Exhibit.Claim (place now), RewardExhibit.OnUnlockedAction,
+    /// Inventory.AddExhibit. <c>PlaceInventoryItem(Entity)</c> puts back an exhibit that was stored (Inventory.ReturnedEntities),
+    /// AnimalAdoptionManager.AdoptAnimal and SponsorshipOffer.StartPlaceItem also use it. The commit is reported as MoveItem inv=1
+    /// with the placing copy's id, which no other copy knows, so the item only ever existed on the copy that placed it.
+    ///
+    /// Fix: MoveItem inv=1 also carries what identifies the stored object (xdef = ExhibitDefinition id and seed of the record,
+    /// captured when the record was put on the cursor). A copy that does not know the item id resolves it locally, in order:
+    ///  1. a stored exhibit (Inventory.ReturnedEntities) of the same item definition: PlaceInventoryItem(Entity);
+    ///  2. a matching record in Inventory.Items (exhibit: xdef + seed, else xdef; item: definition id): PlaceInventoryItem(record);
+    ///  3. a plain new item of that definition (Items.Spawn), for objects made outside the inventory (ride buys, adoptions,
+    ///     sponsor items) [guess: loses the exhibit's quality, traits and ride upgrades].
+    /// Steps 1 and 2 run the game's own inventory bookkeeping with the cursor side turned off: CursorManager.PushMode and
+    /// MoveMouseCursorToWorldPosition are skipped while <see cref="Depth"/> &gt; 0, so the other player's cursor and mouse are
+    /// never taken. Then Items.MoveTo puts it where the placer put it (it raises Item/Place, which the inventory's own listener
+    /// for item records waits for).
+    /// The host does this for a client's request (the client cancels its own cursor, which returns its copy of the object to
+    /// storage) and reports the result with its own id; clients replay it the same way and map the host's id.
+    /// Not live-tested.</summary>
+    public static class InventoryPlace
+    {
+        internal static int Depth;
+
+        /// <summary>For an action that puts a new object on the acting player's cursor (adoption, sponsor item): on every other
+        /// copy the object is made (with the host's ids, under GameIds.Pin) but the cursor is left alone. The placement arrives
+        /// later as MoveItem with that id. [gap: if the player cancels instead, the object stays unplaced on the other copies]</summary>
+        internal static IDisposable Quiet(PlayerAction a)
+        {
+            var b = MuseumBridge.Instance;
+            bool mine = b != null && a != null && a.Player == b.LocalPlayer;
+            return new QuietToken(!mine);
+        }
+
+        sealed class QuietToken : IDisposable
+        {
+            bool _on;
+            public QuietToken(bool on) { _on = on; if (on) Depth++; }
+            public void Dispose() { if (_on) { _on = false; Depth--; } }
+        }
+
+        sealed class Rec { public long XDef; public int Seed; public bool HasSeed; }
+
+        // local item id -> the record it was made from (cursor items only live a short while)
+        static readonly Dictionary<long, Rec> _made = new Dictionary<long, Rec>();
+
+        static Inventory Inv { get { try { return Inventory.Instance; } catch (Exception) { return null; } } }
+
+        /// <summary>Placing copy: add what identifies the stored object to a MoveItem inv=1.</summary>
+        internal static void Describe(GameItemInstance it, PlayerAction a)
+        {
+            try
+            {
+                Rec r;
+                if (it != null && _made.TryGetValue(it.ID, out r))
+                {
+                    a.Args["xdef"] = Sys.S(r.XDef);
+                    if (r.HasSeed) a.Args["seed"] = Sys.S(r.Seed);
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("inventory place describe", ex); }
+        }
+
+        /// <summary>MoveItem inv=1 whose item this copy does not know: find or make the local counterpart (see the class notes).</summary>
+        internal static GameItemInstance Resolve(PlayerAction a, FloorAreaInstance area)
+        {
+            long def = Sys.L(a.Get("def")), xdef = Sys.L(a.Get("xdef"));
+            bool hasSeed = a.Get("seed") != "";
+            int seed = Sys.I(a.Get("seed"), 0);
+            var inv = Inv;
+            GameItemInstance it = null;
+            try
+            {
+                if (inv != null && xdef == 0) it = FromReturned(inv, def);
+                if (it == null && inv != null) it = FromRecord(inv, def, xdef, hasSeed, seed);
+                if (it == null && inv != null && xdef != 0) it = FromReturned(inv, def);
+            }
+            catch (Exception ex) { CoopPlugin.Error("inventory place resolve", ex); }
+            if (it != null) return it;
+            var d = BuildNet.Def<GameItemDefinition>(def);
+            if (d == null || area == null) return null;
+            CoopPlugin.Say("[coop] inventory place: nothing stored matches item def " + def + ", making a new one");
+            return Items.Spawn(d, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), 0, false);
+        }
+
+        static GameItemInstance FromReturned(Inventory inv, long def)
+        {
+            var set = inv.ReturnedEntities;
+            if (set == null) return null;
+            Unity.Entities.Entity pick = default(Unity.Entities.Entity);
+            bool found = false;
+            foreach (var e in set)
+            {
+                var it = ItemOf(e);
+                if (it == null || GameIds.DefId(it.Definition) != def) continue;
+                pick = e; found = true; break;
+            }
+            if (!found) return null;
+            Depth++;
+            try { inv.PlaceInventoryItem(pick); }
+            finally { Depth--; }
+            return ItemOf(pick);
+        }
+
+        static GameItemInstance FromRecord(Inventory inv, long def, long xdef, bool hasSeed, int seed)
+        {
+            var list = inv.Items;
+            if (list == null) return null;
+            IInventoryItem pick = null, loose = null;
+            for (int i = 0; i < list.Count && pick == null; i++)
+            {
+                var r = list[i];
+                if (r == null) continue;
+                var ex = r.TryCast<InventoryItem_Exhibit>();
+                if (ex != null)
+                {
+                    if (xdef == 0) continue;
+                    var rec = ex.ExhibitRecord;
+                    if (GameIds.DefId(rec.Definition) != xdef) continue;
+                    if (!hasSeed || rec.Seed == seed) pick = r; else if (loose == null) loose = r;
+                    continue;
+                }
+                var ii = r.TryCast<InventoryItem_Item>();
+                if (ii != null && xdef == 0 && ii.Item.ID == def) pick = r;
+            }
+            if (pick == null) pick = loose;
+            if (pick == null) return null;
+            Unity.Entities.Entity e;
+            Depth++;
+            try { e = inv.PlaceInventoryItem(pick, true); }
+            finally { Depth--; }
+            return ItemOf(e);
+        }
+
+        static GameItemInstance ItemOf(Unity.Entities.Entity e)
+        {
+            try
+            {
+                if (e.Index == 0 && e.Version == 0) return null;
+                long id = ManagedEntityQueries.GetManagedID(e);
+                var m = id == 0 ? null : GameIds.Find(id);
+                return m == null ? null : m.TryCast<GameItemInstance>();
+            }
+            catch (Exception) { return null; }
+        }
+
+        // ---- intercepts
+
+        /// <summary>Remember which record a cursor item was made from.</summary>
+        [HarmonyPatch(typeof(Inventory), nameof(Inventory.PlaceInventoryItem), new[] { typeof(IInventoryItem), typeof(bool) })]
+        static class Inv_PlaceRecord
+        {
+            static void Prefix(IInventoryItem item, out Rec __state)
+            {
+                __state = null;
+                try
+                {
+                    var ex = item == null ? null : item.TryCast<InventoryItem_Exhibit>();
+                    if (ex != null) { var rec = ex.ExhibitRecord; __state = new Rec { XDef = GameIds.DefId(rec.Definition), Seed = rec.Seed, HasSeed = true }; }
+                }
+                catch (Exception ex) { CoopPlugin.Error("Inv_PlaceRecord.Prefix", ex); }
+            }
+
+            static void Postfix(Unity.Entities.Entity __result, Rec __state)
+            {
+                try
+                {
+                    if (__state == null) return;
+                    var it = ItemOf(__result);
+                    if (it == null) return;
+                    if (_made.Count > 64) _made.Clear();
+                    _made[it.ID] = __state;
+                }
+                catch (Exception ex) { CoopPlugin.Error("Inv_PlaceRecord.Postfix", ex); }
+            }
+        }
+
+        /// <summary>While a replay places a stored object: no cursor mode and no mouse warp on this copy.</summary>
+        [HarmonyPatch(typeof(CursorManager), nameof(CursorManager.PushMode))]
+        static class Inv_NoCursor
+        {
+            static bool Prefix() { return Depth == 0; }
+        }
+
+        [HarmonyPatch(typeof(CursorManager), nameof(CursorManager.MoveMouseCursorToWorldPosition))]
+        static class Inv_NoMouseWarp
+        {
+            static bool Prefix() { return Depth == 0; }
+        }
+    }
+}
