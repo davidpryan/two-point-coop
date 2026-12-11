@@ -30,6 +30,9 @@ namespace TwoPointCoop.Core.Coop
             // Inflate: the joiner said it can unpack a deflated save (Hello join facts "z=1"). SentPacked: the save on its way is deflated.
             // NoPack: a deflated save came back broken once, so this peer gets whole saves from now on (no resync loop).
             public bool Inflate, SentPacked, NoPack;
+            // SaveWait: host clock since this peer waits for a save of the host's new level that the game could not give at once
+            // (-1: not waiting); it is neither Active nor Loading meanwhile and still sees the host as away. SaveRetryAt: next ask.
+            public double SaveWait = -1, SaveRetryAt;
         }
 
         readonly List<Peer> _peers = new List<Peer>();
@@ -392,6 +395,37 @@ namespace TwoPointCoop.Core.Coop
             return save;
         }
 
+        /// <summary>A level change could not be sent to this peer because the host's save of the new level is not ready yet (or
+        /// failed): the peer waits, not Active and not Loading (it still sees the host as away), and the host asks the game again
+        /// every second (<see cref="SaveWaitTick"/>) for up to SaveWaitSeconds.</summary>
+        void WaitForSave(Peer p)
+        {
+            if (p.Dropped) return;
+            p.Active = false; p.Loading = false; p.Save = null;
+            if (p.SaveWait < 0)
+            {
+                p.SaveWait = _now; p.SaveRetryAt = _now + 1;
+                Say("player " + p.Index + " (" + p.Name + ") waits for the host's save of its new level");
+            }
+            BroadcastPlayers();
+        }
+
+        void SaveWaitTick()
+        {
+            foreach (var p in _peers.Where(x => x.SaveWait >= 0 && !x.Dropped).ToList())
+            {
+                if (_levelAway) { p.SaveRetryAt = _now + 1; continue; }   // the host left again: its next level is sent on return
+                if (_now - p.SaveWait > _o.SaveWaitSeconds) { p.SaveWait = -1; DropPeer(p, "the host could not save its new level in " + (int)_o.SaveWaitSeconds + " s", true); continue; }
+                if (_now < p.SaveRetryAt) continue;
+                p.SaveRetryAt = _now + 1;
+                if (StartLoad(p, false, true, true))
+                {
+                    Say("player " + p.Index + " (" + p.Name + ") gets the new level after waiting " + (_now - p.SaveWait).ToString("0.0") + " s for the host's save");
+                    p.SaveWait = -1;
+                }
+            }
+        }
+
         /// <summary>Join (join=true: pauses the game) or resync (epoch bump): the save goes to the peer; ordered stream messages after it are buffered there.</summary>
         bool StartLoad(Peer p, bool join, bool force = false, bool levelChange = false)
         {
@@ -470,7 +504,7 @@ namespace TwoPointCoop.Core.Coop
                 // the host changed level while this client was loading the old one: send the new one now
                 p.Loading = false;
                 Say("player " + p.Index + " (" + p.Name + ") loaded a level the host has left; sending the new one");
-                if (!StartLoad(p, false, true, true)) DropPeer(p, "the host could not save its new level", true);
+                if (!StartLoad(p, false, true, true)) WaitForSave(p);
                 return;
             }
             p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0;
@@ -632,6 +666,7 @@ namespace TwoPointCoop.Core.Coop
                     DropPeer(p, p.Drained ? "did not finish loading in " + _o.LoadTimeoutSeconds + " s" : "the save transfer made no progress for " + _o.LoadTimeoutSeconds + " s", true);
             }
 
+            SaveWaitTick();
             if (_levelAway) return;   // nothing of the old level goes out while the host loads another
             if (!_peers.Any(p => p.Active) && !_peers.Any(p => p.Loading)) { if (_now >= _nextCur) _nextCur = _now + 1.0 / _o.CursorHz; return; }
 

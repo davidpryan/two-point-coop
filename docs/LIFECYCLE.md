@@ -26,6 +26,9 @@ complete -> next level) or `App.QuitToMenuCoroutine`, so each shows as *left* th
   join, `PauseDuringJoin`) until all are in step; each client reloads through the **join flow** (JoinFlow.cs), which already handles being in the host's
   level, on the map, in the other game mode or at the main menu. A client still loading the old level when this happens gets the new one as soon as
   it reports ready (`Peer.LevelGen`). `join.info lvl=1` makes the client toast "The host is in a new hospital: loading it...".
+  If the game cannot give the save at once (`SaveSnapshot` returns null; Two Point Museum saves asynchronously), the client
+  **waits** (`Peer.SaveWait`: not active, not loading, still sees the host as away) and the host asks again every second for up to
+  `SaveWaitSeconds` (60) before dropping it. Log: `player N (name) waits for the host's save of its new level`, then `... gets the new level after waiting X s`.
 * **Ready, the same level object** (a map overlay that flickered the flags): `lc back`; nothing reloads, no epoch change.
 * Host loads a **save of the level it is in**: the level object is replaced, so it is a new level (full resync), which is what is wanted.
 * Host moves career -> sandbox (or back): the join flow's `LeaveGame` quits the client's mode without saving the host's data and starts the right one.

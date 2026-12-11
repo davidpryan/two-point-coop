@@ -12,7 +12,7 @@ static class LifecycleTest
 
     public static int Run()
     {
-        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); AwayJoinRefused(); }
+        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "LIFECYCLE PASSED" : "LIFECYCLE: " + failed + " FAILED");
         return failed;
@@ -245,5 +245,47 @@ static class LifecycleTest
         w.Host.Session.HostLevelReady(true);
         var b2 = w.AddClient("B");
         Check(w.RunUntil(() => w.Active(b2), 20), "and the next try joins once the host is back");
+    }
+
+    static void ChangeLevel(SimWorld w, string level)
+    {
+        w.Host.Game.InLevelFlag = false;
+        w.Host.Session.HostLevelChanging("loading");
+        w.Run(0.5);
+        w.Host.Game.Rooms.Clear(); w.Host.Game.Rooms[700] = "ward"; w.Host.Game.Level = level; w.Host.Game.InLevelFlag = true;
+        w.Host.Session.HostLevelReady(false);
+    }
+
+    // Two Point Museum: the first save request only starts the game's save; clients wait instead of being dropped
+    static void SaveNotReady()
+    {
+        var w = new SimWorld("good-wifi", 25);
+        var a = Join(w, "A"); var b = Join(w, "B");
+        int loadsA = a.Game.Loads, loadsB = b.Game.Loads;
+        w.Host.Game.PendingSaves = 3;
+        ChangeLevel(w, "museum-2");
+        w.Run(0.5);
+        Check(w.Host.Session.ActivePlayers.Count == 0 && a.Session.State == ClientState.Active && b.Session.State == ClientState.Active,
+              "with the save not ready, both clients stay connected and wait");
+        bool ok = w.RunUntil(() => w.Host.Session.ActivePlayers.Count == 2 && a.Game.Loads == loadsA + 1 && b.Game.Loads == loadsB + 1, 30);
+        Check(ok, "both get the new level once the save is ready");
+        Check(a.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys) && b.Game.Rooms.Keys.SequenceEqual(w.Host.Game.Rooms.Keys), "and hold its rooms");
+        Check(!w.Host.Game.Paused, "the host is not left paused");
+        a.Game.Local(new PlayerAction { Kind = ActionKind.BuildRoom, Args = { { "kind", "gp" } } });
+        w.Run(3);
+        Check(w.Host.Game.Rooms.Count == 2 && b.Game.Rooms.Count == 2, "actions flow again after the wait");
+    }
+
+    static void SaveNeverReady()
+    {
+        var w = new SimWorld("good-wifi", 26, 0, o => o.SaveWaitSeconds = 5);
+        var a = Join(w, "A");
+        w.Host.Game.PendingSaves = 1000;
+        ChangeLevel(w, "museum-3");
+        w.Run(3);
+        Check(!w.Host.Session.ActivePlayers.Contains(a.Session.LocalIndex) && a.Session.State == ClientState.Active, "a client waits while the save is not ready");
+        w.Run(5);
+        Check(w.Host.Log.Any(l => l.Contains("could not save its new level in 5 s")), "it is dropped once SaveWaitSeconds pass");
+        w.Host.Game.PendingSaves = 0;
     }
 }

@@ -24,6 +24,10 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>How often the host looks for a change of its metagame progress (career/sandbox unlocks, kudosh, stars) to send to clients.</summary>
         public double MetaSeconds = 2;
         public double ActionSeconds = 10, LoadTimeoutSeconds = 120;
+        /// <summary>Host: after a level change, how long a client may wait for the host's save of the new level when the game cannot
+        /// give it at once (Two Point Museum saves asynchronously: the first request starts the save, a later one gets it). The host
+        /// asks again every second; past this the client is dropped (it reconnects and joins).</summary>
+        public double SaveWaitSeconds = 60;
         /// <summary>
         /// A link that has carried nothing for this long while both sides are in the level is taken as dead (a router that
         /// rebooted, a NAT that forgot the connection, a laptop that slept): the host drops that player, a client closes and
