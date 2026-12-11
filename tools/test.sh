@@ -15,3 +15,5 @@ mcs -nowarn:0162,0168,0219,0414,0649,0169 -d:NOSTEAM -out:bin/test.exe "${FILES[
 mono bin/test.exe "$@"
 # Reflection check of the bridge against the real game DLLs (TPH_MANAGED or the usual cloud path); skips quietly without them.
 if [ $# -eq 0 ]; then tools/reflect-check/run.sh --skip-if-missing; fi
+# Fingerprint tool self-test on two tiny compiled assemblies (about 1 s; skips without Mono.Cecil).
+if [ $# -eq 0 ]; then tools/fingerprint/selftest.sh; fi
