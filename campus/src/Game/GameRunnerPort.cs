@@ -8,32 +8,33 @@ namespace TpcCoop.Game
     /// Names.QuitToMenu); unconfirmed until the recon run. Join flow hooks come with plan step 3.</summary>
     public sealed class GameRunnerPort : IRunnerGame
     {
-        readonly Type _level;
-        readonly PropertyInfo _loading;
+        readonly Type _level, _app;
+        readonly PropertyInfo _loading, _appLoading;
 
         public GameRunnerPort()
         {
             _level = Names.Find(Names.LevelManager);
             _loading = Names.Prop(_level, Names.LoadingProp);
+            _app = Names.Find(Names.AppTypes);
+            _appLoading = Names.Prop(_app, Names.LoadingProp);   // Hospital: App.IsLoading [IL]
         }
 
-        public bool Busy
+        public bool Busy { get { return Flag(_level, _loading) || Flag(_app, _appLoading); } }
+
+        static bool Flag(Type t, PropertyInfo p)
         {
-            get
-            {
-                try
-                {
-                    var lm = Names.Singleton(_level);
-                    return lm != null && _loading != null && (bool)_loading.GetValue(lm, null);
-                }
-                catch (Exception) { return false; }
-            }
+            if (t == null || p == null) return false;
+            try { var o = Names.Singleton(t); return o != null && Convert.ToBoolean(p.GetValue(o, null)); }
+            catch (Exception) { return false; }
         }
 
-        public void LeaveHostGame()
+        /// <summary>Only quits to the menu when the host's campus may be loaded (JoinMachine.HostDataLoaded): a player who
+        /// is still in their own campus stays there.</summary>
+        public void LeaveHostGame() { CampusPlugin.GameImpl.Join.LeaveHostGame(); }
+
+        /// <summary>Back to the main menu by name (Names.QuitToMenu); false when no such method was found.</summary>
+        public static bool QuitToMenu()
         {
-            CampusPlugin.GameImpl.Join.Cancel("leaving");
-            if (!CampusPlugin.GameImpl.InLevel) return;
             foreach (var t in Names.All(Names.QuitToMenuTypes))
             {
                 var m = Names.Method(t, Names.QuitToMenu);
@@ -44,11 +45,12 @@ namespace TpcCoop.Game
                     if (!m.IsStatic && target == null) continue;
                     CampusLog.Say("[coop] back to the main menu via " + t.FullName + "." + m.Name);
                     m.Invoke(target, null);
-                    return;
+                    return true;
                 }
                 catch (Exception ex) { CampusLog.Error("quit to menu via " + t.FullName + "." + m.Name, ex); }
             }
             CampusLog.Say("[coop] could not find a quit-to-menu method (see campus-recon.txt); the host's campus stays loaded and saving stays blocked");
+            return false;
         }
 
         public void CancelJoin(string why) { CampusPlugin.GameImpl.Join.Cancel(why); }

@@ -21,6 +21,19 @@ static class ReflectCheck
     static int ok, fail, warn, unres;
     static readonly List<string> unresolved = new List<string>();
     static readonly List<string[]> hints = new List<string[]>();
+    static readonly SortedDictionary<string, string> used = new SortedDictionary<string, string>(StringComparer.Ordinal);   // members that resolved, for tools/fingerprint
+
+    // Remembers a resolved game member (kind M/F/P, tokens) so tools/fingerprint can hash it. Ignores members of other assemblies.
+    static void Rec(MemberInfo mi) { try { Rec2(mi); } catch (Exception) { /* type of a field cannot load without its Steam/EOS dependency: skipped */ } }
+    static void Rec2(MemberInfo mi)
+    {
+        if (mi == null || mi.DeclaringType == null) return;
+        string asm = mi.DeclaringType.Assembly.GetName().Name; if (!gameAsms.Any(g => g.GetName().Name == asm)) return;
+        string kind = mi is FieldInfo ? "F" : mi is PropertyInfo ? "P" : "M";
+        string id = "R:" + mi.DeclaringType.FullName + "::" + mi.Name;
+        if (kind == "M") id += "(" + string.Join(",", ((MethodBase)mi).GetParameters().Select(x => x.ParameterType.FullName ?? x.ParameterType.Name).ToArray()) + ")";
+        used[id] = kind + "\t" + id + "\t" + asm + "\t" + (kind == "P" ? mi.DeclaringType.MetadataToken : 0).ToString("x8") + "\t" + mi.MetadataToken.ToString("x8") + "\t" + mi.Name;
+    }
 
     static int Main(string[] args)
     {
@@ -59,6 +72,7 @@ static class ReflectCheck
             Console.WriteLine("NOT VERIFIED STATICALLY (" + unresolved.Count + "): add a hints.txt entry if the type is knowable");
             foreach (string u in unresolved) Console.WriteLine("  ?? " + u);
         }
+        if (args.Length > 4) File.WriteAllLines(args[4], used.Values.ToArray());
         Console.WriteLine("reflect-check: " + ok + " ok, " + warn + " warn, " + fail + " FAIL, " + unres + " not verified");
         return fail > 0 ? 1 : 0;
     }
@@ -188,7 +202,7 @@ static class ReflectCheck
             Type t = CallAT("TypeByName", m.Groups[1].Value) as Type;
             if (t == null) { Fail(site, "type " + m.Groups[1].Value + " not found"); continue; }
             MethodBase mb = null; try { mb = CallAT("Method", t, m.Groups[2].Value) as MethodBase; } catch (Exception ex) { Fail(site, ex.Message); continue; }
-            if (mb == null) Fail(site, t.FullName + "." + m.Groups[2].Value + " not found"); else Ok(site, "method " + Sig(mb));
+            if (mb == null) Fail(site, t.FullName + "." + m.Groups[2].Value + " not found"); else { Rec(mb); Ok(site, "method " + Sig(mb)); }
         }
         // 4. Refl.Get/Set/TryGet/SetProp(recv, "name"...), P.Member(recv, "name"), SetPublic(recv, "name", value), Refl.Call(recv, "name", args...)
         foreach (Match m in Regex.Matches(text, @"\b(Refl\.(?:Get|Set|TryGet<\w+>|SetProp|Call)|P\.Member|SetPublic)\(\s*([\w.\[\]]+(?:\(\))?)\s*,\s*""(\w+)""")) MemberSite(c, m);
@@ -203,7 +217,7 @@ static class ReflectCheck
             Type si = ResolveName("SharedInstance`1");
             if (si == null) { Unres(site, "SharedInstance<> not found"); continue; }
             PropertyInfo p = FindProp(si, m.Groups[1].Value);
-            if (p == null) Fail(site, "SharedInstance<>." + m.Groups[1].Value + " property not found"); else Ok(site, "SharedInstance<>." + p.Name + " : " + CsName(p.PropertyType));
+            if (p == null) Fail(site, "SharedInstance<>." + m.Groups[1].Value + " property not found"); else { Rec(p); Ok(site, "SharedInstance<>." + p.Name + " : " + CsName(p.PropertyType)); }
         }
         foreach (Match m in Regex.Matches(text, @"Assembly\.GetType\(\s*[^""\n)][^)\n]*\)"))
             Unres(c.File + ":" + LineOf(c, m.Index), "runtime-string type lookup " + m.Value.Trim() + " (value comes from a network action)");
@@ -268,7 +282,7 @@ static class ReflectCheck
                 int n = t.GetMethods(All).Count(x => x.Name == name);
                 if (n > 1) { Warn(site, CsName(t) + "." + name + " has " + n + " overloads; AccessTools picked " + Sig((MethodBase)r) + " (fine only if intended)"); return; }
             }
-            Ok(site, desc);
+            Rec((MemberInfo)r); Ok(site, desc);
         }
         catch (Exception ex) { Fail(site, CsName(t) + "." + name + ": " + ex.GetType().Name + ": " + ex.Message.Split('\n')[0]); }
     }
@@ -377,7 +391,7 @@ static class ReflectCheck
                 if (fits.Count == 0) { Fail(site, who + ": no overload takes " + argc + " argument(s); has " + string.Join(" | ", ms.Select(Sig).ToArray())); continue; }
                 var typed = fits.Where(x => { var ps = x.GetParameters(); for (int i = 0; i < ps.Length; i++) { Type vt = ValueType(c, m.Index, rest[i]); if (vt != null && !ps[i].ParameterType.IsAssignableFrom(vt)) return false; } return true; }).ToList();
                 if (typed.Count == 0) Fail(site, who + ": argument types do not fit " + string.Join(" | ", fits.Select(Sig).ToArray()));
-                else Ok(site, "Refl.Call -> " + Sig(typed[0]));
+                else { Rec(typed[0]); Ok(site, "Refl.Call -> " + Sig(typed[0])); }
                 continue;
             }
             FieldInfo f = isProp ? null : FindField(t, name); PropertyInfo p = null;
@@ -388,6 +402,7 @@ static class ReflectCheck
                 Fail(site, who + ": no such " + (isProp ? "property" : isMember ? "field/property" : "field") + (otherKind ? " (exists as the other kind: Refl." + (isProp ? "Set" : "SetProp") + " needed)" : ""));
                 continue;
             }
+            Rec(f != null ? (MemberInfo)f : p);
             Type mt = f != null ? f.FieldType : p.PropertyType;
             string kind = f != null ? "field" : "property"; string detail = kind + " " + CsName(mt) + ((f != null ? f.IsStatic : p.GetGetMethod(true) != null && p.GetGetMethod(true).IsStatic) ? " static" : "");
             if (p != null && isSet && p.GetSetMethod(true) == null) { Fail(site, who + ": property has no setter"); continue; }
@@ -440,6 +455,7 @@ static class ReflectCheck
             try { r = fn == "GetMethod" ? (object)t.GetMethod(name, fl) : fn == "GetField" ? (object)t.GetField(name, fl) : t.GetProperty(name, fl); }
             catch (AmbiguousMatchException) { Warn(site, who + ": ambiguous overloads (needs parameter types)"); continue; }
             if (r == null) { Fail(site, who + ": " + fn + " finds nothing with flags " + fl + (t.GetMember(name, All).Length > 0 ? " (member exists; check the flags)" : "")); continue; }
+            Rec((MemberInfo)r);
             if (r is MethodInfo)
             {
                 var mi = (MethodInfo)r; Match inv = Regex.Match(c.Text.Substring(m.Index + m.Length, Math.Min(500, c.Text.Length - m.Index - m.Length)), @"\.Invoke\(\s*[^,;]+,\s*new object\[\]\s*\{([^}]*)\}");

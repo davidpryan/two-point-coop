@@ -24,6 +24,8 @@ namespace TpcCoop.Game
         public static CampusBridge Bridge { get; private set; }
         public static ReflectGame GameImpl { get; private set; }
         public static CampusRunner RunnerImpl { get; private set; }
+        /// <summary>Asked by the save patches (plan step 3: by name, once the save methods are confirmed).</summary>
+        public static SaveGuard Saves { get; private set; }
 
         public override void Load()
         {
@@ -38,6 +40,7 @@ namespace TpcCoop.Game
             Bridge = new CampusBridge(GameImpl);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             RunnerImpl = new CampusRunner(cfg, CoopCfg.Ctl, Bridge, new GameRunnerPort(), Version, null, () => clock.Elapsed.TotalSeconds);
+            Saves = new SaveGuard(GameImpl.Join, () => RunnerImpl.IsClient);
             // Steam friends co-op through the game's own steam_api64 (polled, no callbacks); without Steam it only reports why.
             var steam = new TwoPointCoop.Core.Net.SteamCoopLink(() => new TwoPointCoop.Core.Net.NativeFlatSteam(), "TwoPointCampusCoop", Version, CampusLog.Say,
                 () => clock.Elapsed.TotalSeconds);
@@ -84,6 +87,12 @@ namespace TpcCoop.Game
         {
             CoopWindow.Keys();
             Probe.Tick();
+            var g = CampusPlugin.GameImpl;
+            if (g != null)
+            {
+                g.Join.Pump();
+                if (g.JoinSteps.Place == GamePlace.MainMenu) g.Join.AtMainMenu();
+            }
             var r = CampusPlugin.RunnerImpl;
             if (r != null) r.Tick();
         }

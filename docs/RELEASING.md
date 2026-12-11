@@ -56,3 +56,13 @@ On Windows without bash (Git Bash has it), the same zip by hand: build the folde
 
 Tag `hospital-v0.9.0` / `museum-v0.2.0`, create a GitHub release with the zip and `SHA256SUMS.txt`, and paste the
 changelog entry as its notes. Link players to the guides above.
+
+## After a game update
+
+Steam updated the game? Before releasing, with the new `TPH_Data/Managed` (needs `bin/TwoPointCoop.dll` from `tools/build-mod.sh`):
+
+1. `tools/fingerprint/run.sh check "<Managed>"` compares every hooked and reflected member to `hooks/fingerprints-1.30.0.txt` (signature plus a hash of the normalised IL, no game code). It lists missing, signature changed, body changed and unchanged; exit 1 if anything is missing or its signature changed. "Body changed" is a prompt to re-read that hook in a decompile.
+2. `tools/fingerprint/run.sh suggest "<Managed>"` writes `bin/fingerprint/suggestions.md`: for each missing or changed method, likely new targets (renamed in the same type, moved to another type, or closest IL). It only suggests; edit the patches yourself.
+3. Also run `tools/hook-inventory/run.sh` and `tools/reflect-check/run.sh`, fix the hooks, then record the new build: `tools/fingerprint/run.sh make "<Managed>" <new version>` and add the new version to `Game.TestedVersions` (`src/Mod/GameAccess.cs`) once the PC test passes.
+
+Until then the mod refuses an unknown game version (override: `allow_untested=1` in `coop.cfg`) and the co-op window warns. `tools/fingerprint/selftest.sh` (part of `tools/test.sh`) tests the tool on two tiny compiled assemblies.
