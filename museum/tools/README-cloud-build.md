@@ -32,3 +32,9 @@ this build produces 154 DLLs. Anything that compiles here should also compile on
 names have not been compared file by file, so confirm hooks on the PC as usual.
 
 `sigdump/` lists every type and member of an assembly with its full signature: `dotnet sigdump.dll <dll>`.
+
+`patchcheck.sh` (after `cloud-setup.sh` and a build): lists every Harmony patch target with its native address and how many
+game methods share that code (IL2CPP identical-code folding). A shared target means the hook runs for every sharer, which
+crashed live test 2 (`StaffZone.SetDisplayName` = 136 setters). Exit 1 if a shared target is not in `patchcheck/allow.txt`
+(patch class + why the prefix is right for every sharer). `NOTFOUND` lines are targets whose Il2CppInterop name differs from
+the original (compiler-generated lambdas): check those by hand in the dummy assembly. Run it before every PR that adds a patch.

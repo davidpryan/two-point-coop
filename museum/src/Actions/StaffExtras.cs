@@ -21,7 +21,7 @@ namespace TpmCoop
     ///                through an InspectorMenuStaff instance with _staff/_isOnBreak set, its body is not visible]
     ///   staff.fantasy: staff, stats ("attrId:points,...")              (AssignFantasyStatsPanel.OnConfirmStats) [guess, same way]
     ///   zone.set: zone, name, col, anchor, y, focus, tiles (w,h,base64)   (CursorModeStaffZone.OnDragEnd: whole zone state, idempotent)
-    ///   zone.name: zone, name                                          (StaffZone.SetDisplayName)
+    ///   zone.name: zone, name                                          (StaffZonesUI_ZonesListItem.OnAcceptZoneNameChanges)
     /// Decisions: staff.level (host staff id, qualification id, level)  (CharacterLogic.OnQualificationLevelUp on the host) [IL]
     ///
     /// Zone ids: StaffZonesManager numbers zones from its own int counter [IL: GetAndIncrementNextUniqueZoneID]. Host zones keep that
@@ -406,13 +406,20 @@ namespace TpmCoop
         }
     }
 
-    [HarmonyPatch(typeof(StaffZone), nameof(StaffZone.SetDisplayName))]
+    /// <summary>The zone list's rename box. Not StaffZone.SetDisplayName: its native code is shared with 136 other methods
+    /// (identical-code folding, museum/tools/patchcheck), so patching it hooked trivial setters all over the game (live test 2 crash).</summary>
+    [HarmonyPatch(typeof(StaffZonesUI_ZonesListItem), nameof(StaffZonesUI_ZonesListItem.OnAcceptZoneNameChanges))]
     static class Zone_Rename
     {
-        static bool Prefix(StaffZone __instance, string displayName)
+        static bool Prefix(StaffZonesUI_ZonesListItem __instance, string newDisplayName)
         {
-            if (displayName == __instance._displayName) return true;
-            return !Sys.Op("zone.name", "zone", Sys.S(__instance.ZoneID), "name", displayName ?? "");
+            try
+            {
+                var z = __instance.Zone;
+                if (z == null || newDisplayName == z._displayName) return true;
+                return !Sys.Op("zone.name", "zone", Sys.S(z.ZoneID), "name", newDisplayName ?? "");
+            }
+            catch (Exception ex) { CoopPlugin.Error("zone rename intercept", ex); return true; }
         }
     }
 
@@ -432,6 +439,6 @@ namespace TpmCoop
     [HarmonyPatch(typeof(JobApplicantPoolTwitch), nameof(JobApplicantPoolTwitch.OnTwitchViewerStaffTriggeredSingle))]
     static class Twitch_TriggeredSingle { static bool Prefix() { return !DecisionHub.BlockLocal; } }
 
-    [HarmonyPatch(typeof(JobApplicantPoolTwitch), nameof(JobApplicantPoolTwitch.OnTwitchViewerStaffStartRaffle))]
-    static class Twitch_Raffle { static bool Prefix() { return !DecisionHub.BlockLocal; } }
+    // OnTwitchViewerStaffStartRaffle is not patched: its native code is JobApplicantPool.RemoveAllApplicants (shared, see
+    // Staff_PoolClear, which already blocks it on clients).
 }

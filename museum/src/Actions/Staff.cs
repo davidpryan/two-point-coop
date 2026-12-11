@@ -653,6 +653,8 @@ namespace TpmCoop
         }
     }
 
+    /// <summary>Native code shared with JobApplicantPoolTwitch.OnTwitchViewerStaffStartRaffle (museum/tools/patchcheck): this prefix
+    /// also runs for a raffle start, so it must stay argument-free and correct for both.</summary>
     [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.RemoveAllApplicants))]
     static class Staff_PoolClear
     {

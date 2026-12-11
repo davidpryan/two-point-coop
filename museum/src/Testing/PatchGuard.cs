@@ -1,0 +1,125 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Concurrent;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using HarmonyLib;
+
+namespace TpmCoop
+{
+    /// <summary>Refuses a patch class whose target's native code is already hooked by another of our classes.
+    ///
+    /// IL2CPP folds methods with identical machine code into one function (StaffZone.SetDisplayName is the same code as 136
+    /// trivial setters). Il2CppInterop hooks the native function, so a patch on one of them runs for all of them, and two patch
+    /// classes on two methods that share code detour the same address twice. The offline check (museum/tools/patchcheck) finds
+    /// sharing with every method in the game; this runtime check only sees our own targets, but it needs no game files and also
+    /// catches a future game build that folds two of them together. [IL: Il2CppInteropUtils, Il2CppMethodInfo.methodPointer is the
+    /// first field]</summary>
+    static class PatchGuard
+    {
+        static readonly Dictionary<IntPtr, string> _hooked = new Dictionary<IntPtr, string>();
+        static MethodInfo _fieldFor;
+        static bool _broken;
+
+        public static bool Check(Type patchClass)
+        {
+            if (_broken) return true;
+            try
+            {
+                var target = Target(patchClass);
+                if (target == null) return true;   // TargetMethod() classes and unresolved targets: Harmony reports those itself
+                IntPtr code = NativeCode(target);
+                if (code == IntPtr.Zero) return true;
+                string other;
+                if (_hooked.TryGetValue(code, out other))
+                {
+                    CoopPlugin.L.LogError("[coop] patch " + patchClass.Name + " refused: " + target.DeclaringType.Name + "." + target.Name
+                                          + " has the same native code as the target of " + other + " (folded methods); one hook would run for both");
+                    return false;
+                }
+                _hooked[code] = patchClass.Name;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _broken = true;
+                CoopPlugin.L.LogWarning("[coop] patch guard off: " + (ex.InnerException ?? ex).Message);
+                return true;
+            }
+        }
+
+        static MethodBase Target(Type patchClass)
+        {
+            var hm = HarmonyMethod.Merge(HarmonyMethodExtensions.GetFromType(patchClass));
+            if (hm == null || hm.declaringType == null) return null;
+            switch (hm.methodType ?? MethodType.Normal)
+            {
+                case MethodType.Getter: return AccessTools.PropertyGetter(hm.declaringType, hm.methodName);
+                case MethodType.Setter: return AccessTools.PropertySetter(hm.declaringType, hm.methodName);
+                case MethodType.Constructor: return AccessTools.Constructor(hm.declaringType, hm.argumentTypes);
+                case MethodType.Normal: return hm.methodName == null ? null : AccessTools.Method(hm.declaringType, hm.methodName, hm.argumentTypes);
+                default: return null;
+            }
+        }
+
+        static IntPtr NativeCode(MethodBase m)
+        {
+            if (_fieldFor == null)
+            {
+                var t = Type.GetType("Il2CppInterop.Common.Il2CppInteropUtils, Il2CppInterop.Common", false)
+                        ?? Type.GetType("Il2CppInterop.Runtime.Il2CppInteropUtils, Il2CppInterop.Runtime", true);
+                _fieldFor = t.GetMethod("GetIl2CppMethodInfoPointerFieldForGeneratedMethod", BindingFlags.Public | BindingFlags.Static);
+                if (_fieldFor == null) throw new MissingMethodException("Il2CppInteropUtils.GetIl2CppMethodInfoPointerFieldForGeneratedMethod");
+            }
+            var f = _fieldFor.Invoke(null, new object[] { m }) as FieldInfo;
+            if (f == null) return IntPtr.Zero;
+            var info = (IntPtr)f.GetValue(null);
+            return info == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(info);
+        }
+    }
+
+    /// <summary>coop.cfg trace_hits=1: logs the first call of every patched game method ("[coop] hit Class -> Type.Method"), so a
+    /// process that dies without an exception (live test 2: a silent exit while a level loaded) shows the last hook that ran.
+    /// One extra Harmony prefix per patched method, first in order. Off by default.</summary>
+    static class PatchTrace
+    {
+        static readonly Dictionary<MethodBase, string> _owner = new Dictionary<MethodBase, string>();
+        static readonly ConcurrentDictionary<MethodBase, bool> _seen = new ConcurrentDictionary<MethodBase, bool>();
+        static readonly HashSet<MethodBase> _before = new HashSet<MethodBase>();
+
+        /// <summary>Called after each patch class: remembers which class put which methods under a patch.</summary>
+        public static void Owner(Harmony h, string cls)
+        {
+            try
+            {
+                foreach (var m in h.GetPatchedMethods())
+                    if (_before.Add(m)) _owner[m] = cls;
+            }
+            catch (Exception) { }
+        }
+
+        public static void Install(Harmony h)
+        {
+            var prefix = new HarmonyMethod(typeof(PatchTrace).GetMethod(nameof(Hit), BindingFlags.NonPublic | BindingFlags.Static)) { priority = Priority.First };
+            int n = 0;
+            foreach (var kv in _owner)
+            {
+                if (kv.Value == nameof(Pump_GameAppUpdate)) continue;   // every frame
+                try { h.Patch(kv.Key, prefix: prefix); n++; }
+                catch (Exception ex) { CoopPlugin.L.LogWarning("[coop] trace " + kv.Value + ": " + (ex.InnerException ?? ex).Message); }
+            }
+            CoopPlugin.Say("[coop] trace_hits: first call of " + n + " patched methods will be logged");
+        }
+
+        static void Hit(MethodBase __originalMethod)
+        {
+            try
+            {
+                if (__originalMethod == null || !_seen.TryAdd(__originalMethod, true)) return;
+                string cls; _owner.TryGetValue(__originalMethod, out cls);
+                CoopPlugin.Say("[coop] hit " + (cls ?? "?") + " -> " + __originalMethod.DeclaringType.Name + "." + __originalMethod.Name);
+            }
+            catch (Exception) { }
+        }
+    }
+}

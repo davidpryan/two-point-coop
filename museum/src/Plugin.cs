@@ -33,7 +33,10 @@ namespace TpmCoop
             var cfg = CoopCfg.Load(Path.Combine(root, "coop.cfg"), s => L.LogMessage("[coop] " + s));
             MuseumBridge.Create(ReadGameVersion(root));
             Runner.Create(cfg);
-            cfg.ApplyStartupRole(s => L.LogMessage("[coop] " + s));
+            // An autotest client joins from its scenario (after ensure-career: a fresh test copy has no career to join inside).
+            if (cfg.Autotest.Length > 0 && cfg.Role == CfgRole.Client) L.LogMessage("[coop] autotest: role=client waits for the scenario's join step");
+            else cfg.ApplyStartupRole(s => L.LogMessage("[coop] " + s));
+            if (cfg.Autotest.Length > 0) Testing.Bot.Begin(cfg);
             _harmony = new Harmony("tpm.coop");
             // Only the frame pump is patched during Load. Patching a type makes Il2CppInterop run that type's native static
             // constructor right away; during BepInEx's Load the game is not set up yet, and some of those (TPS.Game.Save.SaveSystem
@@ -55,14 +58,18 @@ namespace TpmCoop
             if (++_frames < LatePatchFrames) return;
             _latePatched = true;
             ActionRegistry.RegisterAll();   // also late: feature classes' static state may touch game types
-            int ok = 0, failed = 0;
+            int ok = 0, failed = 0, skipped = 0;
+            var cfg = CoopCfg.Current;
             foreach (var t in AccessTools.GetTypesFromAssembly(typeof(CoopPlugin).Assembly))
             {
                 if (t == typeof(Pump_GameAppUpdate)) continue;
                 if (t.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0) continue;
+                if (cfg != null && !cfg.WantsPatch(t.Name)) { L.LogMessage("[coop] skipping " + t.Name + " (coop.cfg skip_patches / only_patches)"); skipped++; continue; }
+                if (!PatchGuard.Check(t)) { failed++; continue; }
                 if (PatchClass(t)) ok++; else failed++;
             }
-            L.LogMessage("[coop] " + (ok + 1) + " patch classes applied, " + failed + " failed");
+            L.LogMessage("[coop] " + (ok + 1) + " patch classes applied, " + failed + " failed" + (skipped > 0 ? ", " + skipped + " skipped by coop.cfg" : ""));
+            if (cfg != null && cfg.TraceHits) PatchTrace.Install(_harmony);
             Runner.OnPatchesReady();
         }
 
@@ -76,6 +83,7 @@ namespace TpmCoop
                 return true;
             }
             catch (Exception ex) { L.LogError("[coop] patch " + t.Name + " failed: " + (ex.InnerException ?? ex).Message); return false; }
+            finally { PatchTrace.Owner(_harmony, t.Name); }
         }
 
         static string ReadGameVersion(string root)

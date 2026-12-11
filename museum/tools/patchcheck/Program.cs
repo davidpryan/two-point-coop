@@ -1,0 +1,70 @@
+// patchcheck <TpmCoop.dll> <dummyDir> [refDir...]: for every [HarmonyPatch(typeof(T), "M", ...)] class, the target's native
+// address (Cpp2IL dummy assemblies carry it as [Address(RVA=...)]) and how many methods share that machine code. IL2CPP folds
+// identical method bodies into one function, and Il2CppInterop hooks the function, so a patch on a shared target runs for every
+// method that shares it (live test 2: StaffZone.SetDisplayName = 136 trivial setters; a non-string argument crashed the game).
+// Exit 1 if a shared target is not listed in allow.txt (class name + reason). See museum/tools/README-cloud-build.md.
+using System; using System.Collections.Generic; using System.IO; using System.Linq; using Mono.Cecil;
+class P {
+  static int Main(string[] a) {
+    var byRva = new Dictionary<string, List<string>>();
+    var byName = new Dictionary<string, List<(string rva, MethodDefinition m)>>();
+    foreach (var path in Directory.GetFiles(a[1], "*.dll")) {
+      ModuleDefinition mod; try { mod = ModuleDefinition.ReadModule(path); } catch { continue; }
+      foreach (var t in mod.GetTypes()) foreach (var md in t.Methods) {
+        var at = md.CustomAttributes.FirstOrDefault(c => c.AttributeType.Name == "AddressAttribute");
+        if (at == null) continue;
+        var rva = at.Fields.FirstOrDefault(f => f.Name == "RVA").Argument.Value?.ToString();
+        if (rva == null) continue;
+        string full = t.FullName.Replace('/', '.') + "::" + md.Name;
+        if (!byRva.TryGetValue(rva, out var l)) byRva[rva] = l = new List<string>();
+        l.Add(full);
+        if (!byName.TryGetValue(full, out var n)) byName[full] = n = new List<(string, MethodDefinition)>();
+        n.Add((rva, md));
+      }
+    }
+    var res = new DefaultAssemblyResolver(); res.AddSearchDirectory(Path.GetDirectoryName(Path.GetFullPath(a[0]))); foreach (var d in a.Skip(2)) res.AddSearchDirectory(d);
+    var allow = new Dictionary<string, string>();
+    var allowFile = Path.Combine(AppContext.BaseDirectory, "allow.txt");
+    if (!File.Exists(allowFile)) allowFile = Path.Combine(Path.GetDirectoryName(typeof(P).Assembly.Location) ?? ".", "allow.txt");
+    if (File.Exists(allowFile))
+      foreach (var raw in File.ReadAllLines(allowFile)) {
+        var l = raw.Trim(); if (l.Length == 0 || l[0] == '#') continue;
+        int sp = l.IndexOfAny(new[] { ' ', '\t' }); allow[sp < 0 ? l : l.Substring(0, sp)] = sp < 0 ? "" : l.Substring(sp).Trim();
+      }
+    var plug = ModuleDefinition.ReadModule(a[0], new ReaderParameters { AssemblyResolver = res });
+    int bad = 0, total = 0, unresolved = 0;
+    foreach (var t in plug.GetTypes()) {
+      var atts = t.CustomAttributes.Where(c => c.AttributeType.Name == "HarmonyPatch").ToList();
+      TypeReference tgt = null; string meth = null; TypeReference[] args = null;
+      foreach (var c in atts) foreach (var arg in c.ConstructorArguments) {
+        if (arg.Value is TypeReference tr) tgt = tr;
+        else if (arg.Value is string s) meth = s;
+        else if (arg.Value is CustomAttributeArgument[] arr) args = arr.Select(x => x.Value as TypeReference).ToArray();
+      }
+      bool hasTargetMethod = t.Methods.Any(m => m.Name == "TargetMethod" || m.Name == "TargetMethods");
+      if (tgt == null && !hasTargetMethod) continue;
+      total++;
+      if (tgt == null || meth == null) { Console.WriteLine("MANUAL\t" + t.Name + "\t(TargetMethod: check by hand)"); unresolved++; continue; }
+      string tn = tgt.FullName.Replace('/', '.');
+      if (tn.StartsWith("Il2Cpp")) tn = tn.Substring(6);
+      string key = tn + "::" + meth;
+      if (!byName.ContainsKey(key) && byName.ContainsKey(tn + "::set_" + meth)) key = tn + "::set_" + meth;   // MethodType.Setter [guess: our setter patches]
+      if (!byName.TryGetValue(key, out var cands)) { Console.WriteLine("NOTFOUND\t" + t.Name + "\t" + key + "\t(Il2CppInterop-renamed or compiler-generated: look up its address in the dummy assembly by hand)"); unresolved++; continue; }
+      var pick = cands;
+      if (args != null && cands.Count > 1) {
+        var f = cands.Where(c => c.m.Parameters.Count == args.Length && c.m.Parameters.Select(p => p.ParameterType.Name.TrimEnd('&')).SequenceEqual(args.Select(x => x?.Name.TrimEnd('&')))).ToList();
+        if (f.Count > 0) pick = f;
+      }
+      foreach (var c in pick) {
+        int shared = byRva[c.rva].Count;
+        bool allowed = allow.ContainsKey(t.Name);
+        string tag = shared <= 1 ? "ok" : allowed ? "ALLOWED" : "SHARED";
+        if (shared > 1 && !allowed) bad++;
+        Console.WriteLine(tag + "\t" + t.Name + "\t" + key + "(" + string.Join(",", c.m.Parameters.Select(p => p.ParameterType.Name)) + ")\t" + c.rva + "\tshared=" + shared
+          + (shared > 1 ? "\twith " + string.Join(" | ", byRva[c.rva].Where(x => x != key).Take(3)) + (allowed ? "\tallowed: " + allow[t.Name] : "") : ""));
+      }
+    }
+    Console.WriteLine($"# patch classes {total}, unsafe (shared native code) {bad}, unresolved {unresolved}");
+    return bad > 0 ? 1 : 0;
+  }
+}

@@ -1,0 +1,37 @@
+# Two copies: A = host (new sandbox museum), B = client (needs a career to join inside; makes one if missing, then joins).
+log coop-two starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+digest
+
+# The client's own museum is the host's now: same counts and money.
+[client] expect-same-digest keys=balance,speed,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
+
+# Host drives time; the client follows.
+[host] speed 2
+barrier host-speed
+[client] expect-same-digest keys=speed,paused timeout=30
+
+# The client presses the buttons; they become requests the host carries out.
+[client] speed 1
+barrier client-speed
+[client] expect-same-digest keys=speed timeout=30
+[client] pause on
+barrier client-pause
+[client] expect-same-digest keys=paused timeout=30
+[client] pause off
+barrier client-unpause
+
+# Let the museum run, then check nothing drifted.
+wait-seconds 60
+[client] expect-same-digest keys=n.rooms,n.items,n.staff timeout=60
+expect-no-resync
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

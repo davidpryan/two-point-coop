@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using TPS.Game;
+using TwoPointCoop.Core.Coop;
+
+namespace TpmCoop.Testing
+{
+    /// <summary>Step vocabulary of the Museum bot (museum/AUTOTEST.md has the table). Player actions go through the same game
+    /// methods a button press reaches (GameTime.IncreaseTimeScale / TogglePause, ...), so on a client the co-op patches turn them
+    /// into requests exactly as for a human.</summary>
+    public static class Steps
+    {
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        static readonly HashSet<string> Verbs = new HashSet<string>
+        {
+            "log", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause",
+            "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
+        };
+
+        public static bool Known(string verb) { return Verbs.Contains(verb); }
+
+        public static double DefaultTimeout(string verb)
+        {
+            switch (verb)
+            {
+                case "new-sandbox": return 300;
+                case "ensure-career": return 300;
+                case "wait-until": return 180;
+                case "wait-session": return 600;
+                case "barrier": return 300;
+                case "expect": return 120;
+                case "expect-same-digest": return 30;
+                case "speed": case "pause": return 30;
+                case "wait-seconds": return 100000;
+                default: return 30;
+            }
+        }
+
+        public static bool IsCritical(string verb) { return verb == "new-sandbox" || verb == "ensure-career" || verb == "join" || verb == "wait-session" || verb == "wait-until"; }
+        public static bool YieldAfter(string verb) { return verb != "log" && verb != "expect" && verb != "digest"; }
+
+        static bool InLevel { get { var b = MuseumBridge.Instance; return b != null && b.InLevel && MuseumBridge.Time != null; } }
+
+        public static StepResult Run(StepCtx c)
+        {
+            var s = c.Line;
+            switch (s.Verb)
+            {
+                case "log": Bot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Bot.Role).Replace("%name", Bot.Name)); return StepResult.Pass();
+                case "wait-seconds": return c.Elapsed >= Num(s.Arg(0), 1) ? StepResult.Pass() : StepResult.Pending;
+                case "new-sandbox": return Unattended.NewSandbox(c);
+                case "ensure-career": return Unattended.EnsureCareer(c);
+                case "join": return Join(c);
+                case "wait-until": return WaitUntil(c);
+                case "wait-session": return WaitSession(c);
+                case "expect-peer": return ExpectPeer(c);
+                case "speed": return Speed(c);
+                case "pause": return Pause(c);
+                case "digest": Bot.Out("DIGEST " + DigestLine()); return StepResult.Pass();
+                case "expect": return Expect(c);
+                case "expect-same-digest": return Sync.SameDigest(c);
+                case "barrier": return Sync.Barrier(c);
+                case "expect-no-resync": return Sync.NoResync(c);
+                case "quit": return StepResult.Pass("quitting");
+                default: return StepResult.Fail("unknown step '" + s.Verb + "'");
+            }
+        }
+
+        public static double Num(string t, double dflt) { double d; return double.TryParse(t, NumberStyles.Float, Inv, out d) ? d : dflt; }
+
+        // ---- digest (MuseumBridge.Digest: balance, speed, paused, ticket, n.rooms, n.items, n.staff, n.exped, n.loans, n.research)
+
+        public static IDictionary<string, string> Digest()
+        {
+            try { var b = MuseumBridge.Instance; return b == null ? new Dictionary<string, string>() : b.Digest(); }
+            catch (Exception ex) { return new Dictionary<string, string> { { "error", ex.Message } }; }
+        }
+
+        public static string DigestLine()
+        {
+            var d = Digest();
+            return d.Count == 0 ? "(not in a museum)" : string.Join(" ", d.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "=" + kv.Value).ToArray());
+        }
+
+        public static bool TryGet(string key, out string v) { return Digest().TryGetValue(key, out v); }
+
+        public static bool Compare(double have, string op, double want)
+        {
+            switch (op)
+            {
+                case "=": case "==": return Math.Abs(have - want) < 1e-6;
+                case "!=": return Math.Abs(have - want) >= 1e-6;
+                case ">=": return have >= want;
+                case "<=": return have <= want;
+                case ">": return have > want;
+                case "<": return have < want;
+                default: throw new ArgumentException("unknown operator '" + op + "' (= != >= <= > <)");
+            }
+        }
+
+        // ---- co-op
+
+        static StepResult Join(StepCtx c)
+        {
+            var cfg = CoopCfg.Current;
+            if (cfg == null) return StepResult.Fail("no coop.cfg");
+            string ip = c.Line.Opt("ip", cfg.HostIp);
+            int port = (int)c.Line.OptNum("port", cfg.Port);
+            string err;
+            if (!CoopCfg.Ctl.TryJoin(LinkKind.Tcp, ip, port, out err)) return StepResult.Fail("TryJoin: " + err);
+            return StepResult.Pass("joining " + ip + ":" + port);
+        }
+
+        static StepResult WaitUntil(StepCtx c)
+        {
+            string cond = c.Line.Arg(0).ToLowerInvariant();
+            switch (cond)
+            {
+                case "in-level": return InLevel ? StepResult.Pass() : StepResult.Pending;
+                case "main-menu": return Unattended.AtFrontend() ? StepResult.Pass() : StepResult.Pending;
+                case "session": return WaitSession(c);
+            }
+            string have;
+            if (!TryGet(cond, out have)) { c.Note = "no digest key '" + cond + "' yet"; return StepResult.Pending; }
+            double h = Num(have, double.NaN), want = Num(c.Line.Arg(2), 0);
+            return !double.IsNaN(h) && Compare(h, c.Line.Arg(1, ">="), want) ? StepResult.Pass(cond + "=" + have) : StepResult.Pending;
+        }
+
+        static StepResult WaitSession(StepCtx c)
+        {
+            if (Bot.Role == "solo") return StepResult.Skip("role=solo");
+            if (Runner.FatalError != null) return StepResult.Fail("co-op stopped: " + Runner.FatalError);
+            c.Note = Runner.Status;
+            var s = Runner.Session;
+            if (s == null) return StepResult.Pending;
+            if (Bot.Role == "host")
+            {
+                int want = (int)c.Line.OptNum("clients", 1);
+                var act = s.ActivePlayers;
+                c.Note = act.Count + "/" + want + " client(s) active; " + Runner.Status;
+                return act.Count >= want ? StepResult.Pass(act.Count + " client(s) active") : StepResult.Pending;
+            }
+            return s.State == ClientState.Active && InLevel ? StepResult.Pass("joined as player " + s.LocalIndex) : StepResult.Pending;
+        }
+
+        static StepResult ExpectPeer(StepCtx c)
+        {
+            var s = Runner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            int want = (int)Num(c.Line.Arg(0), 2);
+            int have = Bot.Role == "host" ? s.ActivePlayers.Count + 1 : s.Players.Count;
+            c.Note = have + " player(s)";
+            return have >= want ? StepResult.Pass(have + " players") : StepResult.Pending;
+        }
+
+        /// <summary>Co-op copies wait while joining or resyncing instead of failing with "not in a museum".</summary>
+        static bool Settled(StepCtx c)
+        {
+            if (Bot.Role == "solo" || Runner.Session == null) return InLevel;
+            if (Bot.Role == "host") return InLevel;
+            var s = Runner.Session;
+            bool ok = InLevel && s.State == ClientState.Active;
+            if (!ok) c.Note = "waiting for the host's museum (" + s.State + "); " + Runner.Status;
+            return ok;
+        }
+
+        static StepResult Expect(StepCtx c)
+        {
+            if (Runner.FatalError != null) return StepResult.Fail("co-op stopped: " + Runner.FatalError);
+            if (!Settled(c)) return StepResult.Pending;
+            string key = c.Line.Arg(0), op = c.Line.Arg(1, "=");
+            double want = Num(c.Line.Arg(2), double.NaN);
+            if (double.IsNaN(want)) return StepResult.Fail("usage: expect <key> <op> <number> (keys: " + string.Join(",", Digest().Keys.ToArray()) + ")");
+            string have;
+            if (!TryGet(key, out have)) return StepResult.Fail("unknown digest key '" + key + "' (keys: " + string.Join(",", Digest().Keys.ToArray()) + ")");
+            double h = Num(have, double.NaN);
+            bool ok;
+            try { ok = Compare(h, op, want); } catch (ArgumentException ex) { return StepResult.Fail(ex.Message); }
+            string m = key + "=" + have + " " + op + " " + want.ToString("0.##", Inv);
+            return ok ? StepResult.Pass(m) : StepResult.Fail(m);
+        }
+
+        // ---- player actions (the button paths)
+
+        /// <summary>speed N: presses + or - (GameTime.IncreaseTimeScale / DecreaseTimeScale) one step at a time until TimeScaleIndex is N,
+        /// unpausing first. On a client each press is a request and the host's mirrored speed moves the index.</summary>
+        static StepResult Speed(StepCtx c)
+        {
+            if (!Settled(c)) return StepResult.Pending;
+            var t = MuseumBridge.Time;
+            int want = (int)Num(c.Line.Arg(0), -1);
+            if (want < 0) return StepResult.Fail("usage: speed <index>");
+            if (t.IsPausedByUser && c.Get<double>("lastPress", -10) + 1.5 < c.Elapsed) { t.TogglePause(); c.State["lastPress"] = c.Elapsed; c.Note = "unpausing"; return StepResult.Pending; }
+            int now = t.TimeScaleIndex;
+            if (now == want && !t.IsPausedByUser) return StepResult.Pass("TimeScaleIndex=" + now);
+            if (c.Elapsed - c.Get<double>("lastPress", -10) < 1.5) return StepResult.Pending;   // let a request round-trip
+            if (now < want && !t.CanIncreaseTimeScale()) return StepResult.Fail("cannot increase past index " + now + " (wanted " + want + ")");
+            if (now > want && !t.CanDecreaseTimeScale()) return StepResult.Fail("cannot decrease past index " + now + " (wanted " + want + ")");
+            if (now < want) t.IncreaseTimeScale(); else if (now > want) t.DecreaseTimeScale();
+            c.State["lastPress"] = c.Elapsed;
+            c.Note = "index " + now + " -> " + want;
+            return StepResult.Pending;
+        }
+
+        /// <summary>pause on|off: GameTime.TogglePause (the pause button) until IsPausedByUser matches.</summary>
+        static StepResult Pause(StepCtx c)
+        {
+            if (!Settled(c)) return StepResult.Pending;
+            string v = c.Line.Arg(0).ToLowerInvariant();
+            if (v != "on" && v != "off") return StepResult.Fail("usage: pause on|off");
+            var t = MuseumBridge.Time;
+            bool want = v == "on";
+            if (t.IsPausedByUser == want) return StepResult.Pass("IsPausedByUser=" + want);
+            if (c.Elapsed - c.Get<double>("lastPress", -10) < 1.5) return StepResult.Pending;
+            t.TogglePause();
+            c.State["lastPress"] = c.Elapsed;
+            return StepResult.Pending;
+        }
+    }
+}

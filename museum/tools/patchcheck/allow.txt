@@ -1,0 +1,4 @@
+# Patch classes whose target shares native code with other methods, checked by hand: the prefix is right for every sharer.
+# <PatchClass> <reason>
+Block_RequestSave   RequestSave(), RequestSave(CallbackContext) and OnRequestQuickSaveEvent are all save requests; the argument-free prefix blocks each while saves are blocked
+Staff_PoolClear     same code as JobApplicantPoolTwitch.OnTwitchViewerStaffStartRaffle (clears the pool); argument-free prefix, blocks both on clients
