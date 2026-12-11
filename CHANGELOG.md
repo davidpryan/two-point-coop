@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.8 (2026-12-11)
 
 - Fix: when a client resynced while moving an item, nobody else (the host included) could move that item or edit its room for up to three minutes. The client now releases the item as soon as its game is back.
 - Fix: an objective's progress bar on a client now follows the host from the start, even when the client's copy adds the objective a moment after the host.
