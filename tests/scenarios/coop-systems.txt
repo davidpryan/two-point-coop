@@ -33,8 +33,9 @@ barrier staged timeout=600
 barrier perms-mark timeout=300   # the client must mark before the host's change, or the toast lands before the mark
 [host] set-perms 1 staff,finance
 [client] expect-message "permissions" kind=toast timeout=15 critical=0
+[client] messages-mark   # so the permission toast above cannot satisfy the refusal check
 [client] build-room GPOffice auto 5 5 expect=refused critical=0
-[client] expect-message "refused|not allowed|permission|cannot|can't" kind=toast timeout=10 critical=0
+[client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0
 [client] speed 3 expect=refused critical=0
 [client] place-item Bench auto 0 expect=refused critical=0
 barrier perms-off timeout=300
