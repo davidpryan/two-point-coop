@@ -124,6 +124,7 @@ namespace TwoPointCoop.Mod.Bridge
             EditSync.PendingSell.Clear(); EditSync.PendingSkip.Clear();
             Steps.Clear(); Optimistic.Clear(); Holds.Clear();
             Bridge_SimFinishChallenge.Finishing.Clear();
+            TrainingDrops.Reset();   // Training.cs: pupils set aside for a host drop
             OrdersReset();
         }
 

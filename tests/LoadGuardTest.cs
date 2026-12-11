@@ -23,6 +23,10 @@ static class LoadGuardTest
         Check(LoadGuard.Blocks(false, true, 0), "a join in progress (role not live yet): refused too");
         Check(!LoadGuard.Blocks(true, true, 1), "the join flow's own load passes");
         Check(!LoadGuard.Blocks(true, false, 2), "nested own scope passes");
+        Check(LoadGuard.BlocksAfterSession(false, true, 0), "session ended, host's hospital still loaded: restart refused");
+        Check(!LoadGuard.BlocksAfterSession(false, false, 0), "own hospital (or main menu): restart passes");
+        Check(!LoadGuard.BlocksAfterSession(true, true, 0), "in a session (client or host): the session guards decide, not this one");
+        Check(!LoadGuard.BlocksAfterSession(false, true, 1), "the mod's own load passes");
     }
 
     static void MapLaunch()

@@ -38,6 +38,7 @@ H	Bridge_ExtraStaffAdd	TH20.RoomExtraStaffJobsComponent.AddJob()	public	instance
 H	Bridge_ExtraStaffRemove	TH20.RoomExtraStaffJobsComponent.RemoveJob()	public	instance
 H	Bridge_FireStaffInspector	TH20.InspectorDataStaff.<Fire>b__44_0(System.Int32)	nonpublic	instance
 H	Bridge_FireStaffSelectMenu	TH20.SelectMenuStaff+<>c__DisplayClass31_0.<FireButton>b__0(System.Int32)	nonpublic	instance
+H	Bridge_HireExpiryTick	TH20.MainScript.Update()	nonpublic	instance
 H	Bridge_HireListRows	TH20.RibbonMenuHireState.SetHireList(System.Collections.Generic.List`1[[TH20.StaffDefinition+Type, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]])	nonpublic	instance
 H	Bridge_HireStart	TH20.CharacterEvents.OnStaffHireEvent(TH20.JobApplicant)	public	instance
 H	Bridge_IncreaseSpeed	TH20.GameTime.IncreaseTimeScale(System.Boolean)	public	instance
@@ -134,6 +135,9 @@ H	Bridge_SimResearchComplete	TH20.ResearchManager.CompleteResearchProject(TH20.R
 H	Bridge_SimResearchPoints	TH20.ResearchProject.AddPoints(System.Single)	public	instance
 H	Bridge_SimResearchReward	TH20.ResearchManager.AwardResearchPoints(System.Single;TH20.ResearchProjectDefinition)	public	instance
 H	Bridge_SimResign	TH20.Staff.Resign()	public	instance
+H	Bridge_SimRewardScopeAward	TH20.HospitalAwardsManager.GiveReward(TH20.HospitalAwardsManager+AwardType)	public	instance
+H	Bridge_SimRewardScopeObjective	TH20.RewardUtils.GiveAllRewards(TH20.Objective;TH20.IReward[];TH20.Metagame;TH20.Character)	public	static
+H	Bridge_SimRewardScopeResearch	TH20.ResearchManager.CompleteResearchProject(TH20.ResearchProject)	public	instance
 H	Bridge_SimRivalCollects	TH20.ChallengeAmbulanceEmergency.RivalCollectsPatients(TH20.RivalAmbulance)	public	instance
 H	Bridge_SimSendHome	TH20.Patient.SendHome()	public	instance
 H	Bridge_SimSpawnGhost	TH20.CharacterManager.SpawnGhost(TH20.Character+Sex;TH20.CharacterName;UnityEngine.Vector3;UnityEngine.Quaternion;TH20.GhostDefinition)	nonpublic	instance
@@ -171,6 +175,7 @@ H	Bridge_StartItemEdit	TH20.BuildEvents.StartItemEdit(TH20.RoomItem;TH20.Room)	p
 H	Bridge_TakeLoan	TH20.LoanManager.TakeOutLoan(TH20.LoanOffer)	public	instance
 H	Bridge_TogglePause	TH20.GameTime.TogglePause()	public	instance
 H	Bridge_TrainingCancel	TH20.RoomLogicTrainingRoom.CancelTraining()	public	instance
+H	Bridge_TrainingHeldTick	TH20.MainScript.Update()	nonpublic	instance
 H	Bridge_TrainingRemoveExtraPupils	TH20.RoomLogicTrainingRoom.RemoveExtraPupils(TH20.RoomItem)	nonpublic	instance
 H	Bridge_TrainingRoomOpened	TH20.RoomLogicTrainingRoom.OnRoomOpened(TH20.Room)	nonpublic	instance
 H	Bridge_TrainingStart	TH20.TrainingMenu.OnStart()	nonpublic	instance

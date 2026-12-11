@@ -12,7 +12,7 @@ namespace TwoPointCoop.Mod.Bridge
     // R7: a client's hire click (Bridge_HireStart) only sends the request; the applicant stays in this copy's pool until the host's hire
     // (or its applicant.remove) arrives, so the row stayed in the hire menu and a second click sent a second request the host refused.
     // Now the row is hidden from the moment the request leaves (RibbonMenuHireState.SetHireList postfix), a second click on the same
-    // applicant sends nothing, and a refusal (or no answer in 15 s) brings the row back. [IL] only.
+    // applicant sends nothing, and a refusal (or no answer in 15 s, HireExpiryTick) brings the row back. [IL] only.
 
     public sealed partial class GameBridge
     {
@@ -25,6 +25,22 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (key == null) return;
             HirePending.Note(key, 1, Time.realtimeSinceStartup);
+            HireMenu.Refresh();
+        }
+
+        static float _nextHireExpiry;
+
+        /// <summary>Client, every frame (checked once a second): a hire mark that went stale (no answer in 15 s) brings its row back in the
+        /// open hire menu; nothing else would list the rows again until the menu refreshed itself.</summary>
+        internal static void HireExpiryTick()
+        {
+            if (HirePending.Count == 0) return;
+            float now = Time.realtimeSinceStartup;
+            if (now < _nextHireExpiry) return;
+            _nextHireExpiry = now + 1f;
+            int n = HirePending.Expire(now);
+            if (n == 0) return;
+            Log.Write("BRIDGE hire: " + n + " hire request(s) got no answer in time; the applicant row(s) are listed again");
             HireMenu.Refresh();
         }
 
@@ -70,6 +86,13 @@ namespace TwoPointCoop.Mod.Bridge
                 if (ReferenceEquals(row, selected)) Refl.Method(typeof(RibbonMenuHireState), "SetSelectedRow", typeof(RibbonHireRow)).Invoke(m, new object[] { null });
             }
         }
+    }
+
+    /// <summary>The hire marks' expiry check (a MainScript.Update postfix, next to Bridge_Pump).</summary>
+    [HarmonyPatch] static class Bridge_HireExpiryTick
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
+        static void Postfix() { try { GameBridge.HireExpiryTick(); } catch (Exception ex) { Log.Error("Bridge_HireExpiryTick", ex); } }
     }
 
     [HarmonyPatch] static class Bridge_HireListRows

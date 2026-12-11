@@ -195,6 +195,7 @@ namespace TwoPointCoop.Mod.Bridge
                 // "tdrop" then drops the right ones (TrainingDrops.Held).
                 var held = TrainingDrops.Held.GetOrCreateValue(__instance);
                 while (pupils.Count > cap) { Staff s = pupils[pupils.Count - 1]; pupils.RemoveAt(pupils.Count - 1); if (s != null) held.Add(s); }
+                TrainingDrops.NoteHeld(__instance, own);
                 Log.Write("BRIDGE training: room net=" + b.Ids.IdOf(own) + " reopens before the host's pupil drop arrived: " + held.Count + " pupil(s) set aside");
             }
             catch (Exception ex) { Log.Error("Bridge_TrainingRoomOpened", ex); }
@@ -208,6 +209,57 @@ namespace TwoPointCoop.Mod.Bridge
         public static readonly System.Runtime.CompilerServices.ConditionalWeakTable<RoomLogicTrainingRoom, List<Staff>> Held =
             new System.Runtime.CompilerServices.ConditionalWeakTable<RoomLogicTrainingRoom, List<Staff>>();
 
+        /// <summary>Client: when each room with set-aside pupils started waiting. The host's tdrop normally comes within the same
+        /// replay batch; after <see cref="HeldSeconds"/> without it (lost, or the host's room drew nobody) the set-aside pupils are
+        /// removed from the course as the vanilla draw would have done, so they do not wait forever.</summary>
+        static readonly Dictionary<RoomLogicTrainingRoom, float> HeldSince = new Dictionary<RoomLogicTrainingRoom, float>();
+        static readonly Dictionary<RoomLogicTrainingRoom, int> HeldRoom = new Dictionary<RoomLogicTrainingRoom, int>();
+        public const float HeldSeconds = 30f;
+        static float _next;
+
+        public static void NoteHeld(RoomLogicTrainingRoom logic, Room room)
+        {
+            if (logic == null || HeldSince.ContainsKey(logic)) return;
+            HeldSince[logic] = UnityEngine.Time.realtimeSinceStartup;
+            var b = GameBridge.Instance;
+            HeldRoom[logic] = b == null ? 0 : b.Ids.IdOf(room);
+        }
+
+        /// <summary>Client, every frame (checked once a second).</summary>
+        public static void Tick()
+        {
+            if (HeldSince.Count == 0) return;
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (now < _next) return;
+            _next = now + 1f;
+            var done = new List<RoomLogicTrainingRoom>();
+            foreach (var kv in HeldSince)
+            {
+                List<Staff> held;
+                bool any = Held.TryGetValue(kv.Key, out held) && held.Count > 0;
+                if (any && now - kv.Value < HeldSeconds) continue;
+                done.Add(kv.Key);
+                if (!any) continue;
+                int n = 0;
+                foreach (Staff s in held.ToArray())
+                {
+                    try { if (s != null && !s.HasBeenDestroyed()) { Refl.Call(kv.Key, "RemovePupil", s); n++; } }
+                    catch (Exception ex) { Log.Error("TrainingDrops timeout", ex); }
+                }
+                held.Clear();
+                int rid; HeldRoom.TryGetValue(kv.Key, out rid);
+                Log.Write("BRIDGE training: room net=" + rid + ": no host pupil drop in " + HeldSeconds + " s; " + n + " pupil(s) set aside are removed from the course");
+            }
+            foreach (var l in done) { HeldSince.Remove(l); HeldRoom.Remove(l); Held.Remove(l); }
+        }
+
+        /// <summary>A level reset (session end, new epoch, bind): nothing set aside is kept.</summary>
+        public static void Reset()
+        {
+            foreach (var l in HeldSince.Keys) Held.Remove(l);
+            HeldSince.Clear(); HeldRoom.Clear();
+        }
+
         /// <summary>Host: the pupils in <paramref name="before"/> that are no longer pupils of the room.</summary>
         public static void Report(RoomLogicTrainingRoom logic, List<Staff> before)
         {
@@ -220,5 +272,12 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("TrainingDrops", ex); }
         }
+    }
+
+    /// <summary>The set-aside pupils' timeout check (a MainScript.Update postfix, next to Bridge_Pump).</summary>
+    [HarmonyPatch] static class Bridge_TrainingHeldTick
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
+        static void Postfix() { try { TrainingDrops.Tick(); } catch (Exception ex) { Log.Error("Bridge_TrainingHeldTick", ex); } }
     }
 }

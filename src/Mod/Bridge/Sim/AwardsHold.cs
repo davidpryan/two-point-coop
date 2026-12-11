@@ -24,6 +24,7 @@ namespace TwoPointCoop.Mod.Bridge
         readonly AwardsWait _awardsWait = new AwardsWait();
         HospitalHUDManager _awardsHud;
         Level _awardsLevel;
+        string _awardsLevelId;   // Config.UniqueId of the held review's level: a resync reloads the same hospital as a new Level object
         static bool _awardsShowing;
 
         /// <summary>ShowYearlyReviewMenu prefix: true = hold it (the frame tick shows it later).</summary>
@@ -34,12 +35,12 @@ namespace TwoPointCoop.Mod.Bridge
             int year = tm == null ? -1 : tm.TotalGameYearsPassed;
             if (_awardsWait.Holding)
             {
-                if (year == _awardsWait.Year && Sim.AwardsYear != year) return true;   // the advisor's callback again: still waiting
+                if (year == _awardsWait.Year && HostAwardsYear != year) return true;   // the advisor's callback again: still waiting
                 _awardsWait.Clear(); _awardsHud = null; _awardsLevel = null;      // arrived (or another year): show it now, the tick has nothing left
                 return false;
             }
-            if (!AwardsWait.ShouldHold(SimGate.ClientBlocks, year, Sim.AwardsYear)) return false;
-            _awardsWait.Hold(year); _awardsHud = hud; _awardsLevel = Game.Level;
+            if (!AwardsWait.ShouldHold(SimGate.ClientBlocks, year, HostAwardsYear)) return false;
+            _awardsWait.Hold(year); _awardsHud = hud; _awardsLevel = Game.Level; _awardsLevelId = LevelId;
             Log.Write("BRIDGE awards: yearly review of year " + year + " held until the host's award results arrive");
             return true;
         }
@@ -50,15 +51,27 @@ namespace TwoPointCoop.Mod.Bridge
             if (!_awardsWait.Holding) return;
             try
             {
-                var tm = Game.TimelineManager;
                 Level lvl = Game.Level;
+                if (!InLevel && Role == CoopRole.Client) return;   // a resync is loading the host's hospital: wait for it (below)
+                // A resync replaces the Level object (and its HUD). The same hospital at the same year keeps the hold, on the new HUD,
+                // so the review still comes and its close still runs ProcessEndOfYearAwardsSilently (review of PR #54).
+                if (lvl != null && !ReferenceEquals(lvl, _awardsLevel) && Role == CoopRole.Client && _awardsLevelId != null && LevelId == _awardsLevelId)
+                {
+                    var ntm = lvl.TimelineManager;
+                    if (ntm != null && ntm.TotalGameYearsPassed == _awardsWait.Year && lvl.HospitalHUDManager != null)
+                    {
+                        _awardsLevel = lvl; _awardsHud = lvl.HospitalHUDManager;
+                        Log.Write("BRIDGE awards: the hospital was reloaded (resync); the held yearly review of year " + _awardsWait.Year + " moves to the new copy");
+                    }
+                }
+                var tm = Game.TimelineManager;
                 int year = tm == null || lvl == null || !ReferenceEquals(lvl, _awardsLevel) ? -1 : tm.TotalGameYearsPassed;
                 AwardsWait.Outcome o;
                 if (year >= 0 && !SimGate.ClientBlocks && Role != CoopRole.Client) { _awardsWait.Clear(); o = AwardsWait.Outcome.ShowLocal; }   // the session ended meanwhile
-                else o = _awardsWait.Tick(Time.unscaledDeltaTime, year, Sim.AwardsYear, HostFrozen || LifecycleHold);
+                else o = _awardsWait.Tick(Time.unscaledDeltaTime, year, HostAwardsYear, HostFrozen || LifecycleHold);
                 if (o == AwardsWait.Outcome.Wait) return;
                 HospitalHUDManager hud = _awardsHud;
-                _awardsHud = null; _awardsLevel = null;
+                _awardsHud = null; _awardsLevel = null; _awardsLevelId = null;
                 if (o == AwardsWait.Outcome.Drop || hud == null) { Log.Write("BRIDGE awards: held yearly review dropped (the level or the year changed)"); return; }
                 Log.Write(o == AwardsWait.Outcome.ShowHost ? "BRIDGE awards: the host's results arrived; showing the yearly review"
                                                           : "BRIDGE awards: no host results for year " + year + " in time; the yearly review uses this copy's own results");

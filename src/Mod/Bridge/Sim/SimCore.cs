@@ -77,6 +77,8 @@ namespace TwoPointCoop.Mod.Bridge
         public float NextReport, NextMirrorRead, NextParkTick;
         /// <summary>Host: the game year last seen (awards are emitted when it changes). Client: the host's award results and their year.</summary>
         public int LastYear = -1, AwardsYear = -1;
+        /// <summary>Client: the level (Config.UniqueId) of the host's award results in <see cref="Awards"/>.</summary>
+        public string AwardsLevel;
         public readonly Dictionary<int, KeyValuePair<bool, int>> Awards = new Dictionary<int, KeyValuePair<bool, int>>();
         public readonly Dictionary<string, string> MirrorCache = new Dictionary<string, string>(StringComparer.Ordinal);
         // second wave (SimRouting.cs, SimChallenges.cs, SimEmergency.cs, SimStats.cs)
@@ -111,7 +113,10 @@ namespace TwoPointCoop.Mod.Bridge
             if (Sim.Parked.Count > 0 || Sim.Treatments.Count > 0) Log.Write("BRIDGE sim: reset (" + why + "); " + Sim.Departures.Report() + "; " + Sim.Treatments.Report());
             Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear(); Sim.SpawnSeeds.Clear(); Sim.Returning.Clear();
             Sim.Departures.Clear(); Sim.Treatments.Clear(); Sim.ChallengeKeys.Clear();
-            Sim.LastYear = -1; Sim.AwardsYear = -1; Sim.Awards.Clear();
+            Sim.LastYear = -1;
+            // The host's award results survive a client's resync/bind (the same host, the same year: HostAward checks the year and the
+            // level, so a held yearly review still gets them); they go when the session ends or this copy hosts.
+            if (Role != CoopRole.Client) { Sim.AwardsYear = -1; Sim.AwardsLevel = null; Sim.Awards.Clear(); }
             HostChallengeScore = null; HostChallengeResult = null; HostChallengeEnding = null; LastGhost = null;
             SimMoreReset();
             PestReset();   // SimPests.cs

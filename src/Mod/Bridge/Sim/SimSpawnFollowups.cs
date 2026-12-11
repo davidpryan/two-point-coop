@@ -456,8 +456,9 @@ namespace TwoPointCoop.Mod.Bridge
         {
             return P.Find(typeof(RewardUtils), "GiveAllRewards", new[] { typeof(Objective), typeof(IReward[]), typeof(Metagame), typeof(Character) });
         }
-        static void Prefix(Objective objective)
+        static void Prefix(Objective objective, out bool __state)
         {
+            __state = true;   // pushed: the finalizer pops exactly what this prefix pushed
             try
             {
                 var b = GameBridge.Instance;
@@ -466,32 +467,34 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { RewardScope.Inherit(); Log.Error("Bridge_SimRewardScopeObjective", ex); }
         }
-        static void Finalizer() { RewardScope.Pop(); }
+        static void Finalizer(bool __state) { if (__state) RewardScope.Pop(); }
     }
 
     /// <summary>Reward scope of a research completion's rewards (host: its own; client: the "research" decision's replay).</summary>
     [HarmonyPatch] static class Bridge_SimRewardScopeResearch
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "CompleteResearchProject"); }
-        static void Prefix(ResearchProject project)
+        static void Prefix(ResearchProject project, out bool __state)
         {
+            __state = true;
             string def = "";
             try { def = project == null || project.Definition == null ? "" : Defs.Name(project.Definition); } catch (Exception) { }
             RewardScope.Push("research:" + def);
         }
-        static void Finalizer() { RewardScope.Pop(); }
+        static void Finalizer(bool __state) { if (__state) RewardScope.Pop(); }
     }
 
     /// <summary>Reward scope of a yearly award's hospital rewards (HospitalAwardsManager.GiveReward, :605).</summary>
     [HarmonyPatch] static class Bridge_SimRewardScopeAward
     {
         static MethodBase TargetMethod() { return P.Find(typeof(HospitalAwardsManager), "GiveReward"); }
-        static void Prefix(HospitalAwardsManager.AwardType awardType)
+        static void Prefix(HospitalAwardsManager.AwardType awardType, out bool __state)
         {
+            __state = true;
             int y = -1;
             try { var tm = Game.TimelineManager; if (tm != null) y = tm.TotalGameYearsPassed; } catch (Exception) { }
             RewardScope.Push("award:" + y + ":" + (int)awardType);
         }
-        static void Finalizer() { RewardScope.Pop(); }
+        static void Finalizer(bool __state) { if (__state) RewardScope.Pop(); }
     }
 }
