@@ -16,7 +16,11 @@ namespace TpmCoop
     ///                              raises the event. A native host click is sent once the component shows it worked.
     ///   item.archetype: item, arch WidgetSelectGuestArchetype closure _Set_b__1 [asm 0x2875970]: SetComponentData&lt;ECSelectGuestArchetype&gt;.
     ///   animal.remove: animal, t  InspectorMenuAnimal._Awake_b__32_0 [asm 0x29af160], the remove-animal confirm: by _animalType raises
-    ///                              Fish/Remove (0), HabitatAnimal/Remove (1) or TerrariumAnimal/RemoveFromTerrarium (2). Host runs it.</summary>
+    ///                              Fish/Remove (0), HabitatAnimal/Remove (1) or TerrariumAnimal/RemoveFromTerrarium (2). Host runs it.
+    ///   guest.reveal: guest       InspectorMenuGuest.OnRevealThief [asm 0x29cf610]: for each member of _guest.Group.Members, ECGuest.HasBeenRevealed
+    ///                              = true, Modifiers.AddStatusEffectWithDuration(LevelState.Config.StatusEffectRevealThief, null, -1), and
+    ///                              if ECGuest.CriminalSetup.OriginalResolveValue != 0 raise Guest/PlayerRevealCriminal. Guests are the
+    ///                              host's, so a client's click is run there; copies that have the guest repeat it.</summary>
     public static class HandlerSync2
     {
         public static void Register()
@@ -24,6 +28,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("temple.act", Sys.H(ApplyTemple));
             ActionRegistry.OnOp("item.archetype", Sys.H(ApplyArchetype));
             ActionRegistry.OnOp("animal.remove", Sys.H(ApplyAnimalRemove));
+            ActionRegistry.OnOp("guest.reveal", Sys.H(ApplyReveal));
         }
 
         // ---- temple
@@ -138,6 +143,55 @@ namespace TpmCoop
             }
         }
 
+        // ---- reveal thief (guest inspector)
+
+        static bool ApplyReveal(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var guest = GameIds.Get<GuestInstance>(Sys.L(a.Get("guest")));
+            if (guest == null)
+            {
+                if (replay) return true;   // a client without this guest
+                refuse = "no such guest"; return false;
+            }
+            var group = guest.Group;
+            var members = group != null ? group.Members : null;
+            if (members == null) { refuse = "guest has no group"; return false; }
+            var ls = LevelState.Instance;
+            var fx = ls != null && ls.Config != null ? ls.Config.StatusEffectRevealThief : default(CharacterStatusEffectBaseDefinitionID);
+            for (int i = 0; i < members.Count; i++)
+            {
+                var m = members[i];
+                var c = m != null ? m.Character : null;
+                if (c == null) continue;
+                ECGuest g;
+                if (!EM.TryGetComponentData<ECGuest>(c.Entity, out g)) continue;
+                g.HasBeenRevealed = true;
+                EM.SetComponentData<ECGuest>(c.Entity, g);
+                if (c.Modifiers != null) c.Modifiers.AddStatusEffectWithDuration(fx, null, -1f);
+                if (g.CriminalSetup.OriginalResolveValue != 0f)
+                {
+                    var ev = new TPS.Game.GameEvent.Guest.PlayerRevealCriminal();
+                    TPS.Core.GameEvents.Instance.Raise(ref ev);
+                }
+            }
+            return true;
+        }
+
+        internal static bool GateReveal(InspectorMenuGuest m, out bool nest)
+        {
+            nest = false;
+            if (!Sys.Active || m == null) return true;
+            try
+            {
+                var g = m._guest;
+                long id = g != null ? GameIds.HostId(g) : 0;
+                if (id == 0) return true;
+                return Sys.RunOp(out nest, "guest.reveal", "guest", Sys.S(id));
+            }
+            catch (Exception ex) { CoopPlugin.Error("reveal thief intercept", ex); return true; }
+        }
+
         internal static bool GateAnimalRemove(InspectorMenuAnimal m, out bool nest)
         {
             nest = false;
@@ -154,6 +208,13 @@ namespace TpmCoop
     }
 
     // ==================================================================== patches
+
+    [HarmonyPatch(typeof(InspectorMenuGuest), nameof(InspectorMenuGuest.OnRevealThief))]
+    static class Hs2_RevealThief
+    {
+        static bool Prefix(InspectorMenuGuest __instance, out bool __state) { return HandlerSync2.GateReveal(__instance, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
 
     [HarmonyPatch(typeof(WidgetExhibitTemple), nameof(WidgetExhibitTemple.OnClickActivate))]
     static class Hs2_Temple

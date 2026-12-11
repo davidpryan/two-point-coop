@@ -38,7 +38,7 @@ namespace TpmCoop
     ///                               WildlifeAnimal/SendAnimalToVetRoom (Animal, Room) [asm].
     ///   dice.spin: item             WidgetExhibitDice.OnClickSpin -> ECPExhibitDice.Spin(ref Entity) [IL call]. The result is
     ///                               still rolled on each copy (ESExhibitDice.OnUpdate -> SetDiceResult): see GAPS.md.
-    /// Menu actions on host-only guests (reveal thief) are not here: see GAPS.md.</summary>
+    /// Reveal thief (host-only guests) is in HandlerSync2.cs.</summary>
     public static class HandlerSync
     {
         public const int IconMaintRequested = 8, IconCollectRequested = 42;
