@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.19
+
+- Test bot: coop-suite also runs the coop-client-actions, coop-two and coop-ux bodies on the same boot (each was a separate 61 s run, about 45 s of it boot and join). Their absolute room counts became lower bounds, with exact checks left to expect-same-digest.
+- Test bot: coop-features waits for a patient before the client renames one (the faster hires moved that step ahead of the first patient).
+
 ## Hospital 0.14.18
 
 - Test bot: new host step `fill-applicants [StaffType] [n]` waits until a pool holds n applicants, pulling the game's next-applicant timer in each tick; coop-features uses it before the client's reject-applicant (was a 17 s wait). hire-hold pulls the timer in too.

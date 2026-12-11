@@ -137,6 +137,8 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] rename room GPOffice Coop_Clinic critical=0
 barrier a27 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# with the applicant waits gone (0.14.18) this comes about 50 s sooner and the first patient may not be in yet (run 87)
+[client] wait-until patients > 0 timeout=180 critical=0
 [client] rename patient Pat_Coop critical=0
 barrier a28 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
