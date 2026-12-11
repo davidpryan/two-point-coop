@@ -35,6 +35,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Players can join a host over IPv6 (`[2001:db8::5]:7777`); the host listens on IPv4 and IPv6 at once.
 - Museum shares the dead-link and download fixes (same session code).
 
+## Hospital 0.12.6 (2026-12-11)
+
+- Testing only: scripted test steps for leaving and rejoining, a lost connection, the host loading a save, and a player's refused load. No change for players.
+
 ## Hospital 0.12.5 (2026-12-11)
 
 - Testing only: scripted test steps for the Report a desync and Resync buttons. No change for players.
