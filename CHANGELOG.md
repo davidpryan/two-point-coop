@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Fix: objective and staff challenge progress bars on a client now show the host's progress (money earned, cures, item uses, jobs done and other counters), so a goal no longer reads "Done" on a client while the host still needs more, or the reverse.
+
 ## Hospital 0.14.6 (2026-12-11)
 
 - Fix: while a player has a room open in blueprint edit, that room is no longer missed by the joiner DLC list, the item condition and time tunnel era mirrors, the training pupil lookup, the room style and the who-can-use lookups.

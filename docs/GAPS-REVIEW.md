@@ -150,3 +150,29 @@ recent save (the scenario quicksaves first); a client script line after `leave-s
 | S5-7 | Challenge types not referenced by the mod (`ChallengeBudget`, `ChallengeEco`, `ChallengeElectricity`, `ChallengeRivalItem`, `ChallengeObjective`) have no random rolls or spawns; their ends and scores follow the host's challenge decisions. `ChallengeGhosts` spawns through the hooked `SpawnRandomGhost`; BTA `PatientSpawn` through the gated `CharacterManager.SpawnPatient`; `ElectricBoltManager` uses `UnityEngine.Random` for visuals only. | Not gaps. |
 | S6-1 | Edited-room `.AllRooms` sweep (room in blueprint edit is out of AllRooms on the editor copy only). Swapped to `GameBridge.SyncedRooms`: Snapshot RequiredDlc (host editing hid its DLC items from joiners), SimItems condition mirror (`alive` pruning dropped the edited room items and resent them after), SimTunnelTick (same pruning), training pupil lookup (client could keep the pupil in the room), cosmetic Raise and WhoCanUse (the select menu closes on Edit and the room cannot be picked, so mostly unreachable; only a customisation menu left open could hit it, now covered). Bot/ walks left alone (test tooling). | Fixed 0.14.6 |
 | S7-1 | Held-state sweep of src/Mod (not Bot): staff/patient/item/room walkers vs held new hire, carried staff, moved item. Digest `people.staff` (HeldNewHire), `people.salaries`/`ReadEntities` (HeldNewHire skipped), `StaffJobsDigest` (IdOf, unnumbered), `CollectSynced` (IsUnhiredPickup), `StreamPatientCount`, outfit/exclusion walks (harmless), item counts/hash (held/heldFrom), snapshot (PutHeldItemBack). Carried existing staff: entity frames send its position on purpose (others see it move), own copy skips it (Entities.cs:356), host refuses its job changes (Actions.cs:943). Only residue: SimItems condition mirror `alive` set omits a moved item while held (one resend of that item after the drop). | Not gaps; no code change. |
+
+
+## Sweep 6 (2026-12-11, held-object walks, money flows, client UI, [IL])
+
+(a) Walks that miss a held object, after the `SyncedRooms` fix (S6-1). Checked every digest key, NetId numbering, mirror and decision walk
+in `src/Mod/Bridge`: `world.rooms/items/hospital-items/itemhash/research` (DigestRooms: edited room added, moved item counted at its
+`MoveOrigin`; `HeldItem` only returns `Existing` non-blueprint items, so a new item on the cursor is never hashed), `world.roomsettings`
+(SyncedRooms), `people.staff/staffjobs/salaries` (host's held new hire skipped by `HeldNewHire` or by NetId 0), `people.patients`
+(parked patients stay in `Patients`, dying ones skipped), `HostNumber` (run inside `PutHeldItemBack`, unhired pickups skipped), the entity
+frames, the `icond` mirror (a held item is pruned and resent after the drop: harmless), patient routing (`!target.IsOpen` skips a room in
+blueprint edit here), staff drops into a room under the host's blueprint (`RoomIdsOfArgs` pos lock, G13). No new instance found.
+
+(b) Money. FinanceManager subscribers (decompile): LevelStatsDatabase (mstats mirror), ReputationTracker charges (rep mirror),
+HospitalFailState/Metagame/menus on OnBalanceUpdated (host balance through the setter), SFX, advisor and hospital events (presentation),
+StaffRecordManager.OnStaffPaid (per staff record, local), SubGoalEarnMoney (fixed below), MetagameSubGoalEarnMoney (the client's own career
+goals, by design), RewardNotificationMenu. Every mod-side `CanAfford` in an apply path is host-only, so a lagging client balance never
+refuses a replay. `IncomeMultiplier` setters: horde configs (chstate) and sandbox settings (join). `YearlyTargetsManager.SetActiveTarget` has
+no caller in 1.30.0, so the yearly targets never pay. Left local (low): `Room.OnRevenueEarned` per-room revenue and the in-world +/- popups
+come from the client's own charges (vending machine uses are local sim), not mirrored.
+
+(c) Client UI.
+
+| # | Finding | Status |
+|---|---|---|
+| S6-2 | Objective and staff challenge sub-goals count from each copy's own events (`SubGoalEarnMoney._earnedAmount` from OnMoneyEarned, which the client's ModifyBalance prefix still raises for local charges and vending; `SubGoalCureRate` history, `SubGoalCharacterUseItem`, `SubGoalMaintenanceJob`, `SubGoalDaysSinceLastDeath`...). The end is the host's, so a client's panel could show "Done" for long stretches while the host was short (or the reverse), and a hi-score objective's score differed. | Fixed: host sends each live objective's sub-goal counters ("sgoal", ObjKey + per sub-goal type and FieldBlob of the saved simple fields below LevelObjectiveSubGoal) every 2 s when changed; the client re-applies the last values every second and calls UpdateProgress (Sim/SimSubGoals.cs). Per-frame sub-goals (Attractiveness, ThermalComfort) stay local. |
+| S6-3 | Patient diagnosis %, health, happiness, staff XP/energy/readiness ride on the entity frames; reputation and prestige (hospital level) on host state; research and training progress are capped below completion on clients until the host's decision; attractiveness is derived from the synced items. Room queue length and order stay per copy (by design, R7). | Not gaps. |
