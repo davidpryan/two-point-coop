@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using TwoPointCoop.Core.Coop;
+using TwoPointCoop.Core.Net;
 using PlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
 
 namespace TpcCoop
@@ -34,7 +35,15 @@ namespace TpcCoop
         readonly Func<double> _clock;
         public readonly ToastQueue Toasts = new ToastQueue();
 
-        public string NameText, PortText, IpText;
+        public string NameText, PortText, IpText, LobbyText = "";
+        /// <summary>Steam friends co-op; null hides the Steam rows (TCP only).</summary>
+        public SteamCoopLink Steam;
+        /// <summary>The Steam transport while hosting via Steam (for invites), else null.</summary>
+        public Func<P2PTransport> SteamHost = () => null;
+        /// <summary>Most friends listed to join or invite.</summary>
+        public int MaxFriendRows = 8;
+        List<KeyValuePair<ulong, string>> _online = new List<KeyValuePair<ulong, string>>();
+        double _onlineAt = -1;
         public bool Open;
         public string KeyName = "F8";
         string _saveNote = "";
@@ -63,12 +72,12 @@ namespace TpcCoop
 
         public string Get(string id)
         {
-            switch (id) { case "name": return NameText ?? ""; case "port": return PortText ?? ""; case "ip": return IpText ?? ""; default: return ""; }
+            switch (id) { case "name": return NameText ?? ""; case "port": return PortText ?? ""; case "ip": return IpText ?? ""; case "lobby": return LobbyText ?? ""; default: return ""; }
         }
 
         public void Set(string id, string v)
         {
-            switch (id) { case "name": NameText = v; break; case "port": PortText = v; break; case "ip": IpText = v; break; }
+            switch (id) { case "name": NameText = v; break; case "port": PortText = v; break; case "ip": IpText = v; break; case "lobby": LobbyText = v; break; }
         }
 
         public List<UiRow> Rows()
@@ -83,6 +92,7 @@ namespace TpcCoop
                 if (_ctl.Mode == CoopMode.Host && !InLevel) rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Load a save (or start a campus): joining opens once a campus is running." });
                 if (_ctl.Mode == CoopMode.Join) rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Leaving takes you back to the main menu without saving the host's campus." });
                 rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "leave", Text = _ctl.Mode == CoopMode.Host ? "Stop hosting" : "Leave" });
+                SteamHostRows(rows);
             }
             else
             {
@@ -93,6 +103,7 @@ namespace TpcCoop
                 rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "join", Inline = true, Text = "Join" });
                 rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Join works from the main menu: the host's campus is loaded for you and nothing is saved on your side while you play in it. Add :port if it is not " + _cfg.Port + "." });
                 if (!string.IsNullOrEmpty(_saveNote)) rows.Add(new UiRow { Kind = UiRowKind.Error, Text = _saveNote });
+                SteamJoinRows(rows);
             }
             var s = _session();
             if (s != null)
@@ -109,11 +120,84 @@ namespace TpcCoop
             return rows;
         }
 
+        /// <summary>Not in co-op: host through Steam, join by lobby code, or join a friend who hosts (invites first).</summary>
+        void SteamJoinRows(List<UiRow> rows)
+        {
+            if (Steam == null) return;
+            rows.Add(new UiRow { Kind = UiRowKind.Title, Text = "Steam friends (no addresses, no port forwarding)" });
+            if (!Steam.Ready) { rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Steam: " + Steam.Why }); return; }
+            rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "steamhost", Text = InLevel ? "Host via Steam" : "Host via Steam (after loading)" });
+            rows.Add(new UiRow { Kind = UiRowKind.Field, Id = "lobby", Text = "Lobby code" });
+            rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "steamjoin", Inline = true, Text = "Join code" });
+            int n = 0;
+            foreach (var f in Steam.Friends)
+            {
+                if (f.Lobby == 0 || n >= MaxFriendRows) continue;
+                n++;
+                rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "friend:" + f.Id.ToString(CultureInfo.InvariantCulture), Text = "Join " + f.Name + (f.InvitedMe ? " (invited you)" : "") });
+            }
+            if (n == 0) rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "No friend is hosting co-op right now. A friend's invite shows up here, or use Join Game in Steam." });
+        }
+
+        /// <summary>Hosting through Steam: the lobby code and an Invite button per online friend.</summary>
+        void SteamHostRows(List<UiRow> rows)
+        {
+            if (Steam == null || _ctl.Mode != CoopMode.Host || _ctl.Link != LinkKind.Steam) return;
+            var t = SteamHost();
+            if (t == null || !t.LobbyReady) { rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Opening a Steam lobby..." }); return; }
+            rows.Add(new UiRow { Kind = UiRowKind.Label, Text = "Lobby code: " + P2PTransport.LobbyCode(t.LobbyId) + "  (friends can also use Join Game in Steam)" });
+            rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "invitedlg", Text = "Steam invite dialog" });
+            double now = _clock();
+            if (_onlineAt < 0 || now - _onlineAt > 5) { _onlineAt = now; try { _online = t.OnlineFriends(); } catch (Exception) { _online = new List<KeyValuePair<ulong, string>>(); } }
+            int n = 0;
+            foreach (var f in _online)
+            {
+                if (n++ >= MaxFriendRows) break;
+                rows.Add(new UiRow { Kind = UiRowKind.Button, Id = "invite:" + f.Key.ToString(CultureInfo.InvariantCulture), Text = "Invite " + f.Value });
+            }
+        }
+
+        static ulong IdAfter(string id, string prefix)
+        {
+            ulong v;
+            return id.StartsWith(prefix, StringComparison.Ordinal) && ulong.TryParse(id.Substring(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out v) ? v : 0;
+        }
+
         public void Click(string id)
         {
             string err = null;
+            ulong who;
+            if ((who = IdAfter(id, "friend:")) != 0 && Steam != null)
+            {
+                ulong lobby = Steam.FriendLobby(who);
+                if (lobby == 0) err = "That friend is not hosting any more.";
+                else if (_ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(lobby), _cfg.Port, out err)) Toast("Co-op: joining a friend through Steam", ToastKind.Info);
+                if (err != null) Toast(err, ToastKind.Error);
+                return;
+            }
+            if ((who = IdAfter(id, "invite:")) != 0)
+            {
+                var t = SteamHost();
+                if (t != null && t.Invite(who)) Toast("Invite sent", ToastKind.Good);
+                else Toast("Could not send the invite (is the lobby open?)", ToastKind.Error);
+                return;
+            }
             switch (id)
             {
+                case "steamhost":
+                    Commit();
+                    _ctl.TryHost(LinkKind.Steam, _cfg.Port, out err);
+                    break;
+                case "steamjoin":
+                    Commit();
+                    _ctl.TryJoin(LinkKind.Steam, LobbyText, _cfg.Port, out err);
+                    break;
+                case "invitedlg":
+                {
+                    var t = SteamHost();
+                    if (t != null) t.InviteFriends();
+                    break;
+                }
                 case "host":
                 {
                     Commit();

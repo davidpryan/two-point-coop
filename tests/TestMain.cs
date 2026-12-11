@@ -24,6 +24,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("CoopHarden", CoopHardenTest.Run),
             new KeyValuePair<string, Func<int>>("CoopSoak", CoopSoakTest.Run),
             new KeyValuePair<string, Func<int>>("P2PSession", P2PSessionTest.Run),
+            new KeyValuePair<string, Func<int>>("SteamFlat", SteamFlatTest.Run),
             new KeyValuePair<string, Func<int>>("Leave", LeaveTest.Run),
             new KeyValuePair<string, Func<int>>("CoopFour", CoopFourTest.Run),
             new KeyValuePair<string, Func<int>>("CoopUi", CoopUiTest.Run),

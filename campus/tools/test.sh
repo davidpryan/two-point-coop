@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 mkdir -p campus/bin
-FILES=(src/Core/*.cs src/Core/Net/*.cs src/Core/Coop/*.cs campus/src/Shared/*.cs campus/tests/*.cs)
+FILES=(src/Core/*.cs src/Core/Net/*.cs src/Core/Coop/*.cs campus/src/Shared/*.cs campus/tests/*.cs tests/FakeSteam.cs tests/FakeFlatSteam.cs)
 mcs -langversion:6 -nowarn:0162,0168,0219,0414,0649,0169 -d:NOSTEAM -r:System.Core -out:campus/bin/campus-test.exe "${FILES[@]}"
 [ "${1:-}" = "--build" ] && exit 0
 mono campus/bin/campus-test.exe
