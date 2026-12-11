@@ -82,7 +82,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var pay = _dhPay; pay.Clear();
                 foreach (Staff s in cm.StaffMembers)
                 {
-                    if (ReferenceEquals(s, newHire)) continue;
+                    if (ReferenceEquals(s, newHire) || IsLeaving(s)) continue;
                     int id = Ids.IdOf(s); if (id == 0) continue;
                     pay.Add(Inv.S(id) + ":" + Inv.S(s.GetSalary()));
                 }

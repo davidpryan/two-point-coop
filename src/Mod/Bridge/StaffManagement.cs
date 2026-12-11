@@ -65,7 +65,7 @@ namespace TwoPointCoop.Mod.Bridge
             var rows = new List<KeyValuePair<int, string>>();
             foreach (Staff s in cm.StaffMembers)
             {
-                int id = Ids.IdOf(s); if (id == 0) continue;
+                int id = Ids.IdOf(s); if (id == 0 || IsLeaving(s)) continue;   // walking out: gone at different moments on each copy
                 // an exclusion change this client sent and the host has not answered yet is optimistic: compare the last confirmed list
                 string excl = Optimistic.ConfirmedWhileOpen("StaffJobs|staff=" + id, UnityEngine.Time.realtimeSinceStartup) ?? ExclusionCsv(s);
                 rows.Add(new KeyValuePair<int, string>(id, id + ":" + s.Rank + ":" + excl));
