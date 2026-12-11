@@ -50,6 +50,12 @@ namespace TpcCoop.Game
         public static readonly string[] QuitToMenuTypes = { "GameApp", "App" };
         public static readonly string[] QuitToMenu = { "QuitToMenuDontSave", "Debug_QuitToMenuDontSave" };
 
+        // Level object-id counter (src/Game/ReflectIds.cs). Museum [IL-names]: TPS.Core.Entities.ManagedEntityDirectory.NextLevelID,
+        // TryGetReference(long, out ManagedEntity, bool). Hospital has per-type ids only (RoomItem._nextID).
+        public static readonly string[] IdDirectory = { "ManagedEntityDirectory" };
+        public static readonly string[] IdNext = { "NextLevelID", "NextID" };
+        public static readonly string[] IdLookup = { "TryGetReference" };
+
         // Save entry points skipped while SaveGuard.Blocked (client in a session, a join, the host's campus loaded).
         // Hospital 1.30.0 [IL] App: AutoSaveDeferred, AutoSaveWithOverlay, QuickSaveInstantly, QuickSaveDeferred, Save(name),
         // SaveMetagameInstantly, SaveMetagameDeferred. Museum [IL-names] LevelManager: RequestSave, QuickSave.
@@ -183,6 +189,7 @@ namespace TpcCoop.Game
             var app = Find(AppTypes);
             sb.AppendLine(Line("App.Level", Prop(app, AppLevelProp))); sb.AppendLine(Line("App.loading", Prop(app, LoadingProp)));
             sb.AppendLine(Line("App.quit to menu without saving", Method(app, QuitToMenu)));
+            sb.AppendLine(Line("ids: counter", Prop(Find(IdDirectory), IdNext))); sb.AppendLine(Line("ids: lookup", Method(Find(IdDirectory), IdLookup)));
             var lvType = Prop(app, AppLevelProp);
             if (lvType != null) { sb.AppendLine(Line("Level.GameTime", Prop(lvType.PropertyType, LevelGameTimeProp))); sb.AppendLine(Line("Level.FinanceManager", Prop(lvType.PropertyType, LevelFinanceProp))); }
             foreach (var n in ReconOnly)

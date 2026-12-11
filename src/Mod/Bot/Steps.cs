@@ -136,12 +136,46 @@ namespace TwoPointCoop.Mod.Bot
             else if (c.Elapsed - c.Get<float>("lastT") > 20f)
             {
                 GameTime gt = Game.GameTime;
-                string why = "clock stuck for " + (c.Elapsed - c.Get<float>("lastT")).ToString("0", CultureInfo.InvariantCulture) + " s: pausedByUser=" + gt.IsPausedByUser + " superPaused=" + gt.IsSuperPaused + " pausedByMenu=" + gt.IsPausedByMenu + " timeScaleIndex=" + gt.TimeScaleIndex;
+                string menus = PauseTimeMenus();
+                string why = "clock stuck for " + (c.Elapsed - c.Get<float>("lastT")).ToString("0", CultureInfo.InvariantCulture) + " s: pausedByUser=" + gt.IsPausedByUser + " superPaused=" + gt.IsSuperPaused + " pausedByMenu=" + gt.IsPausedByMenu + " timeScaleIndex=" + gt.TimeScaleIndex
+                    + " pauseTimeMenuOpen=" + Game.Level.HUD.IsPauseTimeMenuOpen + (menus.Length > 0 ? " menus=" + menus : "");
                 c.Note = why;
                 if (!c.Get<bool>("logged")) { c.State["logged"] = true; TestBot.Out("wait-days: " + why); }
                 if (gt.IsPausedByUser && c.Line.Opt("keep-paused") != "1") { gt.IsPausedByUser = false; c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: lifted the user pause"); }
+                // a menu that pauses time (star award, inbox, research, cutscene...) waits for a click nobody makes in an unattended run
+                if (Game.Level.HUD.IsPauseTimeMenuOpen && c.Line.Opt("keep-paused") != "1")
+                {
+                    string closed = ClosePauseTimeMenus();
+                    c.State["lastT"] = c.Elapsed; c.State["logged"] = false;
+                    TestBot.Out("wait-days: closed the time-pausing menu(s) " + (closed.Length > 0 ? closed : "(none found by type)"));
+                }
             }
             return StepResult.Pending;
+        }
+
+        /// <summary>Open menus that pause the game clock (IPauseTimeMenu), by type name, comma separated.</summary>
+        static string PauseTimeMenus()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            try
+            {
+                foreach (MenuBase m in Game.Level.HUD.FindAllMenus<MenuBase>(false) ?? new MenuBase[0])
+                    if (m is IPauseTimeMenu && !m.IsClosed() && !m.IsClosing()) names.Add(m.GetType().Name);
+            }
+            catch (System.Exception ex) { names.Add("? " + ex.GetType().Name); }
+            return string.Join(",", names.ToArray());
+        }
+
+        static string ClosePauseTimeMenus()
+        {
+            var names = new System.Collections.Generic.List<string>();
+            try
+            {
+                foreach (MenuBase m in Game.Level.HUD.FindAllMenus<MenuBase>(false) ?? new MenuBase[0])
+                    if (m is IPauseTimeMenu && !m.IsClosed() && !m.IsClosing()) { names.Add(m.GetType().Name); m.CloseMenuImmediately(); }
+            }
+            catch (System.Exception ex) { names.Add("? " + ex.GetType().Name + ": " + ex.Message); }
+            return string.Join(",", names.ToArray());
         }
 
         static StepResult WaitUntil(StepCtx c)

@@ -1,0 +1,26 @@
+# Two Point Campus co-op settings. Optional: the co-op window (F8) works without this file.
+# To use it, rename it to coop.cfg and keep it next to TPC.exe (the game folder).
+# Lines are key=value; '#' starts a comment. The window writes name, ip and port back here by itself.
+
+# Your name, shown to the other players.
+name=
+# The host's address you joined last (LAN, Tailscale/ZeroTier, or a public IP).
+ip=127.0.0.1
+# TCP port (Campus uses 7797, not Hospital's 7777). Must match on all copies.
+port=7797
+# Host: players including the host (2 to 4).
+max_players=4
+# Key that opens the co-op window (F1..F12). Ctrl+key hosts, Shift+key joins, Ctrl+Shift+key leaves.
+hotkey=F8
+# 0 = no co-op window (hotkeys and log only), if the window causes trouble.
+ui=1
+
+# Client: reconnect attempts after a lost link (0 = never), first wait in seconds (doubles each try), longest wait.
+retries=5
+retry_seconds=2
+retry_max_seconds=30
+# Host: seconds a joining player may take to load the campus before they are dropped.
+load_timeout=300
+
+# Host: 1 = let in a player whose co-op mod version differs. Expect things to go out of step.
+allow_other_version=0
