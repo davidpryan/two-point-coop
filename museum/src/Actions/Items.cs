@@ -55,6 +55,7 @@ namespace TpmCoop
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
             if (!replay && !Funds.Check(def.Cost, "that item", out refuse)) return false;
+            if (!replay && !CareerGate.ItemOk(def, out refuse)) return false;
             var it = Spawn(def, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), hostId, !replay);
             if (it == null) { refuse = "the game could not create the item"; return false; }
             ItemsExtra.ApplyLook(it, a);
