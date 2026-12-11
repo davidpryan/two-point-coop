@@ -268,6 +268,7 @@ Ready for once the join works (run with `-Scenario <name> -Names A,B`):
 
 ## Finding a crash without screen control
 
+- `-FailFastSeconds N` (default 20): once one copy crashes, aborts or ends with `fail>0`, the others are stopped N s later instead of waiting at a barrier or `wait-session` until their step timeouts (up to 10 min). The summary says "stopped early". `0` turns it off.
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
   When the process dies with no exception, the last `hit` lines in `LogOutput.log` name the hooks that were running.
 - `-Skip A,B` (`skip_patches=`) leaves patch classes out; `-Only A,B` (`only_patches=`) applies only those (the frame pump
