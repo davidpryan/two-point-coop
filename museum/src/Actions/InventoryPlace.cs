@@ -2,6 +2,7 @@ extern alias unitycore;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
+using EM = TPS.Core.Entities.EntityManager;
 using TPS.Core;
 using TPS.Core.Entities;
 using TPS.Game;
@@ -72,6 +73,7 @@ namespace TpmCoop
                     a.Args["xdef"] = Sys.S(r.XDef);
                     if (r.HasSeed) a.Args["seed"] = Sys.S(r.Seed);
                 }
+                DescribeRide(it, a);
             }
             catch (Exception ex) { CoopPlugin.Error("inventory place describe", ex); }
         }
@@ -95,7 +97,54 @@ namespace TpmCoop
             var d = BuildNet.Def<GameItemDefinition>(def);
             if (d == null || area == null) return null;
             CoopPlugin.Say("[coop] inventory place: nothing stored matches item def " + def + ", making a new one");
-            return Items.Spawn(d, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), 0, false);
+            it = Items.Spawn(d, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), 0, false);
+            ApplyRide(it, a);
+            return it;
+        }
+
+        /// <summary>A ride bought from the ride building menu (RideBuildingMenu_Item.OnClickBuyRide [asm 0x2a96b40]) is made on the
+        /// spot from a blueprint, not from a stored record: after PlaceInventoryItem the handler sets ECFunctional.Dysfunction = 0x80
+        /// (not built yet) and calls ECFunctional.Changed, calls Upgrade(blueprint quality, false) and adds the upgrade's build time to
+        /// ECExhibitRide.RideSecondsToBuild. Other copies spawned a plain base ride. The placing copy now sends those three values
+        /// (ulvl, dys, rsb) with the place, and a copy that has to make the ride applies them.</summary>
+        static void DescribeRide(GameItemInstance it, PlayerAction a)
+        {
+            if (it == null) return;
+            var e = it.Entity;
+            ECExhibitRide ride;
+            if (!EM.TryGetComponentData<ECExhibitRide>(e, out ride)) return;
+            a.Args["ulvl"] = Sys.S(it.UpgradeLevel);
+            a.Args["rsb"] = Sys.S(ride.RideSecondsToBuild);
+            ECFunctional f;
+            if (EM.TryGetComponentData<ECFunctional>(e, out f)) a.Args["dys"] = Sys.S((long)f.Dysfunction);
+        }
+
+        internal static void ApplyRide(GameItemInstance it, PlayerAction a)
+        {
+            if (it == null || a.Get("rsb") == "") return;
+            try
+            {
+                var e = it.Entity;
+                if (a.Get("dys") != "")
+                {
+                    ECFunctional f;
+                    if (EM.TryGetComponentData<ECFunctional>(e, out f))
+                    {
+                        f.Dysfunction = (Dysfunction)Sys.L(a.Get("dys"));
+                        EM.SetComponentData(e, f);
+                        ECFunctional.Changed(e);
+                    }
+                }
+                int lvl = Sys.I(a.Get("ulvl"), 0);
+                if (lvl > it.UpgradeLevel) it.Upgrade(lvl, false);
+                ECExhibitRide ride;
+                if (EM.TryGetComponentData<ECExhibitRide>(e, out ride))
+                {
+                    ride.RideSecondsToBuild = Sys.I(a.Get("rsb"), ride.RideSecondsToBuild);
+                    EM.SetComponentData(e, ride);
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("inventory place: ride state", ex); }
         }
 
         /// <summary>MoveItem inv=1 whose item this copy knows: if it is a stored exhibit (Inventory.ReturnedEntities), take it out of

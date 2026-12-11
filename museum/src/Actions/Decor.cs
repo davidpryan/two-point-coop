@@ -1,7 +1,9 @@
+extern alias unitycore;
 using System;
 using System.Collections.Generic;
 using System.Text;
 using HarmonyLib;
+using V3 = unitycore::UnityEngine.Vector3;
 using TPS.Core.Grid;
 using TPS.Game;
 using TwoPointCoop.Core.Coop;
@@ -26,6 +28,7 @@ namespace TpmCoop
         {
             ActionRegistry.OnOp("tiles", ApplyTiles);
             ActionRegistry.OnOp("wallpaper", ApplyWallpaper);
+            ActionRegistry.OnOp("itemwp", ApplyItemWallpaper);
             ActionRegistry.OnOp("landscape", ApplyLandscape);
         }
 
@@ -117,6 +120,29 @@ namespace TpmCoop
             }
             try { fa.OnTilesChanged(true, true, false, false); } catch (Exception ex) { CoopPlugin.Error("tiles refresh", ex); }
             if (!replay) BuildNet.Charge((long)mat.Cost * n, FinanceManager.BudgetType.Building);
+            return true;
+        }
+
+        /// <summary>itemwp: item, def (0 = erase), left, fill, x, y, z. Wallpaper on a procedural item (a built wall piece):
+        /// CursorModeWallpaper.AddItemWallpaper calls item.ProceduralBuilder.SetWallpaper(def or null in bulldoze mode, isLeftSide,
+        /// wallPosition, isFill, 2.0) and charges the cost [asm 0x2da3ea0]. It was never shared.</summary>
+        static bool ApplyItemWallpaper(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (BuildNet.AlreadyDone(a, replay)) return true;
+            var item = BuildNet.Item(BuildNet.L(a.Get("item")));
+            var pb = item != null ? item.ProceduralBuilder : null;
+            if (pb == null) { refuse = "no such wall item " + a.Get("item"); return false; }
+            FloorAreaWallpaperDefinition def = null;
+            long d = BuildNet.L(a.Get("def"));
+            if (d != 0)
+            {
+                def = BuildNet.Def<FloorAreaWallpaperDefinition>(d);
+                if (def == null) { refuse = "unknown wallpaper " + a.Get("def"); return false; }
+            }
+            var pos = new V3(BuildNet.Fl(a.Get("x")), BuildNet.Fl(a.Get("y")), BuildNet.Fl(a.Get("z")));
+            int n = pb.SetWallpaper(def, a.Get("left") == "1", pos, a.Get("fill") == "1", 2f);
+            if (!replay && def != null) BuildNet.Charge((long)def.Cost * n, FinanceManager.BudgetType.Building);
             return true;
         }
 
@@ -389,6 +415,29 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("wallpaper erase", ex); return true; }
         }
         static void Finalizer(St __state) { if (__state != null) Decor.Done(__state.A, 1); }
+    }
+
+    [HarmonyPatch(typeof(CursorModeWallpaper), nameof(CursorModeWallpaper.AddItemWallpaper))]
+    static class Wallpaper_Item
+    {
+        static bool Prefix(CursorModeWallpaper __instance, GameItemInstance item, bool isLeftSide, Unity.Mathematics.float3 wallPosition, bool isFill, out PlayerAction __state)
+        {
+            var pos = wallPosition;
+            return Decor.Gate(Decor.WallpaperMode, () =>
+            {
+                long id = item != null ? GameIds.HostId(item) : 0;
+                if (id == 0) return null;
+                var lm = LandscapeManager.Instance;
+                bool erase = lm != null && (int)lm.PlaceMode == 1;
+                var def = erase ? null : __instance.Wallpaper;
+                var a = BuildNet.Op("itemwp");
+                a.Args["item"] = BuildNet.S(id); a.Args["def"] = BuildNet.S(def != null ? BuildNet.DefId(def) : 0);
+                a.Args["left"] = isLeftSide ? "1" : "0"; a.Args["fill"] = isFill ? "1" : "0";
+                a.Args["x"] = BuildNet.F(pos.x); a.Args["y"] = BuildNet.F(pos.y); a.Args["z"] = BuildNet.F(pos.z);
+                return a;
+            }, out __state);
+        }
+        static void Postfix(PlayerAction __state) { Decor.Done(__state, 1); }
     }
 
     // ---- landscaping (the cursor mode's own methods: they only run for the player)
