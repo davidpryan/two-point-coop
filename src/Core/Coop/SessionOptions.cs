@@ -32,6 +32,9 @@ namespace TwoPointCoop.Core.Coop
         /// not counted while the host is away from its level or a player loads. 0 = never.
         /// </summary>
         public double SilenceSeconds = 30;
+        /// <summary>Lobby password. Host: "" = none, else a joiner must prove it knows it (SessionAuth: a one-time challenge, the
+        /// password itself never travels). Client: what to answer with.</summary>
+        public string Password = "";
         /// <summary>A client asks the host for a resync when the ordered stream has a gap this long.</summary>
         public double GapSeconds = 5;
         /// <summary>Client: a confirmed action that fails to replay here leaves this copy different from the host's in a way the

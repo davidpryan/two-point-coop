@@ -25,13 +25,21 @@ namespace TwoPointCoop.Core.Coop
         {
             _hostConn = conn;
             State = ClientState.Handshake;
+            SendHello(null);
+        }
+
+        /// <summary>The Hello; with the host's password challenge, a second one that answers it (SessionAuth).</summary>
+        void SendHello(string challenge)
+        {
+            int conn = _hostConn;
             var cur = _bridge.InLevel ? _bridge.LevelId : "";
+            string proof = challenge == null ? "" : ";" + SessionAuth.ProofKey + "=" + SessionAuth.Proof(_o.Password, challenge, !string.IsNullOrEmpty(_o.PlayerKey) ? _o.PlayerKey : _o.Name);
             var hello = new Message
             {
                 Type = MsgType.Hello, ProtocolVersion = Protocol.Version, Text = _o.Name, GameVersion = _bridge.GameVersion ?? "",
                 HasFingerprint = true, ModVersion = _o.ModVersion, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc),
                 PlayerKey = _o.PlayerKey ?? "", JoinFacts = JoinCheck.Encode(_o.Os, "-") + ";" + JoinCheck.RunKey + "=" + (_o.RunId ?? "").Replace(";", "").Replace("=", "")
-                    + (_o.PackSave && Squeeze.Works() ? ";" + Squeeze.FactKey + "=1" : ""), Area = cur ?? "",
+                    + (_o.PackSave && Squeeze.Works() ? ";" + Squeeze.FactKey + "=1" : "") + proof, Area = cur ?? "",
             };
             Send(conn, hello);
         }
@@ -68,6 +76,17 @@ namespace TwoPointCoop.Core.Coop
             switch (m.Type)
             {
                 case MsgType.Welcome: LocalIndex = m.PlayerId; break;
+                case MsgType.Challenge:
+                    if (State != ClientState.Handshake) break;
+                    if (string.IsNullOrEmpty(_o.Password))
+                    {
+                        const string need = "The host's game has a password: type it in the co-op window, then join again.";
+                        RejectReason = need; State = ClientState.Closed; Say("rejected: " + need); Raise(Rejected, need);
+                        try { _t.Disconnect(_hostConn); } catch (Exception) { }
+                        break;
+                    }
+                    SendHello(PlayerNames.Clean(m.Text, 64));
+                    break;
                 case MsgType.Reject:
                     // a refusal for now (the host is loading or saving its level): closed like a lost link, so the runner tries again
                     if (m.Retry) { Say("refused for now: " + m.Text); CloseClient(m.Text); break; }

@@ -17,6 +17,8 @@ namespace TwoPointCoop.Core.Coop
             // The load limit counts from the end of the save transfer: over a slow internet upload the transfer alone can take
             // longer than the limit. While bytes still flow, LoadStart follows the last progress (SentMark: save bytes off the link).
             public long SentMark; public bool Drained;
+            public double Tokens, FloodAt;   // flood limit (WithinFlood)
+            public double ActTokens = -1, ActAt;   // action request limit
             public byte[] Save; public int SaveAt; public bool EndSent;
             public readonly Dictionary<long, string> Answers = new Dictionary<long, string>();   // request id -> refusal (null = taken)
             public readonly Queue<long> AnswerOrder = new Queue<long>();
@@ -117,10 +119,69 @@ namespace TwoPointCoop.Core.Coop
         // ------------------------------------------------------------ connections
 
 
-        void HostConnected(int conn) { Say("connection " + conn + " opened; waiting for its hello"); }
+        // ---- the door (SecurityTest): connections not welcomed yet, joins per minute, a password, a flood limit
+
+        /// <summary>Connections waiting for their Hello at once; more are closed at once.</summary>
+        public const int MaxWaitingConnections = 8;
+        /// <summary>A connection that has not said Hello in this long is closed.</summary>
+        public const double HelloSeconds = 15;
+        /// <summary>Joins (save sent) per minute; more are refused for now (the joiner retries).</summary>
+        public const int JoinsPerMinute = 6;
+        /// <summary>Joins per minute of one returning player (its slot is kept), counted apart from new players'.</summary>
+        public const int RejoinsPerMinute = 12;
+        /// <summary>Messages a welcomed player may send: a burst of this many, refilled at FloodRate a second. Play sends ~15.</summary>
+        public const double FloodBurst = 600, FloodRate = 200;
+        /// <summary>Action requests a player may make: a burst of this many, refilled at ActionRate a second; more are refused
+        /// ("slow down"), not applied. A person clicking fast makes a few a second.</summary>
+        public const double ActionBurst = 60, ActionRate = 20;
+        /// <summary>Messages a connection may send before a valid Hello.</summary>
+        public const int MaxBeforeHello = 12;
+
+        sealed class Waiting { public double Since; public string Challenge; public int Count; }
+        readonly Dictionary<int, Waiting> _waiting = new Dictionary<int, Waiting>();
+        readonly Dictionary<string, Queue<double>> _joinsBy = new Dictionary<string, Queue<double>>(StringComparer.Ordinal);
+        readonly AuthFailures _authFail = new AuthFailures();
+
+        void HostConnected(int conn)
+        {
+            if (_waiting.Count >= MaxWaitingConnections)
+            {
+                Say("connection " + conn + " closed: " + _waiting.Count + " connections are already waiting for their hello");
+                try { _t.Disconnect(conn); } catch (Exception) { }
+                return;
+            }
+            var wt = new Waiting { Since = _now };
+            _waiting[conn] = wt;
+            if (!string.IsNullOrEmpty(_o.Password))
+            {
+                wt.Challenge = SessionAuth.NewChallenge();
+                Send(conn, new Message { Type = MsgType.Challenge, Text = wt.Challenge });
+            }
+            Say("connection " + conn + " opened; waiting for its hello");
+        }
+
+        void DoorTick()
+        {
+            foreach (var kv in _waiting.Where(kv => _now - kv.Value.Since > HelloSeconds).ToList())
+            {
+                _waiting.Remove(kv.Key);
+                Say("connection " + kv.Key + " closed: no hello in " + HelloSeconds + " s");
+                try { _t.Disconnect(kv.Key); } catch (Exception) { }
+            }
+        }
+
+        /// <summary>Token bucket per player: false = over the limit (the caller drops it).</summary>
+        bool WithinFlood(Peer p)
+        {
+            if (p.FloodAt == 0 && p.Tokens == 0) { p.Tokens = FloodBurst; p.FloodAt = _now; }
+            p.Tokens = Math.Min(FloodBurst, p.Tokens + (_now - p.FloodAt) * FloodRate); p.FloodAt = _now;
+            p.Tokens -= 1;
+            return p.Tokens >= 0;
+        }
 
         void HostDisconnected(int conn)
         {
+            _waiting.Remove(conn);
             Peer p;
             if (_byConn.TryGetValue(conn, out p)) DropPeer(p, "connection lost", false);
         }
@@ -150,6 +211,7 @@ namespace TwoPointCoop.Core.Coop
         void Reject(int conn, string text, bool retry = false)
         {
             Say("refusing connection " + conn + (retry ? " for now" : "") + ": " + text);
+            _waiting.Remove(conn);
             Send(conn, new Message { Type = MsgType.Reject, Text = text, Retry = retry });
             _closeAt.Add(new KeyValuePair<int, double>(conn, _now + 0.5));
         }
@@ -158,8 +220,23 @@ namespace TwoPointCoop.Core.Coop
         {
             Peer p;
             _byConn.TryGetValue(conn, out p);
-            if (m.Type == MsgType.Hello) { if (p == null) OnHello(conn, m); if (_byConn.TryGetValue(conn, out p)) p.LastHeard = _now; return; }
-            if (p == null) return;   // not welcomed: nothing else is taken from it
+            if (p == null)
+            {
+                // not welcomed: only a Hello is taken, and only a few messages at all
+                Waiting wt;
+                if (!_waiting.TryGetValue(conn, out wt)) return;   // refused or over the cap: on its way out
+                if (++wt.Count > MaxBeforeHello)
+                {
+                    _waiting.Remove(conn);
+                    Say("connection " + conn + " closed: " + wt.Count + " messages without a valid hello");
+                    try { _t.Disconnect(conn); } catch (Exception) { }
+                    return;
+                }
+                if (m.Type == MsgType.Hello) OnHello(conn, m, wt);
+                if (_byConn.TryGetValue(conn, out p)) { p.LastHeard = _now; _waiting.Remove(conn); }
+                return;
+            }
+            if (!WithinFlood(p)) { DropPeer(p, "it sent more than " + FloodRate + " messages a second (flooding)", true); return; }
             p.LastHeard = _now;
             switch (m.Type)
             {
@@ -193,7 +270,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Report: HostOnReport(p, v); break;
                 case Wire.Cursor:
                     p.Held = HeldText.Clean(Wire.Get(v, "hd"));
-                    p.CurX = Wire.GetFloat(v, "x"); p.CurY = Wire.GetFloat(v, "y"); p.CurZ = Wire.GetFloat(v, "z");
+                    p.CurX = PlayerNames.Coord(Wire.GetFloat(v, "x")); p.CurY = PlayerNames.Coord(Wire.GetFloat(v, "y")); p.CurZ = PlayerNames.Coord(Wire.GetFloat(v, "z"));
                     p.RttMs = (int)Wire.GetLong(v, "r", -1);
                     p.EchoT = Wire.GetLong(v, "t", -1); p.EchoAt = _now;
                     break;
@@ -204,17 +281,44 @@ namespace TwoPointCoop.Core.Coop
 
         // ------------------------------------------------------------ join
 
-        void OnHello(int conn, Message m)
+        void OnHello(int conn, Message m, Waiting wt)
         {
+            var facts = JoinCheck.Decode(m.JoinFacts);
+            if (!string.IsNullOrEmpty(_o.Password) && m.ProtocolVersion == Protocol.Version)
+            {
+                string proof; facts.TryGetValue(SessionAuth.ProofKey, out proof);
+                if (string.IsNullOrEmpty(proof)) return;   // the first Hello, sent before the challenge arrived: the answer follows
+                if (_authFail.Locked(_now)) { _waiting.Remove(conn); Reject(conn, "The host refused you: too many wrong passwords just now. Wait a minute, then try again."); return; }
+                string who = !string.IsNullOrEmpty(m.PlayerKey) ? m.PlayerKey : (m.Text ?? "");
+                if (wt.Challenge == null || !SessionAuth.Same(proof, SessionAuth.Proof(_o.Password, wt.Challenge, who)))
+                {
+                    _authFail.Add(_now);
+                    _waiting.Remove(conn);
+                    Say("connection " + conn + ": wrong password");
+                    Reject(conn, "The host refused you: wrong password.");
+                    return;
+                }
+            }
             if (m.ProtocolVersion != Protocol.Version)
             { Reject(conn, "The host refused you: " + Protocol.ProtocolRefusalText(_o.ModVersion, Protocol.Version, m.ModVersion, m.ProtocolVersion)); return; }
             if (!_bridge.InLevel) { Reject(conn, "The host is not in a hospital yet: try again in a moment.", true); return; }
             if (_levelAway) { Reject(conn, "The host is changing level (" + _awayWhy + "): try again in a moment.", true); return; }
-            string name = (m.Text ?? "").Trim();
+            string name = PlayerNames.Clean(m.Text);
             if (name.Length == 0) name = "Player";
-            string key = !string.IsNullOrEmpty(m.PlayerKey) ? m.PlayerKey : name;
+            string pk = PlayerNames.Clean(m.PlayerKey, PlayerNames.MaxKeyLength);
+            string key = !string.IsNullOrEmpty(pk) ? pk : name;
+            if (m.ProtocolVersion == Protocol.Version && _bridge.InLevel && !_levelAway)
+            {
+                // every join makes the host save (and pause): new players share JoinsPerMinute, a returning player (its slot is
+                // kept) has RejoinsPerMinute of its own, so players reconnecting over a bad line never block each other
+                bool back = _slotOf.ContainsKey(key);
+                Queue<double> q;
+                if (!_joinsBy.TryGetValue(back ? key : "", out q)) _joinsBy[back ? key : ""] = q = new Queue<double>();
+                while (q.Count > 0 && _now - q.Peek() >= 60) q.Dequeue();
+                if (q.Count >= (back ? RejoinsPerMinute : JoinsPerMinute)) { Reject(conn, "The host refused you for now: too many joins in the last minute. Trying again shortly.", true); return; }
+                q.Enqueue(_now);
+            }
 
-            var facts = JoinCheck.Decode(m.JoinFacts);
             string os; facts.TryGetValue(JoinCheck.OsKey, out os);
             var theirs = new JoinFacts { Game = m.GameVersion, Mod = m.ModVersion, Os = os ?? "", Dlcs = m.HasFingerprint ? Wire.CleanDlc(m.Dlcs) : null, Switches = "-" };
             var mine = new JoinFacts { Game = _bridge.GameVersion, Mod = _o.ModVersion, Os = _o.Os, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc), Switches = "-" };
@@ -225,7 +329,8 @@ namespace TwoPointCoop.Core.Coop
             // a returning player (same key) gets the same index; a stale connection of theirs is replaced
             string run; facts.TryGetValue(JoinCheck.RunKey, out run); run = run ?? "";
             var old = _peers.FirstOrDefault(x => x.Key == key && !x.Dropped);
-            if (old != null && string.IsNullOrEmpty(m.PlayerKey) && run != "" && old.Run != "" && run != old.Run)
+            run = PlayerNames.Clean(run, 40);
+            if (old != null && string.IsNullOrEmpty(pk) && run != "" && old.Run != "" && run != old.Run)
             {
                 // no player key, so the key is the name: this is someone else with the same name (another computer), not that
                 // player reconnecting. Replacing would throw the first out, whose reconnect would throw this one out, and so on.
@@ -453,6 +558,10 @@ namespace TwoPointCoop.Core.Coop
             a.Player = p.Index;
             a.Args.Remove("sys");   // only the host's own bookkeeping is kept out of "who did what": a client's action always shows
             if (!p.Active) { SendAnswer(p, v, "you are not in step with the host yet"); return; }
+            if (p.ActTokens < 0) { p.ActTokens = ActionBurst; p.ActAt = _now; }
+            p.ActTokens = Math.Min(ActionBurst, p.ActTokens + (_now - p.ActAt) * ActionRate); p.ActAt = _now;
+            if (p.ActTokens < 1) { SendAnswer(p, v, "slow down: too many requests at once"); return; }
+            p.ActTokens -= 1;
             if (_levelAway) { SendAnswer(p, v, "the host is changing level (" + _awayWhy + ")"); return; }
             string cached;
             if (p.Answers.TryGetValue(a.RequestId, out cached)) { SendAnswer(p, v, cached); return; }   // a retry: same answer, nothing applied twice
@@ -477,8 +586,16 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Tests: whether the host still holds a join snapshot (it should only for the frame it was taken in).</summary>
         public bool HoldsSnapshot { get { return _snapBytes != null || _snapPacked != null; } }
 
+        /// <summary>Host: a player's last cursor (x, y, z), or null.</summary>
+        public float[] CursorOf(int index)
+        {
+            var p = _peers.FirstOrDefault(x => x.Index == index && !x.Dropped);
+            return p == null ? null : new[] { p.CurX, p.CurY, p.CurZ };
+        }
+
         void HostTick()
         {
+            DoorTick();
             // the shared snapshot is only for joiners of the same frame; a late-game save is tens of MB, not kept after
             if (_snapBytes != null && _snapAt != _now) { _snapBytes = null; _snapPacked = null; _snapPackTried = false; }
             for (int i = _closeAt.Count - 1; i >= 0; i--)

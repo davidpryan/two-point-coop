@@ -46,7 +46,9 @@ namespace TwoPointCoop.Core.Coop
         public static PlayerAction ReadAction(Dictionary<string, string> v)
         {
             ActionKind kind;
-            if (!Enum.TryParse(Get(v, "kind"), out kind)) return null;
+            string ks = Get(v, "kind");
+            // a name only: Enum.TryParse also takes any number ("999"), which is no action at all
+            if (ks.Length == 0 || char.IsDigit(ks[0]) || ks[0] == '-' || !Enum.TryParse(ks, out kind) || !Enum.IsDefined(typeof(ActionKind), kind)) return null;
             var a = new PlayerAction { Player = (int)GetLong(v, "p"), RequestId = GetLong(v, "rid"), Kind = kind };
             foreach (var kv in v) if (kv.Key.StartsWith("a.", StringComparison.Ordinal)) a.Args[kv.Key.Substring(2)] = kv.Value;
             if (v.ContainsKey("blob")) a.Blob = FromB64(v["blob"]);

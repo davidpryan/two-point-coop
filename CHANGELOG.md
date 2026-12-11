@@ -6,6 +6,16 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.0 (2026-12-11)
+
+- Lobby password: type a password in the co-op window (or `password=` in `coop.cfg`) before hosting; players need the
+  same one to join. It never goes over the network. A wrong or missing one is refused with a clear message, and after
+  5 wrong tries in a minute the host stops answering guesses for that minute.
+- The host protects itself from strangers who reach its port: silent connections are closed, at most 6 new players can
+  join a minute, a player flooding the host is dropped, and broken packets are ignored (before, a single 12-byte packet
+  could make the host's game try to allocate gigabytes of memory). Names are limited to 32 characters.
+- Every player must update: this version does not connect to 0.13.x.
+
 ## Hospital 0.13.1 (2026-12-11)
 
 - Joining a big late-game hospital: when two players join at the same moment the host's game now pauses for the

@@ -17,7 +17,10 @@ namespace TwoPointCoop.Core.Net
         Bye = 20,
         /// <summary>A snapshot as the changes since a frame the player acknowledged (Snapdelta).
         /// Sent only to a player whose copy acknowledged a numbered snapshot.</summary>
-        SnapDelta = 21 }
+        SnapDelta = 21,
+        /// <summary>Host to a new connection when the game has a password: Text = a one-time challenge (hex) that the joiner's
+        /// Hello must answer (SessionAuth). Protocol 3.</summary>
+        Challenge = 22 }
 
     public class PlayerInfo
     {
@@ -117,10 +120,45 @@ namespace TwoPointCoop.Core.Net
         public DeltaBody Delta;
     }
 
+    /// <summary>
+    /// A BinaryReader for bytes off the wire (SecurityTest): a string or byte block longer than what is left in the message
+    /// is refused before anything is allocated. The plain reader allocates from the length prefix first, so a 12-byte
+    /// packet claiming a 2 GB string made the game try to allocate gigabytes.
+    /// </summary>
+    public sealed class SafeReader : BinaryReader
+    {
+        public SafeReader(Stream s) : base(s, Encoding.UTF8) { }
+        long Left { get { return BaseStream.Length - BaseStream.Position; } }
+        public override string ReadString()
+        {
+            int len = 0, shift = 0;
+            while (true)
+            {
+                if (shift > 28) throw new InvalidDataException("Bad string length");
+                byte b = ReadByte();
+                len |= (b & 0x7f) << shift; shift += 7;
+                if ((b & 0x80) == 0) break;
+            }
+            if (len < 0 || len > Left) throw new InvalidDataException("String of " + len + " bytes past the end of the message");
+            return len == 0 ? "" : Encoding.UTF8.GetString(base.ReadBytes(len));
+        }
+        public override byte[] ReadBytes(int count)
+        {
+            if (count < 0 || count > Left) throw new InvalidDataException("Block of " + count + " bytes past the end of the message");
+            return base.ReadBytes(count);
+        }
+        public override char[] ReadChars(int count)
+        {
+            if (count < 0 || count > Left) throw new InvalidDataException("Block of " + count + " chars past the end of the message");
+            return base.ReadChars(count);
+        }
+    }
+
     public static class Protocol
     {
         /// <summary>2: compact entity frames (EntityWire, quantised deltas), the snapshot may travel deflated (join.info "z"). A protocol 1 peer is refused with the usual version text.</summary>
-        public const int Version = 2;
+        /// <summary>3: lobby passwords (Challenge, a Hello's "pw" join fact).</summary>
+        public const int Version = 3;
 
         // Issue #50 / #121: the words for a refused join, shared by the host's answer to a Hello (Session) and the
         // joiner's own reading of the Steam lobby (P2PTransport), so both say the same thing.
@@ -258,6 +296,9 @@ namespace TwoPointCoop.Core.Net
                 case MsgType.Bye:
                     w.Write(m.Text ?? "");
                     break;
+                case MsgType.Challenge:
+                    w.Write(m.Text ?? "");
+                    break;
                 case MsgType.Welcome:
                     w.Write(m.PlayerId);
                     w.Write(m.Text ?? "");
@@ -352,7 +393,7 @@ namespace TwoPointCoop.Core.Net
         public static Message Decode(byte[] data)
         {
             using (var ms = new MemoryStream(data))
-            using (var r = new BinaryReader(ms, Encoding.UTF8))
+            using (var r = new SafeReader(ms))
             {
                 var m = new Message { Type = (MsgType)r.ReadByte() };
                 switch (m.Type)
@@ -391,6 +432,9 @@ namespace TwoPointCoop.Core.Net
                         break;
                     case MsgType.Bye:
                         if (r.BaseStream.Position < r.BaseStream.Length) m.Text = r.ReadString();
+                        break;
+                    case MsgType.Challenge:
+                        m.Text = r.ReadString();
                         break;
                     case MsgType.Game:
                         m.Text = r.ReadString();

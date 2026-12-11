@@ -38,7 +38,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 ## Commands
 
 - Build: `tools/build-mod.sh <TPH_Data/Managed>` (in the cloud: `/mnt/user-data/uploads/TPH/TPH_Data/Managed`, copy at `/mnt/project-files/.ref/tph-1.30.0-managed/`).
-- Test: `tools/test.sh` (game-free suites + reflect-check). Internet tier (stalls, dead links, shared upload, far-away/mobile/slow-upload profiles, UPnP) and big-save joins (`BigJoin`, `COOP_BIGJOIN_MB`): `docs/INTERNET.md`.
+- Test: `tools/test.sh` (game-free suites + reflect-check). Internet tier (stalls, dead links, shared upload, far-away/mobile/slow-upload profiles, UPnP) and big-save joins (`BigJoin`, `COOP_BIGJOIN_MB`): `docs/INTERNET.md`. Host security (password, limits, fuzzing): `docs/SECURITY.md`.
 - Hooks: `tools/hook-inventory/run.sh <Managed> bin/TwoPointCoop.dll`, then rename the `game` line to `1.30.0` into `hooks/hooks-1.30.0.txt`.
 - After a game update: `tools/fingerprint/run.sh check|suggest|make <Managed>` (fingerprints in `hooks/fingerprints-1.30.0.txt`), see `docs/RELEASING.md`.
 - Version: `tools/version.sh set hospital X.Y.Z` plus a `## Hospital X.Y.Z (date)` CHANGELOG entry (CI runs `--check`).

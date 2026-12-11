@@ -165,7 +165,7 @@ namespace TwoPointCoop.Core.Coop
             if (b == null || b.Length < 8) return null;
             try
             {
-                var r = new BinaryReader(new MemoryStream(b));
+                var r = new TwoPointCoop.Core.Net.SafeReader(new MemoryStream(b));
                 if (r.ReadInt32() != Magic) return null;
                 var s = new CareerState { Sandbox = r.ReadBoolean(), Silver = r.ReadInt32(), SilverCumulative = r.ReadInt32() };
                 s.Unlocks = ReadList(r); s.Research = ReadList(r); s.Available = ReadList(r);

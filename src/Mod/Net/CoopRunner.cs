@@ -146,7 +146,7 @@ namespace TwoPointCoop.Mod.Net
             if (string.IsNullOrEmpty(name) && steam) name = SteamLink.PersonaName();
             if (string.IsNullOrEmpty(name)) name = host ? "Host" : "Player";
             // the session prefixes its own lines with "[coop] host <name>: " / "[coop] client <name>: "
-            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key };
+            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key, Password = Settings.Password ?? "" };
             bridge.LocalName = name;
             if (host) bridge.BeginHosting();   // a client becomes Client only when it starts loading the host's save
             // test copies only: "netsim=" in coop-test.flag puts a simulated network between the session and the transport
