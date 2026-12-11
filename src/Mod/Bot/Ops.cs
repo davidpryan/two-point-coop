@@ -262,21 +262,28 @@ namespace TwoPointCoop.Mod.Bot
                 BlueprintFloorPlan bp = bl.CurrentBlueprintFloorPlan;
                 if (bp == null) return StepResult.Fail("no blueprint after TransitionToNewRoomState");
                 bp.AutoFlowActive = false;
-                bool placed = auto ? PlaceBlueprintAuto(l, bp, w, h, out x, out z) : PlaceBlueprintAt(l, bp, x, z, w, h);
-                if (!placed && force && bp.Tiles != null) { TestBot.Out("build-room: force=1, sending an invalid blueprint at " + x + "," + z); placed = true; }
-                if (!placed) { Cancel(bl); return StepResult.Fail("no valid " + w + "x" + h + " tiles " + (auto ? "found" : "at " + x + "," + z) + " (ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + ")"); }
                 // The greedy layout can box itself in (items placed in a corner block the next one, or leave an item
-                // unreachable: ValidRoomItems=False), so retry with different scan orders before giving up.
-                string missing = null; bool laidOut = false;
-                for (int layout = 0; layout < LayoutCount && !laidOut; layout++)
+                // unreachable: ValidRoomItems=False), so retry with different scan orders; with auto, a crowded spot (a door
+                // facing another room's wall) moves on to the next spot.
+                string missing = null; bool laidOut = false; bool placed = false;
+                for (int spot = 0; spot < (auto ? AutoSpots : 1) && !laidOut; spot++)
                 {
-                    if (layout > 0) ClearBlueprintItems(bp);
-                    missing = FillRequiredItems(l, bp, w, h, layout);
-                    if (missing != null) continue;
-                    bp.Validate();
-                    laidOut = bp.CanBeBuilt || bp.ValidRoomItems || force || !bp.ValidFloorTiles;
-                    if (!laidOut) missing = "layout " + layout + " left ValidRoomItems=False";
+                    if (spot > 0) { ClearBlueprintItems(bp); TestBot.Out("build-room: " + missing + " at " + x + "," + z + "; trying another spot"); }
+                    placed = auto ? PlaceBlueprintAuto(l, bp, w, h, spot, out x, out z) : PlaceBlueprintAt(l, bp, x, z, w, h);
+                    if (!placed && force && bp.Tiles != null) { TestBot.Out("build-room: force=1, sending an invalid blueprint at " + x + "," + z); placed = true; }
+                    if (!placed) break;
+                    for (int layout = 0; layout < LayoutCount && !laidOut; layout++)
+                    {
+                        if (layout > 0) ClearBlueprintItems(bp);
+                        missing = FillRequiredItems(l, bp, w, h, layout);
+                        if (missing != null) continue;
+                        bp.Validate();
+                        laidOut = bp.CanBeBuilt || bp.ValidRoomItems || force || !bp.ValidFloorTiles;
+                        if (!laidOut) missing = "layout " + layout + " left ValidRoomItems=False";
+                    }
                 }
+                if (!placed && missing == null) { Cancel(bl); return StepResult.Fail("no valid " + w + "x" + h + " tiles " + (auto ? "found" : "at " + x + "," + z) + " (ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + ")"); }
+                if (!placed) { Cancel(bl); return StepResult.Fail("could not place required item(s) at any of the first spots: " + missing); }
                 if (missing != null && force) { TestBot.Out("build-room: force=1, continuing without: " + missing); missing = null; }
                 if (missing != null) { Cancel(bl); return StepResult.Fail("could not place required item(s): " + missing); }
                 bp.Validate();
@@ -315,7 +322,11 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         /// <summary>Scan the bought hospital maps for the first anchor where a w x h blueprint is valid.</summary>
-        static bool PlaceBlueprintAuto(Level l, BlueprintFloorPlan bp, int w, int h, out int ox, out int oz)
+        static bool PlaceBlueprintAuto(Level l, BlueprintFloorPlan bp, int w, int h, out int ox, out int oz) { return PlaceBlueprintAuto(l, bp, w, h, 0, out ox, out oz); }
+
+        /// <summary>The skip-th valid spot (0 = first). build-room tries later spots when a crowded one leaves no valid item layout
+        /// (a door facing another room's wall).</summary>
+        static bool PlaceBlueprintAuto(Level l, BlueprintFloorPlan bp, int w, int h, int skip, out int ox, out int oz)
         {
             ox = oz = 0;
             int tries = 0;
@@ -327,7 +338,7 @@ namespace TwoPointCoop.Mod.Bot
                     {
                         if (!MostlyIndoor(hm, gx, gz, w, h)) continue;
                         if (++tries > 600) return false;
-                        if (PlaceBlueprintAt(l, bp, gx, gz, w, h)) { ox = gx; oz = gz; return true; }
+                        if (PlaceBlueprintAt(l, bp, gx, gz, w, h)) { if (skip-- > 0) continue; ox = gx; oz = gz; return true; }
                     }
             }
             return false;
@@ -347,7 +358,7 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>Place each required item (door first) by trying tile positions and wall-edge offsets until the game's own
         /// validation marks the item valid. Returns null when all are placed, else the names that were not.</summary>
-        const int LayoutCount = 4;
+        const int LayoutCount = 4, AutoSpots = 8;
 
         static void ClearBlueprintItems(BlueprintFloorPlan bp)
         {
