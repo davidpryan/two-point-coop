@@ -64,7 +64,7 @@ namespace TwoPointCoop.Core
         }
 
         public byte[] Encode() { var ms = new MemoryStream(); var w = new BinaryWriter(ms); Write(w); w.Flush(); return ms.ToArray(); }
-        public static ApplicantData Decode(byte[] data) { return Read(new BinaryReader(new MemoryStream(data))); }
+        public static ApplicantData Decode(byte[] data) { return Read(new TwoPointCoop.Core.Net.SafeReader(new MemoryStream(data))); }
 
         /// <summary>Identity of an applicant for matching a loaded pool against the host's list: definition, sex, rank, name and
         /// experience (to 0.01). Two applicants with the same fingerprint are interchangeable for a hire.</summary>
@@ -120,7 +120,7 @@ namespace TwoPointCoop.Core
         /// <summary>Throws on truncated or absurd data (the caller treats that as a bad snapshot).</summary>
         public static BindManifest Decode(byte[] data)
         {
-            var r = new BinaryReader(new MemoryStream(data));
+            var r = new TwoPointCoop.Core.Net.SafeReader(new MemoryStream(data));
             var m = new BindManifest { Epoch = r.ReadInt32() };
             int n = r.ReadInt32();
             if (n < 0 || n > 5000000) throw new InvalidDataException("bad manifest count " + n);

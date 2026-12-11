@@ -56,6 +56,15 @@ The game versions differ. Steam updates games on its own; restart Steam, make su
 
 Install or enable the same DLC (Steam: the game's Properties > DLC), or both play without it.
 
+### "wrong password" / "The host's game has a password"
+
+Type the host's password in the **Password** box of the co-op window (or `password=` in `coop.cfg`) and join again. It
+must match exactly (letters are case sensitive). "too many wrong passwords just now": wait a minute.
+
+### "too many joins in the last minute"
+
+The host lets at most 6 new players join a minute. Your game tries again by itself.
+
 ### "the game is full"
 
 At most 4 players including the host (Museum: `max_players=` on the host). Someone has to leave first.

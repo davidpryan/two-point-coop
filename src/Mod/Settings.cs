@@ -22,6 +22,8 @@ namespace TwoPointCoop.Mod
         // AUTOTEST (test bot, src/Mod/Bot): scenario name from "autotest=<name>" in coop.cfg; empty = bot off.
         public static string AutoTest = "";
         public static string PlayerName = "";
+        /// <summary>Lobby password ("password=" in coop.cfg; "" = none). Host: required from joiners. Joining: the host's.</summary>
+        public static string Password = "";
         public static int Retries = 5;
         public static float RetrySeconds = 2f, RetryMaxSeconds = 30f;
         public static float LoadTimeoutSeconds = 300f;
@@ -55,6 +57,7 @@ namespace TwoPointCoop.Mod
                     else if (k == "port") { int p; if (int.TryParse(v, out p)) Port = p; }
                     else if (k == "autotest") AutoTest = v;
                     else if (k == "name") PlayerName = v;
+                    else if (k == "password") Password = v;
                     else if (k == "retries") { int n; if (int.TryParse(v, out n) && n >= 0) Retries = n; }
                     else if (k == "retry_seconds") { float f; if (TryF(v, out f) && f > 0f) RetrySeconds = f; }
                     else if (k == "retry_max_seconds") { float f; if (TryF(v, out f) && f > 0f) RetryMaxSeconds = f; }
@@ -79,7 +82,7 @@ namespace TwoPointCoop.Mod
             try
             {
                 string path = Path.Combine(Directory.GetCurrentDirectory(), "coop.cfg");
-                var values = new Dictionary<string, string> { { "name", PlayerName ?? "" }, { "ip", HostIp ?? "" }, { "port", Port.ToString() } };
+                var values = new Dictionary<string, string> { { "name", PlayerName ?? "" }, { "ip", HostIp ?? "" }, { "port", Port.ToString() }, { "password", Password ?? "" } };
                 var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path)) : new List<string>();
                 var done = new HashSet<string>();
                 for (int i = 0; i < lines.Count; i++)

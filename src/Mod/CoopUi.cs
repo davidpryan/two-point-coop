@@ -28,7 +28,7 @@ namespace TwoPointCoop.Mod
         /// <summary>Live ping markers (every player, ourselves included); drawn by Overlay.</summary>
         public static readonly PingBoard Pings = new PingBoard();
         static Vector3 _lastWorld; static bool _haveWorld;   // the last world point under the pointer while it was NOT over the window (the Ping button uses it)
-        string _nameText, _ipText, _portText, _codeText = "";
+        string _nameText, _ipText, _portText, _codeText = "", _pwText = "";
         int _linkSel;                               // 0 = TCP (LAN / VPN), 1 = Steam
         bool _inited;
         List<KeyValuePair<ulong, string>> _friends = new List<KeyValuePair<ulong, string>>();
@@ -89,6 +89,7 @@ namespace TwoPointCoop.Mod
         {
             _inited = true;
             _nameText = Settings.PlayerName ?? "";
+            _pwText = Settings.Password ?? "";
             _ipText = Settings.HostIp ?? "";
             _portText = Settings.Port.ToString();
             try { _key = (KeyCode)Enum.Parse(typeof(KeyCode), Settings.Hotkey, true); } catch (Exception) { _key = KeyCode.F8; Log.Write("coop.cfg: bad hotkey '" + Settings.Hotkey + "', using F8"); }
@@ -355,6 +356,7 @@ namespace TwoPointCoop.Mod
         void Commit()
         {
             Settings.PlayerName = (_nameText ?? "").Trim();
+            Settings.Password = _pwText ?? "";
             int p; if (int.TryParse((_portText ?? "").Trim(), out p) && CoopController.ValidPort(p)) Settings.Port = p;
             if (!string.IsNullOrEmpty((_ipText ?? "").Trim())) Settings.HostIp = _ipText.Trim();
             string err = Settings.Save();
@@ -368,6 +370,10 @@ namespace TwoPointCoop.Mod
             GUILayout.BeginHorizontal();
             GUILayout.Label("Your name", GUILayout.Width(80));
             GUI.SetNextControlName("coop.name"); _nameText = GUILayout.TextField(_nameText ?? "", 24);
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(new GUIContent("Password", "Host: players must type it to join (empty = none). Joining: the host's password."), GUILayout.Width(80));
+            GUI.SetNextControlName("coop.pw"); _pwText = GUILayout.PasswordField(_pwText ?? "", '*', 64);
             GUILayout.EndHorizontal();
             int sel = GUILayout.Toolbar(_linkSel, LinkNames);
             if (sel != _linkSel) Later(() => _linkSel = sel);

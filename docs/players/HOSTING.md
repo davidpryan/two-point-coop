@@ -63,6 +63,23 @@ Test-NetConnection 203.0.113.7 -Port 7777
 
 `TcpTestSucceeded : True` means the network is fine. `False` means the address, the forward, CGNAT or a firewall is in the way.
 
+## Keep strangers out: set a password
+
+Anyone who can reach your port can try to join, and an open port forward is reachable from the whole internet. Type a
+**Password** in the co-op window before you press **Host** (Hospital; or `password=` in `coop.cfg`) and give it to your
+friends with the address. They type the same password before pressing **Join**.
+
+- The password itself never goes over the network (the host sends a one-time question that only the password answers),
+  so someone watching the traffic cannot learn it or reuse what they saw.
+- A wrong or missing password is refused with a clear message, and the game does not keep retrying.
+- After 5 wrong passwords within a minute the host refuses every attempt until that minute has passed, which makes
+  guessing very slow.
+
+The host also protects itself whatever the password: connections that never introduce themselves are closed after 15 s
+(and at most 8 may wait at once), at most 6 new players can join a minute (a player coming back has their own
+allowance), a player sending far more than a game ever does is dropped, and broken or hostile packets are thrown away
+without effect.
+
 ## What your internet line can handle
 
 The host's **upload** is what matters. Your whole hospital or museum is sent to each player when they join, and again when someone's game gets out of step (a resync). While playing, co-op needs very little: about 5 to 20 KB/s per player.

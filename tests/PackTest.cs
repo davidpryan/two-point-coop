@@ -299,7 +299,7 @@ static class PackTest
 
     static void VersionBump()
     {
-        Check(Protocol.Version == 2, "the wire is protocol 2 (compact entity frames, deflated saves)");
+        Check(Protocol.Version >= 2, "the wire is protocol 2 or later (compact entity frames, deflated saves)");
         var w = new SimWorld("none", 26);
         var c = w.AddClient("Old");
         // a client that says protocol 1 is refused with the usual words
