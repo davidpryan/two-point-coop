@@ -11,6 +11,7 @@ barrier joined
 include coop-two
 include client-actions
 include staff-actions
+include conflicts
 
 expect-no-resync
 digest

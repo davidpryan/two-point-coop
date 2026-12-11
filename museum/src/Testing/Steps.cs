@@ -18,7 +18,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
-            "hire", "include", "section", // handled by Bot.Expand at load; never run
+            "hire", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
@@ -33,6 +33,7 @@ namespace TpmCoop.Testing
                 case "wait-session": return 600;
                 case "barrier": return 300;
                 case "hire": return 120;
+                case "expect-change": return 90;
                 case "expect": return 120;
                 case "expect-same-digest": return 30;
                 case "speed": case "pause": case "ticket": return 30;
@@ -70,6 +71,8 @@ namespace TpmCoop.Testing
                 case "pause": return Pause(c);
                 case "ticket": return Ticket(c);
                 case "hire": return Hire(c);
+                case "mark": return MarkKey(c);
+                case "expect-change": return ExpectChange(c);
                 case "digest": Bot.Out("DIGEST " + DigestLine()); return StepResult.Pass();
                 case "expect": return Expect(c);
                 case "expect-same-digest": return Sync.SameDigest(c);
@@ -228,6 +231,39 @@ namespace TpmCoop.Testing
             try { ok = Compare(h, op, want); } catch (ArgumentException ex) { return StepResult.Fail(ex.Message); }
             string m = key + "=" + have + " " + op + " " + want.ToString("0.##", Inv);
             return ok ? StepResult.Pass(m) : StepResult.Fail(m);
+        }
+
+        static readonly Dictionary<string, double> Marks = new Dictionary<string, double>();
+
+        /// <summary>"mark &lt;key&gt;": remembers a digest number for expect-change (waits while joining).</summary>
+        static StepResult MarkKey(StepCtx c)
+        {
+            if (!Settled(c)) return StepResult.Pending;
+            string key = c.Line.Arg(0), have;
+            if (!TryGet(key, out have)) return StepResult.Fail("unknown digest key '" + key + "'");
+            double h = Num(have, double.NaN);
+            if (double.IsNaN(h)) return StepResult.Fail(key + "=" + have + " is not a number");
+            Marks[key] = h;
+            return StepResult.Pass(key + "=" + have);
+        }
+
+        /// <summary>"expect-change &lt;key&gt; &lt;delta&gt; [settle=5]": waits until the key is exactly mark+delta and stays there for
+        /// settle seconds; fails at once if it goes past (e.g. two hires of one applicant when both copies pressed at once).</summary>
+        static StepResult ExpectChange(StepCtx c)
+        {
+            if (Runner.FatalError != null) return StepResult.Fail("co-op stopped: " + Runner.FatalError);
+            if (!Settled(c)) return StepResult.Pending;
+            string key = c.Line.Arg(0), have;
+            double mark, delta = Num(c.Line.Arg(1), double.NaN);
+            if (double.IsNaN(delta)) return StepResult.Fail("usage: expect-change <key> <delta> [settle=5]");
+            if (!Marks.TryGetValue(key, out mark)) return StepResult.Fail("no mark for '" + key + "' (run: mark " + key + ")");
+            if (!TryGet(key, out have)) return StepResult.Fail("unknown digest key '" + key + "'");
+            double d = Num(have, double.NaN) - mark;
+            c.Note = key + " changed by " + d.ToString("0.##", Inv) + ", want " + delta.ToString("0.##", Inv);
+            if (Math.Abs(d) > Math.Abs(delta) + 1e-6 && Math.Sign(d) == Math.Sign(delta == 0 ? d : delta)) return StepResult.Fail(c.Note);
+            if (Math.Abs(d - delta) > 1e-6) { c.State.Remove("at"); return StepResult.Pending; }
+            if (!c.State.ContainsKey("at")) c.State["at"] = c.Elapsed;
+            return c.Elapsed - c.Get<double>("at") >= c.Line.OptNum("settle", 5) ? StepResult.Pass(c.Note) : StepResult.Pending;
         }
 
         // ---- player actions (the button paths)

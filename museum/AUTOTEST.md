@@ -164,13 +164,15 @@ turns that off) on top of the muted low-settings file.
 | `expect-no-resync [allow=N]` | no desync notices, resyncs or failed replays | |
 | `quit` | writes DONE, leaves the session, quits | `TPS.Core.Utils.Misc.QuitGame.Quit` |
 | `hire [pool=N]` | opens the first applicant's CV (any pool, or pool N) and presses Hire, then waits until `n.staff` goes up; on a client it is a request | `HireMenuCVUI.OpenMenu` + `OnHire` |
+| `mark <key>` | remembers a digest number for `expect-change` | |
+| `expect-change <key> <delta> [settle=5]` | waits until the key is exactly mark+delta and stays there `settle` s; fails at once if it goes past (something applied twice) | |
 | `include <name> [section=body] [as=tag]` | splices another scenario's steps in at load, so several scenarios share one boot and one join: only its lines between `section body` and the next `section` line (the whole file if it has none). Its barriers become `<tag>/<name>` (tag = the name, a repeat gets `#2`), its steps log as `<tag>: ...`. No role filter on the include line; nesting up to 4 | `Bot.Expand` |
 | `section <name>` | a marker for `include` only; dropped at load | |
 
 Timing: every PASS/FAIL line ends `[N s]` (how long that step took), and before `AUTOTEST DONE` the bot writes
 `TIMING load= patches= first-step= level= session= join= end= steps=` (seconds since the process started; `join` = from the
 `join` step to an active session) and `TIMING slowest ...` (the five longest steps). `coop-suite` = `coop-two` and
-`client-actions` and `staff-actions` (hiring from both sides) on one boot and one join.
+`client-actions` and `staff-actions` (hiring from both sides) and `conflicts` (competing commands: both copies pause, set speed, hire the same applicant and set the ticket price at the same moment, then must agree with nothing applied twice) on one boot and one join.
 
 Scenarios now: `smoke-solo` (one copy: sandbox, speed, pause, quit) and `coop-two` (A hosts a sandbox, B makes a career and
 joins; speed and pause from both sides; digest compares; no-resync check).

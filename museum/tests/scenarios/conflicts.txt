@@ -1,0 +1,58 @@
+# Competing commands: host and client act on the same thing at the same moment (right after a barrier release).
+# A = host, B = client. Each block ends with both copies agreeing and nothing applied twice.
+log conflicts starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include conflicts" takes
+[host] speed 3
+barrier start
+[client] expect-same-digest keys=speed,paused,n.staff timeout=60
+
+# Both press pause at once: two toggles must not cancel out. Each copy presses until paused, then both agree.
+barrier pause-go
+pause on
+barrier both-paused
+[client] expect-same-digest keys=paused timeout=30
+expect paused = 1
+barrier unpause-go
+pause off
+barrier both-unpaused
+[client] expect-same-digest keys=paused timeout=30
+
+# Both pick the same speed at once from speed 1: no overshoot, both end on 2.
+[host] speed 1
+barrier speed-set
+[client] expect-same-digest keys=speed timeout=30
+barrier speed-go
+speed 2
+barrier both-speed
+wait-seconds 3
+[client] expect-same-digest keys=speed timeout=30
+expect speed = 2
+
+# Both hire the same applicant (the first one in the first non-empty pool) at once: one hire only.
+barrier hire-ready
+mark n.staff
+barrier hire-go
+hire
+barrier both-hired
+expect-change n.staff 1 settle=10
+[client] expect-same-digest keys=n.staff timeout=60
+
+# Both set the same ticket price at once.
+barrier ticket-go
+ticket 18
+barrier both-ticket
+[client] expect-same-digest keys=ticket timeout=30
+expect ticket = 18
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
