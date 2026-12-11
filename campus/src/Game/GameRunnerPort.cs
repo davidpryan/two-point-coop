@@ -8,26 +8,24 @@ namespace TpcCoop.Game
     /// Names.QuitToMenu); unconfirmed until the recon run. Join flow hooks come with plan step 3.</summary>
     public sealed class GameRunnerPort : IRunnerGame
     {
-        readonly Type _level;
-        readonly PropertyInfo _loading;
+        readonly Type _level, _app;
+        readonly PropertyInfo _loading, _appLoading;
 
         public GameRunnerPort()
         {
             _level = Names.Find(Names.LevelManager);
             _loading = Names.Prop(_level, Names.LoadingProp);
+            _app = Names.Find(Names.AppTypes);
+            _appLoading = Names.Prop(_app, Names.LoadingProp);   // Hospital: App.IsLoading [IL]
         }
 
-        public bool Busy
+        public bool Busy { get { return Flag(_level, _loading) || Flag(_app, _appLoading); } }
+
+        static bool Flag(Type t, PropertyInfo p)
         {
-            get
-            {
-                try
-                {
-                    var lm = Names.Singleton(_level);
-                    return lm != null && _loading != null && (bool)_loading.GetValue(lm, null);
-                }
-                catch (Exception) { return false; }
-            }
+            if (t == null || p == null) return false;
+            try { var o = Names.Singleton(t); return o != null && Convert.ToBoolean(p.GetValue(o, null)); }
+            catch (Exception) { return false; }
         }
 
         /// <summary>Only quits to the menu when the host's campus may be loaded (JoinMachine.HostDataLoaded): a player who
