@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.12 (2026-12-11)
+
+- Test bot: coop-joinedge waits on barriers (edited1, held3) before the client leaves, so the client never rejoins in the middle of the host's held hire.
+- Test bot: `hire` on the host runs the clock at top speed while the applicant pool is empty and puts the speed back afterwards (`fast=0` opts out); hires waited 38-44 s each.
+
 ## Hospital 0.14.11 (2026-12-11)
 
 - Test bot: `move-item` puts down the item a `pick-up-item` step left on the cursor; coop-contest waits for each refused try before the editor is released.
