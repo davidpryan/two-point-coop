@@ -81,7 +81,7 @@ namespace TpmCoop
             return false;
         }
 
-        static T FindUi<T>() where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
+        internal static T FindUi<T>() where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
         {
             try
             {
