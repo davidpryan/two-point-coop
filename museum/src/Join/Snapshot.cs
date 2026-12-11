@@ -99,6 +99,10 @@ namespace TpmCoop
             public byte[] File;
         }
 
+        /// <summary>A museum save is hundreds of KB; anything under this is an unfinished or failed write (never load it: live round 10
+        /// the client died natively on a 0-byte save).</summary>
+        const int MinSaveBytes = 4096;
+
         public static byte[] HostSave()
         {
             var app = GameApp.Instance;
@@ -134,30 +138,26 @@ namespace TpmCoop
                 // [guess] SaveRepairedLevel writes synchronously. If the write went to a worker instead, wait a little on this (main)
                 // thread: IGameBridge.SaveSnapshot must return the bytes at once. Short polls only (at most ~0.5 s; the host is paused
                 // for joins anyway); the redirect stays set while the save system is busy, so a late write still goes to scratch.
-                for (int i = 0; i < 20 && !File.Exists(path); i++)
+                // Live round 10: SaveRepairedLevel only queues a save ticket (returns Undefined); the game's Update runs the queue later,
+                // after the redirect was cleared, so the real write went to the level's own slot file and the scratch file stayed
+                // 0 bytes (the client then died loading an empty save). Drive the queue here, on the main thread, with the redirect
+                // still set, until the scratch file is complete: the writer has closed it, its size holds still and the save
+                // system is idle. At most ~8 s (the host's game is held for joins anyway).
+                long last = -1; int pumps = 0; var sw = System.Diagnostics.Stopwatch.StartNew();
+                while (sw.ElapsedMilliseconds < 8000)
                 {
-                    if (!SaveBusy(ss) && i >= 2) break;
-                    Thread.Sleep(25);
-                }
-                // The file can appear before the writer is done (live round 8: SaveRepairedLevel returned Undefined, the file existed at
-                // once, and the client died natively loading it [guess: a cut-off save]). Wait, at most ~3 s, until the save system is
-                // idle, the writer has closed the file and its size holds still across two polls.
-                if (File.Exists(path))
-                {
-                    long last = -1; var sw = System.Diagnostics.Stopwatch.StartNew();
-                    while (sw.ElapsedMilliseconds < 3000)
-                    {
-                        long len = -1;
+                    try { ss.ProcessSaveQueue(); pumps++; } catch (Exception ex) { if (pumps == 0) CoopPlugin.Say("[coop] snapshot: ProcessSaveQueue: " + ex.Message); }
+                    long len = -1;
+                    if (File.Exists(path))
                         try { using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None)) len = fs.Length; } catch (IOException) { }
-                        if (len > 0 && len == last && !SaveBusy(ss)) break;
-                        last = len;
-                        Thread.Sleep(50);
-                    }
-                    long size = -1; try { size = new System.IO.FileInfo(path).Length; } catch (Exception) { }
-                    PatchTrace.Note("snapshot 6b settled after " + sw.ElapsedMilliseconds + " ms: " + size + " bytes, busy=" + SaveBusy(ss));
-                    CoopPlugin.Say("[coop] snapshot: " + size + " bytes after " + sw.ElapsedMilliseconds + " ms (SaveRepairedLevel returned " + res + ", save system " + (SaveBusy(ss) ? "still busy" : "idle") + ")");
-                    if (SaveBusy(ss)) { release = false; Hold(path); }
+                    if (len > 0 && len == last && !SaveBusy(ss)) break;
+                    last = len;
+                    Thread.Sleep(40);
                 }
+                long size = -1; try { if (File.Exists(path)) size = new System.IO.FileInfo(path).Length; } catch (Exception) { }
+                PatchTrace.Note("snapshot 6b settled after " + sw.ElapsedMilliseconds + " ms: " + size + " bytes, busy=" + SaveBusy(ss) + ", queue pumped " + pumps + "x");
+                CoopPlugin.Say("[coop] snapshot: " + size + " bytes after " + sw.ElapsedMilliseconds + " ms (SaveRepairedLevel returned " + res + ", queue pumped " + pumps + "x, save system " + (SaveBusy(ss) ? "still busy" : "idle") + ")");
+                if (SaveBusy(ss)) { release = false; Hold(path); }
                 if (!File.Exists(path) && SaveBusy(ss)) { release = false; Hold(path); }
             }
             finally { if (release) SaveRedirect = null; }
@@ -168,6 +168,11 @@ namespace TpmCoop
             }
             PatchTrace.Note("snapshot 7 file written");
             byte[] file = File.ReadAllBytes(path);
+            if (file.Length < MinSaveBytes)
+            {
+                CoopPlugin.Say("[coop] snapshot: the save is only " + file.Length + " bytes (not finished); the join is refused and the client retries");
+                return null;
+            }
             var ms = new MemoryStream();
             var w = new BinaryWriter(ms);
             w.Write(Magic); w.Write(Format);
@@ -199,6 +204,7 @@ namespace TpmCoop
                 p.LevelId = r.ReadInt32(); p.LevelName = r.ReadString(); p.Sandbox = r.ReadBoolean();
                 p.NextId = r.ReadInt64();
                 int n = r.ReadInt32(); p.File = r.ReadBytes(n);
+                if (p.File.Length < MinSaveBytes) { why = "the host's save is empty or cut off (" + p.File.Length + " bytes); not loading it"; return null; }
                 if (p.File.Length != n) { why = "snapshot truncated"; return null; }
                 return p;
             }
