@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TH20;
+using TwoPointCoop.Core;
+using UnityEngine;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // The stronger out-of-step check (docs/GAPS-REVIEW.md R1 follow-up). The digest used to count things only; these keys hash state
+    // that changes only through request-first actions or host decisions (never optimistic writes, never a copy's own clock or sim), so
+    // two copies at the same stream number hold exactly the same values. Left out on purpose: policy, prices, cosmetics, job
+    // exclusions (optimistic: the requester shows its value before the host answers), money, dates, stats, positions of characters.
+    // [IL] only.
+    //
+    //   world.itemhash   every persistent placed item (SimItems.Persistent, the test the item counts use): definition, half-tile x/z,
+    //                    whole-degree rotation (DigestLines.Item). Sorted, so list order never matters.
+    //   world.research   research desks (items with a ResearchProjectComponent): the same item line + the assigned project.
+    //                    Assign/remove are actions; completion is the host's "research" decision (CompleteResearchProject is blocked
+    //                    on clients, SimProgress.cs).
+    //   world.plots      HospitalPlot.Bought per plot index (BuyPlot/SellPlot actions). Not Built: building runs on each copy's clock.
+    //   world.loans      LoanOffer.Active per offer (TakeLoan/RepayLoan). Not the amount (LoanOffer.Amount is the take dialog's slider
+    //                    value, written by the UI) nor the months left (each copy's own month tick; a clock correction from the host
+    //                    can skip one). The final monthly repayment (LoanManager.OnTimelineUpdated -> MakeMonthlyPayment ->
+    //                    RepayLoan) ends a loan on each copy's own month tick: a difference of at most the clock lag, once per loan.
+    //   people.salaries  Staff.GetSalary per staff member with a NetId (SetSalary/PromoteStaff/HireStaff actions, the "autopromote"
+    //                    decision). The host's new hire still on the cursor is left out, as for people.staff.
+    //
+    // Held items. A placed item lifted by BuildEvents.StartItemEdit (a move in progress) is off its floor plan on the copy that holds
+    // it (BuildEvents.cs:368), while every other copy still has it in place. The item counts simply lose it on the holder's copy; here
+    // the held item is hashed where it was lifted from (MoveOrigin, recorded by Bridge_StartItemEdit on host and clients), which is
+    // where every other copy has it. A room in blueprint edit is taken out of WorldState.AllRooms on the editor's copy only
+    // (BuildingLogic.TransitionToEditRoomBlueprintState :219, items stay on its floor plan): it is put back into the walk here.
+
+    public sealed partial class GameBridge
+    {
+        void DigestHashes(IDictionary<string, string> d)
+        {
+            var ws = Game.WorldState; var lv = Game.Level;
+            if (ws == null || lv == null) return;
+            var items = new List<string>(); var desks = new List<string>();
+            var rooms = new List<Room>(ws.AllRooms);
+            Room edited = null;
+            try { if (lv.BuildingLogic != null && lv.BuildingLogic.CurrentState == BuildingLogic.State.EditRoomBlueprint) edited = EditSync.EditedRoom(lv.BuildingLogic); }
+            catch (Exception) { }
+            if (edited != null && !rooms.Contains(edited)) rooms.Add(edited);
+            CursorRoomItem cur;
+            RoomItem held = HeldItem(out cur);
+            foreach (Room r in rooms)
+            {
+                FloorPlan fp = r.FloorPlan;
+                if (fp == null || fp is BlueprintFloorPlan) continue;
+                Vector3 anchor = fp.GetAnchorWorldPos();
+                foreach (RoomItem it in fp.Items)
+                {
+                    if (ReferenceEquals(it, held)) continue;
+                    AddItemLines(it, anchor + it.LocalPosition, it.Rotation, items, desks);
+                }
+            }
+            if (held != null)
+            {
+                MoveOrigin o;
+                if (_moveOrigins.TryGetValue(held, out o) && o.Fp != null) AddItemLines(held, o.Fp.GetAnchorWorldPos() + o.Pos, o.Rot, items, desks);
+                else if (held.FloorPlan != null) AddItemLines(held, held.WorldPosition, held.Rotation, items, desks);   // no record: where the cursor has it
+            }
+            d["world.itemhash"] = DigestLines.Hash(items);
+            d["world.research"] = DigestLines.Hash(desks);
+
+            var plots = new List<bool>();
+            foreach (HospitalPlot p in ws.HospitalPlots) plots.Add(p.Bought);
+            d["world.plots"] = DigestLines.Flags(plots);
+
+            if (lv.LoanManager != null && lv.LoanManager.Offers != null) d["world.loans"] = DigestLines.Flags(lv.LoanManager.Offers.Select(o => o.Active).ToList());
+
+            var cm = lv.CharacterManager;
+            if (cm != null)
+            {
+                Staff newHire = HeldNewHire();
+                var pay = new List<string>();
+                foreach (Staff s in cm.StaffMembers)
+                {
+                    if (ReferenceEquals(s, newHire)) continue;
+                    int id = Ids.IdOf(s); if (id == 0) continue;
+                    pay.Add(Inv.S(id) + ":" + Inv.S(s.GetSalary()));
+                }
+                d["people.salaries"] = DigestLines.Hash(pay);
+            }
+        }
+
+        static void AddItemLines(RoomItem it, Vector3 world, float rot, List<string> items, List<string> desks)
+        {
+            if (!SimItems.Persistent(it)) return;
+            string line = DigestLines.Item(Defs.Name(it.Definition), world.x, world.z, rot);
+            items.Add(line);
+            var rp = it.GetComponent<ResearchProjectComponent>();
+            if (rp != null) desks.Add(line + "=" + (rp.Project == null ? "" : Defs.Name(rp.Project.Definition)));
+        }
+    }
+}
