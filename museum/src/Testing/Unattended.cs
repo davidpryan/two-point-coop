@@ -32,6 +32,28 @@ namespace TpmCoop.Testing
             try { UnityEngine.AudioListener.volume = 0f; } catch (Exception) { }
         }
 
+        /// <summary>Test copies only (autotest set): stops the game listening for Steam's ValidateAuthTicketResponse. Two copies on one
+        /// Steam account: when the second copy authenticates, Steam reports the first copy's ticket as invalid
+        /// (Player.log "OnValidAuthTicketResponse - False") and the first copy died natively right after, in every coop-two run.
+        /// Hospital never validates a ticket, so its two copies run side by side. Unregistering the Steamworks.NET callback needs no
+        /// hook. Returns true once done (or once it is clear it cannot be done).</summary>
+        public static bool DetachAuthCheck()
+        {
+            try
+            {
+                var pb = TPS.Core.PlatformBase<TPS.Core.Platform>.Instance;
+                if (pb == null) return false;
+                var p = pb.TryCast<TPS.Core.Platform>();
+                if (p == null) { Bot.Out("LOG auth check: platform is not the Steam one; nothing to detach"); return true; }
+                var cb = p._validAuthTicketResponseCallback;
+                if (cb == null) return false;   // Steam not initialised yet: try again in 2 s
+                cb.Unregister();
+                Bot.Out("LOG auth check: Steam ValidateAuthTicketResponse callback unregistered (test copy; second copy on the same account)");
+                return true;
+            }
+            catch (Exception ex) { Bot.Out("LOG auth check: " + ex.GetType().Name + " " + ex.Message); return true; }
+        }
+
         /// <summary>The co-op session ends first (no reconnect), then the game's own quit; the harness kills the process if it lingers.</summary>
         public static void Quit()
         {
