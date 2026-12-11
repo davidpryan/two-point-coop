@@ -36,7 +36,7 @@ namespace TwoPointCoop.Mod.Bridge
             var list = new List<BindCandidate<Entity>>();
             var ws = Game.WorldState; var lv = Game.Level;
             if (ws != null)
-                foreach (Room r in ws.AllRooms.ToArray())
+                foreach (Room r in SyncedRooms(ws, lv))
                 {
                     Vector3 rp = r.FloorPlan != null ? r.FloorPlan.GetAnchorWorldPos() : Vector3.zero;
                     list.Add(new BindCandidate<Entity> { Obj = r, Kind = "room", GameId = r.ID, Def = Defs.Name(r.Definition), X = rp.x, Y = rp.y, Z = rp.z });
@@ -50,7 +50,9 @@ namespace TwoPointCoop.Mod.Bridge
             if (lv != null && lv.CharacterManager != null)
             {
                 foreach (Staff s in lv.CharacterManager.StaffMembers.ToArray())
-                { Vector3 p = s.Position; list.Add(new BindCandidate<Entity> { Obj = s, Kind = "staff", GameId = s.ID, Def = Defs.Name(s.Definition), X = p.x, Y = p.y, Z = p.z }); }
+                {
+                    if (IsUnhiredPickup(s)) continue;   // a new hire still on a cursor (or its leftover in a loaded save) is not a synced object yet
+                    Vector3 p = s.Position; list.Add(new BindCandidate<Entity> { Obj = s, Kind = "staff", GameId = s.ID, Def = Defs.Name(s.Definition), X = p.x, Y = p.y, Z = p.z }); }
                 foreach (Patient pt in lv.CharacterManager.Patients.ToArray())
                 { Vector3 p = pt.Position; list.Add(new BindCandidate<Entity> { Obj = pt, Kind = "patient", GameId = pt.ID, Def = Defs.Name(pt.Definition), X = p.x, Y = p.y, Z = p.z }); }
             }

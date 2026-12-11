@@ -129,3 +129,22 @@ untouched, (d) killed link, (e) ClientLoadGuard refusals; run line in AUTOTEST.m
 edit locks and item holds are released on a drop (`bridge.ReleaseEditLocks`), a returning key keeps its slot, a rejoin before the drop is noticed replaces the old
 connection, a load during a pending request is covered by `CoopHardenTest.ResyncDuringLoad`/`LeaveDuringLoad`. Open risks for the PC run: `QuickLoad` needs a
 recent save (the scenario quicksaves first); a client script line after `leave-session` must use `[B]`, since the role is Solo until it joins again.
+
+## Sweep 5 (2026-12-11, join/resync snapshot and DLC levels second pass, [IL])
+
+(a) Join and resync snapshot.
+
+| # | Finding | Status |
+|---|---|---|
+| S5-1 | A room the host has in blueprint edit is out of `WorldState.AllRooms` (BuildingLogic.cs:219) but still saved (`_editRoomBlueprintState.RoomBeingEdited`) and put back by the loading copy (PostConstruct -> `LeaveCurrentState(false)` :366-375). `HostNumber` walked `AllRooms` only, so `HostSync` pruned the room's and its items' NetIds: the joiner could not bind them (second resync) and the host's later EditRoom named a new NetId that clients already in the session lacked (failed replay, resync for all). | Fixed: `SyncedRooms` adds the edited room (SnapshotHeld.cs, Entities.CollectSynced). |
+| S5-2 | A staff member on the host's cursor is saved with its `StaffPickedUpState` (Entity._components); the loading copy has no cursor for it, so it floated (frames and the drop replay skip carried staff). A new hire on the cursor (in `StaffMembers` from the pickup, not hired) stayed on the client as an extra staff member, and the host's HireStaff then made a second one. | Fixed: after the host's level loads, a client ends each pickup not already being let go with the game's `AbortPickup` (new hire destroyed, staff put back where picked up); unhired pickups are never numbered (`IsUnhiredPickup`). |
+| S5-3 | The loading copy credits the blueprint refund (`FinanceManager.OnRoomCancelled`) of the host's open room edit. | Not a gap for the balance (HostState mirror); the client's finance history may show the refund line. Low, left. |
+| S5-4 | Level script tree is `[DontSave]` and restarts on load (LevelScriptManager.cs:40-44, RestoreFromSave -> Initialise); `_expiredTasks` stops finished tasks repeating, but a plain BT `Wait` (TH20.BTA/Wait.cs, `UnityEngine.Random`, not saved) restarts from zero after a client reload. | Deferred: same as a vanilla reload; what follows such a wait is in the level script assets (not in the decompile). Spawns and objective ends are host-owned anyway. |
+| S5-5 | Mod books after a resync: `ClientBind` -> `ResetLevelState` clears sim books, `pspawn` FollowupBook, `rpick`, `tdrop` pupils, pests (rebound by `LooseBind`), chstate timer; the awards hold is kept on purpose; letters and challenge notices are saved and keyed by content (`LetterKey`). `Bridge_WorkLife.Waiting` (an unsent slider drag) survives: it is the player's request, harmless. | Not gaps. |
+
+(b) DLC levels, second pass.
+
+| # | Finding | Status |
+|---|---|---|
+| S5-6 | Level script random named timers: `WaitNamed` IsRandom -> `TimerManager.CreateTimerRandom` -> `Timer` ctor rolls the length with `GlobalRandomInstance` (Timer.cs:40) and `Timer.Reset` re-rolls every loop with RerandomiseOnReset (:51). Each copy rolled its own lengths, so a script step repeated "every A to B days" ran at different times on host and clients and drifted further each loop. | Fixed: in a session the length is `SharedRoll.Next(name, previous length, min, max)` (src/Core/SharedRoll.cs, test `SharedRoll`), the same on every copy and continued from the saved length after a join (Sim/SimTimers.cs). Solo play unchanged. A non-looping random timer fires on its first tick in vanilla (the ctor never sets TimeRemaining): same on every copy. |
+| S5-7 | Challenge types not referenced by the mod (`ChallengeBudget`, `ChallengeEco`, `ChallengeElectricity`, `ChallengeRivalItem`, `ChallengeObjective`) have no random rolls or spawns; their ends and scores follow the host's challenge decisions. `ChallengeGhosts` spawns through the hooked `SpawnRandomGhost`; BTA `PatientSpawn` through the gated `CharacterManager.SpawnPatient`; `ElectricBoltManager` uses `UnityEngine.Random` for visuals only. | Not gaps. |

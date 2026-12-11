@@ -146,6 +146,8 @@ H	Bridge_SimSpawnItemLearn	TH20.RoomItemAlgorithms.SpawnItem(TH20.RoomItemDefini
 H	Bridge_SimStaffChallengeStart	TH20.StaffChallengeManager.OnChallengeStart(TH20.StaffChallengeDefinition;TH20.Staff)	nonpublic	instance
 H	Bridge_SimStatsPeriod	TH20.LevelStatsDatabase.OnTimelineUpdated(System.Int32;System.Int32;System.Int32)	nonpublic	instance
 H	Bridge_SimTick	TH20.MainScript.Update()	nonpublic	instance
+H	Bridge_SimTimerRandomCtor	TH20.Timer..ctor(System.String;System.Boolean;System.Single;System.Single;System.Boolean;System.Boolean)	public	instance
+H	Bridge_SimTimerReset	TH20.Timer.Reset()	public	instance
 H	Bridge_SimTreatOutcome	TH20.GameAlgorithms.CalculateTreatmentOutcome(TH20.Patient;TH20.Staff;TH20.Room)	public	static
 H	Bridge_SimTreated	TH20.Patient.Treated(TH20.Room;TH20.Treatment+Outcome;TH20.TreatmentCalculationBreakdown)	public	instance
 H	Bridge_SimUpgradeHold	TH20.RoomItemUpgradeComponent.UpgradeItem(TH20.RoomItem;TH20.Staff)	nonpublic	instance
