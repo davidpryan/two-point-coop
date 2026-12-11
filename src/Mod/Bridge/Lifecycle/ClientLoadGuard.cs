@@ -35,6 +35,9 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>&gt;0 while the mod itself loads (the join flow): the client load guard lets it through.</summary>
         internal static int OwnLoadDepth;
 
+        /// <summary>How many loads/restarts the guard refused in this game process (the test bot's quickload step checks it).</summary>
+        internal static int LoadRefusals;
+
         /// <summary>A load the player started must be refused now (client role, or a join in progress), outside the mod's own loads.</summary>
         internal static bool ClientLoadsBlocked
         {
@@ -60,6 +63,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (RefuseClientLoad(what)) return true;
             if (!AfterSessionBlocked) return false;
+            LoadRefusals++;
             Log.Write("BRIDGE client load guard: refused " + what + " (the host's hospital is still loaded after the session; return to the main menu first)");
             try { CoopUi.Toast(LoadGuard.HostHospitalLoaded, ToastKind.Warn); } catch (Exception) { }
             return true;
@@ -69,6 +73,7 @@ namespace TwoPointCoop.Mod.Bridge
         internal static bool RefuseClientLoad(string what)
         {
             if (!ClientLoadsBlocked) return false;
+            LoadRefusals++;
             Log.Write("BRIDGE client load guard: refused " + what + " (this copy is in a co-op session; leave it first)");
             try { CoopUi.Toast(LoadGuard.LeaveFirst, ToastKind.Warn); } catch (Exception) { }
             return true;

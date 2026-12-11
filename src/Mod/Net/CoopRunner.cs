@@ -78,6 +78,18 @@ namespace TwoPointCoop.Mod.Net
             Log.Write("[coop] left the session for a deliberate quit (no reconnect)");
         }
 
+        /// <summary>Test bot (kill-link): close the transport under the session with no goodbye, as a dead connection would. The other side
+        /// sees the link drop; this side's session closes and the usual reconnect logic runs.</summary>
+        public static bool KillLink()
+        {
+            var r = Instance;
+            if (r == null || r._transport == null || Session == null) return false;
+            try { var d = r._transport as IDisposable; if (d != null) d.Dispose(); } catch (Exception ex) { Log.Error("kill link", ex); }
+            if (r._closeWhy == null) r._closeWhy = "link killed by the test bot";
+            Log.Write("[coop] test bot: killed the connection (no goodbye)");
+            return true;
+        }
+
         void Update()
         {
             try
