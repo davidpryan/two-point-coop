@@ -47,6 +47,7 @@ namespace TpmCoop
             Try("Renovations", Renovations.Register);
             Try("Construction", Construction.Register);
             Try("Guests", GuestSync.Register);
+            Try("UiActions", UiActions.Register);
             // feature files add themselves here
         }
 

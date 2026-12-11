@@ -81,7 +81,11 @@ namespace TpmCoop
             if (m == null) { refuse = "no animal adoption here"; return false; }
             // [guess] AdoptAnimal takes the adoption by value-like fields (definition, seed, sex, quality); a rebuilt record with
             // the same fields stands in for the offer. If the game removes the offer by reference, the original stays listed.
-            var ad = new AnimalAdoptionManager.AnimalAdoption();
+            // Offers live in each player's career (Metagame.AnimalAdoptions [IL]): use this copy's own record when it has the same
+            // offer, so the game removes it from the list; otherwise a rebuilt record stands in.
+            var ad = UiActions.FindAdoption(Sys.L(a.Get("def")), Sys.I(a.Get("seed")));
+            if (ad != null) { using (GameIds.Pin(a)) m.AdoptAnimal(ad); return true; }
+            ad = new AnimalAdoptionManager.AnimalAdoption();
             ad.DefinitionID = new ExhibitDefinitionID(Sys.L(a.Get("def")));
             ad.Seed = Sys.I(a.Get("seed"));
             ad.Sex = (ESex)Sys.I(a.Get("sex"));
