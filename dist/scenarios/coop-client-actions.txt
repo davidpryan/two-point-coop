@@ -26,9 +26,11 @@ barrier bench
 expect-same-digest keys=balance,items,hospital-items
 
 # ---- hire staff (request HireStaff)
+[host] fill-applicants Doctor 1   # in coop-suite the host's hires emptied the pool: the client's hire waited 63 s (run 95)
 [client] hire Doctor
 barrier hire1
 expect-same-digest keys=balance,staff
+[host] fill-applicants Assistant 1
 [client] hire Assistant
 barrier hire2
 expect-same-digest keys=balance,staff
