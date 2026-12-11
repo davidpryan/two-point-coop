@@ -20,7 +20,12 @@ namespace TpmCoop
     ///   guest.reveal: guest       InspectorMenuGuest.OnRevealThief [asm 0x29cf610]: for each member of _guest.Group.Members, ECGuest.HasBeenRevealed
     ///                              = true, Modifiers.AddStatusEffectWithDuration(LevelState.Config.StatusEffectRevealThief, null, -1), and
     ///                              if ECGuest.CriminalSetup.OriginalResolveValue != 0 raise Guest/PlayerRevealCriminal. Guests are the
-    ///                              host's, so a client's click is run there; copies that have the guest repeat it.</summary>
+    ///                              host's, so a client's click is run there; copies that have the guest repeat it.
+    ///   staff.count: ent, d, def  WidgetStaffInRoom / WidgetStaffPerformanceStage.ModifyNumberOfJobs(delta, room|stage) [asm 0x287dbe0,
+    ///                              0x2882860] on the room entity (stage: its item entity, stage+0xC0): d &gt; 0 makes
+    ///                              EDBStaffJob.Create(_jobDefinition, 0), StaffWorkSchedule.AddEntityJob(entity, ref job) and appends it to
+    ///                              the entity's EDBStaffJob buffer; d &lt; 0 takes the last element, RemoveJob(id, true) + JobsByID.Remove(id)
+    ///                              and shortens the buffer. Every copy runs the same steps, so job ordinals stay in step.</summary>
     public static class HandlerSync2
     {
         public static void Register()
@@ -29,6 +34,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("item.archetype", Sys.H(ApplyArchetype));
             ActionRegistry.OnOp("animal.remove", Sys.H(ApplyAnimalRemove));
             ActionRegistry.OnOp("guest.reveal", Sys.H(ApplyReveal));
+            ActionRegistry.OnOp("staff.count", Sys.H(ApplyStaffCount));
         }
 
         // ---- temple
@@ -192,6 +198,95 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("reveal thief intercept", ex); return true; }
         }
 
+        // ---- staff count per room / stage (+/-)
+
+        static bool ApplyStaffCount(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            Entity e;
+            if (!UiActions.Ent(a, "ent", out e)) { refuse = "no such room"; return false; }
+            int d = (int)Sys.L(a.Get("d"));
+            var sched = StaffWorkSchedule.Instance;
+            if (sched == null || d == 0) { refuse = "no staff schedule"; return false; }
+            StaffJobDefinition def = null;
+            if (d > 0)
+            {
+                def = Sys.Def<StaffJobDefinition>(Sys.L(a.Get("def")));
+                if (def == null) { refuse = "no such job definition"; return false; }
+            }
+            var buf = EM.GetBuffer<EDBStaffJob>(e);
+            if (buf == null) { refuse = "no job buffer"; return false; }
+            return StaffCountRaw(buf, e, d, def, sched, out refuse);
+        }
+
+        const int JobSize = 0x18, JobAlign = 8;
+
+        static unsafe bool StaffCountRaw(Unity.Entities.DynamicBuffer<EDBStaffJob> buf, Entity e, int d, StaffJobDefinition def, StaffWorkSchedule sched, out string refuse)
+        {
+            refuse = null;
+            Unity.Entities.BufferHeader* h = buf.m_Buffer;
+            if (h == null) { refuse = "no job buffer"; return false; }
+            IntPtr hp = (IntPtr)h;
+            int len = System.Runtime.InteropServices.Marshal.ReadInt32(hp, 8);
+            if (d < 0)
+            {
+                if (len <= 0) { refuse = "no jobs to remove"; return false; }
+                IntPtr el = Elements(hp) + (len - 1) * JobSize;
+                int id = System.Runtime.InteropServices.Marshal.ReadInt32(el, 4);
+                if (sched.RemoveJob(id, true) && sched.JobsByID != null) sched.JobsByID.Remove(id);
+                System.Runtime.InteropServices.Marshal.WriteInt32(hp, 8, len - 1);
+                return true;
+            }
+            var job = EDBStaffJob.Create(def, 0);
+            sched.AddEntityJob(e, ref job);
+            int cap = System.Runtime.InteropServices.Marshal.ReadInt32(hp, 0xC);
+            if (len + 1 > cap)
+                Unity.Entities.BufferHeader.EnsureCapacity(h, Math.Max(Math.Max(cap * 2, len + 1), 8), JobSize, JobAlign, Unity.Entities.BufferHeader.TrashMode.RetainOldData, false, 0);
+            System.Runtime.InteropServices.Marshal.WriteInt32(hp, 8, len + 1);
+            IntPtr p = Elements(hp) + len * JobSize;
+            for (int i = 0; i < JobSize; i += 4) System.Runtime.InteropServices.Marshal.WriteInt32(p, i, 0);
+            System.Runtime.InteropServices.Marshal.WriteByte(p, 0, job.FunctionalWhenStaffed ? (byte)1 : (byte)0);
+            System.Runtime.InteropServices.Marshal.WriteInt32(p, 4, job.JobInstanceID);
+            System.Runtime.InteropServices.Marshal.WriteInt64(p, 8, job.JobDefinitionID.ID);
+            System.Runtime.InteropServices.Marshal.WriteInt32(p, 0x10, job.JobDefInteractionHash);
+            System.Runtime.InteropServices.Marshal.WriteInt32(p, 0x14, (int)job.JobDefInteractionTag);
+            return true;
+        }
+
+        /// <summary>BufferHeader: Pointer (0, null while the elements are inline), Length (8), Capacity (0xC), inline elements from 0x10.</summary>
+        static IntPtr Elements(IntPtr hp)
+        {
+            IntPtr p = System.Runtime.InteropServices.Marshal.ReadIntPtr(hp, 0);
+            return p != IntPtr.Zero ? p : hp + 0x10;
+        }
+
+        static bool GateStaffCount(Entity ent, StaffJobDefinition def, int delta, out bool nest)
+        {
+            nest = false;
+            if (!Sys.Active || delta == 0) return true;
+            try
+            {
+                long id = GameIds.HostIdOfEntity(ent);
+                if (id == 0) return true;
+                return Sys.RunOp(out nest, "staff.count", "ent", Sys.S(id), "d", Sys.S(delta > 0 ? 1 : -1), "def", Sys.S(GameIds.DefId(def)));
+            }
+            catch (Exception ex) { CoopPlugin.Error("staff count intercept", ex); return true; }
+        }
+
+        internal static bool GateStaffRoom(WidgetStaffInRoom w, int delta, RoomInstance room, out bool nest)
+        {
+            nest = false;
+            if (w == null || room == null) return true;
+            return GateStaffCount(room.Entity, w._jobDefinition, delta, out nest);
+        }
+
+        internal static bool GateStaffStage(WidgetStaffPerformanceStage w, int delta, PerformanceStage stage, out bool nest)
+        {
+            nest = false;
+            if (w == null || stage == null || stage.PerformanceItem == null) return true;
+            return GateStaffCount(stage.PerformanceItem.Entity, w._jobDefinition, delta, out nest);
+        }
+
         internal static bool GateAnimalRemove(InspectorMenuAnimal m, out bool nest)
         {
             nest = false;
@@ -208,6 +303,20 @@ namespace TpmCoop
     }
 
     // ==================================================================== patches
+
+    [HarmonyPatch(typeof(WidgetStaffInRoom), nameof(WidgetStaffInRoom.ModifyNumberOfJobs))]
+    static class Hs2_StaffCountRoom
+    {
+        static bool Prefix(WidgetStaffInRoom __instance, int count, RoomInstance room, out bool __state) { return HandlerSync2.GateStaffRoom(__instance, count, room, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    [HarmonyPatch(typeof(WidgetStaffPerformanceStage), nameof(WidgetStaffPerformanceStage.ModifyNumberOfJobs))]
+    static class Hs2_StaffCountStage
+    {
+        static bool Prefix(WidgetStaffPerformanceStage __instance, int count, PerformanceStage stage, out bool __state) { return HandlerSync2.GateStaffStage(__instance, count, stage, out __state); }
+        static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuGuest), nameof(InspectorMenuGuest.OnRevealThief))]
     static class Hs2_RevealThief
