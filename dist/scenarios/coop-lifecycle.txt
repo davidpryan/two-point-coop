@@ -35,6 +35,9 @@ expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0
 [B] expect-saves-unchanged critical=0
 
 # (b) the host quicksaves, changes the hospital, then loads the quicksave. The client follows into the loaded level.
+# Paused from the quicksave to the quickload: an autosave in that window (month end; run 80, coop-suite at speed 2) wrote over
+# the slot after set-money, and the quickload brought back 90741 instead of the saved balance.
+[host] pause on
 [host] quicksave
 barrier saved timeout=300
 [host] set-money 123456
@@ -42,6 +45,7 @@ barrier saved timeout=300
 [host] quickload timeout=300 not-money=123456 critical=0
 [B] wait-reload timeout=600 critical=0
 barrier reloaded timeout=900
+[host] pause off
 [host] expect balance > 200000 critical=0
 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 
