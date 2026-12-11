@@ -297,8 +297,9 @@ namespace TwoPointCoop.Mod.Bot
                     bl.TransitionToNullState(true);
                 }
                 // a message dialogue that opened with the accept (NotificationDynamicMessage on day 6 in two PC runs) superPauses the game and
-                // holds the build state: answer it as a time-out would, then accept again
-                if (bl.CurrentState != BuildingLogic.State.Null && !client && Game.GameTime.IsSuperPaused)
+                // holds the build state: answer it as a time-out would, then accept again. Clients too (run 73, coop-contest: the client's
+                // build-room failed on such a message while the host's passed)
+                if (bl.CurrentState != BuildingLogic.State.Null && Game.GameTime.IsSuperPaused)
                 {
                     // "Sell Invalid Items?" (sell N invalid items for $X): the default choice (1) declines and the prompt returns at once,
                     // so take the first choice (sell) for that one; anything else gets its default as a time-out would
