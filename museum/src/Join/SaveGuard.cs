@@ -124,16 +124,9 @@ namespace TpmCoop
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.SaveSandboxSettings))]
     static class Block_SaveSandbox { static bool Prefix() { return !SaveGuardLog.Block("sandbox settings"); } }
 
-    [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.SaveRepairedLevel))]
-    static class Block_SaveRepairedLevel
-    {
-        static bool Prefix(ref SaveResult __result)
-        {
-            if (Snapshot.SaveRedirect != null || !SaveGuardLog.Block("repaired level")) return true;
-            __result = SaveResult.Success;
-            return false;
-        }
-    }
+    // No hook on SaveSystem.SaveRepairedLevel(ref LevelSaveData, ref SaveFileHeader): live 2026-12-11 the host died in its
+    // trampoline when the join snapshot called it (a ref IL2CPP struct holding references). Its write goes through the
+    // file-name hooks (Snap_*) to the scratch file, and a client's own saves are blocked at SaveImplementation and AutoSave.
 
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.SaveLevelSaveFileBinaryData))]
     static class Block_SaveLevelBinary

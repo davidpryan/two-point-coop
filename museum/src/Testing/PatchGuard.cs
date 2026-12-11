@@ -29,13 +29,13 @@ namespace TpmCoop
             {
                 var target = Target(patchClass);
                 if (target == null) return true;   // TargetMethod() classes and unresolved targets: Harmony reports those itself
-                string np = NullableParam(target);
+                string np = NullableParam(target) ?? RefStructParam(target);
                 if (np != null)
                 {
                     // Live bisect (2026-12-11): Sys_AddObjective (ref Nullable<ObjectiveSaveData>) alone killed every level load
                     // natively; hooks with Il2CppSystem.Nullable parameters are refused until they hook a method without one.
                     CoopPlugin.L.LogError("[coop] patch " + patchClass.Name + " refused: " + target.DeclaringType.Name + "." + target.Name
-                                          + " takes Il2CppSystem.Nullable parameter '" + np + "' (crashes the Il2CppInterop trampoline); hook a caller instead");
+                                          + " takes " + np + " (crashes the Il2CppInterop trampoline); hook a caller instead");
                     return false;
                 }
                 IntPtr code = NativeCode(target);
@@ -63,6 +63,22 @@ namespace TpmCoop
             }
         }
 
+        /// <summary>A ref parameter whose type is an IL2CPP struct holding object references (Il2CppInterop makes it a class derived
+        /// from Il2CppSystem.ValueType), or null. Live 2026-12-11: the host died inside the trampoline of
+        /// SaveSystem.SaveRepairedLevel(ref LevelSaveData, ref SaveFileHeader) before any prefix ran.</summary>
+        internal static string RefStructParam(MethodBase m)
+        {
+            foreach (var p in m.GetParameters())
+            {
+                var t = p.ParameterType;
+                if (!t.IsByRef) continue;
+                t = t.GetElementType();
+                for (var b = t != null ? t.BaseType : null; b != null; b = b.BaseType)
+                    if (b.FullName == "Il2CppSystem.ValueType") return "ref IL2CPP struct parameter '" + p.Name + "' (" + t.Name + ")";
+            }
+            return null;
+        }
+
         /// <summary>Name of the first parameter (by value or ref) whose type is Il2CppSystem.Nullable&lt;T&gt;, or null.</summary>
         internal static string NullableParam(MethodBase m)
         {
@@ -70,7 +86,7 @@ namespace TpmCoop
             {
                 var t = p.ParameterType;
                 if (t.IsByRef) t = t.GetElementType();
-                if (t != null && t.IsGenericType && t.GetGenericTypeDefinition().FullName == "Il2CppSystem.Nullable`1") return p.Name;
+                if (t != null && t.IsGenericType && t.GetGenericTypeDefinition().FullName == "Il2CppSystem.Nullable`1") return "Il2CppSystem.Nullable parameter '" + p.Name + "'";
             }
             return null;
         }
