@@ -37,9 +37,35 @@ namespace TwoPointCoop.Mod
                     float[] pc = TwoPointCoop.Core.Coop.CoopText.PlayerColor(kv.Key);   // same colour per player on every copy
                     Marker(cam, kv.Value.Key, new Color(pc[0], pc[1], pc[2], 0.95f), kv.Value.Value);
                 }
+                double now = Time.realtimeSinceStartup;
+                foreach (var pm in CoopUi.Pings.Active(now)) PingMarker(cam, pm, now);
                 if (_remote.HasValue) Marker(cam, _remote.Value, new Color(1f, 0.3f, 0.3f, 0.95f), _remoteLabel);
             }
             catch (Exception) { }
+        }
+
+        // a ring that shrinks onto the point and a "name: ping" label; fades over the last second
+        static void PingMarker(Camera cam, TwoPointCoop.Core.Coop.PingMark pm, double now)
+        {
+            Vector3 s = cam.WorldToScreenPoint(new Vector3(pm.X, pm.Y, pm.Z));
+            if (s.z < 0f) return;
+            float age = (float)(now - pm.Born), left = (float)(TwoPointCoop.Core.Coop.PingBoard.Life - age);
+            float alpha = Mathf.Clamp01(left), x = s.x, y = Screen.height - s.y;
+            float[] pc = TwoPointCoop.Core.Coop.CoopText.PlayerColor(pm.From);
+            float r = 10f + 26f * Mathf.Clamp01(1f - age * 3f);   // closing ring for the first third of a second
+            Color old = GUI.color;
+            GUI.color = new Color(pc[0], pc[1], pc[2], alpha);
+            GUI.DrawTexture(new Rect(x - r, y - r, 2f * r, 3f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - r, y + r - 3f, 2f * r, 3f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - r, y - r, 3f, 2f * r), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x + r - 3f, y - r, 3f, 2f * r), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(x - 3f, y - 3f, 6f, 6f), Texture2D.whiteTexture);
+            string label = pm.Name + ": ping";
+            GUI.color = new Color(0f, 0f, 0f, 0.8f * alpha);
+            GUI.Label(new Rect(x + r + 5f, y - 9f, 260f, 22f), label);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.Label(new Rect(x + r + 4f, y - 10f, 260f, 22f), label);
+            GUI.color = old;
         }
 
         static void Marker(Camera cam, Vector3 world, Color c, string label)
@@ -52,9 +78,9 @@ namespace TwoPointCoop.Mod
             GUI.DrawTexture(new Rect(x - 7f, y - 7f, 14f, 14f), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.color = new Color(0f, 0f, 0f, 0.8f);
-            GUI.Label(new Rect(x + 11f, y - 9f, 160f, 22f), label);   // shadow, so the name reads on any background
+            GUI.Label(new Rect(x + 11f, y - 9f, 300f, 22f), label);   // shadow, so the name reads on any background
             GUI.color = Color.white;
-            GUI.Label(new Rect(x + 10f, y - 10f, 160f, 22f), label);
+            GUI.Label(new Rect(x + 10f, y - 10f, 300f, 22f), label);
             GUI.color = old;
         }
     }

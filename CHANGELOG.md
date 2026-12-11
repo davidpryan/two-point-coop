@@ -8,6 +8,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Co-op: the label on another player's cursor now shows what they are holding (staff member, patient, item or room), for example `Ann [Doctor Who]`.
+- Co-op: ping marker. Press G (or use the Ping button in the co-op window) to drop a marker with your name at your cursor; everyone sees it for 5 seconds. `pingkey=` in `coop.cfg` changes the key.
+- Docs: moving a queued patient to another room's queue was already synced (the feature list was out of date).
+
 ## Hospital 0.10.9 (2026-12-11)
 
 - Two Point Hospital: a player whose game paused a moment before the host's midnight no longer shows the previous day

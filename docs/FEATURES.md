@@ -231,8 +231,8 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 | Two players editing the same room at once | last writer wins (each EditRoom replaces the room) | Soft lock: when a player enters EditRoomBlueprint, broadcast `room.lock` (player, room); others' edit button shows "being edited by X" and the host refuses a second edit. | P2 |
 | Menus open on the host when a client acts | **in progress (c)** | - | (c) |
 | Client latency feedback (nothing happens until the replay) | **partial** | Show a ghost/placeholder for pending build/place requests, or at least a "waiting for host" cursor hint. | P2 |
-| Remote players' held object (item, staff on cursor) | **MISSING** | Show the held item/staff name next to the remote cursor (add to `cur`). | P2 |
-| Chat / ping marker | **chat done [IL]** (topic `chat`, Enter/T), ping marker on the map still missing; Tab players overlay with ping done | Text line in the co-op window over the scenario/game channel; a "ping here" marker on the map. | P2 |
+| Remote players' held object (item, staff on cursor) | **done** (display only; untested in-game): `HeldLabel.Current` (`Bridge/HeldLabel.cs`) names the staff member, patient, room item or "room" on the local cursor; optional field `hd` on `cur` and `players` (older peers ignore it) | The label shows in brackets after the remote player's name: `Ann [Doctor Who]`. | - |
+| Chat / ping marker | **done**: chat (topic `chat`, Enter/T); ping marker (topic `ping`, key `G` or the window button, `pingkey=` in `coop.cfg`; host relays, 3 pings per 6 s per player, marker with the player's name for 5 s, `PingBoard` in `CoopUx.cs`); Tab players overlay with ping | The G key is not checked against the game's Rewired bindings (not in the decompile); change it with `pingkey=` if it clashes. | - |
 | Optimistic settings refused by the host (policy, cosmetic) | **done [IL]** (`RestorePolicy`: refusal triggers a resync) | On `ActionRefused` of an optimistic action, restore the host's value. | P2 |
 
 ---
@@ -272,7 +272,7 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 | G16 | P2 set: staff break toggle, outfits, room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 |
 | G14 | Vaccination (after a's epidemic) | P1 |
 | G15 | Electricity allocation (DLC) | P2/P1 on DLC levels **done** (W8: `DlcActions.cs`, kind `DlcAction` op elec; mono-beast shots not done) |
-| G16 | P2 set: staff break toggle, outfits, room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 (room soft lock done; queue reorder done in `RoomSetting`, moving a queued patient to another room not) |
+| G16 | P2 set: staff break toggle, outfits, room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 (room soft lock done; queue reorder and moving a queued patient to another room are done: `PatientOrder` `queue` / `requeue`; remote held item and ping marker done) |
 | G16 | P2 set: (staff break toggle and outfits done [IL] in W4),  room/patient rename (fold into c's rename), queue reorder, room era, sandbox settings mid-game, awards, reputation mirror, who-did-what, permissions, room soft lock, remote held item, chat | P2 |
 
 ---

@@ -325,4 +325,47 @@ namespace TwoPointCoop.Core.Coop
     {
         public static string Of(SyncLevel l) { return l == SyncLevel.Ok ? "in sync" : l == SyncLevel.Busy ? "syncing" : "out of sync"; }
     }
+
+    /// <summary>The held-object label on a remote cursor: one short printable line (what travels in the optional "hd" field).</summary>
+    public static class HeldText
+    {
+        public const int MaxLength = 24;
+        public static string Clean(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in s) { if (c >= ' ' && c != '\u007f' && c != '<' && c != '>') sb.Append(c); if (sb.Length >= MaxLength) break; }
+            return sb.ToString().Trim();
+        }
+    }
+
+    public sealed class PingMark { public int From; public string Name = ""; public float X, Y, Z; public double Born; }
+
+    /// <summary>Live ping markers: one per player (a new ping replaces that player's old one), gone after <see cref="Life"/> seconds.</summary>
+    public sealed class PingBoard
+    {
+        public const double Life = 5.0;
+        /// <summary>The host lets one player send at most MaxPerWindow pings per Window seconds.</summary>
+        public const int MaxPerWindow = 3; public const double Window = 6.0;
+        readonly List<PingMark> _marks = new List<PingMark>();
+
+        public static bool Valid(float x, float y, float z)
+        {
+            return IsOk(x) && IsOk(y) && IsOk(z);
+        }
+        static bool IsOk(float f) { return !float.IsNaN(f) && !float.IsInfinity(f) && Math.Abs(f) < 100000f; }
+
+        public void Add(int from, string name, float x, float y, float z, double now)
+        {
+            _marks.RemoveAll(m => m.From == from);
+            _marks.Add(new PingMark { From = from, Name = name ?? "", X = x, Y = y, Z = z, Born = now });
+        }
+        /// <summary>The markers still alive at <paramref name="now"/> (expired ones are dropped).</summary>
+        public List<PingMark> Active(double now)
+        {
+            _marks.RemoveAll(m => now - m.Born >= Life);
+            return new List<PingMark>(_marks);
+        }
+        public void Clear() { _marks.Clear(); }
+    }
 }

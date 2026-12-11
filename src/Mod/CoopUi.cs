@@ -22,7 +22,10 @@ namespace TwoPointCoop.Mod
         static int _lastPerms = (int)PermCategory.All;
         static Rect _rect = new Rect(40, 60, 400, 10);
         static bool _open;
-        static KeyCode _key = KeyCode.F8;
+        static KeyCode _key = KeyCode.F8, _pingKey = KeyCode.G;
+        /// <summary>Live ping markers (every player, ourselves included); drawn by Overlay.</summary>
+        public static readonly PingBoard Pings = new PingBoard();
+        static Vector3 _lastWorld; static bool _haveWorld;   // the last world point under the pointer while it was NOT over the window (the Ping button uses it)
         string _nameText, _ipText, _portText, _codeText = "";
         int _linkSel;                               // 0 = TCP (LAN / VPN), 1 = Steam
         bool _inited;
@@ -66,8 +69,19 @@ namespace TwoPointCoop.Mod
             try { Chat.Add(from, name, text, Time.realtimeSinceStartup); } catch (Exception) { }
         }
 
+        /// <summary>A ping marker arrived (own included, relayed by the host).</summary>
+        public static void PingIn(int from, string name, float x, float y, float z)
+        {
+            try { Pings.Add(from, string.IsNullOrEmpty(name) ? "player " + from : name, x, y, z, Time.realtimeSinceStartup); } catch (Exception) { }
+        }
+
+        static void DoPing(CoopSession s, Vector3 w)
+        {
+            if (s == null || !s.SendPing(w.x, w.y, w.z)) Toast("Ping is not connected", ToastKind.Warn);
+        }
+
         /// <summary>A new session starts or ends: forget the old feed and chat.</summary>
-        public static void ResetSession() { Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
+        public static void ResetSession() { Pings.Clear(); Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
 
         void Init()
         {
@@ -76,6 +90,7 @@ namespace TwoPointCoop.Mod
             _ipText = Settings.HostIp ?? "";
             _portText = Settings.Port.ToString();
             try { _key = (KeyCode)Enum.Parse(typeof(KeyCode), Settings.Hotkey, true); } catch (Exception) { _key = KeyCode.F8; Log.Write("coop.cfg: bad hotkey '" + Settings.Hotkey + "', using F8"); }
+            try { _pingKey = string.Equals(Settings.PingKey, "none", StringComparison.OrdinalIgnoreCase) ? KeyCode.None : (KeyCode)Enum.Parse(typeof(KeyCode), Settings.PingKey, true); } catch (Exception) { _pingKey = KeyCode.G; Log.Write("coop.cfg: bad pingkey '" + Settings.PingKey + "', using G"); }
         }
 
         void OnGUI()
@@ -108,6 +123,11 @@ namespace TwoPointCoop.Mod
                     else if (e.type == EventType.KeyDown && chatShown && !_chatOpen && !UiInput.Typing && GUIUtility.keyboardControl == 0 && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.keyCode == KeyCode.T)
                              && !UiInput.GameEditingText())
                     { _chatOpen = true; _focusChat = true; _chatText = ""; _chatOpenFrame = Time.frameCount; e.Use(); }
+                    // the ping key: same guards as the chat keys (no field has the keyboard, the game edits no text), not over the window
+                    if (live && !_open && e.type == EventType.KeyDown && _pingKey != KeyCode.None && e.keyCode == _pingKey && !_chatOpen && !UiInput.Typing
+                        && GUIUtility.keyboardControl == 0 && !UiInput.GameEditingText() && !UiInput.OverWindow())
+                    { var cm = Game.CursorManager; if (cm != null) { Vector3 wp = cm.WorldPosition; Later(() => DoPing(session, wp)); } }
+                    if (live && e.type == EventType.Repaint && !UiInput.OverWindow()) { var cm2 = Game.CursorManager; if (cm2 != null) { _lastWorld = cm2.WorldPosition; _haveWorld = true; } }
                     if (!_open)
                     {
                         var menuBtn = new Rect(w - 150, 10, 140, 30);
@@ -467,7 +487,11 @@ namespace TwoPointCoop.Mod
             _showFeed = GUILayout.Toggle(_showFeed, "Show who did what");
             _showChat = GUILayout.Toggle(_showChat, "Show chat");
             GUILayout.EndHorizontal();
-            GUILayout.Label("Enter or T: chat.  Hold Tab: players and ping.");
+            if (s.State == ClientState.Active && GUILayout.Button("Ping the last spot you pointed at" + (_pingKey == KeyCode.None ? "" : "  (" + _pingKey + ")")))
+            {
+                if (_haveWorld) { var wp = _lastWorld; Later(() => DoPing(s, wp)); } else Toast("Point at the hospital first", ToastKind.Info);
+            }
+            GUILayout.Label("Enter or T: chat.  Hold Tab: players and ping." + (_pingKey == KeyCode.None ? "" : "  " + _pingKey + ": ping marker."));
             GUI.color = old;
         }
     }

@@ -36,7 +36,7 @@ load_timeout=300   # host: seconds a joining client may take (start the game mod
 Host: if the port cannot be opened the log says `[coop] host: cannot listen on <port>: ...`, hosting stops for this run and
 the test bot's `wait-session` fails at once with that reason. Client: it can join from anywhere, the main menu included
 (see docs/BRIDGE.md, Join flow); a host refusal (version, DLC, full) is not retried.
-`name`, `ip` and `port` are also edited in the mod's UMM settings panel and the co-op window, and written back to `coop.cfg` by `Settings.Save()` (lines are updated in place, comments and other settings stay, `role` is never written). Extra keys: `hotkey=F8` (any UnityEngine KeyCode name), `own_cursor=1` (draw a marker at our own cursor, for checking alignment).
+`name`, `ip` and `port` are also edited in the mod's UMM settings panel and the co-op window, and written back to `coop.cfg` by `Settings.Save()` (lines are updated in place, comments and other settings stay, `role` is never written). Extra keys: `hotkey=F8` (any UnityEngine KeyCode name), `pingkey=G` (ping marker key, `none` = off), `own_cursor=1` (draw a marker at our own cursor, for checking alignment).
 
 ## Version gate
 
