@@ -6,6 +6,7 @@ Checks, per line (same parsing as src/Mod/Bot/Scenario.cs: '#' comments, an opti
   * the filter is host, client, solo, client:<name> or a copy name;
   * every key=value option is one some step reads (Opt/OptNum/OptBool of src/Mod/Bot), so a typo is caught;
   * timeout= is a positive number, critical= is 0 or 1;
+  * include <name> [section=body] [as=tag] names an existing scenario and has no filter; section lines are markers;
   * barrier lines have no filter (every copy must reach a barrier) and a name.
 Exit 1 on any error. Usage: tools/scenario-lint.py [files...]
 """
@@ -18,7 +19,7 @@ def known_verbs():
     src = open(os.path.join(ROOT, "src/Mod/Bot/Steps.cs"), encoding="utf-8").read()
     start = src.index("public static StepResult Run(StepCtx c)")
     end = src.index("default: return StepResult.Fail(\"unknown step", start)
-    return set(re.findall(r'case "([a-z0-9-]+)":', src[start:end]))
+    return set(re.findall(r'case "([a-z0-9-]+)":', src[start:end]))  # includes "include" and "section" (handled by Scenario.Expand)
 
 
 def known_options():
@@ -85,6 +86,11 @@ def lint(path, verbs, options):
                 errs.append("%s:%d: timeout=%s is not a positive number" % (path, no, opts["timeout"]))
         if "critical" in opts and opts["critical"] not in ("0", "1"):
             errs.append("%s:%d: critical=%s (0 or 1)" % (path, no, opts["critical"]))
+        if verb == "include":
+            if filt is not None or not args:
+                errs.append("%s:%d: include needs a scenario name and no filter" % (path, no))
+            elif not os.path.exists(os.path.join(ROOT, "tests/scenarios", args[0] + ".txt")):
+                errs.append("%s:%d: include of unknown scenario '%s'" % (path, no, args[0]))
         if verb == "barrier":
             if filt is not None:
                 errs.append("%s:%d: barrier with a filter: the other copies never reach it" % (path, no))

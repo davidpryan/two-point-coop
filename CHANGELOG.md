@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Test bot: new `include`/`section` steps so several scenarios run on one boot and join (`coop-suite` = features, joinedge, lifecycle); every result line ends with its duration and a `TIMING` line precedes `AUTOTEST DONE`.
 - Raccoon raids now follow the host on every client: the same bins are raided at the same moments (before, each copy picked its own bins and times).
 - An alien's flash appearance now happens on the host's day for every player, so everyone gets the same chance to spot it.
 - Low-hygiene status effects now come from the host: the same character gets the same effect on every copy, and loses it when the host's does.
