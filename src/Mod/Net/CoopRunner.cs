@@ -18,6 +18,7 @@ namespace TwoPointCoop.Mod.Net
         public static CoopRunner Instance { get; private set; }
         public static CoopSession Session { get; private set; }
         ITransport _transport;
+        ITransport _sessionNet;   // what the session sends through: _transport, or the test copies' simulated network around it
         float _nextTry;
         string _status = "off";
         int _leftCount; string _lastLeft;   // clients that joined and left, for Phase
@@ -164,6 +165,7 @@ namespace TwoPointCoop.Mod.Net
             // test copies only: "netsim=" in coop-test.flag puts a simulated network between the session and the transport
             // (_transport stays the real one, for Steam lobby calls and Dispose)
             ITransport sessionNet = Testing.NetSim.Wrap(t, () => Time.realtimeSinceStartup);
+            _sessionNet = sessionNet;
             Session = new CoopSession(bridge, sessionNet, host ? CoopRole.Host : CoopRole.Client, opt, () => Time.realtimeSinceStartup);
             GameBridge.DecisionSink = (d, s, o, p) => { if (Session != null) Session.Decide(d, s, o, p); };
             _resync = why => { if (Session != null) Session.RequestResync(why); };
@@ -445,8 +447,11 @@ namespace TwoPointCoop.Mod.Net
             }
             _resync = null;
             GameBridge.DecisionSink = null;
-            var d = _transport as IDisposable; if (d != null) try { d.Dispose(); } catch (Exception) { }
-            _transport = null;
+            // Dispose the transport the session sent through: the simulated network of a test copy still holds the goodbye it delayed,
+            // and only its Dispose hands it on (disposing the real transport under it lost the Bye on -Net bad-link runs). It
+            // disposes the real one in turn.
+            var d = (_sessionNet ?? _transport) as IDisposable; if (d != null) try { d.Dispose(); } catch (Exception) { }
+            _transport = null; _sessionNet = null;
             if (_upnp != null) { try { _upnp.Dispose(); } catch (Exception) { } _upnp = null; }
             _status = "stopped: " + why;
         }

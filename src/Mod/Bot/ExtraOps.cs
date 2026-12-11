@@ -156,7 +156,7 @@ namespace TwoPointCoop.Mod.Bot
                 ep.VaccinateCharacter(ch);
                 return StepResult.Pass("vaccinated " + ch.Name);
             }
-            return StepResult.Fail("no infected character yet");
+            return StepResult.Pending;   // infection follows the epidemic notice (about 20 s on the PC): wait, the step timeout applies
         }
 
         /// <summary>room-who &lt;RoomType&gt; &lt;group&gt; &lt;member&gt; [room-n=0]: the room menu's who-can-use icon (WhoCanUseRoom.ToggleMember).</summary>
