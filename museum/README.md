@@ -1,5 +1,7 @@
 # Two Point Museum co-op: first look
 
+New here? Read [CONTEXT.md](CONTEXT.md) first: a one-page summary of the code, rules and status.
+
 Status: feature-complete first pass (join by save transfer, up to 4 players, co-op window, all major player actions, host-only outcomes). Builds in the cloud; only the skeleton has run on the PC so far, and nothing has been played in a museum yet. The Hospital mod in `src/` is the main line; this folder is the Museum spike.
 
 Tags: **[file]** read from the installed game files, **[IL-names]** from the IL2CPP metadata (names only, nothing run), **[web]** from public pages, **[guess]** not checked.
