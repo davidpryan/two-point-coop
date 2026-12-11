@@ -130,14 +130,15 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pending;   // checked on the next poll: the cursor mode is pushed this frame
         }
 
-        /// <summary>move-item &lt;Item&gt; [n=0] (host): picks the placed item up like pick-up-item and puts it down one to three tiles
+        /// <summary>move-item &lt;Item&gt; [n=0] [expect=refused] (either role; on a client the place becomes a MoveItem request): picks the placed item up like pick-up-item and puts it down one to three tiles
         /// away through the cursor's own PlaceItem (Bridge_PlaceItem raises the MoveItem), then closes the cursor as CursorUpdate does
         /// after a place. A refused pickup (a client is moving that item: HostPickupConflict) is retried every 2 s until the timeout,
-        /// so a hold a client lost with a resync shows as a timeout here. With no free spot nearby it is put back where it was.</summary>
+        /// so a hold a client lost with a resync shows as a timeout here. With no free spot nearby it is put back where it was.
+        /// expect=refused: passes on the first refused pickup (another player holds the item); an allowed pickup is put back and fails.</summary>
         public static StepResult MoveItem(StepCtx c)
         {
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
-            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            bool wantRefusal = string.Equals(c.Line.Opt("expect"), "refused", StringComparison.OrdinalIgnoreCase);
             CursorRoomItem cur;
             RoomItem held = GameBridge.HeldItemForBot(out cur);
             if (held == null)
@@ -149,7 +150,11 @@ namespace TwoPointCoop.Mod.Bot
                 if (item == null) return StepResult.Fail(why);
                 c.State["tries"] = c.Get<int>("tries") + 1;
                 l.BuildEvents.StartItemEdit(item, item.OwningRoom);
-                if (GameBridge.HeldItemForBot(out cur) == null) { c.Note = "the pickup was refused " + c.Get<int>("tries") + " time(s) (a client still holds the item?)"; return StepResult.Pending; }
+                if (GameBridge.HeldItemForBot(out cur) == null)
+                {
+                    if (wantRefusal) return StepResult.Pass("pickup refused as expected (another player is moving that item)");
+                    c.Note = "the pickup was refused " + c.Get<int>("tries") + " time(s) (a client still holds the item?)"; return StepResult.Pending;
+                }
                 c.State["item"] = item; c.State["from"] = item.WorldPosition;
                 return StepResult.Pending;   // the cursor validates on its own update first
             }
@@ -161,10 +166,12 @@ namespace TwoPointCoop.Mod.Bot
                 held.WorldPosition = from + off;
                 if ((bool)Refl.Call(cur, "ValidatePlacement", false, true)) { where = off.x + "," + off.z; break; }
             }
+            if (wantRefusal) where = null;   // allowed although it should not be: put it back where it was, then fail
             if (where == null) { held.WorldPosition = from; where = "0,0 (no free spot nearby)"; }
             bool placed = (bool)Refl.Call(cur, "PlaceItem");
             if (!placed) return StepResult.Fail("the cursor refused the place (a client is editing the room?)");
             Refl.Call(cur, "CancelItem", false);
+            if (wantRefusal) return StepResult.Fail("the pickup was allowed (expected a refusal: another player should be moving that item); put back");
             return StepResult.Pass("moved " + Ops.SafeName(held.Definition as RoomItemDefinition) + " by " + where + " after " + c.Get<int>("tries") + " pickup(s)");
         }
 

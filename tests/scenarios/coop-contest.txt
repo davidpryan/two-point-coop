@@ -1,0 +1,93 @@
+# Two copies: A=host, B=client. Host and client act on the SAME thing at the same moment (no barrier between the two steps), the
+# cases a human pair hits most. Each race passes on either verdict (expect=either on the client; the host's own step acts natively)
+# and the digest compare after it proves both copies agree on who won. Run:
+#   .\run-autotest.ps1 -Scenario coop-contest -Names A,B -Deploy -Port 7787 -TimeoutMinutes 30
+# Written against the decompile, never run in the game. The 3-4 player races are in coop-four (needs four copies).
+log coop-contest starting as %role
+[host] new-sandbox balance=2000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] place-item Bench auto 0
+[host] place-item Bench auto 0
+[host] hire Doctor room=GPOffice timeout=300
+[host] hire Doctor room=GPOffice timeout=300
+[host] hire Assistant timeout=300 critical=0
+barrier staged timeout=600
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,world.items,world.itemhash timeout=60 critical=0
+
+# (1) both sell the same bench (each sells the first bench it has): one sale, never two, and no ghost bench on either copy
+[host] sell-item Bench critical=0
+[client] sell-item Bench expect=either critical=0
+barrier sold timeout=300
+expect-same-digest keys=balance,items,hospital-items,world.items,world.itemhash timeout=60 critical=0
+
+# (2) both set the same room setting to different values: the host's order decides, both copies end on the same value
+[host] room-setting GPOffice high 1 critical=0
+[client] room-setting GPOffice high 0 expect=either critical=0
+barrier setting timeout=300
+expect-same-digest keys=world.roomsettings timeout=60 critical=0
+
+# (3) speed and pause pulled both ways at once
+[host] speed 2
+[client] speed 1 expect=either critical=0
+[client] pause on expect=either critical=0
+barrier clock timeout=300
+expect-same-digest keys=speed,paused timeout=60 critical=0
+[host] pause off
+[host] speed 1
+barrier clock2 timeout=300
+
+# (4) the client is moving a bench: the host's own pickup of that bench is refused while the client holds it, then the client puts it
+# down (its MoveItem goes to the host) and the host can move it
+[client] pick-up-item Bench timeout=30 critical=0
+[host] wait-seconds 3
+barrier held timeout=300
+[host] move-item Bench expect=refused timeout=20 critical=0
+barrier refused timeout=300
+[client] move-item Bench timeout=30 critical=0
+[host] wait-seconds 3
+barrier placed timeout=300
+[host] move-item Bench timeout=30 critical=0
+barrier moved timeout=300
+expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=60 critical=0
+
+# (5) the host edits a room while the client asks to change it, then the other way round: the editor's lock refuses the other player
+[host] edit-room GPOffice start critical=0
+barrier h-edits timeout=300
+[client] room-setting GPOffice high 1 expect=refused critical=0
+[client] edit-room GPOffice start expect=refused critical=0
+[host] edit-room GPOffice cancel critical=0
+barrier h-released timeout=300
+[client] edit-room GPOffice start critical=0
+barrier c-edits timeout=300
+[host] edit-room GPOffice start expect=refused critical=0
+[client] edit-room GPOffice cancel critical=0
+barrier c-released timeout=300
+
+# (6) both fire the same staff member (each fires its first doctor): one leaves, the other is refused or a no-op
+[host] fire-staff Doctor critical=0
+[client] fire-staff Doctor expect=either critical=0
+barrier fired timeout=300
+[host] wait-seconds 5
+barrier fired2 timeout=300
+expect-same-digest keys=staff,people.staff,people.staffjobs,balance timeout=90 critical=0
+
+# (7) both build a room on the same spot: exactly one room
+[host] build-room Ward auto 6 6 critical=0
+[client] build-room Ward auto 6 6 expect=either critical=0
+barrier built timeout=300
+expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
+
+expect-no-resync critical=0
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit
