@@ -134,6 +134,8 @@ namespace TpmCoop
                 foreach (var f in Directory.GetFiles(dir, Snapshot.ClientName + ".*")) { try { File.Delete(f); } catch (Exception) { } }
                 string fileName = Snapshot.ClientName + Snapshot.Ext();
                 File.WriteAllBytes(Path.Combine(dir, fileName), p.File);
+                CoopPlugin.Say("[coop] join: host save written to scratch, " + p.File.Length + " bytes");
+                PatchTrace.Note("join save " + p.File.Length + " bytes");
                 RedirectFile = Snapshot.FileInfo(dir, fileName);
                 RedirectHeader = ReadHeader(RedirectFile, p);
                 RedirectLevel = p.LevelId;

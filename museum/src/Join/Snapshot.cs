@@ -139,6 +139,25 @@ namespace TpmCoop
                     if (!SaveBusy(ss) && i >= 2) break;
                     Thread.Sleep(25);
                 }
+                // The file can appear before the writer is done (live round 8: SaveRepairedLevel returned Undefined, the file existed at
+                // once, and the client died natively loading it [guess: a cut-off save]). Wait, at most ~3 s, until the save system is
+                // idle, the writer has closed the file and its size holds still across two polls.
+                if (File.Exists(path))
+                {
+                    long last = -1; var sw = System.Diagnostics.Stopwatch.StartNew();
+                    while (sw.ElapsedMilliseconds < 3000)
+                    {
+                        long len = -1;
+                        try { using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None)) len = fs.Length; } catch (IOException) { }
+                        if (len > 0 && len == last && !SaveBusy(ss)) break;
+                        last = len;
+                        Thread.Sleep(50);
+                    }
+                    long size = -1; try { size = new System.IO.FileInfo(path).Length; } catch (Exception) { }
+                    PatchTrace.Note("snapshot 6b settled after " + sw.ElapsedMilliseconds + " ms: " + size + " bytes, busy=" + SaveBusy(ss));
+                    CoopPlugin.Say("[coop] snapshot: " + size + " bytes after " + sw.ElapsedMilliseconds + " ms (SaveRepairedLevel returned " + res + ", save system " + (SaveBusy(ss) ? "still busy" : "idle") + ")");
+                    if (SaveBusy(ss)) { release = false; Hold(path); }
+                }
                 if (!File.Exists(path) && SaveBusy(ss)) { release = false; Hold(path); }
             }
             finally { if (release) SaveRedirect = null; }
