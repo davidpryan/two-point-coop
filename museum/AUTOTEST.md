@@ -201,6 +201,11 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   with `OnValidAuthTicketResponse` from Steam). Splits added: host-idle now does `focus off/on` and `quicksave` while hosting;
   `run-autotest -NoSteam` writes `steam=0` (the mod never calls Steam).
 
+- Round 6 (2026-12-11): host-idle passes 18/18 with focus loss and a quicksave while hosting. coop-two (-NoSteam too, and with
+  B started 120 s later) always kills the host right after copy B starts, before any connection; A's Player.log ends with the
+  game's own `[SteamworksPlatform] OnValidAuthTicketResponse - False`. Suspect: a second game on the same Steam account.
+  Split: `-Names A,B -AllSolo -Scenario host-idle` (no co-op at all). Use -Deploy whenever B runs (B kept an old DLL once).
+
 ## Finding a crash without screen control
 
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
