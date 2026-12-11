@@ -45,6 +45,7 @@ param(
     [string] $Skip = '',           # coop.cfg skip_patches=  (patch classes to leave out, comma list)
     [string] $Only = '',           # coop.cfg only_patches=  (apply only these, for bisecting a crash)
     [switch] $Trace,               # coop.cfg trace_hits=1   (log the first call of every hook)
+    [switch] $NoSteam,             # coop.cfg steam=0        (the mod never touches Steam: two copies on one account)
     [switch] $AsHost,              # one copy only: role=host instead of solo (hosts with no client; scenario host-idle)
     [switch] $Sound,               # leave game audio on (default: mute=1 in coop.cfg, and the low prefs mute too)
     [switch] $Force,               # start even with little free RAM or Two Point Hospital running
@@ -133,6 +134,7 @@ function Get-CfgText($c) {
     if ($Skip) { $t += 'skip_patches=' + $Skip + "`r`n" }
     if ($Only) { $t += 'only_patches=' + $Only + "`r`n" }
     if ($Trace) { $t += "trace_hits=1`r`n" }
+    if ($NoSteam) { $t += "steam=0`r`n" }
     return $t
 }
 $gameArgs = @('-screen-width', "$Width", '-screen-height', "$Height", '-screen-fullscreen', '0', '-screen-quality', 'Fastest')

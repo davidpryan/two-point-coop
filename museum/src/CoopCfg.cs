@@ -23,6 +23,7 @@ namespace TpmCoop
     ///   hotkey=F8               opens the co-op window (F1..F12)
     ///   ui=1                    0 = no IMGUI window (hotkeys and log only)
     ///   allow_other_version=0   1 = accept a peer with a different mod version
+    ///   steam=1                 0 = the mod never calls Steam (no invites or lobbies; TCP only). For two copies on one account
     ///   upnp=1                  host over TCP: ask the router to forward the port while hosting (0 = off; never during autotest)
     ///
     /// Test keys (museum/AUTOTEST.md):
@@ -48,6 +49,7 @@ namespace TpmCoop
         public bool Ui = true;
         public bool AllowOtherVersion;
         public bool Upnp = true;
+        public bool Steam = true;
         public string Path = "";
         public string Autotest = "";
         public bool Mute;
@@ -111,6 +113,7 @@ namespace TpmCoop
             if (kv.TryGetValue("ui", out v)) c.Ui = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             if (kv.TryGetValue("allow_other_version", out v)) c.AllowOtherVersion = v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (kv.TryGetValue("upnp", out v)) c.Upnp = Flag(v);
+            if (kv.TryGetValue("steam", out v)) c.Steam = Flag(v);
             if (kv.TryGetValue("digest_counts", out v)) DigestCounts.Enabled = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             if (kv.TryGetValue("autotest", out v)) c.Autotest = v;
             c.Mute = c.Autotest.Length > 0;
@@ -124,7 +127,7 @@ namespace TpmCoop
                     + (c.OnlyPatches != null ? " only_patches=" + string.Join(",", new List<string>(c.OnlyPatches).ToArray()) : ""));
             log("coop.cfg: role=" + c.Role + " ip=" + c.HostIp + " port=" + c.Port + " name=" + c.Name + " retries=" + c.Retries
                 + " retry_seconds=" + c.RetrySeconds + " retry_max_seconds=" + c.RetryMaxSeconds + " load_timeout=" + c.LoadTimeoutSeconds
-                + " max_players=" + c.MaxPlayers + " hotkey=" + c.Hotkey + " ui=" + (c.Ui ? 1 : 0) + " upnp=" + (c.Upnp ? 1 : 0));
+                + " max_players=" + c.MaxPlayers + " hotkey=" + c.Hotkey + " ui=" + (c.Ui ? 1 : 0) + " upnp=" + (c.Upnp ? 1 : 0) + " steam=" + (c.Steam ? 1 : 0));
             return c;
         }
 
