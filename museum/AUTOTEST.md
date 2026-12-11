@@ -228,6 +228,14 @@ joins; speed and pause from both sides; digest compares; no-resync check).
   writes it 3 to 6 s later, after the redirect was dropped, so it went to the slot file (1003.sav). The host now pumps
   `ProcessSaveQueue` every 40 ms (up to 8 s) while the redirect is held, until the scratch file is closed, non-empty and
   steady. Both sides refuse a save under 4 KB (the host answers "retry", the client won't load it).
+- Round 11 (2026-12-11): pumping didn't help: 197 pumps in 8 s, scratch still 0 bytes, and the slot file was rewritten
+  right after each wait ended. The save runs as a Task (`SaveProcess`) whose continuations need the main thread, so
+  blocking it stalls the write. No crash: the guard refused the empty save and B gave up after 5 retries. Now the host
+  saves in two steps: the first request starts the save and answers "retry" while the redirect stays set; a per-frame
+  check releases it once the scratch file is complete; the client's next try takes that file (if under 45 s old).
+  Logs: `snapshot: save started`, `snapshot hold N s: ... redirect hits N` (TRACE), `snapshot: save finished after`.
+  Open: on a level change Core drops clients when the snapshot isn't ready, and they reconnect. A Core "snapshot
+  pending" path would avoid that.
 
 ## Finding a crash without screen control
 
