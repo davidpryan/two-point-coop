@@ -16,7 +16,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "new-sandbox": case "load-level": return 240f;
                 case "wait-until": return 180f;
                 case "wait-days": return 900f;
-                case "hire": case "reject-applicant": return 120f;
+                case "hire": case "reject-applicant": case "hire-hold": return 120f;
+                case "drop-staff": case "hire-place": case "edit-room-accept": return 30f;
                 case "wait-session": return 600f;
                 case "barrier": return 300f;
                 case "expect-report": return 30f;
@@ -85,6 +86,11 @@ namespace TwoPointCoop.Mod.Bot
                 case "expect-no-resync": return Sync.NoResync(c);
                 case "room-setting": return Requested(c, () => ActionOps.RoomSetting(s), null, 0, false);
                 case "edit-room": return ActionOps.EditRoom(c);
+                case "edit-room-accept": return JoinEdgeOps.EditAccept(c);
+                case "pick-up-staff": return JoinEdgeOps.PickUpStaff(c);
+                case "drop-staff": return JoinEdgeOps.DropStaff(c);
+                case "hire-hold": return JoinEdgeOps.HireHold(c);
+                case "hire-place": return JoinEdgeOps.HirePlace(c);
                 case "room-open": return Requested(c, () => ActionOps.RoomOpen(s), null, 0, false);
                 case "item-maint": return Requested(c, () => ActionOps.ItemMaint(s), null, 0, false);
                 case "staff-jobs": return Requested(c, () => ActionOps.StaffJobs(s), null, 0, false);

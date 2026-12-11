@@ -18,6 +18,7 @@ cd <repo>\tools\windows
 .\run-autotest.ps1 -Scenario coop-soak -Names A,B -Deploy -TimeoutMinutes 40 -Port 7787          # 30 game days at speed 3, digest every 3 days, no-resync check
 .\run-autotest.ps1 -Scenario coop-ux -Names A,B -Port 7787 -TimeoutMinutes 30                   # "Report a desync" bundle on both copies, host and client manual Resync (steps report-desync, expect-report, manual-resync); written against the decompile, never run in the game
 .\run-autotest.ps1 -Scenario coop-lifecycle -Names A,B -Port 7787 -TimeoutMinutes 40                 # session lifecycle: client leave and rejoin, host quicksave then quickload (client follows), client saves untouched, killed link, ClientLoadGuard refusals; steps leave-session, join-host, kill-link, wait-clients, wait-reload, quickload, saves-mark, expect-saves-unchanged; written against the decompile, never run in the game
+.\run-autotest.ps1 -Scenario coop-joinedge -Names A,B -Port 7787 -TimeoutMinutes 30                  # join/resync edge cases of gap sweep 5: room held in blueprint edit, staff member on the cursor, new hire on the cursor, each across a client rejoin (and a resync); steps edit-room (mode=blueprint), edit-room-accept, pick-up-staff, drop-staff, hire-hold, hire-place; written against the decompile, never run in the game
 .\run-autotest.ps1 -Scenario smoke-solo -DryRun                       # prints what it would do
 ```
 
@@ -107,6 +108,11 @@ All go through `Steps.Requested`: host and solo run the op natively (the bridge 
 | `policy <Name> [value]` | the `HospitalPolicy` property setters (no value = toggle bool, +1 int, +0.1 float) |
 | `cosmetic <RoomType> floor\|wall` | `RoomFloorPlanVisual.FloorVisualOverride/WallVisualOverride` setters inside `CosmeticGate.Scope` |
 | `accept-objective` | the first `NotificationOptionalObjective`'s delegate with choice 0 (SKIP when none is on offer) |
+| `edit-room-accept` | host: `BuildingLogic.TryAcceptRoomChanges` (the editor's accept), waits for the editor to close. Pair with `edit-room <Type> start mode=blueprint` |
+| `pick-up-staff [StaffType] [n=0]` | host: `CharacterEvents.OnStaffPickup(staff, null)` (the inspector's pick-up button): staff on the cursor with `StaffPickedUpState` |
+| `drop-staff [room=<Type>]` | host: the click-drop sequence of `CursorStaffHeld.CursorUpdate` (`RequestExit`, `OnRequestStaffDrop`, pop the cursor mode); passes when the pickup state is gone |
+| `hire-hold [StaffType]` | host: `CharacterEvents.OnStaffHireEvent(applicant)` (hire button): new hire held on the cursor, not hired |
+| `hire-place [room=<Type>]` | host: as `drop-staff` plus `OnStaffHired` with the fee, for the held new hire |
 | `expect-no-resync [allow=N]` | this copy saw no co-op notice (out of sync / resyncing / new hospital), `CoopSession.Resyncs` and `ReplayFailures` are within N (default 0). Run it on both copies |
 
 `expect-same-digest` now also takes the bridge's digest keys (`world.rooms`, `world.items`, `world.hospital-items`, `world.roomsettings`, `people.staff`, `people.staffjobs`, `people.patients`; strings or hashes, compared exactly, only once the client applied the host's stream number). Bot digest keys `outcomes`, `cured`, `died` read the level's cumulative totals (`LevelStatsDatabase.GetCumulativeLevelStats`: `NumberOfTreatmentCures`, `NumberOfPatientDeaths`, `NumberOfPatientsSentHome`, `NumberOfPatientRageQuits`); they are saved with the level, so they survive a join or resync (event counters restarted at 0), and the host mirrors them every 15 s (`mstats` cum). Host outcomes are decisions, so they are equal at a paused moment; `outcomes` is the key to compare in the soak.
