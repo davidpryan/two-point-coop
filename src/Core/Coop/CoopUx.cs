@@ -308,6 +308,8 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>The role of a hire from the applicant key ("e1.Doctor.3"); null when the key has no word in it.</summary>
         static string HireRole(PlayerAction a)
         {
+            string r = a.Get("role");
+            if (!string.IsNullOrEmpty(r)) return r;
             string k = a.Get("applicant");
             if (string.IsNullOrEmpty(k)) return null;
             var parts = k.Split('.');

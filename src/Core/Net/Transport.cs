@@ -328,6 +328,20 @@ namespace TwoPointCoop.Core.Net
             // A session's goodbye (Bye: "the host left") was queued just before; without this the socket closed under it most
             // of the time and the other side saw a lost connection (and reconnected) instead of a deliberate leave.
             if (DisposeFlushMilliseconds > 0) { try { Flush(DisposeFlushMilliseconds); } catch (Exception) { } }
+            // Then close gracefully: send FIN after the goodbye and keep reading until the other end closes too (or the wait ends).
+            // A plain Close with unread data in this end's receive buffer (the peer streams digests and cursors) sends a RST, and a
+            // RST makes the peer drop what it had received but not yet read, the goodbye included: on a slow link the client saw
+            // "the connection to the host was lost" 30 ms after the host quit, then retried a host that was gone.
+            if (DisposeFlushMilliseconds > 0)
+            {
+                try
+                {
+                    foreach (var kv in _conns) { try { kv.Value.Client.Client.Shutdown(SocketShutdown.Send); } catch (Exception) { } }
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    while (!_conns.IsEmpty && clock.ElapsedMilliseconds < DisposeFlushMilliseconds) Thread.Sleep(5);   // receive loops close on EOF
+                }
+                catch (Exception) { }
+            }
             _disposed = true;
             try { if (_listener != null) _listener.Stop(); } catch { }
             foreach (var kv in _conns) Close(kv.Value, false, true);

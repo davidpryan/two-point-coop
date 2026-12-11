@@ -495,6 +495,12 @@ namespace TwoPointCoop.Mod.Bridge
     /// to hire (staff appears at the hospital entrance, no drop-in-room step). Host: native; see Bridge_StaffHired.</summary>
     [HarmonyPatch] static class Bridge_HireStart
     {
+        /// <summary>"Doctor", "Nurse", "Assistant", "Janitor": the "role" arg the activity feed names ("B hired a Doctor").</summary>
+        internal static string RoleOf(JobApplicant applicant)
+        {
+            try { return applicant != null && applicant.Definition != null ? applicant.Definition._type.ToString() : ""; } catch (Exception) { return ""; }
+        }
+
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterEvents), "OnStaffHireEvent"); }
         static bool Prefix(JobApplicant applicant)
         {
@@ -504,7 +510,7 @@ namespace TwoPointCoop.Mod.Bridge
                 string key = GameBridge.Instance.ApplicantKey(applicant);
                 if (key == null) { Log.Write("BRIDGE hire blocked: applicant has no key"); return false; }
                 if (GameBridge.HireIsPending(key)) { Log.Write("BRIDGE hire: applicant " + key + " already asked for"); return false; }   // HireRow.cs
-                if (GameBridge.Gate(ActionKind.HireStaff, Intercepts.Args("applicant", key))) GameBridge.HireSent(key);
+                if (GameBridge.Gate(ActionKind.HireStaff, Intercepts.Args("applicant", key, "role", RoleOf(applicant)))) GameBridge.HireSent(key);
                 return false;
             }
             catch (Exception ex) { Log.Error("Bridge_HireStart", ex); return true; }
@@ -527,7 +533,7 @@ namespace TwoPointCoop.Mod.Bridge
                 string key = b.ApplicantKey(applicant); if (key == null) return;
                 byte[] data = null;
                 try { data = GameBridge.CaptureApplicant(applicant).Encode(); } catch (Exception ex) { Log.Error("Bridge_StaffHired: applicant data", ex); }
-                b.Raise(ActionKind.HireStaff, Intercepts.Args("applicant", key, "staff", Intercepts.S(b.Nid(staff)), "pos", Inv.V(staff.Position)), data, true);
+                b.Raise(ActionKind.HireStaff, Intercepts.Args("applicant", key, "staff", Intercepts.S(b.Nid(staff)), "pos", Inv.V(staff.Position), "role", Bridge_HireStart.RoleOf(applicant)), data, true);
             }
             catch (Exception ex) { Log.Error("Bridge_StaffHired", ex); }
         }
