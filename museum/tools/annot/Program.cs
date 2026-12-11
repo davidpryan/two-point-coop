@@ -1,4 +1,7 @@
-// annot <GameAssembly.dll> <global-metadata.dat> <unityver> : reads "Type::Method" or "0xRVA" lines on stdin, prints annotated disassembly.
+// annot <GameAssembly.dll> <global-metadata.dat> <unity version>: reads lines on stdin and prints, for "Namespace.Type::Method" or "0xRVA",
+// the method's x86-64 code with every call, generic instance, metadata use and string named; for "type:Namespace.Type", its field
+// offsets (own and inherited) and vtable slots (slot N is at class+0x138+16*N on this Unity build); for "usages:<text>", every metadata
+// usage (method refs, type infos, strings) whose text contains <text>. Output is game-derived: never commit it.
 using System; using System.Linq; using System.Collections.Generic;
 using AssetRipper.Primitives; using Cpp2IL.Core; using Cpp2IL.Core.InstructionSets; using Cpp2IL.Core.Api;
 using LibCpp2IL; using Iced.Intel;
