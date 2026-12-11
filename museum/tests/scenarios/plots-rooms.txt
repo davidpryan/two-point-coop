@@ -1,0 +1,49 @@
+# Plots and rooms without placement: buying plots (both sides, and both at once) and opening / closing a room
+# (both at once). $plot = the unbought plot with the lowest host id; plots.building / plots.owned / rooms.open are in
+# the bot digest. A = host, B = client.
+log plots-rooms starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include plots-rooms" takes
+[host] speed 3
+barrier plots-start
+[client] expect-same-digest keys=plots.building,plots.owned,rooms.open,n.rooms timeout=60
+
+# The client buys the first unbought plot (a request).
+mark plots.building
+[client] act plot.start area=$plot up=0 chk=1
+barrier client-plot
+wait-seconds 3
+[client] expect-same-digest keys=plots.building,plots.owned,n.rooms timeout=60
+
+# Both buy the same (next) plot at the same moment: it is bought and charged once.
+barrier plot-go
+act plot.start area=$plot up=0 chk=1
+barrier both-plot
+wait-seconds 5
+[client] expect-same-digest keys=plots.building,plots.owned,n.rooms timeout=60
+
+# The client closes the first room, the host opens it; then both close it at once.
+[client] act room.open room=$room open=0
+barrier client-close
+[client] expect-same-digest keys=rooms.open timeout=30
+[host] act room.open room=$room open=1
+barrier host-open
+[client] expect-same-digest keys=rooms.open timeout=30
+barrier close-go
+act room.open room=$room open=0
+barrier both-close
+[client] expect-same-digest keys=rooms.open timeout=30
+[host] act room.open room=$room open=1
+barrier reopened
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

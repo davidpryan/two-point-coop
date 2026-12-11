@@ -14,16 +14,17 @@ player's request (tests the handler and the replay on the other copy, not the bu
 | Loans: take, repay, both at once | economy | `act TakeLoan/RepayLoan` |
 | Staff: salary, pay rise, breaks, fire, both fire at once | staff-ops | `act` |
 | Items: place, move, competing move, move vs sell | items | `act PlaceItem/MoveItem/SellItem` (copies of the first placed item) |
+| Plots: buy from the client, both buy one at once; rooms: open/close, both close at once | plots-rooms | `act plot.start`, `act room.open` |
 | Window, leave, rejoin, dead-port join, host leaves | session-life | `window`, `leave`, `join`, `status`, TOAST log |
 | Focus loss, quicksave while hosting | host-idle, soak | `focus`, `quicksave` |
 
-Suites: `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items).
+Suites: `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items, plots-rooms).
 `session-life` runs alone (it ends the session).
 
 ## Not tested in-game yet
 
 Needs placement steps first (the sandbox starts nearly empty):
-- Rooms: build, edit, move, delete, plots; renovations and construction progress.
+- Rooms: build, edit, move, delete (needs a room plan step); renovations and construction progress.
 - Items: the cursor commit path (act tests the handler), upgrades, procedural items, decor (tiles, wallpaper, tint, landscape), queues.
 - Rides and tracks.
 

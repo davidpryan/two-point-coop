@@ -139,6 +139,12 @@ namespace TpmCoop.Testing
                         long sal = 0; var sm = StaffManager.Instance;
                         if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) sal += st.Salary;
                         d["sum.salary"] = sal.ToString(Inv);
+                        int building = 0, owned = 0, open = 0;
+                        foreach (var pl in GameIds.All<FloorAreaPlotInstance>()) { if (pl == null) continue; if (pl.IsBeingBuilt) building++; if (pl.IsBuildableUpon) owned++; }
+                        foreach (var r in GameIds.All<RoomInstance>()) if (r != null && r.IsOpen) open++;
+                        d["plots.building"] = building.ToString(Inv);
+                        d["plots.owned"] = owned.ToString(Inv);
+                        d["rooms.open"] = open.ToString(Inv);
                         var nw = PlacedItem(true);
                         if (nw != null)
                         {
@@ -477,6 +483,17 @@ namespace TpmCoop.Testing
                     var lp = it.LocalPosition;
                     lp.x += (float)dx;
                     return BuildNet.V(lp);
+                }
+                if (v == "$plot")
+                {
+                    long best = long.MaxValue;
+                    foreach (var pl in GameIds.All<FloorAreaPlotInstance>())
+                    {
+                        if (pl == null || pl.IsBeingBuilt || pl.IsBuildableUpon) continue;
+                        long id = GameIds.HostId(pl);
+                        if (id > 0 && id < best) best = id;
+                    }
+                    return best == long.MaxValue ? null : best.ToString(Inv);
                 }
                 if (v == "$item" || v == "$room")
                 {
