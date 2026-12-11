@@ -2,7 +2,7 @@
   "Id": "TwoPointCoop",
   "DisplayName": "Two Point Co-op",
   "Author": "",
-  "Version": "0.12.2",
+  "Version": "0.12.3",
   "ManagerVersion": "0.25.0",
   "AssemblyName": "TwoPointCoop.dll",
   "EntryMethod": "TwoPointCoop.Mod.Main.Load",
