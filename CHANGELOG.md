@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.27
+
+- Fix: when the host quits, its connections now close gracefully (send the goodbye, then wait briefly for the other side to close). A plain close could reset the link and throw away the goodbye on the client's side, so a client on a slow link saw "connection lost" and retried a host that had quit.
+- A client whose reconnects are refused twice in a row (nobody is hosting any more) stops with one message instead of retrying five times.
+- Messages: hires name the role ("B hired a Doctor"); the host's feed says "B isn't allowed to build ..." instead of "the host has not allowed you to ..."; "The host ended the co-op session." and "Gave up after ..." start with a capital letter.
+
 ## Hospital 0.14.26
 
 - Fix: the host's goodbye reaches clients on a slow link too, so a client sees "the host left" instead of a lost connection followed by retries. A failed reconnect to a host that has quit now says "nobody is hosting there now" instead of the raw Windows socket error.
