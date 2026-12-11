@@ -144,7 +144,27 @@ namespace TpmCoop
                 try { h.Patch(kv.Key, prefix: prefix); n++; }
                 catch (Exception ex) { CoopPlugin.L.LogWarning("[coop] trace " + kv.Value + ": " + (ex.InnerException ?? ex).Message); }
             }
+            Enabled = true;
             CoopPlugin.Say("[coop] trace_hits: first call of " + n + " patched methods will be logged");
+        }
+
+        public static bool Enabled;
+        static readonly ConcurrentDictionary<string, bool> _notes = new ConcurrentDictionary<string, bool>();
+
+        /// <summary>Logs every patched method's first call again from now on. Live coop-two: the host died soon after it started
+        /// hosting, but every hook had already logged its first (solo) call while the museum loaded, so the trace showed nothing.</summary>
+        public static void Rearm(string why)
+        {
+            if (!Enabled) return;
+            _seen.Clear(); _notes.Clear();
+            CoopPlugin.Say("[coop] trace re-armed (" + why + "): first calls are logged again");
+        }
+
+        /// <summary>First occurrence of a mod-side step (decision domain, host tick part...) while tracing.</summary>
+        public static void Note(string what)
+        {
+            if (!Enabled || what == null || !_notes.TryAdd(what, true)) return;
+            CoopPlugin.Say("[coop] step " + what);
         }
 
         static void Hit(MethodBase __originalMethod)

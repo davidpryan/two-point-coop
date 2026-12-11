@@ -48,6 +48,7 @@ namespace TpmCoop
         public static void Emit(string domain, string subject, byte[] payload)
         {
             if (!HostLive) return;
+            PatchTrace.Note("emit " + domain);
             try
             {
                 var s = Sink;
