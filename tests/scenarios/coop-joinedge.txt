@@ -40,8 +40,9 @@ expect-no-resync critical=0
 expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
 
 # (2) a staff member on the host's cursor across a rejoin
-[host] pick-up-staff Doctor timeout=60 critical=0
+[host] pick-up-staff any timeout=120 critical=0
 [host] wait-seconds 3
+barrier held timeout=300
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=180 critical=0
 [B] wait-seconds 5

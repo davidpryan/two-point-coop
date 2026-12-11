@@ -9,6 +9,16 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 ## Hospital 0.14.6 (2026-12-11)
 
 - Fix: while a player has a room open in blueprint edit, that room is no longer missed by the joiner DLC list, the item condition and time tunnel era mirrors, the training pupil lookup, the room style and the who-can-use lookups.
+## Hospital 0.14.5 (2026-12-11)
+
+Test bot only (no gameplay change):
+- The bot's `rooms` and `items` digest keys count a room in blueprint edit on the editor's copy too (as `world.rooms` and `world.items` already did). A client's expect-same-digest timed out while the host edited GP's Office (host 1 room, 2 items; client 2 rooms, 6 items).
+
+## Hospital 0.14.4 (2026-12-11)
+
+Test bot only (no gameplay change):
+- build-room answers the "Sell Invalid Items?" prompt with its sell choice; the default choice declined and the prompt returned at once.
+- coop-joinedge picks up any staff member that is free (doctors were busy for the whole minute) and waits on a `held` barrier so the client leaves only once the host holds someone.
 
 ## Hospital 0.14.3 (2026-12-11)
 

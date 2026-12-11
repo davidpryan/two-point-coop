@@ -92,7 +92,8 @@ namespace TwoPointCoop.Mod.Bot
         static int CountRooms(Level l, bool hospital)
         {
             int n = 0;
-            foreach (Room r in l.WorldState.AllRooms)
+            // SyncedRooms: a room in blueprint edit is out of AllRooms on the editor's copy only (as world.rooms counts it)
+            foreach (Room r in TwoPointCoop.Mod.Bridge.GameBridge.SyncedRooms(l.WorldState, l))
                 if (!r.Definition.IsHospitalOrBay && !r.Definition.IsHospitalUnbuilt) n++;
             return n;
         }
@@ -100,10 +101,10 @@ namespace TwoPointCoop.Mod.Bot
         static int CountItems(Level l, bool hospital)
         {
             int n = 0;
-            foreach (Room r in l.WorldState.AllRooms)
+            foreach (Room r in TwoPointCoop.Mod.Bridge.GameBridge.SyncedRooms(l.WorldState, l))
             {
                 bool isHosp = r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt;
-                if (isHosp == hospital && r.FloorPlan != null) n += TwoPointCoop.Mod.Bridge.SimItems.CountPersistent(r.FloorPlan);
+                if (isHosp == hospital && r.FloorPlan != null && !(r.FloorPlan is BlueprintFloorPlan)) n += TwoPointCoop.Mod.Bridge.SimItems.CountPersistent(r.FloorPlan);
             }
             return n;
         }
