@@ -276,7 +276,15 @@ namespace TpmCoop
             try
             {
                 if (!st.Outer || item == null || !soldByPlayer || Items.InRoomOp > 0 || Items.InRoomBuild()) return true;
-                if (!item.HasBeenPurchased || !item.AddedToWorld) return true;   // a new item still on the cursor: a local cancel
+                if (!item.AddedToWorld) return true;
+                if (!item.HasBeenPurchased)
+                {
+                    // a new item still on the cursor: a local cancel. Outside placement mode an unpurchased item is one the level
+                    // came with (never bought), and selling it must still go through the host.
+                    bool cursor = false;
+                    try { cursor = BuildLogic.IsInItemPlacementMode(); } catch (Exception) { }
+                    if (cursor) return true;
+                }
                 if (BuildNet.HostCapture) { st.Item = item; st.Id = item.ID; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.New(ActionKind.SellItem);

@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.11 (2026-12-11)
+
+- Test bot: `move-item` puts down the item a `pick-up-item` step left on the cursor; coop-contest waits for each refused try before the editor is released.
+
 ## Hospital 0.14.10 (2026-12-11)
 
 - Test bot: new `include`/`section` steps so several scenarios run on one boot and join (`coop-suite` = features, joinedge, lifecycle); every result line ends with its duration and a `TIMING` line precedes `AUTOTEST DONE`.
