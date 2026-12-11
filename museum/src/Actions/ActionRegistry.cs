@@ -50,6 +50,7 @@ namespace TpmCoop
             Try("UiActions", UiActions.Register);
             Try("SimSync", SimSync.Register);
             Try("CharDrop", CharDrop.Register); Try("HandlerSync", HandlerSync.Register);
+            Try("HandlerSync2", HandlerSync2.Register);
             // feature files add themselves here
         }
 
