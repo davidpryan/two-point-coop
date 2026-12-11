@@ -15,7 +15,7 @@ namespace TpmCoop
     ///                                                              (ExpeditionManager.AddExpedition)
     ///   op exped.dilemma: poi, choice                              (Expedition.SetDilemmaChoice)
     ///   op exped.cancel: poi                                       (Expedition.Cancel, the player's recall) [IL names]
-    ///   op exped.claim: poi, reward (RewardID), idx (index in Expedition.Rewards), inv (move to inventory)
+    ///   op exped.claim: poi, reward (RewardID), idx (index in Expedition.Rewards), inv (move to inventory), art (ArtSync.cs)
     ///                                                              (ExpeditionManager.OnRewardClaimed, the RewardClaimed listener) [IL
     ///                                                              names; guess: the claim is that listener, it creates the reward item,
     ///                                                              so the replay runs under GameIds.Pin]
@@ -166,6 +166,7 @@ namespace TpmCoop
                 if (reward == null && idx >= 0 && idx < list.Count) reward = list[idx];
             }
             if (reward == null) { refuse = "that expedition reward is not here (yet)"; return false; }
+            if (!mineCopy(a)) ArtSync.Apply(reward, a.Get("art"));
             var ev = new TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed();
             ev.Expedition = e;
             ev.Reward = reward;
@@ -178,6 +179,8 @@ namespace TpmCoop
             return true;
         }
 
+        static bool mineCopy(PlayerAction a) { var b = MuseumBridge.Instance; return b != null && a.Player == b.LocalPlayer; }
+
         internal static string[] ClaimArgs(TPS.Game.GameEvent.ExpeditionEvent.RewardClaimed ev)
         {
             var e = ev.Expedition;
@@ -187,6 +190,9 @@ namespace TpmCoop
             try { if (r != null) rid = r.RewardID; } catch (Exception) { }
             var list = e.Rewards;
             if (list != null && r != null) for (int i = 0; i < list.Count; i++) if (list[i] != null && list[i].Pointer == r.Pointer) { idx = i; break; }
+            string art = ArtSync.Of(r);   // art the reward scene generated on this copy only (ArtSync.cs)
+            if (art != null)
+                return new[] { "op", "exped.claim", "poi", Sys.S(GameIds.DefId(e.POI)), "reward", Sys.S(rid), "idx", Sys.S(idx), "inv", Sys.S(ev.MoveToInventory), "art", art };
             return new[] { "op", "exped.claim", "poi", Sys.S(GameIds.DefId(e.POI)), "reward", Sys.S(rid), "idx", Sys.S(idx), "inv", Sys.S(ev.MoveToInventory) };
         }
 
