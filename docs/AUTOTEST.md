@@ -4,6 +4,9 @@ A Remote Control session on the PC can run the game, play a scripted scenario fr
 
 Status: `coop-four` (host + 3 clients, `edit-room`, `expect=either`) is also written against the decompile and never run in the game. `coop-features` and `coop-soak` and every step in "Action steps for the newer co-op actions" are written against the decompile and compiled, never run in the game. The single-copy and two-copy host-acts scenarios (`smoke-solo`, `coop-two`) have run in the game. The client-request steps, `coop-client-actions`, `coop-three` and the three-copy barrier are written against the decompile and compiled, **never run in the game**. Tags: [IL] = read in the decompile, [guess] = inferred. The first PC run will need fixes; the log says exactly which step failed and why.
 
+
+Before a PC run, `python3 tools/scenario-lint.py` (also run by `tools/test.sh` and CI) checks every scenario: unknown steps, options no step reads (typos such as `timout=`), bad `[filter]`s, non-numeric timeouts, and barriers with a filter or without a name.
+
 ## Run it
 
 From the repo on the PC (Windows PowerShell 5.1), with Steam running and signed in, the real game closed, test copies made (see TESTING.md) and `check-owner-untouched.ps1 -Record` done once:
