@@ -39,12 +39,19 @@ namespace TpmCoop.Ui
 
         public static void ToggleWindow() { _open = !_open; }
 
+        // for the autotest bot (Testing/Steps.cs): window state, draw errors and every notice shown, in order
+        public static bool WindowOpen { get { return _open; } set { _open = value; } }
+        public static int DrawErrors { get { return _errors; } }
+        public static readonly List<string> ToastLog = new List<string>();
+
         /// <summary>Shows a notice for a few seconds (and, when the window cannot draw, as a game in-world message).</summary>
         public static void Toast(string text, ToastKind kind)
         {
             try
             {
                 Toasts.Add(text, kind, Runner.Now);
+                if (ToastLog.Count < 500) ToastLog.Add(kind + ": " + text);
+                TpmCoop.Testing.Bot.Trace("TOAST " + kind + ": " + text);
                 if (UiHost.Dead) GameToast.Show(text);
             }
             catch (Exception) { }

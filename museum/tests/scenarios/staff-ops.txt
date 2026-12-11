@@ -1,0 +1,52 @@
+# Staff after hiring: salary, pay rise, breaks, firing, and both firing one person at once. A = host, B = client.
+# $staff / $staff2 = the staff members with the lowest host ids (the same people on both copies).
+log staff-ops starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include staff-ops" takes
+[host] speed 3
+barrier ops-start
+[host] hire
+[client] hire
+[host] hire
+barrier hired
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+
+# Salary from the client, pay rise from the host.
+[client] act SetSalary staff=$staff salary=2000 silent=1
+barrier salary
+[client] expect-same-digest keys=sum.salary timeout=30
+[host] act staff.payrise staff=$staff
+barrier payrise
+[client] expect-same-digest keys=sum.salary timeout=30
+
+# Break on and off from the client.
+[client] act staff.break staff=$staff on=1
+wait-seconds 5
+[client] act staff.break staff=$staff on=0
+barrier breaks
+expect-no-resync
+
+# Client fires one; then both fire the same person at once: one leaves.
+mark n.staff
+[client] act FireStaff staff=$staff2
+barrier fired
+expect-change n.staff -1 settle=5
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+mark n.staff
+barrier fire-go
+act FireStaff staff=$staff
+barrier both-fired
+expect-change n.staff -1 settle=10
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
