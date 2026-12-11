@@ -12,7 +12,7 @@ static class SpawnFollowupsTest
     public static int Run()
     {
         failed = 0;
-        try { Book(); Tunnel(); Picks(); }
+        try { Book(); Tunnel(); Picks(); Recreate(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "PSPAWN PASSED" : "PSPAWN: " + failed + " FAILED");
         return failed;
@@ -58,11 +58,40 @@ static class SpawnFollowupsTest
 
     static void Picks()
     {
-        var q = new ResearchPicks { Max = 2 };
+        var q = new ResearchPicks { Max = 3 };
         float pts;
-        Check(q.Take(out pts) == null, "nothing queued: null (vanilla pick)");
-        q.Add("A", 10); q.Add("B", 20); q.Add("C", 30);
-        Check(q.Count == 2, "capped");
-        Check(q.Take(out pts) == "B" && pts == 20 && q.Take(out pts) == "C" && q.Count == 0, "oldest first");
+        Check(q.Take("c:a", out pts) == null, "nothing queued: null (vanilla pick)");
+        q.Add("c:a", "A", 10); q.Add("c:b", "B", 20); q.Add("c:a", "A2", 11);
+        Check(q.Take("c:b", out pts) == "B" && pts == 20, "a reward takes its own scope's pick, not the oldest of all");
+        Check(q.Take("c:x", out pts) == null && q.Count == 2, "a scope with no pick: null, others untouched");
+        Check(q.Take("c:a", out pts) == "A" && pts == 10, "oldest first within a scope");
+        Check(q.Drop("c:a") == 1 && q.Count == 0, "scope ended: its unused picks are dropped");
+        // a pick for an end this copy never replays (objective not active here) must not shift the next end's reward
+        q.Add("c:skipped", "S", 5); q.Add("o:next", "N", 7);
+        q.Drop("c:skipped");   // the skipped replay ends its scope
+        Check(q.Take("o:next", out pts) == "N" && pts == 7 && q.Count == 0, "a stale pick of a skipped end is not taken by the next end");
+        q.Add("", "U", 1); q.Add(null, "U2", 2);
+        Check(q.CountOf("") == 2 && q.Take(null, out pts) == "U", "untagged picks: null and \"\" are the same scope");
+        q.Clear();
+        q.Add("a", "1", 1); q.Add("b", "2", 2); q.Add("c", "3", 3); q.Add("d", "4", 4);
+        Check(q.Count == 3 && q.Take("a", out pts) == null && q.Dropped >= 1, "capped: the oldest goes first");
+    }
+
+    static void Recreate()
+    {
+        var b = new FollowupBook();
+        var objs = new Dictionary<int, object>();
+        Func<int, object> cur = id => { object o; return objs.TryGetValue(id, out o) ? o : null; };
+        b.Add(7, new byte[] { 7 }, 0);
+        var first = new object(); objs[7] = first;
+        Check(!b.IsRecreate(7, first) && b.Previous(7) == null, "first patient object: a full follow-up (setup rolls, owner side effects)");
+        b.MarkApplied(7, first);
+        Check(!b.IsRecreate(7, first) && b.IsAppliedTo(7, first), "same object again: nothing to do");
+        var again = new object(); objs[7] = again;
+        Check(b.Due(cur, 1).Count == 1, "recreated by the entity frames: due again");
+        Check(b.IsRecreate(7, again) && ReferenceEquals(b.Previous(7), first), "recreated: register only, the old object's state is readable");
+        b.MarkApplied(7, again);
+        Check(!b.IsRecreate(7, again) && b.Due(cur, 2).Count == 0, "after re-registering: not due, not a recreation");
+        Check(!b.IsRecreate(99, again) && b.Previous(99) == null, "unknown NetId: no recreation");
     }
 }

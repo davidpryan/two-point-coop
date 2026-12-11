@@ -105,6 +105,12 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var r = new R(payload);
             string key = r.S(); int ct = r.I();
+            try { ApplyObjectiveEnd(key, ct); }
+            finally { EndResearchPickScope(key); }   // the host's reward picks for this end are used now or never (SimSpawnFollowups.cs)
+        }
+
+        void ApplyObjectiveEnd(string key, int ct)
+        {
             LevelObjective o = FindObjective(key);
             if (o == null || o.State == Objective.ObjectiveState.Finished) { Sim.Counters.Skipped(SimDomains.Objective); if (o == null) Log.Write("BRIDGE sim: objective " + key + " is not active here"); return; }
             o.Finish((Objective.CompletionType)ct);
@@ -117,6 +123,12 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var r = new R(payload);
             string key = r.S(); int ct = r.I(), score = r.I();
+            try { ApplyChallengeEnd(key, ct, score); }
+            finally { EndResearchPickScope(key); }   // the host's reward picks for this end are used now or never (SimSpawnFollowups.cs)
+        }
+
+        void ApplyChallengeEnd(string key, int ct, int score)
+        {
             var c = FindObjective(key) as Challenge;
             if (c == null || (bool)Refl.Call(c, "IsComplete")) { Sim.Counters.Skipped(SimDomains.ChallengeEnd); if (c == null) Log.Write("BRIDGE sim: challenge " + key + " is not active here"); return; }
             Refl.SetProp(c, "CompletionResult", (Objective.CompletionType)ct);

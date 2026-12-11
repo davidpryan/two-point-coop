@@ -21,9 +21,10 @@ namespace TwoPointCoop.Core
     }
 
     /// <summary>Client: follow-ups per patient NetId. One is pending until its patient exists here (the decision can come before the
-    /// patient: an entity frame or a late bind), then applied once per patient object (a patient recreated from the entity frames is a
-    /// new object and gets it again). Pending entries expire after <see cref="PendingTtl"/> seconds, applied ones once the patient has
-    /// been gone for <see cref="GoneTtl"/> seconds.</summary>
+    /// patient: an entity frame or a late bind), then applied once per patient object. A patient recreated from the entity frames is a
+    /// new object and is due again, but as a re-registration only (<see cref="IsRecreate"/>: the caller skips the one-time setup rolls
+    /// and the owner's side effects, and can read the last state from <see cref="Previous"/>). Pending entries expire after
+    /// <see cref="PendingTtl"/> seconds, applied ones once the patient has been gone for <see cref="GoneTtl"/> seconds.</summary>
     public sealed class FollowupBook
     {
         sealed class Entry { public byte[] Payload; public double Since; public object AppliedTo; public double GoneSince = -1; }
@@ -66,6 +67,11 @@ namespace TwoPointCoop.Core
             if (_e.TryGetValue(id, out e)) { e.AppliedTo = to; e.GoneSince = -1; Applied++; }
         }
 
+        /// <summary>The object the follow-up was last applied to (a recreated patient's old object), or null when never applied.</summary>
+        public object Previous(int id) { Entry e; return _e.TryGetValue(id, out e) ? e.AppliedTo : null; }
+        /// <summary>True when the follow-up already ran on another object of this NetId: <paramref name="to"/> is a recreation.</summary>
+        public bool IsRecreate(int id, object to) { object prev = Previous(id); return prev != null && !ReferenceEquals(prev, to); }
+
         public bool IsAppliedTo(int id, object to) { Entry e; return _e.TryGetValue(id, out e) && e.AppliedTo != null && ReferenceEquals(e.AppliedTo, to); }
         public void Forget(int id) { _e.Remove(id); }
         public int PendingCount { get { int n = 0; foreach (var e in _e.Values) if (e.AppliedTo == null) n++; return n; } }
@@ -93,26 +99,50 @@ namespace TwoPointCoop.Core
         }
     }
 
-    /// <summary>Client: the host's picks for random research point rewards (RewardResearchPoints without a project), oldest first. The
-    /// host sends each pick before the end (objective / chend) whose replay applies the reward here.</summary>
+    /// <summary>Client: the host's picks for random research point rewards (RewardResearchPoints without a project), oldest first,
+    /// each tagged with the reward scope it was made in: the objective/challenge key whose rewards were being given, or a research
+    /// completion / award scope; "" when the host had none. A reward here takes only a pick of its own scope, so a pick for an end this
+    /// copy never replays (an objective not active here, a skipped chend) cannot shift every later reward. <see cref="Drop"/> ends a
+    /// scope: its unused picks go. At most <see cref="Max"/> picks are kept (the oldest go first).</summary>
     public sealed class ResearchPicks
     {
-        readonly Queue<KeyValuePair<string, float>> _q = new Queue<KeyValuePair<string, float>>();
+        sealed class Pick { public string Scope, Project; public float Points; }
+        readonly List<Pick> _q = new List<Pick>();
         public int Max = 16;
-        public void Add(string project, float points)
+        public int Dropped;
+
+        public void Add(string scope, string project, float points)
         {
-            _q.Enqueue(new KeyValuePair<string, float>(project ?? "", points));
-            while (_q.Count > Max) _q.Dequeue();
+            _q.Add(new Pick { Scope = scope ?? "", Project = project ?? "", Points = points });
+            while (_q.Count > Max) { _q.RemoveAt(0); Dropped++; }
         }
-        /// <summary>The next pick (rewards apply in the host's order) and the points the host gave it, or null when none is queued.</summary>
-        public string Take(out float points)
+
+        /// <summary>The oldest pick of <paramref name="scope"/> and the points the host gave it, or null when none is queued.</summary>
+        public string Take(string scope, out float points)
         {
             points = 0f;
-            if (_q.Count == 0) return null;
-            var head = _q.Dequeue();
-            points = head.Value;
-            return head.Key;
+            scope = scope ?? "";
+            for (int i = 0; i < _q.Count; i++)
+            {
+                if (_q[i].Scope != scope) continue;
+                var p = _q[i];
+                _q.RemoveAt(i);
+                points = p.Points;
+                return p.Project;
+            }
+            return null;
         }
+
+        /// <summary>A scope ended (its replay ran or was skipped): its picks that were not taken are stale. Returns how many went.</summary>
+        public int Drop(string scope)
+        {
+            scope = scope ?? "";
+            int n = _q.RemoveAll(p => p.Scope == scope);
+            Dropped += n;
+            return n;
+        }
+
+        public int CountOf(string scope) { scope = scope ?? ""; int n = 0; foreach (var p in _q) if (p.Scope == scope) n++; return n; }
         public int Count { get { return _q.Count; } }
         public void Clear() { _q.Clear(); }
     }
