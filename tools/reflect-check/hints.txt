@@ -43,3 +43,8 @@ SimChallenges.cs | s | ChallengeSchedule
 SimChallenges.cs | old | Challenge
 SimChallenges.cs | ep | ChallengeEpidemic
 SimChallenges.cs | v | Visitor
+SimChallenges.cs | horde | ChallengeHorde,ChallengeWaveObjectivesHorde
+SimSpawnFollowups.cs | tc | RoomTimeTunnelComponent
+SimSpawnFollowups.cs | callback | CharacterManager.SpawnPatientOnArrival,AliensManager.SpawnAlienOnArrival,AnachronisticManager.SpawnPatientOnArrival
+SimSpawnFollowups.cs | on | CharacterManager.TimePortalPatientSpawned
+SimSpawnFollowups.cs | owner | ChallengeSpecialPatient,ChallengeEarthquakePatients,ChallengeHorde,ChallengeWaveObjectivesHorde

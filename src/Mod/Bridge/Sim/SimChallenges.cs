@@ -22,6 +22,8 @@ namespace TwoPointCoop.Mod.Bridge
     //     adds it itself, the host sends "infect" (character NetId, effect, on/off).
     //   * Challenge counters: an active epidemic's infected/cured/vaccines/escaped and an emergency's patients remaining/collected, death
     //     clock and scene deaths are copied from the host once a second when they change ("chstate", FieldBlob of the private fields).
+    //     Also horde waves (wave, countdown, cures, streak, spawns left, construction progress, FinanceManager.IncomeMultiplier) and the
+    //     special/earthquake patient counters; a horde wave starts and ends only from the host's "horde" decision (below).
     //   * VIP / inspection visitor: the host numbers the visitor its ChallengeVIP spawned ("vip"); the client binds its own VIP of the same
     //     challenge to that NetId and takes the host's name. Visitors with a NetId ride in the entity frames (position) and their removal
     //     is the host's despawn.
@@ -46,7 +48,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimMoreDomains.Limbo: ApplyLimboDecision(payload); return true;
                 case SimMoreDomains.AmbulancePatients: ApplyAmbulancePatientsDecision(payload); return true;   // SimEmergency.cs
                 case SimMoreDomains.MonthStats: ApplyStatsDecision(subject, payload); return true;   // SimStats.cs
-                default: return false;
+                default: return ApplyFollowupDecision(domain, subject, payload);   // SimSpawnFollowups.cs
             }
         }
 
@@ -55,6 +57,7 @@ namespace TwoPointCoop.Mod.Bridge
             Sim.Routes.Clear(); Sim.Sent.Clear(); Sim.Loads.Clear(); Sim.PendingStats.Clear(); Sim.PendingVip.Clear();
             Sim.LimboRoom = 0; Sim.LimboHere.Clear(); Sim.NextChState = 0f; Sim.NextStats = 0f;
             SimEpidemic.Cache.Clear();
+            Follow.Clear(); SimHorde.Destroying.Clear();   // SimSpawnFollowups.cs, horde waves below
         }
 
         void SimMoreTick(float now)
@@ -68,6 +71,7 @@ namespace TwoPointCoop.Mod.Bridge
                     if (now >= Sim.NextStats) { Sim.NextStats = now + 15f; SimStatsTick(); }   // SimStats.cs
                 }
                 else if (Role == CoopRole.Client) SimLoadsTick(now);   // SimEmergency.cs
+                SimFollowTick(now);   // SimSpawnFollowups.cs: time tunnel era (host), waiting spawn follow-ups (client)
             }
             catch (Exception ex) { Log.Error("SimMoreTick", ex); }
         }
@@ -164,6 +168,46 @@ namespace TwoPointCoop.Mod.Bridge
                 string k = EmergencyKey(em);
                 if (k != null) yield return new KeyValuePair<string, Challenge>("e" + k, em);
             }
+            // level challenges whose patients come from arrival callbacks (pspawn): horde waves, special and earthquake patients. They
+            // are level objectives (not always in the ChallengeManager's lists): found among the live ActiveObjectives, by ObjKey.
+            var lsm = Game.Level.LevelScriptManager;
+            if (lsm == null) yield break;
+            foreach (LevelObjective o in lsm.ActiveObjectives.ToArray())
+            {
+                var c = o as Challenge;
+                if (c == null || o.State == Objective.ObjectiveState.Finished || !(IsHorde(c) || c is ChallengeSpecialPatient || c is ChallengeEarthquakePatients)) continue;
+                string k = ObjKey(c);
+                if (k != null) yield return new KeyValuePair<string, Challenge>(k, c);
+            }
+        }
+
+        // ChallengeHorde (ChallengeHorde.cs:11-33; the auto-properties' backing fields) and ChallengeWaveObjectivesHorde
+        // (ChallengeWaveObjectivesHorde.cs:13-39; it has no Cured/CureStreak). _patients is not sent: the pspawn follow-ups fill it.
+        internal static readonly string[] HordeFields = { "<WaveIndex>k__BackingField", "<Countdown>k__BackingField", "<Cured>k__BackingField",
+            "<CureStreak>k__BackingField", "_numToSpawn", "_constructionProgress" };
+        internal static readonly string[] WaveHordeFields = { "<WaveNum>k__BackingField", "<WaveIndex>k__BackingField", "<Countdown>k__BackingField",
+            "_numToSpawn", "_numSpawnedPending", "_constructionProgress", "_wavePatientIllnessedRequired", "_wavePatientIllnessedRemaining" };
+        // ChallengeSpecialPatient.cs:19-23, ChallengeEarthquakePatients.cs:19-23
+        static readonly string[] SpecialPatientFields = { "_numRemaining", "_numCured", "_numFailed" };
+
+        static string[] CounterFields(Challenge c)
+        {
+            if (c is ChallengeEpidemic) return EpidemicFields;
+            if (c is ChallengeAmbulanceEmergency) return EmergencyFields;
+            if (c is ChallengeHorde) return HordeFields;
+            if (c is ChallengeWaveObjectivesHorde) return WaveHordeFields;
+            if (c is ChallengeSpecialPatient || c is ChallengeEarthquakePatients) return SpecialPatientFields;
+            return null;
+        }
+
+        static bool IsHorde(Challenge c) { return c is ChallengeHorde || c is ChallengeWaveObjectivesHorde; }
+
+        /// <summary>FinanceManager.IncomeMultiplier (public setter, private getter: its backing field). Horde waves and cure streaks set it
+        /// (ChallengeHordeConfig.BeginStreak/EndStreak, ChallengeWaveObjectivesHordeConfig.StartWave).</summary>
+        static float IncomeMultiplier()
+        {
+            var fm = Game.Level == null ? null : Game.Level.FinanceManager;
+            return fm == null ? 0f : (float)Refl.Get(fm, "<IncomeMultiplier>k__BackingField");
         }
 
         void SimChallengeStateTick()
@@ -172,26 +216,95 @@ namespace TwoPointCoop.Mod.Bridge
             foreach (var kv in MirroredChallenges())
             {
                 live.Add(kv.Key);
-                string blob = FieldBlob.Encode(kv.Value, kv.Value is ChallengeEpidemic ? EpidemicFields : EmergencyFields);
-                if (Sim.Sent.Changed("ch:" + kv.Key, blob)) SimGate.HostEmit(SimMoreDomains.ChallengeState, kv.Value.GetType().Name, new W().S(kv.Key).S(blob).ToArray());
+                string blob = FieldBlob.Encode(kv.Value, CounterFields(kv.Value));
+                bool horde = IsHorde(kv.Value);
+                float income = horde ? IncomeMultiplier() : 0f;
+                if (!Sim.Sent.Changed("ch:" + kv.Key, horde ? blob + "|" + income.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : blob)) continue;
+                var w = new W().S(kv.Key).S(blob);
+                if (horde) w.F(income);   // older clients stop reading after the blob
+                SimGate.HostEmit(SimMoreDomains.ChallengeState, kv.Value.GetType().Name, w.ToArray());
             }
             var keep = new HashSet<string>(live.Select(k => "ch:" + k));
             foreach (string k in new[] { "stats:cur", "stats:year", "stats:cum" }) keep.Add(k);
             Sim.Sent.Keep(keep);
         }
 
-        // chstate: key, FieldBlob
+        // chstate: key, FieldBlob; horde waves also the host's FinanceManager.IncomeMultiplier
         void ApplyChallengeStateDecision(byte[] payload)
         {
             var r = new R(payload);
             string key = r.S(), blob = r.S();
             Challenge c = MirroredChallenges().Where(kv => kv.Key == key).Select(kv => kv.Value).FirstOrDefault();
             if (c == null) { Sim.Counters.Skipped(SimMoreDomains.ChallengeState); return; }
+            if (IsHorde(c)) { ApplyHordeState(c, blob, r.More ? r.F() : 0f); return; }
             int n = FieldBlob.Apply(c, blob);
             if (n == 0) return;
             var ep = c as ChallengeEpidemic;
             if (ep != null) { var sg = Refl.Get(ep, "_subGoal") as SubGoalEpidemic; if (sg != null) sg.UpdateProgress(); }
             Sim.Counters.Applied(SimMoreDomains.ChallengeState);
+        }
+
+        // ---- horde waves (DLC levels: ChallengeHorde, ChallengeWaveObjectivesHorde) -----------------------------------------------
+
+        // A wave ends only in RemovePatient when the wave's _patients is empty (ChallengeHorde.cs:170, ChallengeWaveObjectivesHorde.cs:263),
+        // so on a client (whose _patients only the pspawn follow-ups fill, and whose patient ends are the host's) it ended at other
+        // times or never: the countdown, the next wave, construction progress (RoomItemConstructionSequenceComponent.Refresh,
+        // ChallengeHorde.cs:141 / ChallengeWaveObjectivesHorde.cs:159) and the income multiplier stayed behind. Now a client never
+        // starts or ends a wave itself (Bridge_SimHordeWave): the host sends each StartWave/EndWave ("horde": key, which, the counters
+        // just before, its UnityEngine.Random state) and the client runs the same method from the same counters (advisor messages,
+        // audio, the wave objective of ChallengeWaveObjectivesHorde, construction refresh, IncomeMultiplier). The counters themselves
+        // follow chstate once a second. EndWave inside Destroy (ChallengeHorde.cs:52) runs on every copy and is not sent.
+
+        /// <summary>Client (under the apply flag): the host's horde counters; construction refreshed when its progress moved.</summary>
+        void ApplyHordeState(Challenge c, string blob, float income)
+        {
+            int before = ConstructionProgress(c);
+            int n = FieldBlob.Apply(c, blob);
+            int after = ConstructionProgress(c);
+            if (after != before)
+            {
+                RefreshConstruction(c, after);
+                Log.Write("BRIDGE sim: horde construction progress " + before + " -> " + after + " (host)");
+            }
+            var fm = Game.Level.FinanceManager;
+            if (income > 0f && fm != null && Math.Abs(IncomeMultiplier() - income) > 0.0001f) { fm.IncomeMultiplier = income; n++; }
+            if (n > 0) Sim.Counters.Applied(SimMoreDomains.ChallengeState);
+        }
+
+        static int ConstructionProgress(object horde) { return (int)Refl.Get(horde, "_constructionProgress"); }
+
+        /// <summary>What EndWave does after its progress++ (ChallengeHorde.cs:141, ChallengeWaveObjectivesHorde.cs:160).</summary>
+        static void RefreshConstruction(object horde, int progress)
+        {
+            var seq = Refl.TryGet<RoomItemConstructionSequenceComponent>(horde, "_constructionSequence");
+            if (seq != null) seq.Refresh(progress, false);
+        }
+
+        /// <summary>Host: a horde wave started or ended (not inside Destroy).</summary>
+        internal void EmitHordeWave(Challenge c, string which, string pre, byte[] seed)
+        {
+            string key = ObjKey(c);
+            if (key == null) return;
+            SimGate.HostEmit(SimFollowDomains.Horde, which, new W().S(key).S(which).S(pre).Bytes(seed ?? new byte[0]).ToArray());
+            Log.Write("BRIDGE sim: horde " + key + " " + which + " wave (sent)");
+        }
+
+        // horde: challenge key, "start"/"end", counters FieldBlob before the call, random state
+        void ApplyHordeDecision(byte[] payload)
+        {
+            var r = new R(payload);
+            string key = r.S(), which = r.S(), pre = r.S(); byte[] seed = r.Bytes();
+            var c = FindObjective(key) as Challenge;
+            if (c == null || !IsHorde(c) || c.State == Objective.ObjectiveState.Finished) { Sim.Counters.Skipped(SimFollowDomains.Horde); Log.Write("BRIDGE sim: horde " + key + " is not active here (" + which + " wave skipped)"); return; }
+            int before = ConstructionProgress(c);
+            FieldBlob.Apply(c, pre);
+            if (ConstructionProgress(c) != before) RefreshConstruction(c, ConstructionProgress(c));
+            object prev = RandSeed.Set(seed);
+            SimHorde.Applying = true;
+            try { Refl.Call(c, which == "start" ? "StartWave" : "EndWave"); }
+            finally { SimHorde.Applying = false; RandSeed.Restore(prev); }
+            Sim.Counters.Applied(SimFollowDomains.Horde);
+            Log.Write("BRIDGE sim: horde " + key + " " + which + " wave (host)");
         }
 
         // ---- VIP / inspection visitors -------------------------------------------------------------------------------------
@@ -396,5 +509,88 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Bridge_SimVipSpawned", ex); }
         }
+    }
+
+    /// <summary>Horde waves: a client starts and ends them only from the host's "horde" decision (SimHorde.Applying) or inside the
+    /// challenge's own Destroy (every copy). Host: reports each one with the counters before it and its random state.</summary>
+    internal static class SimHorde
+    {
+        public static bool Applying;
+        /// <summary>Hordes inside their Destroy (its EndWave is local on every copy, not sent).</summary>
+        public static readonly HashSet<Challenge> Destroying = new HashSet<Challenge>();
+
+        internal sealed class Call { public string Pre; public byte[] Seed; }
+
+        public static bool Before(Challenge c, string which, out Call state)
+        {
+            state = null;
+            try
+            {
+                if (Destroying.Contains(c)) return true;
+                var b = GameBridge.Instance;
+                if (SimGate.HostReports)
+                {
+                    string[] f = c is ChallengeHorde ? GameBridge.HordeFields : GameBridge.WaveHordeFields;
+                    state = new Call { Pre = FieldBlob.Encode(c, f), Seed = RandSeed.Capture() };
+                    return true;
+                }
+                if (b != null && b.Role == CoopRole.Client && b.InLevel && !Applying)
+                {
+                    SimGate.Blocked(SimFollowDomains.Horde, which + " wave");
+                    return false;
+                }
+            }
+            catch (Exception ex) { Log.Error("SimHorde " + which, ex); }
+            return true;
+        }
+
+        public static void After(Challenge c, string which, Call state)
+        {
+            try { if (state != null && SimGate.HostReports) GameBridge.Instance.EmitHordeWave(c, which, state.Pre, state.Seed); }
+            catch (Exception ex) { Log.Error("SimHorde " + which + " post", ex); }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_SimHordeStart
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeHorde), "StartWave"); }
+        static bool Prefix(ChallengeHorde __instance, out SimHorde.Call __state) { return SimHorde.Before(__instance, "start", out __state); }
+        static void Postfix(ChallengeHorde __instance, SimHorde.Call __state) { SimHorde.After(__instance, "start", __state); }
+    }
+
+    [HarmonyPatch] static class Bridge_SimHordeEnd
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeHorde), "EndWave"); }
+        static bool Prefix(ChallengeHorde __instance, out SimHorde.Call __state) { return SimHorde.Before(__instance, "end", out __state); }
+        static void Postfix(ChallengeHorde __instance, SimHorde.Call __state) { SimHorde.After(__instance, "end", __state); }
+    }
+
+    [HarmonyPatch] static class Bridge_SimWaveHordeStart
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeWaveObjectivesHorde), "StartWave"); }
+        static bool Prefix(ChallengeWaveObjectivesHorde __instance, out SimHorde.Call __state) { return SimHorde.Before(__instance, "start", out __state); }
+        static void Postfix(ChallengeWaveObjectivesHorde __instance, SimHorde.Call __state) { SimHorde.After(__instance, "start", __state); }
+    }
+
+    [HarmonyPatch] static class Bridge_SimWaveHordeEnd
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeWaveObjectivesHorde), "EndWave"); }
+        static bool Prefix(ChallengeWaveObjectivesHorde __instance, out SimHorde.Call __state) { return SimHorde.Before(__instance, "end", out __state); }
+        static void Postfix(ChallengeWaveObjectivesHorde __instance, SimHorde.Call __state) { SimHorde.After(__instance, "end", __state); }
+    }
+
+    /// <summary>The scope of a horde's Destroy (its EndWave runs on every copy, unsent). Closed in the finalizer.</summary>
+    [HarmonyPatch] static class Bridge_SimHordeDestroy
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeHorde), "Destroy"); }
+        static void Prefix(ChallengeHorde __instance) { SimHorde.Destroying.Add(__instance); }
+        static void Finalizer(ChallengeHorde __instance) { SimHorde.Destroying.Remove(__instance); }
+    }
+
+    [HarmonyPatch] static class Bridge_SimWaveHordeDestroy
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeWaveObjectivesHorde), "Destroy"); }
+        static void Prefix(ChallengeWaveObjectivesHorde __instance) { SimHorde.Destroying.Add(__instance); }
+        static void Finalizer(ChallengeWaveObjectivesHorde __instance) { SimHorde.Destroying.Remove(__instance); }
     }
 }
