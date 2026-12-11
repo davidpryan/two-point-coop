@@ -13,6 +13,7 @@ log coop-two starting as %role
 # 'barrier <name>' makes both copies wait for each other (sent over the co-op session). Used so nobody quits or checks early.
 barrier joined
 
+section body   # what "include coop-two" takes (coop-suite); the setup above and the quit below stay out
 [host] build-room GPOffice auto 5 5
 [host] place-item Reception auto 0
 [host] hire Doctor room=GPOffice
@@ -25,7 +26,7 @@ barrier joined
 # is joining or being resynced (up to 120 s) instead of failing with "not in a level".
 barrier built
 [client] wait-until in-level timeout=120
-[client] expect rooms = 1
+[client] expect rooms >= 1
 [client] expect staff >= 2
 expect-same-digest keys=balance,rooms,items,hospital-items,staff
 [host] speed 2
@@ -42,6 +43,7 @@ wait-seconds 1
 digest
 
 # Neither copy quits before the other has finished its checks.
+section end
 barrier done
 [client] quit
 [host] wait-seconds 2

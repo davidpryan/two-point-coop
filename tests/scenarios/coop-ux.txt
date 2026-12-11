@@ -9,6 +9,7 @@ log coop-ux starting as %role
 [client] wait-until in-level timeout=300
 barrier joined timeout=600
 
+section body   # what "include coop-ux" takes (coop-suite); the setup above and the quit below stay out
 [host] build-room GPOffice auto 5 5
 [host] place-item Reception auto 0
 [host] hire Doctor room=GPOffice
@@ -32,6 +33,7 @@ expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
 barrier client-resynced timeout=600
 expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
 
+section end
 barrier done timeout=300
 [client] quit
 [host] wait-seconds 2

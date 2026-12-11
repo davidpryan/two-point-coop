@@ -11,10 +11,11 @@ log coop-client-actions starting as %role
 barrier joined
 
 # ---- build a room (request BuildRoom with the blueprint)
+section body   # what "include coop-client-actions" takes (coop-suite); the setup above and the quit below stay out
 [client] build-room GPOffice auto 5 5
 barrier room
 expect-same-digest keys=balance,rooms,items,hospital-items,staff
-[client] expect rooms = 1
+[client] expect rooms >= 1   # exact counts come from expect-same-digest (coop-suite has other rooms)
 
 # ---- place the reception desk and a bench in the corridor (request PlaceItem)
 [client] place-item Reception auto 0
@@ -54,20 +55,21 @@ expect-same-digest keys=balance,items,hospital-items
 [client] build-room GPOffice overlap 5 5 expect=refused
 barrier refuse1
 expect-same-digest keys=balance,rooms,items,hospital-items,staff
-[client] expect rooms = 1
+[client] expect rooms >= 1   # exact counts come from expect-same-digest (coop-suite has other rooms)
 # 2. overspend: the host sets its balance to 100; the client (still holding the old number until the mirror arrives) asks for a room
 [host] set-money 100
 barrier broke
 [client] wait-until balance <= 100 timeout=60
 [client] build-room GPOffice auto 5 5 force=1 expect=refused
 barrier refuse2
-[host] set-money 1000000
+[host] set-money 5000000   # large enough for the sections that follow in coop-suite
 barrier rich
-[client] wait-until balance >= 1000000 timeout=60
+[client] wait-until balance >= 5000000 timeout=60
 expect-same-digest keys=balance,rooms,items,hospital-items,staff
-[client] expect rooms = 1
+[client] expect rooms >= 1   # exact counts come from expect-same-digest (coop-suite has other rooms)
 digest
 
+section end
 barrier done
 [client] quit
 [host] wait-seconds 2
