@@ -1157,6 +1157,20 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>Client: a vehicle (VIP car, time portal) bringing an anachronistic patient. The factory returns null here (the host's
+    /// patient arrives as a decision), and the game's callback then passed that null to AnachronisticManager.Add, which threw a
+    /// NullReferenceException on every such arrival. Skip the callback: the vehicle handles a null character.</summary>
+    [HarmonyPatch] static class Bridge_AnachronisticArrival
+    {
+        static MethodBase TargetMethod() { return P.Find(AccessTools.Inner(typeof(AnachronisticManager), "SpawnPatientOnArrival"), "OnArrived"); }
+        static bool Prefix(ref Character __result)
+        {
+            if (!GameBridge.ClientNoPatients) return true;
+            __result = null;
+            return false;
+        }
+    }
+
     [HarmonyPatch] static class Bridge_DestroyCharacter
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "DestroyCharacter"); }

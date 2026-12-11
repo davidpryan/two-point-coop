@@ -4,6 +4,7 @@ assembly-mvid	d72f2880-2f82-4527-8377-3a9aa638f2a6
 H	Bridge_AddApplicant	TH20.JobApplicantPool.AddApplicant(System.Single[];TH20.WeightedList`1[[TH20.QualificationDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];TH20.CharacterTraitsManager;TH20.Metagame;TH20.Level)	public	instance
 H	Bridge_AmbulanceDispatch	TH20.UI.AmbulanceSelectionMenu.OnRowAssignClicked(TH20.UI.RibbonDispatchRow;TH20.UI.AmbulanceSelectionMenu+AssignButtonMode)	nonpublic	instance
 H	Bridge_AmbulancePatients	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
+H	Bridge_AnachronisticArrival	TH20.AnachronisticManager+SpawnPatientOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
 H	Bridge_ApplyRoomChanges	TH20.BuildingLogic.ApplyRoomChanges(TH20.Room;TH20.FloorPlan;TH20.IWallVisualOverrideDefinition;TH20.IFloorVisualOverrideDefinition)	nonpublic	instance
 H	Bridge_AssignResearch	TH20.ResearchManager.AssignProject(TH20.ResearchProject;TH20.RoomItem)	public	instance
 H	Bridge_AutoPromote	TH20.Staff.AutoPromote()	public	instance

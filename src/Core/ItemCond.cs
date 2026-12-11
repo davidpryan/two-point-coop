@@ -50,10 +50,17 @@ namespace TwoPointCoop.Core
         }
     }
 
-    /// <summary>What counts as a persistent (player-purchased) item for the digest. Transient clutter (litter, vomit, ectoplasm,
-    /// debris, splats) comes from RoomItemAlgorithms.SpawnItem, which leaves HasBeenPurchased false; wreckage is set to true there.</summary>
+    /// <summary>What counts as a persistent item for the digest and the condition mirror. Transient clutter (litter, vomit,
+    /// medical waste, ectoplasm, ghost capture items, debris, splats) is what a janitor clears (maintenance description Litter,
+    /// MedicalWaste or Ghost) or what the level caps by spawn category. It is decided from the item's definition, which is the same
+    /// on every copy. HasBeenPurchased is not usable: loading a save sets it on every item (RoomItem.RestoreFromSave), so a copy
+    /// that joined or resynced counted all its clutter and pre-placed level items while the host did not, and resynced forever.</summary>
     public static class ItemRules
     {
-        public static bool CountsInDigest(bool hasBeenPurchased) { return hasBeenPurchased; }
+        public static bool IsClutter(string maintenanceDescription, bool spawnLimited)
+        {
+            return spawnLimited || maintenanceDescription == "Litter" || maintenanceDescription == "MedicalWaste" || maintenanceDescription == "Ghost";
+        }
+        public static bool CountsInDigest(string maintenanceDescription, bool spawnLimited) { return !IsClutter(maintenanceDescription, spawnLimited); }
     }
 }

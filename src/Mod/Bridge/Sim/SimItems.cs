@@ -18,10 +18,14 @@ namespace TwoPointCoop.Mod.Bridge
 
     internal static class SimItems
     {
-        /// <summary>Items the digest counts: the ones the player bought or placed. SpawnItem (litter, vomit, ectoplasm, earthquake and
-        /// explosion debris, mono-beast splats, racoon litter, ghost capture items) leaves HasBeenPurchased false; wreckage is the one
-        /// SpawnItem result that sets it to true (a persistent, sellable item, numbered by the host).</summary>
-        public static bool Persistent(RoomItem it) { return it != null && ItemRules.CountsInDigest(it.HasBeenPurchased); }
+        /// <summary>Items the digest counts and the condition mirror follows: everything but transient clutter, decided from the
+        /// definition (ItemRules in src/Core/ItemCond.cs). Not HasBeenPurchased, which a save load sets on every item.</summary>
+        public static bool Persistent(RoomItem it)
+        {
+            var def = it == null ? null : it.Definition;
+            if (def == null) return false;
+            return ItemRules.CountsInDigest(def.MaintenanceDescription.ToString(), def.SpawnLimitCategory.NotNull());
+        }
 
         public static int CountPersistent(FloorPlan fp)
         {

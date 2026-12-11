@@ -26,7 +26,7 @@ namespace TwoPointCoop.Mod.Bridge
         static string DateKey(string kind, object stats)
         {
             var d = stats == null ? null : Refl.Get(stats, "StartGameDate") as GameDate;
-            return d == null ? null : PendingStats.Key(kind, d.Year, d.Month, d.Day);
+            return ReferenceEquals(d, null) ? null : PendingStats.Key(kind, d.Year, d.Month, d.Day);
         }
 
         void EmitStats(string subject, string kind, object stats)

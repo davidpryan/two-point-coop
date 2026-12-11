@@ -23,7 +23,9 @@ static class ItemCondTest
         Check(ItemCondBook.Delta(80f, 20f) == -60f, "repaired on the host: correct down");
         Check(ItemCondBook.Delta(50f, 100f) == 49f, "a host value at 100 is capped, the explosion is a decision");
         Check(ItemCondBook.Delta(99.5f, 100f) == 0f, "already at the cap: nothing");
-        Check(ItemRules.CountsInDigest(true) && !ItemRules.CountsInDigest(false), "only purchased items count in the digest");
+        Check(ItemRules.CountsInDigest("None", false) && ItemRules.CountsInDigest("BrokenDown", false), "bought and pre-placed items count in the digest");
+            Check(!ItemRules.CountsInDigest("Litter", false) && !ItemRules.CountsInDigest("MedicalWaste", false) && !ItemRules.CountsInDigest("Ghost", false), "janitor clutter does not count");
+            Check(!ItemRules.CountsInDigest("None", true), "spawn-limited items do not count");
         Console.WriteLine(failed == 0 ? "ITEMCOND PASSED" : "ITEMCOND: " + failed + " FAILED");
         return failed;
     }
