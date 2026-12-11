@@ -12,26 +12,36 @@ namespace TwoPointCoop.Mod.Bridge
 {
     // Item outcomes (docs/BRIDGE.md, "Sim outcomes"): machine fire, explosion and wreckage are host decisions keyed by item NetId; the
     // wreckage item takes the host's NetId. Item condition (RoomItem.MaintenanceLevel: breakdown, repair, fire and earthquake damage)
-    // is mirrored from the host every 10 s for the items that moved. The digest counts only persistent items (HasBeenPurchased):
-    // transient clutter spawned by RoomItemAlgorithms.SpawnItem (litter, vomit, ectoplasm, debris, splats) stays local, the janitors
-    // of each copy clean it, and it is not worth the bandwidth or the NetIds. [IL] only.
+    // is mirrored from the host every 10 s for the items that moved. Items RoomItemAlgorithms.SpawnItem makes (litter, vomit, props,
+    // ectoplasm, debris, splats) stay local: the janitors and animations of each copy clean them, and they are not worth the bandwidth
+    // or the NetIds. The digest counts only priced items whose definition never came out of SpawnItem (ItemRules.CountsInDigest,
+    // SimSpawned.cs). [IL] only.
 
     internal static class SimItems
     {
-        /// <summary>Items the digest counts and the condition mirror follows: everything but transient clutter, decided from the
-        /// definition (ItemRules in src/Core/ItemCond.cs). Not HasBeenPurchased, which a save load sets on every item.</summary>
+        /// <summary>Items the condition mirror follows: everything but transient clutter, decided from the definition (ItemRules in
+        /// src/Core/ItemCond.cs). Not HasBeenPurchased, which a save load sets on every item.</summary>
         public static bool Persistent(RoomItem it)
         {
             var def = it == null ? null : it.Definition;
             if (def == null) return false;
-            return ItemRules.CountsInDigest(def.MaintenanceDescription.ToString(), def.SpawnLimitCategory.NotNull());
+            return ItemRules.Persistent(def.MaintenanceDescription.ToString(), def.SpawnLimitCategory.NotNull());
+        }
+
+        /// <summary>Items the digest counts (world.items, world.hospital-items, the bot's items keys): not clutter, priced, and not a
+        /// definition SpawnItem produces (SimSpawned.cs). Decided from the definition only, so the same on every copy and after a load.</summary>
+        public static bool Counted(RoomItem it)
+        {
+            var def = it == null ? null : it.Definition;
+            if (def == null) return false;
+            return ItemRules.CountsInDigest(def.MaintenanceDescription.ToString(), def.SpawnLimitCategory.NotNull(), def.GetCost(0), SimSpawned.Has(def));
         }
 
         public static int CountPersistent(FloorPlan fp)
         {
             if (fp == null) return 0;
             int n = 0;
-            foreach (RoomItem it in fp.Items) if (Persistent(it)) n++;
+            foreach (RoomItem it in fp.Items) if (Counted(it)) n++;
             return n;
         }
 

@@ -119,6 +119,16 @@ function Set-LowMemoryFlag([string] $CopyDir, [bool] $On, [int] $Fps, [int] $Tex
     Write-PrivateText $flag (($keep -join "`r`n") + "`r`n") $Root $Source
 }
 
+# Rewrites the mute line of <copy>\coop-test.flag: "mute=1" sets every game volume to 0 in that copy (src/Mod/Testing/LowMemory.cs,
+# test copies only). Test runs are muted unless -Sound is given.
+function Set-MuteFlag([string] $CopyDir, [bool] $On, [string] $Root, [string] $Source) {
+    $flag = Join-Path $CopyDir 'coop-test.flag'
+    if (-not (Test-Path -LiteralPath $flag)) { Fail ($flag + ' is missing: not a test copy') }
+    $keep = @(Get-Content -LiteralPath $flag | Where-Object { $_ -notmatch '^\s*mute\s*=' })
+    if ($On) { $keep += @('mute=1') }
+    Write-PrivateText $flag (($keep -join "`r`n") + "`r`n") $Root $Source
+}
+
 # One memory sample of a process: working set (RAM in use) and private bytes (commit charge: what the page file must back), in MB.
 function Get-ProcMemory($Proc) {
     try {

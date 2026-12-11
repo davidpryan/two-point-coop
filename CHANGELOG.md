@@ -11,6 +11,15 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Two Point Hospital: if a player's game fails to repeat another player's action, it now reloads the host's game by
   itself (at most once every 30 seconds), instead of staying different from the host's without anyone noticing.
 
+## Hospital 0.11.2 (2026-12-11)
+
+- Test harness only: PC test copies start muted (`mute=1`, `-Sound` keeps the sound). No change for players.
+
+## Hospital 0.11.1 (2026-12-11)
+
+- Two Point Hospital: long co-op games no longer keep resyncing after a few months. Items the game spawns by itself (props characters use in
+  their animations, debris and the like) could be counted when the copies compared their hospitals, so they looked different every few seconds. Only items players buy are counted now. The test bot's patient-outcome totals also survive a resync.
+
 ## Hospital 0.11.0 (2026-12-11)
 
 - Co-op: a Resync button in the co-op window fixes a game that looks different from the host's. A client's button reloads the host's

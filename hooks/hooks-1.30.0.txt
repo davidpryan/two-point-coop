@@ -123,6 +123,7 @@ H	Bridge_SimRivalCollects	TH20.ChallengeAmbulanceEmergency.RivalCollectsPatients
 H	Bridge_SimSendHome	TH20.Patient.SendHome()	public	instance
 H	Bridge_SimSpawnGhost	TH20.CharacterManager.SpawnGhost(TH20.Character+Sex;TH20.CharacterName;UnityEngine.Vector3;UnityEngine.Quaternion;TH20.GhostDefinition)	nonpublic	instance
 H	Bridge_SimSpawnItemCapture	TH20.RoomItemAlgorithms.SpawnItem(TH20.RoomItemDefinition;UnityEngine.Vector3;System.Single;System.Single;TH20.Level;TH20.Room)	public	static
+H	Bridge_SimSpawnItemLearn	TH20.RoomItemAlgorithms.SpawnItem(TH20.RoomItemDefinition;UnityEngine.Vector3;System.Single;System.Single;TH20.Level;TH20.Room)	public	static
 H	Bridge_SimStaffChallengeStart	TH20.StaffChallengeManager.OnChallengeStart(TH20.StaffChallengeDefinition;TH20.Staff)	nonpublic	instance
 H	Bridge_SimStatsPeriod	TH20.LevelStatsDatabase.OnTimelineUpdated(System.Int32;System.Int32;System.Int32)	nonpublic	instance
 H	Bridge_SimTick	TH20.MainScript.Update()	nonpublic	instance
@@ -130,6 +131,7 @@ H	Bridge_SimTreatOutcome	TH20.GameAlgorithms.CalculateTreatmentOutcome(TH20.Pati
 H	Bridge_SimTreated	TH20.Patient.Treated(TH20.Room;TH20.Treatment+Outcome;TH20.TreatmentCalculationBreakdown)	public	instance
 H	Bridge_SimVaccinate	TH20.ChallengeEpidemic.VaccinateCharacter(TH20.Character)	public	instance
 H	Bridge_SimVipSpawned	TH20.ChallengeVIP.OnVisitorSpawned(TH20.Visitor)	public	instance
+H	Bridge_SimWreckDepth	TH20.RoomItemFlammableComponent.SwitchToWreckage()	nonpublic	instance
 H	Bridge_SnapshotPath	TH20.SaveSystem.GetFullPathFromSaveName(System.String;System.Int32;System.Boolean;System.Int32)	nonpublic	static
 H	Bridge_SpawnNewPatients	TH20.CharacterManager.SpawnNewPatients(System.Single)	nonpublic	instance
 H	Bridge_SpawnPatient	TH20.CharacterManager.SpawnPatient(TH20.IllnessDefinition;TH20.ArrivalMethodDefinition;TH20.IPatientSpawned;System.Boolean)	public	instance
