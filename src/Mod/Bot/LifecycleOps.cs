@@ -1,0 +1,134 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using TH20;
+using TwoPointCoop.Core.Coop;
+
+namespace TwoPointCoop.Mod.Bot
+{
+    /// <summary>Steps for the session lifecycle (docs/LIFECYCLE.md): leave and rejoin, a killed link, quickload on the host (the client
+    /// follows) and on a client (ClientLoadGuard refuses), and a check that the client's own save files are untouched. Each calls the
+    /// code the UI or the game calls.</summary>
+    public static class LifecycleOps
+    {
+        static string _savesMark;
+
+        /// <summary>leave-session (client): the co-op window's Leave button. A client in the host's hospital goes to the main menu
+        /// without saving. Passes at the main menu. Address it with a name filter ([B]) from here on: the role is Solo afterwards.</summary>
+        public static StepResult Leave(StepCtx c)
+        {
+            if (Settings.Role == Role.Host) return StepResult.Skip("host: use stop-hosting scenarios elsewhere");
+            if (c.First)
+            {
+                if (Settings.Role == Role.Solo) return StepResult.Fail("not in a session");
+                Settings.Ctl.Leave();
+                return StepResult.Pending;
+            }
+            c.Note = "waiting for the main menu; mode=" + Settings.Ctl.Mode + " role=" + Settings.Role;
+            return Settings.Ctl.Mode == CoopMode.Off && Ops.AtMainMenu() && Net.CoopRunner.Session == null ? StepResult.Pass("left, at the main menu") : StepResult.Pending;
+        }
+
+        /// <summary>join-host: the Join button with the address from coop.cfg (ip, port). Follow with wait-session.</summary>
+        public static StepResult JoinHost(StepCtx c)
+        {
+            if (Settings.Role == Role.Host) return StepResult.Skip("host");
+            string err;
+            if (!Settings.Ctl.TryJoin(LinkKind.Tcp, Settings.HostIp + ":" + Settings.Port, Settings.Port, out err)) return StepResult.Fail("join refused: " + err);
+            return StepResult.Pass("joining " + Settings.HostIp + ":" + Settings.Port);
+        }
+
+        /// <summary>kill-link (client): closes the connection with no goodbye. The runner then reconnects as after a lost link.</summary>
+        public static StepResult KillLink(StepCtx c)
+        {
+            if (Settings.Role != Role.Client) return StepResult.Skip("client only");
+            return Net.CoopRunner.KillLink() ? StepResult.Pass("connection killed") : StepResult.Fail("no connection to kill");
+        }
+
+        /// <summary>wait-clients N (host): exactly N clients Active (0 = the dropped client is gone and the host still runs).</summary>
+        public static StepResult WaitClients(StepCtx c)
+        {
+            if (Settings.Role != Role.Host) return StepResult.Skip("host only");
+            var s = Net.CoopRunner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            int want = (int)c.Line.OptNum("n", c.Line.Arg(0).Length > 0 ? int.Parse(c.Line.Arg(0)) : 1);
+            int have = s.ActivePlayers.Count;
+            c.Note = have + " active, want " + want;
+            return have == want ? StepResult.Pass(have + " client(s) active") : StepResult.Pending;
+        }
+
+        /// <summary>wait-reload (client): the host loaded something; this copy leaves Active or the level, then is Active in a level again.</summary>
+        public static StepResult WaitReload(StepCtx c)
+        {
+            if (Settings.Role != Role.Client) return StepResult.Skip("client only");
+            var s = Net.CoopRunner.Session;
+            if (c.First) c.State["lvl"] = Ops.InLevel() ? Game.App.Level : null;
+            bool ready = s != null && s.State == ClientState.Active && Ops.InLevel();
+            bool changed = !ready || !ReferenceEquals(Game.App.Level, c.State["lvl"]);
+            if (changed) c.State["seen"] = true;
+            bool seen = c.Get<bool>("seen");
+            c.Note = (seen ? "reloading" : "waiting for the host's load to reach this copy") + "; " + Net.CoopRunner.Phase;
+            return seen && ready && !Game.App.IsLoading ? StepResult.Pass("reloaded into the host's level") : StepResult.Pending;
+        }
+
+        /// <summary>quickload: App.QuickLoad, what the quickload key does. Host: the level is replaced (passes once the new level is up).
+        /// Client: ClientLoadGuard must refuse it (and App.Load, GameMode.RestartLevel): the refusal counter rises and the level stays.</summary>
+        public static StepResult QuickLoad(StepCtx c)
+        {
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            var app = Game.App;
+            bool client = Settings.Role == Role.Client;
+            if (c.First)
+            {
+                c.State["lvl"] = app.Level; c.State["ref"] = TwoPointCoop.Mod.Bridge.GameBridge.LoadRefusals;
+                app.QuickLoad();
+                if (client)
+                {
+                    try { app.Load(app.SaveSystem.MostRecentSave); } catch (Exception ex) { return StepResult.Fail("Load threw " + ex.GetType().Name); }
+                    try { app.GameMode.RestartLevel(); } catch (Exception ex) { return StepResult.Fail("RestartLevel threw " + ex.GetType().Name); }
+                }
+                return StepResult.Pending;
+            }
+            var old = c.State["lvl"];
+            if (client)
+            {
+                int n = TwoPointCoop.Mod.Bridge.GameBridge.LoadRefusals - c.Get<int>("ref");
+                c.Note = n + " refusal(s)";
+                if (c.Elapsed < 5f) return StepResult.Pending;     // give a wrongly allowed load time to start
+                if (app.IsLoading || !ReferenceEquals(app.Level, old)) return StepResult.Fail("a load started on the client (" + n + " refusals)");
+                return n >= 3 ? StepResult.Pass("refused " + n + " times, level unchanged") : StepResult.Fail("only " + n + " of 3 refusals");
+            }
+            c.Note = app.IsLoading ? "loading" : "waiting for the load to start (is there a quicksave?)";
+            if (!app.IsLoading && ReferenceEquals(app.Level, old) && c.Elapsed > 20f) return StepResult.Fail("QuickLoad did nothing (no recent save?)");
+            return !app.IsLoading && app.Level != null && !ReferenceEquals(app.Level, old) && Ops.InLevel() ? StepResult.Pass("level reloaded from the quicksave") : StepResult.Pending;
+        }
+
+        static string SavesHash()
+        {
+            var sb = new StringBuilder();
+            string dir = SaveSystem.SaveLocation;
+            if (Directory.Exists(dir))
+                foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories).OrderBy(x => x, StringComparer.Ordinal))
+                {
+                    var fi = new FileInfo(f);
+                    sb.Append(f.Substring(dir.Length)).Append('|').Append(fi.Length).Append('|').Append(fi.LastWriteTimeUtc.Ticks).Append('\n');
+                }
+            return sb.ToString();
+        }
+
+        /// <summary>saves-mark: remember this copy's save files (name, size, time).</summary>
+        public static StepResult SavesMark(StepCtx c)
+        {
+            _savesMark = SavesHash();
+            return StepResult.Pass(_savesMark.Split('\n').Length - 1 + " save file(s) under " + SaveSystem.SaveLocation);
+        }
+
+        /// <summary>expect-saves-unchanged: no file added, removed or rewritten since saves-mark (client: the host's data is never saved here).</summary>
+        public static StepResult SavesUnchanged(StepCtx c)
+        {
+            if (_savesMark == null) return StepResult.Fail("no saves-mark before this");
+            string now = SavesHash();
+            return now == _savesMark ? StepResult.Pass("save files unchanged") : StepResult.Fail("save files changed since saves-mark");
+        }
+    }
+}

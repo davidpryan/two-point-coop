@@ -119,3 +119,13 @@ back after a timeout; pupils set aside for a lost `tdrop` waited forever (now 30
    `CloseCurrentOpenMessage` closes the dialogue and clears `IsSuperPaused` unless `_wasPausedOnOpen` (the copy was already super-paused when it
    opened, e.g. the map or another dialogue: it then stays paused, which is right). The mod never sets or syncs super pause. The one way a
    dialogue stayed was finding 3 (staff intro never removed); fixed with it. A queued message opens after the close with its own `_wasPausedOnOpen`.
+
+## Sweep 4 (2026-12-11, session lifecycle, [IL])
+
+Added bot steps (`src/Mod/Bot/LifecycleOps.cs`): `leave-session`, `join-host`, `kill-link` (`CoopRunner.KillLink`), `wait-clients`, `wait-reload`,
+`quickload` (host loads; a client must be refused three times, `GameBridge.LoadRefusals`), `saves-mark` / `expect-saves-unchanged`. `quicksave` already existed.
+Scenario `tests/scenarios/coop-lifecycle.txt` covers (a) leave and rejoin, (b) host quicksave then quickload with the client following, (c) client save files
+untouched, (d) killed link, (e) ClientLoadGuard refusals; run line in AUTOTEST.md. Read-only review of the lifecycle code found no new real gap:
+edit locks and item holds are released on a drop (`bridge.ReleaseEditLocks`), a returning key keeps its slot, a rejoin before the drop is noticed replaces the old
+connection, a load during a pending request is covered by `CoopHardenTest.ResyncDuringLoad`/`LeaveDuringLoad`. Open risks for the PC run: `QuickLoad` needs a
+recent save (the scenario quicksaves first); a client script line after `leave-session` must use `[B]`, since the role is Solo until it joins again.

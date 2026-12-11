@@ -24,6 +24,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "expect": return 120f;      // waits through a join/resync load
                 case "expect-same-digest": return 30f;
                 case "wait-seconds": return 100000f;
+                case "wait-reload": case "wait-clients": case "quickload": return 300f;
+                case "leave-session": return 120f;
                 default: return 30f;
             }
         }
@@ -60,6 +62,14 @@ namespace TwoPointCoop.Mod.Bot
                 case "speed": return Requested(c, () => Speed(s), null, 0, true);
                 case "pause": return Requested(c, () => Pause(s), null, 0, true);
                 case "quicksave": return QuickSave(s);
+                case "leave-session": return LifecycleOps.Leave(c);
+                case "join-host": return LifecycleOps.JoinHost(c);
+                case "kill-link": return LifecycleOps.KillLink(c);
+                case "wait-clients": return LifecycleOps.WaitClients(c);
+                case "wait-reload": return LifecycleOps.WaitReload(c);
+                case "quickload": return LifecycleOps.QuickLoad(c);
+                case "saves-mark": return LifecycleOps.SavesMark(c);
+                case "expect-saves-unchanged": return LifecycleOps.SavesUnchanged(c);
                 case "expect": return Expect(c);
                 case "digest": TestBot.Out(Digest.Line()); return StepResult.Pass();
                 case "dump-defs": Ops.DumpDefs(); return StepResult.Pass();
