@@ -27,6 +27,10 @@ namespace TpmCoop
         readonly CoopCfg _cfg;
         readonly Stopwatch _clock = Stopwatch.StartNew();
         ITransport _transport;
+        UpnpMapper _upnp;
+
+        /// <summary>UPnP result for the host over TCP ("Players can join at ..."), or empty.</summary>
+        public static string Reach { get { var r = Instance; var u = r != null ? r._upnp : null; return u != null ? u.Advice : ""; } }
         ulong _steamHost;   // the Steam host this client reached (to find its new lobby after it comes back)
 
         /// <summary>Steam friends co-op over the game's own steam_api64 (the game's Steamworks.NET has no networking).
@@ -144,6 +148,12 @@ namespace TpmCoop
                     try { t.Dispose(); } catch (Exception) { }
                     Fail("cannot listen on port " + Ctl.Port + ": " + ex.Message + " (is another copy or program using it? pick another port)", bridge);
                     return;
+                }
+                // over the internet: ask the router to forward the port (UPnP) and learn the public address; never during test runs
+                if (_cfg.Upnp && _upnp == null && string.IsNullOrEmpty(_cfg.Autotest))
+                {
+                    _upnp = new UpnpMapper { Log = CoopPlugin.Say };
+                    try { _upnp.Start(Ctl.Port); } catch (Exception ex) { CoopPlugin.Error("upnp", ex); _upnp = null; }
                 }
             }
             _transport = t;
@@ -306,6 +316,7 @@ namespace TpmCoop
             JoinFlow.Cancel("session ended: " + why);
             try { if (_transport != null) _transport.Dispose(); } catch (Exception) { }
             _transport = null;
+            if (_upnp != null) { try { _upnp.Dispose(); } catch (Exception) { } _upnp = null; }
             _hosting = false;
             _status = "stopped: " + why;
         }
@@ -341,7 +352,7 @@ namespace TpmCoop
                     if (loading > 0) return loading + " client(s) loading the save (host waits up to " + r._cfg.LoadTimeoutSeconds + " s)";
                     if (connected > 0) return connected + " client(s) connected, in the handshake";
                     if (r._leftCount > 0) return "open on " + where + ", no client now; " + r._leftCount + " joined and left (last: " + r._lastLeft + ")";
-                    return "open on " + where + ", no client connected yet";
+                    string reach = Reach; return "open on " + where + ", no client connected yet" + (reach.Length > 0 ? ". " + reach : "");
                 }
                 if (s == null) return r._status;
                 switch (s.State)
