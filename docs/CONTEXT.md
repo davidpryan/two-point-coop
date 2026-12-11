@@ -39,6 +39,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Build: `tools/build-mod.sh <TPH_Data/Managed>` (in the cloud: `/mnt/user-data/uploads/TPH/TPH_Data/Managed`, copy at `/mnt/project-files/.ref/tph-1.30.0-managed/`).
 - Test: `tools/test.sh` (game-free suites + reflect-check).
 - Hooks: `tools/hook-inventory/run.sh <Managed> bin/TwoPointCoop.dll`, then rename the `game` line to `1.30.0` into `hooks/hooks-1.30.0.txt`.
+- After a game update: `tools/fingerprint/run.sh check|suggest|make <Managed>` (fingerprints in `hooks/fingerprints-1.30.0.txt`), see `docs/RELEASING.md`.
 - Version: `tools/version.sh set hospital X.Y.Z` plus a `## Hospital X.Y.Z (date)` CHANGELOG entry (CI runs `--check`).
 - Package: `tools/package.sh hospital` (output `dist/`). Release steps: `docs/RELEASING.md`.
 - CI: "Core tests (mono)" and "Core as the Museum plugin builds it (.NET)". Merge when both pass.

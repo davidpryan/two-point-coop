@@ -19,4 +19,4 @@ if [ ! -f "$HARMONY" ]; then
 fi
 OUT=bin/reflect-check; mkdir -p "$OUT"
 mcs -langversion:6 -nowarn:0168,0219 -out:"$OUT/reflect-check.exe" tools/reflect-check/ReflectCheck.cs
-exec mono "$OUT/reflect-check.exe" "$MANAGED" "$PWD/src/Mod" "$PWD/tools/reflect-check/hints.txt" "$HARMONY"
+mono "$OUT/reflect-check.exe" "$MANAGED" "$PWD/src/Mod" "$PWD/tools/reflect-check/hints.txt" "$HARMONY" "$PWD/$OUT/targets.txt"
