@@ -30,6 +30,8 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 
 **Batch 1 after PR 57** (`Actions/HandlerSync.cs`): maintenance priority (the `ECPlayerRequestMaintenance` tag and its icon), donation box collection (`ECDonationStand.CollectRequested`), picking or removing the staff member for a room, performance stage, full maintenance or item job (the widgets' `AssignStaffToJob`/`UnassignJob`, which write the job and staff drop links inline), lecture topic (`ECLectureTalk` plus its event), tour pause (`Tour.IsPaused`), send to vet room, and the exhibit dice spin.
 
+**Batch 2** (`Actions/SimSync.cs`): bankruptcy now starts only on the host (`BankruptcyManager.OnBalanceUpdated` is blocked on clients, which went bankrupt too because the balance is mirrored), and its repossessions are replayed. Guest personal goals complete only on the host. The exhibit dice roll (made in the `ESExhibitDice` job) is applied only on the host, and clients get the host's number.
+
 ## Still open
 
 ### Player actions not synced yet
@@ -37,9 +39,7 @@ Two of the old hooks never fired: `BuildLogic.StartBuildPlot` and `CafeUtils.Set
 | Action | Game code (from the call graph) | Why it isn't done yet |
 |---|---|---|
 | Reveal a thief (guest inspector) | `InspectorMenuGuest.OnRevealThief` writes `ECGuest` for every member of the guest's group, then `CharacterModifiers.AddStatusEffectWithDuration` | Guests are host-only, so the host has to run it. Not done yet |
-| Exhibit dice result | `ESExhibitDice.OnUpdate` -> `ECPExhibitDice.SetDiceResult` | The spin is synced (batch 1), but the roll still happens on each copy. Block it on clients and mirror the host's trait |
 | Temple activation, shrine | `Metagame.ModifyDevotion` | Career data (see below) |
-| Bankruptcy repossession choice | `BankruptcyMenu_ExhibitRepossession` -> `BankruptcyManager.AddExhibitForRepossession` | Bankruptcy also starts on every copy from the mirrored balance. Make the whole flow host-only |
 | Performance stage emotions, expert permissions, performance choice | emotion and expert permission widgets (`WidgetPerformanceStage*Permission`), `WidgetPerformanceStageSelection.ChangePerformance` | Staff picking on the stage is synced (batch 1); the rest is not started |
 | Staff count per room (+/-) | `WidgetStaffInRoom/WidgetStaffPerformanceStage.ModifyNumberOfJobs` -> `StaffWorkSchedule.RemoveJob`, job creation inline | The method belongs to the widget, and the add path creates the job through an unnamed generic. Read it with tools/annot next |
 | Wildlife sliders (cleanliness and others) | `InspectorPageWildlifeOverview` sliders write generic attributes | Same as the toggles above |
@@ -56,7 +56,7 @@ Animal adoption offers (`Metagame.AnimalAdoptions`), kudosh unlocks (`Metagame.U
 
 **Burst/ECS jobs (cannot be patched):** wildlife, fish and terrarium breeding and deaths (`ESWildlifeAnimal_Update_Job` and others), exhibit buzz, knowledge and prestige, item condition and breakdowns, staff needs and XP, fire spread, litter. The parts that guests drive now only change on the host (clients show guest puppets), so clients drift on exhibit buzz and knowledge, museum level and guest stats. Recommended fix: a slow host stream of per-entity values (buzz, knowledge, condition, animal stats), plus a periodic soft resync (reload the host save) as the catch-all.
 
-**Managed systems with their own randomness or guest input:** `CrimeManager` raids and criminal assignment (theft is mirrored now), `BankruptcyManager`, `DynamicArtManager`/`StudioManager` (random paintings and sculptures), `PersonalGoalManager`, `PerformanceStageManager`, ghost events, `FlammableManager`, `ScienceMaterialManager` (insight amounts), analysis and vet room completion rewards, `MIAManager`, `MuseumStatsManager`, `LitterManager`, `PopUpChallengeManager`. Each needs the same treatment as awards: block on clients and mirror the host's results.
+**Managed systems with their own randomness or guest input:** `CrimeManager` raids and criminal assignment (theft is mirrored now), `DynamicArtManager`/`StudioManager` (random paintings and sculptures, made by an async task: needs a result mirror of the produced art data), `PerformanceStageManager`, ghost events, `FlammableManager`, `ScienceMaterialManager` (its changes come from expeditions, workshop projects, map rewards and mulching, which are synced as player actions, except mulching), analysis and vet room completion rewards, `MIAManager`, `MuseumStatsManager`, `LitterManager`, `PopUpChallengeManager`. Each needs the same treatment as awards: block on clients and mirror the host's results.
 
 ### Hooks that never fire
 

@@ -16,13 +16,51 @@ namespace TpmCoop
     ///   crime.steal: thief (character host id, 0 if none), item, stolen, ransom, fake
     ///       CrimeManager.ToggleSteal is reached from the thief's animation event, the steal interaction, staff evictions and job
     ///       completion [IL calls]. Thieves are host guests (clients show puppets with no AI), so on a client an exhibit was never
-    ///       stolen, and a client's own staff could "recover" exhibits the host still counts as stolen.</summary>
+    ///       stolen, and a client's own staff could "recover" exhibits the host still counts as stolen.
+    ///   bankrupt.repo: item (exhibit host id)
+    ///       Bankruptcy starts from BankruptcyManager.OnBalanceUpdated, and the balance is mirrored, so every copy went bankrupt and
+    ///       opened its own repossession menu. Clients no longer run OnBalanceUpdated; the host's repossessions
+    ///       (ReposessExhibit -> RemoveExhibit [asm]) are replayed.
+    ///   dice.result: item, number
+    ///       The exhibit dice roll is made in ESExhibitDice's update job, then ESExhibitDice.OnUpdate calls
+    ///       ECPExhibitDice.SetDiceResult, which applies the number as an item trait and attribute change [asm]. On clients that
+    ///       call is blocked; the host's number is written to ECExhibitDice.Number and SetDiceResult is called.
+    /// Personal goals (guest goals) are completed only on the host: PersonalGoalManager.OnComplete writes ECGuest and raises
+    /// Guest/PersonalGoalComplete [asm], and guests are host-only.</summary>
     public static class SimSync
     {
         public static void Register()
         {
             DecisionHub.On("award.give", OnAward);
             DecisionHub.On("crime.steal", OnSteal);
+            DecisionHub.On("bankrupt.repo", OnRepossess);
+            DecisionHub.On("dice.result", OnDice);
+        }
+
+        static void OnRepossess(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            long item = r.L();
+            var m = BankruptcyManager.Instance;
+            Entity e;
+            if (m == null || !GameIds.TryEntity(item, out e)) { CoopPlugin.Say("[coop] repossession: exhibit " + item + " not found"); return; }
+            m.ReposessExhibit(e);
+        }
+
+        static void OnDice(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            long item = r.L();
+            int number = r.I();
+            var it = GameIds.Item(item);
+            ECPExhibitDice d = null;
+            if (it == null || it.Definition == null || !it.Definition.GetComponent<ECPExhibitDice>(out d) || d == null) { CoopPlugin.Say("[coop] dice " + item + " not found"); return; }
+            Entity e = it.Entity;
+            ECExhibitDice c;
+            if (!TPS.Core.Entities.EntityManager.TryGetComponentData<ECExhibitDice>(e, out c)) return;
+            c.Number = number;   // the roll the host's ESExhibitDice job made; SetDiceResult turns it into the trait [asm]
+            TPS.Core.Entities.EntityManager.SetComponentData<ECExhibitDice>(e, c);
+            d.SetDiceResult(e);
         }
 
         static void OnAward(string subject, int occ, byte[] payload)
@@ -93,6 +131,68 @@ namespace TpmCoop
                 DecisionHub.Emit("crime.steal", Sys.S(it), new Sys.W().L(thief).L(it).B(stolen).B(forceRansomMessage).B(fakeRevealed).ToArray());
             }
             catch (Exception ex) { CoopPlugin.Error("steal emit", ex); }
+        }
+    }
+
+    // ---- bankruptcy
+
+    [HarmonyPatch(typeof(BankruptcyManager), nameof(BankruptcyManager.OnBalanceUpdated))]
+    static class Sim_BankruptBalance
+    {
+        static bool Prefix() { return !DecisionHub.BlockLocal; }
+    }
+
+    [HarmonyPatch(typeof(BankruptcyManager), nameof(BankruptcyManager.ReposessExhibit))]
+    static class Sim_Repossess
+    {
+        static bool Prefix() { return !DecisionHub.BlockLocal; }
+
+        static void Postfix(Entity exhibitEntity)
+        {
+            if (!DecisionHub.HostLive) return;
+            try
+            {
+                long it = GameIds.HostIdOfEntity(exhibitEntity);
+                if (it != 0) DecisionHub.Emit("bankrupt.repo", Sys.S(it), new Sys.W().L(it).ToArray());
+            }
+            catch (Exception ex) { CoopPlugin.Error("repossession emit", ex); }
+        }
+    }
+
+    // ---- personal goals
+
+    [HarmonyPatch(typeof(PersonalGoalManager), nameof(PersonalGoalManager.OnComplete))]
+    static class Sim_PersonalGoal
+    {
+        static bool Prefix() { return !DecisionHub.BlockLocal; }
+    }
+
+    // ---- exhibit dice
+
+    [HarmonyPatch(typeof(ESExhibitDice), nameof(ESExhibitDice.OnUpdate))]
+    static class Sim_DiceUpdate
+    {
+        public static int Depth;
+        static void Prefix(out bool __state) { __state = Sys.Active; if (__state) Depth++; }
+        static void Finalizer(bool __state) { if (__state && Depth > 0) Depth--; }
+    }
+
+    [HarmonyPatch(typeof(ECPExhibitDice), nameof(ECPExhibitDice.SetDiceResult))]
+    static class Sim_DiceResult
+    {
+        static bool Prefix() { return Sim_DiceUpdate.Depth == 0 || !DecisionHub.BlockLocal; }
+
+        static void Postfix(Entity entity)
+        {
+            if (Sim_DiceUpdate.Depth == 0 || !DecisionHub.HostLive) return;
+            try
+            {
+                long it = GameIds.HostIdOfEntity(entity);
+                ECExhibitDice c;
+                if (it == 0 || !TPS.Core.Entities.EntityManager.TryGetComponentData<ECExhibitDice>(entity, out c)) return;
+                DecisionHub.Emit("dice.result", Sys.S(it), new Sys.W().L(it).I(c.Number).ToArray());
+            }
+            catch (Exception ex) { CoopPlugin.Error("dice emit", ex); }
         }
     }
 }
