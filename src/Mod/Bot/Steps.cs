@@ -16,7 +16,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "new-sandbox": case "load-level": return 240f;
                 case "wait-until": return 180f;
                 case "wait-days": return 900f;
-                case "hire": case "reject-applicant": case "hire-hold": return 120f;
+                case "hire": case "reject-applicant": case "hire-hold": case "fill-applicants": return 120f;
                 case "drop-staff": case "hire-place": case "edit-room-accept": return 30f;
                 case "wait-session": return 600f;
                 case "barrier": return 300f;
@@ -91,6 +91,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "pick-up-staff": return JoinEdgeOps.PickUpStaff(c);
                 case "drop-staff": return JoinEdgeOps.DropStaff(c);
                 case "hire-hold": return JoinEdgeOps.HireHold(c);
+                case "fill-applicants": return JoinEdgeOps.FillApplicants(c);
                 case "hire-place": return JoinEdgeOps.HirePlace(c);
                 case "pick-up-item": return JoinEdgeOps.PickUpItem(c);
                 case "move-item": return JoinEdgeOps.MoveItem(c);

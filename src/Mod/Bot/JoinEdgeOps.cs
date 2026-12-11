@@ -70,7 +70,7 @@ namespace TwoPointCoop.Mod.Bot
             try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), Mapped(c.Line.Arg(0, "Doctor")), true); }
             catch (Exception) { return StepResult.Fail("unknown staff type '" + c.Line.Arg(0) + "'"); }
             JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
-            if (pool.Applicants.Count == 0) return StepResult.Pending;   // the pool fills over game time
+            if (pool.Applicants.Count == 0) { if (c.Line.Opt("fast") != "0") Ops.NudgeApplicant(pool); return StepResult.Pending; }   // the pool fills over game time (nudged, as hire)
             JobApplicant app = pool.Applicants[0];
             if (!l.FinanceManager.CanAfford(app.RecruitmentFee)) return StepResult.Fail("cannot afford fee " + app.RecruitmentFee);
             int n0 = l.CharacterManager.StaffMembers.Count;
@@ -79,6 +79,26 @@ namespace TwoPointCoop.Mod.Bot
             _newHire = l.CharacterManager.StaffMembers.ToArray().FirstOrDefault(s => { var p = s.GetComponent<StaffPickedUpState>(); return p != null && !p.Exiting && IsNew(p); });
             if (_newHire == null) return StepResult.Fail("the new hire is not on the cursor");
             return StepResult.Pass("new " + type + " on the cursor, not hired (staff list " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + ")");
+        }
+
+        /// <summary>fill-applicants [StaffType] [n]: host only, test speed-up. Waits until the pool holds at least n applicants (1 by
+        /// default, at most the pool's size), pulling the next-applicant timer in each tick so the game adds them (the clock must run),
+        /// so a client's hire or reject step after it doesn't wait for the pool to refill.</summary>
+        public static StepResult FillApplicants(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            StaffDefinition.Type type;
+            try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), Mapped(c.Line.Arg(0, "Doctor")), true); }
+            catch (Exception) { return StepResult.Fail("unknown staff type '" + c.Line.Arg(0) + "'"); }
+            int want;
+            if (!int.TryParse(c.Line.Arg(1, "1"), out want) || want < 1) return StepResult.Fail("usage: fill-applicants <StaffType> [n>=1]");
+            JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            want = Math.Min(want, pool.MaximumSize());
+            if (pool.Applicants.Count >= want) return StepResult.Pass(type + " pool holds " + pool.Applicants.Count);
+            Ops.NudgeApplicant(pool);
+            c.Note = "waiting for " + want + " " + type + " applicant(s), " + pool.Applicants.Count + " now (the clock must run)";
+            return StepResult.Pending;
         }
 
         /// <summary>hire-place [room=<RoomType>]: places the held new hire (OnStaffHired with the fee, then OnRequestStaffDrop), as the click does.</summary>
