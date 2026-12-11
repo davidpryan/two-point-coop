@@ -29,6 +29,7 @@ namespace TpmCoop
         {
             var f = Snapshot.SaveRedirect;
             if (f == null) return true;
+            Snapshot.RedirectHits++;
             __result = f; result = SaveResult.Success;
             return false;
         }
@@ -41,6 +42,7 @@ namespace TpmCoop
         {
             var f = Snapshot.SaveRedirect;
             if (f == null) return true;
+            Snapshot.RedirectHits++;
             __result = backupNumber > 0 ? Snapshot.FileInfo(Snapshot.ScratchDir(), Snapshot.HostName + ".bak" + backupNumber) : f;
             return false;
         }

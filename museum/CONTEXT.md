@@ -55,6 +55,9 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
   Next: host-idle (focus loss + quicksave), then coop-two -NoSteam.
 - The GameTime.Init hook never fired live; `MuseumBridge.Time` now falls back to the level's LevelAnalyticsManager._gameTime.
 - Hooks with small structs by value are suspect: `patchcheck.sh` lists them as STRUCTARG. Gap sweeps: `GAPS.md`.
+- Joins (rounds 9-11): host survives; SaveRepairedLevel only queues an async save (a Task that needs the main thread), so
+  the host snapshot is two-step: first request starts the save and answers "retry", the next takes the finished scratch
+  file. Next: coop-two to confirm the client loads it.
 - Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.
 
 ## Docs
