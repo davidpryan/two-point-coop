@@ -6,6 +6,13 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.2 (2026-12-11)
+
+- Two Point Hospital: a player who joins while the host is rebuilding a room in blueprint mode no longer gets "out of step"
+  notices and a reload a few seconds later (found by the new join test on the PC).
+- Testing: the test bot answers a message that pops up as it accepts a room, and the bot's staff count leaves out the host's
+  new hire still on its cursor.
+
 ## Hospital 0.14.1 (2026-12-11)
 
 - Hospital: a player who joins or resyncs while the host is rebuilding a room in blueprint mode, or carrying a staff member

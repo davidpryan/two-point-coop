@@ -24,7 +24,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "rooms": value = CountRooms(l, false); return true;
                 case "items": value = CountItems(l, false); return true;
                 case "hospital-items": value = CountItems(l, true); return true;
-                case "staff": value = l.CharacterManager.StaffMembers.Count; return true;
+                case "staff": value = l.CharacterManager.StaffMembers.Count - (Bridge.GameBridge.HeldNewHire() != null ? 1 : 0); return true;   // the host's new hire on its cursor is not hired yet (as people.staff)
                 case "patients": value = l.CharacterManager.Patients.Count; return true;
                 case "gamehours": value = GameHours(l); return true;
                 case "speed": value = l.GameTime.TimeScaleIndex; return true;

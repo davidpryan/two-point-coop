@@ -184,7 +184,7 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>Answers the message dialogue that holds the game superPaused with its definition's default choice (what a time-out
         /// does); returns its type and default, or null when none is open.</summary>
-        static string AnswerOpenMessage()
+        internal static string AnswerOpenMessage()
         {
             try
             {

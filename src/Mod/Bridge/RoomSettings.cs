@@ -85,7 +85,9 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var ws = Game.WorldState; if (ws == null) return;
             var lines = new List<string>();
-            foreach (Room r in ws.AllRooms)
+            // SyncedRooms: AllRooms plus a room this copy has in blueprint edit (out of AllRooms on the editor's copy, in it on a copy that
+            // loaded the save during the edit: the host counted 0 rooms and the joiner 1, three mismatches and a resync on the PC)
+            foreach (Room r in SyncedRooms(ws, Game.Level))
             {
                 if (r.Definition == null || r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) continue;
                 int id = Ids.IdOf(r); if (id == 0) continue;
