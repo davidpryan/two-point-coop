@@ -103,6 +103,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Players: OnPlayers(v); break;
                 case Wire.Chat: ClientOnChat(v); break;
                 case Wire.Ping: ClientOnPing(v); break;
+                case Wire.Report: ClientOnReport(v); break;
             }
         }
 
@@ -312,6 +313,7 @@ namespace TwoPointCoop.Core.Coop
                 }
                 if (mine != null) foreach (var kv in mine) if (!host.ContainsKey(kv.Key)) diffs.Add(kv.Key + "|host=(missing) here=" + kv.Value);
                 res["st"] = diffs.Count == 0 ? "ok" : "diff";
+                if (diffs.Count > 0) _mismatchKeys = diffs.Select(d => d.Substring(0, d.IndexOf('|'))).ToList();
                 foreach (string d in diffs) { int bar = d.IndexOf('|'); res["d." + d.Substring(0, bar)] = d.Substring(bar + 1); }
             }
             LastDigestStatus = res["st"]; LastDigestSeq = seq;

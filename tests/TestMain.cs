@@ -18,6 +18,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("Netprofile", NetprofileTest.Run),
             new KeyValuePair<string, Func<int>>("Loadlimit", LoadlimitTest.Run),
             new KeyValuePair<string, Func<int>>("Logfile", LogfileTest.Run),
+            new KeyValuePair<string, Func<int>>("DesyncReport", DesyncReportTest.Run),
             new KeyValuePair<string, Func<int>>("NetIds", NetIdsTest.Run),
             new KeyValuePair<string, Func<int>>("NetBind", NetBindTest.Run),
             new KeyValuePair<string, Func<int>>("CoopSession", CoopSessionTest.Run),

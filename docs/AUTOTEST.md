@@ -19,6 +19,8 @@ cd <repo>\tools\windows
 .\run-autotest.ps1 -Scenario smoke-solo -DryRun                       # prints what it would do
 ```
 
+Simulated network: add `-Net bad-link` (or `good-wifi`, or numbers `"latency_ms jitter_ms loss_percent [upload_KBps]"`) to put delay, jitter, loss and a capped upload between each copy's session and its real transport. It writes `netsim=` into each test copy's `coop-test.flag` (ignored outside test copies) and the log says `[NetSim] simulated network on: ...`. Example: `.\run-autotest.ps1 -Scenario coop-features -Names A,B -Deploy -Port 7787 -TimeoutMinutes 75 -Net bad-link`.
+
 Four copies: `.\run-autotest.ps1 -Scenario coop-four -Names A,B,C,D -Deploy -Port 7787 -TimeoutMinutes 60 -GapSeconds 40` (host A, clients B, C, D; low-memory profile and a per-copy memory report come with 3 or more copies, see TESTING.md "Fitting 3-4 copies in memory").
 
 `-Names` takes any number of copies (target 4: host + 3 clients). The first name is the host, every other one a client; each copy's `coop.cfg` gets its own `role` and `name`, so a scenario line can address one copy (`[client:B]`). Copies C and D are made once with `make-test-copies.ps1 -Names C,D` and `install-umm.ps1 -Copy C` (see TESTING.md). Starts are `-GapSeconds` apart (25), a free port is checked first, and a warning shows when free memory is below about 3.5 GB per copy.

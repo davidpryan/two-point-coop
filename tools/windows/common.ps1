@@ -129,6 +129,15 @@ function Set-MuteFlag([string] $CopyDir, [bool] $On, [string] $Root, [string] $S
     Write-PrivateText $flag (($keep -join "`r`n") + "`r`n") $Root $Source
 }
 
+# Simulated network for a test copy: "netsim=<profile or numbers>" in its coop-test.flag (removed when $Spec is empty).
+function Set-NetSimFlag([string] $CopyDir, [string] $Spec, [string] $Root, [string] $Source) {
+    $flag = Join-Path $CopyDir 'coop-test.flag'
+    if (-not (Test-Path -LiteralPath $flag)) { Fail ($flag + ' is missing: not a test copy') }
+    $keep = @(Get-Content -LiteralPath $flag | Where-Object { $_ -notmatch '^\s*netsim\s*=' })
+    if ($Spec) { $keep += @('netsim=' + $Spec) }
+    Write-PrivateText $flag (($keep -join "`r`n") + "`r`n") $Root $Source
+}
+
 # One memory sample of a process: working set (RAM in use) and private bytes (commit charge: what the page file must back), in MB.
 function Get-ProcMemory($Proc) {
     try {

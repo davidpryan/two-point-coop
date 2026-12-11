@@ -27,7 +27,7 @@ static class HookInventory
         Assembly mod = Assembly.LoadFrom(modDll);
         Type attr = harmonyAsm.GetType("HarmonyLib.HarmonyPatch");
 
-        var lines = new List<string>(); int bad = 0;
+        var lines = new List<string>(); var targets = new List<string>(); int bad = 0;
         Type[] types; try { types = mod.GetTypes(); } catch (ReflectionTypeLoadException ex) { types = ex.Types.Where(t => t != null).ToArray(); }
         foreach (Type t in types.OrderBy(t => t.FullName, StringComparer.Ordinal))
         {
@@ -42,6 +42,7 @@ static class HookInventory
                 bool inGame = m.DeclaringType.Assembly == game || m.DeclaringType.Assembly.GetName().Name.StartsWith("UnityEngine", StringComparison.Ordinal);   // Unity UI types (GraphicRaycaster) are valid targets too
                 lines.Add("H\t" + t.Name + "\t" + sig + "\t" + (m.IsPublic ? "public" : "nonpublic") + "\t" + (m.IsStatic ? "static" : "instance") + (inGame ? "" : "\tNOT-IN-ASSEMBLY-CSHARP"));
                 if (!inGame) bad++;
+                else targets.Add("M\tH:" + t.Name + "\t" + m.DeclaringType.Assembly.GetName().Name + "\t" + m.DeclaringType.MetadataToken.ToString("x8") + "\t" + m.MetadataToken.ToString("x8") + "\t" + m.Name);   // for tools/fingerprint
                 // Harmony binds Prefix/Postfix parameters by name: every non-"__" parameter must exist on the target.
                 foreach (string fix in new[] { "Prefix", "Postfix" })
                 {
@@ -61,6 +62,7 @@ static class HookInventory
         sb.AppendLine("assembly-mvid\t" + game.ManifestModule.ModuleVersionId);
         foreach (string l in lines) sb.AppendLine(l);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outFile)));
+        File.WriteAllLines(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(modDll)), "hook-inventory", "targets.txt"), targets.ToArray());
         File.WriteAllText(outFile, sb.ToString());
         Console.WriteLine(lines.Count + " targets, " + bad + " problem(s); wrote " + outFile);
         return bad == 0 && lines.Count > 0 ? 0 : 1;
