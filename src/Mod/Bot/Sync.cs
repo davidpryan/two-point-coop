@@ -160,10 +160,10 @@ namespace TwoPointCoop.Mod.Bot
                     compared++;
                     if (Digest.TextEquals(hv, mine)) continue;
                     double hd, md, dayTol = c.Line.OptNum("day-tolerance", 0);
-                    // A client may sit up to a day ahead across a midnight and wait for the host (ClockSync.Plan: setting it back would
-                    // run the daily logic twice), also while the host is paused.
+                    // While the clock runs the two calendars can straddle a midnight for a moment (either way); a client ahead across a
+                    // midnight holds rather than rewinds (ClockSync.Plan: the daily logic would run twice), also while the host is paused.
                     if (k.ToLowerInvariant() == "day" && dayTol > 0 && double.TryParse(hv, NumberStyles.Float, CultureInfo.InvariantCulture, out hd)
-                        && double.TryParse(mine, NumberStyles.Float, CultureInfo.InvariantCulture, out md) && md >= hd && md - hd <= dayTol) continue;
+                        && double.TryParse(mine, NumberStyles.Float, CultureInfo.InvariantCulture, out md) && Math.Abs(md - hd) <= dayTol) continue;
                     diffs.Add(k + ": host=" + hv + " here=" + mine);
                 }
                 if (diffs.Count == 0) return StepResult.Pass("matches host at #" + ReplySeq + " (" + string.Join(",", keys) + ") after " + c.Get<int>("tries") + " ask(s), " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " s");
