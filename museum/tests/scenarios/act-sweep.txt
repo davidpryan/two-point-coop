@@ -1,0 +1,38 @@
+# One request each, from the client, for synced actions whose arguments the bot can fill ($item, $staff, $room): every
+# handler runs on the host and replays on the client. Checks: no refusal notice that points at a bug (TOAST lines), no
+# resync, counts agree. Weak on its own (no per-field probe), but it catches handler crashes and replay errors.
+# A = host, B = client.
+log act-sweep starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include act-sweep" takes
+[host] hire
+[client] hire
+barrier sweep-ready
+[client] act item.maint item=$item on=1
+[client] act item.fullrepair item=$item on=1
+[client] act item.collect item=$item on=1
+[client] act rename.char who=$staff name=Sweepy
+[client] act rename.exhibit item=$item name=Sweepstake
+[client] act staff.jobs staff=$staff ex=
+[client] act staff.traincancel staff=$staff
+[client] act room.perm room=$room perm=0 on=0
+[client] act room.perm room=$room perm=0 on=1
+[client] act marketing.autooff room=$room
+[client] act item.maint item=$item on=0
+[client] act item.fullrepair item=$item on=0
+barrier sweep-sent
+wait-seconds 5
+[client] expect-same-digest keys=n.rooms,n.items,n.staff,sum.salary,rooms.open timeout=60
+expect-no-resync
+status
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

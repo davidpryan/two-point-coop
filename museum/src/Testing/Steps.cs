@@ -19,7 +19,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
-            "hire", "sell-item", "act", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
+            "hire", "sell-item", "act", "force", "fuzz", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
@@ -34,6 +34,7 @@ namespace TpmCoop.Testing
                 case "wait-session": return 600;
                 case "barrier": return 300;
                 case "hire": return 120;
+                case "fuzz": return 3600;
                 case "wait-clients": return 120;
                 case "expect-toast": return 30;
                 case "sell-item": return 60;
@@ -76,6 +77,8 @@ namespace TpmCoop.Testing
                 case "ticket": return Ticket(c);
                 case "hire": return Hire(c);
                 case "act": return Act(c);
+                case "force": return Force(c);
+                case "fuzz": return Fuzz.Run(c);
                 case "leave": CoopCfg.Ctl.Leave(); return StepResult.Pass("left; " + StatusLine());
                 case "window": CoopUi.WindowOpen = c.Line.Arg(0) != "close"; return StepResult.Pass("window " + (CoopUi.WindowOpen ? "open" : "closed"));
                 case "status": Bot.Out("STATUS " + StatusLine()); return StepResult.Pass();
@@ -145,6 +148,15 @@ namespace TpmCoop.Testing
                         d["plots.building"] = building.ToString(Inv);
                         d["plots.owned"] = owned.ToString(Inv);
                         d["rooms.open"] = open.ToString(Inv);
+                        try
+                        {
+                            var tx = TemporaryExhibitManager.Instance; if (tx != null) d["ev.tempexhibit"] = tx.Offer != null ? "1" : "0";
+                            var au = AuctionsManager.Instance; if (au != null) d["ev.auction"] = au.HasActiveAuction ? "1" : "0";
+                            var vm = VisitorManager.Instance; if (vm != null && vm._schedules != null) d["ev.visits"] = vm._schedules.Count.ToString(Inv);
+                            var sp = SponsorshipManager.Instance; if (sp != null && sp.Offers != null) d["ev.sponsors"] = BuildNet.Enumerate(sp.Offers).Count().ToString(Inv);
+                            var ad = AnimalAdoptionManager.Instance; if (ad != null) d["ev.adoptads"] = ad.AdvertCount.ToString(Inv);
+                        }
+                        catch (Exception) { }
                         var nw = PlacedItem(true);
                         if (nw != null)
                         {
@@ -457,7 +469,7 @@ namespace TpmCoop.Testing
             return StepResult.Pass("submitted " + a.Kind + " " + string.Join(",", a.Args.Select(x => x.Key + "=" + x.Value).ToArray()));
         }
 
-        static string Resolve(string v)
+        internal static string Resolve(string v)
         {
             if (!v.StartsWith("$", StringComparison.Ordinal)) return v;
             try
@@ -514,7 +526,7 @@ namespace TpmCoop.Testing
         }
 
         /// <summary>The placed item with the lowest (or highest) host id: the same item on every copy.</summary>
-        static GameItemInstance PlacedItem(bool newest)
+        internal static GameItemInstance PlacedItem(bool newest)
         {
             GameItemInstance best = null; long bestId = 0;
             foreach (var it in GameIds.All<GameItemInstance>())
@@ -545,6 +557,31 @@ namespace TpmCoop.Testing
             foreach (var t in CoopUi.ToastLog) if (t.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0) return StepResult.Pass(t);
             c.Note = CoopUi.ToastLog.Count + " notice(s), none with '" + want + "'";
             return StepResult.Pending;
+        }
+
+        /// <summary>"force vip|inspection|sponsor|tempexhibit|adoption|auction|raid" (host): runs the game's own generator now
+        /// instead of waiting for the level to. Its HostOnly hook seeds and emits it, so the client gets the same result.</summary>
+        static StepResult Force(StepCtx c)
+        {
+            if (Bot.Role == "client") return StepResult.Skip("host only");
+            if (!Settled(c)) return StepResult.Pending;
+            string what = c.Line.Arg(0).ToLowerInvariant();
+            try
+            {
+                switch (what)
+                {
+                    case "vip": { var m = VisitorManager.Instance; if (m == null) return StepResult.Fail("no VisitorManager"); m.CreateVIP(); break; }
+                    case "inspection": { var m = VisitorManager.Instance; if (m == null) return StepResult.Fail("no VisitorManager"); m.CreateInspection(); break; }
+                    case "sponsor": { var m = SponsorshipManager.Instance; if (m == null) return StepResult.Fail("no SponsorshipManager"); return StepResult.Pass("GenerateRandomOffer=" + m.GenerateRandomOffer(0f)); }
+                    case "tempexhibit": { var m = TemporaryExhibitManager.Instance; if (m == null) return StepResult.Fail("no TemporaryExhibitManager"); m.GenerateOffer(); break; }
+                    case "adoption": { var m = AnimalAdoptionManager.Instance; if (m == null) return StepResult.Fail("no AnimalAdoptionManager"); return StepResult.Pass("GenerateAdoption=" + m.GenerateAdoption()); }
+                    case "auction": { var m = AuctionsManager.Instance; if (m == null) return StepResult.Fail("no AuctionsManager"); return StepResult.Pass("StartAuction=" + m.StartAuction(false)); }
+                    case "raid": { var m = CrimeManager.Instance; if (m == null) return StepResult.Fail("no CrimeManager"); m.StartRandomRaid(); break; }
+                    default: return StepResult.Fail("usage: force vip|inspection|sponsor|tempexhibit|adoption|auction|raid");
+                }
+            }
+            catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }
+            return StepResult.Pass(what + " generated");
         }
 }
 }

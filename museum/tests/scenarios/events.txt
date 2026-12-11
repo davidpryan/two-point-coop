@@ -1,0 +1,50 @@
+# Forced host events: the host runs each generator now (force) instead of waiting for the level; the client must get the
+# same result (HostOnly seeds + emits) and no resync. ev.* keys are in the bot digest. A = host, B = client.
+log events starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include events" takes
+[host] speed 3
+barrier ev-start
+[client] expect-same-digest keys=ev.tempexhibit,ev.auction,ev.visits,ev.sponsors,ev.adoptads timeout=60
+
+[host] force vip
+barrier vip
+wait-seconds 5
+[client] expect-same-digest keys=ev.visits timeout=30
+[host] force inspection
+barrier inspection
+wait-seconds 5
+[client] expect-same-digest keys=ev.visits timeout=30
+expect-no-resync
+
+[host] force sponsor
+barrier sponsor
+[client] expect-same-digest keys=ev.sponsors timeout=30
+[host] force tempexhibit
+barrier tempexhibit
+[client] expect-same-digest keys=ev.tempexhibit timeout=30
+[host] force adoption
+barrier adoption
+[client] expect-same-digest keys=ev.adoptads timeout=30
+[host] force auction
+barrier auction
+[client] expect-same-digest keys=ev.auction timeout=30
+expect-no-resync
+
+# A raid last: it runs for a while with guests and staff reacting.
+[host] force raid critical=0
+barrier raid
+wait-seconds 30
+[client] expect-same-digest keys=n.staff,n.items,n.rooms timeout=60
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
