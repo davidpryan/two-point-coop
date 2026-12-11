@@ -34,8 +34,18 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var def = it == null ? null : it.Definition;
             if (def == null) return false;
-            return ItemRules.CountsInDigest(def.MaintenanceDescription.ToString(), def.SpawnLimitCategory.NotNull(), def.GetCost(0), SimSpawned.Has(def));
+            if (SimSpawned.Has(def)) return false;
+            // Sweep 11 (performance): the rest depends on the definition's saved fields only (RoomItemDefinition._maintenanceDescription,
+            // _spawnLimitCategory, _cost: set by deserialisation, RoomItemDefinition.cs:115/303/370), so it is kept per definition instead of
+            // an enum ToString per item twice a second. UGC definitions (cost from the workshop database) are asked every time.
+            bool exact = def.GetType() == typeof(RoomItemDefinition), v;
+            if (exact && DefCounted.TryGetValue(def, out v)) return v;
+            v = ItemRules.CountsInDigest(def.MaintenanceDescription.ToString(), def.SpawnLimitCategory.NotNull(), def.GetCost(0), false);
+            if (exact) DefCounted[def] = v;
+            return v;
         }
+
+        static readonly Dictionary<IRoomItemDefinition, bool> DefCounted = new Dictionary<IRoomItemDefinition, bool>();
 
         public static int CountPersistent(FloorPlan fp)
         {

@@ -229,3 +229,40 @@ No mod code changed, so no version bump.
 | S10-3 | Host autosave vs a join snapshot: both run on the main thread; `AutoSaveWithOverlay` yields one frame between the asset unload and the save (App.cs:1088-1094) but the save itself is one synchronous call, and `SaveSnapshot` redirects only inside its own call (`SnapshotRedirect` set/cleared in a try/finally, Snapshot.cs:41-44; matched by save name, Intercepts.cs:1339), so an autosave can never be redirected into the scratch file nor the snapshot into a slot. | Not a gap. |
 | S10-4 | Quit paths: host Alt-F4 / Quit saves via `QuickSaveInstantly` (vanilla), then `CoopRunner.OnDestroy` stops the session (Bye, else clients see a dead link and keep the host's hospital paused and unsaved). Client quit: saves blocked, session stops the same way. Host quit to menu with save: lifecycle sweep. | Not a gap. |
 | S10-5 | Two real PCs: slots and Steam cloud are per account/PC. The join scratch file is under `Application.temporaryCachePath/coop` (not cloud); two installs on one PC would share it, but that is not two-PC play. A sandbox join creates an empty `TwoPointCoop-join` folder in the client's sandbox saves (JoinFlow.cs:405) that is never removed (no settings file inside, so the sandbox menu most likely ignores it; not checked in game). | Recorded, low. |
+
+## Sweep 11 (gap thread: performance of the gap-fix code)
+
+Target: a large late-game hospital, about 2000 counted items, 150 staff, 250 patients, 40 rooms, host + 3 clients. CPU figures are on the build machine (Mono 6.8; the game's Mono is maybe 2-3 times slower); `mono bin/test.exe PerfBench` now also times the digest item hash at 2000 items. Nothing here could be run in the game ([IL]).
+
+CPU per second (before this sweep):
+
+| Code | Runs | Host | Client |
+|---|---|---|---|
+| Digest: `DigestHashes` + the counts walk (`world.itemhash/research`, `people.salaries`) | every digest, 1/s on the host and on each client (`OnDig`) | about 3 ms/s in one frame: 2000 item lines (6 string allocations each) and a sort, 1.7 ms (PerfBench); `SimItems.Counted` twice per item with an enum `ToString` each, 4000 x 0.27 us = 1.1 ms; `GetComponent<ResearchProjectComponent>` per counted item; 150 salary lines; about 0.5 MB/s of garbage | the same |
+| `sgoal` (SimSubGoals) | host every 2 s, client every 1 s | a few objectives: FieldBlob encode with an uncached `GetField` per field, LINQ over the objective lists; well under 0.1 ms | FieldBlob.Apply (split/parse) per sub-goal, uncached `GetField`; well under 0.1 ms |
+| `ttunnel` (SimTunnelTick) | host 1/s | 40 rooms, two `Refl.Get` per tunnel (uncached `GetField`); < 0.02 ms | none |
+| `pspawn` retries (FollowupBook) | client 2/s while the book is not empty | none | one dictionary lookup per waiting entry, 2 small lists; < 0.01 ms |
+| `icond` upgrade section | host every 10 s | +2000 `Ids.IdOf` and dictionary lookups, 0.2-0.4 ms per 10 s | per upgrade only |
+| `rdy` frame prop | every entity tick (2/s) | 150 `Inv.S` strings per tick | compare per staff |
+| SimTimers, SimPests, ClientLoadGuard, SnapshotHeld | events only (timer reset, click, load, snapshot) | nothing per frame (SimTimers keeps its FieldInfos) | the same |
+| AwardsHold, HireRow expiry | every frame | none (client only) | one bool / count check unless holding |
+
+Bytes per second per client added by the gap work:
+
+| Field | Bytes |
+|---|---|
+| Digest keys `world.itemhash`, `world.research`, `world.plots` (one char per plot), `world.loans`, `people.salaries` | about 160 B per digest, so 160 B/s (the `dig` message goes from about 150 to about 310 B/s) |
+| `sgoal` | only on change, at most every 2 s per objective: 100-250 B each; a money or cure counter changes all the time, so 0.1-0.4 KB/s with 3-5 live objectives and challenges |
+| `rdy` | about 2 B per staff in a keyframe (150 staff every 30 s: 10 B/s); deltas only when readiness changes |
+| `pspawn`, `ttunnel`, `pest`, `horde`, `rpick`, `tdrop`, `ispawn`, `icond` upgrades | per event: tens of bytes per arriving patient with a follow-up, era switch, pest, wave, reward or upgrade; under 20 B/s on average |
+
+Total: about 0.3-0.6 KB/s per client on top of the 4.6 KB/s measured steady state, inside the 10 KB/s budget.
+
+Changed (values unchanged; no protocol change):
+
+- `DigestHashes` keeps each item's line between digests (`ItemLineCache` in src/Core/DigestLines.cs: keyed by the item object, checked against the definition key and the rounded half-tile x/z and degrees, so the text is what `DigestLines.Item` gives) and reuses its lists. `LineHasher` returns the last value when the lines are the same as last time in the same order (the walk order is stable), without sorting and hashing again; any change computes `DigestLines.Hash` as before. PerfBench at 2000 items: 1.66 ms per digest before, 0.22 ms unchanged, 0.81 ms with 5 items moved; equal hashes over 200 digests.
+- `SimItems.Counted` keeps the definition part (clutter, price) per `RoomItemDefinition` (fields set only by deserialisation, RoomItemDefinition.cs:115/303/370); the learned spawned set is still asked every time, UGC definitions every time.
+- `Refl.Field` (behind `Refl.Get/Set`) and `FieldBlob` keep found FieldInfos per type and name; a missing name is looked up again (Refl still throws; FieldBlob names in an Apply blob come from the network, so misses are not kept).
+- Tests: `DigestLinesTest` checks the cached lines and hashes against the plain ones over 60 passes of moves, turns, float noise, definition swaps, items that come and go and a reversed walk; PerfBench `DigestHashing` checks the values and the time (budget 2 ms unchanged / 5 ms with moves per digest).
+
+Left: `GetComponent<ResearchProjectComponent>` per counted item per digest (a component could be added later; not cached), the `rdy` strings (small), the 2 s `sgoal` resend of a counter that changes all the time (a slower rate would change what the client panel shows).

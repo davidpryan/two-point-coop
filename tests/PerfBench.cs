@@ -18,7 +18,8 @@ using CoopPlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
 ///   1. the entity-frame pipeline alone (SnapdeltaHost / SnapdeltaClient): bytes per second and CPU per frame, at game speeds 1 and 3;
 ///   2. a whole 4-player session over the simulated network with the same traffic: bytes per second per client by message kind,
 ///      message counts, and the host's CPU per Update;
-///   3. the snapshot (join) of a 5, 10 and 15 MB save: bytes on the wire, time to stream it under the load limits at 1 MB/s.
+///   3. the snapshot (join) of a 5, 10 and 15 MB save: bytes on the wire, time to stream it under the load limits at 1 MB/s;
+///   4. the digest's item hash (world.itemhash) at 2000 items.
 /// The numbers are printed with "[perf]" (always with `mono bin/test.exe PerfBench`, or COOP_BENCH=1); the checks are the budgets in
 /// docs/SESSION.md ("Performance").
 /// </summary>
@@ -39,6 +40,7 @@ static class PerfBench
             EntityPipeline();
             WholeSession();
             Snapshots();
+            DigestHashing();
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "PERF OK (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "PERF: " + failed + " FAILED");
@@ -334,6 +336,41 @@ static class PerfBench
     // ------------------------------------------------------------------------------------------------------ 3. the snapshot
 
     /// <summary>Text that looks like a Two Point Hospital level save: JSON with guids, ids, floats and many repeated names.</summary>
+    /// <summary>Sweep 11: the item hash of the digest (world.itemhash, src/Mod/Bridge/DigestHashes.cs) at 2000 counted items, built
+    /// the way it was (a new line per item and a sort every second) and with the line cache and hash memory, in the steady state
+    /// (nothing changed) and with 5 items moved each second. Values must match; the digest runs once a second on every copy.</summary>
+    static void DigestHashing()
+    {
+        const int N = 2000, Seconds = 200;
+        var rnd = new Random(2000);
+        var items = new object[N]; var def = new string[N]; var x = new float[N]; var z = new float[N]; var rot = new float[N];
+        for (int i = 0; i < N; i++) { items[i] = new object(); def[i] = "RoomItem_Def_" + rnd.Next(120); x[i] = rnd.Next(-400, 400) * 0.5f; z[i] = rnd.Next(-400, 400) * 0.5f; rot[i] = rnd.Next(4) * 90f; }
+        var cache = new ItemLineCache(); var hasher = new LineHasher(); var list = new List<string>(N);
+        bool same = true; double oldMs = 0, newMs = 0, steadyMs = 0;
+        for (int sec = 0; sec < Seconds; sec++)
+        {
+            bool moving = sec % 2 == 1;
+            if (moving) for (int k = 0; k < 5; k++) { int i = rnd.Next(N); x[i] += 0.5f; }
+            var t = Stopwatch.StartNew();
+            var plain = new List<string>();
+            for (int i = 0; i < N; i++) plain.Add(DigestLines.Item(def[i], x[i], z[i], rot[i]));
+            string a = DigestLines.Hash(plain);
+            oldMs += t.Elapsed.TotalMilliseconds;
+            t = Stopwatch.StartNew();
+            list.Clear();
+            for (int i = 0; i < N; i++) list.Add(cache.Line(items[i], def[i], x[i], z[i], rot[i]));
+            cache.EndPass();
+            string b = hasher.Hash(list);
+            double ms = t.Elapsed.TotalMilliseconds;
+            if (moving) newMs += ms; else steadyMs += ms;
+            if (a != b) same = false;
+        }
+        double oldPer = oldMs / Seconds, movePer = newMs / (Seconds / 2), steadyPer = steadyMs / (Seconds / 2);
+        Say("digest item hash, " + N + " items: before " + oldPer.ToString("0.00") + " ms/s; now " + steadyPer.ToString("0.000") + " ms/s unchanged, " + movePer.ToString("0.00") + " ms/s with 5 moves");
+        Check(same, "digest item hash with the line cache equals the plain hash (" + N + " items, " + Seconds + " digests)");
+        Check(steadyPer < 2 && movePer < 5, "digest item hash at " + N + " items: " + steadyPer.ToString("0.000") + " ms unchanged, " + movePer.ToString("0.00") + " ms with moves (budget 2 / 5 ms per digest)");
+    }
+
     public static byte[] FakeSave(int bytes, int seed)
     {
         var r = new Random(seed);
