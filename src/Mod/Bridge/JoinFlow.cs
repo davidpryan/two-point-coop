@@ -342,8 +342,13 @@ namespace TwoPointCoop.Mod.Bridge
             // the main menu's own buttons: they fade the menu out and run GameMode.LoadAsync (sandbox: fresh metagame,
             // nothing saved; career "Continue": the most recent slot, loaded, not overwritten)
             string button = sandbox ? "OnSandboxPressed" : "OnContinuePressed";
-            try { if (sandbox) Refl.Call(app.OpeningScreen, "OnSandboxPressed"); else Refl.Call(app.OpeningScreen, "OnContinuePressed"); }
-            catch (Exception ex) { Log.Write("BRIDGE join: OpeningScreen." + button + " failed (" + ex.Message + "); starting the mode directly"); StartModeDirect(app, sandbox); }
+            OwnLoadDepth++;   // ClientLoadGuard: the join flow's own presses of the menu buttons
+            try
+            {
+                try { if (sandbox) Refl.Call(app.OpeningScreen, "OnSandboxPressed"); else Refl.Call(app.OpeningScreen, "OnContinuePressed"); }
+                catch (Exception ex) { Log.Write("BRIDGE join: OpeningScreen." + button + " failed (" + ex.Message + "); starting the mode directly"); StartModeDirect(app, sandbox); }
+            }
+            finally { OwnLoadDepth--; }
             SetStep(JoinStep.StartingMode, sandbox ? "starting sandbox mode from the main menu" : "continuing this copy's career (slot " + (app.SaveSystem.MostRecentMetagameSaveSlotIndex + 1) + ") from the main menu");
         }
 
@@ -413,7 +418,9 @@ namespace TwoPointCoop.Mod.Bridge
             _sawLoading = false; _loadStarted = Time.realtimeSinceStartup;
             SetStep(JoinStep.Loading, "loading the host's level " + plan.LevelId);
             app.OnLevelLoaded += OnLevelLoadedForSnapshot;
-            app.LoadLevel(cfg, header, false, false);
+            OwnLoadDepth++;   // ClientLoadGuard: the host's level is the one load a client makes
+            try { app.LoadLevel(cfg, header, false, false); }
+            finally { OwnLoadDepth--; }
             if (app.MetagameMap != null && app.MetagameMap.IsVisible) app.MetagameMap.CloseAfterLoad();
         }
 

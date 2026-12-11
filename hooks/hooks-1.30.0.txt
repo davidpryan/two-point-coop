@@ -99,6 +99,7 @@ H	Bridge_SetPrice	TH20.PriceModifiers.SetModifier(TH20.IPriceModifier;System.Int
 H	Bridge_SetSalary	TH20.Staff.SetSalary(System.Int32;System.Boolean)	public	instance
 H	Bridge_SimAmbulancePatientsReport	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_SimAwardStar	TH20.Metagame.AwardStar(TH20.MetagameHospitalRecord+StarIndex;TH20.LevelConfig;System.Boolean)	public	instance
+H	Bridge_SimAwardsHoldTick	TH20.MainScript.Update()	nonpublic	instance
 H	Bridge_SimChallengeResult	TH20.Challenge.OnChallengeFinished()	nonpublic	instance
 H	Bridge_SimChallengeReward	TH20.ChallengeReward.FindRewardForScore(System.Int32)	public	instance
 H	Bridge_SimDeath	TH20.Patient.Death()	nonpublic	instance
@@ -130,6 +131,7 @@ H	Bridge_SimTreatOutcome	TH20.GameAlgorithms.CalculateTreatmentOutcome(TH20.Pati
 H	Bridge_SimTreated	TH20.Patient.Treated(TH20.Room;TH20.Treatment+Outcome;TH20.TreatmentCalculationBreakdown)	public	instance
 H	Bridge_SimVaccinate	TH20.ChallengeEpidemic.VaccinateCharacter(TH20.Character)	public	instance
 H	Bridge_SimVipSpawned	TH20.ChallengeVIP.OnVisitorSpawned(TH20.Visitor)	public	instance
+H	Bridge_SimYearlyReviewHold	TH20.HospitalHUDManager.ShowYearlyReviewMenu()	nonpublic	instance
 H	Bridge_SnapshotPath	TH20.SaveSystem.GetFullPathFromSaveName(System.String;System.Int32;System.Boolean;System.Int32)	nonpublic	static
 H	Bridge_SpawnNewPatients	TH20.CharacterManager.SpawnNewPatients(System.Single)	nonpublic	instance
 H	Bridge_SpawnPatient	TH20.CharacterManager.SpawnPatient(TH20.IllnessDefinition;TH20.ArrivalMethodDefinition;TH20.IPatientSpawned;System.Boolean)	public	instance
@@ -158,6 +160,24 @@ H	Bridge_UseTypeTreatment	TH20.RoomUseTypeComponent.set_Treatment(System.Boolean
 H	Bridge_WhoCanUseToggle	TH20.WhoCanUseRoom.ToggleMember(System.Int32;System.Int32)	public	instance
 H	Bridge_WorkLife	TH20.WorkLifeBalanceManager.SetWorkLifeBalance(TH20.StaffDefinition+Type;System.Int32;System.Single)	public	instance
 H	Bridge_WorkLifeFlush	TH20.MainScript.Update()	nonpublic	instance
+H	Guard_AppLoad	TH20.App.Load(TH20.SaveFileHeader)	public	instance
+H	Guard_HospitalReplay	TH20.MetagameHospitalRecord.Replay()	public	instance
+H	Guard_LaunchCareer	TH20.MetagameStatePlayer.LaunchHospital(TH20.LevelConfig;System.Boolean;System.Boolean)	public	instance
+H	Guard_LaunchSandbox	TH20.SandboxStatePlayer.LaunchHospital(TH20.SandboxSettings;System.Boolean;System.Boolean;System.Boolean)	public	instance
+H	Guard_LoadLevel	TH20.App.LoadLevel(TH20.LevelConfig;TH20.SaveFileHeader;System.Boolean;System.Boolean)	public	instance
+H	Guard_MapClose	TH20.MetagameMap.Close(TH20.LevelConfig;System.Boolean;System.Boolean;System.Boolean)	public	instance
+H	Guard_MapRestartCareer	TH20.SelectedHospitalMenu.RestartLevel(System.Boolean)	nonpublic	instance
+H	Guard_MapRestartSandbox	TH20.SandboxMenu.RestartLevel(System.Boolean)	nonpublic	instance
+H	Guard_MenuContinue	TH20.OpeningScreen.OnContinuePressed()	nonpublic	instance
+H	Guard_MenuNewCareer	TH20.OpeningScreen.OnNewCareerPressed()	nonpublic	instance
+H	Guard_MenuSandbox	TH20.OpeningScreen.OnSandboxPressed()	nonpublic	instance
+H	Guard_MenuSaveSlots	TH20.OpeningScreen.OnSaveSlotsPressed()	nonpublic	instance
+H	Guard_OnlineChallengeAbandon	TH20.OnlineChallengeView.OnAbandonPressed()	nonpublic	instance
+H	Guard_OnlineChallengePlay	TH20.OnlineChallengeSetupMenu.OnPlayPressed()	nonpublic	instance
+H	Guard_QuickLoad	TH20.App.QuickLoad()	public	instance
+H	Guard_RestartFade	TH20.App.FadeOut(System.Single;UnityEngine.Color;System.Action)	public	instance
+H	Guard_RestartLevel	TH20.GameMode.RestartLevel()	public	instance
+H	Guard_RestartSandbox	TH20.GameModeSandbox.RestartLevel()	public	instance
 H	Life_AutoSave	TH20.App.AutoSaveDeferred()	public	instance
 H	Life_ForeclosureLetter	TH20.HospitalFailState.IssueForeclosureLetter()	nonpublic	instance
 H	Life_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance

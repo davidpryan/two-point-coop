@@ -104,6 +104,26 @@ research *progress points* are not mirrored (only completion and availability); 
 * **Host migration is out of scope**: nobody takes over the hospital. The host's save on the host's disk is the only copy of the host's progress; a client
   never saves it.
 
+## 6. Loads on a client, restart level, online challenges
+
+`Lifecycle/ClientLoadGuard.cs` (rules in `src/Core/Coop/LoadGuard.cs`, tests `tests/LoadGuardTest.cs`). A client in a session, or one the join flow is
+moving into the host's hospital, cannot load a save (`App.Load`: every load menu), quick-load (`App.QuickLoad`: key and pause menu), restart the
+level (pause menu: `MetagameHospitalRecord.Replay` and the white fade into `GameMode.RestartLevel` are both skipped, so the player's career record
+is untouched; world map: `SelectedHospitalMenu/SandboxMenu.RestartLevel`), start another hospital or sandbox from the map
+(`MetagameStatePlayer/SandboxStatePlayer.LaunchHospital`; going back into the loaded hospital still works), or press Continue / New career / Save
+slots / Sandbox on the main menu. Each shows the toast "Leave the co-op game first (co-op window)". Backstops: `MetagameMap.Close` into a load
+(also the bankrupt reload: the host's foreclosure decides) and `App.LoadLevel`. The join flow's own `App.LoadLevel` and menu presses run inside
+`GameBridge.OwnLoadDepth` and pass. The host is not guarded.
+
+**Host restart**: `GameMode.RestartLevel` is `App.LoadLevel(same config, ignoreSave:true)`: `LoadLevelCoroutine` sets `IsLoading` and replaces the
+level object, so `LevelWatch` sees *left (loading)* then a *new* level, and clients reload through section 1 like any other host load. Nothing extra
+is needed (tested in `LoadGuardTest.RestartIsLevelChange`). The host's `Replay()` changes its own career record; the mirror carries it.
+
+**Online challenges**: starting one (`OnlineChallengeSetupMenu.OnPlayPressed`) is refused on a client and on a host while hosting ("Online
+challenges are not available in co-op"); abandoning (`OnlineChallengeView.OnAbandonPressed`) is refused on a client only. The challenge objective is
+not part of the sync (`ObjKey` skips `OnlineChallengeObjective`), so a host's challenge would reach clients only inside the next snapshot and each
+client would then run, finish and upload its own copy against its own online profile. A challenge already running when hosting starts goes on.
+
 ## What to check in the game
 
 1. Host loads a save / another hospital while a client is connected: the client shows the banner, then reloads into the new level and the host unpauses.
@@ -113,3 +133,5 @@ research *progress points* are not mirrored (only completion and availability); 
 3. Host autosaves (day change, if enabled) and quicksaves: the client freezes for the stall ("The host is saving...") and does not rewind its date.
 4. Open the client's pause-time menu for a while: no rewind, `BRIDGE clock: ... ran its own timeline through N missed day(s)`.
 5. Host presses Stop hosting / alt-F4: the client's hospital stays paused with the banner; Return to the main menu works and writes nothing.
+6. Client: pause menu Quick load / Load / Restart level, the map's other hospitals and Restart: each shows "Leave the co-op game first" and nothing
+   loads; the client's career slot keeps its stars. Log: `BRIDGE client load guard: refused ...`. Host: Restart level resyncs the clients.
