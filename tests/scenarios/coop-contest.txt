@@ -2,7 +2,8 @@
 # cases a human pair hits most. Each race passes on either verdict (expect=either on the client; the host's own step acts natively)
 # and the digest compare after it proves both copies agree on who won. Run:
 #   .\run-autotest.ps1 -Scenario coop-contest -Names A,B -Deploy -Port 7787 -TimeoutMinutes 30
-# Written against the decompile, never run in the game. The 3-4 player races are in coop-four (needs four copies).
+# Passed on the PC in 0.14.13 (0 fails, 0 resyncs). In coop-suite it runs on features' level: every step picks the first matching
+# room, item or staff member, so features' leftovers are fine; it keeps the client role, so it comes before joinedge. The 3-4 player races are in coop-four (needs four copies).
 log coop-contest starting as %role
 [host] new-sandbox balance=2000000 timeout=300
 [host] wait-until in-level timeout=60
@@ -11,6 +12,7 @@ log coop-contest starting as %role
 [client] wait-until in-level timeout=300
 barrier joined timeout=900
 
+section body   # what "include coop-contest" takes (coop-suite runs it after coop-features); the setup above and the quit below stay out
 [host] build-room GPOffice auto 5 5
 [host] build-room Pharmacy auto 6 6 critical=0
 [host] place-item Reception auto 0
@@ -89,6 +91,7 @@ barrier built timeout=300
 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
 
 expect-no-resync critical=0
+section end
 barrier done timeout=300
 [client] quit
 [host] wait-seconds 2
