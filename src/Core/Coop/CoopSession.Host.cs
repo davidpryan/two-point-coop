@@ -275,8 +275,13 @@ namespace TwoPointCoop.Core.Coop
         {
             if (_snapBytes != null && _snapAt == _now && _snapSeq == _seq && _snapGen == _levelGen) return _snapBytes;
             byte[] save;
+            // a big hospital's save holds the host's game for seconds: the players in the game are told first, so that their
+            // silence limit (SilenceSeconds) waits for it like for an autosave (the message leaves on the send thread meanwhile)
+            bool tell = !_levelAway && _peers.Any(x => x.Active && !x.Dropped);
+            if (tell) SendLife("busy", "saving for a join");
             try { save = _bridge.SaveSnapshot(); }
             catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
+            if (tell) SendLife("idle", "");
             _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen;
             return save;
         }

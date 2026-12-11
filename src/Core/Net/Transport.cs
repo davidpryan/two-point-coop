@@ -696,6 +696,19 @@ namespace TwoPointCoop.Core.Net
         /// The link stalls for this long from now: nothing gets through, then everything waiting arrives in order (like TCP
         /// or Steam after a short outage: what was on its way is lost and sent again once the link is back). No event.
         /// </summary>
+        /// <summary>
+        /// A sender frozen by a long frame (a big save on the game thread): what it sends from now until then is handed to the
+        /// link only when the time comes, in order; what it sent before keeps going out meanwhile (the send thread runs on).
+        /// </summary>
+        public void HoldSends(double seconds)
+        {
+            double until = _clock() + Math.Max(0, seconds);
+            if (until > _holdUntil) _holdUntil = until;
+        }
+        double _holdUntil = -1;
+        bool _releasing;
+        readonly List<Pending> _held = new List<Pending>();
+
         public void Stall(double seconds)
         {
             double now = _clock();
@@ -829,9 +842,10 @@ namespace TwoPointCoop.Core.Net
 
         void Admit(int connId, byte[] payload, bool bulk)
         {
-            Sent++;
-            if (Dark) { Swallowed++; return; }
+            if (Dark) { Sent++; Swallowed++; return; }
             double now = _clock();
+            if (now < _holdUntil || _held.Count > 0 && !_releasing) { _held.Add(new Pending { Conn = connId, Data = payload, Bulk = bulk }); return; }
+            Sent++;
             if (BytesPerSecond <= 0) { Schedule(connId, payload, bulk, now); return; }
             Link l;
             if (!_links.TryGetValue(connId, out l)) _links[connId] = l = new Link { FreeAt = now };
@@ -942,6 +956,12 @@ namespace TwoPointCoop.Core.Net
                 if (_random.NextDouble() < chance) Stall(StallSeconds * (0.5 + _random.NextDouble()));
             }
             _lastPoll = now;
+            if (_held.Count > 0 && now >= _holdUntil)
+            {
+                var held = new List<Pending>(_held); _held.Clear();
+                _releasing = true;
+                try { foreach (Pending h in held) Admit(h.Conn, h.Data, h.Bulk); } finally { _releasing = false; }
+            }
             if (SharedUpload) PumpShared(now);
             else foreach (KeyValuePair<int, Link> kv in _links) Pump(kv.Key, kv.Value, now);
             int n = 0;

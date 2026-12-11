@@ -59,6 +59,8 @@ namespace TwoPointCoop.Core.Coop
         }
 
         double _lastHeardHost;
+        /// <summary>While the host said it is busy (saving: an autosave, a save for a join), silence is waited out this long.</summary>
+        public const double BusySilenceSeconds = 300;
 
         void ClientMessage(Message m)
         {
@@ -262,7 +264,7 @@ namespace TwoPointCoop.Core.Coop
             }
             if (State != ClientState.Active) { _lastHeardHost = _now; return; }
             if (_hostAway) _lastHeardHost = _now;
-            else if (_o.SilenceSeconds > 0 && _now - _lastHeardHost > _o.SilenceSeconds)
+            else if (_o.SilenceSeconds > 0 && _now - _lastHeardHost > (_hostBusy ? Math.Max(_o.SilenceSeconds, BusySilenceSeconds) : _o.SilenceSeconds))
             {
                 Say("nothing heard from the host for " + (int)(_now - _lastHeardHost) + " s; the connection is taken as lost");
                 try { if (_hostConn >= 0) _t.Disconnect(_hostConn); } catch (Exception) { }

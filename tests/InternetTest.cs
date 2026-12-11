@@ -211,10 +211,19 @@ static class InternetTest
         if (slow.Game.PendingLoad != null) slow.Game.CompleteLoad();
         Check(got && w.RunUntil(() => w.Active(slow), 20) && slow.ClosedWith == null, "a player whose game loads the save for " + (int)(limit * 1.5) + " s still joins (" + slow.Session.State + " " + slow.ClosedWith + ")");
 
+        // the host's game frozen for twice the limit while it saves a big hospital for another joiner
+        // (what the host sends after the save started waits for the frame to end; what it sent before still leaves)
+        w.Host.Game.Saving = () => { if (w.HostFrozenUntil < w.Hub.Now) { w.HostFrozenUntil = w.Hub.Now + limit * 2; w.Host.Lag.HoldSends(limit * 2); } };
+        var late = w.AddClient("L", "kL");
+        bool lateIn = w.RunUntil(() => w.Active(late) && w.Host.Session.ActivePlayers.Count == 3, limit * 2 + 60);
+        w.Host.Game.Saving = null;
+        Check(lateIn && w.Clients.All(c => w.Active(c) && c.ClosedWith == null), "the host's game frozen " + (int)(limit * 2) + " s by the save for a join keeps everyone, and the joiner gets in ("
+            + string.Join(",", w.Clients.Select(c => c.Name + " " + c.Session.State + " " + c.ClosedWith).ToArray()) + ")");
+
         // paused for twice the limit: heartbeats keep both sides alive
         w.Host.Session.RequestPause(true);
         w.Run(limit * 2);
-        Check(AllActive(w) && w.Clients.All(c => c.ClosedWith == null), "a game left paused for " + (int)(limit * 2) + " s keeps everyone");
+        Check(AllActive(w) && w.Clients.All(c => c.ClosedWith == null), "a game left paused for " + (int)(limit * 2) + " s keeps everyone (" + string.Join(",", w.Clients.Select(c => c.Name + " " + c.Session.State + " " + c.ClosedWith).ToArray()) + "; host sees " + string.Join(",", w.Host.Session.ActivePlayers.Select(i => i.ToString()).ToArray()) + ")");
         w.Host.Session.RequestPause(false);
 
         // the host busy (a long autosave) for a while: the host's own sends go on in the sim, so this is the floor case

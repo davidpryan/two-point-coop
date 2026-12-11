@@ -14,6 +14,7 @@ and reordering beyond what the real transports do (`w.Chaos`). New for the inter
 |---|---|
 | `Stall(seconds)`, `StallsPerMinute`/`StallSeconds` | Wifi roaming, a mobile hand-over, a congested router: nothing arrives, then everything in order. |
 | `Dark` (LagTransport) / `SimHub.End.Dark` | A dead link nobody is told about: NAT forgot the mapping, router rebooted, laptop asleep. No Disconnected event. |
+| `HoldSends(seconds)` | A sender frozen by a long frame (a big save on the game thread): what it sends meanwhile leaves afterwards. With `SimWorld.HostFrozenUntil` the host's frame does not run. |
 | `SharedUpload` | The host's one upload line split between all players in turn, instead of each connection having it to itself. |
 | Profiles `far-away`, `mobile`, `slow-upload` | 150 ms one way, 1% loss, 512 KB/s shared; 70+-50 ms, 2% loss, 96 KB/s, 2 stalls/min of ~1.5 s; 30 ms, 48 KB/s shared. |
 
@@ -23,7 +24,7 @@ The soak (`CoopSoak`) now rotates through all six profiles (`none`, `good-wifi`,
 
 - Link model checks (stall, dark, shared split).
 - Silent client link and silent host: noticed in `SilenceSeconds` (30 s) on both sides, as a lost link (the runner reconnects); the player rejoins in the same slot; copies agree.
-- No false silence: host away from its level for 60 s, a player loading the save for 45 s, a game paused 60 s, a 10 s autosave.
+- No false silence: host away from its level for 60 s, a player loading the save for 45 s, the host's game frozen 60 s by the save for a join, a game paused 60 s, a 10 s autosave.
 - Host line stalls of 3, 12, 25 s (nobody dropped, requests end once, copies agree) and 40 s (players closed, reconnect, agree).
 - Three joins at once over a 48 KB/s shared upload: 300 KB, 1.2 MB, 6 MB noise saves (6 MB takes 380 s, over the 300 s load limit).
 - Dual-stack TCP: connect by `127.0.0.1`, `localhost` and `::1` (when the OS has IPv6).
@@ -36,7 +37,9 @@ The soak (`CoopSoak`) now rotates through all six profiles (`none`, `good-wifi`,
    retransmissions run out, Linux/Proton after up to ~15 minutes. Fix: `SessionOptions.SilenceSeconds` (30 s). The
    host drops an active player it has heard nothing from (clients send a heartbeat every second); a client closes as
    after a lost link (runner reconnects) when the host has sent nothing (host state goes out 4 times a second). Not
-   counted while the host is away from its level or a player is loading.
+   counted while the host is away from its level or a player is loading. The host says "busy" before it saves for a
+   join (as around autosaves), and a client waits out up to 300 s of silence after a "busy" (`BusySilenceSeconds`):
+   without that, a big save freezing the host for over 30 s dropped every player already in the game.
 2. **Big joins over slow uploads were dropped mid-download.** `LoadTimeoutSeconds` (300 s in the mod) counted from the
    start of the save transfer, so a 6 MB save to three players over a 48 KB/s line (375 s of transfer) dropped all
    three and they reconnected into the same loop. Fix: while save bytes still leave the link the limit follows the

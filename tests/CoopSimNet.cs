@@ -102,6 +102,8 @@ sealed class SimWorld
     public readonly List<Member> Clients = new List<Member>();
     readonly string _profile; readonly int _seed; int _n;
     public double Dt = 0.05;
+    /// <summary>Until then the host's frame does not run (InternetTest: a big save holding the host's game).</summary>
+    public double HostFrozenUntil = -1;
     public Action<SessionOptions> Tune;
     public Func<double> Clock { get { return () => Hub.Now; } }
 
@@ -165,6 +167,8 @@ sealed class SimWorld
         Hub.Now += Dt;
         foreach (var m in All.ToList())
         {
+            // the host's game frozen (a long save): its frame does not run, but its send thread still empties the socket
+            if (m == Host && Hub.Now < HostFrozenUntil) { Host.Lag.Poll(); continue; }
             m.Game.Tick(Dt); m.Session.Update();
             if (m.End != null && ++m.Steps % 4 == 0) m.End.ReleaseHeld();
             if (m.Steps % 4 == 0 && Hub.HostEnd != null && m == Host) Hub.HostEnd.ReleaseHeld();
