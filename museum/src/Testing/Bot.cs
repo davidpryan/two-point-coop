@@ -26,6 +26,8 @@ namespace TpmCoop.Testing
     {
         public int LineNo;
         public string Text, Verb, RoleFilter;
+        /// <summary>Set when the line came in through "include": the included scenario's name (its barrier prefix).</summary>
+        public string Scope;
         public List<string> Args = new List<string>();
         public Dictionary<string, string> Opts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public string Arg(int i, string dflt = "") { return i < Args.Count ? Args[i] : dflt; }
@@ -59,6 +61,9 @@ namespace TpmCoop.Testing
         static StepCtx _ctx;
         static double _stepStart, _stepTimeout, _startAt = -1, _nextMute;
         static int _pass, _fail, _skip;
+        // timing, seconds since the process started (Time.realtimeSinceStartup): -1 until reached
+        static double _tBegin = -1, _tPatches = -1, _tFirst = -1, _tLevel = -1, _tJoin = -1, _tSession = -1, _nextMark;
+        static readonly List<KeyValuePair<double, string>> _durations = new List<KeyValuePair<double, string>>();
         static bool _finished, _abort, _begun;
         public static string Role = "solo", Name = "";
 
@@ -89,7 +94,8 @@ namespace TpmCoop.Testing
                     _fail++; Finish(); return;
                 }
                 List<string> errs;
-                _steps = Parse(text, out errs);
+                _tBegin = Now;
+                _steps = Expand(Parse(text, out errs), 0, errs, new Dictionary<string, int>());
                 Out("SCENARIO " + cfg.Autotest + " from " + src + ", " + _steps.Count + " steps");
                 foreach (var e in errs) { Out("FAIL parse: " + e); _fail++; }
             }
@@ -130,6 +136,8 @@ namespace TpmCoop.Testing
             if (CoopCfg.Current != null && CoopCfg.Current.Mute && now >= _nextMute) { _nextMute = now + 2; Unattended.Mute(); }
             if (!_authDetached && now >= _nextAuth) { _nextAuth = now + 2; _authDetached = Unattended.DetachAuthCheck(); }
             if (_finished || _steps == null || !Runner.PatchesReady) return;
+            if (_tPatches < 0) _tPatches = now;
+            if (now >= _nextMark) { _nextMark = now + 0.5; Mark(now); }
             Sync.Poll();
             if (_startAt < 0) { _startAt = now + 3; Unattended.Prepare(); return; }
             if (now < _startAt) return;
@@ -155,6 +163,8 @@ namespace TpmCoop.Testing
                     if (_abort) { Record(s, StepResult.Skip("scenario aborted by an earlier critical failure")); continue; }
                     _ctx = new StepCtx { Line = s, First = true };
                     _stepStart = now;
+                    if (_tFirst < 0) _tFirst = now;
+                    if (s.Verb == "join" && _tJoin < 0) _tJoin = now;
                     _stepTimeout = s.OptNum("timeout", Steps.DefaultTimeout(s.Verb));
                     Out("STEP " + (_index + 1) + " (line " + s.LineNo + "): " + s.Text);
                 }
@@ -165,7 +175,7 @@ namespace TpmCoop.Testing
                     r = StepResult.Fail("timed out after " + _stepTimeout.ToString("0", CultureInfo.InvariantCulture) + " s" + (string.IsNullOrEmpty(_ctx.Note) ? "" : "; stalled at: " + _ctx.Note));
                 if (r.Outcome == Outcome.Pending) return;
                 var line = _ctx.Line;
-                Record(line, r);
+                Record(line, r, _ctx.Elapsed);
                 _ctx = null;
                 if (line.Verb == "quit" && r.Outcome != Outcome.Fail) { Finish(); Unattended.Quit(); return; }
                 if (r.Outcome == Outcome.Fail && ((Steps.IsCritical(line.Verb) && line.Opt("critical") != "0") || line.Opt("critical") == "1"))
@@ -174,18 +184,59 @@ namespace TpmCoop.Testing
             }
         }
 
-        static void Record(StepLine s, StepResult r)
+        static void Record(StepLine s, StepResult r, double secs = -1)
         {
             string tag = r.Outcome == Outcome.Pass ? "PASS" : r.Outcome == Outcome.Fail ? "FAIL" : "SKIP";
             if (r.Outcome == Outcome.Pass) _pass++; else if (r.Outcome == Outcome.Fail) _fail++; else _skip++;
-            Out(tag + " " + (_index + 1) + " " + s.Text + (string.IsNullOrEmpty(r.Message) ? "" : " :: " + r.Message));
+            string took = secs >= 0.05 ? " [" + secs.ToString("0.0", CultureInfo.InvariantCulture) + " s]" : "";
+            if (secs >= 0) _durations.Add(new KeyValuePair<double, string>(secs, (_index + 1) + " " + s.Text));
+            Out(tag + " " + (_index + 1) + " " + s.Text + took + (string.IsNullOrEmpty(r.Message) ? "" : " :: " + r.Message));
+        }
+
+        /// <summary>Notes the first time this copy is in a museum and in an active co-op session (twice a second, cheap).</summary>
+        static void Mark(double now)
+        {
+            try
+            {
+                if (_tLevel < 0 && Steps.InLevel) _tLevel = now;
+                if (_tSession < 0 && Runner.Session != null && Steps.InLevel)
+                {
+                    var s = Runner.Session;
+                    bool on = Role == "client" ? s.State == TwoPointCoop.Core.Coop.ClientState.Active : s.ActivePlayers.Count > 0;
+                    if (on) _tSession = now;
+                }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>One line for run-autotest.ps1 and people: where the run's time went (seconds since the process started).
+        /// load = process start to plugin load, patches = to the late patches, level = to the first museum, session = to an
+        /// active co-op session; join = join step start to that session; slowest = the steps that took longest.</summary>
+        static void Timing()
+        {
+            try
+            {
+                double now = Now;
+                Func<double, string> f = t => t < 0 ? "-" : t.ToString("0.0", CultureInfo.InvariantCulture);
+                string join = _tJoin >= 0 && _tSession >= _tJoin ? f(_tSession - _tJoin) : "-";
+                Out("TIMING load=" + f(_tBegin) + " patches=" + f(_tPatches) + " first-step=" + f(_tFirst) + " level=" + f(_tLevel)
+                    + " session=" + f(_tSession) + " join=" + join + " end=" + f(now) + " steps=" + f(_tFirst >= 0 ? now - _tFirst : -1));
+                _durations.Sort((a, b) => b.Key.CompareTo(a.Key));
+                var top = new List<string>();
+                for (int i = 0; i < _durations.Count && i < 5; i++)
+                    if (_durations[i].Key >= 1) top.Add(_durations[i].Key.ToString("0.0", CultureInfo.InvariantCulture) + " s: " + _durations[i].Value);
+                if (top.Count > 0) Out("TIMING slowest " + string.Join(" | ", top.ToArray()));
+            }
+            catch (Exception) { }
         }
 
         static void Finish()
         {
             if (_finished) return;
             _finished = true;
+            Timing();
             Out("AUTOTEST DONE pass=" + _pass + " fail=" + _fail + " skip=" + _skip);
+            if (Role == "client") Sync.Bye("pass=" + _pass + " fail=" + _fail + (_abort ? " aborted" : ""));
         }
 
         // ---- scenario text
@@ -205,6 +256,52 @@ namespace TpmCoop.Testing
             }
             source = null;
             return null;
+        }
+
+        /// <summary>"include &lt;name&gt; [section=body] [as=tag]" splices another scenario's steps in, so several scenarios share
+        /// one boot and one join. Only the lines after "section body" up to the next "section" line are taken (the whole file
+        /// when it has no such section), so a scenario can keep its own setup and quit for running alone. Included barriers
+        /// are renamed "&lt;tag&gt;/&lt;name&gt;" (tag = the name, or as=; a repeat gets "#2") so they never meet one already released.
+        /// "section" lines are markers only and are dropped. Nesting stops at depth 4.</summary>
+        static List<StepLine> Expand(List<StepLine> steps, int depth, List<string> errs, Dictionary<string, int> tags)
+        {
+            var res = new List<StepLine>();
+            foreach (var s in steps)
+            {
+                if (s.Verb == "section") continue;
+                if (s.Verb != "include") { res.Add(s); continue; }
+                string name = s.Arg(0);
+                if (name.Length == 0 || s.RoleFilter != null) { errs.Add("line " + s.LineNo + ": usage: include <scenario> [section=body] [as=tag] (no role filter)"); continue; }
+                if (depth >= 4) { errs.Add("line " + s.LineNo + ": include '" + name + "' nested too deep"); continue; }
+                string src, text = Load(name, out src);
+                if (text == null) { errs.Add("line " + s.LineNo + ": include '" + name + "' not found"); continue; }
+                List<string> inner;
+                var lines = Parse(text, out inner);
+                foreach (var e in inner) errs.Add(name + " " + e);
+                lines = Section(lines, s.Opt("section", "body"));
+                string tag = s.Opt("as", name);
+                int n; tags.TryGetValue(tag, out n); tags[tag] = ++n;
+                if (n > 1) tag += "#" + n;
+                lines = Expand(lines, depth + 1, errs, tags);
+                foreach (var t in lines)
+                {
+                    if (t.Verb == "barrier" && t.Args.Count > 0) t.Args[0] = tag + "/" + t.Args[0];
+                    t.Scope = t.Scope == null ? tag : tag + "/" + t.Scope;
+                    t.Text = tag + ": " + t.Text;
+                    res.Add(t);
+                }
+                Out("INCLUDE " + name + " as " + tag + " from " + src + ", " + lines.Count + " steps");
+            }
+            return res;
+        }
+
+        static List<StepLine> Section(List<StepLine> lines, string part)
+        {
+            int start = lines.FindIndex(l => l.Verb == "section" && string.Equals(l.Arg(0), part, StringComparison.OrdinalIgnoreCase));
+            if (start < 0) return lines;
+            var res = new List<StepLine>();
+            for (int i = start + 1; i < lines.Count && lines[i].Verb != "section"; i++) res.Add(lines[i]);
+            return res;
         }
 
         static string[] EmbeddedNames()

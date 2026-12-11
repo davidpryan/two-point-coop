@@ -34,6 +34,7 @@ param(
     [int] $TimeoutMinutes = 30,
     [int] $GapSeconds = 40,
     [int] $ExitGraceSeconds = 30,
+    [int] $FailFastSeconds = 20,   # once a copy has crashed, aborted or finished with fail>0, stop the others this many seconds later (0 = wait as before)
     [int] $ProgressSeconds = 30,
     [int] $Width = 960,
     [int] $Height = 540,
@@ -204,6 +205,7 @@ try {
     }
 
     $t0 = Get-Date
+    $failFastAt = $null; $stoppedEarly = $false
     $deadline = $t0.AddMinutes($TimeoutMinutes)
     $lastProgress = Get-Date
     Say ('Waiting up to ' + $TimeoutMinutes + ' minutes for AUTOTEST DONE in every copy...')
@@ -220,6 +222,19 @@ try {
         }
         if ($finished.Count -ge $copies.Count) { break }
         if ((Get-Date) -gt $deadline) { $timedOut = $true; Say ('TIMEOUT after ' + $TimeoutMinutes + ' minutes.'); break }
+        # Fail fast: the other copies would only sit at a barrier or wait-session until their step timeouts (up to 10 min).
+        if ($FailFastSeconds -gt 0 -and -not $failFastAt) {
+            foreach ($c in $copies) {
+                $why = $null
+                if ($finished.ContainsKey($c.Name)) {
+                    $f = [string]$finished[$c.Name]
+                    if ($f -like 'EXITED WITHOUT*') { $why = $f }
+                    elseif ($f -match 'fail=(\d+)' -and [int]$Matches[1] -gt 0) { $why = $f }
+                } elseif (Get-Last $c.Log '\bABORT\b') { $why = 'ABORT' }
+                if ($why) { $failFastAt = (Get-Date).AddSeconds($FailFastSeconds); Say ($c.Name + ' failed (' + $why + '): stopping the other copies in ' + $FailFastSeconds + ' s'); break }
+            }
+        }
+        if ($failFastAt -and (Get-Date) -gt $failFastAt) { $stoppedEarly = $true; Say 'Stopped early (fail fast).'; break }
         if (((Get-Date) - $lastProgress).TotalSeconds -ge $ProgressSeconds) {
             $lastProgress = Get-Date
             $mins = [math]::Round(((Get-Date) - $t0).TotalMinutes, 1)
@@ -232,7 +247,7 @@ try {
         }
         Start-Sleep -Seconds 5
     }
-    if (-not $timedOut) {
+    if (-not $timedOut -and -not $stoppedEarly) {
         $graceEnd = (Get-Date).AddSeconds($ExitGraceSeconds)
         while ((Get-Date) -lt $graceEnd -and @($procs.Values | Where-Object { -not $_.HasExited }).Count -gt 0) { Start-Sleep -Milliseconds 500 }
     }
@@ -269,7 +284,7 @@ elseif ($diff.Count -gt 0) {
 foreach ($l in $baseLines) { Say $l }
 
 $summary = New-Object System.Collections.Generic.List[string]
-$summary.Add('Scenario ' + $Scenario + ', ' + $stamp + ', copies ' + (($copies | ForEach-Object { $_.Name + '=' + $_.Role }) -join ', ') + ', port ' + $Port + $(if ($timedOut) { ', TIMEOUT after ' + $TimeoutMinutes + ' min' } else { '' }))
+$summary.Add('Scenario ' + $Scenario + ', ' + $stamp + ', copies ' + (($copies | ForEach-Object { $_.Name + '=' + $_.Role }) -join ', ') + ', port ' + $Port + $(if ($timedOut) { ', TIMEOUT after ' + $TimeoutMinutes + ' min' } elseif ($stoppedEarly) { ', stopped early after a failure (-FailFastSeconds ' + $FailFastSeconds + ')' } else { '' }))
 $bad = 0
 foreach ($c in $copies) {
     $dest = Join-Path $outDir $c.Name

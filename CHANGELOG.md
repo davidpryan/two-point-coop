@@ -12,6 +12,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - An alien's flash appearance now happens on the host's day for every player, so everyone gets the same chance to spot it.
 - Low-hygiene status effects now come from the host: the same character gets the same effect on every copy, and loses it when the host's does.
 - Test bot: new `pick-up-item` and `move-item` steps; coop-joinedge now checks that the host can move an item a client was holding when it resynced. New `racoons`, `aliens` and `hygiene` digest keys, compared in coop-features.
+- Test bot: new `names`, `training`, `marketing` and `policy` digest keys; coop-features now checks that renames, promotion, training, marketing and policy changes match on host and client.
+- Test tools: `tools/scenario-lint.py` checks the bot scenarios for unknown steps and misspelt options before a PC run (part of `tools/test.sh` and CI).
 - Test scripts: `run-autotest.ps1` also warns before the run when the free commit (RAM + page file) is too small for the copies, warns during the run when it is nearly exhausted, and `-DryRun` works in PowerShell on Linux.
 
 ## Hospital 0.14.8 (2026-12-11)

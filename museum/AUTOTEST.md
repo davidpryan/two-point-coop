@@ -163,6 +163,13 @@ turns that off) on top of the muted low-settings file.
 | `barrier <name>` | every copy waits for the others | `CoopSession.SendScenario` |
 | `expect-no-resync [allow=N]` | no desync notices, resyncs or failed replays | |
 | `quit` | writes DONE, leaves the session, quits | `TPS.Core.Utils.Misc.QuitGame.Quit` |
+| `include <name> [section=body] [as=tag]` | splices another scenario's steps in at load, so several scenarios share one boot and one join: only its lines between `section body` and the next `section` line (the whole file if it has none). Its barriers become `<tag>/<name>` (tag = the name, a repeat gets `#2`), its steps log as `<tag>: ...`. No role filter on the include line; nesting up to 4 | `Bot.Expand` |
+| `section <name>` | a marker for `include` only; dropped at load | |
+
+Timing: every PASS/FAIL line ends `[N s]` (how long that step took), and before `AUTOTEST DONE` the bot writes
+`TIMING load= patches= first-step= level= session= join= end= steps=` (seconds since the process started; `join` = from the
+`join` step to an active session) and `TIMING slowest ...` (the five longest steps). `coop-suite` = `coop-two` and
+`client-actions` on one boot and one join.
 
 Scenarios now: `smoke-solo` (one copy: sandbox, speed, pause, quit) and `coop-two` (A hosts a sandbox, B makes a career and
 joins; speed and pause from both sides; digest compares; no-resync check).
@@ -172,6 +179,11 @@ Ready for once the join works (run with `-Scenario <name> -Names A,B`):
   a request; a host change reaches the client through the host state.
 - `soak`: about 15 minutes of the museum running at speed 3 with periodic digest checks, a host quicksave while the client
   is connected, and a host focus loss and return. It ends with a no-resync check.
+
+Faster failing runs (rounds 11-12 each spent 5-25 minutes with one copy waiting for a peer that had already given up):
+- Bot: a client sends `bye` when its scenario ends, and from then on the host's barriers and `wait-session` fail at once
+  and its `wait-seconds` are skipped. A client's `wait-seconds` are skipped once co-op has stopped (`Runner.FatalError`).
+- Once joins work, skip `join-only`: `client-actions` and `soak` each start with the same join.
 
 ## Live runs
 
@@ -268,6 +280,7 @@ Ready for once the join works (run with `-Scenario <name> -Names A,B`):
 
 ## Finding a crash without screen control
 
+- `-FailFastSeconds N` (default 20): once one copy crashes, aborts or ends with `fail>0`, the others are stopped N s later instead of waiting at a barrier or `wait-session` until their step timeouts (up to 10 min). The summary says "stopped early". `0` turns it off.
 - `-Trace` (coop.cfg `trace_hits=1`): the first call of every hooked method is logged (`[coop] hit <PatchClass> -> Type.Method`).
   When the process dies with no exception, the last `hit` lines in `LogOutput.log` name the hooks that were running.
 - `-Skip A,B` (`skip_patches=`) leaves patch classes out; `-Only A,B` (`only_patches=`) applies only those (the frame pump

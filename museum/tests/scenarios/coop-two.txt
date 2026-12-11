@@ -6,6 +6,7 @@ log coop-two starting as %role (%name)
 [client] join
 wait-session timeout=600
 barrier joined
+section body   # what "include coop-two" takes; the setup above and the quit below stay out
 digest
 
 # The client's own museum is the host's now: same counts and money.
@@ -31,6 +32,7 @@ wait-seconds 60
 [client] expect-same-digest keys=n.rooms,n.items,n.staff timeout=60
 expect-no-resync
 digest
+section end
 barrier done
 [client] quit
 [host] wait-seconds 3

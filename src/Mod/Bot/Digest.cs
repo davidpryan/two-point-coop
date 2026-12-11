@@ -74,6 +74,8 @@ namespace TwoPointCoop.Mod.Bot
                 }
             }
             catch (Exception ex) { text = "error: " + ex.GetType().Name; return true; }
+            try { if (DigestPlayer.TryGet(key, out text)) return true; }   // names, training, marketing, policy (DigestPlayer.cs)
+            catch (Exception ex) { text = "error: " + ex.GetType().Name; return true; }
             try
             {
                 var b = TwoPointCoop.Mod.Bridge.GameBridge.Instance;
