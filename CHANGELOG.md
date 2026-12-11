@@ -8,6 +8,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.12.0 (2026-12-11)
+
 - Two Point Hospital: if a player's game fails to repeat another player's action, it now reloads the host's game by
   itself (at most once every 30 seconds), instead of staying different from the host's without anyone noticing.
 - Two Point Hospital: players (not the host) can no longer load a save, quick-load, restart the level or start another
