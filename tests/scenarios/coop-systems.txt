@@ -138,5 +138,9 @@ barrier before-host-quit timeout=300
 [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0
 [B] wait-seconds 5
 [B] expect rooms >= 2 critical=0
+# (10) the client takes the host's hospital over as its own solo game (a new save next to its own) and plays on
+[B] keep-solo
+[B] wait-seconds 10
+[B] expect paused = 0
 section end
 [B] quit

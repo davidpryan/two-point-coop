@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.29
+
+- When the host quits or ends the session for good, the second player can now **Keep playing solo**. The banner button saves the host's hospital as their own game. A sandbox hospital becomes a new sandbox save. A career hospital goes to an empty career slot, so the player's own career saves are never touched. Co-op then turns off and the game runs on. The `keep-solo` bot step was added and coop-systems ends with it.
+- A client no longer gets a "<host> joined" toast when the player list arrives after a rejoin.
+- Faster PC test loop: `tools/pick-scenarios.sh` and `tools/windows/run-scenarios.ps1` run the scenarios a change affects first and the marathon last, and stop at the first failing scenario. Long waits use top game speed. New simulator tests cover the goodbye sent over a lagged link and a refused join toasting only once.
+
 ## Hospital 0.14.28
 
 - Fix (test copies with a simulated network only): leaving disposed the real transport under the simulated one, so the delayed goodbye never left and the client saw "connection lost". The runner now disposes the transport the session sends through.

@@ -14,6 +14,48 @@ namespace TwoPointCoop.Mod.Bot
     {
         static string _savesMark;
 
+        /// <summary>keep-solo (former client, after the host has gone for good): the banner's "Keep playing solo" button. Waits until
+        /// the runner has stopped retrying, presses it, and passes once the hospital is saved as this copy's own, saves are allowed,
+        /// co-op is off and the game runs. Address it with a name filter ([B]): the role is Solo by then.</summary>
+        public static StepResult KeepSolo(StepCtx c)
+        {
+            var b = Bridge.GameBridge.Instance;
+            var ctl = Settings.Ctl;
+            if (b == null) return StepResult.Fail("no bridge");
+            if (!c.State.ContainsKey("pressed"))
+            {
+                if (!ctl.Stopped || !b.CanKeepSolo)
+                {
+                    c.Note = "waiting for the session to end for good; stopped=" + ctl.Stopped + " canKeepSolo=" + b.CanKeepSolo + " mode=" + ctl.Mode;
+                    return StepResult.Pending;
+                }
+                string why = LifecycleUi.KeepSolo(b, ctl);
+                if (why != null) return StepResult.Fail("Keep playing solo refused: " + why);
+                c.State["pressed"] = true;
+                return StepResult.Pending;
+            }
+            if (ctl.Mode != CoopMode.Off) { c.Note = "co-op mode is still " + ctl.Mode; return StepResult.Pending; }
+            if (Bridge.GameBridge.SavesBlocked) return StepResult.Fail("saves are still blocked after Keep playing solo");
+            var app = Game.App;
+            if (app == null || app.Level == null) return StepResult.Fail("the hospital was unloaded (Leave quit to the menu?)");
+            var gt = Game.GameTime;
+            if (gt != null && gt.IsPausedByUser) return StepResult.Fail("the game is still paused");
+            string saved;
+            if (SandboxSaveManager.CurrentSettings != null)
+            {
+                var h = app.SaveSystem.GetSaveForSandbox(SandboxSaveManager.CurrentSettings);
+                if (h == null) return StepResult.Fail("no save for the new sandbox " + SandboxSaveManager.CurrentSettings.Name);
+                saved = "sandbox " + SandboxSaveManager.CurrentSettings.DisplayName + " (" + h.FilePath + ")";
+            }
+            else
+            {
+                int slot = app.SaveSystem.CurrentSaveSlot;
+                if (app.SaveSystem.LoadMetagameSaveHeaderIfExists(slot) == null) return StepResult.Fail("no career save in slot " + (slot + 1));
+                saved = "career slot " + (slot + 1);
+            }
+            return StepResult.Pass("own solo game, saved as " + saved + "; level " + app.Level.UniqueID);
+        }
+
         /// <summary>leave-session (client): the co-op window's Leave button. A client in the host's hospital goes to the main menu
         /// without saving. Passes at the main menu. Address it with a name filter ([B]) from here on: the role is Solo afterwards.</summary>
         public static StepResult Leave(StepCtx c)

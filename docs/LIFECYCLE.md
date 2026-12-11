@@ -99,7 +99,7 @@ research *progress points* are not mirrored (only completion and availability); 
 ## 5. The host leaves or crashes
 
 * `Stop hosting`, quit, mod stopped: the host's `Dispose` sends `Bye`. The client (`HostSaidBye`) does **not** reconnect: it ends the session
-  ("the host ended the co-op session"), `EndSession` pauses the hospital, and the banner offers **Return to the main menu**.
+  ("the host ended the co-op session"), `EndSession` pauses the hospital, and the banner offers **Return to the main menu**. Once the runner has stopped retrying (the host quit, ended the session, or the retries ran out) it also offers **Keep playing solo** (`GameBridge.KeepPlayingSolo`, Lifecycle/KeepSolo.cs): a sandbox hospital becomes a new sandbox save with a unique name ("<name> (co-op)"); a career hospital goes, with the career that played it, to an empty career slot only (the player's own slots are never written; with all slots used the offer is refused with that reason). Then the host's data stops counting as the host's, saves are allowed, co-op turns off without quitting to the menu, and the game is unpaused.
 * Link lost or host crashed: the client retries with backoff (`retries`, `retry_seconds`); the banner shows the phase text and the button; after the retries
   are used up the hospital **stays** (paused, never saved) instead of quitting behind the player's back. The button, the window's **Leave** and "Join"
   to a new host all work from there; leaving goes to the main menu without saving (`GiveUp`).
