@@ -5,6 +5,7 @@ using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using TwoPointCoop.Shared;
 using unitycore::UnityEngine;
 
 namespace TpcCoop.Game
