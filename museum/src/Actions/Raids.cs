@@ -110,7 +110,9 @@ namespace TpmCoop
                     __instance._nextActiveRaidTime = double.MaxValue;
                     return;
                 }
-                if (DecisionHub.HostLive && !__instance.IsInActiveRaid) __state = new RaidScope.St { Host = true, Before = RaidScope.Current(), Seed = HostOnly.SeedWithCounter() };
+                // Only when the timer is due (OnUpdate's own test: !IsInActiveRaid && GameTime.time > _nextActiveRaidTime), so the
+                // host does not snapshot the random state every frame.
+                if (DecisionHub.HostLive && !__instance.IsInActiveRaid && GameTime.time > __instance._nextActiveRaidTime) __state = new RaidScope.St { Host = true, Before = RaidScope.Current(), Seed = HostOnly.SeedWithCounter() };
             }
             catch (Exception ex) { CoopPlugin.Error("raid timer", ex); }
         }
