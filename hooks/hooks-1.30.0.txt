@@ -2,6 +2,7 @@
 game	1.30.0
 assembly-mvid	d72f2880-2f82-4527-8377-3a9aa638f2a6
 H	Bridge_AddApplicant	TH20.JobApplicantPool.AddApplicant(System.Single[];TH20.WeightedList`1[[TH20.QualificationDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];TH20.CharacterTraitsManager;TH20.Metagame;TH20.Level)	public	instance
+H	Bridge_AlienFlash	TH20.AlienComponent.SetAlienAppearancePending(System.Boolean)	nonpublic	instance
 H	Bridge_AmbulanceDispatch	TH20.UI.AmbulanceSelectionMenu.OnRowAssignClicked(TH20.UI.RibbonDispatchRow;TH20.UI.AmbulanceSelectionMenu+AssignButtonMode)	nonpublic	instance
 H	Bridge_AmbulancePatients	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_AnachronisticArrival	TH20.AnachronisticManager+SpawnPatientOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
@@ -41,6 +42,9 @@ H	Bridge_FireStaffSelectMenu	TH20.SelectMenuStaff+<>c__DisplayClass31_0.<FireBut
 H	Bridge_HireExpiryTick	TH20.MainScript.Update()	nonpublic	instance
 H	Bridge_HireListRows	TH20.RibbonMenuHireState.SetHireList(System.Collections.Generic.List`1[[TH20.StaffDefinition+Type, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]])	nonpublic	instance
 H	Bridge_HireStart	TH20.CharacterEvents.OnStaffHireEvent(TH20.JobApplicant)	public	instance
+H	Bridge_HygieneDestroy	TH20.LowHygieneComponent.Destroy()	public	instance
+H	Bridge_HygieneOff	TH20.LowHygieneComponent.DisableStatusEffect()	nonpublic	instance
+H	Bridge_HygieneRoll	TH20.LowHygieneComponent.ChooseRandomStatusEffect()	nonpublic	instance
 H	Bridge_IncreaseSpeed	TH20.GameTime.IncreaseTimeScale(System.Boolean)	public	instance
 H	Bridge_InspectorCloseRoom	TH20.InspectorDataRoom.CloseRoom()	nonpublic	instance
 H	Bridge_InspectorOpenRoom	TH20.InspectorDataRoom.OpenRoom()	nonpublic	instance
@@ -86,6 +90,7 @@ H	Bridge_QueueMoveCursor	TH20.CursorMovePatientToQueue.CursorUpdate(TH20.InputMa
 H	Bridge_QueueSelectMenu	TH20.SelectMenuPatient.ChangeQueuePositionButton(System.Int32)	nonpublic	instance
 H	Bridge_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance
 H	Bridge_QuickSaveInstantly	TH20.App.QuickSaveInstantly()	public	instance
+H	Bridge_RacoonAttack	TH20.ChallengeRacoonAttack.AttackNextBin()	nonpublic	instance
 H	Bridge_RemoveApplicant	TH20.JobApplicantPool.RemoveApplicant(TH20.JobApplicant)	public	instance
 H	Bridge_RemoveResearch	TH20.ResearchManager.RemoveResearchProject(TH20.ResearchProject;TH20.RoomItem)	public	instance
 H	Bridge_RenameCharacter	TH20.Character.SetUserSpecifiedName(System.String)	public	instance

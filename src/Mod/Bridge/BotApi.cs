@@ -26,6 +26,9 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("RequestPlaceItem", ex); return false; }
         }
 
+        /// <summary>The placed item this copy is moving (the cursor's), or null. For the bot's item steps (JoinEdgeOps).</summary>
+        public static RoomItem HeldItemForBot(out CursorRoomItem cursor) { return HeldItem(out cursor); }
+
         /// <summary>Client: ask the host to fire a member of staff (what the fire confirmation does). False = nothing sent.</summary>
         public static bool RequestFire(Staff staff)
         {

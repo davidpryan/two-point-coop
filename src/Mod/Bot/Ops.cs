@@ -197,7 +197,7 @@ namespace TwoPointCoop.Mod.Bot
             return partial;
         }
 
-        static string SafeName(RoomItemDefinition d) { try { return d.GetName(); } catch (Exception) { return d.ToString(); } }
+        internal static string SafeName(RoomItemDefinition d) { try { return d.GetName(); } catch (Exception) { return d.ToString(); } }
 
         public static void DumpDefs()
         {

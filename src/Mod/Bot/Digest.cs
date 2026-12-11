@@ -62,6 +62,18 @@ namespace TwoPointCoop.Mod.Bot
             if (TryGet(key, out d)) { text = d.ToString("R", CultureInfo.InvariantCulture); return true; }
             text = null;
             if (string.Equals(key, "objectives", StringComparison.OrdinalIgnoreCase)) return Objectives(out text);
+            // host rolls (Bridge/Sim/SimHostRolls.cs): raccoon raids "raccoons now/bins left", aliens "NetId:days to the next flash",
+            // low-hygiene effects "NetId:effect"
+            try
+            {
+                switch (key.ToLowerInvariant())
+                {
+                    case "racoons": text = TwoPointCoop.Mod.Bridge.GameBridge.RacoonDigest(); return true;
+                    case "aliens": text = TwoPointCoop.Mod.Bridge.GameBridge.AlienDigest(); return true;
+                    case "hygiene": text = TwoPointCoop.Mod.Bridge.GameBridge.HygieneDigest(); return true;
+                }
+            }
+            catch (Exception ex) { text = "error: " + ex.GetType().Name; return true; }
             try
             {
                 var b = TwoPointCoop.Mod.Bridge.GameBridge.Instance;

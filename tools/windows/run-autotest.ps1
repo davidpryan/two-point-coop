@@ -72,9 +72,14 @@ if ($Names.Count -gt 4) { Fail 'at most 4 copies (host + 3 clients) are supporte
 if (-not $DryRun -and $Names.Count -gt 1) {
     # each running copy of the game takes several GB; warn (do not stop) when the free memory looks too small
     try {
-        $freeGb = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB, 1)
-        $perCopy = $(if ($lowMem) { 2.5 } else { 3.5 })
-        if ($freeGb -lt ($perCopy * $Names.Count)) { Say ('WARNING: ' + $freeGb + ' GB of memory is free; ' + $Names.Count + ' copies of the game usually want about ' + ($perCopy * $Names.Count) + ' GB' + $(if ($lowMem) { ' with the low-memory profile (estimate)' } else { '; try -LowMemory' }) + '. Close other programs if a copy crashes.') }
+        $os = Get-CimInstance Win32_OperatingSystem
+        $freeGb = [math]::Round($os.FreePhysicalMemory / 1MB, 1)
+        $perCopy = $(if ($lowMem) { 2.9 } else { 3.5 })   # upper end of the low-memory estimate (docs/TESTING.md)
+        $want = [math]::Round($perCopy * $Names.Count, 1)
+        if ($freeGb -lt $want) { Say ('WARNING: ' + $freeGb + ' GB of memory is free; ' + $Names.Count + ' copies of the game usually want about ' + $want + ' GB' + $(if ($lowMem) { ' with the low-memory profile (estimate)' } else { '; try -LowMemory' }) + '. Close other programs if a copy crashes.') }
+        # With a fixed page file the commit limit (RAM + page file) is what ran out in the first three-copy run, not free RAM.
+        $commitFreeGb = [math]::Round($os.FreeVirtualMemory / 1MB, 1)
+        if ($commitFreeGb -lt ($want + 1)) { Say ('WARNING: only ' + $commitFreeGb + ' GB of commit (RAM + page file) is free and ' + $Names.Count + ' copies want about ' + $want + ' GB plus 1 GB of headroom: close other programs or let Windows manage the page file (docs/TESTING.md), or run fewer copies.') }
     } catch { }
 }
 # The host listens on -Port: if anything else already holds it (on BIG-DIPPER the Kingmaker co-op test copies also use 7777),
@@ -150,7 +155,7 @@ $sys0 = Get-SystemMemory
 $minCommitFree = $(if ($sys0) { $sys0.CommitFreeMB } else { 0 }); $minPhysFree = $(if ($sys0) { $sys0.FreePhysMB } else { 0 })
 $lastMemLine = Get-Date; $lastSample = [datetime]::MinValue
 if ($sys0) { Say ('Memory before the run: ' + $sys0.FreePhysMB + ' MB of ' + $sys0.TotalPhysMB + ' MB RAM free, commit limit (RAM + page file) ' + $sys0.CommitLimitMB + ' MB, ' + $sys0.CommitFreeMB + ' MB of it free.') }
-$timedOut = $false
+$timedOut = $false; $commitWarned = $false
 Say ('Waiting up to ' + $TimeoutMinutes + ' minutes for AUTOTEST DONE in each copy...')
 while ($true) {
     foreach ($c in $copies) {
@@ -171,12 +176,14 @@ while ($true) {
     if (((Get-Date) - $lastSample).TotalSeconds -ge $MemorySampleSeconds) {
         $lastSample = Get-Date
         foreach ($c in $copies) {
-            if ($procs[$c.Name].HasExited) { continue }
+            if ($procs[$c.Name].HasExited) { $peak[$c.Name].Last = $null; continue }   # the 60 s line says "gone", not its last sample
             $m = Get-ProcMemory $procs[$c.Name]
             if ($m) { $pk = $peak[$c.Name]; $pk.Last = $m; if ($m.WorkingMB -gt $pk.WorkingMB) { $pk.WorkingMB = $m.WorkingMB }; if ($m.CommitMB -gt $pk.CommitMB) { $pk.CommitMB = $m.CommitMB } }
         }
         $sm = Get-SystemMemory
         if ($sm) { if ($sm.CommitFreeMB -lt $minCommitFree) { $minCommitFree = $sm.CommitFreeMB }; if ($sm.FreePhysMB -lt $minPhysFree) { $minPhysFree = $sm.FreePhysMB } }
+        # say it while it happens (once), not only in the report: a copy that dies now is most likely out of commit
+        if ($sm -and $sm.CommitFreeMB -lt 1024 -and -not $commitWarned) { $commitWarned = $true; Say ('WARNING: commit nearly exhausted (' + $sm.CommitFreeMB + ' MB free of ' + $sm.CommitLimitMB + ' MB): a copy may crash; if one does, rerun with fewer copies or a larger page file') }
         if (((Get-Date) - $lastMemLine).TotalSeconds -ge 60) {
             $lastMemLine = Get-Date
             $parts = @($copies | ForEach-Object { $l = $peak[$_.Name].Last; if ($l) { $_.Name + ' ' + $l.WorkingMB + '/' + $l.CommitMB } else { $_.Name + ' gone' } })

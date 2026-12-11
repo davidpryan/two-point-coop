@@ -91,6 +91,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "drop-staff": return JoinEdgeOps.DropStaff(c);
                 case "hire-hold": return JoinEdgeOps.HireHold(c);
                 case "hire-place": return JoinEdgeOps.HirePlace(c);
+                case "pick-up-item": return JoinEdgeOps.PickUpItem(c);
+                case "move-item": return JoinEdgeOps.MoveItem(c);
                 case "room-open": return Requested(c, () => ActionOps.RoomOpen(s), null, 0, false);
                 case "item-maint": return Requested(c, () => ActionOps.ItemMaint(s), null, 0, false);
                 case "staff-jobs": return Requested(c, () => ActionOps.StaffJobs(s), null, 0, false);

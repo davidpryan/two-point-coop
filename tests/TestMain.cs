@@ -42,6 +42,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("OpenItems", OpenItemsTest.Run),
             new KeyValuePair<string, Func<int>>("SimRemaining", SimRemainingTest.Run),
             new KeyValuePair<string, Func<int>>("SpawnFollowups", SpawnFollowupsTest.Run),
+            new KeyValuePair<string, Func<int>>("HostRolls", HostRollsTest.Run),
             new KeyValuePair<string, Func<int>>("SharedRoll", SharedRollTest.Run),
             new KeyValuePair<string, Func<int>>("Pack", PackTest.Run),
             new KeyValuePair<string, Func<int>>("SnapChain", SnapChainTest.Run),

@@ -6,6 +6,14 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Raccoon raids now follow the host on every client: the same bins are raided at the same moments (before, each copy picked its own bins and times).
+- An alien's flash appearance now happens on the host's day for every player, so everyone gets the same chance to spot it.
+- Low-hygiene status effects now come from the host: the same character gets the same effect on every copy, and loses it when the host's does.
+- Test bot: new `pick-up-item` and `move-item` steps; coop-joinedge now checks that the host can move an item a client was holding when it resynced. New `racoons`, `aliens` and `hygiene` digest keys, compared in coop-features.
+- Test scripts: `run-autotest.ps1` also warns before the run when the free commit (RAM + page file) is too small for the copies, warns during the run when it is nearly exhausted, and `-DryRun` works in PowerShell on Linux.
+
 ## Hospital 0.14.8 (2026-12-11)
 
 - Test bot: new `objectives` digest key (each live objective's sub-goal progress); coop-features compares it between host and client.

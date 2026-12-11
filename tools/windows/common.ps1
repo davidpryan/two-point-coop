@@ -45,11 +45,11 @@ public static class TpcNative {
 function Say([string] $Text) { Write-Host $Text }
 function Fail([string] $Text) { Write-Host ('ERROR: ' + $Text) -ForegroundColor Red; exit 1 }
 
-function Get-Full([string] $Path) { return [System.IO.Path]::GetFullPath($Path).TrimEnd('\') }
+function Get-Full([string] $Path) { return [System.IO.Path]::GetFullPath($Path).TrimEnd('\', '/') }
 
 function Test-IsUnder([string] $Path, [string] $Folder) {
     $p = (Get-Full $Path).ToLowerInvariant(); $f = (Get-Full $Folder).ToLowerInvariant()
-    return ($p -eq $f) -or $p.StartsWith($f + '\')
+    return ($p -eq $f) -or $p.StartsWith($f + [System.IO.Path]::DirectorySeparatorChar)   # '\' on Windows; '/' lets -DryRun run in pwsh on Linux
 }
 
 # Every write goes through this: the target must be inside the test-copy root and never inside the real install.
