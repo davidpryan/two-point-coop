@@ -233,13 +233,9 @@ namespace TpcCoop
         {
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
             if (!InLevel) return d;
-            try
-            {
-                d["balance"] = _game.Balance.ToString(Inv);
-                d["speed"] = _game.SpeedIndex.ToString(Inv);
-                d["paused"] = _game.PausedByUser ? "1" : "0";
-            }
-            catch (Exception ex) { CampusLog.Error("digest", ex); }
+            // Only values that follow the ordered action/decision stream (docs/SESSION.md rule 5): no balance, speed, pause or
+            // date. Host state mirrors those a few times a second and they lag on purpose; the balance moves every frame, so a
+            // client's copy is briefly behind at almost every digest and three in a row would resync it for nothing.
             foreach (var f in _features)
             {
                 try { f.Digest(d); } catch (Exception ex) { CampusLog.Error("digest " + f.Name, ex); }
