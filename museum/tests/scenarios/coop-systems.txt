@@ -10,6 +10,7 @@ barrier joined
 include economy
 include staff-ops
 include items
+include plots-rooms
 
 expect-no-resync
 digest
