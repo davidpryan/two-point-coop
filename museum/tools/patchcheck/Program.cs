@@ -68,6 +68,10 @@ class P {
         }
         { var rt = c.m.ReturnType; TypeDefinition td = null; try { td = rt.Resolve(); } catch { }
           if (!rt.IsPrimitive && td != null && td.IsValueType && !td.IsEnum && rt.FullName != "System.Void") sv.Add("returns " + rt.Name); }
+        // Nullable`1 parameters (by value or ref): live bisect 2026-12-11, Sys_AddObjective(ref Nullable<ObjectiveSaveData>) alone
+        // killed every level load. The plugin's PatchGuard refuses these at run time; here they count as unsafe.
+        var nul = c.m.Parameters.Where(p => p.ParameterType.Name.TrimEnd('&') == "Nullable`1").Select(p => p.Name).ToList();
+        if (nul.Count > 0) { bad++; Console.WriteLine("NULLABLE\t" + t.Name + "\t" + key + "\t" + string.Join(", ", nul) + "\t(refused at run time: hook a caller instead)"); }
         if (sv.Count > 0) { structArgs++; Console.WriteLine("STRUCTARG\t" + t.Name + "\t" + key + "\t" + string.Join(", ", sv)); }
         int shared = byRva[c.rva].Count;
         bool allowed = allow.ContainsKey(t.Name);
@@ -77,7 +81,7 @@ class P {
           + (shared > 1 ? "\twith " + string.Join(" | ", byRva[c.rva].Where(x => x != key).Take(3)) + (allowed ? "\tallowed: " + allow[t.Name] : "") : ""));
       }
     }
-    Console.WriteLine($"# patch classes {total}, unsafe (shared native code) {bad}, unresolved {unresolved}, struct-by-value targets {structArgs}");
+    Console.WriteLine($"# patch classes {total}, unsafe (shared native code or Nullable parameter) {bad}, unresolved {unresolved}, struct-by-value targets {structArgs}");
     return bad > 0 ? 1 : 0;
   }
 }

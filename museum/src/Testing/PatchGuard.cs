@@ -29,6 +29,15 @@ namespace TpmCoop
             {
                 var target = Target(patchClass);
                 if (target == null) return true;   // TargetMethod() classes and unresolved targets: Harmony reports those itself
+                string np = NullableParam(target);
+                if (np != null)
+                {
+                    // Live bisect (2026-12-11): Sys_AddObjective (ref Nullable<ObjectiveSaveData>) alone killed every level load
+                    // natively; hooks with Il2CppSystem.Nullable parameters are refused until they hook a method without one.
+                    CoopPlugin.L.LogError("[coop] patch " + patchClass.Name + " refused: " + target.DeclaringType.Name + "." + target.Name
+                                          + " takes Il2CppSystem.Nullable parameter '" + np + "' (crashes the Il2CppInterop trampoline); hook a caller instead");
+                    return false;
+                }
                 IntPtr code = NativeCode(target);
                 if (code == IntPtr.Zero) return true;
                 string other;
@@ -52,6 +61,18 @@ namespace TpmCoop
                 CoopPlugin.L.LogWarning("[coop] patch guard off: " + (ex.InnerException ?? ex).Message);
                 return true;
             }
+        }
+
+        /// <summary>Name of the first parameter (by value or ref) whose type is Il2CppSystem.Nullable&lt;T&gt;, or null.</summary>
+        internal static string NullableParam(MethodBase m)
+        {
+            foreach (var p in m.GetParameters())
+            {
+                var t = p.ParameterType;
+                if (t.IsByRef) t = t.GetElementType();
+                if (t != null && t.IsGenericType && t.GetGenericTypeDefinition().FullName == "Il2CppSystem.Nullable`1") return p.Name;
+            }
+            return null;
         }
 
         static bool SameMethod(MethodBase a, MethodBase b)
