@@ -6,12 +6,17 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.1 (2026-12-11)
 
 - Hospital: a player who joins or resyncs while the host is rebuilding a room in blueprint mode, or carrying a staff member
   or a new hire, no longer gets a floating staff member, a duplicate hire or an extra resync afterwards.
 - Hospital: level scripts that repeat something after a random number of days now use the same random wait on every copy,
   so those events no longer drift apart between the host and the other players.
+- Two Point Hospital: answers to staff challenges (intro and outro messages) now reach every player; before, a player's
+  message stayed open until it timed out. A late answer to a challenge a player no longer has no longer reloads their game.
+- Two Point Hospital: on a slow connection, changing a staff member's jobs no longer shows a brief "out of step" notice.
+- Testing: scripted in-game tests for the Report a desync and Resync buttons, leaving and rejoining, a lost connection, the
+  host loading a save and a player's refused load (0.12.4 to 0.12.7 were test builds of these changes).
 
 ## Hospital 0.14.0 (2026-12-11)
 
@@ -41,24 +46,6 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
   the host's wait limit (`load_timeout`) counts from the end of the download.
 - Players can join a host over IPv6 (`[2001:db8::5]:7777`); the host listens on IPv4 and IPv6 at once.
 - Museum shares the dead-link and download fixes (same session code).
-
-## Hospital 0.12.7 (2026-12-11)
-
-- Testing only: the quickload test step waits for the new level and checks the saved balance came back. No change for players.
-
-## Hospital 0.12.6 (2026-12-11)
-
-- Testing only: scripted test steps for leaving and rejoining, a lost connection, the host loading a save, and a player's refused load. No change for players.
-
-## Hospital 0.12.5 (2026-12-11)
-
-- Testing only: scripted test steps for the Report a desync and Resync buttons. No change for players.
-
-## Hospital 0.12.4 (2026-12-11)
-
-- Two Point Hospital: answers to staff challenges (intro and outro messages) now reach every player; before, a player's
-  message stayed open until it timed out. A late answer to a challenge a player no longer has no longer reloads their game.
-- Two Point Hospital: on a slow connection, changing a staff member's jobs no longer shows a brief "out of step" notice.
 
 ## Hospital 0.12.3 (2026-12-11)
 
