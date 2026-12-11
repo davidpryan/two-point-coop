@@ -206,8 +206,11 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
             string op = s.Arg(1);
-            // Repair needs RoomItemMaintenanceComponent (the host refuses others: "item cannot be repaired"); upgrade either component.
-            Func<RoomItem, bool> pred = it => it.GetComponent<RoomItemMaintenanceComponent>() != null || (op.StartsWith("upgrade") && it.GetComponent<RoomItemUpgradeComponent>() != null);
+            // What the item's select menu checks: repair needs a MaintenanceLevel and janitors that service it (the maintenance and
+            // upgrade components are only added once a job exists); upgrade needs upgrades in the definition.
+            Func<RoomItem, bool> pred = it => op.StartsWith("upgrade")
+                ? (it.Definition.Upgrades != null && it.Definition.Upgrades.Length > 0) || it.GetComponent<RoomItemUpgradeComponent>() != null
+                : it.MaintenanceLevel != null && !it.IgnoredByJanitors();
             RoomItem item = FindItem(l, s.Arg(0), it => it.Definition.ItemType == RoomItemDefinition.Type.Machine && pred(it)) ?? FindItem(l, s.Arg(0), pred);   // machines first
             if (item == null) return StepResult.Fail("no placed '" + s.Arg(0) + "' with a maintenance component");
             BuildEvents be = l.BuildEvents;

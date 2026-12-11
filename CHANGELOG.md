@@ -8,6 +8,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.7 (2026-12-11)
+
+- Two Point Hospital: a player (not the host) can call a repair on a machine that no janitor has serviced yet; the host
+  used to refuse it as "item cannot be repaired".
+
 ## Hospital 0.10.6 (2026-12-11)
 
 - Test bot only: item repair steps pick an item the game can repair, and the final day comparison allows the client's

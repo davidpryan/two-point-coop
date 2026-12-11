@@ -90,8 +90,10 @@ namespace TwoPointCoop.Mod.Bridge
             string op0 = a.Get("op"); var maint = item.GetComponent<RoomItemMaintenanceComponent>();
             string stale = null;
             if (item.FloorPlan is BlueprintFloorPlan) stale = "item is in a blueprint";
-            else if ((op0 == "repair" || op0 == "cancelRepair") && maint == null) stale = "item cannot be repaired";
-            else if (op0 == "cancelRepair" && (maint.Job == null || !maint.Job.HighPriority)) stale = "no priority repair to cancel";
+            // The maintenance component is added lazily (StaffWorkScheduler.CreateMaintenanceJob, also by the repair request itself), so
+            // a machine nobody has serviced yet has none: what the game's repair button checks is MaintenanceLevel (SelectMenuRoomItem).
+            else if (op0 == "repair" && (item.MaintenanceLevel == null || item.IgnoredByJanitors())) stale = "item cannot be repaired";
+            else if (op0 == "cancelRepair" && (maint == null || maint.Job == null || !maint.Job.HighPriority)) stale = "no priority repair to cancel";
             else if (op0 == "cancelUpgrade" && item.GetComponent<RoomItemUpgradeComponent>() == null) stale = "no upgrade to cancel";
             if (stale != null) { if (Role == Core.Coop.Role.Host) { refuse = stale; return false; } return true; }
             switch (op0)
