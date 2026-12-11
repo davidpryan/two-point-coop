@@ -98,6 +98,9 @@ H	Bridge_SendForTreatment	TH20.InspectorDataPatient.SendForTreatment()	nonpublic
 H	Bridge_SetPrice	TH20.PriceModifiers.SetModifier(TH20.IPriceModifier;System.Int32)	public	instance
 H	Bridge_SetSalary	TH20.Staff.SetSalary(System.Int32;System.Boolean)	public	instance
 H	Bridge_SimAmbulancePatientsReport	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
+H	Bridge_SimArrivalAlien	TH20.AliensManager+SpawnAlienOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
+H	Bridge_SimArrivalAnachronistic	TH20.AnachronisticManager+SpawnPatientOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
+H	Bridge_SimArrivalPatient	TH20.CharacterManager+SpawnPatientOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
 H	Bridge_SimAwardStar	TH20.Metagame.AwardStar(TH20.MetagameHospitalRecord+StarIndex;TH20.LevelConfig;System.Boolean)	public	instance
 H	Bridge_SimChallengeResult	TH20.Challenge.OnChallengeFinished()	nonpublic	instance
 H	Bridge_SimChallengeReward	TH20.ChallengeReward.FindRewardForScore(System.Int32)	public	instance
@@ -106,6 +109,9 @@ H	Bridge_SimDestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Charact
 H	Bridge_SimDidWinAward	TH20.HospitalAwardsManager.DidWinAward(TH20.HospitalAwardsManager+AwardType;TH20.Staff&;System.Boolean)	public	instance
 H	Bridge_SimFinishChallenge	TH20.Challenge.FinishChallenge()	nonpublic	instance
 H	Bridge_SimGhostFromCharacter	TH20.CharacterManager.SpawnGhostFromCharacter(TH20.Character)	public	instance
+H	Bridge_SimHordeDestroy	TH20.ChallengeHorde.Destroy()	public	instance
+H	Bridge_SimHordeEnd	TH20.ChallengeHorde.EndWave()	nonpublic	instance
+H	Bridge_SimHordeStart	TH20.ChallengeHorde.StartWave()	nonpublic	instance
 H	Bridge_SimInfectAdd	TH20.CharacterModifiersComponent.AddStatusEffect(TH20.CharacterStatusEffectDefinition)	public	instance
 H	Bridge_SimInfectRemove	TH20.CharacterModifiersComponent.RemoveStatusEffect(TH20.CharacterStatusEffectDefinition)	public	instance
 H	Bridge_SimItemExplode	TH20.RoomItemFlammableComponent.Explode()	nonpublic	instance
@@ -118,6 +124,7 @@ H	Bridge_SimRageQuit	TH20.Patient.RageQuit()	public	instance
 H	Bridge_SimRandomGhost	TH20.CharacterManager.SpawnRandomGhost(UnityEngine.Vector3;System.Single;TH20.GhostDefinition)	public	instance
 H	Bridge_SimResearchComplete	TH20.ResearchManager.CompleteResearchProject(TH20.ResearchProject)	public	instance
 H	Bridge_SimResearchPoints	TH20.ResearchProject.AddPoints(System.Single)	public	instance
+H	Bridge_SimResearchReward	TH20.ResearchManager.AwardResearchPoints(System.Single;TH20.ResearchProjectDefinition)	public	instance
 H	Bridge_SimResign	TH20.Staff.Resign()	public	instance
 H	Bridge_SimRivalCollects	TH20.ChallengeAmbulanceEmergency.RivalCollectsPatients(TH20.RivalAmbulance)	public	instance
 H	Bridge_SimSendHome	TH20.Patient.SendHome()	public	instance
@@ -130,6 +137,9 @@ H	Bridge_SimTreatOutcome	TH20.GameAlgorithms.CalculateTreatmentOutcome(TH20.Pati
 H	Bridge_SimTreated	TH20.Patient.Treated(TH20.Room;TH20.Treatment+Outcome;TH20.TreatmentCalculationBreakdown)	public	instance
 H	Bridge_SimVaccinate	TH20.ChallengeEpidemic.VaccinateCharacter(TH20.Character)	public	instance
 H	Bridge_SimVipSpawned	TH20.ChallengeVIP.OnVisitorSpawned(TH20.Visitor)	public	instance
+H	Bridge_SimWaveHordeDestroy	TH20.ChallengeWaveObjectivesHorde.Destroy()	public	instance
+H	Bridge_SimWaveHordeEnd	TH20.ChallengeWaveObjectivesHorde.EndWave()	nonpublic	instance
+H	Bridge_SimWaveHordeStart	TH20.ChallengeWaveObjectivesHorde.StartWave()	nonpublic	instance
 H	Bridge_SnapshotPath	TH20.SaveSystem.GetFullPathFromSaveName(System.String;System.Int32;System.Boolean;System.Int32)	nonpublic	static
 H	Bridge_SpawnNewPatients	TH20.CharacterManager.SpawnNewPatients(System.Single)	nonpublic	instance
 H	Bridge_SpawnPatient	TH20.CharacterManager.SpawnPatient(TH20.IllnessDefinition;TH20.ArrivalMethodDefinition;TH20.IPatientSpawned;System.Boolean)	public	instance
