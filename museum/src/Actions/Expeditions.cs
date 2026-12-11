@@ -20,8 +20,8 @@ namespace TpmCoop
     ///                                                              names; guess: the claim is that listener, it creates the reward item,
     ///                                                              so the replay runs under GameIds.Pin]
     /// Decisions:
-    ///   exped.dilemma: poi, host Random seed, chosen dilemma id    (ExpeditionManager.ChooseDilemma)
-    ///   exped.reward: poi, host Random seed, reward id             (ExpeditionManager.SelectReward)
+    ///   exped.dilemma: poi, host Random seed, chosen dilemma id    (Expedition.UpdateDilemma, inlining ExpeditionManager.ChooseDilemma)
+    ///   exped.reward: poi, host Random seed, reward id             (covered by exped.complete: WorldMapLocationPOI.SelectReward runs inside OnExpeditionComplete)
     /// Both are called by each copy's own expedition sim at about the same game time. A client that reaches the call after the
     /// host's decision arrived runs it under the host's Random state (same pick [guess]); one that gets there first runs it
     /// locally, and for dilemmas the host's id then overwrites Expedition.DilemmaID. Reward picks that ran first are only logged.</summary>
@@ -286,41 +286,50 @@ namespace TpmCoop
         }
     }
 
-    [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.ChooseDilemma))]
+    /// <summary>The dilemma pick. ExpeditionManager.ChooseDilemma has no callers in the build: the compiler inlined it into
+    /// Expedition.UpdateDilemma (called from the Expedition constructor, i.e. inside AddExpedition), so the seed swap sits here.</summary>
+    [HarmonyPatch(typeof(Expedition), nameof(Expedition.UpdateDilemma))]
     static class Exp_ChooseDilemma
     {
-        public sealed class St { public byte[] Seed; public long HostId; }
+        public sealed class St { public byte[] Seed; public long HostId; public long Poi; }
 
-        static void Prefix(WorldMapLocationPOIDefinition definition, out St __state)
+        static void Prefix(Expedition __instance, out St __state)
         {
             __state = null;
-            long poi = GameIds.DefId(definition);
-            if (DecisionHub.HostLive) { __state = new St { Seed = HostOnly.Seed() }; return; }
+            long poi = 0;
+            try { if (__instance.POI != null) poi = GameIds.DefId(__instance.POI); } catch (Exception) { }
+            if (poi == 0) return;
+            if (DecisionHub.HostLive) { __state = new St { Seed = HostOnly.Seed(), Poi = poi }; return; }
             if (!DecisionHub.ClientLive) return;   // not BlockLocal: replays (Applying) must use the host's pick too
             long hostId;
             var saved = Expeditions.UseSeed(false, poi, out hostId);
-            if (saved != null) __state = new St { Seed = saved, HostId = hostId };
+            if (saved != null) __state = new St { Seed = saved, HostId = hostId, Poi = poi };
         }
-        static void Postfix(WorldMapLocationPOIDefinition definition, ref ExpeditionDilemmaID __result, St __state)
+        static void Postfix(Expedition __instance, St __state)
         {
             if (__state == null || __state.Seed == null) return;
-            if (DecisionHub.HostLive)
+            try
             {
-                long last;   // UpdateDilemma may ask again for the same expedition: announce changes only
-                if (Expeditions.LastDilemma.TryGetValue(GameIds.DefId(definition), out last) && last == __result.ID) return;
-                Expeditions.LastDilemma[GameIds.DefId(definition)] = __result.ID;
-                var w = new Sys.W().L(GameIds.DefId(definition));
-                HostOnly.WriteSeed(w, __state.Seed);
-                DecisionHub.Emit("exped.dilemma", Sys.S(GameIds.DefId(definition)), w.L(__result.ID).ToArray());
-                return;
+                long picked = __instance.DilemmaID.ID;
+                if (DecisionHub.HostLive)
+                {
+                    long last;   // announce changes only
+                    if (Expeditions.LastDilemma.TryGetValue(__state.Poi, out last) && last == picked) return;
+                    Expeditions.LastDilemma[__state.Poi] = picked;
+                    var w = new Sys.W().L(__state.Poi);
+                    HostOnly.WriteSeed(w, __state.Seed);
+                    DecisionHub.Emit("exped.dilemma", Sys.S(__state.Poi), w.L(picked).ToArray());
+                    return;
+                }
+                HostOnly.SetSeed(__state.Seed);   // give the client its own Random state back
+                // the host's pick wins even if the seeded run picked differently here (inputs that differ between copies)
+                if (__state.HostId != 0 && picked != __state.HostId)
+                {
+                    CoopPlugin.Say("[coop] expedition " + __state.Poi + ": dilemma " + picked + " replaced by the host's " + __state.HostId);
+                    __instance.DilemmaID = new ExpeditionDilemmaID(__state.HostId);
+                }
             }
-            HostOnly.SetSeed(__state.Seed);   // give the client its own Random state back
-            // the host's pick wins even if the seeded run picked differently here (inputs that differ between copies)
-            if (__state.HostId != 0 && __result.ID != __state.HostId)
-            {
-                CoopPlugin.Say("[coop] expedition " + GameIds.DefId(definition) + ": dilemma " + __result.ID + " replaced by the host's " + __state.HostId);
-                __result = new ExpeditionDilemmaID(__state.HostId);
-            }
+            catch (Exception ex) { CoopPlugin.Error("expedition dilemma pick", ex); }
         }
     }
 

@@ -302,7 +302,7 @@ namespace TpmCoop
         static void Prefix(AuthoredQueueCustomization __instance, out object __state)
         {
             __state = null;
-            try { if (BuildNet.HostCapture || BuildNet.ClientGate) __state = Queues.Before(Queues.OwnerOf(__instance)); }
+            try { if (Queue_MenuSelect.Depth == 0 && (BuildNet.HostCapture || BuildNet.ClientGate)) __state = Queues.Before(Queues.OwnerOf(__instance)); }
             catch (Exception ex) { CoopPlugin.Error("Queue_SetFence", ex); }
         }
         static void Postfix(object __state) { Queues.After(__state as Queues.Snap); }
@@ -314,9 +314,43 @@ namespace TpmCoop
         static void Prefix(AuthoredQueueCustomization __instance, out object __state)
         {
             __state = null;
-            try { if (BuildNet.HostCapture || BuildNet.ClientGate) __state = Queues.Before(Queues.OwnerOf(__instance)); }
+            try { if (Queue_MenuSelect.Depth == 0 && (BuildNet.HostCapture || BuildNet.ClientGate)) __state = Queues.Before(Queues.OwnerOf(__instance)); }
             catch (Exception ex) { CoopPlugin.Error("Queue_SetLane", ex); }
         }
         static void Postfix(object __state) { Queues.After(__state as Queues.Snap); }
+    }
+
+    /// <summary>The queue menu's pick (fence or lane floor). SetLaneBrush is a three-instruction setter that the compiler inlined
+    /// into QueueMenu.OnItemSelected, so the Queue_SetLane hook never fires: the whole pick is snapshotted here instead, for every
+    /// queue of the menu's item. SetFence (still a real call) is covered by this snapshot while it runs.</summary>
+    [HarmonyPatch(typeof(TPS.Game.UI.QueueMenu), nameof(TPS.Game.UI.QueueMenu.OnItemSelected))]
+    static class Queue_MenuSelect
+    {
+        internal static int Depth;
+
+        static void Prefix(TPS.Game.UI.QueueMenu __instance, out List<Queues.Snap> __state)
+        {
+            __state = null;
+            Depth++;
+            try
+            {
+                if (!BuildNet.HostCapture && !BuildNet.ClientGate) return;
+                var item = __instance._item;
+                var ints = item != null ? item.ItemInteractions : null;
+                if (ints == null) return;
+                var locs = new Il2CppSystem.Collections.Generic.List<InteractionLocator>();
+                ints.GetAuthoredQueueLocators(locs);
+                __state = new List<Queues.Snap>();
+                for (int i = 0; i < locs.Count; i++) { var sn = Queues.Before(locs[i]); if (sn != null) __state.Add(sn); }
+            }
+            catch (Exception ex) { CoopPlugin.Error("Queue_MenuSelect", ex); }
+        }
+
+        static void Finalizer(List<Queues.Snap> __state)
+        {
+            if (Depth > 0) Depth--;
+            if (__state == null) return;
+            foreach (var sn in __state) Queues.After(sn);
+        }
     }
 }

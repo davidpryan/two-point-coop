@@ -333,6 +333,32 @@ namespace TpmCoop
         static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
+    /// <summary>The wallpaper cursor's erase. In remove mode (LandscapeManager.PlaceMode == 1) CursorModeWallpaper.AddWallpaper
+    /// removes the wall's paper itself: FloorAreaWallpaper.Remove (a one-line Dictionary.Remove) was inlined there, so
+    /// Wallpaper_Remove never fires for the player. isInternal is the cursor's _floorAreaFocus != null, as in the game's code.
+    /// Paint mode is left to the AddSingle hook.</summary>
+    [HarmonyPatch(typeof(CursorModeWallpaper), nameof(CursorModeWallpaper.AddWallpaper))]
+    static class Wallpaper_CursorErase
+    {
+        public sealed class St { public PlayerAction A; }
+
+        static bool Prefix(CursorModeWallpaper __instance, FloorAreaInstance floorArea, ref WallCoord wallCoord, out St __state)
+        {
+            __state = null;
+            try
+            {
+                var lm = LandscapeManager.Instance;
+                if (lm == null || (int)lm.PlaceMode != 1 || floorArea == null) return true;
+                var wc = wallCoord;
+                bool inside = __instance._floorAreaFocus != null;
+                __state = new St();
+                return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("remove", floorArea, wc, null, WallCustomisationSide.None, inside), out __state.A);
+            }
+            catch (Exception ex) { CoopPlugin.Error("wallpaper erase", ex); return true; }
+        }
+        static void Finalizer(St __state) { if (__state != null) Decor.Done(__state.A, 1); }
+    }
+
     // ---- landscaping (the cursor mode's own methods: they only run for the player)
 
     static class LsArgs
