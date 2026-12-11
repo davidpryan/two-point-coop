@@ -16,7 +16,8 @@ namespace TwoPointCoop.Mod.Bridge
     // They appear and vanish at different times on each copy, so the digest must not count them. Most have no build price (the main
     // rule); this set is the fallback for any priced one: each copy remembers every definition SpawnItem was asked for, and the host
     // sends its set ("ispawn") whenever it grows and after every snapshot, so a client that loaded such items from the host's save
-    // excludes them as the host does. Wreckage (a host decision, the same on every copy) is not learned. [IL] only.
+    // excludes them as the host does. Wreckage (a host decision, the same on every copy) is not learned. On a client only the host's
+    // set counts (Has), never this copy's own learning. [IL] only.
 
     internal static class SimSpawned
     {
@@ -26,7 +27,19 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Host: the set changed or a snapshot was made; the host tick sends it.</summary>
         internal static bool Dirty;
 
-        public static bool Has(IRoomItemDefinition def) { return def != null && Known.Contains(def); }
+        // Client: the host's set only, kept apart from what this copy learned itself (review of PR #54). A client used to count with
+        // its own learned definitions plus the host's, so a definition only its sim had spawned (or one learned in an earlier solo
+        // game) dropped placed items of that type the host still counted. Only the host's set decides on a client; its own learning
+        // is still logged and used again once this copy hosts or plays alone.
+        static readonly SpawnedDefs HostBook = new SpawnedDefs();
+        static readonly HashSet<IRoomItemDefinition> HostKnown = new HashSet<IRoomItemDefinition>();
+
+        public static bool Has(IRoomItemDefinition def)
+        {
+            if (def == null) return false;
+            var b = GameBridge.Instance;
+            return b != null && b.Role == CoopRole.Client ? HostKnown.Contains(def) : Known.Contains(def);
+        }
 
         /// <summary>SpawnItem is about to make an item of this definition (every copy, every caller but wreckage).</summary>
         internal static void Learn(RoomItemDefinition def)
@@ -40,16 +53,16 @@ namespace TwoPointCoop.Mod.Bridge
                 + ", cost " + cost + "); not counted" + (cost > 0 ? " (priced: excluded by the learned set)" : ""));
         }
 
-        /// <summary>Client: the host's set, merged into this copy's.</summary>
+        /// <summary>Client: the host's set (Has uses only this on a client).</summary>
         internal static int Merge(string packed)
         {
             int n = 0;
-            foreach (string name in Book.Merge(packed))
+            foreach (string name in HostBook.Merge(packed))
             {
                 var def = Defs.Find<RoomItemDefinition>(name);
-                if (def != null && Known.Add(def)) n++;
+                if (def != null && HostKnown.Add(def)) n++;
             }
-            if (n > 0) Log.Write("BRIDGE digest: " + n + " sim item definition(s) from the host not counted (" + Book.Count + " known)");
+            if (n > 0) Log.Write("BRIDGE digest: " + n + " sim item definition(s) from the host not counted (" + HostBook.Count + " from the host)");
             return n;
         }
 

@@ -13,7 +13,7 @@ namespace TwoPointCoop.Mod.Bridge
     // exclusions (optimistic: the requester shows its value before the host answers), money, dates, stats, positions of characters.
     // [IL] only.
     //
-    //   world.itemhash   every persistent placed item (SimItems.Persistent, the test the item counts use): definition, half-tile x/z,
+    //   world.itemhash   every counted placed item (SimItems.Counted, the test the item counts use): definition, half-tile x/z,
     //                    whole-degree rotation (DigestLines.Item). Sorted, so list order never matters.
     //   world.research   research desks (items with a ResearchProjectComponent): the same item line + the assigned project.
     //                    Assign/remove are actions; completion is the host's "research" decision (CompleteResearchProject is blocked
@@ -101,7 +101,7 @@ namespace TwoPointCoop.Mod.Bridge
 
         static void AddItemLines(RoomItem it, Vector3 world, float rot, List<string> items, List<string> desks)
         {
-            if (!SimItems.Persistent(it)) return;
+            if (!SimItems.Counted(it)) return;   // the counts' rule: no unpriced or SpawnItem-made (sim) items
             string line = DigestLines.Item(Defs.Name(it.Definition), world.x, world.z, rot);
             items.Add(line);
             var rp = it.GetComponent<ResearchProjectComponent>();
