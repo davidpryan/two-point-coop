@@ -15,6 +15,7 @@ H	Bridge_CancelMoveSell	TH20.CursorRoomItem.DestroyRoomItem()	nonpublic	instance
 H	Bridge_ChallengeDebrief	TH20.Challenge.HandleChallengeDebriefResponse(System.Int32)	nonpublic	instance
 H	Bridge_ChallengeNotice	TH20.Challenge.HandleChallengeNoticeResponse(System.Int32)	nonpublic	instance
 H	Bridge_ChallengePlay	TH20.ChallengeSchedule.Play()	nonpublic	instance
+H	Bridge_ClockHold	TH20.TimelineManager.Update(System.Single)	public	instance
 H	Bridge_CosmeticApplyAll	TH20.RoomCustomisationMenu.ApplyToAllRoomType()	nonpublic	instance
 H	Bridge_CosmeticFloor	TH20.RoomFloorPlanVisual.set_FloorVisualOverride(TH20.IFloorVisualOverrideDefinition)	public	instance
 H	Bridge_CosmeticSelectRow	TH20.RoomCustomisationMenu.SelectRow(TH20.RoomCustomisationRow)	nonpublic	instance

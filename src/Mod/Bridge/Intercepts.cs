@@ -1171,6 +1171,19 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>Client: hold the calendar while it is ahead of the host's across a midnight (GameBridge.ClockLead, ClockSync.Hold).
+    /// Only TimelineManager's own time waits; everything else in the client's sim keeps running.</summary>
+    [HarmonyPatch] static class Bridge_ClockHold
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(TimelineManager), "Update"); }
+        static void Prefix(ref float deltaTime)
+        {
+            if (GameBridge.ClockLead <= 0f || deltaTime <= 0f || !GameBridge.IsClient) return;
+            float hold = Math.Min(deltaTime, GameBridge.ClockLead);
+            GameBridge.ClockLead -= hold; deltaTime -= hold;
+        }
+    }
+
     [HarmonyPatch] static class Bridge_DestroyCharacter
     {
         static MethodBase TargetMethod() { return P.Find(typeof(CharacterManager), "DestroyCharacter"); }

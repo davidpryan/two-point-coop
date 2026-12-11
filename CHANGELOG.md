@@ -8,6 +8,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+## Hospital 0.10.8 (2026-12-11)
+
+- Two Point Hospital: a player's calendar no longer drifts a day or two ahead of the host's. When it gets ahead across a
+  midnight it now waits for the host, instead of staying ahead.
+
 ## Hospital 0.10.7 (2026-12-11)
 
 - Two Point Hospital: a player (not the host) can call a repair on a machine that no janitor has serviced yet; the host

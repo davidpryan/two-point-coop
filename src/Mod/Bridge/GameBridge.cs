@@ -260,6 +260,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 var tm = Game.TimelineManager; if (tm == null) return;
                 int days = tm.TotalGameDaysPassed;
+                ClockLead = 0f;
                 tm.Update(seconds);
                 if (tm.TotalGameDaysPassed != days) Log.Write("BRIDGE clock: this copy was " + seconds.ToString("0.#") + " s behind the host; ran its own timeline through " + (tm.TotalGameDaysPassed - days) + " missed day(s)");
             }
@@ -284,6 +285,10 @@ namespace TwoPointCoop.Mod.Bridge
         /// midnight the client is on day N+1 while the last hs still says day N. The old "date differs -> copy it" rule set the client
         /// back across midnight every day, so TimelineManager fired OnTimelineUpdated (daily/monthly logic) twice for the same day.
         /// Now a small lead or lag (under 2 s of game time) is left alone in both directions.</summary>
+        /// <summary>Client: game seconds its calendar is ahead of the host's across a midnight; Bridge_ClockHold keeps the calendar
+        /// still until it is spent. 0 on the host.</summary>
+        internal static float ClockLead;
+
         static void ApplyHostClock(TimelineManager tm, HostState s, out float advance)
         {
             advance = 0f;
@@ -296,7 +301,8 @@ namespace TwoPointCoop.Mod.Bridge
                 // docs/LIFECYCLE.md "Client-only pauses": behind the host -> run this copy's own timeline forward (its daily and monthly
                 // logic fires for every midnight it missed); ahead inside the day -> set the seconds back; ahead across a midnight -> wait.
                 ClockPlan plan = ClockSync.Plan(Inv.I(td), hostElapsed, tm.TotalGameDaysPassed, mine, GameAlgorithms.Config.SecondsPerDay);
-                if (plan.Action == ClockAction.None) return;
+                ClockLead = plan.Action == ClockAction.Hold ? (float)plan.Seconds : 0f;   // Bridge_ClockHold drains it from the calendar's time
+                if (plan.Action == ClockAction.None || plan.Action == ClockAction.Hold) return;
                 if (plan.Action == ClockAction.Advance) { advance = (float)plan.Seconds; return; }
                 if (plan.Action == ClockAction.SetElapsed) { Refl.Set(tm, "_elapsedTime", (float)plan.Seconds); return; }
                 jump = true;
