@@ -155,6 +155,7 @@ turns that off) on top of the muted low-settings file.
 | `wait-session [clients=N]` | host: N clients active; client: active and in the host's museum | `Runner.Session` |
 | `expect-peer N` | at least N players | |
 | `speed N` | presses + / - until `TimeScaleIndex` is N (unpauses first); on a client each press is a request | `GameTime.IncreaseTimeScale/DecreaseTimeScale/TogglePause` |
+| `ticket N` | sets the ticket price until `TicketPrice` is N; on a client each call is a request | `TicketPriceManager.SetTicketPrice` |
 | `pause on\|off` | presses pause until it matches | `GameTime.TogglePause` |
 | `digest` | logs every digest key | `MuseumBridge.Digest` (ticket, n.rooms, n.items, n.staff, n.exped, n.loans, n.research) plus balance, speed, paused read by the bot |
 | `expect <key> <op> <value>` | checks a digest value (a co-op client waits while joining) | |
@@ -165,6 +166,12 @@ turns that off) on top of the muted low-settings file.
 
 Scenarios now: `smoke-solo` (one copy: sandbox, speed, pause, quit) and `coop-two` (A hosts a sandbox, B makes a career and
 joins; speed and pause from both sides; digest compares; no-resync check).
+Ready for once the join works (run with `-Scenario <name> -Names A,B`):
+- `join-only`: the join alone. The host waits for the client, the digests must agree, and 30 s with no resync. Run this first.
+- `client-actions`: ticket price, speed and pause from both sides; the client compares each change with the host. A client change is
+  a request; a host change reaches the client through the host state.
+- `soak`: about 15 minutes of the museum running at speed 3 with periodic digest checks, a host quicksave while the client
+  is connected, and a host focus loss and return. It ends with a no-resync check.
 
 ## Live runs
 

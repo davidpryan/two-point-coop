@@ -16,7 +16,7 @@ namespace TpmCoop.Testing
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly HashSet<string> Verbs = new HashSet<string>
         {
-            "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause",
+            "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
         };
 
@@ -33,7 +33,7 @@ namespace TpmCoop.Testing
                 case "barrier": return 300;
                 case "expect": return 120;
                 case "expect-same-digest": return 30;
-                case "speed": case "pause": return 30;
+                case "speed": case "pause": case "ticket": return 30;
                 case "quicksave": return 120;
                 case "wait-seconds": return 100000;
                 default: return 30;
@@ -62,6 +62,7 @@ namespace TpmCoop.Testing
                 case "expect-peer": return ExpectPeer(c);
                 case "speed": return Speed(c);
                 case "pause": return Pause(c);
+                case "ticket": return Ticket(c);
                 case "digest": Bot.Out("DIGEST " + DigestLine()); return StepResult.Pass();
                 case "expect": return Expect(c);
                 case "expect-same-digest": return Sync.SameDigest(c);
@@ -255,6 +256,23 @@ namespace TpmCoop.Testing
             if (c.Elapsed - c.Get<double>("lastPress", -10) < 1.5) return StepResult.Pending;
             t.TogglePause();
             c.State["lastPress"] = c.Elapsed;
+            return StepResult.Pending;
+        }
+
+        /// <summary>ticket N: TicketPriceManager.SetTicketPrice (what the price widget calls) until TicketPrice is N; on a client the
+        /// call becomes a request (Gate_SetTicketPrice) and the host's answer comes back in its state.</summary>
+        static StepResult Ticket(StepCtx c)
+        {
+            if (!Settled(c)) return StepResult.Pending;
+            int want = (int)Num(c.Line.Arg(0), -1);
+            if (want < 0) return StepResult.Fail("usage: ticket <price>");
+            var tp = TicketPriceManager.Instance;
+            if (tp == null) return c.Elapsed > 10 ? StepResult.Fail("no TicketPriceManager") : StepResult.Pending;
+            if (tp.TicketPrice == want) return StepResult.Pass("TicketPrice=" + want);
+            if (c.Elapsed - c.Get<double>("lastPress", -10) < 2) return StepResult.Pending;   // let a request round-trip
+            tp.SetTicketPrice(want);
+            c.State["lastPress"] = c.Elapsed;
+            c.Note = "price " + tp.TicketPrice + " -> " + want;
             return StepResult.Pending;
         }
     }

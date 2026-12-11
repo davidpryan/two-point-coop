@@ -1,0 +1,49 @@
+# Player actions from both sides once joined. A = host, B = client. The client compares each change with the host (the
+# digest check always runs on the client):
+# a client change is a request the host carries out, and a host change reaches the client through the host state.
+log client-actions starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+[client] expect-same-digest keys=balance,ticket,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
+
+# Ticket price: client first (a request), then host.
+[client] ticket 15
+barrier client-ticket
+[client] expect-same-digest keys=ticket timeout=30
+[host] ticket 25
+barrier host-ticket
+[client] expect-same-digest keys=ticket timeout=30
+
+# Speed and pause from the client, then from the host.
+[client] speed 2
+barrier client-speed
+[client] expect-same-digest keys=speed timeout=30
+[client] pause on
+barrier client-pause
+[client] expect-same-digest keys=paused timeout=30
+[host] pause off
+barrier host-unpause
+[client] expect-same-digest keys=paused timeout=30
+[host] speed 3
+barrier host-speed
+[client] expect-same-digest keys=speed timeout=30
+
+# Both press at once: the host's order wins and both end the same.
+[client] ticket 30
+[host] ticket 20
+barrier both-ticket
+wait-seconds 5
+[client] expect-same-digest keys=ticket timeout=30
+
+wait-seconds 30
+[client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
+expect-no-resync
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
