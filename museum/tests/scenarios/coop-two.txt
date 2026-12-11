@@ -27,7 +27,9 @@ barrier client-pause
 [client] pause off
 barrier client-unpause
 
-# Let the museum run, then check nothing drifted.
+# Let the museum run (top speed), then check nothing drifted.
+[host] speed 3
+[client] expect-same-digest keys=speed timeout=30
 wait-seconds 60
 [client] expect-same-digest keys=n.rooms,n.items,n.staff timeout=60
 expect-no-resync

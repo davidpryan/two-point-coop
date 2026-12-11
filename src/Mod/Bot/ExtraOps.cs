@@ -145,7 +145,8 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
             var ep = ActiveChallenges(l).OfType<ChallengeEpidemic>().FirstOrDefault();
-            if (ep == null) return StepResult.Fail("no epidemic running (start-challenge an epidemic first)");
+            // an epidemic can resolve with nobody infected (a near-empty hospital, PC run 0.14.28 bad link): the step had nothing to do
+            if (ep == null) return StepResult.Skip("no epidemic running (none started, or it already ended; it can end with nobody infected)");
             int want = (int)s.OptNum("n", 0), k = 0;
             foreach (Character ch in l.CharacterManager.AllCharacters.ToArray())
             {

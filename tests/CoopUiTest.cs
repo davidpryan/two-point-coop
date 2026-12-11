@@ -85,6 +85,11 @@ static class CoopUiTest
         Check(r.Count == 0, "loading -> active is not a join");
         r = w.Observe(new[] { P(0, "Host"), P(1, "Me") }, 1);
         Check(r.Count == 1 && r[0].Key == "Bo left", "a player left");
+        var c = new RosterWatcher();
+        r = c.Observe(new[] { P(1, "Me") }, 1);
+        Check(r.Count == 0, "a client's list with only itself is not recorded yet");
+        r = c.Observe(new[] { P(0, "Host"), P(1, "Me") }, 1);
+        Check(r.Count == 0, "the host is not announced as joining when the full list lands after a (re)join");
         var h = new RosterWatcher();
         r = h.Observe(new[] { P(0, "Host") }, 0, true);
         Check(r.Count == 0, "the local player never gets a toast for itself");

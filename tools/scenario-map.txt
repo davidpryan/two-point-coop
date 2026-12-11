@@ -1,0 +1,26 @@
+# Changed path (regex, matched against the repo-relative path) -> scenarios it can affect, comma separated.
+# Used by tools/pick-scenarios.sh and tools/windows/run-scenarios.ps1 -Changed. First column and second column are separated by a TAB.
+# A scenario that coop-suite includes (features, contest, client-actions, two, joinedge, ux, lifecycle) is run as coop-suite.
+# Unmatched game-facing paths (src/Mod, src/Core, src/Shared) fall back to coop-suite. coop-marathon always runs last.
+^tests/scenarios/([a-z0-9-]+)\.txt$	@1
+^src/Mod/Bot/JoinEdgeOps\.cs$	coop-joinedge
+^src/Mod/Bot/LifecycleOps\.cs$	coop-lifecycle
+^src/Mod/Bridge/Lifecycle/	coop-lifecycle
+^src/Core/Coop/Lifecycle\.cs$	coop-lifecycle
+^src/Mod/Bot/UxOps\.cs$	coop-ux
+^src/Mod/CoopUi\.cs$	coop-ux
+^src/Core/Coop/CoopUx\.cs$	coop-ux
+^src/Core/Coop/CoopSession\.Ux\.cs$	coop-ux
+^src/Mod/Bot/(ActionOps|ExtraOps|Requests|OrderOps)\.cs$	coop-client-actions,coop-contest,coop-systems
+^src/Mod/Bot/EconomyOps\.cs$	coop-features
+^src/Mod/Bridge/(Actions|DlcActions|StaffManagement|Training|PatientOrders|RoomSettings)\.cs$	coop-client-actions,coop-contest,coop-features
+^src/Mod/Bridge/Edit/	coop-client-actions,coop-contest,coop-joinedge
+^src/Mod/Bridge/Sim/	coop-features,coop-systems,coop-soak
+^src/Mod/Bridge/(Snapshot|SnapshotHeld|JoinFlow|RoomBlob)\.cs$	coop-joinedge,coop-lifecycle
+^src/Mod/Bot/(Digest|DigestPlayer)\.cs$	coop-features,coop-soak
+^src/Mod/Bridge/DigestHashes\.cs$	coop-features,coop-soak
+^src/Mod/Net/	coop-two,coop-lifecycle,coop-ux
+^src/Core/Net/	coop-two,coop-lifecycle,coop-three
+^src/Shared/	coop-two,coop-lifecycle
+^src/Mod/Bot/(Scenario|Steps|TestBot|Sync|Ops)\.cs$	smoke-solo,coop-suite
+^src/(Mod|Core)/	coop-suite

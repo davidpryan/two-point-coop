@@ -40,11 +40,26 @@ namespace TwoPointCoop.Mod
                 GUI.color = connected ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.6f, 0.5f);
                 if (_style == null) _style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, wordWrap = true };
                 var style = _style;
-                GUI.Label(new Rect(r.x + 10f, r.y + 4f, r.width - 190f, r.height - 8f), text, style);
+                // the session is over for good (no retry pending): the player may also take the hospital over as their own save
+                bool offerSolo = !connected && ctl.Stopped && b.CanKeepSolo;
+                float buttons = offerSolo ? 340f : 170f;
+                GUI.Label(new Rect(r.x + 10f, r.y + 4f, r.width - buttons - 20f, r.height - 8f), text, style);
                 GUI.color = old;
+                if (offerSolo && GUI.Button(new Rect(r.xMax - 340f, r.y + 16f, 160f, 32f), "Keep playing solo")) KeepSolo(b, ctl);
                 if (GUI.Button(new Rect(r.xMax - 170f, r.y + 16f, 160f, 32f), "Return to the main menu")) ctl.Leave();
             }
             catch (Exception ex) { if (_errors++ < 3) Log.Error("lifecycle ui", ex); }
+        }
+
+        /// <summary>"Keep playing solo": save the host's hospital as this player's own (GameBridge.KeepPlayingSolo), then leave co-op
+        /// (the hospital is no longer the host's data, so leaving keeps it loaded instead of quitting to the menu).</summary>
+        internal static string KeepSolo(GameBridge b, CoopController ctl)
+        {
+            string why = b.KeepPlayingSolo();
+            if (why != null) { CoopUi.Toast("Couldn't keep this hospital: " + why, ToastKind.Error); return why; }
+            ctl.Leave();
+            CoopUi.Toast("This hospital is now your own solo game, saved", ToastKind.Good);
+            return null;
         }
     }
 }

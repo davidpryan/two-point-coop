@@ -127,6 +127,9 @@ static class RunnerTest
         Pump(new[] { h, c }, () => c.Runner.FatalError != null, 15);
         Check(c.Runner.FatalError != null && c.Runner.FatalError.Contains("refused") && c.Runner.Attempt == 0, "a refused client stops at once, no retries: " + c.Runner.FatalError);
         Check(c.Port.Toasts.Any(t => t.StartsWith("Error")), "the refusal is shown to the player");
+        Check(c.Port.Toasts.Count(t => t.StartsWith("Error")) == 1, "and shown once (it was doubled, and retries toasted again): " + string.Join(" | ", c.Port.Toasts.ToArray()));
+        Pump(new[] { h, c }, () => false, 3);
+        Check(c.Port.Toasts.Count(t => t.StartsWith("Error")) == 1 && c.Runner.Attempt == 0 && c.Runner.Session == null, "no retry (and no new toast) follows a refusal");
         h.Runner.Shutdown(); c.Runner.Shutdown();
     }
 

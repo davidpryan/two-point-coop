@@ -12,7 +12,7 @@ static class LifecycleTest
 
     public static int Run()
     {
-        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); }
+        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "LIFECYCLE PASSED" : "LIFECYCLE: " + failed + " FAILED");
         return failed;
@@ -232,6 +232,30 @@ static class LifecycleTest
         w2.Hub.Drop(c.End);
         w2.Run(2);
         Check(c.Session.State == ClientState.Closed && !c.Session.HostSaidBye, "a dropped link is not a Bye");
+    }
+
+    // Regression (0.14.28): the runner disposed the inner transport, not the lag/NetSim wrapper that still held the goodbye, so
+    // clients on a slow link saw a lost connection and retried a host that had quit. Disposing the wrapper hands the Bye on.
+    static void HostLeavesLagged()
+    {
+        foreach (var profile in new[] { "bad-link", "good-wifi" })
+        {
+            var w = new SimWorld(profile, 41);
+            var a = Join(w, "A"); var b = Join(w, "B");
+            w.Run(1);
+            w.Host.Session.Dispose();
+            w.Host.Lag.Dispose();   // what the runner must dispose: the wrapper, not w.Host.End
+            for (int i = 0; i < 400; i++) { foreach (var c in w.Clients) { c.Game.Tick(w.Dt); c.Session.Update(); } w.Hub.Now += w.Dt; }
+            Check(a.Session.HostSaidBye && b.Session.HostSaidBye, profile + ": the host's goodbye held back by the simulated delay still reaches every client (" + a.ClosedWith + " / " + b.ClosedWith + ")");
+        }
+        // a client leaving over a slow link is a leave on the host, not a lost connection that waits for a reconnect
+        var w2 = new SimWorld("bad-link", 42);
+        var c1 = Join(w2, "C");
+        w2.Run(1);
+        c1.Session.Dispose(); c1.Lag.Dispose();
+        w2.Run(10);
+        Check(w2.Host.Session.ActivePlayers.Count == 0 && w2.Host.Log.Any(l => l.Contains("left")) && !w2.Host.Log.Any(l => l.Contains("connection lost")),
+            "a client's goodbye over a slow link is logged by the host as a leave, not a lost connection");
     }
 
     static void AwayJoinRefused()

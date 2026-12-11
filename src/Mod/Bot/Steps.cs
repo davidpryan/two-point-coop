@@ -28,6 +28,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-seconds": return 100000f;
                 case "wait-reload": case "wait-clients": case "quickload": return 300f;
                 case "leave-session": return 120f;
+                case "keep-solo": return 120f;     // waits through the client's reconnect attempts
                 case "vaccinate": case "train-staff": return 90f;
                 default: return 30f;
             }
@@ -71,6 +72,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "pause": return Requested(c, () => Pause(s), null, 0, true);
                 case "quicksave": return QuickSave(s);
                 case "leave-session": return LifecycleOps.Leave(c);
+                case "keep-solo": return LifecycleOps.KeepSolo(c);
                 case "join-host": return LifecycleOps.JoinHost(c);
                 case "kill-link": return LifecycleOps.KillLink(c);
                 case "wait-clients": return LifecycleOps.WaitClients(c);
