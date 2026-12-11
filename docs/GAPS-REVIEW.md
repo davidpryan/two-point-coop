@@ -281,3 +281,12 @@ N9's host rolls are now decisions (`src/Mod/Bridge/Sim/SimHostRolls.cs`, game-fr
 
 Also: coop-joinedge step (4) checks the sweep 9b fix in game (client holds an item, resyncs, the host moves it; `pick-up-item`,
 `move-item`). The 4-player simulator passed 300 seeds (`COOP_FOUR_SEEDS=300`, 0 failures).
+
+## Sweep 12 (gap thread: silent drift, test coverage)
+
+Question: which player-set state has an action but no session digest key, so a replay that failed or never arrived leaves the copies
+different with nothing to notice it? Found: user-given names (characters, rooms), staff rank and qualifications, marketing campaigns,
+hospital policy. coop-features ran those actions but compared only counts. Added bot text keys `names`, `training`, `marketing`, `policy`
+(`src/Mod/Bot/DigestPlayer.cs`) and a compare after each of those sections. Not added to the resync digest: training progress and
+campaign time run per copy, so only state that changes by action is compared. Also new: `tools/scenario-lint.py` (unknown steps,
+misspelt options, filtered barriers) in `tools/test.sh` and CI.
