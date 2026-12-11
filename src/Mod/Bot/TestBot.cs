@@ -42,6 +42,9 @@ namespace TwoPointCoop.Mod.Bot
         int _index = -1;
         StepCtx _ctx;
         float _stepStart;
+        // timing, seconds since the process started (Time.realtimeSinceStartup): -1 until reached
+        static float _tBegin = -1, _tFirst = -1, _tLevel = -1, _tJoin = -1, _tSession = -1, _nextMark;
+        static readonly List<KeyValuePair<float, string>> _durations = new List<KeyValuePair<float, string>>();
         float _stepTimeout;
         int _pass, _fail, _skip;
         bool _finished, _abort;
@@ -68,7 +71,8 @@ namespace TwoPointCoop.Mod.Bot
                     return;
                 }
                 List<string> errs;
-                List<StepLine> steps = Scenario.Parse(text, out errs);
+                _tBegin = Time.realtimeSinceStartup;
+                List<StepLine> steps = Scenario.Expand(Scenario.Parse(text, out errs), modFolder, errs, Out);
                 Out("SCENARIO " + name + " from " + src + ", " + steps.Count + " steps");
                 foreach (string e in errs) Out("FAIL parse: " + e);
                 var bot = host.AddComponent<TestBot>();
@@ -98,6 +102,7 @@ namespace TwoPointCoop.Mod.Bot
         {
             if (_finished || _steps == null) return;
             if (Time.realtimeSinceStartup < _startDelayUntil) return;
+            if (Time.realtimeSinceStartup >= _nextMark) { _nextMark = Time.realtimeSinceStartup + 0.5f; Mark(Time.realtimeSinceStartup); }
             try { Tick(); }
             catch (Exception ex)
             {
@@ -125,6 +130,8 @@ namespace TwoPointCoop.Mod.Bot
                     if (_abort) { Record(s, StepResult.Skip("scenario aborted by an earlier critical failure")); continue; }
                     _ctx = new StepCtx { Line = s, First = true };
                     _stepStart = Time.realtimeSinceStartup;
+                    if (_tFirst < 0) _tFirst = _stepStart;
+                    if (s.Verb == "join-host" && _tJoin < 0) _tJoin = _stepStart;
                     _stepTimeout = (float)s.OptNum(DefaultTimeoutKey, Steps.DefaultTimeout(s.Verb));
                     Out("STEP " + (_index + 1) + " (line " + s.LineNo + "): " + s.Text);
                 }
@@ -134,7 +141,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (r.Outcome == Outcome.Pending && _ctx.Elapsed > _stepTimeout)
                     r = StepResult.Fail("timed out after " + _stepTimeout.ToString("0") + "s" + (string.IsNullOrEmpty(_ctx.Note) ? "" : "; stalled at: " + _ctx.Note));
                 if (r.Outcome == Outcome.Pending) return;
-                Record(_ctx.Line, r);
+                Record(_ctx.Line, r, _ctx.Elapsed);
                 if (_ctx.Line.Verb == "quit" && r.Outcome != Outcome.Fail) { _ctx = null; Finish(); QuitGameNow(); return; }
                 if (r.Outcome == Outcome.Fail && ((Steps.IsCritical(_ctx.Line.Verb) && _ctx.Line.Opt("critical") != "0") || _ctx.Line.Opt("critical") == "1")) { _abort = true; Out("ABORT critical step failed; remaining steps are skipped"); }
                 _ctx = null;
@@ -143,11 +150,50 @@ namespace TwoPointCoop.Mod.Bot
             }
         }
 
-        void Record(StepLine s, StepResult r)
+        void Record(StepLine s, StepResult r, float secs = -1)
         {
             string tag = r.Outcome == Outcome.Pass ? "PASS" : r.Outcome == Outcome.Fail ? "FAIL" : "SKIP";
             if (r.Outcome == Outcome.Pass) _pass++; else if (r.Outcome == Outcome.Fail) _fail++; else _skip++;
-            Out(tag + " " + (_index + 1) + " " + s.Text + (string.IsNullOrEmpty(r.Message) ? "" : " :: " + r.Message));
+            string took = secs >= 0.05f ? " [" + secs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s]" : "";
+            if (secs >= 0) _durations.Add(new KeyValuePair<float, string>(secs, (_index + 1) + " " + s.Text));
+            Out(tag + " " + (_index + 1) + " " + s.Text + took + (string.IsNullOrEmpty(r.Message) ? "" : " :: " + r.Message));
+        }
+
+        /// <summary>Notes the first time this copy is in a level and in an active co-op session (twice a second, cheap).</summary>
+        static void Mark(float now)
+        {
+            try
+            {
+                if (_tLevel < 0 && Ops.InLevel()) _tLevel = now;
+                if (_tSession < 0 && Ops.InLevel() && TwoPointCoop.Mod.Net.CoopRunner.Session != null)
+                {
+                    var s = TwoPointCoop.Mod.Net.CoopRunner.Session;
+                    bool on = Settings.Role == Role.Client ? s.State == TwoPointCoop.Core.Coop.ClientState.Active : s.ActivePlayers.Count > 0;
+                    if (on) _tSession = now;
+                }
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>One line for run-autotest.ps1 and people: where the run's time went (seconds since the process started).
+        /// load = plugin start, first-step = the first step began, level = first level, session = first active co-op session,
+        /// join = join-host step start to that session, steps = first step to now; slowest = the five longest steps.</summary>
+        static void Timing()
+        {
+            try
+            {
+                float now = Time.realtimeSinceStartup;
+                Func<float, string> f = t => t < 0 ? "-" : t.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+                string join = _tJoin >= 0 && _tSession >= _tJoin ? f(_tSession - _tJoin) : "-";
+                Out("TIMING load=" + f(_tBegin) + " first-step=" + f(_tFirst) + " level=" + f(_tLevel) + " session=" + f(_tSession)
+                    + " join=" + join + " end=" + f(now) + " steps=" + f(_tFirst >= 0 ? now - _tFirst : -1));
+                _durations.Sort((a, b) => b.Key.CompareTo(a.Key));
+                var top = new List<string>();
+                for (int i = 0; i < _durations.Count && i < 5; i++)
+                    if (_durations[i].Key >= 1) top.Add(_durations[i].Key.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s: " + _durations[i].Value);
+                if (top.Count > 0) Out("TIMING slowest " + string.Join(" | ", top.ToArray()));
+            }
+            catch (Exception) { }
         }
 
         /// <summary>End the co-op session first (no reconnect), then quit through the game's own TH20.QuitGame.Quit: a bare
@@ -164,6 +210,7 @@ namespace TwoPointCoop.Mod.Bot
         {
             if (_finished) return;
             _finished = true;
+            Timing();
             Out("AUTOTEST DONE pass=" + _pass + " fail=" + _fail + " skip=" + _skip);
         }
 

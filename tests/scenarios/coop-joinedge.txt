@@ -11,6 +11,7 @@ log coop-joinedge starting as %role
 [B] wait-session timeout=900
 [B] wait-until in-level timeout=300
 barrier joined timeout=900
+section body   # what "include coop-joinedge" takes; the setup above and the quit below stay out
 
 [host] build-room GPOffice auto 5 5
 [host] place-item Reception auto 0
@@ -102,6 +103,7 @@ barrier resynced2 timeout=900
 barrier moved timeout=300
 expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
 
+section end
 barrier done timeout=300
 [B] quit
 [host] wait-seconds 2

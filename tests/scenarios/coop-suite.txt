@@ -1,0 +1,24 @@
+# coop-suite: A=host, B=client (run-autotest.ps1 -Scenario coop-suite -Names A,B -Port 7787 -TimeoutMinutes 120).
+# coop-features, coop-joinedge and coop-lifecycle on one boot and one join (see "include" in docs/AUTOTEST.md). Each contributes only
+# its "section body" lines; its barriers are renamed <name>/<barrier>. Order matters:
+#  1. features (client actions on its rooms and staff; the client keeps the "client" role, which its [client] steps need),
+#  2. joinedge (builds its own GPOffice/Pharmacy/Bench next to features' rooms; it leaves and rejoins, so it uses [B]),
+#  3. lifecycle last (it quicksaves and quickloads, kills the link and rewinds the world to its own save).
+# The suite starts with the largest balance of the three (features' 5000000) so the later bodies can still afford their rooms.
+log coop-suite starting as %role
+[host] new-sandbox balance=5000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+include coop-features
+include coop-joinedge
+include coop-lifecycle
+
+digest
+barrier done timeout=300
+[B] quit
+[host] wait-seconds 2
+[host] quit

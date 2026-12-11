@@ -14,6 +14,7 @@ log coop-features starting as %role
 [client] wait-session timeout=600
 [client] wait-until in-level timeout=300
 barrier joined timeout=600
+section body   # what "include coop-features" takes; the setup above and the quit below stay out
 
 # ---------------- setup (host): rooms, reception, staff, open hospital
 [host] build-room GPOffice auto 5 5
@@ -231,6 +232,7 @@ expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40
 expect-no-resync critical=0
 digest
 
+section end
 # Neither copy quits before the other has finished its checks.
 barrier done timeout=300
 [client] quit
