@@ -27,6 +27,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-seconds": return 100000f;
                 case "wait-reload": case "wait-clients": case "quickload": return 300f;
                 case "leave-session": return 120f;
+                case "vaccinate": case "train-staff": return 90f;
                 default: return 30f;
             }
         }
