@@ -157,6 +157,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (_loadDone == null) return;
             try { OnHostLevelLoaded(level, restored); } catch (Exception ex) { Log.Error("LoadSnapshot: level loaded", ex); }
+            try { EndLoadedPickups(); } catch (Exception ex) { Log.Error("LoadSnapshot: pickups", ex); }   // SnapshotHeld.cs
             BindManifest m = _join != null ? _join.Manifest : null;
             if (m != null) ClientBind(m);
             FinishLoad(restored);

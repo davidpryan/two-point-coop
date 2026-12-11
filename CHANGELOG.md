@@ -6,6 +6,13 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: a player who joins or resyncs while the host is rebuilding a room in blueprint mode, or carrying a staff member
+  or a new hire, no longer gets a floating staff member, a duplicate hire or an extra resync afterwards.
+- Hospital: level scripts that repeat something after a random number of days now use the same random wait on every copy,
+  so those events no longer drift apart between the host and the other players.
+
 ## Hospital 0.14.0 (2026-12-11)
 
 - Lobby password: type a password in the co-op window (or `password=` in `coop.cfg`) before hosting; players need the
