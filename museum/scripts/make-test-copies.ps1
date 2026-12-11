@@ -105,12 +105,12 @@ foreach ($name in $Names) {
     }
 
     # ---- steam_appid.txt -----------------------------------------------------------------------------------------------------
-    $appid = Join-Path $dir 'steam_appid.txt'
+    $appidFile = Join-Path $dir 'steam_appid.txt'
     $have = $null
-    if (Test-Path -LiteralPath $appid) { $have = ([System.IO.File]::ReadAllText($appid)).Trim() }
-    if ($have -eq $script:AppId -and (Get-LinkCount $appid) -eq 1) { Say ('  steam_appid.txt = ' + $script:AppId + ' (ok)') }
+    if (Test-Path -LiteralPath $appidFile) { $have = ([System.IO.File]::ReadAllText($appidFile)).Trim() }
+    if ($have -eq $script:AppId -and (Get-LinkCount $appidFile) -eq 1) { Say ('  steam_appid.txt = ' + $script:AppId + ' (ok)') }
     elseif ($DryRun) { Say ('  [dry run] would write steam_appid.txt = ' + $script:AppId + ' (now: ' + $(if ($null -eq $have) { 'missing' } else { $have }) + ')') }
-    else { Write-PrivateText $appid $script:AppId $Root; Say ('  wrote steam_appid.txt = ' + $script:AppId) }
+    else { Write-PrivateText $appidFile $script:AppId $Root; Say ('  wrote steam_appid.txt = ' + $script:AppId) }
 
     # ---- boot.config: no single-instance= -------------------------------------------------------------------------------------
     $boot = Join-Path $dir ($script:DataDir + '\boot.config')
