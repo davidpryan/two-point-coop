@@ -22,8 +22,39 @@ namespace TpcCoop.Game
             ok += One(h, Names.Method(gt, Names.TogglePause), "TogglePause", null);
             ok += One(h, Names.Method(gt, Names.SpeedUp), "SpeedUp", null);
             ok += One(h, Names.Method(gt, Names.SpeedDown), "SpeedDown", null);
+            ok += SaveGuards(h);
             CampusLog.Say("[coop] " + ok + " patches applied");
             return ok;
+        }
+
+        /// <summary>Every void save method by name on the app and level manager types gets a prefix that skips it while
+        /// SaveGuard says so. Methods returning something are listed, not patched.</summary>
+        static int SaveGuards(Harmony h)
+        {
+            int ok = 0;
+            var prefix = new HarmonyMethod(typeof(Patches).GetMethod("SkipSave", BindingFlags.Static | BindingFlags.NonPublic));
+            foreach (var t in Names.All(Names.SaveTypes))
+            {
+                foreach (var m in t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+                {
+                    if (Array.IndexOf(Names.SaveMethods, m.Name) < 0 || m.IsGenericMethodDefinition || m.IsAbstract) continue;
+                    if (m.ReturnType != typeof(void)) { CampusLog.Say("[coop] save guard: not patching " + t.Name + "." + m.Name + " (returns " + m.ReturnType.Name + ")"); continue; }
+                    try { h.Patch(m, prefix, null); ok++; CampusLog.Say("[coop] save guard on " + t.FullName + "." + m.Name); }
+                    catch (Exception ex) { CampusLog.Error("save guard on " + t.FullName + "." + m.Name, ex); }
+                }
+            }
+            if (ok == 0) CampusLog.Say("[coop] save guard: no save method found by name; a client could save the host's campus (see campus-recon.txt)");
+            return ok;
+        }
+
+        static bool SkipSave(MethodBase __originalMethod)
+        {
+            try
+            {
+                var g = CampusPlugin.Saves;
+                return g == null || !g.Skip(__originalMethod == null ? "save" : __originalMethod.DeclaringType.Name + "." + __originalMethod.Name);
+            }
+            catch (Exception) { return true; }
         }
 
         static int One(Harmony h, MethodInfo target, string prefix, string postfix)

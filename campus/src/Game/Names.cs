@@ -38,9 +38,28 @@ namespace TpcCoop.Game
         public static readonly string[] Instance = { "Instance", "instance", "Current" };
         public static readonly string[] LoadingProp = { "LoadingLevel", "IsLoading", "Loading" };
 
-        // a client leaving the host's campus goes back to the main menu without saving (Hospital: QuitGame; Museum: JoinFlow.LeaveHostGame)
-        public static readonly string[] QuitToMenuTypes = { "GameApp", "App", "LevelManager", "GameModeManager", "QuitGame" };
-        public static readonly string[] QuitToMenu = { "ReturnToFrontend", "QuitToMainMenu", "GoToMainMenu", "LoadFrontend", "ReturnToMainMenu" };
+        // The app object. Hospital 1.30.0 [IL]: TH20.App (singleton) with Level, IsLoading, QuitToMenuDontSave();
+        // Level has GameTime and FinanceManager properties (GameTime is not a singleton there). Museum: GameApp.Instance.
+        public static readonly string[] AppTypes = { "GameApp", "App" };
+        public static readonly string[] AppLevelProp = { "Level", "CurrentLevel" };
+        public static readonly string[] LevelGameTimeProp = { "GameTime" };
+        public static readonly string[] LevelFinanceProp = { "FinanceManager" };
+
+        // A client leaving the host's campus goes back to the main menu WITHOUT saving. Only no-save variants are listed:
+        // Hospital's App.QuitToMenu() saves first. Hospital: App.QuitToMenuDontSave() [IL]; Museum: GameApp.Debug_QuitToMenuDontSave().
+        public static readonly string[] QuitToMenuTypes = { "GameApp", "App" };
+        public static readonly string[] QuitToMenu = { "QuitToMenuDontSave", "Debug_QuitToMenuDontSave" };
+
+        // Save entry points skipped while SaveGuard.Blocked (client in a session, a join, the host's campus loaded).
+        // Hospital 1.30.0 [IL] App: AutoSaveDeferred, AutoSaveWithOverlay, QuickSaveInstantly, QuickSaveDeferred, Save(name),
+        // SaveMetagameInstantly, SaveMetagameDeferred. Museum [IL-names] LevelManager: RequestSave, QuickSave.
+        // Only void methods are patched (a skipped method returning a coroutine or a value could break its caller).
+        public static readonly string[] SaveTypes = { "GameApp", "App", "LevelManager" };
+        public static readonly string[] SaveMethods =
+        {
+            "AutoSave", "AutoSaveDeferred", "AutoSaveWithOverlay", "QuickSave", "QuickSaveInstantly", "QuickSaveDeferred", "Save",
+            "SaveMetagameInstantly", "SaveMetagameDeferred", "RequestSave",
+        };
 
         // per-frame pump fallback if BasePlugin.AddComponent fails (ClassInjector broke on Museum's Unity 6, not expected on Unity 2020)
         public static readonly string[] AppUpdate = { "GameApp", "App" };
@@ -160,6 +179,12 @@ namespace TpcCoop.Game
             sb.AppendLine(Line("FinanceManager.Balance", Prop(fm, BalanceProp)));
             var lm = Find(LevelManager);
             sb.AppendLine(Line("LevelManager.Level", Prop(lm, LevelProp)));
+            sb.AppendLine(Line("LevelManager.loading", Prop(lm, LoadingProp)));
+            var app = Find(AppTypes);
+            sb.AppendLine(Line("App.Level", Prop(app, AppLevelProp))); sb.AppendLine(Line("App.loading", Prop(app, LoadingProp)));
+            sb.AppendLine(Line("App.quit to menu without saving", Method(app, QuitToMenu)));
+            var lvType = Prop(app, AppLevelProp);
+            if (lvType != null) { sb.AppendLine(Line("Level.GameTime", Prop(lvType.PropertyType, LevelGameTimeProp))); sb.AppendLine(Line("Level.FinanceManager", Prop(lvType.PropertyType, LevelFinanceProp))); }
             foreach (var n in ReconOnly)
             {
                 var hits = All(new[] { n });
