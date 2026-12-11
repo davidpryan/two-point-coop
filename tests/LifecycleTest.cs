@@ -97,6 +97,8 @@ static class LifecycleTest
         var mine = new List<HospitalMark> { new HospitalMark { Id = "lvl1", Visible = true, Unlocked = true, Playable = true, HasPlayed = true, Star1 = true, Star2 = true }, new HospitalMark { Id = "lvl2" } };
         var diff = CareerState.Different(s.Hospitals, mine);
         Check(diff.Count == 1 && diff[0].Id == "lvl2", "Different finds only the hospital whose record differs");
+        Check(CareerState.KudoshRefusal(true, false, 50, 50) == null && CareerState.KudoshRefusal(true, false, 0, 0) == null, "kudosh purchase: exact price is fine");
+        Check(CareerState.KudoshRefusal(true, false, 51, 50) != null && CareerState.KudoshRefusal(true, true, 10, 50) != null && CareerState.KudoshRefusal(false, false, 10, 50) != null && CareerState.KudoshRefusal(true, false, -1, 50) != null, "kudosh purchase refused: too dear, owned, unknown, bad price");
         Check(s.Summary().Contains("2 unlocks") && s.Summary().Contains("2 stars"), "summary: " + s.Summary());
     }
 
