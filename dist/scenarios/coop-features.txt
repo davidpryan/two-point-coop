@@ -14,6 +14,7 @@ log coop-features starting as %role
 [client] wait-session timeout=600
 [client] wait-until in-level timeout=300
 barrier joined timeout=600
+section body   # what "include coop-features" takes; the setup above and the quit below stay out
 
 # ---------------- setup (host): rooms, reception, staff, open hospital
 [host] build-room GPOffice auto 5 5
@@ -147,6 +148,8 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] assign-staff Doctor GPOffice critical=0
 barrier a32 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# sweep 12: the renames, promotion and training reached the host and came back (no session digest key covers them)
+expect-same-digest keys=names,training critical=0 timeout=40
 
 # ---------------- research and marketing
 [client] research select critical=0
@@ -164,6 +167,8 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] marketing cancel critical=0
 barrier a37 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# sweep 12: the campaign the client started and cancelled is the same on both copies
+expect-same-digest keys=marketing critical=0 timeout=40
 
 # ---------------- finance: loans and policy
 [client] loan take critical=0
@@ -187,6 +192,8 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] policy AutoSendForTreatment critical=0
 barrier a44 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# sweep 12: the policy values the client changed
+expect-same-digest keys=policy critical=0 timeout=40
 
 # ---------------- cosmetics and objectives
 [client] cosmetic GPOffice floor critical=0
@@ -220,9 +227,12 @@ barrier days timeout=600
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40
 # objective and staff challenge progress: the client's bars follow the host's counters (sgoal, mirrored every 2 s)
 expect-same-digest keys=objectives critical=0 timeout=40
+# host rolls (gap N9): raccoon raids, alien flash countdowns, low-hygiene effects follow the host (empty on a level without them)
+expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40
 expect-no-resync critical=0
 digest
 
+section end
 # Neither copy quits before the other has finished its checks.
 barrier done timeout=300
 [client] quit

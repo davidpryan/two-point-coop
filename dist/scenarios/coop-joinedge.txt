@@ -2,6 +2,7 @@
 # (1) the host holds an existing room open in blueprint edit while the client leaves and rejoins; then the host accepts the edit.
 # (2) the host carries a staff member on its cursor while the client rejoins; then drops it.
 # (3) the host holds a new hire on its cursor (not hired yet) while the client rejoins; then places it. No duplicate hire.
+# (4) the client moving an item when it resyncs, then the host moves that item (sweep 9b, PR 135).
 # After leave-session the client's role is Solo until it joins again: address it as [B] (its coop.cfg name), not [client].
 log coop-joinedge starting as %role
 [host] new-sandbox balance=2000000 timeout=300
@@ -10,12 +11,14 @@ log coop-joinedge starting as %role
 [B] wait-session timeout=900
 [B] wait-until in-level timeout=300
 barrier joined timeout=900
+section body   # what "include coop-joinedge" takes; the setup above and the quit below stay out
 
 [host] build-room GPOffice auto 5 5
 [host] place-item Reception auto 0
 [host] hire Doctor room=GPOffice timeout=300
 [host] hire Doctor room=GPOffice timeout=300
 [host] build-room Pharmacy auto 6 6
+[host] place-item Bench auto 0
 [host] speed 2
 barrier built timeout=900
 expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs critical=0
@@ -86,6 +89,21 @@ expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people
 barrier resynced timeout=900
 expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
 
+# (4) sweep 9b (PR 135): the client is moving an item when it resyncs. The reload drops its cursor; the host must release the
+# client's hold within seconds, not keep refusing that item for ItemHolds.MaxSeconds (180 s). move-item retries a refused pickup
+# every 2 s, so a hold that is never released fails on its 45 s timeout.
+[B] pick-up-item Bench timeout=30 critical=0
+[host] wait-seconds 3
+barrier lifted timeout=300
+[B] manual-resync timeout=600 critical=0
+[B] wait-seconds 6
+barrier resynced2 timeout=900
+[host] move-item Bench timeout=45 critical=0
+[host] wait-seconds 3
+barrier moved timeout=300
+expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
+
+section end
 barrier done timeout=300
 [B] quit
 [host] wait-seconds 2
