@@ -51,7 +51,7 @@ Press **F8** in game (or click **Co-op** top right on the main menu) to open the
 - **Host**: load a hospital (a save or a new one) and press **Host this game**. The window shows the phase, who has joined, their ping, and whether they are still loading. Pressing Host at the main menu works too: hosting starts when a hospital is loaded. Give your friends your address and the port.
 - **Join**: at the main menu or in any game, type the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port) and press **Join**. The host's hospital is streamed to you and loaded. "Joined the host's game" means it worked. **Leave** returns you to the main menu.
 - Default port: **TCP 7777**, the same for everyone (`port=` in `coop.cfg`).
-- The window has more: **Tab** (hold) shows a players overlay, **Enter** or **T** opens chat, the host sets per-player permissions (Build, Staff, Money, Speed).
+- The window has more: **Tab** (hold) shows a players overlay, **Enter** or **T** opens chat, **G** drops a ping marker at your cursor (everyone sees it with your name for 5 seconds; the window has a Ping button too; `pingkey=` in `coop.cfg` changes the key, `pingkey=none` turns it off), another player's cursor label shows what they are holding in brackets (a staff member, an item, a room), the host sets per-player permissions (Build, Staff, Money, Speed).
 
 Optional settings: copy `coop.cfg` from the mod folder next to `TPH.exe` (the game folder; the mod reads it there, not from `Mods\`). The window also saves your name, last address and port there.
 
@@ -91,6 +91,7 @@ The host's game decides; every copy runs the game and the host's results are rep
 - Everything you do is a request: nothing changes on your screen until the host accepts it, so expect a short delay (your ping). A refused request shows a red notice with the reason.
 - Only one player edits a room at a time; the host's edit locks the room for others.
 - Some changes you make (policy, cosmetics, queue moves, staff jobs) show immediately and are put back by the host if refused.
+- **Fixing a desync yourself:** if rooms, money or staff look different from the host's, open the co-op window (F8) and press **Resync with the host** (host: **Resync all players**, or the **Resync** button beside one player). The game reloads the host's hospital for a few seconds; the chat shows who asked. It can be used once per 10 s and is greyed while loading.
 - The game resyncs now and then: a copy that differs from the host's reloads the host's hospital (a few seconds, a notice says so). A few per long session are normal; many in a row are a bug, please report it.
 - Local only, by design: your settings, room templates, graphics, the career metagame profile of your own copy.
 - Not synced or only partly: year-end awards ceremony winners can differ per copy; user-created (workshop) content is not synced; sandbox settings changed mid-game; the "ping here" map marker; mono-beast shots and a few rare DLC details. The full audit, with status per feature, is [FEATURES.md](FEATURES.md).

@@ -102,6 +102,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Scn: Raise(ScenarioMessage, 0, v); break;
                 case Wire.Players: OnPlayers(v); break;
                 case Wire.Chat: ClientOnChat(v); break;
+                case Wire.Ping: ClientOnPing(v); break;
             }
         }
 
@@ -261,7 +262,7 @@ namespace TwoPointCoop.Core.Coop
                 _nextCurC = _now + 1.0 / _o.CursorHz;
                 var cv = ReadCursorValues(LocalCursorSafe());
                 // an idle cursor is a heartbeat once a second (the host's round trip echo rides on it), a moving one 10 times a second
-                string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z");
+                string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z") + "|" + Wire.Get(cv, "hd");
                 if (sig != _curSig || _now - _curSentAt >= IdleCursorSeconds)
                 {
                     _curSig = sig; _curSentAt = _now;
@@ -322,7 +323,7 @@ namespace TwoPointCoop.Core.Coop
             int n = (int)Wire.GetLong(v, "n");
             var list = new List<PlayerInfo>();
             for (int i = 0; i < n && i < 16; i++)
-                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
+                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), Held = HeldText.Clean(Wire.Get(v, "hd" + i)), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
             for (int i = 0; i < list.Count; i++)
                 if (list[i].Index == LocalIndex && v.ContainsKey("e" + i))
                 {

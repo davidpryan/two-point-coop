@@ -26,6 +26,8 @@ namespace TwoPointCoop.Mod
         public static float LoadTimeoutSeconds = 300f;
         /// <summary>Key that opens the co-op window ("hotkey=F8" in coop.cfg; any UnityEngine.KeyCode name).</summary>
         public static string Hotkey = "F8";
+        /// <summary>Key that drops a ping marker at the cursor ("pingkey=G" in coop.cfg; any KeyCode name, "none" turns it off).</summary>
+        public static string PingKey = "G";
         /// <summary>Draw a marker at our own cursor too (cfg "own_cursor=1"; for checking the overlay alignment).</summary>
         public static bool ShowOwnCursor;
         /// <summary>What the player wants the co-op session to be right now (the window and coop.cfg set it; CoopRunner carries it out).
@@ -55,6 +57,7 @@ namespace TwoPointCoop.Mod
                     else if (k == "retry_max_seconds") { float f; if (TryF(v, out f) && f > 0f) RetryMaxSeconds = f; }
                     else if (k == "load_timeout") { float f; if (TryF(v, out f) && f >= 10f) LoadTimeoutSeconds = f; }
                     else if (k == "hotkey") { if (v.Length > 0) Hotkey = v; }
+                    else if (k == "pingkey") { if (v.Length > 0) PingKey = v; }
                     else if (k == "own_cursor") ShowOwnCursor = v == "1" || v.ToLowerInvariant() == "true";
                     else if (k == "allow_untested") AllowUntestedVersion = v == "1" || v.ToLowerInvariant() == "true";
                 }

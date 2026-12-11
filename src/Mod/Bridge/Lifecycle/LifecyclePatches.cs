@@ -27,6 +27,22 @@ namespace TwoPointCoop.Mod.Bridge
         static void Prefix() { var b = GameBridge.Instance; if (b != null) b.NoteHostSave("quicksave"); }
     }
 
+    // Bankruptcy follows the host (docs/LIFECYCLE.md): the foreclosure letter opens the map or reloads the level, which a client must never do on
+    // its own from the mirrored balance. The host's letter ends its level; the clients follow through the level-change flow.
+    [HarmonyPatch] static class Life_ForeclosureLetter
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(HospitalFailState), "IssueForeclosureLetter"); }
+        static bool Prefix() { return !GameBridge.IsClient; }
+    }
+
+    // Sandbox settings the host applied to its running level (SandboxMenu: Continue/Start while playing): every client is resynced once
+    // the host is back in its level; the snapshot header carries the settings.
+    [HarmonyPatch] static class Life_SandboxApplied
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(SandboxMenu), "ApplyAndSaveSettings"); }
+        static void Postfix(bool __result) { var b = GameBridge.Instance; if (__result && b != null) b.NoteSandboxApplied(); }
+    }
+
     [HarmonyPatch] static class Life_SaveAs
     {
         static MethodBase TargetMethod() { return P.Find(typeof(App), "Save", new[] { typeof(string) }); }
