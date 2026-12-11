@@ -75,7 +75,7 @@ namespace TwoPointCoop.Mod.Bot
         /// Client: ClientLoadGuard must refuse it (and App.Load, GameMode.RestartLevel): the refusal counter rises and the level stays.</summary>
         public static StepResult QuickLoad(StepCtx c)
         {
-            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            if (c.First && !Ops.InLevel()) return StepResult.Fail("not in a level");
             var app = Game.App;
             bool client = Settings.Role == Role.Client;
             if (c.First)
@@ -100,7 +100,12 @@ namespace TwoPointCoop.Mod.Bot
             }
             c.Note = app.IsLoading ? "loading" : "waiting for the load to start (is there a quicksave?)";
             if (!app.IsLoading && ReferenceEquals(app.Level, old) && c.Elapsed > 20f) return StepResult.Fail("QuickLoad did nothing (no recent save?)");
-            return !app.IsLoading && app.Level != null && !ReferenceEquals(app.Level, old) && Ops.InLevel() ? StepResult.Pass("level reloaded from the quicksave") : StepResult.Pending;
+            if (app.IsLoading || app.Level == null || ReferenceEquals(app.Level, old) || !Ops.InLevel()) return StepResult.Pending;
+            int bal = Game.Level.FinanceManager.Balance;
+            // not-money=N: the balance set after the quicksave must be gone (the save's own state came back)
+            string notMoney = c.Line.Opt("not-money");
+            if (notMoney != "" && notMoney == bal.ToString(System.Globalization.CultureInfo.InvariantCulture)) return StepResult.Fail("level reloaded but the balance is still " + bal + " (not the saved one)");
+            return StepResult.Pass("level reloaded from the quicksave, balance " + bal);
         }
 
         static string SavesHash()
