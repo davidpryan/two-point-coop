@@ -30,10 +30,13 @@ namespace TpcCoop.Game
             }
         }
 
-        public void LeaveHostGame()
+        /// <summary>Only quits to the menu when the host's campus may be loaded (JoinMachine.HostDataLoaded): a player who
+        /// is still in their own campus stays there.</summary>
+        public void LeaveHostGame() { CampusPlugin.GameImpl.Join.LeaveHostGame(); }
+
+        /// <summary>Back to the main menu by name (Names.QuitToMenu); false when no such method was found.</summary>
+        public static bool QuitToMenu()
         {
-            CampusPlugin.GameImpl.Join.Cancel("leaving");
-            if (!CampusPlugin.GameImpl.InLevel) return;
             foreach (var t in Names.All(Names.QuitToMenuTypes))
             {
                 var m = Names.Method(t, Names.QuitToMenu);
@@ -44,11 +47,12 @@ namespace TpcCoop.Game
                     if (!m.IsStatic && target == null) continue;
                     CampusLog.Say("[coop] back to the main menu via " + t.FullName + "." + m.Name);
                     m.Invoke(target, null);
-                    return;
+                    return true;
                 }
                 catch (Exception ex) { CampusLog.Error("quit to menu via " + t.FullName + "." + m.Name, ex); }
             }
             CampusLog.Say("[coop] could not find a quit-to-menu method (see campus-recon.txt); the host's campus stays loaded and saving stays blocked");
+            return false;
         }
 
         public void CancelJoin(string why) { CampusPlugin.GameImpl.Join.Cancel(why); }

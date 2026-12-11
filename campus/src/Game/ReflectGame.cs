@@ -18,7 +18,8 @@ namespace TpcCoop.Game
             _version = version;
             Resolve();
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            Join = new JoinMachine(new PendingJoinSteps(), () => clock.Elapsed.TotalSeconds, () => _version);
+            JoinSteps = new PendingJoinSteps();
+            Join = new JoinMachine(JoinSteps, () => clock.Elapsed.TotalSeconds, () => _version);
         }
 
         /// <summary>Set by the GameTime postfix in Patches; cleared when it is destroyed or a level unloads.</summary>
@@ -80,19 +81,26 @@ namespace TpcCoop.Game
         public long Balance
         {
             get { var fm = Names.Singleton(_finance); return fm != null && _balance != null ? Convert.ToInt64(_balance.GetValue(fm, null)) : 0; }
-            set { var fm = Names.Singleton(_finance); if (fm != null && _balance != null && _balance.CanWrite) _balance.SetValue(fm, Convert.ChangeType(value, _balance.PropertyType), null); }
+            set { var fm = Names.Singleton(_finance); if (fm != null && _balance != null && _balance.CanWrite) _balance.SetValue(fm, To(value, _balance.PropertyType), null); }
         }
 
         public int SpeedIndex
         {
             get { return GameTimeObj != null && _speed != null ? Convert.ToInt32(_speed.GetValue(GameTimeObj, null)) : 0; }
-            set { if (GameTimeObj != null && _speed != null && _speed.CanWrite) _speed.SetValue(GameTimeObj, Convert.ChangeType(value, _speed.PropertyType), null); }
+            set { if (GameTimeObj != null && _speed != null && _speed.CanWrite) _speed.SetValue(GameTimeObj, To(value, _speed.PropertyType), null); }
         }
 
         public bool PausedByUser
         {
-            get { return GameTimeObj != null && _paused != null && (bool)_paused.GetValue(GameTimeObj, null); }
-            set { if (GameTimeObj != null && _paused != null && _paused.CanWrite) _paused.SetValue(GameTimeObj, value, null); }
+            get { return GameTimeObj != null && _paused != null && Convert.ToBoolean(_paused.GetValue(GameTimeObj, null)); }
+            set { if (GameTimeObj != null && _paused != null && _paused.CanWrite) _paused.SetValue(GameTimeObj, To(value, _paused.PropertyType), null); }
+        }
+
+        /// <summary>A number or bool converted to a property's type, enums included (Convert.ChangeType cannot make an enum).</summary>
+        public static object To(object value, Type t)
+        {
+            if (t.IsEnum) return Enum.ToObject(t, Convert.ChangeType(value, Enum.GetUnderlyingType(t)));
+            return Convert.ChangeType(value, t);
         }
 
         public void ReadCalendar(out int year, out int month, out int day) { year = 0; month = 0; day = 0; }   // TODO: TimelineManager / academic year
@@ -100,6 +108,7 @@ namespace TpcCoop.Game
 
         /// <summary>Client join steps (src/Shared/Join.cs JoinMachine). The game-specific steps wait for confirmed names.</summary>
         public readonly JoinMachine Join;
+        public readonly IJoinSteps JoinSteps;
 
         public byte[] SaveLevel()
         {
@@ -127,6 +136,6 @@ namespace TpcCoop.Game
         public bool StartCareer() { return false; }
         public void StartLoadHostLevel(CampusSnapshot snap, string scratchPath) { }
         public bool HostLevelUp { get { return false; } }
-        public void StartQuitToMenu() { }
+        public void StartQuitToMenu() { GameRunnerPort.QuitToMenu(); }
     }
 }
