@@ -13,12 +13,22 @@ namespace TwoPointCoop.Mod.Bridge
     {
         const BindingFlags All = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 
+        // Sweep 11 (performance): found fields are kept per (type, name); Get/Set run every second or more in several ticks (time tunnel,
+        // the held new hire in each digest, challenge state). A missing field is looked up again and still throws.
+        static readonly Dictionary<Type, Dictionary<string, FieldInfo>> FieldCache = new Dictionary<Type, Dictionary<string, FieldInfo>>();
+
         public static FieldInfo Field(Type t, string name)
         {
+            Dictionary<string, FieldInfo> byName; FieldInfo f;
+            lock (FieldCache)
+            {
+                if (!FieldCache.TryGetValue(t, out byName)) FieldCache[t] = byName = new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+                if (byName.TryGetValue(name, out f)) return f;
+            }
             for (Type c = t; c != null; c = c.BaseType)
             {
-                FieldInfo f = c.GetField(name, All | BindingFlags.DeclaredOnly);
-                if (f != null) return f;
+                f = c.GetField(name, All | BindingFlags.DeclaredOnly);
+                if (f != null) { lock (FieldCache) byName[name] = f; return f; }
             }
             throw new MissingFieldException(t.FullName, name);
         }

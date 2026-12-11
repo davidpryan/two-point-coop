@@ -41,9 +41,12 @@ namespace TwoPointCoop.Core
         }
 
         /// <summary>One placed item: definition name, half-tile x and z, rotation in degrees.</summary>
-        public static string Item(string def, float x, float z, float rot)
+        public static string Item(string def, float x, float z, float rot) { return Item(def, HalfTile(x), HalfTile(z), Degrees(rot)); }
+
+        /// <summary>The same line from grid values already rounded (<see cref="HalfTile"/>, <see cref="Degrees"/>).</summary>
+        public static string Item(string def, int hx, int hz, int deg)
         {
-            return (def ?? "") + "@" + HalfTile(x).ToString(CultureInfo.InvariantCulture) + "," + HalfTile(z).ToString(CultureInfo.InvariantCulture) + "r" + Degrees(rot).ToString(CultureInfo.InvariantCulture);
+            return (def ?? "") + "@" + hx.ToString(CultureInfo.InvariantCulture) + "," + hz.ToString(CultureInfo.InvariantCulture) + "r" + deg.ToString(CultureInfo.InvariantCulture);
         }
 
         /// <summary>Flags as a string of 0/1 (plots bought, loans active), in list order.</summary>
@@ -52,6 +55,63 @@ namespace TwoPointCoop.Core
             var c = new char[flags.Count];
             for (int i = 0; i < c.Length; i++) c[i] = flags[i] ? '1' : '0';
             return new string(c);
+        }
+    }
+
+    /// <summary>
+    /// Sweep 11 (performance): the digest runs every second on the host and on each client, and a late-game hospital has about 2000
+    /// counted items. This keeps each item's line between digests (keyed by the item object, checked against the definition key and
+    /// the rounded grid values, so the text is exactly what <see cref="DigestLines.Item(string,float,float,float)"/> gives) and only
+    /// builds a new string when one of them changed. Call <see cref="Line"/> for every item of a pass, then <see cref="EndPass"/>:
+    /// items not seen in the pass are forgotten.
+    /// </summary>
+    public sealed class ItemLineCache
+    {
+        sealed class Entry { public string Def, Text; public int X, Z, Deg; }
+        sealed class ByRef : IEqualityComparer<object>
+        {
+            public new bool Equals(object a, object b) { return ReferenceEquals(a, b); }
+            public int GetHashCode(object o) { return System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o); }
+        }
+        Dictionary<object, Entry> _cur = new Dictionary<object, Entry>(new ByRef()), _prev = new Dictionary<object, Entry>(new ByRef());
+        public int Built;   // lines built (not reused) since the cache was made; for tests and the benchmark
+
+        public string Line(object item, string def, float x, float z, float rot)
+        {
+            def = def ?? "";
+            int hx = DigestLines.HalfTile(x), hz = DigestLines.HalfTile(z), deg = DigestLines.Degrees(rot);
+            Entry e;
+            if (!_cur.TryGetValue(item, out e) && _prev.TryGetValue(item, out e)) _cur[item] = e;
+            if (e == null) { e = new Entry(); _cur[item] = e; }
+            else if (e.X == hx && e.Z == hz && e.Deg == deg && string.Equals(e.Def, def, StringComparison.Ordinal)) return e.Text;
+            e.Def = def; e.X = hx; e.Z = hz; e.Deg = deg; e.Text = DigestLines.Item(def, hx, hz, deg); Built++;
+            return e.Text;
+        }
+
+        public void EndPass() { var t = _prev; _prev = _cur; _cur = t; _cur.Clear(); }
+    }
+
+    /// <summary>
+    /// <see cref="DigestLines.Hash"/> with a memory of the last input: the same lines in the same order (the digest walks rooms and
+    /// floor plans in a stable order) give the last value back without sorting or hashing again. The value is always exactly
+    /// DigestLines.Hash of the lines; the given list may be sorted.
+    /// </summary>
+    public sealed class LineHasher
+    {
+        List<string> _last;
+        string _value;
+
+        public string Hash(List<string> lines)
+        {
+            if (_last != null && _last.Count == lines.Count)
+            {
+                int i = 0;
+                while (i < lines.Count && string.Equals(lines[i], _last[i], StringComparison.Ordinal)) i++;
+                if (i == lines.Count) return _value;
+            }
+            if (_last == null) _last = new List<string>(lines); else { _last.Clear(); _last.AddRange(lines); }
+            _value = DigestLines.Hash(lines);
+            return _value;
         }
     }
 

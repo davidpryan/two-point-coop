@@ -34,11 +34,18 @@ namespace TwoPointCoop.Mod.Bridge
 
     public sealed partial class GameBridge
     {
+        // Sweep 11 (performance): the lists are reused, each item's line is kept while it is unchanged (ItemLineCache) and a hash whose
+        // lines are the same as last second is not sorted and computed again (LineHasher). The values are the same as before.
+        readonly List<string> _dhItems = new List<string>(), _dhDesks = new List<string>(), _dhPay = new List<string>();
+        readonly ItemLineCache _dhLines = new ItemLineCache();
+        readonly LineHasher _dhItemHash = new LineHasher(), _dhDeskHash = new LineHasher(), _dhPayHash = new LineHasher();
+
         void DigestHashes(IDictionary<string, string> d)
         {
             var ws = Game.WorldState; var lv = Game.Level;
             if (ws == null || lv == null) return;
-            var items = new List<string>(); var desks = new List<string>();
+            var items = _dhItems; var desks = _dhDesks;
+            items.Clear(); desks.Clear();
             RoomItem held; FloorPlan heldFrom;
             var rooms = DigestRooms(out held, out heldFrom);
             foreach (Room r in rooms)
@@ -58,8 +65,9 @@ namespace TwoPointCoop.Mod.Bridge
                 if (_moveOrigins.TryGetValue(held, out o) && o.Fp != null) AddItemLines(held, o.Fp.GetAnchorWorldPos() + o.Pos, o.Rot, items, desks);
                 else if (held.FloorPlan != null) AddItemLines(held, held.WorldPosition, held.Rotation, items, desks);   // no record: where the cursor has it
             }
-            d["world.itemhash"] = DigestLines.Hash(items);
-            d["world.research"] = DigestLines.Hash(desks);
+            _dhLines.EndPass();
+            d["world.itemhash"] = _dhItemHash.Hash(items);
+            d["world.research"] = _dhDeskHash.Hash(desks);
 
             var plots = new List<bool>();
             foreach (HospitalPlot p in ws.HospitalPlots) plots.Add(p.Bought);
@@ -71,14 +79,14 @@ namespace TwoPointCoop.Mod.Bridge
             if (cm != null)
             {
                 Staff newHire = HeldNewHire();
-                var pay = new List<string>();
+                var pay = _dhPay; pay.Clear();
                 foreach (Staff s in cm.StaffMembers)
                 {
                     if (ReferenceEquals(s, newHire)) continue;
                     int id = Ids.IdOf(s); if (id == 0) continue;
                     pay.Add(Inv.S(id) + ":" + Inv.S(s.GetSalary()));
                 }
-                d["people.salaries"] = DigestLines.Hash(pay);
+                d["people.salaries"] = _dhPayHash.Hash(pay);
             }
         }
 
@@ -99,10 +107,10 @@ namespace TwoPointCoop.Mod.Bridge
             return rooms;
         }
 
-        static void AddItemLines(RoomItem it, Vector3 world, float rot, List<string> items, List<string> desks)
+        void AddItemLines(RoomItem it, Vector3 world, float rot, List<string> items, List<string> desks)
         {
             if (!SimItems.Counted(it)) return;   // the counts' rule: no unpriced or SpawnItem-made (sim) items
-            string line = DigestLines.Item(Defs.Name(it.Definition), world.x, world.z, rot);
+            string line = _dhLines.Line(it, Defs.Name(it.Definition), world.x, world.z, rot);   // = DigestLines.Item(name, x, z, rot)
             items.Add(line);
             var rp = it.GetComponent<ResearchProjectComponent>();
             if (rp != null) desks.Add(line + "=" + (rp.Project == null ? "" : Defs.Name(rp.Project.Definition)));

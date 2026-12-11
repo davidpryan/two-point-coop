@@ -102,9 +102,25 @@ namespace TwoPointCoop.Core
             }
             foreach (string n in names)
             {
-                FieldInfo f = null;
-                for (Type c = t; c != null && f == null; c = c.BaseType) f = c.GetField(n, Any | BindingFlags.DeclaredOnly);
+                FieldInfo f = Find(t, n);
                 if (f != null && Supported(f.FieldType)) yield return f;
+            }
+        }
+
+        // Sweep 11 (performance): the field of a name on a type (any visibility, base classes too; null when none), kept once found.
+        // Sub-goal counters ("sgoal") are encoded every 2 s on the host and applied every second on a client.
+        static readonly Dictionary<Type, Dictionary<string, FieldInfo>> Found = new Dictionary<Type, Dictionary<string, FieldInfo>>();
+
+        static FieldInfo Find(Type t, string name)
+        {
+            lock (Found)
+            {
+                Dictionary<string, FieldInfo> byName; FieldInfo f;
+                if (!Found.TryGetValue(t, out byName)) Found[t] = byName = new Dictionary<string, FieldInfo>(StringComparer.Ordinal);
+                if (byName.TryGetValue(name, out f)) return f;
+                for (Type c = t; c != null && f == null; c = c.BaseType) f = c.GetField(name, Any | BindingFlags.DeclaredOnly);
+                if (f != null) byName[name] = f;   // misses are not kept: names in an Apply blob come from the network
+                return f;
             }
         }
 
@@ -147,8 +163,7 @@ namespace TwoPointCoop.Core
                 int eq = line.IndexOf('=');
                 if (eq <= 0) continue;
                 string name = line.Substring(0, eq), val = line.Substring(eq + 1);
-                FieldInfo f = null;
-                for (Type c = t; c != null && f == null; c = c.BaseType) f = c.GetField(name, Any | BindingFlags.DeclaredOnly);
+                FieldInfo f = Find(t, name);
                 if (f == null || f.IsInitOnly && !f.FieldType.IsArray || !Supported(f.FieldType)) continue;
                 try
                 {

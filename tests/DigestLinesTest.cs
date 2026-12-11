@@ -10,6 +10,49 @@ static class DigestLinesTest
 
     sealed class Obj { public int Gid; public Obj(int g) { Gid = g; } }
 
+    /// <summary>Sweep 11: the per-item line cache and the hash memory give exactly the plain values, pass after pass, while items
+    /// move by float noise, move for real, turn, change definition, come and go, and the walk order changes.</summary>
+    static void CachedSameAsPlain()
+    {
+        var rnd = new Random(11);
+        var items = new List<Obj>(); var def = new List<string>(); var x = new List<float>(); var z = new List<float>(); var rot = new List<float>();
+        for (int i = 0; i < 300; i++) { items.Add(new Obj(i)); def.Add("Def" + rnd.Next(20)); x.Add(rnd.Next(-200, 200) * 0.5f); z.Add(rnd.Next(-200, 200) * 0.5f); rot.Add(rnd.Next(4) * 90f); }
+        var cache = new ItemLineCache(); var hasher = new LineHasher();
+        bool linesSame = true, hashSame = true; int reused = 0;
+        for (int pass = 0; pass < 60; pass++)
+        {
+            int op = pass % 6;
+            for (int k = 0; k < 5; k++)
+            {
+                int i = rnd.Next(items.Count);
+                if (op == 1) x[i] += (float)(rnd.NextDouble() - 0.5) * 0.0004f;   // replay noise: same line
+                else if (op == 2) z[i] += 0.5f;
+                else if (op == 3) rot[i] = rot[i] - 360f + (float)(rnd.NextDouble() - 0.5) * 0.0004f;
+                else if (op == 4) def[i] = "Def" + rnd.Next(20);
+                else if (op == 5) { items.RemoveAt(i); def.RemoveAt(i); x.RemoveAt(i); z.RemoveAt(i); rot.RemoveAt(i); items.Add(new Obj(1000 + pass)); def.Add("New"); x.Add(1f); z.Add(2f); rot.Add(0f); }
+            }
+            if (pass == 30) { items.Reverse(); def.Reverse(); x.Reverse(); z.Reverse(); rot.Reverse(); }
+            var cached = new List<string>(); var plain = new List<string>();
+            int before = cache.Built;
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (pass == 40 && i % 7 == 0) continue;   // a pass that skips some items (they are built again later)
+                string a = cache.Line(items[i], def[i], x[i], z[i], rot[i]), b = DigestLines.Item(def[i], x[i], z[i], rot[i]);
+                if (a != b) linesSame = false;
+                cached.Add(a); plain.Add(b);
+            }
+            cache.EndPass();
+            reused += cached.Count - (cache.Built - before);
+            var again = new List<string>(cached);
+            string want = DigestLines.Hash(plain);
+            if (hasher.Hash(cached) != want) hashSame = false;
+            if (hasher.Hash(again) != want) hashSame = false;   // asked again unchanged: the remembered value
+        }
+        Check(linesSame, "cached item lines are the same text as DigestLines.Item (60 passes of moves, turns, noise, swaps)");
+        Check(hashSame, "LineHasher gives the same value as DigestLines.Hash, changed or not");
+        Check(reused > 60 * 250, "unchanged items reuse their line (" + reused + " reused)");
+    }
+
     public static int Run()
     {
         failed = 0;
@@ -38,6 +81,7 @@ static class DigestLinesTest
         var host = new NetIds<Obj>(); var h1 = new Obj(20); host.Assign(h1);
         Check(ReferenceEquals(LooseBind.Resolve(host, 0, 20, new[] { h1 }, x => x.Gid, false), h1), "host: found by game id even when numbered");
         Check(LooseBind.Resolve(new NetIds<Obj>(), 0, 30, new[] { new Obj(30), new Obj(30) }, x => x.Gid, true) == null, "two with one game id: no guess");
+        CachedSameAsPlain();
         Console.WriteLine(failed == 0 ? "DIGESTLINES PASSED" : "DIGESTLINES: " + failed + " FAILED");
         return failed;
     }
