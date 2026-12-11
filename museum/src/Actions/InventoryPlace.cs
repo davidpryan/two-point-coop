@@ -98,6 +98,25 @@ namespace TpmCoop
             return Items.Spawn(d, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), 0, false);
         }
 
+        /// <summary>MoveItem inv=1 whose item this copy knows: if it is a stored exhibit (Inventory.ReturnedEntities), take it out of
+        /// storage the game's way first (PlaceInventoryItem(Entity), cursor side off: removes it from the stored set and turns its
+        /// object back on). Before, the move put it in the world while it was still listed in storage.</summary>
+        internal static void Unstore(GameItemInstance it)
+        {
+            try
+            {
+                var inv = Inv;
+                if (inv == null || it == null) return;
+                var e = it.Entity;
+                var set = inv.ReturnedEntities;
+                if (set == null || !set.Contains(e)) return;
+                Depth++;
+                try { inv.PlaceInventoryItem(e); }
+                finally { Depth--; }
+            }
+            catch (Exception ex) { CoopPlugin.Error("inventory place unstore", ex); }
+        }
+
         static GameItemInstance FromReturned(Inventory inv, long def)
         {
             var set = inv.ReturnedEntities;
