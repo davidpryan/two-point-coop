@@ -296,6 +296,13 @@ namespace TwoPointCoop.Mod.Bot
                     TestBot.Out("build-room: force=1, local accept refused (CanAfford=" + bp.CanAfford + "); committing through the intercept");
                     bl.TransitionToNullState(true);
                 }
+                // a message dialogue that opened with the accept (NotificationDynamicMessage on day 6 in two PC runs) superPauses the game and
+                // holds the build state: answer it as a time-out would, then accept again
+                if (bl.CurrentState != BuildingLogic.State.Null && !client && Game.GameTime.IsSuperPaused)
+                {
+                    string answered = Steps.AnswerOpenMessage();
+                    if (answered != null) { TestBot.Out("build-room: answered the open message " + answered + "; accepting again"); bl.TryAcceptRoomChanges(); }
+                }
                 if (bl.CurrentState != BuildingLogic.State.Null)
                 {
                     string popup = "";
