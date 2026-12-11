@@ -14,7 +14,7 @@ barrier joined timeout=600
 
 [host] build-room GPOffice auto 5 5
 [host] build-room Pharmacy auto 6 6 critical=0
-[host] build-room GPOffice auto 5 5 critical=0
+[host] build-room GPOffice auto 6 6 critical=0
 [host] build-room StaffRoom auto 6 6 critical=0
 [host] place-item Reception auto 0
 [host] place-item Bench auto 0 critical=0

@@ -8,6 +8,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Fixed: a client starting a marketing campaign was always refused by the host ("unknown marketing item or campaign"). Campaigns are now looked up by their real type.
+
 ## Hospital 0.10.2 (2026-12-10)
 
 - Co-op core (all three mods): every action a player takes shows in the activity feed. A modified client could hide

@@ -22,6 +22,9 @@ barrier joined timeout=600
 [host] build-room Research auto 7 7 critical=0
 [host] build-room StaffRoom auto 6 6 critical=0
 [host] build-room Marketing auto 6 6 critical=0
+# Ward: the room kind with the diagnosis/treatment use type and extra staff slots (a GPOffice has neither). XRay: machines to repair and upgrade.
+[host] build-room Ward auto 8 8 critical=0
+[host] build-room XRay auto 7 7 critical=0
 [host] place-item Reception auto 0
 [host] hire Doctor room=GPOffice
 [host] hire Doctor
@@ -43,19 +46,19 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] room-setting GPOffice high critical=0
 barrier a1 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
-[client] room-setting GPOffice extra critical=0
+[client] room-setting Ward extra critical=0
 barrier a2 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
-[client] room-setting GPOffice diag critical=0
+[client] room-setting Ward diag critical=0
 barrier a3 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
-[client] room-setting GPOffice diag critical=0
+[client] room-setting Ward diag critical=0
 barrier a4 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
-[client] room-setting GPOffice treat critical=0
+[client] room-setting Ward treat critical=0
 barrier a5 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
-[client] room-setting GPOffice treat critical=0
+[client] room-setting Ward treat critical=0
 barrier a6 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
 [client] room-setting Pharmacy high critical=0
@@ -201,6 +204,7 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [host] loan take critical=0
 [host] policy StaffPromotion critical=0
 [host] staff-jobs Nurse critical=0
+[host] research shelve critical=0
 [host] research select critical=0
 [host] rename staff Nurse Nurse_Host critical=0
 [host] hire Doctor critical=0

@@ -678,7 +678,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 if (!GameBridge.Active) return true;
                 int id = GameBridge.Instance.Nid(__instance.Item); if (id == 0) return !GameBridge.IsClient;
-                return !GameBridge.Gate(ActionKind.StartCampaign, Intercepts.Args("item", Intercepts.S(id), "def", Defs.Name(campaign), "duration", Intercepts.S(duration)));
+                return !GameBridge.Gate(ActionKind.StartCampaign, Intercepts.Args("item", Intercepts.S(id), "def", Defs.Name(campaign), "dtype", campaign.GetType().Name, "duration", Intercepts.S(duration)));
             }
             catch (Exception ex) { Log.Error("Bridge_StartCampaign", ex); return true; }
         }
