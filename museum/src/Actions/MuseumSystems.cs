@@ -132,7 +132,19 @@ namespace TpmCoop
         // ---- host state
 
         /// <summary>Additive HostState.Extra keys (called from MuseumBridge.ReadHostState / ApplyHostState).</summary>
+        // ReadHostState is polled every 50 ms for the critical key, and these values only go out with the 4 Hz host state: they are
+        // read at most every 0.2 s and copied from the cache in between (docs/SESSION.md rule 9).
+        static readonly Dictionary<string, string> _extra = new Dictionary<string, string>();
+        static float _extraAt = -1000f;
+
         public static void ReadExtra(Dictionary<string, string> x)
+        {
+            float now = Sys.Now;
+            if (now - _extraAt >= 0.2f || now < _extraAt) { _extraAt = now; _extra.Clear(); ReadExtraNow(_extra); }
+            foreach (var kv in _extra) x[kv.Key] = kv.Value;
+        }
+
+        static void ReadExtraNow(Dictionary<string, string> x)
         {
             try
             {
