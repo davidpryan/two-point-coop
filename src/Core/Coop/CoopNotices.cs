@@ -136,6 +136,10 @@ namespace TwoPointCoop.Core.Coop
         public static string PlainReason(string why)
         {
             if (string.IsNullOrEmpty(why)) return why;
+            // an exception text from the host's apply ("StaffOutfit failed: NullReferenceException: ...") is for the log, not players
+            if (why.IndexOf("Exception", StringComparison.Ordinal) >= 0) return "something went wrong on the host's side (it is in the host's log)";
+            if (why.StartsWith("invalid placement", StringComparison.OrdinalIgnoreCase)) return "it can't go there";
+            if (why.StartsWith("no upgrade to cancel", StringComparison.OrdinalIgnoreCase)) return "there is no upgrade in progress to cancel";
             string r = TileRx.Replace(why, "");
             r = AffordRx.Replace(r, m => { long v; return long.TryParse(m.Groups[1].Value, out v) ? "can't afford " + Money(v) : m.Value; });
             r = r.Replace("cannot afford", "can't afford");

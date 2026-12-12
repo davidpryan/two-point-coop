@@ -178,7 +178,13 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 var type = (StaffDefinition.Type)Inv.I(a.Get("type"));
                 var cm = Game.Level.CharacterManager;
-                foreach (Staff s in cm.StaffMembers.ToArray()) if (s.Definition._type == type) s.Visual.SetCustomisationOption(opt, s);
+                foreach (Staff s in cm.StaffMembers.ToArray())
+                    if (s.Definition._type == type && VisualLive(s))
+                    {
+                        // one staff member whose visual is going (walking out after a fire) must not stop the rest (PC run: NRE in ApplyModularAssets)
+                        try { s.Visual.SetCustomisationOption(opt, s); }
+                        catch (Exception ex) { Log.Write("BRIDGE outfit: skipped " + s.Name + " (" + ex.GetType().Name + ")"); }
+                    }
                 switch (type)
                 {
                     case StaffDefinition.Type.Doctor: cm.DefaultDoctorCustomisationOption = opt; break;
@@ -189,9 +195,21 @@ namespace TwoPointCoop.Mod.Bridge
                 return true;
             }
             Staff one = Find<Staff>(a.Get("staff"));
-            if (one == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
-            one.Visual.SetCustomisationOption(opt, one);
+            if (one == null) { refuse = "that staff member has left"; return false; }
+            if (IsLeaving(one) || !VisualLive(one)) { refuse = "that staff member is leaving"; return false; }
+            try { one.Visual.SetCustomisationOption(opt, one); }
+            catch (NullReferenceException)
+            {
+                // the character's model is being torn down (PC run coop-random: a janitor just fired); nothing to dress
+                refuse = "that staff member is leaving"; return false;
+            }
             return true;
+        }
+
+        /// <summary>The staff member still has a model to dress (a despawning character's visual or its GameObject is gone).</summary>
+        static bool VisualLive(Staff s)
+        {
+            try { return s != null && s.Visual != null && s.Visual.CharacterGameObject != null && s.Visual.RigGameObject != null; } catch (Exception) { return false; }
         }
 
         // ---- outfits: a refused change is put back ----------------------------------------------------------------------------

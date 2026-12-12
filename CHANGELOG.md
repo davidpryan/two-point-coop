@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.35
+
+- Fixed: a client changing the outfit of a staff member who was walking out (just fired) threw a NullReferenceException in the host's apply. The host refused the request, but the player saw raw exception text. The request is now refused as "that staff member is leaving". A change for every staff member of one type skips anyone whose model is gone. Found in every coop-random run since 0.14.29.
+- Fixed: one character being torn down could end a client's entity apply with a NullReferenceException in set_Position. That character is now skipped and the rest are still applied.
+- Refusal toasts use the same plain words as the feed: "it can't go there" and "there is no upgrade in progress to cancel". A host-side exception reads "something went wrong on the host's side". Test bot: a refusal that carries an exception now fails the step and is never counted as a lost race.
+
 ## Hospital 0.14.34
 
 - Refusals in plain words: "couldn't place a Bench there", "couldn't cancel that upgrade: there is none in progress", and "can't afford $12,500". About 15 common internal reasons were reworded. Tile coordinates no longer appear in player text. The log keeps the raw reason.
