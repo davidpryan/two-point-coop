@@ -6,7 +6,9 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.38
+
+- Refusal toasts and feed lines name DLC requests by feature, e.g. "(shoot pest)", never "(dlc action)".
 
 - Test bot: `start-challenge type=` skips a config from another level that this level cannot run (a time-portal arrival without time portals asserted "Empty list"); `ready-promotion` is host-only (readiness is a host decision) and `promote ... wait=` waits for it to reach the client.
 
