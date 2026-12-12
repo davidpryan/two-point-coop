@@ -33,14 +33,14 @@ barrier staged timeout=600
 expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critical=0
 
 # (1) the client furnishes a room the host deletes
-[client] place-item Bench auto in=Toilets expect=either critical=0
+[client] place-item Plant auto in=Toilets expect=either critical=0
 [host] delete-room Toilets critical=0
 [host] wait-seconds 3
 barrier p1 timeout=300
 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
 
 # (2) the host furnishes a room the client deletes
-[host] place-item Bench auto in=Toilets critical=0
+[host] place-item Plant auto in=Toilets critical=0
 [client] delete-room Toilets expect=either critical=0
 [host] wait-seconds 3
 barrier p2 timeout=300
@@ -48,7 +48,7 @@ expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=9
 
 # (3) the client opens a room for editing while the host places an item in it; then the client gives the room back
 [client] edit-room GPOffice start critical=0
-[host] place-item Bench auto in=GPOffice expect=either critical=0
+[host] place-item Plant auto in=GPOffice expect=either critical=0
 [host] wait-seconds 3
 barrier p3 timeout=300
 [client] edit-room GPOffice cancel critical=0
