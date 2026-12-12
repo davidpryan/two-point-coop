@@ -105,9 +105,8 @@ expect-same-digest keys=pests timeout=30 critical=0
 [host] wait-seconds 2
 barrier shot2 timeout=300
 expect-same-digest keys=pests timeout=30 critical=0
-[host] spawn-pest 1 room=GPOffice
-[host] wait-seconds 2
-barrier pest-race timeout=300
+[host] spawn-pest 2 room=GPOffice
+barrier pest-race timeout=300   # no wait here: a pest lives a few seconds before it hides or times out
 [client] shoot-pest expect=either critical=0
 [host] shoot-pest critical=0
 [host] wait-seconds 2
@@ -134,11 +133,11 @@ expect-same-digest keys=balance,kudosh timeout=60 critical=0
 [host] speed 3
 [host] wait-days 2 timeout=600
 barrier letters timeout=600
-[client] patient-order treatdec choice=1 critical=0
+[client] patient-order treatdec choice=1 wait=60 timeout=90 critical=0
 [host] wait-seconds 2
-[host] patient-order treatdec choice=0 critical=0
-[host] patient-order diag choice=2 critical=0
-[client] patient-order queue critical=0
+[host] patient-order treatdec choice=0 wait=60 timeout=90 critical=0
+[host] patient-order diag choice=2 wait=30 timeout=60 critical=0
+[client] patient-order queue wait=60 timeout=90 critical=0
 [host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0

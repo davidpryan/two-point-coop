@@ -99,12 +99,15 @@ expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
 barrier vip timeout=300
 expect-same-digest keys=challenges timeout=60 critical=0
 [host] start-challenge Epidemic critical=0
-# no wait-days: vaccinate polls for an infected patient (infection comes with the notice, ~20 s in); on a slow link a game day is
-# ~40 s real and the epidemic is over (debrief) before a client step after wait-days 1 can run
+# starting the epidemic super-pauses both games until the host answers its notice; the host's wait-days answers it and runs
+# while the client's vaccinate polls (no barrier between them), so the client catches the infection before a slow-link debrief
 barrier epidemic timeout=600
 expect-same-digest keys=challenges timeout=60 critical=0
+# the client is told why its game is frozen (the host's open notice), while the host leaves it open
+[client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0
+barrier banner-seen timeout=120
 [client] vaccinate critical=0
-[host] wait-seconds 3
+[host] wait-days 1 timeout=600
 barrier vaccinated timeout=300
 expect-same-digest keys=people.patients,challenges timeout=90 critical=0
 # no challenge config is an emergency (start-challenge list: VIPs, earthquakes, epidemics, special patients): an earthquake breaks items
