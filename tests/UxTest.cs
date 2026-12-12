@@ -84,7 +84,9 @@ static class UxTest
         Check(CoopText.RefusalLine(Act(ActionKind.ItemMaintenance), "no upgrade to cancel") == "couldn't cancel that upgrade: there is none in progress"
             && CoopText.RefusalLine(Act(ActionKind.BuildRoom), "that spot overlaps the GP's Office (tile -3,-4)") == "had a build room request refused: that spot overlaps the GP's Office"
             && CoopText.RefusalLine(Act(ActionKind.BuildRoom), "cannot afford 12500") == "had a build room request refused: can't afford $12,500"
-            && CoopText.Money(1234567) == "$1,234,567" && CoopText.PlainReason("staff limit reached").StartsWith("you have"), "refusal reasons in plain words");
+            && CoopText.Money(1234567) == "$1,234,567" && CoopText.PlainReason("staff limit reached").StartsWith("you have")
+            && CoopText.PlainReason("StaffOutfit failed: NullReferenceException: x").StartsWith("something went wrong")
+            && CoopText.RefusedText(Act(ActionKind.MoveItem), "invalid placement: Invalid start location(s)") == "The host couldn't do that (move item): it can't go there", "refusal reasons in plain words");
         { var tf = new TimeFeedFold(3);
           Func<string,PlayerAction> Q = v => Act(ActionKind.HospitalPolicy, "name", "StaffLeaveRooms", "value", v);
           for (int i = 0; i < 12; i++) tf.Add(1, "B", Q(i % 2 == 0 ? "1" : "0"), i * 0.3);

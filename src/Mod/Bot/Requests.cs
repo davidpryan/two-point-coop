@@ -74,6 +74,8 @@ namespace TwoPointCoop.Mod.Bot
             }
             c.Note = n + " request(s) [" + kinds + "]: " + applied + " applied, " + refused + " refused, " + (n - applied - refused) + " waiting for the host";
             if (refused > 0)
+                // a refusal that carries an exception is a host bug, never a lost race (PC run: StaffOutfit NREs counted as passes)
+                if (why != null && why.IndexOf("Exception", StringComparison.Ordinal) >= 0) return StepResult.Fail(what + ": the host threw: " + why);
                 return wantRefusal || either ? StepResult.Pass(what + ": refused by the host" + (either ? " (lost the race)" : " as expected") + " (" + why + ")") : StepResult.Fail(what + ": the host refused: " + why);
             if (applied + refused < n) return StepResult.Pending;
             if (wantRefusal) return StepResult.Fail(what + ": expected a refusal but the host applied it");

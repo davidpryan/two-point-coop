@@ -374,7 +374,10 @@ namespace TwoPointCoop.Mod.Bridge
                         ApplySimProps(c, e.Props);
                         // never yank a character the local player is carrying (CursorStaffHeld drives its position every frame)
                         if (c is Staff && c.GetComponent<StaffPickedUpState>() != null) continue;
-                        if ((c.Position - pos).sqrMagnitude > 16f) { c.Position = pos; snapped++; }
+                        // a character being torn down (despawn, walking out) has no transform left: skip it, not the rest of the list
+                        // (PC run 0.14.27 coop-suite: one NullReferenceException in set_Position ended the whole apply)
+                        try { if ((c.Position - pos).sqrMagnitude > 16f) { c.Position = pos; snapped++; } }
+                        catch (NullReferenceException) { Log.Write("BRIDGE entities: skipped " + e.NetId + " (no transform: being removed)"); }
                         continue;
                     }
                     missing++;
