@@ -37,6 +37,10 @@ namespace TwoPointCoop.Mod.Bridge
         internal static int LocalPauseScope;
         /// <summary>Client: the host's sim is stopped by a local pause of the host (menu, map, popup), see Bridge_UpdateTimeScale.</summary>
         internal static bool HostFrozen;
+        /// <summary>Client: what holds the host's game (the title of its open message, e.g. an epidemic notice), or "" (a menu, the map).</summary>
+        internal static string HostFrozenWhy = "";
+        /// <summary>Client: when HostFrozen last turned on (realtime), for the banner's delay.</summary>
+        internal static float HostFrozenSince;
         static float _hostStateAt;
         /// <summary>True when a game intercept should act (networked role and not inside our own apply).</summary>
         internal static bool Active { get { return Instance != null && Instance.Role != CoopRole.Solo && ApplyDepth == 0; } }
@@ -212,6 +216,8 @@ namespace TwoPointCoop.Mod.Bridge
                     s.SpeedIndex = gt.TimeScaleIndex; s.Paused = gt.IsPausedByUser;
                     // stopped for a reason other than the shared user pause (pause-time menu, map, popup): clients must stop too
                     s.Extra["frozen"] = !gt.IsPausedByUser && Time.timeScale == 0f ? "1" : "0";
+                    // what holds it, for the clients' banner (PC run 0.14.28: an epidemic notice froze both games with no word why)
+                    s.Extra["frozenWhy"] = s.Extra["frozen"] == "1" && gt.IsSuperPaused ? OpenMessageTitle() : "";
                 }
                 var mg0 = Game.Level == null ? null : Game.Level.Metagame;
                 if (mg0 != null) s.Extra["kudosh"] = Inv.S(mg0.TotalSilver());
@@ -244,7 +250,8 @@ namespace TwoPointCoop.Mod.Bridge
                     if (gt.IsPausedByUser != s.Paused) gt.IsPausedByUser = s.Paused;
                     bool frozen = s.Extra.ContainsKey("frozen") && s.Extra["frozen"] == "1";
                     _hostStateAt = Time.realtimeSinceStartup;
-                    if (frozen != HostFrozen) { HostFrozen = frozen; Refl.Call(gt, "UpdateTimeScale"); }
+                    string why; HostFrozenWhy = frozen && s.Extra.TryGetValue("frozenWhy", out why) && why != null ? why : "";
+                    if (frozen != HostFrozen) { HostFrozen = frozen; if (frozen) HostFrozenSince = Time.realtimeSinceStartup; Refl.Call(gt, "UpdateTimeScale"); }
                 }
             }
             catch (Exception ex) { Log.Error("ApplyHostState", ex); }
@@ -322,6 +329,18 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>Client, once per frame: a frozen flag must not outlive the host's messages (session closed while the host sat in a menu).</summary>
+        /// <summary>The title of the message dialogue that holds the game superPaused, or "" when none is open.</summary>
+        internal static string OpenMessageTitle()
+        {
+            try
+            {
+                var n = Game.Level == null ? null : Game.Level.Notifications;
+                NotificationMessage m = n == null ? null : Refl.Get(Refl.Get(n, "_messagePresenter"), "_currentOpenMessage") as NotificationMessage;
+                return m == null ? "" : (m.GetTitleText() ?? "");
+            }
+            catch (Exception) { return ""; }
+        }
+
         internal void HostFrozenWatchdog()
         {
             if (!HostFrozen || Time.realtimeSinceStartup - _hostStateAt < 3f) return;
