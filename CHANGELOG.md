@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.33
+
+- Feed: "moved the Bench" now names the item. "an edit lock request" gets the right article. An invalid placement reads "couldn't move the Bench there", and the game's raw reason goes to the log only. Repeated policy toggles fold into one line, like pause.
+
 ## Hospital 0.14.32
 
 - Feed: a burst of pause, resume or speed changes now shows one line with the final state, after 3 s of quiet, and nothing if the burst ends where it started. Opening, closing or selling a room and selling an item now name the room or item.
