@@ -54,7 +54,7 @@ namespace TwoPointCoop.Mod
         /// <summary>Shows a notice on screen for a few seconds. Main thread only.</summary>
         public static void Toast(string text, ToastKind kind)
         {
-            try { Toasts.Add(text, kind, Time.realtimeSinceStartup); } catch (Exception) { }
+            try { if (!Toasts.Add(text, kind, Time.realtimeSinceStartup)) return; } catch (Exception) { }
             Bot.MessageLog.Add("toast", kind + " " + text);
         }
 
@@ -527,7 +527,7 @@ namespace TwoPointCoop.Mod
                 if (dir == null) { Toast("Could not write the desync report", ToastKind.Error); return; }
                 LastReportDir = dir;
                 Log.Write("[coop] desync report " + id + " written to " + dir);
-                Toast("Desync report saved: " + dir, ToastKind.Good);
+                Toast("Desync report saved: " + System.IO.Path.GetFileName(dir.TrimEnd('\\', '/')), ToastKind.Good);
             }
             catch (Exception ex) { Log.Write("desync report failed: " + ex.Message); Toast("Could not write the desync report", ToastKind.Error); }
         }
