@@ -16,6 +16,8 @@ STEP_COVERS = {
     "speed": ["SetSpeed"], "pause": ["SetPause"], "ticket": ["SetPrice"],
     "hire": ["HireStaff"], "sell-item": ["SellItem"],
 }
+# "room-plan copy|move"
+ROOMPLAN_COVERS = {"copy": ["BuildRoom"], "move": ["room.move"]}
 # "force <name>" -> decision domains it triggers on the host
 FORCE_COVERS = {
     "vip": ["visitor.vip"], "inspection": ["visitor.inspection"], "sponsor": ["sponsor.random"],
@@ -58,6 +60,7 @@ def scenario_cover():
             elif verb in STEP_COVERS: hit = STEP_COVERS[verb]
             elif verb == "force" and len(toks) > 1: hit = FORCE_COVERS.get(toks[1].lower(), [])
             elif verb == "fuzz": hit = FUZZ_COVERS
+            elif verb == "room-plan": hit = ROOMPLAN_COVERS.get(toks[1].lower() if len(toks) > 1 else "copy", [])
             for h in hit: cov.setdefault(h, set()).add(name)
     return cov
 

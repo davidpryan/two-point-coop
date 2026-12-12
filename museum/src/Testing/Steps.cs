@@ -20,7 +20,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
-            "hire", "sell-item", "act", "force", "fuzz", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
+            "hire", "sell-item", "act", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "include", "section", // handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
@@ -78,6 +78,7 @@ namespace TpmCoop.Testing
                 case "ticket": return Ticket(c);
                 case "hire": return Hire(c);
                 case "act": return Act(c);
+                case "room-plan": return RoomPlanStep(c);
                 case "force": return Force(c);
                 case "fuzz": return Fuzz.Run(c);
                 case "leave": CoopCfg.Ctl.Leave(); return StepResult.Pass("left; " + StatusLine());
@@ -527,6 +528,12 @@ namespace TpmCoop.Testing
                     }
                     return best == long.MaxValue ? null : best.ToString(Inv);
                 }
+                if (v == "$newroom")
+                {
+                    long best = 0;
+                    foreach (var r in GameIds.All<RoomInstance>()) { if (r == null) continue; long id = GameIds.HostId(r); if (id > best) best = id; }
+                    return best > 0 ? best.ToString(Inv) : null;
+                }
                 if (v == "$item" || v == "$room")
                 {
                     long best = long.MaxValue;
@@ -603,5 +610,65 @@ namespace TpmCoop.Testing
             catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }
             return StepResult.Pass(what + " generated");
         }
+
+        /// <summary>"room-plan copy|move [src=$room] [dx=12] [dz=0]": copy = a BuildRoom request for a copy of the source room
+        /// (floor area, room and its items) moved dx/dz world units; move = a room.move request that moves the source room itself.
+        /// Builds the same RoomPlan blob the room cursor's intercept sends (Building.cs). No placement check: pick a free spot.
+        /// Then waits for n.rooms to go up (copy) or the room to stand at the new spot (move).</summary>
+        static StepResult RoomPlanStep(StepCtx c)
+        {
+            if (Runner.FatalError != null) return StepResult.Fail("co-op stopped: " + Runner.FatalError);
+            if (!Settled(c)) return StepResult.Pending;
+            string mode = c.Line.Arg(0, "copy");
+            var s = Runner.Session;
+            if (s == null) return StepResult.Fail("room-plan needs a co-op session");
+            string v; long n;
+            long rooms = TryGet("n.rooms", out v) && long.TryParse(v, NumberStyles.Integer, Inv, out n) ? n : -1;
+            if (c.State.ContainsKey("sent"))
+            {
+                if (mode == "copy") { c.Note = "n.rooms " + rooms + ", was " + c.Get<long>("before"); return rooms > c.Get<long>("before") ? StepResult.Pass(c.Note) : StepResult.Pending; }
+                var fa0 = GameIds.FloorArea(c.Get<long>("area"));
+                if (fa0 == null) return StepResult.Fail("the room's floor area is gone");
+                var want = c.Get<V3w>("want");
+                var lp = fa0.LocalPosition;
+                c.Note = "at " + lp.x.ToString("0.0", Inv) + "," + lp.z.ToString("0.0", Inv) + ", want " + want.X.ToString("0.0", Inv) + "," + want.Z.ToString("0.0", Inv);
+                return Math.Abs(lp.x - want.X) < 0.05 && Math.Abs(lp.z - want.Z) < 0.05 ? StepResult.Pass(c.Note) : StepResult.Pending;
+            }
+            string srcId = Resolve(c.Line.Opt("src", "$room"));
+            var room = srcId == null ? null : GameIds.Room(Sys.L(srcId));
+            if (room == null) return StepResult.Fail("no source room (" + c.Line.Opt("src", "$room") + ")");
+            var fa = room.FloorArea;
+            if (fa == null) return StepResult.Fail("the source room has no floor area");
+            var plan = RoomPlan.Capture(fa, room);
+            float dx = (float)c.Line.OptNum("dx", 12), dz = (float)c.Line.OptNum("dz", 0);
+            plan.Lp = new unitycore::UnityEngine.Vector3(plan.Lp.x + dx, plan.Lp.y, plan.Lp.z + dz);
+            plan.Full = false;
+            PlayerAction a;
+            if (mode == "copy")
+            {
+                plan.AreaId = 0; plan.RoomId = 0;
+                foreach (var it in plan.Items) it.Id = 0;
+                a = new PlayerAction { Kind = ActionKind.BuildRoom };
+                a.Args["cost"] = plan.Cost.ToString(Inv);
+                c.State["before"] = rooms;
+            }
+            else if (mode == "move")
+            {
+                a = new PlayerAction { Kind = ActionKind.GameSpecific };
+                a.Args["op"] = "room.move";
+                a.Args["area"] = fa.ID.ToString(Inv);
+                c.State["area"] = fa.ID;
+                c.State["want"] = new V3w { X = plan.Lp.x, Z = plan.Lp.z };
+            }
+            else return StepResult.Fail("usage: room-plan copy|move [src=$room] [dx=12] [dz=0]");
+            a.Blob = plan.ToBytes();
+            if (Bot.Role == "client") { var b = MuseumBridge.Instance; if (b != null) a.Player = b.LocalPlayer; }
+            s.Submit(a);
+            c.State["sent"] = true;
+            c.Note = mode + " sent";
+            return StepResult.Pending;
+        }
+
+        sealed class V3w { public float X, Z; }
 }
 }
