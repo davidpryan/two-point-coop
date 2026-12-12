@@ -136,12 +136,22 @@ barrier letters timeout=600
 [client] patient-order treatdec choice=1 wait=60 timeout=90 critical=0
 [host] wait-seconds 2
 [host] patient-order treatdec choice=0 wait=60 timeout=90 critical=0
-[host] patient-order diag choice=2 wait=30 timeout=60 critical=0
+[host] seed-letter wait=60 timeout=90 critical=0   # a diagnosis letter on demand (natural ones are rare in a young hospital)
+[host] wait-seconds 2
+barrier seeded timeout=300
+[client] patient-order diag choice=2 wait=30 timeout=60 critical=0
 [client] patient-order queue wait=60 timeout=90 critical=0
 [host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+# (7) a promotion: the doctor is made ready on both copies (as enough experience does), the client promotes them
 [host] speed 1
+ready-promotion Doctor critical=0
+barrier ready-promo timeout=300
+[client] promote Doctor critical=0
+[host] wait-seconds 3
+barrier promoted timeout=300
+expect-same-digest keys=people.staff,people.salaries,balance timeout=90 critical=0
 expect-no-resync critical=0
 section end
 quit
