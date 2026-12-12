@@ -93,6 +93,12 @@ namespace TwoPointCoop.Core.Coop
             return "The host couldn't do that (" + what + "): " + reason;
         }
 
+        /// <summary>A refusal that only means "already done" (a second fire of a staff member who is leaving): neither a toast nor a feed line.</summary>
+        public static bool IsSilentRefusal(PlayerAction a, string reason)
+        {
+            return a != null && a.Kind == ActionKind.FireStaff && reason != null && reason.IndexOf("already leaving", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
         public static bool IsPermissionRefusal(string reason)
         {
             return reason != null && reason.StartsWith("the host has not allowed", StringComparison.OrdinalIgnoreCase);

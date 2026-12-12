@@ -189,14 +189,16 @@ namespace TwoPointCoop.Mod.Net
                     else if (k == "back") CoopUi.Toast("The host is back", ToastKind.Good);
                 };
             }
-            CoopUi.ResetSession();
+            CoopUi.ResetSession(); _pauseFeed.Clear();
             session.ActionApplied += (pl, nm, a) =>
             {
                 string line = ActivityText.Describe(a, ActionNoun);
+                if (line != null && a.Kind == ActionKind.SetPause && !_pauseFeed.Allow(pl, Time.realtimeSinceStartup)) line = null;   // pause toggles: one line per 10 s
                 if (line != null) CoopUi.Activity(pl, nm, line);
             };
             session.ClientActionRefused += (a, nm, why) =>
             {
+                if (CoopText.IsSilentRefusal(a, why)) return;
                 float tnow = Time.realtimeSinceStartup;
                 if (tnow - _lastRefusalFeed < 2f) return;   // a refused action can repeat (a drag, a held key): one quiet line per 2 s
                 _lastRefusalFeed = tnow;
@@ -227,7 +229,7 @@ namespace TwoPointCoop.Mod.Net
             session.PlayerJoined += (i, n) => Log.Write("[coop] player " + i + " joined: " + n);
             session.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; Log.Write("[coop] player " + i + " left: " + n); bridge.ReleaseEditLocks(i); };
             GameBridge.PlayerNameOf = i => { if (i == session.LocalIndex) return bridge.LocalName; foreach (var p in session.Players) if (p.Index == i) return p.Name; return null; };
-            session.ActionRefused += (a, r) => { Log.Write("[coop] action " + a.Kind + " refused: " + r); CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
+            session.ActionRefused += (a, r) => { Log.Write("[coop] action " + a.Kind + " refused: " + r); if (!CoopText.IsSilentRefusal(a, r)) CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
             session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
             session.ActionRefused += (a, r) => RestoreIfOptimistic(session, a, r);
             if (host)
@@ -257,6 +259,23 @@ namespace TwoPointCoop.Mod.Net
                     return LocalRoomName(plan.RoomDef) ?? ActivityText.Clean(plan.RoomDef);
                 }
                 if (a.Kind == ActionKind.PlaceItem) return LocalItemName(a.Get("def"));
+                var gb = GameBridge.Instance;
+                switch (a.Kind)
+                {
+                    case ActionKind.AssignStaffJob: case ActionKind.StaffJobs: case ActionKind.StaffOutfit:
+                    {
+                        var st = gb == null || string.IsNullOrEmpty(a.Get("staff")) ? null : gb.Find<TH20.Staff>(a.Get("staff"));
+                        string nm = st == null ? null : st.Name;
+                        return string.IsNullOrEmpty(nm) ? null : nm;
+                    }
+                    case ActionKind.RoomCosmetic: case ActionKind.RoomSetting:
+                    {
+                        var rm = gb == null || string.IsNullOrEmpty(a.Get("room")) ? null : gb.Find<TH20.Room>(a.Get("room"));
+                        string nm = rm == null || rm.Definition == null ? null : rm.Definition.GetLocalisedName();
+                        return string.IsNullOrEmpty(nm) ? null : nm;
+                    }
+                    case ActionKind.SetPrice: return LocalPriceName(a.Get("type"), a.Get("def"));
+                }
             }
             catch (Exception) { }
             return null;
@@ -270,6 +289,22 @@ namespace TwoPointCoop.Mod.Net
             return string.IsNullOrEmpty(n) ? null : n;
         }
 
+        /// <summary>The player-facing name of a price-modifier definition (an illness, treatment...): its LocalisedString Name, null when unknown.</summary>
+        static string LocalPriceName(string type, string def)
+        {
+            Type t = string.IsNullOrEmpty(type) ? null : typeof(TH20.Room).Assembly.GetType(type);
+            object d = t == null || string.IsNullOrEmpty(def) ? null : Defs.Find(t, def);
+            if (d == null) return null;
+            try
+            {
+                var il = d as TH20.IllnessDefinition;
+                string tr = il == null ? null : il.Name.Translation;
+                if (!string.IsNullOrEmpty(tr)) return tr;
+            }
+            catch (Exception) { }
+            return null;
+        }
+
         static string LocalItemName(string key)
         {
             var d = string.IsNullOrEmpty(key) ? null : Defs.Find<TH20.RoomItemDefinition>(key);
@@ -277,6 +312,7 @@ namespace TwoPointCoop.Mod.Net
             return string.IsNullOrEmpty(n) ? null : n;
         }
 
+        readonly PauseFeedGate _pauseFeed = new PauseFeedGate(10.0);
         float _lastRestore = -100f, _lastRefusalFeed = -100f;
 
         /// <summary>Optimistic local changes (policy, cosmetics, queue moves, staff jobs and sliders) stay on screen while the request is out. When the

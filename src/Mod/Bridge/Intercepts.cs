@@ -548,6 +548,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 if (!GameBridge.Active) return true;
                 int id = GameBridge.Instance.Nid(staff); if (id == 0) return !GameBridge.IsClient;
+                if (GameBridge.IsClient && GameBridge.IsLeaving(staff)) return false;   // a second fire of a leaving staff member: the host would refuse it
                 return !GameBridge.Gate(ActionKind.FireStaff, Intercepts.Args("staff", Intercepts.S(id)));
             }
             catch (Exception ex) { Log.Error("Bridge_StaffFired", ex); return true; }
@@ -569,6 +570,7 @@ namespace TwoPointCoop.Mod.Bridge
                 object owner = Intercepts.LambdaOwner(inst);
                 var staff = owner == null ? null : Refl.Get(owner, "_staff") as Staff;
                 if (staff == null) return true;
+                if (GameBridge.IsLeaving(staff)) { if (closeMenu) { var lm = owner as SelectMenuBase; if (lm != null) lm.CloseMenu(); } return false; }   // already walking out: nothing to ask the host
                 int id = GameBridge.Instance.Nid(staff);
                 if (id == 0) { Log.Write("BRIDGE fire blocked: staff has no NetId"); return false; }
                 GameBridge.Gate(ActionKind.FireStaff, Intercepts.Args("staff", Intercepts.S(id)));

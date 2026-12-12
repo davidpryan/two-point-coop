@@ -243,16 +243,7 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         /// <summary>The title of the message dialogue that holds the game superPaused, or "" when none is open.</summary>
-        internal static string OpenMessageTitle()
-        {
-            try
-            {
-                var n = Game.Level.Notifications;
-                NotificationMessage m = n == null ? null : Bridge.Refl.Get(Bridge.Refl.Get(n, "_messagePresenter"), "_currentOpenMessage") as NotificationMessage;
-                return m == null ? "" : (m.GetTitleText() ?? "");
-            }
-            catch (System.Exception) { return ""; }
-        }
+        internal static string OpenMessageTitle() { return Bridge.GameBridge.OpenMessageTitle(); }
 
         /// <summary>Open menus that pause the game clock (IPauseTimeMenu), by type name, comma separated.</summary>
         static string PauseTimeMenus()

@@ -13,6 +13,7 @@ namespace TwoPointCoop.Mod
     internal static class LifecycleUi
     {
         static int _errors;
+        static string _lastText;
         static GUIStyle _style;   // built once (OnGUI runs several times a frame; a new style each call was garbage every frame)
 
         public static void Draw(float w)
@@ -26,6 +27,8 @@ namespace TwoPointCoop.Mod
                 var s = CoopRunner.Session;
                 bool connected = s != null && s.State == ClientState.Active;
                 string text = GameBridge.LifecycleBanner;
+                if (connected && string.IsNullOrEmpty(text)) text = FrozenText();
+                if (connected && text != _lastText) { _lastText = text; if (!string.IsNullOrEmpty(text)) Bot.MessageLog.Add("banner", text); }   // not the reconnect countdown
                 if (!connected) text = CoopRunner.Phase;
                 if (string.IsNullOrEmpty(text)) return;
                 if (!connected) text = "Not connected to the host. This hospital is paused and nothing here is saved.  " + text;
@@ -49,6 +52,17 @@ namespace TwoPointCoop.Mod
                 if (GUI.Button(new Rect(r.xMax - 170f, r.y + 16f, 160f, 32f), "Return to the main menu")) ctl.Leave();
             }
             catch (Exception ex) { if (_errors++ < 3) Log.Error("lifecycle ui", ex); }
+        }
+
+        /// <summary>The host's game is held by a message or menu (HostState "frozen"), so this one is too: say why, after 2 s so a
+        /// popup the host closes at once doesn't flash a banner.</summary>
+        static string FrozenText()
+        {
+            if (!GameBridge.HostFrozen || Time.realtimeSinceStartup - GameBridge.HostFrozenSince < 2f) return null;
+            string why = GameBridge.HostFrozenWhy;
+            return string.IsNullOrEmpty(why)
+                ? "Paused while the host has a menu or the map open."
+                : "Paused until the host answers \"" + why + "\".";
         }
 
         /// <summary>"Keep playing solo": save the host's hospital as this player's own (GameBridge.KeepPlayingSolo), then leave co-op
