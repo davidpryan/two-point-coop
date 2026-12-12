@@ -1,187 +1,188 @@
-﻿[16:29:04.321] AUTOTEST START scenario=coop-pairs role=Client game=1.30.0 time=2026-12-11T16:29:04
-[16:29:04.325] SCENARIO coop-pairs from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-pairs.txt, 95 steps
-[16:29:04.326] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
-[16:29:07.342] STEP 1 (line 9): log coop-pairs starting as %role
-[16:29:07.345] LOG coop-pairs starting as Client
-[16:29:07.345] PASS 1 log coop-pairs starting as %role
-[16:29:07.346] SKIP 2 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
-[16:29:07.346] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
-[16:29:07.346] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
-[16:29:07.348] STEP 5 (line 13): [client] wait-session timeout=900
-[16:29:37.917] UI toast: Good Joined the host's game as player 2
-[16:29:38.104] PASS 5 [client] wait-session timeout=900 [30.8 s] :: joined as player 1, in level 915
-[16:29:38.115] STEP 6 (line 14): [client] wait-until in-level timeout=300
-[16:29:38.116] PASS 6 [client] wait-until in-level timeout=300
-[16:29:38.147] STEP 7 (line 15): barrier joined timeout=900
-[16:29:38.183] PASS 7 barrier joined timeout=900 :: barrier 'joined' released by the host after 0.0 s
-[16:29:38.218] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
-[16:29:38.218] SKIP 9 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
-[16:29:38.219] SKIP 10 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
-[16:29:38.219] SKIP 11 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
-[16:29:38.219] SKIP 12 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
-[16:29:38.219] SKIP 13 [host] place-item Reception auto 0 :: role filter [host] does not match Client
-[16:29:38.220] SKIP 14 [host] place-item Bench auto 0 :: role filter [host] does not match Client
-[16:29:38.220] SKIP 15 [host] place-item Bench auto 0 :: role filter [host] does not match Client
-[16:29:38.221] SKIP 16 [host] fill-applicants Doctor 3 :: role filter [host] does not match Client
-[16:29:38.221] SKIP 17 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
-[16:29:38.221] SKIP 18 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
-[16:29:38.222] SKIP 19 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
-[16:29:38.222] SKIP 20 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
-[16:29:38.222] SKIP 21 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
-[16:29:38.222] STEP 22 (line 32): barrier staged timeout=600
-[16:29:38.637] UI feed: A built a GP's Office
-[16:29:38.862] UI feed: A built a Pharmacy
-[16:29:38.993] UI feed: A built a Staff Room
-[16:29:39.650] UI feed: A built Toilets
-[16:29:39.936] UI feed: A built Toilets
-[16:29:44.073] UI feed: A placed a Reception
-[16:29:44.334] UI feed: A placed a Bench
-[16:29:44.371] UI feed: A placed a Bench
-[16:29:44.496] UI feed: A hired a Doctor
-[16:29:44.499] UI feed: A hired a Doctor
-[16:29:44.503] UI feed: A hired a Nurse
-[16:29:44.524] UI feed: A hired an Assistant
-[16:29:44.557] UI feed: A hired a Janitor
-[16:29:44.587] PASS 22 barrier staged timeout=600 [6.4 s] :: barrier 'staged' released by the host after 6.4 s
-[16:29:44.619] STEP 23 (line 33): expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critical=0
-[16:29:44.767] UI feed: A sold a room
-[16:29:45.081] PASS 23 expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critical=0 [0.5 s] :: matches host at #25 (balance,rooms,items,world.items,staff) after 2 ask(s), 0.5 s
-[16:29:45.112] STEP 24 (line 36): [client] place-item Bench auto in=Toilets expect=either critical=0
-[16:29:45.368] UI feed: B placed a Wall Plant
-[16:29:45.369] PASS 24 [client] place-item Bench auto in=Toilets expect=either critical=0 [0.3 s] :: place-item (Wall Plant (Bench is not for Toilets) in Toilets at -4,-3 (8 tries), balance 2961397 -> 2961397): 1 request(s) applied by the host after 0.3 s
-[16:29:45.393] SKIP 25 [host] delete-room Toilets critical=0 :: role filter [host] does not match Client
-[16:29:45.394] SKIP 26 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:29:45.394] STEP 27 (line 39): barrier p1 timeout=300
-[16:29:47.827] PASS 27 barrier p1 timeout=300 [2.4 s] :: barrier 'p1' released by the host after 2.4 s
-[16:29:47.861] STEP 28 (line 40): expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
-[16:29:47.893] PASS 28 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #26 (balance,rooms,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
-[16:29:47.927] SKIP 29 [host] place-item Bench auto in=Toilets critical=0 :: role filter [host] does not match Client
-[16:29:47.928] STEP 30 (line 44): [client] delete-room Toilets expect=either critical=0
-[16:29:48.181] UI feed: A placed a Wall Plant
-[16:29:48.415] UI feed: B sold a room
-[16:29:48.420] PASS 30 [client] delete-room Toilets expect=either critical=0 [0.5 s] :: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.5 s
-[16:29:48.426] SKIP 31 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:29:48.428] STEP 32 (line 46): barrier p2 timeout=300
-[16:29:51.360] PASS 32 barrier p2 timeout=300 [2.9 s] :: barrier 'p2' released by the host after 2.9 s
-[16:29:51.394] STEP 33 (line 47): expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
-[16:29:51.428] PASS 33 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #31 (balance,rooms,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
-[16:29:51.460] STEP 34 (line 50): [client] edit-room GPOffice start critical=0
-[16:29:51.575] UI feed: A placed a Wall Plant
-[16:29:51.576] PASS 34 [client] edit-room GPOffice start critical=0 [0.1 s] :: lock granted, editor open
-[16:29:51.593] SKIP 35 [host] place-item Bench auto in=GPOffice expect=either critical=0 :: role filter [host] does not match Client
-[16:29:51.593] SKIP 36 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:29:51.593] STEP 37 (line 53): barrier p3 timeout=300
-[16:29:54.526] PASS 37 barrier p3 timeout=300 [2.9 s] :: barrier 'p3' released by the host after 2.9 s
-[16:29:54.560] STEP 38 (line 54): [client] edit-room GPOffice cancel critical=0
-[16:29:55.559] PASS 38 [client] edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
-[16:29:55.593] SKIP 39 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:29:55.593] STEP 40 (line 56): barrier p3b timeout=300
-[16:29:57.626] PASS 40 barrier p3b timeout=300 [2.0 s] :: barrier 'p3b' released by the host after 2.0 s
-[16:29:57.660] STEP 41 (line 57): expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
-[16:29:57.693] PASS 41 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #34 (rooms,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
-[16:29:57.727] STEP 42 (line 59): [client] edit-room GPOffice start critical=0
-[16:29:57.760] PASS 42 [client] edit-room GPOffice start critical=0 :: lock granted, editor open
-[16:29:57.793] STEP 43 (line 60): [client] wait-seconds 2
-[16:29:59.794] PASS 43 [client] wait-seconds 2 [2.0 s]
-[16:29:59.828] STEP 44 (line 61): barrier p3-held timeout=300
-[16:29:59.861] PASS 44 barrier p3-held timeout=300 :: barrier 'p3-held' released by the host after 0.0 s
-[16:29:59.894] SKIP 45 [host] place-item Bench auto in=GPOffice expect=refused critical=0 :: role filter [host] does not match Client
-[16:29:59.894] STEP 46 (line 63): barrier p3-tried timeout=300
-[16:30:00.161] PASS 46 barrier p3-tried timeout=300 [0.3 s] :: barrier 'p3-tried' released by the host after 0.3 s
-[16:30:00.194] STEP 47 (line 64): [client] edit-room GPOffice cancel critical=0
-[16:30:01.194] PASS 47 [client] edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
-[16:30:01.228] SKIP 48 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:01.229] STEP 49 (line 66): barrier p3c timeout=300
-[16:30:03.261] PASS 49 barrier p3c timeout=300 [2.0 s] :: barrier 'p3c' released by the host after 2.0 s
-[16:30:03.294] STEP 50 (line 67): expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
-[16:30:03.328] PASS 50 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #36 (rooms,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
-[16:30:03.370] UI feed: A fired a staff member
-[16:30:03.371] SKIP 51 [host] fire-staff Nurse critical=0 :: role filter [host] does not match Client
-[16:30:03.372] STEP 52 (line 71): [client] set-salary Nurse +100 expect=either critical=0
-[16:30:03.394] UI feed: B changed a salary
-[16:30:03.395] PASS 52 [client] set-salary Nurse +100 expect=either critical=0 :: set-salary (request sent: Nurse salary 31344): 1 request(s) applied by the host after 0.0 s
-[16:30:03.427] SKIP 53 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:03.428] STEP 54 (line 73): barrier p4 timeout=300
-[16:30:06.394] PASS 54 barrier p4 timeout=300 [3.0 s] :: barrier 'p4' released by the host after 3.0 s
-[16:30:06.427] STEP 55 (line 74): expect-same-digest keys=staff,people.staff,people.salaries,balance timeout=90 critical=0
-[16:30:06.462] PASS 55 expect-same-digest keys=staff,people.staff,people.salaries,balance timeout=90 critical=0 :: matches host at #41 (staff,people.staff,people.salaries,balance) after 1 ask(s), 0.0 s
-[16:30:06.495] STEP 56 (line 77): [client] fire-staff Assistant expect=either critical=0
-[16:30:06.569] UI feed: B fired a staff member
-[16:30:06.570] PASS 56 [client] fire-staff Assistant expect=either critical=0 [0.1 s] :: fire-staff (request sent: fire Assistant): 1 request(s) applied by the host after 0.1 s
-[16:30:06.595] SKIP 57 [host] rename staff Assistant Asst_Host critical=0 :: role filter [host] does not match Client
-[16:30:06.595] SKIP 58 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:06.595] STEP 59 (line 80): barrier p5 timeout=300
-[16:30:09.528] PASS 59 barrier p5 timeout=300 [2.9 s] :: barrier 'p5' released by the host after 2.9 s
-[16:30:09.562] STEP 60 (line 81): expect-same-digest keys=staff,people.staff,names timeout=90 critical=0
-[16:30:09.630] UI feed: A closed a room
-[16:30:09.929] PASS 60 expect-same-digest keys=staff,people.staff,names timeout=90 critical=0 [0.4 s] :: matches host at #44 (staff,people.staff,names) after 2 ask(s), 0.4 s
-[16:30:09.963] SKIP 61 [host] room-open Pharmacy close critical=0 :: role filter [host] does not match Client
-[16:30:09.963] STEP 62 (line 85): [client] assign-staff Doctor Pharmacy expect=either critical=0
-[16:30:10.031] UI feed: B gave Lara Galaxy a job
-[16:30:10.031] PASS 62 [client] assign-staff Doctor Pharmacy expect=either critical=0 [0.1 s] :: assign-staff (request sent: Doctor dropped into Pharmacy): 1 request(s) applied by the host after 0.1 s
-[16:30:10.062] STEP 63 (line 86): [client] room-setting Pharmacy high expect=either critical=0
-[16:30:10.129] UI feed: B changed a setting of the Pharmacy
-[16:30:10.130] PASS 63 [client] room-setting Pharmacy high expect=either critical=0 [0.1 s] :: room-setting (request sent: Pharmacy high priority True): 1 request(s) applied by the host after 0.1 s
-[16:30:10.161] SKIP 64 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:10.161] STEP 65 (line 88): barrier p6 timeout=300
-[16:30:12.698] PASS 65 barrier p6 timeout=300 [2.5 s] :: barrier 'p6' released by the host after 2.5 s
-[16:30:12.728] STEP 66 (line 89): expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critical=0
-[16:30:12.763] UI feed: A opened a room
-[16:30:12.830] UI feed: A changed who may use a room
-[16:30:13.062] PASS 66 expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critical=0 [0.3 s] :: matches host at #48 (rooms,people.staff,world.roomsettings) after 2 ask(s), 0.3 s
-[16:30:13.096] SKIP 67 [host] room-open Pharmacy open critical=0 :: role filter [host] does not match Client
-[16:30:13.096] SKIP 68 [host] room-who StaffRoom 0 0 critical=0 :: role filter [host] does not match Client
-[16:30:13.096] STEP 69 (line 94): [client] delete-room StaffRoom expect=either critical=0
-[16:30:13.380] UI feed: B sold a room
-[16:30:13.381] PASS 69 [client] delete-room StaffRoom expect=either critical=0 [0.3 s] :: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.3 s
-[16:30:13.387] SKIP 70 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:13.389] STEP 71 (line 96): barrier p7 timeout=300
-[16:30:15.921] PASS 71 barrier p7 timeout=300 [2.5 s] :: barrier 'p7' released by the host after 2.5 s
-[16:30:15.955] STEP 72 (line 97): expect-same-digest keys=rooms,whocanuse,balance timeout=90 critical=0
-[16:30:16.018] UI feed: A sold an item
-[16:30:16.324] PASS 72 expect-same-digest keys=rooms,whocanuse,balance timeout=90 critical=0 [0.4 s] :: matches host at #50 (rooms,whocanuse,balance) after 2 ask(s), 0.4 s
-[16:30:16.358] STEP 73 (line 100): [client] move-item Bench expect=either timeout=30 critical=0
-[16:30:16.413] PASS 73 [client] move-item Bench expect=either timeout=30 critical=0 [0.1 s] :: moved Bench by 0,1 after 1 pickup(s)
-[16:30:16.441] SKIP 74 [host] sell-item Bench critical=0 :: role filter [host] does not match Client
-[16:30:16.441] SKIP 75 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:16.441] STEP 76 (line 103): barrier p8 timeout=300
-[16:30:16.498] UI feed: B moved an item
-[16:30:19.073] PASS 76 barrier p8 timeout=300 [2.6 s] :: barrier 'p8' released by the host after 2.6 s
-[16:30:19.106] STEP 77 (line 104): expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
-[16:30:19.139] PASS 77 expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #54 (balance,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
-[16:30:19.206] SKIP 78 [host] open-hospital :: role filter [host] does not match Client
-[16:30:19.206] SKIP 79 [host] speed 3 :: role filter [host] does not match Client
-[16:30:19.206] SKIP 80 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
-[16:30:19.207] STEP 81 (line 110): barrier patients timeout=600
-[16:30:21.281] PASS 81 barrier patients timeout=600 [2.1 s] :: barrier 'patients' released by the host after 2.1 s
-[16:30:21.329] STEP 82 (line 111): [client] wait-until patients > 0 timeout=180 critical=0
-[16:30:21.331] PASS 82 [client] wait-until patients > 0 timeout=180 critical=0 :: patients=1
-[16:30:21.348] STEP 83 (line 112): [client] send-home critical=0
-[16:30:21.382] UI feed: B sent a patient home
-[16:30:21.385] PASS 83 [client] send-home critical=0 :: send-home (sent home Lloyd Backthumper): 1 request(s) applied by the host after 0.0 s
-[16:30:21.415] SKIP 84 [host] patient-order treat critical=0 :: role filter [host] does not match Client
-[16:30:21.415] SKIP 85 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:21.415] STEP 86 (line 115): barrier p9 timeout=300
-[16:30:24.382] PASS 86 barrier p9 timeout=300 [3.0 s] :: barrier 'p9' released by the host after 3.0 s
-[16:30:24.415] STEP 87 (line 116): expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
-[16:30:24.449] UI feed: A gave Lara Galaxy a job
-[16:30:24.749] PASS 87 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 [0.3 s] :: matches host at #61 (people.patients,outcomes) after 2 ask(s), 0.3 s
-[16:30:24.782] SKIP 88 [host] assign-staff Doctor GPOffice critical=0 :: role filter [host] does not match Client
-[16:30:24.782] STEP 89 (line 120): [client] delete-room GPOffice expect=either critical=0
-[16:30:25.074] UI feed: B sold a room
-[16:30:25.075] PASS 89 [client] delete-room GPOffice expect=either critical=0 [0.3 s] :: delete-room (request sent: delete GPOffice): 1 request(s) applied by the host after 0.3 s
-[16:30:25.104] SKIP 90 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:30:25.104] STEP 91 (line 122): barrier p10 timeout=300
-[16:30:27.504] PASS 91 barrier p10 timeout=300 [2.4 s] :: barrier 'p10' released by the host after 2.4 s
-[16:30:27.537] STEP 92 (line 123): expect-same-digest keys=rooms,people.staff,balance timeout=90 critical=0
-[16:30:27.571] PASS 92 expect-same-digest keys=rooms,people.staff,balance timeout=90 critical=0 :: matches host at #62 (rooms,people.staff,balance) after 1 ask(s), 0.0 s
-[16:30:27.605] SKIP 93 [host] speed 1 :: role filter [host] does not match Client
-[16:30:27.605] STEP 94 (line 125): expect-no-resync critical=0
-[16:30:27.606] PASS 94 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
-[16:30:27.638] UI closed: the host left
-[16:30:27.647] UI toast: Error The host ended the co-op session.
-[16:30:27.648] STEP 95 (line 127): quit
-[16:30:27.648] PASS 95 quit :: quitting the game
-[16:30:27.649] TIMING load=0.9 first-step=3.9 level=35.2 session=35.2 join=- end=84.2 steps=80.3
-[16:30:27.650] TIMING slowest 30.8 s: 5 [client] wait-session timeout=900 | 6.4 s: 22 barrier staged timeout=600 | 3.0 s: 86 barrier p9 timeout=300 | 3.0 s: 54 barrier p4 timeout=300 | 2.9 s: 59 barrier p5 timeout=300
-[16:30:27.651] AUTOTEST DONE pass=50 fail=0 skip=45
+﻿[18:27:31.458] AUTOTEST START scenario=coop-pairs role=Client game=1.30.0 time=2026-12-11T18:27:31
+[18:27:31.462] SCENARIO coop-pairs from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-pairs.txt, 97 steps
+[18:27:31.463] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[18:27:34.473] STEP 1 (line 9): log coop-pairs starting as %role
+[18:27:34.476] LOG coop-pairs starting as Client
+[18:27:34.477] PASS 1 log coop-pairs starting as %role
+[18:27:34.477] SKIP 2 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[18:27:34.477] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[18:27:34.478] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[18:27:34.479] STEP 5 (line 13): [client] wait-session timeout=900
+[18:28:05.035] UI toast: Good Joined the host's game as player 2
+[18:28:05.179] PASS 5 [client] wait-session timeout=900 [30.7 s] :: joined as player 1, in level 915
+[18:28:05.208] STEP 6 (line 14): [client] wait-until in-level timeout=300
+[18:28:05.208] PASS 6 [client] wait-until in-level timeout=300
+[18:28:05.242] STEP 7 (line 15): barrier joined timeout=900
+[18:28:05.275] PASS 7 barrier joined timeout=900 :: barrier 'joined' released by the host after 0.0 s
+[18:28:05.308] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[18:28:05.308] SKIP 9 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[18:28:05.308] SKIP 10 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[18:28:05.308] SKIP 11 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
+[18:28:05.309] SKIP 12 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
+[18:28:05.309] SKIP 13 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[18:28:05.310] SKIP 14 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[18:28:05.310] SKIP 15 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[18:28:05.310] SKIP 16 [host] fill-applicants Doctor 3 :: role filter [host] does not match Client
+[18:28:05.310] SKIP 17 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[18:28:05.311] SKIP 18 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[18:28:05.311] SKIP 19 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[18:28:05.311] SKIP 20 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[18:28:05.311] SKIP 21 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[18:28:05.311] STEP 22 (line 32): barrier staged timeout=600
+[18:28:05.684] UI feed: A built a GP's Office
+[18:28:05.909] UI feed: A built a Pharmacy
+[18:28:06.049] UI feed: A built a Staff Room
+[18:28:06.708] UI feed: A built Toilets
+[18:28:06.963] UI feed: A built Toilets
+[18:28:10.999] UI feed: A placed a Reception
+[18:28:11.258] UI feed: A placed a Bench
+[18:28:11.283] UI feed: A placed a Bench
+[18:28:11.405] UI feed: A hired a Doctor
+[18:28:11.408] UI feed: A hired a Doctor
+[18:28:11.429] UI feed: A hired a Nurse
+[18:28:11.463] UI feed: A hired an Assistant
+[18:28:11.496] UI feed: A hired a Janitor
+[18:28:11.524] PASS 22 barrier staged timeout=600 [6.2 s] :: barrier 'staged' released by the host after 6.2 s
+[18:28:11.557] STEP 23 (line 33): expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critical=0
+[18:28:11.711] UI feed: A sold Toilets
+[18:28:12.023] PASS 23 expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critical=0 [0.5 s] :: matches host at #25 (balance,rooms,items,world.items,staff) after 2 ask(s), 0.5 s
+[18:28:12.054] STEP 24 (line 36): [client] place-item Bench auto in=Toilets expect=either critical=0
+[18:28:12.221] PASS 24 [client] place-item Bench auto in=Toilets expect=either critical=0 :: place-item (Wall Plant (Bench is not for Toilets) in Toilets at -4,-3 (8 tries), balance 2961521 -> 2961521): refused by the host (lost the race) ()
+[18:28:12.226] SKIP 25 [host] delete-room Toilets critical=0 :: role filter [host] does not match Client
+[18:28:12.226] SKIP 26 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:12.227] STEP 27 (line 39): barrier p1 timeout=300
+[18:28:12.268] UI feed: B placed a Wall Plant
+[18:28:14.793] PASS 27 barrier p1 timeout=300 [2.6 s] :: barrier 'p1' released by the host after 2.6 s
+[18:28:14.826] STEP 28 (line 40): expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
+[18:28:14.860] PASS 28 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #26 (balance,rooms,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
+[18:28:14.893] SKIP 29 [host] place-item Bench auto in=Toilets critical=0 :: role filter [host] does not match Client
+[18:28:14.893] STEP 30 (line 44): [client] delete-room Toilets expect=either critical=0
+[18:28:14.894] PASS 30 [client] delete-room Toilets expect=either critical=0 :: delete-room (request sent: delete Toilets): refused by the host (lost the race) ()
+[18:28:14.926] SKIP 31 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:14.926] STEP 32 (line 46): barrier p2 timeout=300
+[18:28:15.141] UI feed: A placed a Wall Plant
+[18:28:15.416] UI feed: B sold Toilets
+[18:28:18.288] PASS 32 barrier p2 timeout=300 [3.4 s] :: barrier 'p2' released by the host after 3.4 s
+[18:28:18.322] STEP 33 (line 47): expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
+[18:28:18.354] PASS 33 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #31 (balance,rooms,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
+[18:28:18.388] STEP 34 (line 50): [client] edit-room GPOffice start critical=0
+[18:28:18.517] UI feed: A placed a Wall Plant
+[18:28:18.518] PASS 34 [client] edit-room GPOffice start critical=0 [0.1 s] :: lock granted, editor open
+[18:28:18.534] SKIP 35 [host] place-item Bench auto in=GPOffice expect=either critical=0 :: role filter [host] does not match Client
+[18:28:18.534] SKIP 36 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:18.534] STEP 37 (line 53): barrier p3 timeout=300
+[18:28:21.501] PASS 37 barrier p3 timeout=300 [3.0 s] :: barrier 'p3' released by the host after 3.0 s
+[18:28:21.535] STEP 38 (line 54): [client] edit-room GPOffice cancel critical=0
+[18:28:22.567] PASS 38 [client] edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[18:28:22.601] SKIP 39 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:22.602] STEP 40 (line 56): barrier p3b timeout=300
+[18:28:24.601] PASS 40 barrier p3b timeout=300 [2.0 s] :: barrier 'p3b' released by the host after 2.0 s
+[18:28:24.635] STEP 41 (line 57): expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
+[18:28:24.668] PASS 41 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #34 (rooms,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
+[18:28:24.701] STEP 42 (line 59): [client] edit-room GPOffice start critical=0
+[18:28:24.735] PASS 42 [client] edit-room GPOffice start critical=0 :: lock granted, editor open
+[18:28:24.768] STEP 43 (line 60): [client] wait-seconds 2
+[18:28:26.801] PASS 43 [client] wait-seconds 2 [2.0 s]
+[18:28:26.834] STEP 44 (line 61): barrier p3-held timeout=300
+[18:28:26.867] PASS 44 barrier p3-held timeout=300 :: barrier 'p3-held' released by the host after 0.0 s
+[18:28:26.901] SKIP 45 [host] place-item Bench auto in=GPOffice expect=refused critical=0 :: role filter [host] does not match Client
+[18:28:26.901] STEP 46 (line 63): barrier p3-tried timeout=300
+[18:28:27.201] PASS 46 barrier p3-tried timeout=300 [0.3 s] :: barrier 'p3-tried' released by the host after 0.3 s
+[18:28:27.234] STEP 47 (line 64): [client] edit-room GPOffice cancel critical=0
+[18:28:28.235] PASS 47 [client] edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[18:28:28.269] SKIP 48 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:28.269] STEP 49 (line 66): barrier p3c timeout=300
+[18:28:30.302] PASS 49 barrier p3c timeout=300 [2.0 s] :: barrier 'p3c' released by the host after 2.0 s
+[18:28:30.335] STEP 50 (line 67): expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
+[18:28:30.376] UI feed: A fired a staff member
+[18:28:30.669] PASS 50 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0 [0.3 s] :: matches host at #40 (rooms,items,world.items,world.itemhash) after 2 ask(s), 0.3 s
+[18:28:30.701] SKIP 51 [host] fire-staff Nurse critical=0 :: role filter [host] does not match Client
+[18:28:30.701] STEP 52 (line 71): [client] set-salary Nurse +100 expect=either critical=0
+[18:28:30.703] PASS 52 [client] set-salary Nurse +100 expect=either critical=0 :: set-salary (request sent: Nurse salary 14133): refused by the host (lost the race) ()
+[18:28:30.734] UI feed: B changed a salary
+[18:28:30.736] SKIP 53 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:30.736] STEP 54 (line 73): barrier p4 timeout=300
+[18:28:33.434] PASS 54 barrier p4 timeout=300 [2.7 s] :: barrier 'p4' released by the host after 2.7 s
+[18:28:33.468] STEP 55 (line 74): expect-same-digest keys=staff,people.staff,people.salaries,balance timeout=90 critical=0
+[18:28:33.802] PASS 55 expect-same-digest keys=staff,people.staff,people.salaries,balance timeout=90 critical=0 [0.3 s] :: matches host at #42 (staff,people.staff,people.salaries,balance) after 2 ask(s), 0.3 s
+[18:28:33.834] STEP 56 (line 77): [client] fire-staff Assistant expect=either critical=0
+[18:28:33.836] PASS 56 [client] fire-staff Assistant expect=either critical=0 :: fire-staff (request sent: fire Assistant): refused by the host (lost the race) ()
+[18:28:33.874] UI feed: B fired a staff member
+[18:28:33.875] SKIP 57 [host] rename staff Assistant Asst_Host critical=0 :: role filter [host] does not match Client
+[18:28:33.875] SKIP 58 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:33.875] STEP 59 (line 80): barrier p5 timeout=300
+[18:28:36.568] PASS 59 barrier p5 timeout=300 [2.7 s] :: barrier 'p5' released by the host after 2.7 s
+[18:28:36.601] STEP 60 (line 81): expect-same-digest keys=staff,people.staff,names timeout=90 critical=0
+[18:28:36.636] UI feed: A closed the Pharmacy
+[18:28:36.935] PASS 60 expect-same-digest keys=staff,people.staff,names timeout=90 critical=0 [0.3 s] :: matches host at #44 (staff,people.staff,names) after 2 ask(s), 0.3 s
+[18:28:36.969] SKIP 61 [host] room-open Pharmacy close critical=0 :: role filter [host] does not match Client
+[18:28:36.969] STEP 62 (line 85): [client] assign-staff Doctor Pharmacy expect=either critical=0
+[18:28:36.970] PASS 62 [client] assign-staff Doctor Pharmacy expect=either critical=0 :: assign-staff (request sent: Doctor dropped into Pharmacy): refused by the host (lost the race) ()
+[18:28:37.004] UI feed: B put Robyn Barnacle to work in the Pharmacy
+[18:28:37.005] STEP 63 (line 86): [client] room-setting Pharmacy high expect=either critical=0
+[18:28:37.006] PASS 63 [client] room-setting Pharmacy high expect=either critical=0 :: room-setting (request sent: Pharmacy high priority True): refused by the host (lost the race) ()
+[18:28:37.036] UI feed: B changed a setting of the Pharmacy
+[18:28:37.036] SKIP 64 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:37.036] STEP 65 (line 88): barrier p6 timeout=300
+[18:28:39.735] PASS 65 barrier p6 timeout=300 [2.7 s] :: barrier 'p6' released by the host after 2.7 s
+[18:28:39.768] STEP 66 (line 89): expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critical=0
+[18:28:39.803] UI feed: A opened the Pharmacy
+[18:28:39.836] UI feed: A changed who may use a room
+[18:28:40.101] PASS 66 expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critical=0 [0.3 s] :: matches host at #48 (rooms,people.staff,world.roomsettings) after 2 ask(s), 0.3 s
+[18:28:40.135] SKIP 67 [host] room-open Pharmacy open critical=0 :: role filter [host] does not match Client
+[18:28:40.135] SKIP 68 [host] room-who StaffRoom 0 0 critical=0 :: role filter [host] does not match Client
+[18:28:40.135] STEP 69 (line 94): [client] delete-room StaffRoom expect=either critical=0
+[18:28:40.136] PASS 69 [client] delete-room StaffRoom expect=either critical=0 :: delete-room (request sent: delete StaffRoom): refused by the host (lost the race) ()
+[18:28:40.168] SKIP 70 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:40.168] STEP 71 (line 96): barrier p7 timeout=300
+[18:28:40.421] UI feed: B sold the Staff Room
+[18:28:42.927] PASS 71 barrier p7 timeout=300 [2.8 s] :: barrier 'p7' released by the host after 2.8 s
+[18:28:42.961] STEP 72 (line 97): expect-same-digest keys=rooms,whocanuse,balance timeout=90 critical=0
+[18:28:43.020] UI feed: A sold a Bench
+[18:28:43.327] PASS 72 expect-same-digest keys=rooms,whocanuse,balance timeout=90 critical=0 [0.4 s] :: matches host at #50 (rooms,whocanuse,balance) after 2 ask(s), 0.4 s
+[18:28:43.360] STEP 73 (line 100): [client] move-item Bench expect=either timeout=30 critical=0
+[18:28:43.415] PASS 73 [client] move-item Bench expect=either timeout=30 critical=0 :: moved Bench by 0,1 after 1 pickup(s)
+[18:28:43.441] SKIP 74 [host] sell-item Bench critical=0 :: role filter [host] does not match Client
+[18:28:43.442] SKIP 75 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:43.443] STEP 76 (line 103): barrier p8 timeout=300
+[18:28:43.530] UI feed: B moved the Bench
+[18:28:46.074] PASS 76 barrier p8 timeout=300 [2.6 s] :: barrier 'p8' released by the host after 2.6 s
+[18:28:46.107] STEP 77 (line 104): expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
+[18:28:46.140] PASS 77 expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0 :: matches host at #54 (balance,items,world.items,world.itemhash) after 1 ask(s), 0.0 s
+[18:28:46.205] SKIP 78 [host] open-hospital :: role filter [host] does not match Client
+[18:28:46.205] SKIP 79 [host] speed 3 :: role filter [host] does not match Client
+[18:28:46.205] SKIP 80 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[18:28:46.205] STEP 81 (line 110): barrier patients timeout=600
+[18:28:48.246] PASS 81 barrier patients timeout=600 [2.0 s] :: barrier 'patients' released by the host after 2.0 s
+[18:28:48.289] STEP 82 (line 111): [client] wait-until patients > 0 timeout=180 critical=0
+[18:28:48.290] PASS 82 [client] wait-until patients > 0 timeout=180 critical=0 :: patients=1
+[18:28:48.316] STEP 83 (line 112): [client] send-home critical=0
+[18:28:48.317] FAIL 83 [client] send-home critical=0 :: send-home (sent home Homer Iceman): the host refused: 
+[18:28:48.346] UI feed: B sent a patient home
+[18:28:48.349] SKIP 84 [host] patient-order treat critical=0 :: role filter [host] does not match Client
+[18:28:48.349] SKIP 85 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:48.351] STEP 86 (line 115): barrier p9 timeout=300
+[18:28:51.347] PASS 86 barrier p9 timeout=300 [3.0 s] :: barrier 'p9' released by the host after 3.0 s
+[18:28:51.379] STEP 87 (line 116): expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+[18:28:51.413] UI feed: A put Robyn Barnacle to work in the GP's Office
+[18:28:51.713] PASS 87 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 [0.3 s] :: matches host at #60 (people.patients,outcomes) after 2 ask(s), 0.3 s
+[18:28:51.746] SKIP 88 [host] assign-staff Doctor GPOffice critical=0 :: role filter [host] does not match Client
+[18:28:51.746] STEP 89 (line 120): [client] delete-room GPOffice expect=either critical=0
+[18:28:51.747] PASS 89 [client] delete-room GPOffice expect=either critical=0 :: delete-room (request sent: delete GPOffice): refused by the host (lost the race) ()
+[18:28:51.780] SKIP 90 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:51.780] STEP 91 (line 122): barrier p10 timeout=300
+[18:28:52.040] UI feed: B sold the GP's Office
+[18:28:54.503] PASS 91 barrier p10 timeout=300 [2.7 s] :: barrier 'p10' released by the host after 2.7 s
+[18:28:54.536] STEP 92 (line 123): expect-same-digest keys=rooms,people.staff,balance timeout=90 critical=0
+[18:28:54.570] PASS 92 expect-same-digest keys=rooms,people.staff,balance timeout=90 critical=0 :: matches host at #61 (rooms,people.staff,balance) after 1 ask(s), 0.0 s
+[18:28:54.604] SKIP 93 [host] speed 1 :: role filter [host] does not match Client
+[18:28:54.604] STEP 94 (line 125): expect-no-resync critical=0
+[18:28:54.604] PASS 94 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[18:28:54.636] STEP 95 (line 128): barrier done timeout=300
+[18:28:54.670] PASS 95 barrier done timeout=300 :: barrier 'done' released by the host after 0.0 s
+[18:28:54.703] SKIP 96 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:28:54.703] STEP 97 (line 130): quit
+[18:28:54.703] PASS 97 quit :: quitting the game
+[18:28:54.705] TIMING load=0.8 first-step=3.8 level=35.0 session=35.0 join=- end=84.1 steps=80.2
+[18:28:54.706] TIMING slowest 30.7 s: 5 [client] wait-session timeout=900 | 6.2 s: 22 barrier staged timeout=600 | 3.4 s: 32 barrier p2 timeout=300 | 3.0 s: 86 barrier p9 timeout=300 | 3.0 s: 37 barrier p3 timeout=300
+[18:28:54.706] AUTOTEST DONE pass=50 fail=1 skip=46

@@ -1,0 +1,855 @@
+Mono path[0] = 'F:/tph-coop-test/A/TPH_Data/Managed'
+Mono config path = 'F:/tph-coop-test/A/MonoBleedingEdge/etc'
+JobSystem: Creating JobQueue using job-worker-count value 2
+[Physics::Module] Initialized MultithreadedJobDispatcher with {0} workers.
+Initialize engine version: 2021.3.45f1 (0da89fac8e79)
+[Subsystems] Discovering subsystems at path F:/tph-coop-test/A/TPH_Data/UnitySubsystems
+GfxDevice: creating device client; threaded=1; jobified=1
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3080 (ID=0x2206)
+    Vendor:   NVIDIA
+    VRAM:     10053 MB
+    Driver:   32.0.16.1088
+Begin MonoManager ReloadAssembly
+
+
+[Manager] Injection...
+[Manager] Initialize.
+[Manager] Version: 0.32.4.0.
+[Manager] OS: Microsoft Windows NT 10.0.26300.0 AMD64.
+[Manager] Net Framework: 4.0.30319.42000.
+[Manager] Unity Engine: 2021.3.451.
+[Manager] Game: Two Point Hospital.
+[Manager] IsSupportOnSessionStart: False.
+[Manager] IsSupportOnSessionStop: False.
+[Manager] Mods path: F:\tph-coop-test\A\Mods.
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-000001BE9F81D250.dll
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-000001BEE4E480B0.dll
+[Manager] Injection successful.
+- Completed reload, in  0.510 seconds
+<RI> Initializing input.
+<RI> Input initialized.
+<RI> Initialized touch support.
+UnloadTime: 0.585200 ms
+[Manager] Starting.
+[Manager] Parsing mods.
+[Manager] Reading file 'F:\tph-coop-test\A\Mods\TwoPointCoop\Info.json'.
+[Manager] Sorting mods.
+[Manager] Loading mods.
+[TwoPointCoop] Version '0.14.35'. Loading.
+[TwoPointCoop] TwoPointCoop 0.14.35 loading
+[TwoPointCoop] coop.cfg read from F:\tph-coop-test\A\coop.cfg: role=Host ip=127.0.0.1 port=7787 allow_untested=False retries=5 retry_seconds=2 retry_max_seconds=30 load_timeout=300 upnp=1
+[TwoPointCoop] Game version 1.30.0 (tested: 1.30.0)
+[TwoPointCoop] [SecondInstance] coop-test.flag found in F:\tph-coop-test\A; 4 patch(es) applied; allow-no-steam=False
+[TwoPointCoop] [LowMemory] low-memory profile on (max fps 30, texture limit 3); muted (test harness)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.QuitIfNotOnSteam()
+[TwoPointCoop] patched TH20.SteamEOSOSManager.DeleteSteamAppIDOrQuit()
+[TwoPointCoop] patched Steamworks.SteamAPI.RestartAppIfNecessary(AppId_t)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.InitialiseAPI()
+[TwoPointCoop] patched TH20.LocalPreferences.LoadOrCreateNew()
+[TwoPointCoop] patched TH20.FinanceManager.ModifyBalance(ModifyBalanceParams)
+[TwoPointCoop] patched TH20.BuildingLogic.ApplyRoomChanges(Room, FloorPlan, IWallVisualOverrideDefinition, IFloorVisualOverrideDefinition)
+[TwoPointCoop] patched TH20.BuildEvents.DeleteRoomInternal(Room)
+[TwoPointCoop] patched TH20.CursorRoomItem.PlaceItem()
+[TwoPointCoop] patched TH20.BuildEvents.CursorDeleteObject(ICursorSelectable)
+[TwoPointCoop] patched TH20.HospitalPlot.Buy()
+[TwoPointCoop] patched TH20.CharacterManager.CreatePatient(IllnessDefinition, Vector3, PatientDefinition, Boolean, Boolean, Int32, String)
+[TwoPointCoop] patched TH20.CharacterManager.DestroyCharacter(Character)
+[TwoPointCoop] patched TH20.CharacterManager.SpawnStaff(JobApplicant, Vector3, Boolean)
+[TwoPointCoop] patched TH20.JobApplicantPool.AddApplicant(Single[], WeightedList`1, CharacterTraitsManager, Metagame, Level)
+[TwoPointCoop] patched TH20.Staff.Fire()
+[TwoPointCoop] patched TH20.GameTime.UpdateTimeScale()
+[TwoPointCoop] patched TH20.TimelineManager.Update(Single)
+[TwoPointCoop] patched TH20.App.Load(SaveFileHeader)
+[TwoPointCoop] patched TH20.App.QuickSaveInstantly()
+[TwoPointCoop] patched TH20.ChallengeSchedule.Play()
+[TwoPointCoop] patched TH20.MainScript.Update()
+[TwoPointCoop] Bridge intercepts installed: 221
+[TwoPointCoop] [coop] ui input gates installed: 14
+[TwoPointCoop] probe mode active, 257 patches; role=Host
+[TwoPointCoop] AUTOTEST AUTOTEST START scenario=coop-random role=Host game=1.30.0 time=2026-12-11T18:20:04
+[TwoPointCoop] AUTOTEST SCENARIO coop-random from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-random.txt, 75 steps
+[TwoPointCoop] AUTOTEST unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[TwoPointCoop] Active.
+[TwoPointCoop] Loading time 0.70 s.
+[Manager] FINISH. SUCCESSFUL LOADED 1/1 MODS.
+
+
+Bootstrapper: Starting; loading SplashScreen
+Start of Early EOS LOG:
+2026-12-11T18:20:01.896 NativePlugin (INFORM): about to look with exists
+2026-12-11T18:20:01.896 NativePlugin (INFORM): Trying to load eos config via dll
+2026-12-11T18:20:01.896 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSGenerated.dll
+2026-12-11T18:20:01.896 NativePlugin (WARNING): No Generated DLL found (Might not be an error)
+2026-12-11T18:20:01.896 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\EpicOnlineServicesConfig.json
+2026-12-11T18:20:01.897 NativePlugin (INFORM): On UnityPluginLoad
+2026-12-11T18:20:01.897 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSSDK-Win64-Shipping.dll
+2026-12-11T18:20:01.898 NativePlugin (INFORM): start eos init
+2026-12-11T18:20:01.898 NativePlugin (INFORM): call EOS_Initialize
+2026-12-11T18:20:01.911 NativePlugin (INFORM): about to look with exists
+2026-12-11T18:20:01.911 NativePlugin (INFORM): Log level config not found, using default log levels
+2026-12-11T18:20:01.911 NativePlugin (INFORM): setting up rtc
+2026-12-11T18:20:01.911 NativePlugin (WARNING): F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\xaudio2_9redist.dll
+2026-12-11T18:20:01.911 NativePlugin (INFORM): about to look with exists
+2026-12-11T18:20:01.912 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\eos_steam_config.json
+2026-12-11T18:20:01.912 LogEOSIntegratedPlatform (Error): Invalid parameter EOS_IntegratedPlatform_Steam_Options.SteamMajorVersion reason: Required to be at least 1.
+2026-12-11T18:20:01.912 LogEOSIntegratedPlatform (Error): Invalid parameter Options reason: failed validation: EOS_InvalidParameters
+2026-12-11T18:20:01.912 NativePlugin (INFORM): run EOS_Platform_Create
+2026-12-11T18:20:01.912 LogEOS (Verbose): Default Network Status: EOS_NS_Online
+2026-12-11T18:20:01.912 LogEOS (Info): [Boot] EOSSDK Version 1.16.3-35276460 booting at 2026-12-12T02:20:01.911Z using CSharp
+2026-12-11T18:20:01.912 LogEOSRTC (Verbose): A background mode has been assigned. BackgroundMode=[LeaveRooms]
+2026-12-11T18:20:01.912 LogEOS (Info): [Boot] EOSSDK Platform Properties [OS=Windows/10.0.26100.10068.64bit, ClientId=xyza7891PTFAgfFcMG7keHKmuvakl6ef, ProductId=eb819c8ea9864363acaeea6cba0232e1, SandboxId=0f4a572a3c1541319db70c3737d3a123, DeploymentId=9ff6d46ca63f4049abfbd7cb50610e39, ProductName=Th20v2, ProductVersion=1.0, IsServer=false, Flags=None]
+2026-12-11T18:20:01.912 LogEOSAnalytics (Info): Start Session (User: ...)
+2026-12-11T18:20:01.912 LogEOSOverlay (Info): OverlayPath registry key found in HKCU
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Overlay library loaded, version ++EOSSDK+Release-Overlay-CL-25975892
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Beginning dxgi factory detour
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Factory detour complete
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Beginning swap chain detour
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Attempting to create swap chain using D3D11
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Successfully created swap chain using D3D11 with feature level b000
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Swapchain detour complete
+2026-12-11T18:20:02.218 LogEOSOverlay (Info): Overlay loaded and initialized
+2026-12-11T18:20:02.218 LogEOSAnalytics (Verbose): Record Event: SDKOverlayComponent.Init <Redacted>
+2026-12-11T18:20:02.218 LogEOSUI (Verbose): Social Overlay: Configuring intent payload handlers for FSocialOverlayJavascript
+2026-12-11T18:20:02.218 LogEOSUI (Warning): Hot key event ignored because there are no known users.
+2026-12-11T18:20:02.227 LogEOSAntiCheat (Info): [AntiCheatClient] Anti-cheat client not available. Verify that the game was started using the anti-cheat bootstrapper if you intend to use it.
+2026-12-11T18:20:02.227 LogEOSRTC (VeryVerbose): RTCPlatform Establish a new game thread id
+2026-12-11T18:20:02.227 LogEOSRTC (Verbose): RTCPlatform RTC has been bound to a game thread id: '5000'
+2026-12-11T18:20:02.228 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Initializing new SharedLibRtcInstance
+2026-12-11T18:20:02.228 LogEOSRTC (Verbose): RTCPlatform Initializing SharedLibRtcInstance
+2026-12-11T18:20:02.228 LogEOSRTC (Info): LibRTCCore: Initializing LibRTC...
+2026-12-11T18:20:02.228 LogEOSRTC (VeryVerbose): RTCPlatform SharedLibRtcInstance has been fully initialized
+2026-12-11T18:20:02.228 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Using new constructed SharedLibRtcInstance
+2026-12-11T18:20:02.228 LogEOSRTC (Verbose): RTCPlatform InitializeLibRtcSession
+2026-12-11T18:20:02.228 LogEOSRTC (VeryVerbose): RTCPlatform Initializing new LibRTC session
+2026-12-11T18:20:02.228 LogEOSRTC (Verbose): RTCPlatform Creating LibRTC session
+2026-12-11T18:20:02.228 LogEOSRTC (VeryVerbose): RTCPlatform LibRTC session has been fully initialized
+End of Early EOS LOG
+Log level config does not exist, using default
+[SecondInstance] Steam API initialised: True
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2 unused Assets to reduce memory usage. Loaded Objects now: 5616.
+Total: 5.438200 ms (FindLiveObjects: 0.226600 ms CreateObjectMapping: 0.201900 ms MarkObjects: 4.992400 ms  DeleteObjects: 0.017000 ms)
+
+12/11/2026 18:20:04 LogEOS(Info): Updating Platform SDK Config, Time: 2.715346
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+12/11/2026 18:20:05 LogEOSOverlay(Info): Probing swap chain to determine device version
+12/11/2026 18:20:05 LogEOSOverlay(Info): Probe complete, determined: D3D11
+12/11/2026 18:20:05 LogEOSOverlay(Info): Window subclass attached to 0000000000810B68
+12/11/2026 18:20:05 LogEOSOverlay(Info): Creating overlay widget manager
+12/11/2026 18:20:05 LogEOSOverlay(Info): Overlay ready. Firing 2 OnReady handlers
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Bootstrapper: SplashScreen loaded; finalising load, and unloading Bootstrapper
+UnloadTime: 2.001200 ms
+SplashScreen: Starting
+SplashScreen: Showing Video
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 5699.
+Total: 6.227700 ms (FindLiveObjects: 0.286700 ms CreateObjectMapping: 0.238000 ms MarkObjects: 5.650500 ms  DeleteObjects: 0.052300 ms)
+
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 5702.
+Total: 5.836400 ms (FindLiveObjects: 0.270200 ms CreateObjectMapping: 0.272600 ms MarkObjects: 5.285800 ms  DeleteObjects: 0.007400 ms)
+
+12/11/2026 18:20:05 LogEOS(Info): SDK Config Platform Update Request Successful, Time: 3.105352
+12/11/2026 18:20:05 LogEOSAnalytics(Info): EOS SDK Analytics disabled for route [1].
+12/11/2026 18:20:05 LogEOS(Info): Updating Product SDK Config, Time: 3.138265
+12/11/2026 18:20:05 LogEOSAnalytics(Info): Start Session (User: ...)
+12/11/2026 18:20:05 LogEOS(Info): SDK Config Product Update Request Successful, Time: 3.571589
+12/11/2026 18:20:05 LogEOS(Info): SDK Config Data - Watermark: -1357737473
+12/11/2026 18:20:05 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 3.571589, Update Interval: 300.565826
+[TwoPointCoop] AUTOTEST STEP 1 (line 8): log coop-random starting as %role
+[TwoPointCoop] AUTOTEST LOG coop-random starting as Host
+[TwoPointCoop] AUTOTEST PASS 1 log coop-random starting as %role
+[TwoPointCoop] AUTOTEST STEP 2 (line 9): [host] new-sandbox balance=5000000 timeout=300
+SplashScreen: Showing Two Point splash
+SplashScreen: Showing Legal splash
+SplashScreen: Starting Main scene load
+SplashScreen: Finalising Main scene load
+DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+SplashScreen: Finished Main scene load. Fading in.
+[OnlineManager] StartPlayfab
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+[Manager] Spawning.
+[TwoPointCoop] App captured; game version 1.30.0 tested=True
+[TwoPointCoop] DLC list:
+    Hospital Pass installed=True
+    Convention-al Rug installed=False
+    Bigfoot installed=False
+    Pebberley Island installed=False
+     installed=False
+    Close Encounters installed=False
+    Retro Item Pack installed=False
+    Exhibition Item Pack installed=False
+    Off The Grid installed=False
+    Culture Shock installed=False
+    Fancy Dress Freebie installed=False
+    SEGA 60th Anniversary installed=False
+    A Stitch in Time installed=False
+    SEGA 60th Anniversary installed=False
+    Two Point Campus Pre-Order installed=False
+    Speedy Recovery installed=False
+Unloading 128 unused Assets to reduce memory usage. Loaded Objects now: 193016.
+Total: 84.849800 ms (FindLiveObjects: 9.017100 ms CreateObjectMapping: 12.141400 ms MarkObjects: 63.239100 ms  DeleteObjects: 0.451200 ms)
+
+[TwoPointCoop] [coop] Steam ready: foutre
+[TwoPointCoop] [coop] Hosting on port 7787
+SplashScreen: Fade in finished. Unloading SplashScreen scene.
+Couldn't create a Convex Mesh from source mesh "A_Map_Hospital_Map_Pin_V1:Map_Pin_V1_1" within the maximum polygons limit (256). The partial hull will be used. Consider simplifying your mesh.
+Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 17 unused Assets to reduce memory usage. Loaded Objects now: 218634.
+Total: 90.507300 ms (FindLiveObjects: 11.203600 ms CreateObjectMapping: 11.569300 ms MarkObjects: 66.795700 ms  DeleteObjects: 0.938400 ms)
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+The character used for Underline is not available in font asset [PalanquinDark-Regular SDF].
+[TwoPointCoop] AUTOTEST sandbox: started GameMode.LoadAsync
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 222430.
+Total: 152.745300 ms (FindLiveObjects: 18.636400 ms CreateObjectMapping: 18.045400 ms MarkObjects: 115.499200 ms  DeleteObjects: 0.563900 ms)
+
+There can be only one active Event System.
+Unloading 7 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 11 unused Assets to reduce memory usage. Loaded Objects now: 228156.
+Total: 112.914000 ms (FindLiveObjects: 13.843600 ms CreateObjectMapping: 15.027900 ms MarkObjects: 83.587000 ms  DeleteObjects: 0.455100 ms)
+
+Unloading 10 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 6 unused Assets to reduce memory usage. Loaded Objects now: 232586.
+Total: 104.542600 ms (FindLiveObjects: 12.025500 ms CreateObjectMapping: 12.991200 ms MarkObjects: 79.005600 ms  DeleteObjects: 0.519800 ms)
+
+[TwoPointCoop] AUTOTEST sandbox: LaunchHospital level=915 save=Autotest_164
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 359 unused Assets to reduce memory usage. Loaded Objects now: 282045.
+Total: 106.459900 ms (FindLiveObjects: 15.608000 ms CreateObjectMapping: 13.047000 ms MarkObjects: 76.983900 ms  DeleteObjects: 0.820600 ms)
+
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale NaN -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=5000000 earned=False regular=False room=null balanceBefore=?
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7228(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8303(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7346(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8367(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7425(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8391(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7552(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8422(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7588(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8453(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7812(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8506(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7940(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8536(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8037(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8588(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8067(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8609(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8191(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8638(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8212(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8666(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8289(Hospital Unbuilt) balanceBefore=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8752(Hospital) balanceBefore=5000000
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/1/1 totalDays=0 balance=5000000
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 9 unused Assets to reduce memory usage. Loaded Objects now: 335338.
+Total: 112.309600 ms (FindLiveObjects: 23.416100 ms CreateObjectMapping: 15.698200 ms MarkObjects: 72.518700 ms  DeleteObjects: 0.676100 ms)
+
+[TwoPointCoop] PROBE App.QuickSaveInstantly balance=5000000
+[TwoPointCoop] [NetSim] simulated network on: 200 +/- 60 ms one way, 5% loss, upload 256 KB/s (test copy)
+[TwoPointCoop] AUTOTEST UI toast: Good Hosting on port 7787
+[TwoPointCoop] [coop] host: listening on 7787 as A
+[TwoPointCoop] BRIDGE sim summary: mstats sent 3
+[TwoPointCoop] [coop] host A: connection 1 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] COVER SetPause p0 ok
+[TwoPointCoop] BRIDGE NetIds epoch 1: 152 objects, 12 applicants (12 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 184646 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 190 KB goes as 147 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] AUTOTEST PASS 2 [host] new-sandbox balance=5000000 timeout=300 [37.2 s] :: level 915 loaded, balance 5000000
+[TwoPointCoop] AUTOTEST STEP 3 (line 10): [host] wait-until in-level timeout=60
+[TwoPointCoop] AUTOTEST PASS 3 [host] wait-until in-level timeout=60
+[TwoPointCoop] AUTOTEST STEP 4 (line 11): [host] wait-session timeout=900
+[TwoPointCoop] [coop] host A: player 1 (B) loaded and in step
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 joined: B
+[TwoPointCoop] AUTOTEST PASS 4 [host] wait-session timeout=900 [5.3 s] :: 1 client(s) active: players 1
+[TwoPointCoop] AUTOTEST SKIP 5 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 7 (line 14): barrier joined timeout=900
+[TwoPointCoop] AUTOTEST PASS 7 barrier joined timeout=900 [0.2 s] :: barrier 'joined' reached by 2 copies after 0.2 s
+[TwoPointCoop] AUTOTEST STEP 8 (line 17): [host] build-room GPOffice auto 5 5
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#8904(GP_s Office) newRoom=False floorPlan=[DESTROYED] balance=5000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5800 earned=False regular=False room=Room#8904(GP_s Office) balanceBefore=5000000
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=153 items=154,155,156,157 done=1
+[TwoPointCoop] COVER BuildRoom p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A built a GP's Office
+[TwoPointCoop] AUTOTEST PASS 8 [host] build-room GPOffice auto 5 5 :: GPOffice at -10,-6 5x5, balance 5000000 -> 4994200
+[TwoPointCoop] AUTOTEST STEP 9 (line 18): [host] build-room StaffRoom auto 6 6 critical=0
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#8995(Staff Room) newRoom=False floorPlan=[DESTROYED] balance=4994200
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5100 earned=False regular=False room=Room#8995(Staff Room) balanceBefore=4994200
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=158 items=159 done=1
+[TwoPointCoop] AUTOTEST UI feed: A built a Staff Room
+[TwoPointCoop] AUTOTEST PASS 9 [host] build-room StaffRoom auto 6 6 critical=0 :: StaffRoom at -10,-1 6x6, balance 4994200 -> 4989100
+[TwoPointCoop] AUTOTEST STEP 10 (line 19): [host] build-room Pharmacy auto 6 6 critical=0
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#9057(Pharmacy) newRoom=False floorPlan=[DESTROYED] balance=4989100
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-7600 earned=False regular=False room=Room#9057(Pharmacy) balanceBefore=4989100
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=160 items=161,162 done=1
+[TwoPointCoop] AUTOTEST UI feed: A built a Pharmacy
+[TwoPointCoop] AUTOTEST PASS 10 [host] build-room Pharmacy auto 6 6 critical=0 :: Pharmacy at -5,-10 6x6, balance 4989100 -> 4981500
+[TwoPointCoop] AUTOTEST STEP 11 (line 20): [host] build-room Toilets auto 4 4 critical=0
+[TwoPointCoop] AUTOTEST build-room: (unnamed required item) at -6,5; trying another spot
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#9868(Toilets) newRoom=False floorPlan=[DESTROYED] balance=4981500
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5600 earned=False regular=False room=Room#9868(Toilets) balanceBefore=4981500
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=163 items=164,165 done=1
+[TwoPointCoop] AUTOTEST UI feed: A built Toilets
+[TwoPointCoop] AUTOTEST PASS 11 [host] build-room Toilets auto 4 4 critical=0 :: Toilets at -6,6 4x4, balance 4981500 -> 4975900
+[TwoPointCoop] PROBE TimelineManager.DayTick date=2/1/1 totalDays=1 balance=4975900
+[TwoPointCoop] AUTOTEST STEP 12 (line 21): [host] place-item Reception auto 0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-1000 earned=False regular=False room=Room#6969(Hospital) balanceBefore=4975900
+[TwoPointCoop] BRIDGE local action PlaceItem (done natively) room=1 def=Item_Reception pos=120,0,122 rot=0 item=166 done=1
+[TwoPointCoop] COVER PlaceItem p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A placed a Reception
+[TwoPointCoop] AUTOTEST PASS 12 [host] place-item Reception auto 0 :: Reception in corridor at -4,-3 rot 0 (109 tries), balance 4975900 -> 4974900
+[TwoPointCoop] AUTOTEST STEP 13 (line 22): [host] place-item Bench auto 0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=4974900
+[TwoPointCoop] BRIDGE local action PlaceItem (done natively) room=1 def=Item_BenchTwoSeater pos=106,0,120 rot=0 item=167 done=1
+[TwoPointCoop] AUTOTEST UI feed: A placed a Bench
+[TwoPointCoop] AUTOTEST PASS 13 [host] place-item Bench auto 0 :: Bench in corridor at -11,-4 rot 0 (9 tries), balance 4974900 -> 4974800
+[TwoPointCoop] AUTOTEST STEP 14 (line 23): [host] fill-applicants Doctor 2
+[TwoPointCoop] AUTOTEST PASS 14 [host] fill-applicants Doctor 2 :: Doctor pool holds 3
+[TwoPointCoop] AUTOTEST STEP 15 (line 24): [host] hire Doctor room=GPOffice timeout=300
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Milo Chunder:
+  Rank: 1
+  Happiness: 78.08241
+  Experience: 186.2647
+  Qualifications: 2 pos=(-13.58, 0.00, -5.40) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=10014 name=Milo Chunder
+[TwoPointCoop] BRIDGE local action HireStaff (done natively) applicant=h1.1 staff=168 pos=-20,0,-11 role=Doctor done=1
+[TwoPointCoop] COVER HireStaff p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A hired a Doctor
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-2821 earned=False regular=True room=null balanceBefore=4974800
+[TwoPointCoop] AUTOTEST PASS 15 [host] hire Doctor room=GPOffice timeout=300 :: Doctor into GPOffice, staff 0 -> 1, balance 4974800 -> 4971979
+[TwoPointCoop] AUTOTEST STEP 16 (line 25): [host] fill-applicants Janitor 3
+[TwoPointCoop] AUTOTEST PASS 16 [host] fill-applicants Janitor 3 :: Janitor pool holds 3
+[TwoPointCoop] AUTOTEST STEP 17 (line 26): [host] hire Janitor timeout=300 critical=0
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Herbie Husky:
+  Rank: 2
+  Happiness: 89.4337
+  Experience: 114.8671
+  Qualifications: 3 pos=(-12.00, 0.00, -20.00) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=10015 name=Herbie Husky
+[TwoPointCoop] BRIDGE local action HireStaff (done natively) applicant=h1.10 staff=169 pos=-12,0,-20 role=Janitor done=1
+[TwoPointCoop] AUTOTEST UI feed: A hired a Janitor
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-2056 earned=False regular=True room=null balanceBefore=4971979
+[TwoPointCoop] AUTOTEST PASS 17 [host] hire Janitor timeout=300 critical=0 :: Janitor into Hospital, staff 1 -> 2, balance 4971979 -> 4969923
+[TwoPointCoop] AUTOTEST STEP 18 (line 27): [host] open-hospital
+[TwoPointCoop] AUTOTEST PASS 18 [host] open-hospital :: OnHospitalOpened raised
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(-91.38, -3.49, -10.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10016 name=Orlagh Cyanide
+[TwoPointCoop] BRIDGE patient emit net=170 charId=10016 name=Orlagh Cyanide sex=Female illness=Illness_Ward_D1_Bedface
+[TwoPointCoop] AUTOTEST STEP 19 (line 28): [host] speed 3
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 19 [host] speed 3 :: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[TwoPointCoop] AUTOTEST STEP 20 (line 29): [host] wait-days 1 timeout=600
+[TwoPointCoop] PROBE TimelineManager.DayTick date=3/1/1 totalDays=2 balance=4969923
+[TwoPointCoop] AUTOTEST PASS 20 [host] wait-days 1 timeout=600 [1.0 s] :: game hours 30.9 -> 54.9 (day 2, 1.0 real s)
+[TwoPointCoop] AUTOTEST STEP 21 (line 30): barrier staged timeout=600
+[TwoPointCoop] AUTOTEST PASS 21 barrier staged timeout=600 :: barrier 'staged' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 22 (line 31): expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[TwoPointCoop] AUTOTEST SKIP 22 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 23 (line 33): [host] random-actions n=25 seed=1
+[TwoPointCoop] AUTOTEST RANDOM seed 1 salt 28009 (Host A): 25 actions from 63
+[TwoPointCoop] AUTOTEST RANDOM 1/25: room-open Toilets open -> skip: room is already open
+[TwoPointCoop] AUTOTEST RANDOM 2/25: research select -> fail: no free research item (every research item is busy; shelve one first)
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=1000 earned=False regular=False room=Room#6969(Hospital) balanceBefore=4969923
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#10071(Toilets) newRoom=False floorPlan=[DESTROYED] balance=4970923
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5600 earned=False regular=False room=Room#10071(Toilets) balanceBefore=4970923
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=171 items=172,173 sell=166 done=1
+[TwoPointCoop] AUTOTEST UI feed: A built Toilets
+[TwoPointCoop] AUTOTEST build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[TwoPointCoop] AUTOTEST RANDOM 3/25: build-room Toilets auto 4 4 -> pass: Toilets at -4,-4 4x4, balance 4969923 -> 4965323
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=4965323
+[TwoPointCoop] BRIDGE local action PlaceItem (done natively) room=1 def=Item_BenchTwoSeater pos=106,0,122 rot=0 item=174 done=1
+[TwoPointCoop] AUTOTEST UI feed: A placed a Bench
+[TwoPointCoop] AUTOTEST RANDOM 4/25: place-item Bench auto 0 -> pass: Bench in corridor at -11,-3 rot 0 (1 tries), balance 4965323 -> 4965223
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-250 earned=False regular=False room=Room#8904(GP_s Office) balanceBefore=4965223
+[TwoPointCoop] BRIDGE local action PlaceItem (done natively) room=153 def=Item_Grid_Flower1 pos=0,0,0 rot=180 item=175 done=1
+[TwoPointCoop] AUTOTEST UI feed: A placed a Wall Plant
+[TwoPointCoop] AUTOTEST RANDOM 5/25: place-item Bench auto in=GPOffice -> pass: Wall Plant (Bench is not for GPOffice) in GPOffice at -10,-6 (3 tries), balance 4965223 -> 4964973
+[TwoPointCoop] AUTOTEST RANDOM 6/25: buy-plot next -> skip: no purchasable plot (all bought, or 'next' out of range)
+[TwoPointCoop] PROBE TimelineManager.DayTick date=4/1/1 totalDays=3 balance=4964973
+[TwoPointCoop] AUTOTEST RANDOM 7/25: edit-room GPOffice cancel -> pass: editor closed
+[TwoPointCoop] AUTOTEST RANDOM 8/25: buy-plot next -> skip: no purchasable plot (all bought, or 'next' out of range)
+[TwoPointCoop] BRIDGE local action ItemMaintenance (done natively) item=162 op=cancelRepair done=1
+[TwoPointCoop] COVER ItemMaintenance.cancelRepair p0 ok
+[TwoPointCoop] AUTOTEST RANDOM 9/25: item-maint any cancelRepair -> pass: cancelRepair on Drug Mixer (native)
+[TwoPointCoop] AUTOTEST RANDOM 10/25: research select -> fail: no free research item (every research item is busy; shelve one first)
+[TwoPointCoop] BRIDGE local action StaffJobs (done natively) staff=169 excl=maint:BrokenMachine was= done=1
+[TwoPointCoop] COVER StaffJobs p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A changed the jobs of Herbie Husky
+[TwoPointCoop] AUTOTEST RANDOM 11/25: staff-jobs Janitor -> pass: Janitor job maint:BrokenMachine excluded
+[TwoPointCoop] AUTOTEST RANDOM 12/25: sell-plot -> fail: usage: sell-plot <index|empty>
+[TwoPointCoop] BRIDGE local action SetPrice (done natively) type=TH20.IllnessDefinition def=Illness_Fracture_D1_DLC1_MenaceElbow value=-10 done=1
+[TwoPointCoop] COVER SetPrice p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A changed the price of Menace Elbow
+[TwoPointCoop] AUTOTEST RANDOM 13/25: set-price first -10 -> pass: price Illness_Fracture_D1_DLC1_MenaceElbow 0 -> -10
+[TwoPointCoop] PROBE CursorRoomItem.PlaceItem item=Bench pos=(-22.00, 0.00, -8.00) rot=0 cost=100 floorPlan=Room_000: Hospital mode=Existing
+[TwoPointCoop] BRIDGE local action MoveItem (done natively) room=1 def=Item_BenchTwoSeater pos=106,0,120 rot=0 nm=Bench item=167 done=1
+[TwoPointCoop] COVER MoveItem p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A moved the Bench
+[TwoPointCoop] AUTOTEST RANDOM 14/25: move-item Bench -> pass: moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)
+[TwoPointCoop] BRIDGE local action StaffBreak (done natively) staff=169 mode=break done=1
+[TwoPointCoop] COVER StaffBreak p0 ok
+[TwoPointCoop] AUTOTEST RANDOM 15/25: staff-break Janitor -> pass: Janitor break toggle (mode Work)
+[TwoPointCoop] AUTOTEST RANDOM 16/25: marketing start -> fail: no free marketing item
+[TwoPointCoop] AUTOTEST RANDOM 17/25: pause off -> pass: IsPausedByUser=False
+[TwoPointCoop] BRIDGE local action SetSalary (done natively) staff=169 salary=13754 silent=0 done=1
+[TwoPointCoop] COVER SetSalary p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A changed a salary
+[TwoPointCoop] AUTOTEST RANDOM 18/25: set-salary Janitor +50 -> pass: Janitor salary 13754
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Willow Pond:
+  Rank: 2
+  Happiness: 75.14274
+  Experience: 274.2862
+  Qualifications: 2 pos=(17.59, 0.00, -9.51) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=10104 name=Willow Pond
+[TwoPointCoop] BRIDGE local action HireStaff (done natively) applicant=h1.11 staff=176 pos=17.5872059,0,-9.514801 role=Janitor done=1
+[TwoPointCoop] AUTOTEST UI feed: A hired a Janitor
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-2161 earned=False regular=True room=null balanceBefore=4964973
+[TwoPointCoop] AUTOTEST RANDOM 19/25: hire Janitor -> pass: Janitor into Hospital, staff 2 -> 3, balance 4964973 -> 4962812
+[TwoPointCoop] BRIDGE local action HospitalPolicy (done natively) name=StaffLeaveRooms value=0 was=1 done=1
+[TwoPointCoop] COVER HospitalPolicy p0 ok
+[TwoPointCoop] AUTOTEST RANDOM 20/25: policy StaffLeaveRooms -> pass: StaffLeaveRooms True -> False
+[TwoPointCoop] BRIDGE local action PatientSendHome (done natively) patient=170 done=1
+[TwoPointCoop] COVER PatientSendHome p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A sent a patient home
+[TwoPointCoop] AUTOTEST RANDOM 21/25: send-home -> pass: sent home Orlagh Cyanide
+[TwoPointCoop] BRIDGE local action FireStaff (done natively) staff=169 done=1
+[TwoPointCoop] COVER FireStaff p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A fired a staff member
+[TwoPointCoop] PROBE Staff.Fire staffId=10015 name=Herbie Husky
+[TwoPointCoop] AUTOTEST RANDOM 22/25: fire-staff Janitor -> pass: Janitor fired, staff 3 -> 3 (leaves after walking out)
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#10151(Toilets) newRoom=False floorPlan=[DESTROYED] balance=4962812
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5600 earned=False regular=False room=Room#10151(Toilets) balanceBefore=4962812
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=177 items=178,179 done=1
+[TwoPointCoop] AUTOTEST UI feed: A built Toilets
+[TwoPointCoop] AUTOTEST RANDOM 23/25: build-room Toilets auto 4 4 -> pass: Toilets at -4,1 4x4, balance 4962812 -> 4957212
+[TwoPointCoop] BRIDGE local action SetSalary (done natively) staff=169 salary=13804 silent=0 done=1
+[TwoPointCoop] AUTOTEST UI feed: A changed a salary
+[TwoPointCoop] AUTOTEST RANDOM 24/25: set-salary Janitor +50 -> pass: Janitor salary 13804
+[TwoPointCoop] BRIDGE local action ItemMaintenance (done natively) item=162 op=upgrade done=1
+[TwoPointCoop] COVER ItemMaintenance.upgrade p0 ok
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-10000 earned=False regular=False room=Room#9057(Pharmacy) balanceBefore=4957212
+[TwoPointCoop] AUTOTEST RANDOM 25/25: item-maint any upgrade -> pass: upgrade on Drug Mixer (native)
+[TwoPointCoop] AUTOTEST PASS 23 [host] random-actions n=25 seed=1 [1.6 s] :: 25 random actions: fail 4, pass 18, skip 3
+[TwoPointCoop] AUTOTEST SKIP 24 [client] random-actions n=25 seed=1 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 25 (line 35): barrier r1 timeout=1800
+[TwoPointCoop] PROBE TimelineManager.DayTick date=5/1/1 totalDays=4 balance=4947212
+[TwoPointCoop] COVER EditLock p1 ok
+[TwoPointCoop] BRIDGE Apply MoveItem refused: invalid placement: Invalid start location(s)
+[TwoPointCoop] COVER MoveItem p1 refused
+[TwoPointCoop] [coop] refused MoveItem from player 1: invalid placement: Invalid start location(s)
+[TwoPointCoop] AUTOTEST UI feed: B couldn't move the Bench there
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Brandy Turbo:
+  Rank: 2
+  Happiness: 79.5857
+  Experience: 60.42332
+  Qualifications: 2 pos=(-14.00, 0.00, 124.00) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=10181 name=Brandy Turbo
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-1354 earned=False regular=True room=null balanceBefore=4947212
+[TwoPointCoop] COVER HireStaff p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B hired an Assistant
+[TwoPointCoop] PROBE TimelineManager.DayTick date=6/1/1 totalDays=5 balance=4945858
+[TwoPointCoop] COVER OpenCloseRoom p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B closed Toilets
+[TwoPointCoop] BRIDGE Apply BuildRoom refused: that spot overlaps the Toilets (tile -4,1)
+[TwoPointCoop] COVER BuildRoom p1 refused
+[TwoPointCoop] [coop] refused BuildRoom from player 1: that spot overlaps the Toilets (tile -4,1)
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=10000 earned=False regular=False room=Room#9057(Pharmacy) balanceBefore=4945858
+[TwoPointCoop] COVER ItemMaintenance.cancelUpgrade p1 ok
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-250 earned=False regular=False room=Room#8904(GP_s Office) balanceBefore=4955858
+[TwoPointCoop] COVER PlaceItem p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B placed a Wall Plant
+[TwoPointCoop] BRIDGE Apply PlaceItem refused: invalid placement: Other item at location
+[TwoPointCoop] COVER PlaceItem p1 refused
+[TwoPointCoop] [coop] refused PlaceItem from player 1: invalid placement: Other item at location
+[TwoPointCoop] PROBE TimelineManager.DayTick date=7/1/1 totalDays=6 balance=4955608
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=4955608
+[TwoPointCoop] AUTOTEST UI feed: B placed a Bench
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Patient#10016 Orlagh Cyanide
+[TwoPointCoop] AUTOTEST UI feed: A changed the staff leave rooms policy
+[TwoPointCoop] PROBE TimelineManager.DayTick date=8/1/1 totalDays=7 balance=4955508
+[TwoPointCoop] AUTOTEST UI feed: B opened Toilets
+[TwoPointCoop] PROBE BuildEvents.DeleteRoomInternal Room#9868(Toilets) balance=4955508
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=5600 earned=False regular=False room=Room#9868(Toilets) balanceBefore=4955508
+[TwoPointCoop] COVER DeleteRoom p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B sold Toilets
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#10214(Toilets) newRoom=False floorPlan=[DESTROYED] balance=4961108
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5600 earned=False regular=False room=Room#10214(Toilets) balanceBefore=4961108
+[TwoPointCoop] COVER BuildRoom p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B built Toilets
+[TwoPointCoop] BRIDGE Apply BuildRoom refused: that spot overlaps the Toilets (tile -2,6)
+[TwoPointCoop] [coop] refused BuildRoom from player 1: that spot overlaps the Toilets (tile -2,6)
+[TwoPointCoop] AUTOTEST UI feed: B had a build room request refused: that spot overlaps the Toilets
+[TwoPointCoop] PROBE BuildEvents.CursorDeleteObject target=RoomItem item=Bench pos=(-22.00, 0.00, -6.00)
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=4955508
+[TwoPointCoop] COVER SellItem p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B sold a Bench
+[TwoPointCoop] COVER RoomCosmetic p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B redecorated the GP's Office
+[TwoPointCoop] BRIDGE Apply BuildRoom refused: that spot overlaps the Toilets (tile -2,6)
+[TwoPointCoop] [coop] refused BuildRoom from player 1: that spot overlaps the Toilets (tile -2,6)
+[TwoPointCoop] BRIDGE Apply BuildRoom refused: that spot overlaps the Toilets (tile -2,6)
+[TwoPointCoop] [coop] refused BuildRoom from player 1: that spot overlaps the Toilets (tile -2,6)
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Sue De La Creme:
+  Rank: 1
+  Happiness: 54.75166
+  Experience: 87.61249
+  Qualifications: 1 pos=(-38.00, 0.00, 124.00) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=10253 name=Sue De La Creme
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-1359 earned=False regular=True room=null balanceBefore=4955608
+[TwoPointCoop] AUTOTEST UI feed: B hired a Janitor
+[TwoPointCoop] BRIDGE Apply SellItem refused: unknown item 174
+[TwoPointCoop] COVER SellItem p1 refused
+[TwoPointCoop] [coop] refused SellItem from player 1: unknown item 174
+[TwoPointCoop] BRIDGE Apply ItemMaintenance refused: no upgrade to cancel
+[TwoPointCoop] COVER ItemMaintenance.cancelUpgrade p1 refused
+[TwoPointCoop] [coop] refused ItemMaintenance from player 1: no upgrade to cancel
+[TwoPointCoop] BRIDGE Apply DeleteRoom refused: unknown room 163
+[TwoPointCoop] COVER DeleteRoom p1 refused
+[TwoPointCoop] [coop] refused DeleteRoom from player 1: unknown room 163
+[TwoPointCoop] AUTOTEST PASS 25 barrier r1 timeout=1800 [3.9 s] :: barrier 'r1' reached by 2 copies after 3.9 s
+[TwoPointCoop] PROBE TimelineManager.DayTick date=9/1/1 totalDays=8 balance=4954249
+[TwoPointCoop] AUTOTEST STEP 26 (line 36): edit-room GPOffice cancel critical=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=10/1/1 totalDays=9 balance=4954249
+[TwoPointCoop] AUTOTEST PASS 26 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed
+[TwoPointCoop] AUTOTEST STEP 27 (line 37): [host] pause off
+[TwoPointCoop] AUTOTEST PASS 27 [host] pause off :: IsPausedByUser=False
+[TwoPointCoop] AUTOTEST STEP 28 (line 38): [host] wait-seconds 5
+[TwoPointCoop] PROBE TimelineManager.DayTick date=11/1/1 totalDays=10 balance=4954249
+[TwoPointCoop] PROBE TimelineManager.DayTick date=12/1/1 totalDays=11 balance=4954249
+[TwoPointCoop] PROBE TimelineManager.DayTick date=13/1/1 totalDays=12 balance=4954249
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Staff#10015 Herbie Husky
+[TwoPointCoop] PROBE TimelineManager.DayTick date=14/1/1 totalDays=13 balance=4954249
+[TwoPointCoop] PROBE TimelineManager.DayTick date=15/1/1 totalDays=14 balance=4954249
+[TwoPointCoop] AUTOTEST PASS 28 [host] wait-seconds 5 [5.0 s]
+[TwoPointCoop] AUTOTEST STEP 29 (line 39): barrier r1-settle timeout=300
+[TwoPointCoop] AUTOTEST PASS 29 barrier r1-settle timeout=300 :: barrier 'r1-settle' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 30 (line 40): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[TwoPointCoop] AUTOTEST SKIP 30 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 31 (line 42): [host] random-actions n=25 seed=2
+[TwoPointCoop] AUTOTEST RANDOM seed 2 salt 28009 (Host A): 25 actions from 63
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST RANDOM 1/25: pause on -> pass: IsPausedByUser=True
+[TwoPointCoop] BRIDGE local action RenameCharacter (done natively) what=character id=176 name=Rnd_Jan done=1
+[TwoPointCoop] COVER RenameCharacter p0 ok
+[TwoPointCoop] AUTOTEST RANDOM 2/25: rename staff Janitor Rnd_Jan -> pass: staff Janitor renamed Rnd_Jan
+[TwoPointCoop] BRIDGE local action FireStaff (done natively) staff=176 done=1
+[TwoPointCoop] AUTOTEST UI feed: A fired a staff member
+[TwoPointCoop] PROBE Staff.Fire staffId=10104 name=Rnd_Jan
+[TwoPointCoop] AUTOTEST RANDOM 3/25: fire-staff Janitor -> pass: Janitor fired, staff 4 -> 4 (leaves after walking out)
+[TwoPointCoop] BRIDGE local action OpenCloseRoom (done natively) room=171 open=0 nm=Toilets done=1
+[TwoPointCoop] COVER OpenCloseRoom p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A closed Toilets
+[TwoPointCoop] AUTOTEST RANDOM 4/25: room-open Toilets close -> pass: Toilets close via the inspector path
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST RANDOM 5/25: speed 3 -> pass: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[TwoPointCoop] BRIDGE local action SetPrice (done natively) type=TH20.IllnessDefinition def=Illness_Fracture_D1_DLC1_MenaceElbow value=0 done=1
+[TwoPointCoop] AUTOTEST UI feed: A changed the price of Menace Elbow
+[TwoPointCoop] AUTOTEST RANDOM 6/25: set-price first +10 -> pass: price Illness_Fracture_D1_DLC1_MenaceElbow -10 -> 0
+[TwoPointCoop] BRIDGE local action ItemMaintenance (done natively) item=162 op=upgrade done=1
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-10000 earned=False regular=False room=Room#9057(Pharmacy) balanceBefore=4954249
+[TwoPointCoop] AUTOTEST RANDOM 7/25: item-maint any upgrade -> pass: upgrade on Drug Mixer (native)
+[TwoPointCoop] BRIDGE local action HospitalPolicy (done natively) name=QueueWarningLength value=7 was=6 done=1
+[TwoPointCoop] AUTOTEST RANDOM 8/25: policy QueueWarningLength 7 -> pass: QueueWarningLength 6 -> 7
+[TwoPointCoop] BRIDGE local action StaffOutfit (done natively) staff=176 option=CustomisationOption_Janitors_V2 done=1
+[TwoPointCoop] COVER StaffOutfit p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A changed the outfit of Rnd_Jan
+[TwoPointCoop] AUTOTEST RANDOM 9/25: staff-outfit Janitor -> pass: Janitor outfit CustomisationOption_Janitors_V2
+[TwoPointCoop] PROBE TimelineManager.DayTick date=16/1/1 totalDays=15 balance=4944249
+[TwoPointCoop] BRIDGE NetIds epoch 1: 179 objects, 7 applicants (7 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 191896 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 197 KB goes as 161 KB (deflated)
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Verbal Diarrhoea pos=(-97.60, 0.00, -0.80) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10254 name=Maisie Thwockhammer
+[TwoPointCoop] BRIDGE patient emit net=187 charId=10254 name=Maisie Thwockhammer sex=Female illness=Illness_Pharm_D2_VerbalDiarrhoea
+[TwoPointCoop] PROBE TimelineManager.DayTick date=17/1/1 totalDays=16 balance=4944249
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] AUTOTEST UI toast: Warn B left
+[TwoPointCoop] PROBE TimelineManager.DayTick date=18/1/1 totalDays=17 balance=4944249
+[TwoPointCoop] AUTOTEST UI feed: A changed the queue warning length policy
+[TwoPointCoop] AUTOTEST RANDOM 10/25: patient-order treatdec choice=1 -> skip: no treatment decision letter waiting (0 notifications) (the other player took it first)
+[TwoPointCoop] AUTOTEST RANDOM 11/25: train-staff -> fail: no available training room
+[TwoPointCoop] BRIDGE local action RoomWhoCanUse (done natively) room=158 group=0 member=0 value=0 done=1
+[TwoPointCoop] COVER RoomWhoCanUse p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A changed who may use a room
+[TwoPointCoop] AUTOTEST RANDOM 12/25: room-who StaffRoom 0 0 -> pass: StaffRoom group 0 member 0 (Doctors): was on
+[TwoPointCoop] BRIDGE local action FireStaff (done natively) staff=176 done=1
+[TwoPointCoop] AUTOTEST UI feed: A fired a staff member
+[TwoPointCoop] PROBE Staff.Fire staffId=10104 name=Rnd_Jan
+[TwoPointCoop] AUTOTEST RANDOM 13/25: fire-staff Janitor -> pass: Janitor fired, staff 4 -> 4 (leaves after walking out)
+[TwoPointCoop] PROBE BuildEvents.DeleteRoomInternal Room#8995(Staff Room) balance=4944249
+[TwoPointCoop] BRIDGE local action DeleteRoom (done natively) room=158 nm=Staff Room done=1
+[TwoPointCoop] COVER DeleteRoom p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A sold the Staff Room
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=5100 earned=False regular=False room=Room#8995(Staff Room) balanceBefore=4944249
+[TwoPointCoop] AUTOTEST RANDOM 14/25: delete-room StaffRoom -> pass: delete StaffRoom
+[TwoPointCoop] PROBE TimelineManager.DayTick date=19/1/1 totalDays=18 balance=4949349
+[TwoPointCoop] [coop] host A: connection 2 opened; waiting for its hello
+[TwoPointCoop] PROBE TimelineManager.DayTick date=20/1/1 totalDays=19 balance=4949349
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE NetIds epoch 1: 178 objects, 7 applicants (7 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 196352 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 202 KB goes as 165 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] AUTOTEST RANDOM 15/25: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[TwoPointCoop] AUTOTEST RANDOM 16/25: room-open Toilets close -> skip: room is already closed
+[TwoPointCoop] BRIDGE local action RenameCharacter (done natively) what=character id=176 name=Rnd_Jan done=1
+[TwoPointCoop] AUTOTEST RANDOM 17/25: rename staff Janitor Rnd_Jan -> pass: staff Janitor renamed Rnd_Jan
+[TwoPointCoop] AUTOTEST RANDOM 18/25: delete-room StaffRoom -> fail: no built room of type 'StaffRoom'
+[TwoPointCoop] BRIDGE local action ItemMaintenance (done natively) item=162 op=repair done=1
+[TwoPointCoop] COVER ItemMaintenance.repair p0 ok
+[TwoPointCoop] AUTOTEST RANDOM 19/25: item-maint any repair -> pass: repair on Drug Mixer (native)
+[TwoPointCoop] PROBE BuildEvents.DeleteRoomInternal Room#10071(Toilets) balance=4949349
+[TwoPointCoop] BRIDGE local action DeleteRoom (done natively) room=171 nm=Toilets done=1
+[TwoPointCoop] AUTOTEST UI feed: A sold Toilets
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=5600 earned=False regular=False room=Room#10071(Toilets) balanceBefore=4949349
+[TwoPointCoop] AUTOTEST RANDOM 20/25: delete-room Toilets -> pass: delete Toilets
+[TwoPointCoop] AUTOTEST RANDOM 21/25: policy QueueWarningLength 7 -> skip: QueueWarningLength is already 7
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=4954949
+[TwoPointCoop] BRIDGE local action PlaceItem (done natively) room=1 def=Item_BenchTwoSeater pos=106,0,122 rot=0 item=188 done=1
+[TwoPointCoop] AUTOTEST UI feed: A placed a Bench
+[TwoPointCoop] AUTOTEST RANDOM 22/25: place-item Bench auto 0 -> pass: Bench in corridor at -11,-3 rot 0 (1 tries), balance 4954949 -> 4954849
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] BRIDGE local action SetPrice (done natively) type=TH20.IllnessDefinition def=Illness_Fracture_D1_DLC1_MenaceElbow value=10 done=1
+[TwoPointCoop] AUTOTEST UI feed: A changed the price of Menace Elbow
+[TwoPointCoop] AUTOTEST RANDOM 23/25: set-price first +10 -> pass: price Illness_Fracture_D1_DLC1_MenaceElbow 0 -> 10
+[TwoPointCoop] BRIDGE local action HospitalPolicy (done natively) name=StaffLeaveRooms value=1 was=0 done=1
+[TwoPointCoop] AUTOTEST RANDOM 24/25: policy StaffLeaveRooms -> pass: StaffLeaveRooms False -> True
+[TwoPointCoop] AUTOTEST RANDOM 25/25: buy-plot next -> skip: no purchasable plot (all bought, or 'next' out of range)
+[TwoPointCoop] AUTOTEST PASS 31 [host] random-actions n=25 seed=2 [6.4 s] :: 25 random actions: fail 2, pass 18, skip 5
+[TwoPointCoop] AUTOTEST SKIP 32 [client] random-actions n=25 seed=2 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 33 (line 44): barrier r2 timeout=1800
+[TwoPointCoop] AUTOTEST UI toast: Warn B left
+[TwoPointCoop] PROBE TimelineManager.DayTick date=21/1/1 totalDays=20 balance=4954849
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(8.40, -3.49, -91.38) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10307 name=Herbert Tingle
+[TwoPointCoop] BRIDGE patient emit net=189 charId=10307 name=Herbert Tingle sex=Male illness=Illness_Ward_D1_Bedface
+[TwoPointCoop] PROBE TimelineManager.DayTick date=22/1/1 totalDays=21 balance=4954849
+[TwoPointCoop] PROBE TimelineManager.DayTick date=23/1/1 totalDays=22 balance=4954849
+[TwoPointCoop] AUTOTEST UI feed: A changed the staff leave rooms policy
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE TimelineManager.DayTick date=24/1/1 totalDays=23 balance=4954849
+[TwoPointCoop] [coop] host A: connection 3 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE NetIds epoch 1: 177 objects, 10 applicants (10 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 206217 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 212 KB goes as 173 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] PROBE TimelineManager.DayTick date=25/1/1 totalDays=24 balance=4954849
+[TwoPointCoop] AUTOTEST UI toast: Warn B left
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Staff#10104 Rnd_Jan
+[TwoPointCoop] PROBE TimelineManager.DayTick date=26/1/1 totalDays=25 balance=4954849
+[TwoPointCoop] PROBE TimelineManager.DayTick date=27/1/1 totalDays=26 balance=4954849
+[TwoPointCoop] PROBE TimelineManager.DayTick date=28/1/1 totalDays=27 balance=4954849
+[TwoPointCoop] PROBE TimelineManager.DayTick date=29/1/1 totalDays=28 balance=4954849
+[TwoPointCoop] PROBE TimelineManager.DayTick date=30/1/1 totalDays=29 balance=4954849
+[TwoPointCoop] PROBE TimelineManager.DayTick date=31/1/1 totalDays=30 balance=4954849
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-3537 earned=False regular=True room=null balanceBefore=4954849
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/2/1 totalDays=31 balance=4951312
+[TwoPointCoop] [coop] host A: connection 4 opened; waiting for its hello
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Verbal Diarrhoea pos=(90.62, -3.49, -10.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10308 name=Rodney Roadkill
+[TwoPointCoop] BRIDGE patient emit net=190 charId=10308 name=Rodney Roadkill sex=Male illness=Illness_Pharm_D2_VerbalDiarrhoea
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE NetIds epoch 1: 177 objects, 10 applicants (10 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 205187 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 211 KB goes as 173 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] PROBE TimelineManager.DayTick date=2/2/1 totalDays=32 balance=4951312
+[TwoPointCoop] AUTOTEST UI toast: Warn B left
+[TwoPointCoop] PROBE TimelineManager.DayTick date=3/2/1 totalDays=33 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=4/2/1 totalDays=34 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=5/2/1 totalDays=35 balance=4951312
+[TwoPointCoop] BRIDGE digest: item definition Item_Vomit_1 comes from the sim (SpawnItem, MedicalWaste, cost 0); not counted
+[TwoPointCoop] PROBE TimelineManager.DayTick date=6/2/1 totalDays=36 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=7/2/1 totalDays=37 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=8/2/1 totalDays=38 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=9/2/1 totalDays=39 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=10/2/1 totalDays=40 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=11/2/1 totalDays=41 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=12/2/1 totalDays=42 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=13/2/1 totalDays=43 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=14/2/1 totalDays=44 balance=4951312
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE TimelineManager.DayTick date=15/2/1 totalDays=45 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=16/2/1 totalDays=46 balance=4951312
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(78.28, 0.00, -59.60) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10310 name=Eric Barton
+[TwoPointCoop] BRIDGE patient emit net=191 charId=10310 name=Eric Barton sex=Male illness=Illness_Ward_D1_Bedface
+[TwoPointCoop] PROBE TimelineManager.DayTick date=17/2/1 totalDays=47 balance=4951312
+[TwoPointCoop] [coop] host A: connection 5 opened; waiting for its hello
+[TwoPointCoop] PROBE TimelineManager.DayTick date=18/2/1 totalDays=48 balance=4951312
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE NetIds epoch 1: 178 objects, 7 applicants (7 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 201425 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 207 KB goes as 170 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] AUTOTEST UI toast: Warn B left
+[TwoPointCoop] PROBE TimelineManager.DayTick date=19/2/1 totalDays=49 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=20/2/1 totalDays=50 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=21/2/1 totalDays=51 balance=4951312
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bogwarts pos=(89.38, -3.49, 8.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10312 name=Luna Flavour
+[TwoPointCoop] BRIDGE patient emit net=192 charId=10312 name=Luna Flavour sex=Female illness=Illness_Pharm_D3_Bogwarts
+[TwoPointCoop] PROBE TimelineManager.DayTick date=22/2/1 totalDays=52 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=23/2/1 totalDays=53 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=24/2/1 totalDays=54 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=25/2/1 totalDays=55 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=26/2/1 totalDays=56 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=27/2/1 totalDays=57 balance=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=28/2/1 totalDays=58 balance=4951312
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-3537 earned=False regular=True room=null balanceBefore=4951312
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/3/1 totalDays=59 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=2/3/1 totalDays=60 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=3/3/1 totalDays=61 balance=4947775
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Verbal Diarrhoea pos=(90.62, -3.49, -10.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10313 name=Tommy Sandwich
+[TwoPointCoop] BRIDGE patient emit net=193 charId=10313 name=Tommy Sandwich sex=Male illness=Illness_Pharm_D2_VerbalDiarrhoea
+[TwoPointCoop] PROBE TimelineManager.DayTick date=4/3/1 totalDays=62 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=5/3/1 totalDays=63 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=6/3/1 totalDays=64 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=7/3/1 totalDays=65 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=8/3/1 totalDays=66 balance=4947775
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Patient#10254 Maisie Thwockhammer
+[TwoPointCoop] PROBE TimelineManager.DayTick date=9/3/1 totalDays=67 balance=4947775
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE TimelineManager.DayTick date=10/3/1 totalDays=68 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=11/3/1 totalDays=69 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=12/3/1 totalDays=70 balance=4947775
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Patient#10307 Herbert Tingle
+[TwoPointCoop] PROBE TimelineManager.DayTick date=13/3/1 totalDays=71 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=14/3/1 totalDays=72 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=15/3/1 totalDays=73 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=16/3/1 totalDays=74 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=17/3/1 totalDays=75 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=18/3/1 totalDays=76 balance=4947775
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(95.60, 0.00, -1.20) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10314 name=Lucy Raddish
+[TwoPointCoop] BRIDGE patient emit net=194 charId=10314 name=Lucy Raddish sex=Female illness=Illness_Ward_D1_Bedface
+[TwoPointCoop] PROBE TimelineManager.DayTick date=19/3/1 totalDays=77 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=20/3/1 totalDays=78 balance=4947775
+[TwoPointCoop] [coop] host A: connection 6 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE NetIds epoch 1: 179 objects, 11 applicants (11 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 206783 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 213 KB goes as 175 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] AUTOTEST UI toast: Warn B left
+[TwoPointCoop] PROBE TimelineManager.DayTick date=21/3/1 totalDays=79 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=22/3/1 totalDays=80 balance=4947775
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Patient#10308 Rodney Roadkill
+[TwoPointCoop] PROBE TimelineManager.DayTick date=23/3/1 totalDays=81 balance=4947775
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bogwarts pos=(-91.38, -3.49, -10.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10315 name=Michael Pebble
+[TwoPointCoop] BRIDGE patient emit net=195 charId=10315 name=Michael Pebble sex=Male illness=Illness_Pharm_D3_Bogwarts
+[TwoPointCoop] PROBE TimelineManager.DayTick date=24/3/1 totalDays=82 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=25/3/1 totalDays=83 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=26/3/1 totalDays=84 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=27/3/1 totalDays=85 balance=4947775
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Patient#10310 Eric Barton
+[TwoPointCoop] PROBE TimelineManager.DayTick date=28/3/1 totalDays=86 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=29/3/1 totalDays=87 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=30/3/1 totalDays=88 balance=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=31/3/1 totalDays=89 balance=4947775
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-3537 earned=False regular=True room=null balanceBefore=4947775
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/4/1 totalDays=90 balance=4944238
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 175 unused Assets to reduce memory usage. Loaded Objects now: 343021.
+Total: 103.474300 ms (FindLiveObjects: 22.037600 ms CreateObjectMapping: 13.892100 ms MarkObjects: 66.639000 ms  DeleteObjects: 0.905200 ms)
+
+[TwoPointCoop] PROBE TimelineManager.DayTick date=2/4/1 totalDays=91 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=3/4/1 totalDays=92 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=4/4/1 totalDays=93 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=5/4/1 totalDays=94 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=6/4/1 totalDays=95 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=7/4/1 totalDays=96 balance=4944238
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Verbal Diarrhoea pos=(97.00, 0.00, -3.80) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10317 name=Antonia Spatula
+[TwoPointCoop] BRIDGE patient emit net=196 charId=10317 name=Antonia Spatula sex=Female illness=Illness_Pharm_D2_VerbalDiarrhoea
+[TwoPointCoop] PROBE TimelineManager.DayTick date=8/4/1 totalDays=97 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=9/4/1 totalDays=98 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=10/4/1 totalDays=99 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=11/4/1 totalDays=100 balance=4944238
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Patient#10313 Tommy Sandwich
+[TwoPointCoop] PROBE TimelineManager.DayTick date=12/4/1 totalDays=101 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=13/4/1 totalDays=102 balance=4944238
+[TwoPointCoop] BRIDGE sim summary: icond sent 2, ispawn sent 3, mstats sent 24, pragequit sent 6
+[TwoPointCoop] PROBE ChallengeSchedule.Play (challenge chosen with GlobalRandomInstance)
+[TwoPointCoop] BRIDGE challenge: schedule Special Patients started Challenge_Patients_TurtleHead_TL_1 (sent)
+[TwoPointCoop] PROBE TimelineManager.DayTick date=14/4/1 totalDays=103 balance=4944238
+[TwoPointCoop] PROBE CharacterManager.DestroyCharacter Patient#10312 Luna Flavour
+[TwoPointCoop] PROBE TimelineManager.DayTick date=15/4/1 totalDays=104 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=16/4/1 totalDays=105 balance=4944238
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Lazy Bones pos=(95.60, 0.00, -1.20) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10318 name=Tony Gamgee
+[TwoPointCoop] BRIDGE patient emit net=197 charId=10318 name=Tony Gamgee sex=Male illness=Illness_Ward_D2_LazyBones
+[TwoPointCoop] PROBE TimelineManager.DayTick date=17/4/1 totalDays=106 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=18/4/1 totalDays=107 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=19/4/1 totalDays=108 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=20/4/1 totalDays=109 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=21/4/1 totalDays=110 balance=4944238
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(89.38, -3.49, 8.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=10319 name=Sophia Rhymes
+[TwoPointCoop] BRIDGE patient emit net=198 charId=10319 name=Sophia Rhymes sex=Female illness=Illness_Ward_D1_Bedface
+[TwoPointCoop] PROBE TimelineManager.DayTick date=22/4/1 totalDays=111 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=23/4/1 totalDays=112 balance=4944238
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE TimelineManager.DayTick date=24/4/1 totalDays=113 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=25/4/1 totalDays=114 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=26/4/1 totalDays=115 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=27/4/1 totalDays=116 balance=4944238
+[TwoPointCoop] PROBE TimelineManager.DayTick date=28/4/1 totalDays=117 balance=4944238
