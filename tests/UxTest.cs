@@ -86,6 +86,7 @@ static class UxTest
             && CoopText.RefusalLine(Act(ActionKind.BuildRoom), "cannot afford 12500") == "had a build room request refused: can't afford $12,500"
             && CoopText.Money(1234567) == "$1,234,567" && CoopText.PlainReason("staff limit reached").StartsWith("you have")
             && CoopText.PlainReason("StaffOutfit failed: NullReferenceException: x").StartsWith("something went wrong")
+            && CoopText.RefusedText(Act(ActionKind.DlcAction, "op", "pest"), "that pest is gone") == "The host couldn't do that (shoot pest): that pest is gone"
             && CoopText.RefusedText(Act(ActionKind.MoveItem), "invalid placement: Invalid start location(s)") == "The host couldn't do that (move item): it can't go there", "refusal reasons in plain words");
         { var tf = new TimeFeedFold(3);
           Func<string,PlayerAction> Q = v => Act(ActionKind.HospitalPolicy, "name", "StaffLeaveRooms", "value", v);

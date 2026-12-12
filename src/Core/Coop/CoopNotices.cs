@@ -88,7 +88,7 @@ namespace TwoPointCoop.Core.Coop
 
         public static string RefusedText(PlayerAction a, string reason)
         {
-            string what = Nice(a == null ? "action" : a.Kind.ToString());
+            string what = Label(a);
             if (string.IsNullOrEmpty(reason)) reason = "refused by the host";
             // a permission refusal (the host switched that off for you) reads differently from a request that could not be done
             if (IsPermissionRefusal(reason)) return "Not allowed (" + what + "): " + reason;
@@ -119,8 +119,23 @@ namespace TwoPointCoop.Core.Coop
                 return "couldn't " + verb + " " + it + " there";
             }
             if (w.StartsWith("no upgrade to cancel", StringComparison.OrdinalIgnoreCase)) return "couldn't cancel that upgrade: there is none in progress";
-            string k = Nice(a.Kind.ToString());
+            string k = Label(a);
             return "had " + ActivityText.AOrAn(k) + " request refused: " + PlainReason(w);
+        }
+
+        /// <summary>A request's name for players: "build room", and for the DLC catch-all its feature ("shoot pest"), never "dlc action".</summary>
+        public static string Label(PlayerAction a)
+        {
+            if (a == null) return "action";
+            if (a.Kind == ActionKind.DlcAction)
+                switch (a.Get("op"))
+                {
+                    case "pest": return "shoot pest";
+                    case "elec": return "electricity";
+                    case "amb": return "ambulance";
+                    default: return "DLC feature";
+                }
+            return Nice(a.Kind.ToString());
         }
 
         /// <summary>"$12,500" (the game's money style); the raw number stays in the log.</summary>
