@@ -383,6 +383,7 @@ namespace TwoPointCoop.Mod.Bot
                 l.CharacterEvents.OnStaffPromote.InvokeSafe(st, salary);   // NotificationStaffPromotion's accept raises exactly this event
                 return StepResult.Pass(Sent(st.Definition._type + " promoted, salary " + salary));
             }
+            if (s.Opts.ContainsKey("wait")) return Steps.Waiting(s, "no staff member is ready for promotion");   // after ready-promotion: the host's decision is on its way
             return StepResult.Skip("no staff member is ready for promotion yet (xp fills over weeks of game time; a short scenario cannot reach it)");
         }
 

@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Test bot: `start-challenge type=` skips a config from another level that this level cannot run (a time-portal arrival without time portals asserted "Empty list"); `ready-promotion` is host-only (readiness is a host decision) and `promote ... wait=` waits for it to reach the client.
+
 ## Hospital 0.14.37
 
 - Test bot: when the item asked for isn't allowed in the room, `place-item ... in=<Room>` now picks a substitute from floor items only. It skips doors, windows, serving hatches and wall-mounted items (PC run: a Door).
