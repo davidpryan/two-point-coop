@@ -144,8 +144,11 @@ namespace TwoPointCoop.Mod.Bot
             {
                 MetagameMap m = a.MetagameMap;
                 if (a.IsLoading || a.Metagame == null || m == null || !m.IsReadyToStart) return StepResult.Pending;
-                LevelConfig lc = a.Metagame.LevelList.GetLevelConfigByID(id);
-                if (lc == null) return StepResult.Fail("level id '" + id + "' unknown; see dump-defs");
+                var levels = a.Metagame.LevelList.Levels.Where(x => x != null && x.Instance != null).Select(x => x.Instance).ToList();
+                int nth;
+                LevelConfig lc = id == "first" ? levels.FirstOrDefault() : int.TryParse(id, out nth) && nth >= 0 && nth < levels.Count ? levels[nth] : a.Metagame.LevelList.GetLevelConfigByID(id);
+                if (lc == null) return StepResult.Fail("level id '" + id + "' unknown; career levels (load-level <id>|<index>|first): " + string.Join(", ", levels.Select((x, k) => k + "=" + x.UniqueId).ToArray()));
+                TestBot.Out("load-level: " + lc.UniqueId + " (" + levels.Count + " career levels: " + string.Join(", ", levels.Select((x, k) => k + "=" + x.UniqueId).ToArray()) + ")");
                 a.LoadLevel(lc, null, true, false);
                 if (m.IsVisible) m.CloseAfterLoad();
                 c.State["phase"] = 2; return StepResult.Pending;
