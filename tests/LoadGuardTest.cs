@@ -27,6 +27,9 @@ static class LoadGuardTest
         Check(!LoadGuard.BlocksAfterSession(false, false, 0), "own hospital (or main menu): restart passes");
         Check(!LoadGuard.BlocksAfterSession(true, true, 0), "in a session (client or host): the session guards decide, not this one");
         Check(!LoadGuard.BlocksAfterSession(false, true, 1), "the mod's own load passes");
+        Check(LoadGuard.BlocksSandboxApply(true, true), "client (saves blocked) applying settings to the host's loaded sandbox: refused");
+        Check(!LoadGuard.BlocksSandboxApply(true, false), "client editing another, not loaded, sandbox: passes (its own data)");
+        Check(!LoadGuard.BlocksSandboxApply(false, true), "host or solo applying to its own loaded sandbox: passes (the host's change resyncs clients)");
     }
 
     static void MapLaunch()

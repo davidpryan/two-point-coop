@@ -198,6 +198,7 @@ H	Bridge_WhoCanUseToggle	TH20.WhoCanUseRoom.ToggleMember(System.Int32;System.Int
 H	Bridge_WorkLife	TH20.WorkLifeBalanceManager.SetWorkLifeBalance(TH20.StaffDefinition+Type;System.Int32;System.Single)	public	instance
 H	Bridge_WorkLifeFlush	TH20.MainScript.Update()	nonpublic	instance
 H	Guard_AppLoad	TH20.App.Load(TH20.SaveFileHeader)	public	instance
+H	Guard_ClientSandboxApply	TH20.SandboxMenu.ApplyAndSaveSettings()	nonpublic	instance
 H	Guard_HospitalReplay	TH20.MetagameHospitalRecord.Replay()	public	instance
 H	Guard_LaunchCareer	TH20.MetagameStatePlayer.LaunchHospital(TH20.LevelConfig;System.Boolean;System.Boolean)	public	instance
 H	Guard_LaunchSandbox	TH20.SandboxStatePlayer.LaunchHospital(TH20.SandboxSettings;System.Boolean;System.Boolean;System.Boolean)	public	instance
