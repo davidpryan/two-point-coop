@@ -1,0 +1,137 @@
+# Smoke test for every synced action the other scenarios do not reach: one request each with the best arguments the bot can
+# fill. Many target objects a fresh sandbox does not have (rides, animals, tours, zones), so the host may refuse them: a
+# refusal is fine (logged as a TOAST). What must not happen: a crash, a resync, or the copies disagreeing afterwards.
+# Grouped, with a digest check after each group, so a problem points at its group. Client sends unless marked [host].
+# A = host, B = client.
+log gaps-sweep starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include gaps-sweep" takes
+[host] hire
+[client] hire
+barrier gaps-ready
+
+# --- staff, zones, jobs, perks
+[client] act AssignStaffJob staff=$staff zone=1
+[client] act zone.name zone=1 name=Zed
+[client] act zone.destroy zone=99
+[client] act breaks.slider type=1 which=min v=20
+[client] act staff.count ent=$room d=1 def=$def:StaffJobDefinition
+[client] act job.assign owner=$room def=$def:StaffJobDefinition ord=0 staff=$staff
+[client] act job.unassign owner=$room def=$def:StaffJobDefinition ord=0
+[client] act staff.fantasy staff=$staff spent=0 a=
+[client] act staff.reject pool=0 list=0 idx=0 name=nobody
+[host] act perk.add owner=$staff slot=0 perk=$def:PerkDefinition
+[client] act perk.remove owner=$staff slot=0
+barrier g-staff
+wait-seconds 3
+[client] expect-same-digest keys=n.staff,sum.salary,n.rooms timeout=60
+expect-no-resync allow=1
+
+# --- item pages (exhibits, rides, wildlife, tours, prices)
+[client] act upgrade item=$item
+[client] act upgrade.cancel item=$item
+[client] act cust item=$item cust=0
+[client] act tint item=$item has=0 c=1,1,1,1 prop=0
+[client] act exhibit.temp item=$item t=1
+[client] act enh.type item=$item def=$def:EnhancerTypeDefinition
+[client] act item.archetype item=$item arch=0
+[client] act gear.equip item=$item staff=$staff
+[client] act gear.unequip item=$item
+[client] act dice.spin item=$item
+[client] act temple.act item=$item
+[client] act analysis.cancel item=$item
+[client] act ride.open item=$item open=0 force=0
+[client] act ride.regular item=$item on=1
+[client] act ride.reset item=$item edit=0
+[client] act wild.theme item=$item theme=0 terr=0
+[client] act tour.pause item=$item on=1
+[client] act tour.edit item=$item what=toggle x=0 on=1
+[client] act price.item cfg=$def:GeneralPricingConfig item=$item price=5
+barrier g-items
+wait-seconds 3
+[client] expect-same-digest keys=n.items,n.rooms,newest.id timeout=60
+expect-no-resync allow=1
+
+# --- rooms: themes, lectures, cafe, workshop, research, plot by room id
+[client] act room.spirit room=$room theme=0
+[client] act lecture.topic room=$room sub=0 theme=0
+[client] act cafe.menu room=$room slot=0 food=$def:CafeFoodOptionDefinition
+[client] act cafe.slot room=$room slot=0 food=$def:CafeFoodOptionDefinition
+[client] act workshop.start room=$room def=$def:WorkshopProjectDefinition count=1
+[client] act workshop.cancel room=$room
+[client] act AssignResearch room=$room project=$def:ResearchProjectDefinition
+[client] act AssignResearch room=$room end=1
+[client] act BuyPlot plot=$plot up=0
+barrier g-rooms
+wait-seconds 3
+[client] expect-same-digest keys=n.rooms,n.research,plots.owned,plots.building timeout=60
+expect-no-resync allow=1
+
+# --- decor: floor tiles, wallpaper, landscaping, wall-piece wallpaper
+[client] act tiles kind=rect area=$area mat=$def:FloorAreaTileMaterialDefinition a=0,0 b=1,1
+[client] act wallpaper kind=single area=$area def=$def:FloorAreaWallpaperDefinition wc=0,0,0,0 side=0 int=0
+[client] act landscape kind=splat area=$area main=1 def=$def:LandscapeBrushDefinition brush=1 a=0 b=0 cells=0,0
+[client] act itemwp item=$item def=0 left=1 fill=0 x=0 y=0 z=0
+barrier g-decor
+wait-seconds 3
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+expect-no-resync allow=1
+
+# --- money and offers: inbox, sponsors, adoption, themes, inventory
+[host] force sponsor
+[host] force tempexhibit
+barrier offers-up
+[client] act inbox which=sponsor choice=0
+[client] act sponsor.answer def=$def:SponsorshipDefinition yes=0
+[client] act sponsor.cancel def=$def:SponsorshipDefinition
+[client] act inbox which=tempexhibit.choice choice=0
+[client] act adopt.animal def=$def:ExhibitDefinition seed=1 sex=0 quality=0 care=0 advert=0 sick=0
+[client] act adopt.dismiss def=$def:ExhibitDefinition seed=1
+[client] act theme.claim theme=0 rid=0 dlc=0
+[client] act inv.sell t=0 id=0 n=1 price=0 rel=0
+[client] act inv.cash price=0
+[client] act applicant.resync
+barrier g-money
+wait-seconds 3
+[client] expect-same-digest keys=n.items,ev.sponsors,ev.tempexhibit,ev.adoptads timeout=60
+expect-no-resync allow=1
+
+# --- characters, animals, expeditions (refusals expected in a fresh sandbox)
+[client] act animal.remove animal=0 t=0
+[client] act vet.send animal=0 room=$room w=0
+[client] act guest.reveal guest=0
+[client] act exped.cancel poi=0
+[client] act mia.plaque name=nobody rank=0
+barrier g-chars
+wait-seconds 3
+[client] expect-same-digest keys=n.staff,n.exped timeout=60
+
+# --- more host generators (decisions): initial sponsors, bankruptcy offer, end of an exhibit offer, adoption pool, event
+[host] force sponsor-initial
+[host] force bankrupt-offer
+[host] force tempexhibit-end 1
+[host] force adopt-pool
+[host] force event 0
+barrier g-gen
+wait-seconds 10
+[client] expect-same-digest keys=ev.sponsors,ev.tempexhibit,ev.adoptads,ev.visits timeout=60
+[host] force event-stop 0
+[host] force raid critical=0
+wait-seconds 20
+[host] force raid-end
+barrier g-gen2
+wait-seconds 5
+[client] expect-same-digest keys=n.staff,n.items,n.rooms timeout=60
+expect-no-resync allow=2
+status
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

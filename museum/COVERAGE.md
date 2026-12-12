@@ -30,7 +30,30 @@ player's request (tests the handler and the replay on the other copy, not the bu
 Suites: `coop-coverage` (act-sweep, defs-sweep, events, pairs, fuzz), `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items, plots-rooms, rooms).
 `session-life` runs alone (it ends the session).
 
-## Not tested in-game yet
+## One launch for everything: museum-all
+
+`museum-all` runs every scenario above on one launch of each copy and one join, so the game (and its licence check)
+starts once per full run instead of once per scenario:
+
+    museum\scripts\run-autotest.ps1 -Scenario museum-all -Names A,B -Deploy -Trace -TimeoutMinutes 120
+
+Proven scenarios run first and the riskiest last (a crash ends the run but earlier results stand); `session-life` is
+last because it leaves and rejoins. `expect-no-resync` counts only since the previous check, so one resync fails one
+check rather than every later one. Fail-fast only acts when a copy exits, so a FAIL mid-run does not stop the rest.
+
+`gaps-sweep` sends one request for every synced action no other scenario reaches, plus the remaining host generators
+(`force sponsor-initial`, `bankrupt-offer`, `tempexhibit-end`, `adopt-pool`, `event`, `event-stop`, `raid-end`). Many of
+its targets do not exist in a fresh sandbox, so a refusal is acceptable there; a crash, resync or digest mismatch is not.
+
+## Left after gaps-sweep
+
+Host reports and long processes that a request cannot start, covered only when they happen during a run: construction
+progress (`cons`), renovation areas (`reno.*`), upgrade completion (`upgrade.done`), queue edits (`queue`), track rides
+(`track`), expeditions (`exped.*`), research completion, awards, objectives, staff level-ups, applicant pool changes over
+time, theft (`crime.steal`), dice results, permanent inspections. Also not sent: `EditRoom` (resize; `room.move` covers
+its handler), `proc` (drawn walls), `zone.set` (zone painting), `char.drop` (dropping a character), `stage.*`.
+
+## Older notes: not tested in-game before gaps-sweep
 
 Needs placement steps first (the sandbox starts nearly empty):
 - Rooms: build, edit, move, delete (needs a room plan step); renovations and construction progress.

@@ -20,8 +20,8 @@ barrier sweep-ready
 [client] act rename.exhibit item=$item name=Sweepstake
 [client] act staff.jobs staff=$staff ex=
 [client] act staff.traincancel staff=$staff
-[client] act room.perm room=$room perm=0 on=0
-[client] act room.perm room=$room perm=0 on=1
+[client] act room.perm room=$room perm=$def:RoomPermission on=0
+[client] act room.perm room=$room perm=$def:RoomPermission on=1
 [client] act marketing.autooff room=$room
 [client] act item.maint item=$item on=0
 [client] act item.fullrepair item=$item on=0
