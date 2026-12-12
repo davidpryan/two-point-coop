@@ -44,11 +44,12 @@ namespace TwoPointCoop.Mod.Bot
         internal static float CurElapsed;
 
         /// <summary>A precondition is not there yet (no pest, no letter, no patient): keep polling until wait= (default 20 s), then fail;
-        /// with expect=either the other player may have taken it first, so that is a pass.</summary>
+        /// with expect=either the other player may have taken it first, so it skips.</summary>
         internal static StepResult Waiting(StepLine s, string why)
         {
             if (CurElapsed < s.OptNum("wait", 20)) return StepResult.Pending;
-            if (string.Equals(s.Opt("expect"), "either", StringComparison.OrdinalIgnoreCase)) return StepResult.Pass(why + " (the other player may have taken it first)");
+            // Skip, not Pass: Requested would then wait for a request that was never sent
+            if (string.Equals(s.Opt("expect"), "either", StringComparison.OrdinalIgnoreCase)) return StepResult.Skip(why + " (the other player took it first)");
             return StepResult.Fail(why + " after " + s.OptNum("wait", 20).ToString("0", CultureInfo.InvariantCulture) + " s");
         }
 
@@ -126,6 +127,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "vaccinate": return Requested(c, () => NeedLevel(s, ExtraOps.Vaccinate), null, 0, false);
                 case "random-actions": return RandomOps.Run(c);
                 case "spawn-pest": return NeedLevel(s, EventOps.SpawnPest);
+                case "seed-letter": return NeedLevel(s, OrderOps.SeedLetter);
+                case "ready-promotion": return NeedLevel(s, EventOps.ReadyPromotion);
                 case "shoot-pest": return Requested(c, () => NeedLevel(s, EventOps.ShootPest), null, 0, false);
                 case "challenge-answer": return Requested(c, () => NeedLevel(s, EventOps.ChallengeAnswer), null, 0, false);
                 case "resign": return NeedLevel(s, EventOps.Resign);

@@ -19,14 +19,41 @@ namespace TwoPointCoop.Mod.Bot
             foreach (Patient p in l.CharacterManager.Patients)
             {
                 if (p == null || p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) continue;
-                if (order == "queue" && (p.QueuingAtRoom == null || p.QueuingAtRoom.PositionInQueue(p) <= 0)) continue;
+                if (order == "queue" && !QueuedBehind(p)) continue;
                 if (GameBridge.RequestPatientOrder(p, order)) return StepResult.Pass(order + " order for " + p.Name);
                 if (GameBridge.ClientLive) continue;   // no NetId yet: try the next one
                 if (order == "treat") p.SendToTreatmentRoom(p.Illness.GetTreatmentRoom(p, l.ResearchManager), true);
-                else p.QueuingAtRoom.AddToQueue(p, 0);
+                else if (p.QueuingAtRoom != null && p.QueuingAtRoom.PositionInQueue(p) > 0) p.QueuingAtRoom.AddToQueue(p, 0);
+                else { var ci = p.GetComponent<CharacterCheckInComponent>(); if (ci != null && ci.Reception != null) ci.Reception.ChangeQueuePosition(p, 0); }
                 return StepResult.Pass(order + " for " + p.Name + " (solo, native)");
             }
             return Steps.Waiting(s, "patient-order " + order + ": no suitable patient");
+        }
+
+        /// <summary>Not at the front of a reception queue or a room's queue.</summary>
+        static bool QueuedBehind(Patient p)
+        {
+            var ci = p.GetComponent<CharacterCheckInComponent>();
+            if (ci != null && ci.Reception != null && ci.Reception.GetQueuePosition(p) > 0) return true;
+            return p.QueuingAtRoom != null && p.QueuingAtRoom.PositionInQueue(p) > 0;
+        }
+
+        /// <summary>seed-letter [n=0] (host): the game's own "no diagnosis room" path (Patient.AwaitDiagnosisRoom: a diagnosis decision
+        /// letter, the patient waits for the room) for the n-th patient who is not leaving, so a letter exists on demand; the mod
+        /// mirrors it to the clients as for a natural one.</summary>
+        public static StepResult SeedLetter(StepLine s)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            int want = (int)s.OptNum("n", 0), seen = 0;
+            foreach (Patient p in l.CharacterManager.Patients)
+            {
+                if (p == null || p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) continue;
+                if (seen++ < want) continue;
+                Refl.Call(p, "AwaitDiagnosisRoom");
+                return StepResult.Pass("diagnosis letter for " + p.Name);
+            }
+            return Steps.Waiting(s, "seed-letter: no patient in the hospital");
         }
 
         /// <summary>diag / treatdec [choice=N]: answers the first diagnosis or treatment decision letter in this copy's inbox through the

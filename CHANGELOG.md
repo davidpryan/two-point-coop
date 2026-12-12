@@ -15,6 +15,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - A repeated identical toast is shown once.
 - Missing-translation text in names is replaced with a readable name.
 - Test bot: `expect-same-digest` fails at once when the session has closed. coop-random ends with a barrier before the host quits, which fixes a slow-link end race.
+- Test bot (coop-events rerun): a lost race with expect=either now skips (it waited for a request that was never sent); `patient-order queue` also moves a patient in a reception queue; new `seed-letter` (host: the game's own no-diagnosis-room path makes a diagnosis letter on demand; the client answers it) and `ready-promotion` (every copy) so `promote` has someone to promote.
+
 
 ## Hospital 0.14.30
 
