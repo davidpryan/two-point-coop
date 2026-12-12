@@ -154,4 +154,7 @@ barrier promoted timeout=300
 expect-same-digest keys=people.staff,people.salaries,balance timeout=90 critical=0
 expect-no-resync critical=0
 section end
+# the host checks no digest itself and would otherwise quit before the client's last check finishes over a slow link
+barrier done timeout=300
+[host] wait-seconds 3
 quit
