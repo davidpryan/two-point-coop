@@ -1,1 +1,1 @@
-0.14.30 probe build 53d3e98, results 20261211-163033-AB, copies A (host) and B (client), port 7787, normal link
+0.14.34 probe build 2325d72, results 20261211-180733-AB, copies A (host) and B (client), port 7787, bad-link link

@@ -1,236 +1,236 @@
-﻿[16:30:45.977] AUTOTEST START scenario=coop-systems role=Client game=1.30.0 time=2026-12-11T16:30:45
-[16:30:45.982] SCENARIO coop-systems from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-systems.txt, 116 steps
-[16:30:45.984] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
-[16:30:49.013] STEP 1 (line 8): log coop-systems starting as %role
-[16:30:49.016] LOG coop-systems starting as Client
-[16:30:49.017] PASS 1 log coop-systems starting as %role
-[16:30:49.017] SKIP 2 [host] messages-mark :: role filter [host] does not match Client
-[16:30:49.018] SKIP 3 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
-[16:30:49.018] SKIP 4 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
-[16:30:49.019] SKIP 5 [host] wait-session timeout=900 :: role filter [host] does not match Client
-[16:30:49.020] STEP 6 (line 13): [client] wait-session timeout=900
-[16:31:19.907] UI toast: Good Joined the host's game as player 2
-[16:31:20.060] PASS 6 [client] wait-session timeout=900 [31.0 s] :: joined as player 1, in level 915
-[16:31:20.089] STEP 7 (line 14): [client] wait-until in-level timeout=300
-[16:31:20.090] PASS 7 [client] wait-until in-level timeout=300
-[16:31:20.122] STEP 8 (line 15): barrier joined timeout=900
-[16:31:20.155] PASS 8 barrier joined timeout=900 :: barrier 'joined' released by the host after 0.0 s
-[16:31:20.189] SKIP 9 [host] expect-message "B|joined|player 2" timeout=10 critical=0 :: role filter [host] does not match Client
-[16:31:20.189] STEP 10 (line 20): [client] expect-message "joined" timeout=10 critical=0
-[16:31:20.191] PASS 10 [client] expect-message "joined" timeout=10 critical=0 :: toast: Good Joined the host's game as player 2
-[16:31:20.225] SKIP 11 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
-[16:31:20.226] SKIP 12 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
-[16:31:20.226] SKIP 13 [host] place-item Reception auto 0 :: role filter [host] does not match Client
-[16:31:20.226] SKIP 14 [host] place-item Bench auto 0 :: role filter [host] does not match Client
-[16:31:20.226] SKIP 15 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
-[16:31:20.227] SKIP 16 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
-[16:31:20.227] SKIP 17 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
-[16:31:20.227] STEP 18 (line 29): barrier staged timeout=600
-[16:31:20.629] UI feed: A built a GP's Office
-[16:31:20.809] UI feed: A built a Pharmacy
-[16:31:23.630] UI feed: A placed a Reception
-[16:31:23.893] UI feed: A placed a Bench
-[16:31:24.023] UI feed: A hired a Doctor
-[16:31:24.028] UI feed: A hired an Assistant
-[16:31:24.030] PASS 18 barrier staged timeout=600 [3.8 s] :: barrier 'staged' released by the host after 3.8 s
-[16:31:24.044] STEP 19 (line 32): [client] messages-mark
-[16:31:24.045] PASS 19 [client] messages-mark :: marked at 7
-[16:31:24.078] STEP 20 (line 33): barrier perms-mark timeout=300
-[16:31:24.114] PASS 20 barrier perms-mark timeout=300 :: barrier 'perms-mark' released by the host after 0.0 s
-[16:31:24.145] SKIP 21 [host] set-perms 1 staff,finance :: role filter [host] does not match Client
-[16:31:24.145] STEP 22 (line 35): [client] expect-message "permissions" kind=toast timeout=15 critical=0
-[16:31:24.153] UI toast: Warn The host changed your permissions: no Build, no Speed
-[16:31:24.179] PASS 22 [client] expect-message "permissions" kind=toast timeout=15 critical=0 :: toast: Warn The host changed your permissions: no Build, no Speed
-[16:31:24.211] STEP 23 (line 36): [client] messages-mark
-[16:31:24.211] PASS 23 [client] messages-mark :: marked at 8
-[16:31:24.245] STEP 24 (line 37): [client] build-room GPOffice auto 5 5 expect=refused critical=0
-[16:31:24.915] build-room: (unnamed required item) at -6,5; trying another spot
-[16:31:25.035] build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
-[16:31:25.076] UI toast: Error Not allowed (build room): the host has not allowed you to build, edit or sell rooms and items
-[16:31:25.079] PASS 24 [client] build-room GPOffice auto 5 5 expect=refused critical=0 [0.8 s] :: build-room (request sent: GPOffice at -5,-10 5x5): refused by the host as expected (the host has not allowed you to build, edit or sell rooms and items)
-[16:31:25.109] STEP 25 (line 38): [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0
-[16:31:25.109] PASS 25 [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0 :: toast: Error Not allowed (build room): the host has not allowed you to build, edit or sell rooms and items
-[16:31:25.142] STEP 26 (line 39): [client] speed 3 expect=refused critical=0
-[16:31:25.176] UI toast: Error Not allowed (set speed): the host has not allowed you to change the game speed or pause
-[16:31:25.176] PASS 26 [client] speed 3 expect=refused critical=0 :: speed (TimeScaleIndex=1 (requested 3, clamped by the game) timeScale=1): refused by the host as expected (the host has not allowed you to change the game speed or pause)
-[16:31:25.209] STEP 27 (line 40): [client] place-item Bench auto 0 expect=refused critical=0
-[16:31:25.463] UI toast: Error Not allowed (place item): the host has not allowed you to build, edit or sell rooms and items
-[16:31:25.463] PASS 27 [client] place-item Bench auto 0 expect=refused critical=0 [0.3 s] :: place-item (Bench in corridor at -11,-3 rot 0 (9 tries), balance 2981406 -> 2981406): refused by the host as expected (the host has not allowed you to build, edit or sell rooms and items)
-[16:31:25.495] STEP 28 (line 41): barrier perms-off timeout=300
-[16:31:25.529] PASS 28 barrier perms-off timeout=300 :: barrier 'perms-off' released by the host after 0.0 s
-[16:31:25.563] STEP 29 (line 42): expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0
-[16:31:25.598] PASS 29 expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0 :: matches host at #14 (rooms,items,hospital-items,speed,balance) after 1 ask(s), 0.0 s
-[16:31:25.629] STEP 30 (line 43): [client] messages-mark
-[16:31:25.629] PASS 30 [client] messages-mark :: marked at 11
-[16:31:25.662] STEP 31 (line 44): barrier perms-mark2 timeout=300
-[16:31:25.695] PASS 31 barrier perms-mark2 timeout=300 :: barrier 'perms-mark2' released by the host after 0.0 s
-[16:31:25.729] SKIP 32 [host] set-perms 1 all :: role filter [host] does not match Client
-[16:31:25.729] STEP 33 (line 46): [client] expect-message "everything" kind=toast timeout=15 critical=0
-[16:31:25.734] UI toast: Good The host lets you do everything
-[16:31:25.762] PASS 33 [client] expect-message "everything" kind=toast timeout=15 critical=0 :: toast: Good The host lets you do everything
-[16:31:25.795] STEP 34 (line 47): [client] place-item Bench auto 0 critical=0
-[16:31:25.877] UI feed: B placed a Bench
-[16:31:25.878] PASS 34 [client] place-item Bench auto 0 critical=0 [0.1 s] :: place-item (Bench in corridor at -11,-3 rot 0 (1 tries), balance 2981406 -> 2981406): 1 request(s) applied by the host after 0.1 s
-[16:31:25.896] STEP 35 (line 48): barrier perms-on timeout=300
-[16:31:25.929] PASS 35 barrier perms-on timeout=300 :: barrier 'perms-on' released by the host after 0.0 s
-[16:31:25.962] STEP 36 (line 49): expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0
-[16:31:25.996] PASS 36 expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0 :: matches host at #15 (items,hospital-items,balance) after 1 ask(s), 0.0 s
-[16:31:26.029] SKIP 37 [host] messages-mark :: role filter [host] does not match Client
-[16:31:26.029] STEP 38 (line 53): [client] messages-mark
-[16:31:26.030] PASS 38 [client] messages-mark :: marked at 13
-[16:31:26.062] STEP 39 (line 54): barrier chat-ready timeout=300
-[16:31:26.095] PASS 39 barrier chat-ready timeout=300 :: barrier 'chat-ready' released by the host after 0.0 s
-[16:31:26.136] STEP 40 (line 55): [client] chat "hello from B"
-[16:31:26.136] PASS 40 [client] chat "hello from B" :: sent
-[16:31:26.163] UI chat: B: hello from B
-[16:31:26.163] SKIP 41 [host] expect-message "hello from B" kind=chat timeout=15 critical=0 :: role filter [host] does not match Client
-[16:31:26.163] SKIP 42 [host] chat "hello from A" :: role filter [host] does not match Client
-[16:31:26.163] STEP 43 (line 58): [client] expect-message "hello from A" kind=chat timeout=15 critical=0
-[16:31:26.196] UI chat: A: hello from A
-[16:31:26.196] PASS 43 [client] expect-message "hello from A" kind=chat timeout=15 critical=0 :: chat: A: hello from A
-[16:31:26.229] STEP 44 (line 59): barrier chatted timeout=300
-[16:31:26.262] PASS 44 barrier chatted timeout=300 :: barrier 'chatted' released by the host after 0.0 s
-[16:31:26.296] STEP 45 (line 62): [client] messages-mark
-[16:31:26.296] PASS 45 [client] messages-mark :: marked at 15
-[16:31:26.329] STEP 46 (line 63): [client] build-room GPOffice overlap 5 5 expect=refused critical=0
-[16:31:26.329] build-room: force=1, sending an invalid blueprint at -10,-6
-[16:31:26.696] UI toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office (tile -10,-6)
-[16:31:26.697] PASS 46 [client] build-room GPOffice overlap 5 5 expect=refused critical=0 [0.4 s] :: build-room (request sent: GPOffice at -10,-6 5x5 (forced)): refused by the host as expected (that spot overlaps the GP's Office (tile -10,-6))
-[16:31:26.726] STEP 47 (line 64): [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0
-[16:31:26.726] PASS 47 [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0 :: toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office (tile -10,-6)
-[16:31:26.759] SKIP 48 [host] messages-mark :: role filter [host] does not match Client
-[16:31:26.760] STEP 49 (line 67): barrier feed-mark timeout=300
-[16:31:26.793] PASS 49 barrier feed-mark timeout=300 :: barrier 'feed-mark' released by the host after 0.0 s
-[16:31:26.826] STEP 50 (line 68): [client] build-room Ward auto 6 6 critical=0
-[16:31:26.979] build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
-[16:31:27.294] UI feed: B built a Ward
-[16:31:27.295] PASS 50 [client] build-room Ward auto 6 6 critical=0 [0.5 s] :: build-room (request sent: Ward at -5,-10 6x6): 1 request(s) applied by the host after 0.5 s
-[16:31:27.301] SKIP 51 [host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0 :: role filter [host] does not match Client
-[16:31:27.302] STEP 52 (line 70): barrier feed timeout=300
-[16:31:27.334] PASS 52 barrier feed timeout=300 :: barrier 'feed' released by the host after 0.0 s
-[16:31:27.368] STEP 53 (line 71): expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
-[16:31:27.403] PASS 53 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0 :: matches host at #16 (rooms,world.rooms,balance) after 1 ask(s), 0.0 s
-[16:31:27.434] SKIP 54 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
-[16:31:27.434] STEP 55 (line 75): barrier who0 timeout=300
-[16:31:27.779] UI feed: A built a Staff Room
-[16:31:27.780] PASS 55 barrier who0 timeout=300 [0.3 s] :: barrier 'who0' released by the host after 0.3 s
-[16:31:27.785] STEP 56 (line 76): expect-same-digest keys=rooms timeout=60 critical=0
-[16:31:27.818] PASS 56 expect-same-digest keys=rooms timeout=60 critical=0 :: matches host at #17 (rooms) after 1 ask(s), 0.0 s
-[16:31:27.852] STEP 57 (line 77): [client] room-who StaffRoom 0 0 critical=0
-[16:31:27.886] UI feed: B changed who may use a room
-[16:31:27.886] PASS 57 [client] room-who StaffRoom 0 0 critical=0 :: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.0 s
-[16:31:27.919] STEP 58 (line 78): barrier who1 timeout=300
-[16:31:27.952] PASS 58 barrier who1 timeout=300 :: barrier 'who1' released by the host after 0.0 s
-[16:31:27.985] STEP 59 (line 79): expect-same-digest keys=whocanuse timeout=60 critical=0
-[16:31:28.019] UI feed: A changed who may use a room
-[16:31:28.318] PASS 59 expect-same-digest keys=whocanuse timeout=60 critical=0 [0.3 s] :: matches host at #19 (whocanuse) after 2 ask(s), 0.3 s
-[16:31:28.352] SKIP 60 [host] room-who StaffRoom 0 0 critical=0 :: role filter [host] does not match Client
-[16:31:28.352] STEP 61 (line 81): barrier who2 timeout=300
-[16:31:28.386] PASS 61 barrier who2 timeout=300 :: barrier 'who2' released by the host after 0.0 s
-[16:31:28.419] STEP 62 (line 82): expect-same-digest keys=whocanuse timeout=60 critical=0
-[16:31:28.452] PASS 62 expect-same-digest keys=whocanuse timeout=60 critical=0 :: matches host at #19 (whocanuse) after 1 ask(s), 0.0 s
-[16:31:28.517] SKIP 63 [host] open-hospital :: role filter [host] does not match Client
-[16:31:28.517] SKIP 64 [host] speed 3 :: role filter [host] does not match Client
-[16:31:28.517] SKIP 65 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
-[16:31:28.518] STEP 66 (line 88): barrier patients timeout=600
-[16:31:30.593] PASS 66 barrier patients timeout=600 [2.1 s] :: barrier 'patients' released by the host after 2.1 s
-[16:31:30.626] STEP 67 (line 89): [client] wait-until patients > 0 timeout=180 critical=0
-[16:31:30.628] PASS 67 [client] wait-until patients > 0 timeout=180 critical=0 :: patients=1
-[16:31:30.660] STEP 68 (line 90): [client] send-home critical=0
-[16:31:30.694] UI feed: B sent a patient home
-[16:31:30.694] PASS 68 [client] send-home critical=0 :: send-home (sent home Audrey Shaker): 1 request(s) applied by the host after 0.0 s
-[16:31:30.726] SKIP 69 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:31:30.726] STEP 70 (line 92): barrier sent-home timeout=300
-[16:31:33.693] PASS 70 barrier sent-home timeout=300 [3.0 s] :: barrier 'sent-home' released by the host after 3.0 s
-[16:31:33.727] STEP 71 (line 93): expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
-[16:31:33.760] PASS 71 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 :: matches host at #24 (people.patients,outcomes) after 1 ask(s), 0.0 s
-[16:31:33.793] SKIP 72 [host] start-challenge list critical=0 :: role filter [host] does not match Client
-[16:31:33.793] SKIP 73 [host] start-challenge VIP critical=0 :: role filter [host] does not match Client
-[16:31:33.794] SKIP 74 [host] wait-seconds 5 :: role filter [host] does not match Client
-[16:31:33.794] STEP 75 (line 99): barrier vip timeout=300
-[16:31:38.994] PASS 75 barrier vip timeout=300 [5.2 s] :: barrier 'vip' released by the host after 5.2 s
-[16:31:39.027] STEP 76 (line 100): expect-same-digest keys=challenges timeout=60 critical=0
-[16:31:39.361] PASS 76 expect-same-digest keys=challenges timeout=60 critical=0 [0.3 s] :: matches host at #27 (challenges) after 2 ask(s), 0.3 s
-[16:31:39.393] SKIP 77 [host] start-challenge Epidemic critical=0 :: role filter [host] does not match Client
-[16:31:39.393] STEP 78 (line 104): barrier epidemic timeout=600
-[16:31:39.427] PASS 78 barrier epidemic timeout=600 :: barrier 'epidemic' released by the host after 0.0 s
-[16:31:39.460] STEP 79 (line 105): expect-same-digest keys=challenges timeout=60 critical=0
-[16:31:39.494] PASS 79 expect-same-digest keys=challenges timeout=60 critical=0 :: matches host at #27 (challenges) after 1 ask(s), 0.0 s
-[16:31:39.527] STEP 80 (line 107): [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0
-[16:31:41.130] UI banner: Paused until the host answers "Epidemic Warning!".
-[16:31:41.160] PASS 80 [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0 [1.6 s] :: banner: Paused until the host answers "Epidemic Warning!".
-[16:31:41.194] STEP 81 (line 108): barrier banner-seen timeout=120
-[16:31:41.227] PASS 81 barrier banner-seen timeout=120 :: barrier 'banner-seen' released by the host after 0.0 s
-[16:31:41.260] STEP 82 (line 109): [client] vaccinate critical=0
-[16:32:01.330] UI feed: B vaccinated
-[16:32:01.338] PASS 82 [client] vaccinate critical=0 [20.1 s] :: vaccinate (vaccinated Agnes Chinwag): 1 request(s) applied by the host after 20.1 s
-[16:32:01.361] SKIP 83 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
-[16:32:01.362] STEP 84 (line 111): barrier vaccinated timeout=300
-[16:32:03.397] UI banner: Paused until the host answers "Contagious Disease Eradicated!".
-[16:32:22.363] PASS 84 barrier vaccinated timeout=300 [21.0 s] :: barrier 'vaccinated' released by the host after 21.0 s
-[16:32:22.396] STEP 85 (line 112): expect-same-digest keys=people.patients,challenges timeout=90 critical=0
-[16:32:22.730] PASS 85 expect-same-digest keys=people.patients,challenges timeout=90 critical=0 [0.3 s] :: matches host at #39 (people.patients,challenges) after 2 ask(s), 0.3 s
-[16:32:22.763] SKIP 86 [host] start-challenge Earthquake_Small critical=0 :: role filter [host] does not match Client
-[16:32:22.763] SKIP 87 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
-[16:32:22.764] STEP 88 (line 116): barrier quake timeout=600
-[16:32:23.497] PASS 88 barrier quake timeout=600 [0.7 s] :: barrier 'quake' released by the host after 0.7 s
-[16:32:23.529] STEP 89 (line 117): expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0
-[16:32:23.563] PASS 89 expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0 :: matches host at #39 (challenges,people.patients,items,hospital-items) after 1 ask(s), 0.0 s
-[16:32:23.596] SKIP 90 [host] speed 1 :: role filter [host] does not match Client
-[16:32:23.598] STEP 91 (line 119): expect-no-resync critical=0
-[16:32:23.598] PASS 91 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
-[16:32:23.630] SKIP 92 [host] set-password coop-secret :: role filter [host] does not match Client
-[16:32:23.630] STEP 93 (line 123): barrier pw-set timeout=300
-[16:32:23.663] PASS 93 barrier pw-set timeout=300 :: barrier 'pw-set' released by the host after 0.0 s
-[16:32:23.696] STEP 94 (line 124): [B] leave-session timeout=180 critical=0
-[16:32:23.741] UI toast: Info Left co-op
-[16:32:24.750] PASS 94 [B] leave-session timeout=180 critical=0 [1.1 s] :: left, at the main menu
-[16:32:24.786] SKIP 95 [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
-[16:32:24.787] STEP 96 (line 126): [B] messages-mark
-[16:32:24.787] PASS 96 [B] messages-mark :: marked at 25
-[16:32:24.819] STEP 97 (line 127): [B] join-host password=wrong expect=refused timeout=60 critical=0
-[16:32:24.920] UI rejected: The host refused you: wrong password.
-[16:32:24.920] UI toast: Error The host refused you: wrong password.
-[16:32:24.931] PASS 97 [B] join-host password=wrong expect=refused timeout=60 critical=0 [0.1 s] :: refused as expected: rejected: The host refused you: wrong password.
-[16:32:24.952] STEP 98 (line 128): [B] expect-message "password|refused" timeout=15 critical=0
-[16:32:24.953] PASS 98 [B] expect-message "password|refused" timeout=15 critical=0 :: rejected: The host refused you: wrong password.
-[16:32:24.986] STEP 99 (line 129): [B] wait-seconds 3
-[16:32:28.019] PASS 99 [B] wait-seconds 3 [3.0 s]
-[16:32:28.053] STEP 100 (line 130): [B] join-host password=coop-secret
-[16:32:28.053] PASS 100 [B] join-host password=coop-secret :: joining 127.0.0.1:7787
-[16:32:28.087] STEP 101 (line 131): [B] wait-session timeout=900
-[16:32:31.852] UI toast: Good Joined the host's game as player 2
-[16:32:31.936] PASS 101 [B] wait-session timeout=900 [3.8 s] :: joined as player 1, in level 915
-[16:32:31.970] STEP 102 (line 132): [B] wait-until in-level timeout=300
-[16:32:31.970] PASS 102 [B] wait-until in-level timeout=300
-[16:32:32.002] SKIP 103 [host] wait-session timeout=900 :: role filter [host] does not match Client
-[16:32:32.003] STEP 104 (line 134): barrier rejoined timeout=900
-[16:32:32.036] PASS 104 barrier rejoined timeout=900 :: barrier 'rejoined' released by the host after 0.0 s
-[16:32:32.069] SKIP 105 [host] set-password none :: role filter [host] does not match Client
-[16:32:32.070] STEP 106 (line 138): [B] messages-mark
-[16:32:32.070] PASS 106 [B] messages-mark :: marked at 28
-[16:32:32.103] STEP 107 (line 139): barrier before-host-quit timeout=300
-[16:32:32.135] PASS 107 barrier before-host-quit timeout=300 :: barrier 'before-host-quit' released by the host after 0.0 s
-[16:32:32.169] SKIP 108 [host] wait-seconds 3 :: role filter [host] does not match Client
-[16:32:32.169] SKIP 109 [host] quit :: role filter [host] does not match Client
-[16:32:32.169] STEP 110 (line 142): [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0
-[16:32:35.203] UI closed: the host left
-[16:32:35.210] UI toast: Error The host ended the co-op session.
-[16:32:35.210] PASS 110 [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0 [3.0 s] :: closed: the host left
-[16:32:35.235] STEP 111 (line 143): [B] wait-seconds 5
-[16:32:40.269] PASS 111 [B] wait-seconds 5 [5.0 s]
-[16:32:40.302] STEP 112 (line 144): [B] expect rooms >= 2 critical=0
-[16:32:40.303] PASS 112 [B] expect rooms >= 2 critical=0 :: rooms=4 >= 2
-[16:32:40.303] STEP 113 (line 146): [B] keep-solo
-[16:32:40.439] UI toast: Good This hospital is now your own solo game, saved
-[16:32:40.444] UI toast: Info Left co-op
-[16:32:40.445] PASS 113 [B] keep-solo [0.1 s] :: own solo game, saved as sandbox Autotest (co-op) (C:\Users\Admin\AppData\LocalLow\Two Point Studios\TPH-Coop-Test-B___\Cloud\40560039\Sandbox\3B2B4867\915.sav); level 915
-[16:32:40.477] STEP 114 (line 147): [B] wait-seconds 10
-[16:32:50.479] PASS 114 [B] wait-seconds 10 [10.0 s]
-[16:32:50.512] STEP 115 (line 148): [B] expect paused = 0
-[16:32:50.512] PASS 115 [B] expect paused = 0 :: paused=0 = 0
-[16:32:50.512] STEP 116 (line 150): [B] quit
-[16:32:50.513] PASS 116 [B] quit :: quitting the game
-[16:32:50.514] TIMING load=0.9 first-step=3.9 level=35.5 session=35.5 join=- end=125.4 steps=121.5
-[16:32:50.515] TIMING slowest 31.0 s: 6 [client] wait-session timeout=900 | 21.0 s: 84 barrier vaccinated timeout=300 | 20.1 s: 82 [client] vaccinate critical=0 | 10.0 s: 114 [B] wait-seconds 10 | 5.2 s: 75 barrier vip timeout=300
-[16:32:50.516] AUTOTEST DONE pass=77 fail=0 skip=39
+﻿[18:07:45.908] AUTOTEST START scenario=coop-systems role=Client game=1.30.0 time=2026-12-11T18:07:45
+[18:07:45.911] SCENARIO coop-systems from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-systems.txt, 116 steps
+[18:07:45.912] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[18:07:48.916] STEP 1 (line 8): log coop-systems starting as %role
+[18:07:48.919] LOG coop-systems starting as Client
+[18:07:48.919] PASS 1 log coop-systems starting as %role
+[18:07:48.921] SKIP 2 [host] messages-mark :: role filter [host] does not match Client
+[18:07:48.921] SKIP 3 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[18:07:48.921] SKIP 4 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[18:07:48.924] SKIP 5 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[18:07:48.924] STEP 6 (line 13): [client] wait-session timeout=900
+[18:08:20.831] UI toast: Good Joined the host's game as player 2
+[18:08:20.935] PASS 6 [client] wait-session timeout=900 [32.0 s] :: joined as player 1, in level 915
+[18:08:20.969] STEP 7 (line 14): [client] wait-until in-level timeout=300
+[18:08:20.969] PASS 7 [client] wait-until in-level timeout=300
+[18:08:21.002] STEP 8 (line 15): barrier joined timeout=900
+[18:08:21.603] PASS 8 barrier joined timeout=900 [0.6 s] :: barrier 'joined' released by the host after 0.6 s
+[18:08:21.607] SKIP 9 [host] expect-message "B|joined|player 2" timeout=10 critical=0 :: role filter [host] does not match Client
+[18:08:21.607] STEP 10 (line 20): [client] expect-message "joined" timeout=10 critical=0
+[18:08:21.608] PASS 10 [client] expect-message "joined" timeout=10 critical=0 :: toast: Good Joined the host's game as player 2
+[18:08:21.652] SKIP 11 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[18:08:21.653] SKIP 12 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[18:08:21.653] SKIP 13 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[18:08:21.653] SKIP 14 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[18:08:21.654] SKIP 15 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[18:08:21.654] SKIP 16 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[18:08:21.654] SKIP 17 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[18:08:21.655] STEP 18 (line 29): barrier staged timeout=600
+[18:08:21.946] UI feed: A built a GP's Office
+[18:08:24.722] UI feed: A built a Pharmacy
+[18:08:24.865] UI feed: A placed a Reception
+[18:08:24.888] UI feed: A placed a Bench
+[18:08:25.208] UI feed: A hired a Doctor
+[18:08:25.214] UI feed: A hired an Assistant
+[18:08:25.214] PASS 18 barrier staged timeout=600 [3.6 s] :: barrier 'staged' released by the host after 3.6 s
+[18:08:25.228] STEP 19 (line 32): [client] messages-mark
+[18:08:25.228] PASS 19 [client] messages-mark :: marked at 7
+[18:08:25.263] STEP 20 (line 33): barrier perms-mark timeout=300
+[18:08:26.062] PASS 20 barrier perms-mark timeout=300 [0.8 s] :: barrier 'perms-mark' released by the host after 0.8 s
+[18:08:26.095] SKIP 21 [host] set-perms 1 staff,finance :: role filter [host] does not match Client
+[18:08:26.095] STEP 22 (line 35): [client] expect-message "permissions" kind=toast timeout=15 critical=0
+[18:08:26.165] UI toast: Warn The host changed your permissions: no Build, no Speed
+[18:08:26.195] PASS 22 [client] expect-message "permissions" kind=toast timeout=15 critical=0 [0.1 s] :: toast: Warn The host changed your permissions: no Build, no Speed
+[18:08:26.228] STEP 23 (line 36): [client] messages-mark
+[18:08:26.229] PASS 23 [client] messages-mark :: marked at 8
+[18:08:26.261] STEP 24 (line 37): [client] build-room GPOffice auto 5 5 expect=refused critical=0
+[18:08:26.930] build-room: (unnamed required item) at -6,5; trying another spot
+[18:08:27.051] build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[18:08:27.493] UI toast: Error Not allowed (build room): the host has not allowed you to build, edit or sell rooms and items
+[18:08:27.494] PASS 24 [client] build-room GPOffice auto 5 5 expect=refused critical=0 [1.2 s] :: build-room (request sent: GPOffice at -5,-10 5x5): refused by the host as expected (the host has not allowed you to build, edit or sell rooms and items)
+[18:08:27.524] STEP 25 (line 38): [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0
+[18:08:27.524] PASS 25 [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0 :: toast: Error Not allowed (build room): the host has not allowed you to build, edit or sell rooms and items
+[18:08:27.558] STEP 26 (line 39): [client] speed 3 expect=refused critical=0
+[18:08:28.058] UI toast: Error Not allowed (set speed): the host has not allowed you to change the game speed or pause
+[18:08:28.058] PASS 26 [client] speed 3 expect=refused critical=0 [0.5 s] :: speed (TimeScaleIndex=1 (requested 3, clamped by the game) timeScale=1): refused by the host as expected (the host has not allowed you to change the game speed or pause)
+[18:08:28.091] STEP 27 (line 40): [client] place-item Bench auto 0 expect=refused critical=0
+[18:08:28.773] UI toast: Error Not allowed (place item): the host has not allowed you to build, edit or sell rooms and items
+[18:08:28.773] PASS 27 [client] place-item Bench auto 0 expect=refused critical=0 [0.7 s] :: place-item (Bench in corridor at -11,-3 rot 0 (9 tries), balance 2973147 -> 2973147): refused by the host as expected (the host has not allowed you to build, edit or sell rooms and items)
+[18:08:28.806] STEP 28 (line 41): barrier perms-off timeout=300
+[18:08:29.306] PASS 28 barrier perms-off timeout=300 [0.5 s] :: barrier 'perms-off' released by the host after 0.5 s
+[18:08:29.340] STEP 29 (line 42): expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0
+[18:08:29.842] PASS 29 expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0 [0.5 s] :: matches host at #14 (rooms,items,hospital-items,speed,balance) after 1 ask(s), 0.5 s
+[18:08:29.873] STEP 30 (line 43): [client] messages-mark
+[18:08:29.873] PASS 30 [client] messages-mark :: marked at 11
+[18:08:29.906] STEP 31 (line 44): barrier perms-mark2 timeout=300
+[18:08:30.406] PASS 31 barrier perms-mark2 timeout=300 [0.5 s] :: barrier 'perms-mark2' released by the host after 0.5 s
+[18:08:30.440] SKIP 32 [host] set-perms 1 all :: role filter [host] does not match Client
+[18:08:30.440] STEP 33 (line 46): [client] expect-message "everything" kind=toast timeout=15 critical=0
+[18:08:30.509] UI toast: Good The host lets you do everything
+[18:08:30.540] PASS 33 [client] expect-message "everything" kind=toast timeout=15 critical=0 [0.1 s] :: toast: Good The host lets you do everything
+[18:08:30.573] STEP 34 (line 47): [client] place-item Bench auto 0 critical=0
+[18:08:31.422] UI feed: B placed a Bench
+[18:08:31.422] PASS 34 [client] place-item Bench auto 0 critical=0 [0.8 s] :: place-item (Bench in corridor at -11,-3 rot 0 (1 tries), balance 2973147 -> 2973147): 1 request(s) applied by the host after 0.8 s
+[18:08:31.439] STEP 35 (line 48): barrier perms-on timeout=300
+[18:08:32.375] PASS 35 barrier perms-on timeout=300 [0.9 s] :: barrier 'perms-on' released by the host after 0.9 s
+[18:08:32.406] STEP 36 (line 49): expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0
+[18:08:32.839] PASS 36 expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0 [0.4 s] :: matches host at #18 (items,hospital-items,balance) after 1 ask(s), 0.4 s
+[18:08:32.873] SKIP 37 [host] messages-mark :: role filter [host] does not match Client
+[18:08:32.873] STEP 38 (line 53): [client] messages-mark
+[18:08:32.873] PASS 38 [client] messages-mark :: marked at 13
+[18:08:32.906] STEP 39 (line 54): barrier chat-ready timeout=300
+[18:08:33.339] PASS 39 barrier chat-ready timeout=300 [0.4 s] :: barrier 'chat-ready' released by the host after 0.4 s
+[18:08:33.373] STEP 40 (line 55): [client] chat "hello from B"
+[18:08:33.374] PASS 40 [client] chat "hello from B" :: sent
+[18:08:33.406] SKIP 41 [host] expect-message "hello from B" kind=chat timeout=15 critical=0 :: role filter [host] does not match Client
+[18:08:33.407] SKIP 42 [host] chat "hello from A" :: role filter [host] does not match Client
+[18:08:33.407] STEP 43 (line 58): [client] expect-message "hello from A" kind=chat timeout=15 critical=0
+[18:08:33.873] UI chat: B: hello from B
+[18:08:33.874] UI chat: A: hello from A
+[18:08:33.874] PASS 43 [client] expect-message "hello from A" kind=chat timeout=15 critical=0 [0.5 s] :: chat: A: hello from A
+[18:08:33.906] STEP 44 (line 59): barrier chatted timeout=300
+[18:08:34.540] PASS 44 barrier chatted timeout=300 [0.6 s] :: barrier 'chatted' released by the host after 0.6 s
+[18:08:34.573] STEP 45 (line 62): [client] messages-mark
+[18:08:34.574] PASS 45 [client] messages-mark :: marked at 15
+[18:08:34.606] STEP 46 (line 63): [client] build-room GPOffice overlap 5 5 expect=refused critical=0
+[18:08:34.607] build-room: force=1, sending an invalid blueprint at -10,-6
+[18:08:35.425] UI toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office
+[18:08:35.426] PASS 46 [client] build-room GPOffice overlap 5 5 expect=refused critical=0 [0.8 s] :: build-room (request sent: GPOffice at -10,-6 5x5 (forced)): refused by the host as expected (that spot overlaps the GP's Office (tile -10,-6))
+[18:08:35.458] STEP 47 (line 64): [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0
+[18:08:35.458] PASS 47 [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0 :: toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office
+[18:08:35.491] SKIP 48 [host] messages-mark :: role filter [host] does not match Client
+[18:08:35.492] STEP 49 (line 67): barrier feed-mark timeout=300
+[18:08:36.958] PASS 49 barrier feed-mark timeout=300 [1.5 s] :: barrier 'feed-mark' released by the host after 1.5 s
+[18:08:36.991] STEP 50 (line 68): [client] build-room Ward auto 6 6 critical=0
+[18:08:37.146] build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[18:08:37.864] UI feed: B built a Ward
+[18:08:37.864] PASS 50 [client] build-room Ward auto 6 6 critical=0 [0.9 s] :: build-room (request sent: Ward at -5,-10 6x6): 1 request(s) applied by the host after 0.9 s
+[18:08:37.873] SKIP 51 [host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0 :: role filter [host] does not match Client
+[18:08:37.873] STEP 52 (line 70): barrier feed timeout=300
+[18:08:38.439] PASS 52 barrier feed timeout=300 [0.6 s] :: barrier 'feed' released by the host after 0.6 s
+[18:08:38.472] STEP 53 (line 71): expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
+[18:08:38.748] UI feed: A built a Staff Room
+[18:08:38.955] PASS 53 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0 [0.5 s] :: matches host at #20 (rooms,world.rooms,balance) after 1 ask(s), 0.5 s
+[18:08:38.987] SKIP 54 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[18:08:38.987] STEP 55 (line 75): barrier who0 timeout=300
+[18:08:39.520] PASS 55 barrier who0 timeout=300 [0.5 s] :: barrier 'who0' released by the host after 0.5 s
+[18:08:39.553] STEP 56 (line 76): expect-same-digest keys=rooms timeout=60 critical=0
+[18:08:40.054] PASS 56 expect-same-digest keys=rooms timeout=60 critical=0 [0.5 s] :: matches host at #20 (rooms) after 1 ask(s), 0.5 s
+[18:08:40.087] STEP 57 (line 77): [client] room-who StaffRoom 0 0 critical=0
+[18:08:40.554] UI feed: B changed who may use a room
+[18:08:40.554] PASS 57 [client] room-who StaffRoom 0 0 critical=0 [0.5 s] :: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.5 s
+[18:08:40.587] STEP 58 (line 78): barrier who1 timeout=300
+[18:08:41.088] PASS 58 barrier who1 timeout=300 [0.5 s] :: barrier 'who1' released by the host after 0.5 s
+[18:08:41.120] STEP 59 (line 79): expect-same-digest keys=whocanuse timeout=60 critical=0
+[18:08:41.187] UI feed: A changed who may use a room
+[18:08:41.658] PASS 59 expect-same-digest keys=whocanuse timeout=60 critical=0 [0.5 s] :: matches host at #22 (whocanuse) after 1 ask(s), 0.5 s
+[18:08:41.687] SKIP 60 [host] room-who StaffRoom 0 0 critical=0 :: role filter [host] does not match Client
+[18:08:41.687] STEP 61 (line 81): barrier who2 timeout=300
+[18:08:42.454] PASS 61 barrier who2 timeout=300 [0.8 s] :: barrier 'who2' released by the host after 0.8 s
+[18:08:42.487] STEP 62 (line 82): expect-same-digest keys=whocanuse timeout=60 critical=0
+[18:08:42.988] PASS 62 expect-same-digest keys=whocanuse timeout=60 critical=0 [0.5 s] :: matches host at #22 (whocanuse) after 1 ask(s), 0.5 s
+[18:08:43.021] SKIP 63 [host] open-hospital :: role filter [host] does not match Client
+[18:08:43.021] SKIP 64 [host] speed 3 :: role filter [host] does not match Client
+[18:08:43.021] SKIP 65 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[18:08:43.021] STEP 66 (line 88): barrier patients timeout=600
+[18:08:44.588] PASS 66 barrier patients timeout=600 [1.6 s] :: barrier 'patients' released by the host after 1.6 s
+[18:08:44.621] STEP 67 (line 89): [client] wait-until patients > 0 timeout=180 critical=0
+[18:08:46.951] PASS 67 [client] wait-until patients > 0 timeout=180 critical=0 [2.3 s] :: patients=1
+[18:08:46.957] STEP 68 (line 90): [client] send-home critical=0
+[18:08:47.758] UI feed: B sent a patient home
+[18:08:47.758] PASS 68 [client] send-home critical=0 [0.8 s] :: send-home (sent home Eric Longbottom): 1 request(s) applied by the host after 0.8 s
+[18:08:47.790] SKIP 69 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:08:47.791] STEP 70 (line 92): barrier sent-home timeout=300
+[18:08:48.290] PASS 70 barrier sent-home timeout=300 [0.5 s] :: barrier 'sent-home' released by the host after 0.5 s
+[18:08:48.323] STEP 71 (line 93): expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+[18:08:48.991] PASS 71 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 [0.7 s] :: matches host at #26 (people.patients,outcomes) after 1 ask(s), 0.7 s
+[18:08:49.024] SKIP 72 [host] start-challenge list critical=0 :: role filter [host] does not match Client
+[18:08:49.024] SKIP 73 [host] start-challenge VIP critical=0 :: role filter [host] does not match Client
+[18:08:49.025] SKIP 74 [host] wait-seconds 5 :: role filter [host] does not match Client
+[18:08:49.025] STEP 75 (line 99): barrier vip timeout=300
+[18:08:53.558] PASS 75 barrier vip timeout=300 [4.5 s] :: barrier 'vip' released by the host after 4.5 s
+[18:08:53.592] STEP 76 (line 100): expect-same-digest keys=challenges timeout=60 critical=0
+[18:08:54.145] PASS 76 expect-same-digest keys=challenges timeout=60 critical=0 [0.5 s] :: matches host at #28 (challenges) after 1 ask(s), 0.5 s
+[18:08:54.158] SKIP 77 [host] start-challenge Epidemic critical=0 :: role filter [host] does not match Client
+[18:08:54.158] STEP 78 (line 104): barrier epidemic timeout=600
+[18:08:54.625] PASS 78 barrier epidemic timeout=600 [0.5 s] :: barrier 'epidemic' released by the host after 0.5 s
+[18:08:54.658] STEP 79 (line 105): expect-same-digest keys=challenges timeout=60 critical=0
+[18:08:55.391] PASS 79 expect-same-digest keys=challenges timeout=60 critical=0 [0.7 s] :: matches host at #29 (challenges) after 1 ask(s), 0.7 s
+[18:08:55.425] STEP 80 (line 107): [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0
+[18:08:55.728] UI banner: Paused until the host answers "Epidemic Warning!".
+[18:08:55.758] PASS 80 [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0 [0.3 s] :: banner: Paused until the host answers "Epidemic Warning!".
+[18:08:55.791] STEP 81 (line 108): barrier banner-seen timeout=120
+[18:08:56.225] PASS 81 barrier banner-seen timeout=120 [0.4 s] :: barrier 'banner-seen' released by the host after 0.4 s
+[18:08:56.258] STEP 82 (line 109): [client] vaccinate critical=0
+[18:09:16.929] UI feed: B vaccinated
+[18:09:16.935] PASS 82 [client] vaccinate critical=0 [20.7 s] :: vaccinate (vaccinated Kate Ruck): 1 request(s) applied by the host after 20.7 s
+[18:09:16.959] SKIP 83 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[18:09:16.959] STEP 84 (line 111): barrier vaccinated timeout=300
+[18:09:18.961] UI banner: Paused until the host answers "Contagious Disease Eradicated!".
+[18:09:37.426] PASS 84 barrier vaccinated timeout=300 [20.5 s] :: barrier 'vaccinated' released by the host after 20.5 s
+[18:09:37.459] STEP 85 (line 112): expect-same-digest keys=people.patients,challenges timeout=90 critical=0
+[18:09:38.307] PASS 85 expect-same-digest keys=people.patients,challenges timeout=90 critical=0 [0.8 s] :: matches host at #41 (people.patients,challenges) after 1 ask(s), 0.8 s
+[18:09:38.327] SKIP 86 [host] start-challenge Earthquake_Small critical=0 :: role filter [host] does not match Client
+[18:09:38.327] SKIP 87 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[18:09:38.327] STEP 88 (line 116): barrier quake timeout=600
+[18:09:38.859] PASS 88 barrier quake timeout=600 [0.5 s] :: barrier 'quake' released by the host after 0.5 s
+[18:09:38.893] STEP 89 (line 117): expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0
+[18:09:39.360] PASS 89 expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0 [0.5 s] :: matches host at #41 (challenges,people.patients,items,hospital-items) after 1 ask(s), 0.5 s
+[18:09:39.393] SKIP 90 [host] speed 1 :: role filter [host] does not match Client
+[18:09:39.394] STEP 91 (line 119): expect-no-resync critical=0
+[18:09:39.394] PASS 91 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[18:09:39.426] SKIP 92 [host] set-password coop-secret :: role filter [host] does not match Client
+[18:09:39.426] STEP 93 (line 123): barrier pw-set timeout=300
+[18:09:39.927] PASS 93 barrier pw-set timeout=300 [0.5 s] :: barrier 'pw-set' released by the host after 0.5 s
+[18:09:39.960] STEP 94 (line 124): [B] leave-session timeout=180 critical=0
+[18:09:40.009] UI toast: Info Left co-op
+[18:09:40.982] PASS 94 [B] leave-session timeout=180 critical=0 [1.0 s] :: left, at the main menu
+[18:09:41.025] SKIP 95 [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[18:09:41.027] STEP 96 (line 126): [B] messages-mark
+[18:09:41.027] PASS 96 [B] messages-mark :: marked at 25
+[18:09:41.060] STEP 97 (line 127): [B] join-host password=wrong expect=refused timeout=60 critical=0
+[18:09:41.827] UI rejected: The host refused you: wrong password.
+[18:09:41.827] UI toast: Error The host refused you: wrong password.
+[18:09:41.839] PASS 97 [B] join-host password=wrong expect=refused timeout=60 critical=0 [0.8 s] :: refused as expected: rejected: The host refused you: wrong password.
+[18:09:41.859] STEP 98 (line 128): [B] expect-message "password|refused" timeout=15 critical=0
+[18:09:41.860] PASS 98 [B] expect-message "password|refused" timeout=15 critical=0 :: rejected: The host refused you: wrong password.
+[18:09:41.893] STEP 99 (line 129): [B] wait-seconds 3
+[18:09:44.893] PASS 99 [B] wait-seconds 3 [3.0 s]
+[18:09:44.926] STEP 100 (line 130): [B] join-host password=coop-secret
+[18:09:44.926] PASS 100 [B] join-host password=coop-secret :: joining 127.0.0.1:7787
+[18:09:44.962] STEP 101 (line 131): [B] wait-session timeout=900
+[18:09:50.829] UI toast: Good Joined the host's game as player 2
+[18:09:50.909] PASS 101 [B] wait-session timeout=900 [5.9 s] :: joined as player 1, in level 915
+[18:09:50.943] STEP 102 (line 132): [B] wait-until in-level timeout=300
+[18:09:50.943] PASS 102 [B] wait-until in-level timeout=300
+[18:09:50.976] SKIP 103 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[18:09:50.976] STEP 104 (line 134): barrier rejoined timeout=900
+[18:09:51.876] PASS 104 barrier rejoined timeout=900 [0.9 s] :: barrier 'rejoined' released by the host after 0.9 s
+[18:09:51.909] SKIP 105 [host] set-password none :: role filter [host] does not match Client
+[18:09:51.910] STEP 106 (line 138): [B] messages-mark
+[18:09:51.910] PASS 106 [B] messages-mark :: marked at 28
+[18:09:51.942] STEP 107 (line 139): barrier before-host-quit timeout=300
+[18:09:52.443] PASS 107 barrier before-host-quit timeout=300 [0.5 s] :: barrier 'before-host-quit' released by the host after 0.5 s
+[18:09:52.476] SKIP 108 [host] wait-seconds 3 :: role filter [host] does not match Client
+[18:09:52.476] SKIP 109 [host] quit :: role filter [host] does not match Client
+[18:09:52.477] STEP 110 (line 142): [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0
+[18:09:55.211] UI closed: the host left
+[18:09:55.216] UI toast: Error The host ended the co-op session.
+[18:09:55.216] PASS 110 [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0 [2.7 s] :: closed: the host left
+[18:09:55.243] STEP 111 (line 143): [B] wait-seconds 5
+[18:10:00.276] PASS 111 [B] wait-seconds 5 [5.0 s]
+[18:10:00.310] STEP 112 (line 144): [B] expect rooms >= 2 critical=0
+[18:10:00.310] PASS 112 [B] expect rooms >= 2 critical=0 :: rooms=4 >= 2
+[18:10:00.310] STEP 113 (line 146): [B] keep-solo
+[18:10:00.476] UI toast: Good This hospital is now your own solo game, saved
+[18:10:00.480] UI toast: Info Left co-op
+[18:10:00.482] PASS 113 [B] keep-solo [0.2 s] :: own solo game, saved as sandbox Autotest (co-op) (C:\Users\Admin\AppData\LocalLow\Two Point Studios\TPH-Coop-Test-B___\Cloud\40560039\Sandbox\807A319D\915.sav); level 915
+[18:10:00.514] STEP 114 (line 147): [B] wait-seconds 10
+[18:10:10.514] PASS 114 [B] wait-seconds 10 [10.0 s]
+[18:10:10.548] STEP 115 (line 148): [B] expect paused = 0
+[18:10:10.548] PASS 115 [B] expect paused = 0 :: paused=0 = 0
+[18:10:10.548] STEP 116 (line 150): [B] quit
+[18:10:10.549] PASS 116 [B] quit :: quitting the game
+[18:10:10.550] TIMING load=0.8 first-step=3.8 level=36.3 session=36.3 join=- end=145.4 steps=141.6
+[18:10:10.551] TIMING slowest 32.0 s: 6 [client] wait-session timeout=900 | 20.7 s: 82 [client] vaccinate critical=0 | 20.5 s: 84 barrier vaccinated timeout=300 | 10.0 s: 114 [B] wait-seconds 10 | 5.9 s: 101 [B] wait-session timeout=900
+[18:10:10.551] AUTOTEST DONE pass=77 fail=0 skip=39
