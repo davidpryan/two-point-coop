@@ -181,6 +181,31 @@ namespace TwoPointCoop.Mod.Bridge
         static bool Prefix() { return !GameBridge.RefuseRestart("sandbox map: restart"); }
     }
 
+    /// <summary>A client (or a copy still showing the host's hospital after the session) applying changed settings to the loaded sandbox
+    /// from the town map: SandboxMenu.ApplyAndSaveSettings (SandboxMenu.cs:827) would save them into this player's sandbox saves and
+    /// run SandboxSettings.Apply(level, playingLevel: true) (SandboxSettings.cs:119), changing illnesses, patient arrival rate, income
+    /// multiplier, temperature, applicants and unlocks on this copy only. The host's own change resyncs every client (Life_SandboxApplied).
+    /// Editing another (not loaded) sandbox stays allowed.</summary>
+    [HarmonyPatch] static class Guard_ClientSandboxApply
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(SandboxMenu), "ApplyAndSaveSettings"); }
+        static bool Prefix(SandboxMenu __instance, ref bool __result)
+        {
+            try
+            {
+                var s = Refl.Get(__instance, "_settings") as SandboxSettings;
+                bool loaded = s != null && ReferenceEquals(s, SandboxSaveManager.CurrentSettings) && Game.App != null && Game.App.Level != null;
+                if (!LoadGuard.BlocksSandboxApply(GameBridge.SavesBlocked, loaded)) return true;
+                GameBridge.LoadRefusals++;
+                Log.Write("BRIDGE client load guard: refused sandbox settings for the host's sandbox (only the host changes them)");
+                try { CoopUi.Toast(LoadGuard.HostOwnsSandbox, ToastKind.Warn); } catch (Exception) { }
+                __result = false;
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Guard_ClientSandboxApply", ex); return true; }
+        }
+    }
+
     /// <summary>Another hospital from the career map. Going back into the loaded (host's) hospital stays allowed: MetagameStateInHospital
     /// then only closes the map (MetagameStateInHospital.cs:46).</summary>
     [HarmonyPatch] static class Guard_LaunchCareer

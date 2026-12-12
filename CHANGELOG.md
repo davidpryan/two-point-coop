@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Fix: a client can no longer change the host's sandbox settings from the town map. It saved them into the player's own sandbox saves and changed illnesses, arrival rate, income and unlocks on that copy only. The client now gets a message; only the host changes them, and the host's change reaches everyone.
+
 ## Hospital 0.14.38
 
 - Refusal toasts and feed lines name DLC requests by feature, e.g. "(shoot pest)", never "(dlc action)".

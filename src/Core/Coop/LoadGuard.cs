@@ -9,6 +9,17 @@ namespace TwoPointCoop.Core.Coop
     {
         /// <summary>The toast a client gets when it tries to load a save, quick-load, restart or start another hospital in a session.</summary>
         public const string LeaveFirst = "Leave the co-op game first (co-op window)";
+        /// <summary>The toast a client gets when it applies changed sandbox settings to the host's sandbox (town map, sandbox menu).</summary>
+        public const string HostOwnsSandbox = "Only the host can change this sandbox's settings";
+
+        /// <summary>Applying sandbox settings is refused when they are the loaded (host's) sandbox's and this copy's saves are blocked:
+        /// SandboxMenu.ApplyAndSaveSettings writes the settings file into this player's sandbox saves and SandboxSettings.Apply changes
+        /// the running level (illnesses, arrival rate, income multiplier, temperature, applicants, unlocks) on this copy only.</summary>
+        public static bool BlocksSandboxApply(bool savesBlocked, bool editingLoadedSandbox)
+        {
+            return savesBlocked && editingLoadedSandbox;
+        }
+
         /// <summary>The toast for an online challenge started (or abandoned) during a co-op session, on any copy.</summary>
         public const string NoOnlineChallenge = "Online challenges are not available in co-op";
 
