@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Test bot: scenarios `coop-career` (a career level: kudosh purchases, plot challenges, optional objective offers) and `coop-random-long` (12 x 50 random actions); steps `plot-challenge`, `accept-objective wait=`, `load-level first|<index>` (lists the career level ids).
 - Fix: a client can no longer change the host's sandbox settings from the town map. It saved them into the player's own sandbox saves and changed illnesses, arrival rate, income and unlocks on that copy only. The client now gets a message; only the host changes them, and the host's change reaches everyone.
 
 ## Hospital 0.14.38

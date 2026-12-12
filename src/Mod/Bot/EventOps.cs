@@ -95,6 +95,33 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass(st.Definition._type + " rank " + st.Rank + ": ready for promotion " + st.IsReadyForPromotion + " (false = promoted at once by the auto-promote policy, or top rank)");
         }
 
+        /// <summary>plot-challenge: the plot menu's "start challenge" button (SelectMenuHospitalPlot.StartChallengePressed) on the first plot
+        /// whose challenge is available (HospitalPlot definition BuildObjective, Available, not active, under MaxPlotChallenges), through
+        /// the same gate (a client's is a PlotChallenge request). Career levels only: a sandbox's plots have no challenges.</summary>
+        public static StepResult PlotChallenge(StepLine s)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            int active = l.WorldState.HospitalPlots.Count(p => p.ChallengeActive);
+            HospitalPlot pick = null;
+            foreach (HospitalPlot p in l.WorldState.HospitalPlots)
+            {
+                var od = p.Definition == null || p.Definition.BuildObjective == null ? null : p.Definition.BuildObjective.Instance;
+                if (od == null || p.ChallengeActive || !p.Definition.Available(l) || l.LevelScriptManager.IsObjectiveActive(od)) continue;
+                pick = p; break;
+            }
+            if (pick == null) return Steps.Waiting(s, "no plot challenge available (" + l.WorldState.HospitalPlots.Count + " plots, " + active + " challenges running)");
+            if (active >= GameAlgorithms.Config.MaxPlotChallenges) return StepResult.Skip(active + " plot challenges already running (the game's limit)");
+            int i = l.WorldState.HospitalPlots.IndexOf(pick);
+            bool sent;
+            try
+            {
+                sent = Bridge_PlotChallenge.Gate(pick);
+                if (!sent) pick.StartChallenge();
+            }
+            finally { GameBridge.ObjectiveNameOverride = null; }
+            return StepResult.Pass((sent ? "asked to start" : "started") + " the challenge of plot " + i);
+        }
+
         /// <summary>award-kudosh &lt;n&gt; (host): Metagame.AwardSilver; the host state carries kudosh to the clients.</summary>
         public static StepResult AwardKudosh(StepLine s)
         {

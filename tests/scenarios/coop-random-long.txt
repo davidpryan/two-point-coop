@@ -1,0 +1,141 @@
+# Two copies: A=host, B=client. Long random two-player session: 12 blocks of 50 random actions on both copies at once (seeds
+# 101-112, so new combinations each block; coop-random uses 1-6), each followed by a wide digest compare. About 600 actions per copy,
+# in one boot. A failing block replays from its seed (log lines "RANDOM i/n: ..."). Nothing may resync.
+# Run: .\run-autotest.ps1 -Scenario coop-random-long -Names A,B -Deploy -Port 7787 -TimeoutMinutes 150. Also worth a run with
+# -Net bad-link.
+log coop-random-long starting as %role
+[host] new-sandbox balance=5000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+section body   # what "include coop-random-long" takes
+[host] build-room GPOffice auto 5 5
+[host] build-room StaffRoom auto 6 6 critical=0
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] fill-applicants Doctor 2
+[host] hire Doctor room=GPOffice timeout=300
+[host] fill-applicants Janitor 3
+[host] hire Janitor timeout=300 critical=0
+[host] open-hospital
+[host] speed 3
+[host] wait-days 1 timeout=600
+barrier staged timeout=600
+expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+
+[host] random-actions n=50 seed=101
+[client] random-actions n=50 seed=101
+barrier r1 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r1-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=102
+[client] random-actions n=50 seed=102
+barrier r2 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r2-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=103
+[client] random-actions n=50 seed=103
+barrier r3 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r3-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=104
+[client] random-actions n=50 seed=104
+barrier r4 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r4-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=105
+[client] random-actions n=50 seed=105
+barrier r5 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r5-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=106
+[client] random-actions n=50 seed=106
+barrier r6 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r6-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=107
+[client] random-actions n=50 seed=107
+barrier r7 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r7-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=108
+[client] random-actions n=50 seed=108
+barrier r8 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r8-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=109
+[client] random-actions n=50 seed=109
+barrier r9 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r9-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=110
+[client] random-actions n=50 seed=110
+barrier r10 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r10-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=111
+[client] random-actions n=50 seed=111
+barrier r11 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r11-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+
+[host] random-actions n=50 seed=112
+[client] random-actions n=50 seed=112
+barrier r12 timeout=2400
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r12-settle timeout=300
+expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[host] speed 1
+expect-no-resync critical=0
+section end
+quit

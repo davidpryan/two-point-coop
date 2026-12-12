@@ -1037,26 +1037,34 @@ namespace TwoPointCoop.Mod.Bridge
     }
 
     /// <summary>The "start challenge" button of a plot menu (HospitalPlot.StartChallenge is also called by the sim on level start).</summary>
-    [HarmonyPatch] static class Bridge_PlotChallenge
+    [HarmonyPatch] internal static class Bridge_PlotChallenge
     {
         static MethodBase TargetMethod() { return P.Find(typeof(SelectMenuHospitalPlot), "StartChallengePressed"); }
         static bool Prefix(object __instance)
         {
             try
             {
-                if (!GameBridge.Active) return true;
                 var plot = Refl.Get(__instance, "_plot") as HospitalPlot; if (plot == null) return true;
-                int i = Game.WorldState.HospitalPlots.IndexOf(plot); if (i < 0) return true;
-                // the objective StartChallenge creates is named "Plot_<new Guid>" by the game: one name for every copy (src/Mod/Bridge/Objectives.cs)
-                string name = GameBridge.NewObjectiveName("Plot");
-                bool block = GameBridge.Gate(ActionKind.PlotChallenge, Intercepts.Args("plot", Intercepts.S(i), "objname", name));
+                bool block = Gate(plot);
                 if (block) ((SelectMenuBase)__instance).CloseMenu();
-                else GameBridge.ObjectiveNameOverride = name;   // host: the native StartChallenge below uses it
                 return !block;
             }
             catch (Exception ex) { Log.Error("Bridge_PlotChallenge", ex); return true; }
         }
         static void Finalizer() { GameBridge.ObjectiveNameOverride = null; }
+
+        /// <summary>The menu button's gate, also used by the test bot (plot-challenge): true = a client's request was sent and the native
+        /// StartChallenge must not run; false = run it (the host then names the objective with ObjectiveNameOverride; clear it after).</summary>
+        internal static bool Gate(HospitalPlot plot)
+        {
+            if (!GameBridge.Active) return false;
+            int i = Game.WorldState.HospitalPlots.IndexOf(plot); if (i < 0) return false;
+            // the objective StartChallenge creates is named "Plot_<new Guid>" by the game: one name for every copy (src/Mod/Bridge/Objectives.cs)
+            string name = GameBridge.NewObjectiveName("Plot");
+            bool block = GameBridge.Gate(ActionKind.PlotChallenge, Intercepts.Args("plot", Intercepts.S(i), "objname", name));
+            if (!block) GameBridge.ObjectiveNameOverride = name;   // host: the native StartChallenge uses it
+            return block;
+        }
     }
 
     // ---- time: only the user pause and the speed index are shared (menus, popups and the map pause locally and stay local) -------

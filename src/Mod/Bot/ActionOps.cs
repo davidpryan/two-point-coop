@@ -582,6 +582,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (!Client) l.Notifications.Remove(offer);
                 return StepResult.Pass(Sent("objective offer accepted: " + offer.GetType().Name));
             }
+            if (s.Opts.ContainsKey("wait")) return Steps.Waiting(s, "no optional objective is on offer");   // career: offers come over time
             return StepResult.Skip("no optional objective is on offer");
         }
 
