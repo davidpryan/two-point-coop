@@ -222,7 +222,14 @@ namespace TwoPointCoop.Mod.Bot
             if (want.Length == 0 && type.Length == 0) return StepResult.Fail("usage: start-challenge <name|list> [type=<ConfigType>]");
             if (want.Length == 0 && all.Count == 0) return StepResult.Skip("no loaded challenge config of type '" + type + "' (not in this level's data)");
             ChallengeConfig pick = all.FirstOrDefault(cc => label(cc).IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
-            if (pick == null && type.Length > 0 && all.Count > 0 && want.Length == 0) pick = all.FirstOrDefault(fromLevel.Contains) ?? all[0];
+            // this level's own config first; otherwise one this level can run (a time-portal arrival needs the level's time portals:
+            // ArrivalTimePortalComponent.RandomTransform asserted "Empty list" for Time Storm in a sandbox)
+            if (pick == null && type.Length > 0 && all.Count > 0 && want.Length == 0)
+            {
+                pick = all.FirstOrDefault(fromLevel.Contains) ?? all.FirstOrDefault(cc => NeedsMissing(cc) == null);
+                if (pick == null) return StepResult.Skip("no config of type '" + type + "' this level can run: " + NeedsMissing(all[0]));
+            }
+            if (pick != null && !fromLevel.Contains(pick) && NeedsMissing(pick) != null) return StepResult.Skip(label(pick) + ": " + NeedsMissing(pick));
             if (pick == null) return StepResult.Fail("no challenge config like '" + want + "' (" + all.Count + " known; start-challenge list names them)");
             // a config from another level can need what this level lacks: an ambulance emergency notifies the level's ambulance
             // departments (ChallengeManager.NotifyDepartments threw a NullReferenceException in the first run)
@@ -235,6 +242,25 @@ namespace TwoPointCoop.Mod.Bot
             try { l.ChallengeManager.CreateNewChallenge(pick); }
             catch (Exception ex) { return StepResult.Fail("CreateNewChallenge(" + label(pick) + ") threw " + ex.GetType().Name + ": " + ex.Message + " (a config from another level?)"); }
             return StepResult.Pass("started " + label(pick) + "; active challenges " + before + " -> " + ActiveChallenges(l).Count());
+        }
+
+        /// <summary>What a config from another level needs that this level lacks, or null: an arrival through time portals
+        /// (ChallengeEarthquakePatients / ChallengeSpecialPatient ArrivalMethod) on a level without ArrivalTimePortalComponents.</summary>
+        static string NeedsMissing(ChallengeConfig cc)
+        {
+            try
+            {
+                foreach (var f in cc.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+                {
+                    if (f.FieldType != typeof(FullInspector.SharedInstance<ArrivalMethodDefinition>)) continue;
+                    var si = f.GetValue(cc) as FullInspector.SharedInstance<ArrivalMethodDefinition>;
+                    var am = si == null ? null : si.Instance;
+                    if (am is ArrivalMethodTimePortalDefinition && (ArrivalTimePortalComponent.Components == null || ArrivalTimePortalComponent.Components.Count == 0))
+                        return "patients arrive through time portals and this level has none";
+                }
+            }
+            catch (Exception) { }
+            return null;
         }
 
         internal static IEnumerable<Challenge> ActiveChallenges(Level l)

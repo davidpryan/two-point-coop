@@ -144,11 +144,12 @@ barrier seeded timeout=300
 [host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
-# (7) a promotion: the doctor is made ready on both copies (as enough experience does), the client promotes them
+# (7) a promotion: the host makes the doctor ready (as enough experience does; the client hears it as a host decision), the
+# client promotes them
 [host] speed 1
-ready-promotion Doctor critical=0
+[host] ready-promotion Doctor critical=0
 barrier ready-promo timeout=300
-[client] promote Doctor critical=0
+[client] promote Doctor wait=20 critical=0
 [host] wait-seconds 3
 barrier promoted timeout=300
 expect-same-digest keys=people.staff,people.salaries,balance timeout=90 critical=0

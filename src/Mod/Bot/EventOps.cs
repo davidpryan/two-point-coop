@@ -81,12 +81,13 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass(st.Definition._type + " resigned; staff " + before + " -> " + l.CharacterManager.StaffMembers.Count);
         }
 
-        /// <summary>ready-promotion [StaffType] (every copy): Staff.Debug_MarkForPromotion (the game's ReadyForPromotion, what enough
-        /// experience does) on the first such staff member, so a promote step has someone to promote. Run it on all copies: readiness
-        /// is each copy's own staff state (experience), not a host decision.</summary>
+        /// <summary>ready-promotion [StaffType] (host): Staff.Debug_MarkForPromotion (the game's ReadyForPromotion, what enough
+        /// experience does) on the first such staff member, so a promote step has someone to promote. Readiness is a host decision
+        /// ("BRIDGE sim: staff ... ready for promotion (host)" on a client), so a client's own call does nothing.</summary>
         public static StepResult ReadyPromotion(StepLine s)
         {
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step (readiness for promotion is the host's decision)");
             Staff st = ActionOps.FindStaff(l, s.Arg(0, "any"), (int)s.OptNum("staff-n", 0));
             if (st == null) return StepResult.Fail("no staff member of type '" + s.Arg(0, "any") + "'");
             if (st.IsReadyForPromotion) return StepResult.Pass(st.Definition._type + " is already ready for promotion");
