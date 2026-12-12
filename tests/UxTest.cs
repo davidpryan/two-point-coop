@@ -80,7 +80,11 @@ static class UxTest
         Check(ActivityText.Describe(Act(ActionKind.DlcAction, "op", "elec")) == "changed the electricity supply" && ActivityText.Describe(Act(ActionKind.DlcAction, "op", "pest")) == "used pest control" && ActivityText.Describe(Act(ActionKind.DlcAction, "op", "amb", "mode", "1")) == "dispatched an ambulance" && ActivityText.Describe(Act(ActionKind.DlcAction)) == "used a DLC feature", "DLC action by op");
         Check(ActivityText.Describe(Act(ActionKind.MoveItem), a => "Bench") == "moved the Bench" && ActivityText.Describe(Act(ActionKind.MoveItem)) == "moved an item", "move names the item");
         Check(CoopText.RefusalLine(Act(ActionKind.EditLock), "x") == "had an edit lock request refused: x" && CoopText.RefusalLine(Act(ActionKind.HireStaff), "no") == "had a hire staff request refused: no", "refusal article a/an");
-        Check(CoopText.RefusalLine(Act(ActionKind.MoveItem, "nm", "Bench"), "invalid placement: Invalid start location(s)") == "couldn't move the Bench there" && CoopText.RefusalLine(Act(ActionKind.PlaceItem), "invalid placement: x") == "couldn't place the item there", "invalid placement in plain words");
+        Check(CoopText.RefusalLine(Act(ActionKind.MoveItem, "nm", "Bench"), "invalid placement: Invalid start location(s)") == "couldn't move the Bench there" && CoopText.RefusalLine(Act(ActionKind.PlaceItem), "invalid placement: x") == "couldn't place the item there" && CoopText.RefusalLine(Act(ActionKind.PlaceItem, "nm", "Bench"), "invalid placement: x") == "couldn't place a Bench there", "invalid placement in plain words");
+        Check(CoopText.RefusalLine(Act(ActionKind.ItemMaintenance), "no upgrade to cancel") == "couldn't cancel that upgrade: there is none in progress"
+            && CoopText.RefusalLine(Act(ActionKind.BuildRoom), "that spot overlaps the GP's Office (tile -3,-4)") == "had a build room request refused: that spot overlaps the GP's Office"
+            && CoopText.RefusalLine(Act(ActionKind.BuildRoom), "cannot afford 12500") == "had a build room request refused: can't afford $12,500"
+            && CoopText.Money(1234567) == "$1,234,567" && CoopText.PlainReason("staff limit reached").StartsWith("you have"), "refusal reasons in plain words");
         { var tf = new TimeFeedFold(3);
           Func<string,PlayerAction> Q = v => Act(ActionKind.HospitalPolicy, "name", "StaffLeaveRooms", "value", v);
           for (int i = 0; i < 12; i++) tf.Add(1, "B", Q(i % 2 == 0 ? "1" : "0"), i * 0.3);
