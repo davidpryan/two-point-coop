@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.32
+
+- Feed: a burst of pause, resume or speed changes now shows one line with the final state, after 3 s of quiet, and nothing if the burst ends where it started. Opening, closing or selling a room and selling an item now name the room or item.
+- Test bot: the host's `quit` waits up to 20 s (`wait-acks=`) for every client to confirm the last barrier release. This fixes the slow-link end race in every scenario. A resync is no longer logged twice.
+
 ## Hospital 0.14.31
 
 - Feed wording: "an X-Ray". "the GP's Office" is used when editing or deleting an existing room. Room names now show as display names, e.g. "Training Room". "B put Dr_Coop to work in the GP's Office".

@@ -69,6 +69,10 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>Sell one placed item (all sell paths funnel here). True = skip the game's own sell.</summary>
+        /// <summary>Display name of a room / item for the who-did-what feed (the object is gone by the time the action is shown). "" when unknown.</summary>
+        public static string RoomLabel(Room r) { try { string n = r == null || r.Definition == null ? null : r.Definition.GetLocalisedName(); return string.IsNullOrEmpty(n) || n.StartsWith("<!-", StringComparison.Ordinal) ? "" : n; } catch (Exception) { return ""; } }
+        public static string ItemLabel(RoomItem it) { try { var d = it == null ? null : it.Definition as RoomItemDefinition; string n = d == null ? null : d.ToLocalisedString(); return string.IsNullOrEmpty(n) || n.StartsWith("<!-", StringComparison.Ordinal) ? "" : n; } catch (Exception) { return ""; } }
+
         public static bool SellItem(RoomItem item)
         {
             if (!GameBridge.Active || item == null) return false;
@@ -77,7 +81,7 @@ namespace TwoPointCoop.Mod.Bridge
             var b = GameBridge.Instance;
             int id = b.Nid(item);
             if (id == 0) { Log.Write("BRIDGE sell blocked: item has no NetId (not synced yet)"); return GameBridge.IsClient; }
-            bool block = GameBridge.Gate(ActionKind.SellItem, Args("item", S(id)));
+            bool block = GameBridge.Gate(ActionKind.SellItem, Args("item", S(id), "nm", ItemLabel(item)));
             if (!block && GameBridge.IsHost) b.Ids.Remove(item);
             return block;
         }
@@ -215,7 +219,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var b = GameBridge.Instance;
                 int id = b.Nid(room);
                 if (id == 0) { Log.Write("BRIDGE delete-room: room has no NetId"); return !GameBridge.IsClient; }
-                bool block = GameBridge.Gate(ActionKind.DeleteRoom, Intercepts.Args("room", Intercepts.S(id)));
+                bool block = GameBridge.Gate(ActionKind.DeleteRoom, Intercepts.Args("room", Intercepts.S(id), "nm", Intercepts.RoomLabel(room)));
                 if (!block) b.Forget(room);
                 return !block;
             }

@@ -16,7 +16,9 @@ namespace TwoPointCoop.Mod.Bot
         static CoopSession _session;
         static readonly Dictionary<string, HashSet<int>> _peerArrived = new Dictionary<string, HashSet<int>>();   // barrier -> player indexes seen there
         static readonly HashSet<string> _mine = new HashSet<string>();                                            // barriers this copy has reached
-        static readonly HashSet<string> _released = new HashSet<string>();                                        // host: barriers every active client reached; client: barriers the host released
+        static readonly HashSet<string> _released = new HashSet<string>();
+        static readonly Dictionary<string, HashSet<int>> _goAcked = new Dictionary<string, HashSet<int>>();   // host: clients that confirmed a release
+        static string _lastReleased;   // host: the latest barrier it released                                        // host: barriers every active client reached; client: barriers the host released
         public static long ReplyId = -1, ReplySeq = -1;
         public static Dictionary<string, string> ReplyValues = new Dictionary<string, string>();
         static long _nextId;
@@ -41,7 +43,7 @@ namespace TwoPointCoop.Mod.Bot
             Notices = 0; NoticeText = "";
             s.ScenarioMessage += OnMessage;
             // "Out of sync with ..." / "Resyncing ..." / "The host is in a new hospital": what expect-no-resync counts
-            s.Notice += m => { Notices++; NoticeText += (NoticeText.Length > 0 ? " | " : "") + m; MessageLog.Add("notice", m); };
+            s.Notice += m => { Notices++; NoticeText += (NoticeText.Length > 0 ? " | " : "") + m; };   // the Warn toast logs the same text: one entry per event
             s.Rejected += r => MessageLog.Add("rejected", r);
             s.Closed += r => MessageLog.Add("closed", r);
         }
@@ -63,8 +65,22 @@ namespace TwoPointCoop.Mod.Bot
                     break;
                 }
                 case "go":
-                    _released.Add(Wire.Get(v, "name"));
+                {
+                    string name = Wire.Get(v, "name");
+                    _released.Add(name);
+                    // confirm it, so a host about to quit knows the release reached this client (slow links: the host quit right after
+                    // releasing the last barrier and the client failed it with "The host ended the co-op session")
+                    if (_session != null) _session.SendScenario(new Dictionary<string, string> { { "k", "gone" }, { "name", name } });
                     break;
+                }
+                case "gone":
+                {
+                    string name = Wire.Get(v, "name");
+                    HashSet<int> set;
+                    if (!_goAcked.TryGetValue(name, out set)) _goAcked[name] = set = new HashSet<int>();
+                    set.Add(from);
+                    break;
+                }
                 case "digreq":
                     if (_session != null && _session.Role == CoopRole.Host) AnswerDigest(from, v);
                     break;
@@ -116,8 +132,28 @@ namespace TwoPointCoop.Mod.Bot
             c.Note = "barrier '" + name + "': " + (active.Count - missing.Count) + "/" + active.Count + " client(s) there" + (missing.Count > 0 ? ", missing player " + string.Join(",", missing.Select(i => i.ToString()).ToArray()) : "") + "; " + Net.CoopRunner.Phase;
             if (active.Count == 0 || missing.Count > 0) return StepResult.Pending;
             _released.Add(name);
+            _lastReleased = name;
             SendGo(name);
             return StepResult.Pass("barrier '" + name + "' reached by " + (active.Count + 1) + " copies after " + took + " s");
+        }
+
+        /// <summary>Host "quit": waits (wait-acks=, default 20 s) until every active client confirmed the release of the last barrier,
+        /// so a slow client is not cut off just before passing it. Then passes either way (a client may have gone).</summary>
+        public static StepResult QuitReady(StepCtx c)
+        {
+            var s = _session;
+            if (s == null || Settings.Role != Role.Host || _lastReleased == null) return StepResult.Pass("quitting the game");
+            HashSet<int> set;
+            _goAcked.TryGetValue(_lastReleased, out set);
+            var missing = s.ActivePlayers.Where(i => set == null || !set.Contains(i)).ToList();
+            if (missing.Count == 0) return StepResult.Pass("quitting the game (every client is past barrier '" + _lastReleased + "')");
+            if (c.Elapsed - c.Get<float>("resent", 0f) >= 1f) { c.State["resent"] = c.Elapsed; SendGo(_lastReleased); }
+            if (c.Elapsed < c.Line.OptNum("wait-acks", 20))
+            {
+                c.Note = "quit: waiting for player " + string.Join(",", missing.Select(i => i.ToString()).ToArray()) + " to confirm barrier '" + _lastReleased + "'";
+                return StepResult.Pending;
+            }
+            return StepResult.Pass("quitting the game (no confirmation of barrier '" + _lastReleased + "' from player " + string.Join(",", missing.Select(i => i.ToString()).ToArray()) + ")");
         }
 
         // ---- digest compare

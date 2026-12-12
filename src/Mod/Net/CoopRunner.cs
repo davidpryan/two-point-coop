@@ -98,6 +98,7 @@ namespace TwoPointCoop.Mod.Net
                 var bridge = GameBridge.Instance;
                 if (bridge == null || Game.App == null) return;
                 SteamLink.Tick(Time.unscaledTime);
+                foreach (var e in _timeFold.Due(Time.realtimeSinceStartup)) CoopUi.Activity(e.Player, e.Name, e.Text);
                 if (Ctl.Mode == CoopMode.Off) { TakeSteamInvite(); }
                 if (_gen != Ctl.Generation) ApplyIntent(bridge);
                 if (Ctl.Mode == CoopMode.Off) return;
@@ -189,11 +190,11 @@ namespace TwoPointCoop.Mod.Net
                     else if (k == "back") CoopUi.Toast("The host is back", ToastKind.Good);
                 };
             }
-            CoopUi.ResetSession(); _pauseFeed.Clear();
+            CoopUi.ResetSession(); _timeFold.Clear();
             session.ActionApplied += (pl, nm, a) =>
             {
+                if (_timeFold.Add(pl, nm, a, Time.realtimeSinceStartup)) return;   // pause / resume / speed: folded, shown once the player settles
                 string line = ActivityText.Describe(a, ActionNoun);
-                if (line != null && a.Kind == ActionKind.SetPause && !_pauseFeed.Allow(pl, Time.realtimeSinceStartup)) line = null;   // pause toggles: one line per 10 s
                 if (line != null) CoopUi.Activity(pl, nm, line);
             };
             session.ClientActionRefused += (a, nm, why) =>
@@ -285,6 +286,14 @@ namespace TwoPointCoop.Mod.Net
                         string nm = rm == null || rm.Definition == null ? null : rm.Definition.GetLocalisedName();
                         return ActivityText.IsMissing(nm) ? null : nm;
                     }
+                    case ActionKind.DeleteRoom: case ActionKind.SellItem: case ActionKind.OpenCloseRoom:
+                    {
+                        string nm = a.Get("nm");   // the origin copy names it (a sold room / item is gone by now)
+                        if (!string.IsNullOrEmpty(nm)) return nm;
+                        var rm = gb == null || string.IsNullOrEmpty(a.Get("room")) ? null : gb.Find<TH20.Room>(a.Get("room"));
+                        string rn = rm == null || rm.Definition == null ? null : rm.Definition.GetLocalisedName();
+                        return ActivityText.IsMissing(rn) ? null : rn;
+                    }
                     case ActionKind.SetPrice: return LocalPriceName(a.Get("type"), a.Get("def"));
                 }
             }
@@ -323,7 +332,7 @@ namespace TwoPointCoop.Mod.Net
             return ActivityText.IsMissing(n) ? null : n;
         }
 
-        readonly PauseFeedGate _pauseFeed = new PauseFeedGate(10.0);
+        readonly TimeFeedFold _timeFold = new TimeFeedFold(3.0);
         float _lastRestore = -100f, _lastRefusalFeed = -100f;
 
         /// <summary>Optimistic local changes (policy, cosmetics, queue moves, staff jobs and sliders) stay on screen while the request is out. When the

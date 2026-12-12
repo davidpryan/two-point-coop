@@ -78,7 +78,24 @@ static class UxTest
         Check(ActivityText.Describe(Act(ActionKind.StaffJobs), a => "Sam") == "changed the jobs of Sam" && ActivityText.Describe(Act(ActionKind.StaffOutfit), a => "Sam") == "changed the outfit of Sam", "staff jobs / outfit name the staff member");
         Check(ActivityText.Describe(Act(ActionKind.RoomCosmetic), a => "Ward") == "redecorated the Ward" && ActivityText.Describe(Act(ActionKind.RoomCosmetic), a => "Toilets") == "redecorated Toilets" && ActivityText.Describe(Act(ActionKind.RoomSetting), a => "Ward") == "changed a setting of the Ward", "room cosmetic / setting name the room");
         Check(ActivityText.Describe(Act(ActionKind.DlcAction, "op", "elec")) == "changed the electricity supply" && ActivityText.Describe(Act(ActionKind.DlcAction, "op", "pest")) == "used pest control" && ActivityText.Describe(Act(ActionKind.DlcAction, "op", "amb", "mode", "1")) == "dispatched an ambulance" && ActivityText.Describe(Act(ActionKind.DlcAction)) == "used a DLC feature", "DLC action by op");
-        { var g = new PauseFeedGate(10); Check(g.Allow(1, 0) && !g.Allow(1, 3) && g.Allow(2, 3) && g.Allow(1, 11) && !g.Allow(1, 12), "pause feed: one line per player per window"); }
+        { var tf = new TimeFeedFold(3);
+          Func<string,string,PlayerAction> P = (k, v) => Act(k == "paused" ? ActionKind.SetPause : ActionKind.SetSpeed, k, v);
+          for (int i = 0; i < 6; i++) { tf.Add(1, "B", P("paused", "1"), i * 0.5); tf.Add(1, "B", P("paused", "0"), i * 0.5 + 0.25); tf.Add(1, "B", P("paused", "1"), i * 0.5 + 0.3); }
+          Check(tf.Due(4).Count == 0, "time fold: nothing while the player is still toggling");
+          var d = tf.Due(10); Check(d.Count == 1 && d[0].Text == "paused" && d[0].Name == "B", "time fold: one final 'paused' after the quiet period");
+          Check(tf.Due(20).Count == 0, "time fold: shown once");
+          tf.Add(1, "B", P("paused", "0"), 30); tf.Add(1, "B", P("paused", "1"), 30.5); tf.Add(1, "B", P("paused", "0"), 31);
+          d = tf.Due(40); Check(d.Count == 1 && d[0].Text == "resumed", "time fold: resumed");
+          tf.Add(1, "B", P("paused", "1"), 50); tf.Add(1, "B", P("paused", "0"), 50.5);
+          tf.Add(1, "B", P("paused", "1"), 51); tf.Add(1, "B", P("paused", "0"), 51.5);
+          Check(tf.Due(60).Count == 0, "time fold: ends where it started -> no line");
+          tf.Add(2, "C", P("speed", "1"), 70); tf.Add(2, "C", P("speed", "2"), 70.5); tf.Add(2, "C", P("speed", "3"), 71);
+          d = tf.Due(80); Check(d.Count == 1 && d[0].Text == "set speed to 3" && d[0].Player == 2, "time fold: final speed only");
+          tf.Add(2, "C", P("speed", "2"), 90); tf.Add(2, "C", P("speed", "3"), 90.5);
+          Check(tf.Due(100).Count == 0, "time fold: speed back to where it started -> no line");
+        }
+        Check(ActivityText.Describe(Act(ActionKind.OpenCloseRoom, "open", "0"), a => "GP Office") == "closed the GP Office" && ActivityText.Describe(Act(ActionKind.OpenCloseRoom, "open", "1"), a => "Ward") == "opened the Ward" && ActivityText.Describe(Act(ActionKind.OpenCloseRoom, "open", "1")) == "opened a room", "open / close name the room");
+        Check(ActivityText.Describe(Act(ActionKind.DeleteRoom), a => "Ward") == "sold the Ward" && ActivityText.Describe(Act(ActionKind.SellItem), a => "Bench") == "sold a Bench" && ActivityText.Describe(Act(ActionKind.SellItem)) == "sold an item", "sold room / item name them");
         Check(CoopText.IsSilentRefusal(Act(ActionKind.FireStaff), "that staff member is already leaving") && !CoopText.IsSilentRefusal(Act(ActionKind.FireStaff), "unknown staff 3") && !CoopText.IsSilentRefusal(Act(ActionKind.HireStaff), "already leaving"), "already-leaving fire refusal is silent");
         Check(ActivityText.Pretty("GPOffice") == "GP Office" && ActivityText.Pretty("ward_general") == "ward general" && ActivityText.Pretty("") == "", "Pretty");
         var f = new ActivityFeed();
