@@ -269,7 +269,8 @@ namespace TwoPointCoop.Mod.Bridge
                 bool existing = Refl.Get(__instance, "_editMode").ToString() == "Existing";
                 var args = Intercepts.Args("room", Intercepts.S(rid), "def", Defs.Name(def), "pos", Inv.V(item.LocalPosition), "rot", Inv.S(item.Rotation));
                 ActionKind kind = existing ? ActionKind.MoveItem : ActionKind.PlaceItem;
-                if (existing) { args["item"] = Intercepts.S(b.Nid(item)); args["nm"] = Intercepts.ItemLabel(item); }
+                args["nm"] = Intercepts.ItemLabel(item);
+                if (existing) args["item"] = Intercepts.S(b.Nid(item));
                 if (GameBridge.IsClient && existing && args["item"] == "0")
                 {
                     // an item the host never numbered for us (failed bind): a request for "item 0" is refused and the item would stay off

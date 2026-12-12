@@ -93,7 +93,7 @@ namespace TwoPointCoop.Core.Coop
             // a permission refusal (the host switched that off for you) reads differently from a request that could not be done
             if (IsPermissionRefusal(reason)) return "Not allowed (" + what + "): " + reason;
             if (reason.StartsWith("not in step", StringComparison.Ordinal)) reason = "your game was catching up with the host; try again";
-            return "The host couldn't do that (" + what + "): " + reason;
+            return "The host couldn't do that (" + what + "): " + PlainReason(reason);
         }
 
         /// <summary>A refusal that only means "already done" (a second fire of a staff member who is leaving): neither a toast nor a feed line.</summary>
@@ -118,8 +118,49 @@ namespace TwoPointCoop.Core.Coop
                 if (a.Kind == ActionKind.PlaceItem && !string.IsNullOrEmpty(nm)) it = ActivityText.AOrAn(nm);
                 return "couldn't " + verb + " " + it + " there";
             }
+            if (w.StartsWith("no upgrade to cancel", StringComparison.OrdinalIgnoreCase)) return "couldn't cancel that upgrade: there is none in progress";
             string k = Nice(a.Kind.ToString());
-            return "had " + ActivityText.AOrAn(k) + " request refused: " + w;
+            return "had " + ActivityText.AOrAn(k) + " request refused: " + PlainReason(w);
+        }
+
+        /// <summary>"$12,500" (the game's money style); the raw number stays in the log.</summary>
+        public static string Money(long v)
+        {
+            return (v < 0 ? "-$" : "$") + Math.Abs(v).ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        static readonly System.Text.RegularExpressions.Regex AffordRx = new System.Text.RegularExpressions.Regex(@"cannot afford (-?\d+)(?!\d)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        static readonly System.Text.RegularExpressions.Regex TileRx = new System.Text.RegularExpressions.Regex(@"\s*\(tile -?\d+,\s*-?\d+\)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        /// <summary>Player-facing form of a host refusal reason: no tile coordinates, money like the game, plain words for internal phrases.</summary>
+        public static string PlainReason(string why)
+        {
+            if (string.IsNullOrEmpty(why)) return why;
+            string r = TileRx.Replace(why, "");
+            r = AffordRx.Replace(r, m => { long v; return long.TryParse(m.Groups[1].Value, out v) ? "can't afford " + Money(v) : m.Value; });
+            r = r.Replace("cannot afford", "can't afford");
+            var map = new[] {
+                "no priority repair to cancel", "there is no priority repair to cancel",
+                "item cannot be repaired", "that item can't be repaired",
+                "item is in a blueprint", "that item is still a blueprint",
+                "no upgrade available", "there is no upgrade for that item",
+                "upgrade not unlocked", "that upgrade isn't unlocked yet",
+                "already upgrading", "it is already being upgraded",
+                "bad group/member", "that option no longer exists",
+                "plot not bought", "that plot hasn't been bought",
+                "staff limit reached", "you have as many staff as you can have",
+                "staff member is gone", "that staff member has left",
+                "staff is not ready for promotion", "that staff member isn't ready for promotion",
+                "no active campaign", "there is no campaign running",
+                "loan offer not available", "that loan isn't available",
+                "no such active loan", "that loan isn't active",
+                "plot already bought", "that plot is already bought",
+                "no trainees", "nobody to train",
+            };
+            for (int i = 0; i < map.Length; i += 2)
+                if (r.StartsWith(map[i], StringComparison.OrdinalIgnoreCase)) return map[i + 1] + r.Substring(map[i].Length);
+            if (r.StartsWith("unknown ", StringComparison.OrdinalIgnoreCase)) return "that no longer exists";
+            return r;
         }
 
         /// <summary>"BuildRoom" -> "build room"</summary>
