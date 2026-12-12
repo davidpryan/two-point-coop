@@ -45,6 +45,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("HostRolls", HostRollsTest.Run),
             new KeyValuePair<string, Func<int>>("SharedRoll", SharedRollTest.Run),
             new KeyValuePair<string, Func<int>>("Pack", PackTest.Run),
+            new KeyValuePair<string, Func<int>>("WirePack", WirePackTest.Run),
             new KeyValuePair<string, Func<int>>("SnapChain", SnapChainTest.Run),
             new KeyValuePair<string, Func<int>>("LoadGuard", LoadGuardTest.Run),
             new KeyValuePair<string, Func<int>>("DigestLines", DigestLinesTest.Run),

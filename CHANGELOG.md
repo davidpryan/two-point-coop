@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Hospital 0.14.39
 
+- Smoother network: the mod now packs its small messages into fewer, fuller network packets (it used to send two packets per message, one of them holding only 4 bytes) and reads them in bigger pieces. The data and its order are unchanged; this mostly helps over the internet, a VPN or wifi, with more players. The player-cursor overlay is drawn once per frame instead of two or more times.
 - Test bot: scenarios `coop-career` (a career level: kudosh purchases, plot challenges, optional objective offers) and `coop-random-long` (12 x 50 random actions); steps `plot-challenge`, `accept-objective wait=`, `load-level first|<index>` (lists the career level ids).
 - Fix: a client can no longer change the host's sandbox settings from the town map. It saved them into the player's own sandbox saves and changed illnesses, arrival rate, income and unlocks on that copy only. The client now gets a message; only the host changes them, and the host's change reaches everyone.
 
