@@ -13,6 +13,21 @@ namespace TwoPointCoop.Mod.Bridge
         public static bool ClientLive { get { return Active && IsClient; } }
 
         /// <summary>Client: ask the host to place an item the way Bridge_PlaceItem does for CursorRoomItem.PlaceItem. False = nothing sent.</summary>
+        /// <summary>Host bot placement: refused when a client holds the room's edit lock, as the host's cursor placement is
+        /// (Bridge_PlaceItem prefix). The bot adds items directly, so it must ask the same question itself.</summary>
+        public static bool HostPlacementBlocked(FloorPlan fp, RoomItem item)
+        {
+            try
+            {
+                if (!Active || IsClient || fp == null || item == null || Instance == null) return false;
+                int rid = Instance.Nid(fp.OwningRoom);
+                if (rid == 0) return false;
+                var def = item.Definition as RoomItemDefinition; if (def == null) return false;
+                return Instance.HostBlockedByLock(ActionKind.PlaceItem, Intercepts.Args("room", Intercepts.S(rid), "def", Defs.Name(def)));
+            }
+            catch (Exception ex) { Log.Error("HostPlacementBlocked", ex); return false; }
+        }
+
         public static bool RequestPlaceItem(FloorPlan fp, RoomItem item)
         {
             try

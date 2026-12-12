@@ -503,6 +503,14 @@ namespace TwoPointCoop.Mod.Bot
                         {
                             tries++;
                             RoomItem placed = TryPlaceItem(l, target, def, ax + dx, ay + dz, 90 * k, out whyIn);
+                            if (placed == null && whyIn != null && whyIn.StartsWith("refused"))
+                            {
+                                string ex = s.Opt("expect").ToLowerInvariant();
+                                if (ex == "refused" || ex == "either") return StepResult.Pass(SafeName(def) + " in " + inRoom + " " + whyIn);
+                                return StepResult.Fail(SafeName(def) + " in " + inRoom + " " + whyIn);
+                            }
+                            if (placed != null && s.Opt("expect").ToLowerInvariant() == "refused")
+                                return StepResult.Fail(SafeName(def) + " placed in " + inRoom + " although expect=refused (no edit lock held?)");
                             if (placed != null) return StepResult.Pass(SafeName(def) + swapped + " in " + inRoom + " at " + (ax + dx) + "," + (ay + dz) + " (" + tries + " tries), balance " + before + " -> " + l.FinanceManager.Balance);
                         }
                 return StepResult.Fail("no valid placement for '" + SafeName(def) + "' inside " + inRoom + " after " + tries + " tries; last: " + whyIn);
@@ -577,7 +585,9 @@ namespace TwoPointCoop.Mod.Bot
                     try { item.Destroy(); } catch (Exception) { }
                     return sent ? item : null;
                 }
-                if (item.IsValid)
+                if (item.IsValid && TwoPointCoop.Mod.Bridge.GameBridge.HostPlacementBlocked(fp, item))
+                    why = "refused: a client is editing that room (edit lock)";
+                else if (item.IsValid)
                 {
                     item.HasBeenPurchased = true;
                     l.BuildEvents.OnRoomItemPurchased.InvokeSafe(item);
@@ -586,7 +596,7 @@ namespace TwoPointCoop.Mod.Bot
                     why = null;
                     return item;
                 }
-                why = item.InvalidReasonDebug;
+                else why = item.InvalidReasonDebug;
             }
             catch (Exception ex) { why = ex.GetType().Name + ": " + ex.Message; }
             try { item.RemoveFromWorld(true); } catch (Exception) { }

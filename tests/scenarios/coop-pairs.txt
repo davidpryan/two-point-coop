@@ -55,6 +55,16 @@ barrier p3 timeout=300
 [host] wait-seconds 3
 barrier p3b timeout=300
 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
+# (3b) the same without the race: once the client holds the room, the host's placement in it is refused (edit lock)
+[client] edit-room GPOffice start critical=0
+[client] wait-seconds 2
+barrier p3-held timeout=300
+[host] place-item Bench auto in=GPOffice expect=refused critical=0
+barrier p3-tried timeout=300
+[client] edit-room GPOffice cancel critical=0
+[host] wait-seconds 3
+barrier p3c timeout=300
+expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
 
 # (4) the host fires a nurse the client is giving a raise
 [host] fire-staff Nurse critical=0

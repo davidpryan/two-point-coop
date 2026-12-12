@@ -6,7 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.30
+
+- When the host's game is held by an open message, such as an epidemic notice, the client's banner now says "Paused until the host answers "<title>"." For a menu or the map it says "Paused while the host has a menu or the map open." It shows after 2 s.
+- Clearer feed lines. DLC actions, staff jobs, outfits, room settings and redecorating now name what was done and to whom. Price lines use the illness's display name and policy lines use readable names. "built Toilets" no longer gets an article. Pause and resume lines appear at most once per player every 10 s.
+- A client no longer sends a fire request for staff who are already leaving. The host's "already leaving" refusal is silent.
+- Test bot: the host's `place-item ... in=<Room>` respects a client's edit lock, as the host's cursor already did. `expect=refused` and `expect=either` are supported. coop-pairs adds pair 3b, the host placing into a room the client already holds. coop-systems checks the freeze banner, and the host answers the epidemic notice while the client's vaccinate polls.
 
 - Test bot (first PC runs of coop-events/pairs/random): `shoot-pest`, `challenge-answer` and `patient-order` wait (wait=, default 20 s) for a pest, notice, letter or patient, and with expect=either a race lost to the other player passes; `start-challenge type=` prefers this level's configs and skips an ambulance emergency on a level without ambulance departments (another level's config threw in NotifyDepartments); `place-item ... in=<Room>` swaps in an item the room takes (a Bench is invalid in toilets); `random-actions` sub-steps wait at most 3 s; coverage map lists actions the PC logs never saw applied.
 
