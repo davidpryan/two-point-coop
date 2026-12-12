@@ -71,7 +71,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (sub == null)
                 {
                     List<string> errs;
-                    var parsed = Scenario.Parse(list[idx] + " expect=either critical=0", out errs);
+                    var parsed = Scenario.Parse(list[idx] + " expect=either critical=0 wait=3", out errs);
                     if (parsed.Count == 0) { Count(tally, "bad"); idx++; c.State["i"] = idx; continue; }
                     sub = new StepCtx { Line = parsed[0], First = true };
                     c.State["sub"] = sub; c.State["subStart"] = Time.realtimeSinceStartup;

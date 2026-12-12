@@ -148,6 +148,7 @@ def main():
         elif not r["refused"] and not r["contest"]: half.append(key + " (no refusal or race)")
     out += ["", "## Gaps", "", "Not run in any in-game scenario: " + (", ".join(gaps) if gaps else "none") + ".", "",
             "Partly covered: " + (", ".join(half) if half else "none") + ".", "",
+            ("In a scenario but not yet seen applied by the host in the given logs: " + (", ".join(k for k in sorted(rows) if (rows[k]["host"] or rows[k]["client"]) and not rows[k]["game"] and k.split(".")[0] not in MUSEUM_ONLY and k != "StaffResign") or "none") + "." if logs else "Run with --logs to list what the PC runs never applied."), "",
             "Museum-only kinds (" + ", ".join(sorted(MUSEUM_ONLY)) + ") are tracked in the Museum thread."]
     text = "\n".join(out) + "\n"
     if "--stdout" in argv: sys.stdout.write(text)

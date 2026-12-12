@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Test bot (first PC runs of coop-events/pairs/random): `shoot-pest`, `challenge-answer` and `patient-order` wait (wait=, default 20 s) for a pest, notice, letter or patient, and with expect=either a race lost to the other player passes; `start-challenge type=` prefers this level's configs and skips an ambulance emergency on a level without ambulance departments (another level's config threw in NotifyDepartments); `place-item ... in=<Room>` swaps in an item the room takes (a Bench is invalid in toilets); `random-actions` sub-steps wait at most 3 s; coverage map lists actions the PC logs never saw applied.
+
 ## Hospital 0.14.29
 
 - When the host quits or ends the session for good, the second player can now **Keep playing solo**. The banner button saves the host's hospital as their own game. A sandbox hospital becomes a new sandbox save. A career hospital goes to an empty career slot, so the player's own career saves are never touched. Co-op then turns off and the game runs on. The `keep-solo` bot step was added and coop-systems ends with it.

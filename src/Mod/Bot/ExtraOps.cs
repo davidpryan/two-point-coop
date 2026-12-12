@@ -201,6 +201,7 @@ namespace TwoPointCoop.Mod.Bot
             }
             catch (Exception) { }
             int fromSchedules = all.Count;
+            var fromLevel = new HashSet<ChallengeConfig>(all);
             // forced events: every loaded config of every concrete ChallengeConfig type (ambulance emergencies, ghosts, hordes,
             // raccoons, electricity...) that the sandbox schedules leave out, when the game has the asset in memory
             try
@@ -221,10 +222,18 @@ namespace TwoPointCoop.Mod.Bot
             if (want.Length == 0 && type.Length == 0) return StepResult.Fail("usage: start-challenge <name|list> [type=<ConfigType>]");
             if (want.Length == 0 && all.Count == 0) return StepResult.Skip("no loaded challenge config of type '" + type + "' (not in this level's data)");
             ChallengeConfig pick = all.FirstOrDefault(cc => label(cc).IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
-            if (pick == null && type.Length > 0 && all.Count > 0 && want.Length == 0) pick = all[0];
+            if (pick == null && type.Length > 0 && all.Count > 0 && want.Length == 0) pick = all.FirstOrDefault(fromLevel.Contains) ?? all[0];
             if (pick == null) return StepResult.Fail("no challenge config like '" + want + "' (" + all.Count + " known; start-challenge list names them)");
+            // a config from another level can need what this level lacks: an ambulance emergency notifies the level's ambulance
+            // departments (ChallengeManager.NotifyDepartments threw a NullReferenceException in the first run)
+            if (pick is ChallengeAmbulanceEmergencyConfig && !fromLevel.Contains(pick))
+            {
+                var mc = Refl.Get(l.ChallengeManager, "_config") as ChallengeManager.Config;
+                if (mc == null || !mc.UseAmbulanceDepartments) return StepResult.Skip("ambulance emergency " + label(pick) + ": this level has no ambulance departments");
+            }
             int before = ActiveChallenges(l).Count();
-            l.ChallengeManager.CreateNewChallenge(pick);
+            try { l.ChallengeManager.CreateNewChallenge(pick); }
+            catch (Exception ex) { return StepResult.Fail("CreateNewChallenge(" + label(pick) + ") threw " + ex.GetType().Name + ": " + ex.Message + " (a config from another level?)"); }
             return StepResult.Pass("started " + label(pick) + "; active challenges " + before + " -> " + ActiveChallenges(l).Count());
         }
 
