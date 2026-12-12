@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.37
+
+- Test bot: when the item asked for isn't allowed in the room, `place-item ... in=<Room>` now picks a substitute from floor items only. It skips doors, windows, serving hatches and wall-mounted items (PC run: a Door).
+
 ## Hospital 0.14.36
 
 - Fixed (0.14.35 regression): the client's replay of a host outfit change on a staff member who is leaving was refused, which forced a resync. A replay is now never refused. It only skips a model that is gone.

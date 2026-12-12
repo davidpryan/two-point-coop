@@ -479,8 +479,8 @@ namespace TwoPointCoop.Mod.Bot
                 if (tr != null && (def == null || !def.CanBePlacedIn(tr.Definition._type)))
                 {
                     var ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>()
-                        .Where(d => d.GetCost() > 0 && !TwoPointCoop.Mod.Bridge.Defs.DlcMissing(d) && d.CanBePlacedIn(tr.Definition._type) && d.CanBePlacedInRoomTypes != null && d.CanBePlacedInRoomTypes.Contains(tr.Definition._type)).ToList();
-                    if (ok.Count == 0) ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>().Where(d => d.GetCost() > 0 && !TwoPointCoop.Mod.Bridge.Defs.DlcMissing(d) && d.CanBePlacedIn(tr.Definition._type)).ToList();
+                        .Where(d => d.GetCost() > 0 && !TwoPointCoop.Mod.Bridge.Defs.DlcMissing(d) && FloorItem(d) && d.CanBePlacedIn(tr.Definition._type) && d.CanBePlacedInRoomTypes != null && d.CanBePlacedInRoomTypes.Contains(tr.Definition._type)).ToList();
+                    if (ok.Count == 0) ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>().Where(d => d.GetCost() > 0 && !TwoPointCoop.Mod.Bridge.Defs.DlcMissing(d) && FloorItem(d) && d.CanBePlacedIn(tr.Definition._type)).ToList();
                     RoomItemDefinition alt = ok.Where(d => SafeName(d).IndexOf("Plant", StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(d => d.GetCost()).FirstOrDefault()
                         ?? ok.Where(d => SafeName(d).IndexOf("Bin", StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(d => d.GetCost()).FirstOrDefault()
                         ?? ok.OrderBy(d => d.GetCost()).FirstOrDefault();
@@ -564,6 +564,15 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         /// <summary>Adds the item, validates it with the game's own check, and either commits (purchase events) or rolls back.</summary>
+        /// <summary>An ordinary floor item (not a door, window, serving hatch or wall-only fitting): what "place in a room" can put on a tile.</summary>
+        static bool FloorItem(RoomItemDefinition d)
+        {
+            if (d == null || d.OccupyWallOnly || d.PlaceOnWall) return false;
+            var t = d.ItemType;
+            return t != RoomItemDefinition.Type.Door && t != RoomItemDefinition.Type.Window && t != RoomItemDefinition.Type.ServingHatch
+                && t != RoomItemDefinition.Type.DEPRECATED_WholeWallDoor && t != RoomItemDefinition.Type.Landscape;
+        }
+
         static RoomItem TryPlaceItem(Level l, Room room, RoomItemDefinition def, int x, int z, int rot, out string why)
         {
             FloorPlan fp = room.FloorPlan;
