@@ -255,7 +255,7 @@ namespace TwoPointCoop.Core.Coop
             if (a == null || a.Get("sys") == "1") return null;
             string n = null;
             if (noun != null) { try { n = noun(a); } catch (Exception) { n = null; } }
-            if (string.IsNullOrEmpty(n)) n = Clean(a.Get("def"));
+            if (string.IsNullOrEmpty(n) && !NameFromGame(a.Kind)) n = Clean(a.Get("def"));
             switch (a.Kind)
             {
                 case ActionKind.EditLock: case ActionKind.StaffWorkLife: case ActionKind.StaffBreak: case ActionKind.PatientOrder: case ActionKind.ItemMaintenance:
@@ -274,10 +274,10 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.SetSalary: return "changed a salary";
                 case ActionKind.TrainStaff: return a.Get("cancel") == "1" ? "cancelled a training course" : "sent staff to train";
                 case ActionKind.PromoteStaff: return "promoted a staff member";
-                case ActionKind.AssignStaffJob: return "gave staff a job";
+                case ActionKind.AssignStaffJob: return string.IsNullOrEmpty(n) ? "gave staff a job" : "gave " + n + " a job";
                 case ActionKind.StaffResign: return "had a staff member resign";
-                case ActionKind.StaffJobs: return "changed staff jobs";
-                case ActionKind.StaffOutfit: return "changed an outfit";
+                case ActionKind.StaffJobs: return string.IsNullOrEmpty(n) ? "changed staff jobs" : "changed the jobs of " + n;
+                case ActionKind.StaffOutfit: return string.IsNullOrEmpty(n) ? "changed an outfit" : "changed the outfit of " + n;
                 case ActionKind.KudoshUnlock: return "spent kudosh on an unlock";
                 case ActionKind.SetPrice: return string.IsNullOrEmpty(n) ? "changed a price" : "changed the price of " + n;
                 case ActionKind.StartCampaign: return a.Get("cancel") == "1" ? "cancelled a campaign" : "started a campaign";
@@ -286,13 +286,14 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.AssignResearch: return a.Get("remove") == "1" ? "removed a research project" : "queued research";
                 case ActionKind.SetSpeed: return "changed the speed";
                 case ActionKind.SetPause: return a.Get("paused") == "1" ? "paused" : "resumed";
-                case ActionKind.RoomCosmetic: return "redecorated a room";
+                case ActionKind.RoomCosmetic: return string.IsNullOrEmpty(n) ? "redecorated a room" : "redecorated " + The(n);
                 case ActionKind.OpenCloseRoom: return a.Get("open") == "0" ? "closed a room" : "opened a room";
-                case ActionKind.HospitalPolicy: return string.IsNullOrEmpty(a.Get("name")) ? "changed a policy" : "changed policy " + Pretty(a.Get("name"));
+                case ActionKind.HospitalPolicy: return string.IsNullOrEmpty(a.Get("name")) ? "changed a policy" : "changed the " + PolicyName(a.Get("name")) + " policy";
                 case ActionKind.RoomWhoCanUse: return "changed who may use a room";
-                case ActionKind.RoomSetting: return "changed a room setting";
+                case ActionKind.RoomSetting: return string.IsNullOrEmpty(n) ? "changed a room setting" : "changed a setting of " + The(n);
                 case ActionKind.PlotChallenge: return "started a plot challenge";
                 case ActionKind.PatientSendHome: return "sent a patient home";
+                case ActionKind.DlcAction: return DlcText(a);
                 case ActionKind.Vaccinate: return "vaccinated";
                 default: return CoopText.Nice(a.Kind.ToString());
             }
@@ -302,7 +303,37 @@ namespace TwoPointCoop.Core.Coop
         static string Art(string noun, string dflt)
         {
             if (string.IsNullOrEmpty(noun)) return dflt;
+            if (noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase)) return noun;   // "Toilets", "Wards": plural, no article
             return ("AEIOUaeiou".IndexOf(noun[0]) >= 0 ? "an " : "a ") + noun;
+        }
+
+        /// <summary>"the Ward"; plural names ("Toilets") get no article, a name already starting with "the" is left alone.</summary>
+        static string The(string noun)
+        {
+            if (string.IsNullOrEmpty(noun) || noun.StartsWith("the ", StringComparison.OrdinalIgnoreCase)) return noun;
+            return noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase) ? noun : "the " + noun;
+        }
+
+        /// <summary>These kinds name a staff member / room / illness / policy from the game side; a def key is never shown for them.</summary>
+        static bool NameFromGame(ActionKind k)
+        {
+            return k == ActionKind.SetPrice || k == ActionKind.RoomCosmetic || k == ActionKind.AssignStaffJob || k == ActionKind.StaffJobs
+                || k == ActionKind.StaffOutfit || k == ActionKind.RoomSetting;
+        }
+
+        /// <summary>"StaffLeaveRooms" -> "staff leave rooms".</summary>
+        public static string PolicyName(string key) { return Pretty(key).ToLowerInvariant(); }
+
+        /// <summary>A DLC action by its op (and sub-kind): what the player did, never "dlc action".</summary>
+        static string DlcText(PlayerAction a)
+        {
+            switch (a.Get("op"))
+            {
+                case "elec": return "changed the electricity supply";
+                case "amb": return a.Get("mode") == "0" || a.Get("mode") == "2" ? "recalled an ambulance" : "dispatched an ambulance";
+                case "pest": return "used pest control";
+                default: return "used a DLC feature";
+            }
         }
 
         /// <summary>The role of a hire from the applicant key ("e1.Doctor.3"); null when the key has no word in it.</summary>
@@ -345,6 +376,21 @@ namespace TwoPointCoop.Core.Coop
             }
             return sb.ToString().Trim();
         }
+    }
+
+    /// <summary>The pause button toggles often: one "paused" / "resumed" feed line per player per window, so it cannot flood the feed.</summary>
+    public sealed class PauseFeedGate
+    {
+        readonly double _window; readonly Dictionary<int, double> _last = new Dictionary<int, double>();
+        public PauseFeedGate(double windowSeconds) { _window = windowSeconds; }
+        /// <summary>True when this player's pause change should get a feed line now.</summary>
+        public bool Allow(int player, double now)
+        {
+            double t;
+            if (_last.TryGetValue(player, out t) && now - t < _window && now >= t) return false;
+            _last[player] = now; return true;
+        }
+        public void Clear() { _last.Clear(); }
     }
 
     /// <summary>Optimistic local changes (the local write stays while the request is out): when the host refuses one, the copy must go back to the host's value.</summary>
