@@ -1,0 +1,925 @@
+Mono path[0] = 'F:/tph-coop-test/B/TPH_Data/Managed'
+Mono config path = 'F:/tph-coop-test/B/MonoBleedingEdge/etc'
+JobSystem: Creating JobQueue using job-worker-count value 2
+[Physics::Module] Initialized MultithreadedJobDispatcher with {0} workers.
+Initialize engine version: 2021.3.45f1 (0da89fac8e79)
+[Subsystems] Discovering subsystems at path F:/tph-coop-test/B/TPH_Data/UnitySubsystems
+GfxDevice: creating device client; threaded=1; jobified=1
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3080 (ID=0x2206)
+    Vendor:   NVIDIA
+    VRAM:     10053 MB
+    Driver:   32.0.16.1088
+Begin MonoManager ReloadAssembly
+
+
+[Manager] Injection...
+[Manager] Initialize.
+[Manager] Version: 0.32.4.0.
+[Manager] OS: Microsoft Windows NT 10.0.26300.0 AMD64.
+[Manager] Net Framework: 4.0.30319.42000.
+[Manager] Unity Engine: 2021.3.451.
+[Manager] Game: Two Point Hospital.
+[Manager] IsSupportOnSessionStart: False.
+[Manager] IsSupportOnSessionStop: False.
+[Manager] Mods path: F:\tph-coop-test\B\Mods.
+Fallback handler could not load library F:/tph-coop-test/B/TPH_Data/MonoBleedingEdge/data-000002AF58AB2090.dll
+Fallback handler could not load library F:/tph-coop-test/B/TPH_Data/MonoBleedingEdge/data-000002AF58E510D0.dll
+[Manager] Injection successful.
+- Completed reload, in  0.492 seconds
+<RI> Initializing input.
+<RI> Input initialized.
+<RI> Initialized touch support.
+UnloadTime: 0.556500 ms
+[Manager] Starting.
+[Manager] Parsing mods.
+[Manager] Reading file 'F:\tph-coop-test\B\Mods\TwoPointCoop\Info.json'.
+[Manager] Sorting mods.
+[Manager] Loading mods.
+[TwoPointCoop] Version '0.14.37'. Loading.
+[TwoPointCoop] TwoPointCoop 0.14.37 loading
+[TwoPointCoop] coop.cfg read from F:\tph-coop-test\B\coop.cfg: role=Client ip=127.0.0.1 port=7787 allow_untested=False retries=5 retry_seconds=2 retry_max_seconds=30 load_timeout=300 upnp=1
+[TwoPointCoop] Game version 1.30.0 (tested: 1.30.0)
+[TwoPointCoop] [SecondInstance] coop-test.flag found in F:\tph-coop-test\B; 4 patch(es) applied; allow-no-steam=False
+[TwoPointCoop] [LowMemory] low-memory profile on (max fps 30, texture limit 3); muted (test harness)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.QuitIfNotOnSteam()
+[TwoPointCoop] patched TH20.SteamEOSOSManager.DeleteSteamAppIDOrQuit()
+[TwoPointCoop] patched Steamworks.SteamAPI.RestartAppIfNecessary(AppId_t)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.InitialiseAPI()
+[TwoPointCoop] patched TH20.LocalPreferences.LoadOrCreateNew()
+[TwoPointCoop] patched TH20.FinanceManager.ModifyBalance(ModifyBalanceParams)
+[TwoPointCoop] patched TH20.BuildingLogic.ApplyRoomChanges(Room, FloorPlan, IWallVisualOverrideDefinition, IFloorVisualOverrideDefinition)
+[TwoPointCoop] patched TH20.BuildEvents.DeleteRoomInternal(Room)
+[TwoPointCoop] patched TH20.CursorRoomItem.PlaceItem()
+[TwoPointCoop] patched TH20.BuildEvents.CursorDeleteObject(ICursorSelectable)
+[TwoPointCoop] patched TH20.HospitalPlot.Buy()
+[TwoPointCoop] patched TH20.CharacterManager.CreatePatient(IllnessDefinition, Vector3, PatientDefinition, Boolean, Boolean, Int32, String)
+[TwoPointCoop] patched TH20.CharacterManager.DestroyCharacter(Character)
+[TwoPointCoop] patched TH20.CharacterManager.SpawnStaff(JobApplicant, Vector3, Boolean)
+[TwoPointCoop] patched TH20.JobApplicantPool.AddApplicant(Single[], WeightedList`1, CharacterTraitsManager, Metagame, Level)
+[TwoPointCoop] patched TH20.Staff.Fire()
+[TwoPointCoop] patched TH20.GameTime.UpdateTimeScale()
+[TwoPointCoop] patched TH20.TimelineManager.Update(Single)
+[TwoPointCoop] patched TH20.App.Load(SaveFileHeader)
+[TwoPointCoop] patched TH20.App.QuickSaveInstantly()
+[TwoPointCoop] patched TH20.ChallengeSchedule.Play()
+[TwoPointCoop] patched TH20.MainScript.Update()
+[TwoPointCoop] Bridge intercepts installed: 221
+[TwoPointCoop] [coop] ui input gates installed: 14
+[TwoPointCoop] probe mode active, 257 patches; role=Client
+[TwoPointCoop] AUTOTEST AUTOTEST START scenario=coop-systems role=Client game=1.30.0 time=2026-12-11T19:00:36
+[TwoPointCoop] AUTOTEST SCENARIO coop-systems from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-systems.txt, 116 steps
+[TwoPointCoop] AUTOTEST unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[TwoPointCoop] Active.
+[TwoPointCoop] Loading time 0.67 s.
+[Manager] FINISH. SUCCESSFUL LOADED 1/1 MODS.
+
+
+Bootstrapper: Starting; loading SplashScreen
+Start of Early EOS LOG:
+2026-12-11T19:00:34.003 NativePlugin (INFORM): about to look with exists
+2026-12-11T19:00:34.003 NativePlugin (INFORM): Trying to load eos config via dll
+2026-12-11T19:00:34.003 NativePlugin (INFORM): Loading path at F:\tph-coop-test\B\TPH_Data\Plugins\x86_64\EOSGenerated.dll
+2026-12-11T19:00:34.003 NativePlugin (WARNING): No Generated DLL found (Might not be an error)
+2026-12-11T19:00:34.003 NativePlugin (INFORM): json pathF:\tph-coop-test\B\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\EpicOnlineServicesConfig.json
+2026-12-11T19:00:34.003 NativePlugin (INFORM): On UnityPluginLoad
+2026-12-11T19:00:34.003 NativePlugin (INFORM): Loading path at F:\tph-coop-test\B\TPH_Data\Plugins\x86_64\EOSSDK-Win64-Shipping.dll
+2026-12-11T19:00:34.005 NativePlugin (INFORM): start eos init
+2026-12-11T19:00:34.005 NativePlugin (INFORM): call EOS_Initialize
+2026-12-11T19:00:34.021 NativePlugin (INFORM): about to look with exists
+2026-12-11T19:00:34.021 NativePlugin (INFORM): Log level config not found, using default log levels
+2026-12-11T19:00:34.021 NativePlugin (INFORM): setting up rtc
+2026-12-11T19:00:34.021 NativePlugin (WARNING): F:\tph-coop-test\B\TPH_Data\Plugins\x86_64\xaudio2_9redist.dll
+2026-12-11T19:00:34.021 NativePlugin (INFORM): about to look with exists
+2026-12-11T19:00:34.021 NativePlugin (INFORM): json pathF:\tph-coop-test\B\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\eos_steam_config.json
+2026-12-11T19:00:34.021 LogEOSIntegratedPlatform (Error): Invalid parameter EOS_IntegratedPlatform_Steam_Options.SteamMajorVersion reason: Required to be at least 1.
+2026-12-11T19:00:34.021 LogEOSIntegratedPlatform (Error): Invalid parameter Options reason: failed validation: EOS_InvalidParameters
+2026-12-11T19:00:34.021 NativePlugin (INFORM): run EOS_Platform_Create
+2026-12-11T19:00:34.021 LogEOS (Verbose): Default Network Status: EOS_NS_Online
+2026-12-11T19:00:34.021 LogEOS (Info): [Boot] EOSSDK Version 1.16.3-35276460 booting at 2026-12-12T03:00:34.020Z using CSharp
+2026-12-11T19:00:34.021 LogEOSRTC (Verbose): A background mode has been assigned. BackgroundMode=[LeaveRooms]
+2026-12-11T19:00:34.022 LogEOS (Info): [Boot] EOSSDK Platform Properties [OS=Windows/10.0.26100.10068.64bit, ClientId=xyza7891PTFAgfFcMG7keHKmuvakl6ef, ProductId=eb819c8ea9864363acaeea6cba0232e1, SandboxId=0f4a572a3c1541319db70c3737d3a123, DeploymentId=9ff6d46ca63f4049abfbd7cb50610e39, ProductName=Th20v2, ProductVersion=1.0, IsServer=false, Flags=None]
+2026-12-11T19:00:34.022 LogEOSAnalytics (Info): Start Session (User: ...)
+2026-12-11T19:00:34.022 LogEOSOverlay (Info): OverlayPath registry key found in HKCU
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Overlay library loaded, version ++EOSSDK+Release-Overlay-CL-25975892
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Beginning dxgi factory detour
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Factory detour complete
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Beginning swap chain detour
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Attempting to create swap chain using D3D11
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Successfully created swap chain using D3D11 with feature level b000
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Swapchain detour complete
+2026-12-11T19:00:34.295 LogEOSOverlay (Info): Overlay loaded and initialized
+2026-12-11T19:00:34.295 LogEOSAnalytics (Verbose): Record Event: SDKOverlayComponent.Init <Redacted>
+2026-12-11T19:00:34.295 LogEOSUI (Verbose): Social Overlay: Configuring intent payload handlers for FSocialOverlayJavascript
+2026-12-11T19:00:34.295 LogEOSUI (Warning): Hot key event ignored because there are no known users.
+2026-12-11T19:00:34.305 LogEOSAntiCheat (Info): [AntiCheatClient] Anti-cheat client not available. Verify that the game was started using the anti-cheat bootstrapper if you intend to use it.
+2026-12-11T19:00:34.305 LogEOSRTC (VeryVerbose): RTCPlatform Establish a new game thread id
+2026-12-11T19:00:34.305 LogEOSRTC (Verbose): RTCPlatform RTC has been bound to a game thread id: '32596'
+2026-12-11T19:00:34.305 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Initializing new SharedLibRtcInstance
+2026-12-11T19:00:34.305 LogEOSRTC (Verbose): RTCPlatform Initializing SharedLibRtcInstance
+2026-12-11T19:00:34.305 LogEOSRTC (Info): LibRTCCore: Initializing LibRTC...
+2026-12-11T19:00:34.305 LogEOSRTC (VeryVerbose): RTCPlatform SharedLibRtcInstance has been fully initialized
+2026-12-11T19:00:34.305 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Using new constructed SharedLibRtcInstance
+2026-12-11T19:00:34.305 LogEOSRTC (Verbose): RTCPlatform InitializeLibRtcSession
+2026-12-11T19:00:34.305 LogEOSRTC (VeryVerbose): RTCPlatform Initializing new LibRTC session
+2026-12-11T19:00:34.305 LogEOSRTC (Verbose): RTCPlatform Creating LibRTC session
+2026-12-11T19:00:34.305 LogEOSRTC (VeryVerbose): RTCPlatform LibRTC session has been fully initialized
+End of Early EOS LOG
+Log level config does not exist, using default
+[SecondInstance] Steam API initialised: True
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2 unused Assets to reduce memory usage. Loaded Objects now: 5616.
+Total: 5.797900 ms (FindLiveObjects: 0.228600 ms CreateObjectMapping: 0.212800 ms MarkObjects: 5.342300 ms  DeleteObjects: 0.014000 ms)
+
+12/11/2026 19:00:36 LogEOS(Info): Updating Platform SDK Config, Time: 2.659090
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+12/11/2026 19:00:37 LogEOSOverlay(Info): Probing swap chain to determine device version
+12/11/2026 19:00:37 LogEOSOverlay(Info): Probe complete, determined: D3D11
+12/11/2026 19:00:37 LogEOSOverlay(Info): Window subclass attached to 0000000000660814
+12/11/2026 19:00:37 LogEOSOverlay(Info): Creating overlay widget manager
+12/11/2026 19:00:37 LogEOSOverlay(Info): Overlay ready. Firing 2 OnReady handlers
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Bootstrapper: SplashScreen loaded; finalising load, and unloading Bootstrapper
+UnloadTime: 1.727700 ms
+SplashScreen: Starting
+SplashScreen: Showing Video
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 5699.
+Total: 6.528000 ms (FindLiveObjects: 0.263200 ms CreateObjectMapping: 0.131400 ms MarkObjects: 6.077200 ms  DeleteObjects: 0.055800 ms)
+
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 5702.
+Total: 8.207600 ms (FindLiveObjects: 0.252600 ms CreateObjectMapping: 0.237300 ms MarkObjects: 7.708500 ms  DeleteObjects: 0.008700 ms)
+
+12/11/2026 19:00:37 LogEOS(Info): SDK Config Platform Update Request Successful, Time: 3.025321
+12/11/2026 19:00:37 LogEOSAnalytics(Info): EOS SDK Analytics disabled for route [1].
+12/11/2026 19:00:37 LogEOS(Info): Updating Product SDK Config, Time: 3.050683
+12/11/2026 19:00:37 LogEOSAnalytics(Info): Start Session (User: ...)
+12/11/2026 19:00:37 LogEOS(Info): SDK Config Product Update Request Successful, Time: 3.450373
+12/11/2026 19:00:37 LogEOS(Info): SDK Config Data - Watermark: -1357737473
+12/11/2026 19:00:37 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 3.450373, Update Interval: 342.432312
+[TwoPointCoop] AUTOTEST STEP 1 (line 8): log coop-systems starting as %role
+[TwoPointCoop] AUTOTEST LOG coop-systems starting as Client
+[TwoPointCoop] AUTOTEST PASS 1 log coop-systems starting as %role
+[TwoPointCoop] AUTOTEST SKIP 2 [host] messages-mark :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 3 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 4 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 5 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 6 (line 13): [client] wait-session timeout=900
+SplashScreen: Showing Two Point splash
+SplashScreen: Showing Legal splash
+SplashScreen: Starting Main scene load
+SplashScreen: Finalising Main scene load
+DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+SplashScreen: Finished Main scene load. Fading in.
+[OnlineManager] StartPlayfab
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+[Manager] Spawning.
+[TwoPointCoop] App captured; game version 1.30.0 tested=True
+[TwoPointCoop] DLC list:
+    Hospital Pass installed=True
+    Convention-al Rug installed=False
+    Bigfoot installed=False
+    Pebberley Island installed=False
+     installed=False
+    Close Encounters installed=False
+    Retro Item Pack installed=False
+    Exhibition Item Pack installed=False
+    Off The Grid installed=False
+    Culture Shock installed=False
+    Fancy Dress Freebie installed=False
+    SEGA 60th Anniversary installed=False
+    A Stitch in Time installed=False
+    SEGA 60th Anniversary installed=False
+    Two Point Campus Pre-Order installed=False
+    Speedy Recovery installed=False
+Unloading 128 unused Assets to reduce memory usage. Loaded Objects now: 193016.
+Total: 115.708500 ms (FindLiveObjects: 9.404100 ms CreateObjectMapping: 13.093300 ms MarkObjects: 92.668900 ms  DeleteObjects: 0.541900 ms)
+
+[TwoPointCoop] [coop] Steam ready: foutre
+[TwoPointCoop] [coop] Joining 127.0.0.1:7787
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 as B
+SplashScreen: Fade in finished. Unloading SplashScreen scene.
+Couldn't create a Convex Mesh from source mesh "A_Map_Hospital_Map_Pin_V1:Map_Pin_V1_1" within the maximum polygons limit (256). The partial hull will be used. Consider simplifying your mesh.
+Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 17 unused Assets to reduce memory usage. Loaded Objects now: 218634.
+Total: 95.882900 ms (FindLiveObjects: 11.375100 ms CreateObjectMapping: 12.595000 ms MarkObjects: 70.051900 ms  DeleteObjects: 1.860500 ms)
+
+[TwoPointCoop] [coop] client B: join info: epoch 1, stream from #4, you are player 1
+[TwoPointCoop] BRIDGE join: host level 915 (sandbox), save 166898 bytes
+[TwoPointCoop] BRIDGE join: checking what this copy has loaded
+[TwoPointCoop] BRIDGE join: waiting for the main menu
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+The character used for Underline is not available in font asset [PalanquinDark-Regular SDF].
+[TwoPointCoop] BRIDGE join: starting sandbox mode from the main menu
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 222426.
+Total: 96.824300 ms (FindLiveObjects: 12.250900 ms CreateObjectMapping: 12.510000 ms MarkObjects: 71.655200 ms  DeleteObjects: 0.407800 ms)
+
+Unloading 7 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 12 unused Assets to reduce memory usage. Loaded Objects now: 228119.
+Total: 97.255000 ms (FindLiveObjects: 11.602600 ms CreateObjectMapping: 12.537500 ms MarkObjects: 72.364400 ms  DeleteObjects: 0.749700 ms)
+
+Unloading 10 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 6 unused Assets to reduce memory usage. Loaded Objects now: 232531.
+Total: 105.757700 ms (FindLiveObjects: 12.711300 ms CreateObjectMapping: 12.272700 ms MarkObjects: 80.324900 ms  DeleteObjects: 0.448200 ms)
+
+[TwoPointCoop] BRIDGE join: sandbox map is up
+[TwoPointCoop] BRIDGE join: loading the host's level 915
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 20 unused Assets to reduce memory usage. Loaded Objects now: 277579.
+Total: 123.223400 ms (FindLiveObjects: 18.702800 ms CreateObjectMapping: 13.183400 ms MarkObjects: 90.858700 ms  DeleteObjects: 0.478200 ms)
+
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale NaN -> 0 index=1 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE join: sandbox settings applied (restored=True, plots option 1, rooms 0, items 0)
+[TwoPointCoop] BRIDGE NetIds epoch 1: matched 152 (152 by game id, 0 by position), host-only 0, client-only 0; applicants host 12: matched 12 (12 by pool index, 0 by data), host-only 0, client-only 0; plots bought host 0,1,2,3,4,5,6,7,8,9,10,11,12, here 0,1,2,3,4,5,6,7,8,9,10,11,12, kudosh 0 here before, +100, now 100 (host 100, equal; set to the host's, not added)
+[TwoPointCoop] [coop] client B: loaded the host's save; in step from #4
+[TwoPointCoop] AUTOTEST UI toast: Good Joined the host's game as player 2
+[TwoPointCoop] [coop] joined as player 1
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/1/1 totalDays=0 balance=3000000
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 6 [client] wait-session timeout=900 [31.0 s] :: joined as player 1, in level 915
+[TwoPointCoop] AUTOTEST STEP 7 (line 14): [client] wait-until in-level timeout=300
+[TwoPointCoop] AUTOTEST PASS 7 [client] wait-until in-level timeout=300
+[TwoPointCoop] AUTOTEST STEP 8 (line 15): barrier joined timeout=900
+[TwoPointCoop] AUTOTEST PASS 8 barrier joined timeout=900 :: barrier 'joined' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 9 [host] expect-message "B|joined|player 2" timeout=10 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 10 (line 20): [client] expect-message "joined" timeout=10 critical=0
+[TwoPointCoop] AUTOTEST PASS 10 [client] expect-message "joined" timeout=10 critical=0 :: toast: Good Joined the host's game as player 2
+[TwoPointCoop] AUTOTEST SKIP 11 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 12 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 13 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 14 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 15 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 16 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 17 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 18 (line 29): barrier staged timeout=600
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#15917(GP_s Office) newRoom=False floorPlan=[DESTROYED] balance=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5800 earned=False regular=False room=Room#15917(GP_s Office) balanceBefore=3000000
+[TwoPointCoop] AUTOTEST UI feed: A built a GP's Office
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#15944(Pharmacy) newRoom=False floorPlan=[DESTROYED] balance=2994200
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-7600 earned=False regular=False room=Room#15944(Pharmacy) balanceBefore=2994200
+[TwoPointCoop] AUTOTEST UI feed: A built a Pharmacy
+[TwoPointCoop] PROBE TimelineManager.DayTick date=2/1/1 totalDays=1 balance=2994200
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-1000 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2994200
+[TwoPointCoop] AUTOTEST UI feed: A placed a Reception
+[TwoPointCoop] BRIDGE clock: this copy is 2.7 s ahead of the host across a midnight; holding its calendar
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2985600
+[TwoPointCoop] AUTOTEST UI feed: A placed a Bench
+[TwoPointCoop] BRIDGE hire: applicant h1.1 recently removed by the host
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Rupert Buthurt:
+  Rank: 1
+  Happiness: 96.6942
+  Experience: 127.1857
+  Qualifications: 1 pos=(-20.00, 0.00, -11.00) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=15972 name=Rupert Buthurt
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-2759 earned=False regular=True room=null balanceBefore=2985500
+[TwoPointCoop] AUTOTEST UI feed: A hired a Doctor
+[TwoPointCoop] BRIDGE hire: applicant h1.7 recently removed by the host
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=June Field:
+  Rank: 0
+  Happiness: 61.36812
+  Experience: 71.39848
+  Qualifications: 0 pos=(15.32, 0.00, -7.57) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=15973 name=June Field
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-472 earned=False regular=True room=null balanceBefore=2985500
+[TwoPointCoop] AUTOTEST UI feed: A hired an Assistant
+[TwoPointCoop] AUTOTEST PASS 18 barrier staged timeout=600 [3.7 s] :: barrier 'staged' released by the host after 3.7 s
+[TwoPointCoop] AUTOTEST STEP 19 (line 32): [client] messages-mark
+[TwoPointCoop] AUTOTEST PASS 19 [client] messages-mark :: marked at 7
+[TwoPointCoop] AUTOTEST STEP 20 (line 33): barrier perms-mark timeout=300
+[TwoPointCoop] AUTOTEST PASS 20 barrier perms-mark timeout=300 :: barrier 'perms-mark' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 21 [host] set-perms 1 staff,finance :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 22 (line 35): [client] expect-message "permissions" kind=toast timeout=15 critical=0
+[TwoPointCoop] AUTOTEST UI toast: Warn The host changed your permissions: no Build, no Speed
+[TwoPointCoop] AUTOTEST PASS 22 [client] expect-message "permissions" kind=toast timeout=15 critical=0 :: toast: Warn The host changed your permissions: no Build, no Speed
+[TwoPointCoop] AUTOTEST STEP 23 (line 36): [client] messages-mark
+[TwoPointCoop] AUTOTEST PASS 23 [client] messages-mark :: marked at 8
+[TwoPointCoop] AUTOTEST STEP 24 (line 37): [client] build-room GPOffice auto 5 5 expect=refused critical=0
+[TwoPointCoop] AUTOTEST build-room: (unnamed required item) at -6,5; trying another spot
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE local action BuildRoom (blocked) sell=161
+[TwoPointCoop] AUTOTEST build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[TwoPointCoop] [coop] action BuildRoom refused: the host has not allowed you to build, edit or sell rooms and items
+[TwoPointCoop] AUTOTEST UI toast: Error Not allowed (build room): the host has not allowed you to build, edit or sell rooms and items
+[TwoPointCoop] AUTOTEST PASS 24 [client] build-room GPOffice auto 5 5 expect=refused critical=0 [0.8 s] :: build-room (request sent: GPOffice at -5,-10 5x5): refused by the host as expected (the host has not allowed you to build, edit or sell rooms and items)
+[TwoPointCoop] AUTOTEST STEP 25 (line 38): [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0
+[TwoPointCoop] AUTOTEST PASS 25 [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0 :: toast: Error Not allowed (build room): the host has not allowed you to build, edit or sell rooms and items
+[TwoPointCoop] AUTOTEST STEP 26 (line 39): [client] speed 3 expect=refused critical=0
+[TwoPointCoop] BRIDGE local action SetSpeed (blocked) index=3 unpause=0
+[TwoPointCoop] [coop] action SetSpeed refused: the host has not allowed you to change the game speed or pause
+[TwoPointCoop] AUTOTEST UI toast: Error Not allowed (set speed): the host has not allowed you to change the game speed or pause
+[TwoPointCoop] AUTOTEST PASS 26 [client] speed 3 expect=refused critical=0 :: speed (TimeScaleIndex=1 (requested 3, clamped by the game) timeScale=1): refused by the host as expected (the host has not allowed you to change the game speed or pause)
+[TwoPointCoop] AUTOTEST STEP 27 (line 40): [client] place-item Bench auto 0 expect=refused critical=0
+[TwoPointCoop] BRIDGE local action PlaceItem (blocked) room=1 def=Item_BenchTwoSeater pos=106,0,122 rot=0
+[TwoPointCoop] [coop] action PlaceItem refused: the host has not allowed you to build, edit or sell rooms and items
+[TwoPointCoop] AUTOTEST UI toast: Error Not allowed (place item): the host has not allowed you to build, edit or sell rooms and items
+[TwoPointCoop] AUTOTEST PASS 27 [client] place-item Bench auto 0 expect=refused critical=0 [0.2 s] :: place-item (Bench in corridor at -11,-3 rot 0 (9 tries), balance 2982269 -> 2982269): refused by the host as expected (the host has not allowed you to build, edit or sell rooms and items)
+[TwoPointCoop] AUTOTEST STEP 28 (line 41): barrier perms-off timeout=300
+[TwoPointCoop] AUTOTEST PASS 28 barrier perms-off timeout=300 :: barrier 'perms-off' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 29 (line 42): expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0
+[TwoPointCoop] AUTOTEST PASS 29 expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0 :: matches host at #14 (rooms,items,hospital-items,speed,balance) after 1 ask(s), 0.0 s
+[TwoPointCoop] AUTOTEST STEP 30 (line 43): [client] messages-mark
+[TwoPointCoop] AUTOTEST PASS 30 [client] messages-mark :: marked at 11
+[TwoPointCoop] AUTOTEST STEP 31 (line 44): barrier perms-mark2 timeout=300
+[TwoPointCoop] AUTOTEST PASS 31 barrier perms-mark2 timeout=300 :: barrier 'perms-mark2' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 32 [host] set-perms 1 all :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 33 (line 46): [client] expect-message "everything" kind=toast timeout=15 critical=0
+[TwoPointCoop] AUTOTEST UI toast: Good The host lets you do everything
+[TwoPointCoop] AUTOTEST PASS 33 [client] expect-message "everything" kind=toast timeout=15 critical=0 :: toast: Good The host lets you do everything
+[TwoPointCoop] AUTOTEST STEP 34 (line 47): [client] place-item Bench auto 0 critical=0
+[TwoPointCoop] BRIDGE local action PlaceItem (blocked) room=1 def=Item_BenchTwoSeater pos=106,0,122 rot=0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2982269
+[TwoPointCoop] AUTOTEST UI feed: B placed a Bench
+[TwoPointCoop] AUTOTEST PASS 34 [client] place-item Bench auto 0 critical=0 [0.1 s] :: place-item (Bench in corridor at -11,-3 rot 0 (1 tries), balance 2982269 -> 2982269): 1 request(s) applied by the host after 0.1 s
+[TwoPointCoop] AUTOTEST STEP 35 (line 48): barrier perms-on timeout=300
+[TwoPointCoop] AUTOTEST PASS 35 barrier perms-on timeout=300 :: barrier 'perms-on' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 36 (line 49): expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0
+[TwoPointCoop] AUTOTEST PASS 36 expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0 [0.3 s] :: matches host at #15 (items,hospital-items,balance) after 2 ask(s), 0.3 s
+[TwoPointCoop] AUTOTEST SKIP 37 [host] messages-mark :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 38 (line 53): [client] messages-mark
+[TwoPointCoop] AUTOTEST PASS 38 [client] messages-mark :: marked at 13
+[TwoPointCoop] AUTOTEST STEP 39 (line 54): barrier chat-ready timeout=300
+[TwoPointCoop] AUTOTEST PASS 39 barrier chat-ready timeout=300 :: barrier 'chat-ready' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 40 (line 55): [client] chat "hello from B"
+[TwoPointCoop] AUTOTEST PASS 40 [client] chat "hello from B" :: sent
+[TwoPointCoop] AUTOTEST UI chat: B: hello from B
+[TwoPointCoop] AUTOTEST SKIP 41 [host] expect-message "hello from B" kind=chat timeout=15 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 42 [host] chat "hello from A" :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 43 (line 58): [client] expect-message "hello from A" kind=chat timeout=15 critical=0
+[TwoPointCoop] AUTOTEST UI chat: A: hello from A
+[TwoPointCoop] AUTOTEST PASS 43 [client] expect-message "hello from A" kind=chat timeout=15 critical=0 :: chat: A: hello from A
+[TwoPointCoop] AUTOTEST STEP 44 (line 59): barrier chatted timeout=300
+[TwoPointCoop] AUTOTEST PASS 44 barrier chatted timeout=300 :: barrier 'chatted' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 45 (line 62): [client] messages-mark
+[TwoPointCoop] AUTOTEST PASS 45 [client] messages-mark :: marked at 15
+[TwoPointCoop] PROBE TimelineManager.DayTick date=3/1/1 totalDays=2 balance=2982169
+[TwoPointCoop] AUTOTEST STEP 46 (line 63): [client] build-room GPOffice overlap 5 5 expect=refused critical=0
+[TwoPointCoop] AUTOTEST build-room: force=1, sending an invalid blueprint at -10,-6
+[TwoPointCoop] BRIDGE local action BuildRoom (blocked) 
+[TwoPointCoop] BRIDGE clock: this copy is 1.2 s ahead of the host across a midnight; holding its calendar
+[TwoPointCoop] [coop] action BuildRoom refused: that spot overlaps the GP's Office (tile -10,-6)
+[TwoPointCoop] AUTOTEST UI toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office
+[TwoPointCoop] AUTOTEST PASS 46 [client] build-room GPOffice overlap 5 5 expect=refused critical=0 [0.4 s] :: build-room (request sent: GPOffice at -10,-6 5x5 (forced)): refused by the host as expected (that spot overlaps the GP's Office (tile -10,-6))
+[TwoPointCoop] AUTOTEST STEP 47 (line 64): [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0
+[TwoPointCoop] AUTOTEST PASS 47 [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0 :: toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office
+[TwoPointCoop] AUTOTEST SKIP 48 [host] messages-mark :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 49 (line 67): barrier feed-mark timeout=300
+[TwoPointCoop] AUTOTEST PASS 49 barrier feed-mark timeout=300 :: barrier 'feed-mark' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 50 (line 68): [client] build-room Ward auto 6 6 critical=0
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE local action BuildRoom (blocked) sell=161
+[TwoPointCoop] AUTOTEST build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=1000 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2982169
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#20000(Ward) newRoom=False floorPlan=[DESTROYED] balance=2982169
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-7500 earned=False regular=False room=Room#20000(Ward) balanceBefore=2982169
+[TwoPointCoop] AUTOTEST UI feed: B built a Ward
+[TwoPointCoop] AUTOTEST PASS 50 [client] build-room Ward auto 6 6 critical=0 [0.5 s] :: build-room (request sent: Ward at -5,-10 6x6): 1 request(s) applied by the host after 0.5 s
+[TwoPointCoop] AUTOTEST SKIP 51 [host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 52 (line 70): barrier feed timeout=300
+[TwoPointCoop] AUTOTEST PASS 52 barrier feed timeout=300 :: barrier 'feed' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 53 (line 71): expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
+[TwoPointCoop] AUTOTEST PASS 53 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0 :: matches host at #16 (rooms,world.rooms,balance) after 1 ask(s), 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 54 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 55 (line 75): barrier who0 timeout=300
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#20029(Staff Room) newRoom=False floorPlan=[DESTROYED] balance=2975669
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5100 earned=False regular=False room=Room#20029(Staff Room) balanceBefore=2975669
+[TwoPointCoop] AUTOTEST UI feed: A built a Staff Room
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] AUTOTEST PASS 55 barrier who0 timeout=300 [0.3 s] :: barrier 'who0' released by the host after 0.3 s
+[TwoPointCoop] AUTOTEST STEP 56 (line 76): expect-same-digest keys=rooms timeout=60 critical=0
+[TwoPointCoop] AUTOTEST PASS 56 expect-same-digest keys=rooms timeout=60 critical=0 :: matches host at #17 (rooms) after 1 ask(s), 0.0 s
+[TwoPointCoop] AUTOTEST STEP 57 (line 77): [client] room-who StaffRoom 0 0 critical=0
+[TwoPointCoop] BRIDGE local action RoomWhoCanUse (blocked) room=171 group=0 member=0 value=0
+[TwoPointCoop] AUTOTEST UI feed: B changed who may use a room
+[TwoPointCoop] AUTOTEST PASS 57 [client] room-who StaffRoom 0 0 critical=0 :: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 58 (line 78): barrier who1 timeout=300
+[TwoPointCoop] AUTOTEST PASS 58 barrier who1 timeout=300 :: barrier 'who1' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 59 (line 79): expect-same-digest keys=whocanuse timeout=60 critical=0
+[TwoPointCoop] AUTOTEST UI feed: A changed who may use a room
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] AUTOTEST PASS 59 expect-same-digest keys=whocanuse timeout=60 critical=0 [0.3 s] :: matches host at #19 (whocanuse) after 2 ask(s), 0.3 s
+[TwoPointCoop] AUTOTEST SKIP 60 [host] room-who StaffRoom 0 0 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 61 (line 81): barrier who2 timeout=300
+[TwoPointCoop] AUTOTEST PASS 61 barrier who2 timeout=300 :: barrier 'who2' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 62 (line 82): expect-same-digest keys=whocanuse timeout=60 critical=0
+[TwoPointCoop] AUTOTEST PASS 62 expect-same-digest keys=whocanuse timeout=60 critical=0 :: matches host at #19 (whocanuse) after 1 ask(s), 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 63 [host] open-hospital :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 64 [host] speed 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 65 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 66 (line 88): barrier patients timeout=600
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=4/1/1 totalDays=3 balance=2970569
+[TwoPointCoop] BRIDGE clock: this copy was 0.4 s behind the host; ran its own timeline through 1 missed day(s)
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=5/1/1 totalDays=4 balance=2970569
+[TwoPointCoop] AUTOTEST PASS 66 barrier patients timeout=600 [2.1 s] :: barrier 'patients' released by the host after 2.1 s
+[TwoPointCoop] AUTOTEST STEP 67 (line 89): [client] wait-until patients > 0 timeout=180 critical=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=6/1/1 totalDays=5 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=7/1/1 totalDays=6 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(-97.60, 0.00, -0.80) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=20056 name=Lily Vault
+[TwoPointCoop] BRIDGE patient net=173 seeded=True identity matched name=Lily Vault charId here 20056 (host 9297; game counters differ by design)
+[TwoPointCoop] AUTOTEST PASS 67 [client] wait-until patients > 0 timeout=180 critical=0 [2.3 s] :: patients=1
+[TwoPointCoop] AUTOTEST STEP 68 (line 90): [client] send-home critical=0
+[TwoPointCoop] BRIDGE local action PatientSendHome (blocked) patient=173
+[TwoPointCoop] AUTOTEST UI feed: B sent a patient home
+[TwoPointCoop] AUTOTEST PASS 68 [client] send-home critical=0 :: send-home (sent home Lily Vault): 1 request(s) applied by the host after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 69 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 70 (line 92): barrier sent-home timeout=300
+[TwoPointCoop] PROBE TimelineManager.DayTick date=8/1/1 totalDays=7 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] AUTOTEST PASS 70 barrier sent-home timeout=300 [0.7 s] :: barrier 'sent-home' released by the host after 0.7 s
+[TwoPointCoop] AUTOTEST STEP 71 (line 93): expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+[TwoPointCoop] AUTOTEST PASS 71 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 :: matches host at #24 (people.patients,outcomes) after 1 ask(s), 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 72 [host] start-challenge list critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 73 [host] start-challenge VIP critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 74 [host] wait-seconds 5 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 75 (line 99): barrier vip timeout=300
+[TwoPointCoop] PROBE TimelineManager.DayTick date=9/1/1 totalDays=8 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=3 created=0 missing=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=10/1/1 totalDays=9 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=11/1/1 totalDays=10 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=1 created=0 missing=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=3 created=0 missing=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=12/1/1 totalDays=11 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Verbal Diarrhoea pos=(-10.40, -3.49, -92.62) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=20057 name=Claire Titan
+[TwoPointCoop] BRIDGE patient net=174 seeded=True identity matched name=Claire Titan charId here 20057 (host 9298; game counters differ by design)
+[TwoPointCoop] PROBE TimelineManager.DayTick date=13/1/1 totalDays=12 balance=2970569
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] AUTOTEST PASS 75 barrier vip timeout=300 [5.2 s] :: barrier 'vip' released by the host after 5.2 s
+[TwoPointCoop] AUTOTEST STEP 76 (line 100): expect-same-digest keys=challenges timeout=60 critical=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=3 created=0 missing=0
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] AUTOTEST PASS 76 expect-same-digest keys=challenges timeout=60 critical=0 [0.3 s] :: matches host at #27 (challenges) after 2 ask(s), 0.3 s
+[TwoPointCoop] AUTOTEST SKIP 77 [host] start-challenge Epidemic critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 78 (line 104): barrier epidemic timeout=600
+[TwoPointCoop] AUTOTEST PASS 78 barrier epidemic timeout=600 :: barrier 'epidemic' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 79 (line 105): expect-same-digest keys=challenges timeout=60 critical=0
+[TwoPointCoop] AUTOTEST PASS 79 expect-same-digest keys=challenges timeout=60 critical=0 :: matches host at #27 (challenges) after 1 ask(s), 0.0 s
+[TwoPointCoop] AUTOTEST STEP 80 (line 107): [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0
+[TwoPointCoop] AUTOTEST UI banner: Paused until the host answers "Epidemic Warning!".
+[TwoPointCoop] AUTOTEST PASS 80 [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0 [1.6 s] :: banner: Paused until the host answers "Epidemic Warning!".
+[TwoPointCoop] AUTOTEST STEP 81 (line 108): barrier banner-seen timeout=120
+[TwoPointCoop] AUTOTEST PASS 81 barrier banner-seen timeout=120 :: barrier 'banner-seen' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 82 (line 109): [client] vaccinate critical=0
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE sim: net=174 infected (host)
+[TwoPointCoop] BRIDGE local action Vaccinate (blocked) char=174
+[TwoPointCoop] BRIDGE sim: local infect blocked (StatusEffect_Epidemic_Mummy); the host decides
+[TwoPointCoop] BRIDGE sim: net=174 no longer infected (host)
+[TwoPointCoop] AUTOTEST UI feed: B vaccinated
+[TwoPointCoop] BRIDGE sim: challenge cChallenge_Epidemic ended (host: Successful, score 0)
+[TwoPointCoop] AUTOTEST PASS 82 [client] vaccinate critical=0 [20.1 s] :: vaccinate (vaccinated Claire Titan): 1 request(s) applied by the host after 20.1 s
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] AUTOTEST SKIP 83 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 84 (line 111): barrier vaccinated timeout=300
+[TwoPointCoop] AUTOTEST UI banner: Paused until the host answers "Contagious Disease Eradicated!".
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=2500 earned=True regular=False room=null balanceBefore=2970569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=300 earned=True regular=False room=null balanceBefore=2970569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=15200 earned=True regular=False room=null balanceBefore=2970569
+[TwoPointCoop] PROBE TimelineManager.DayTick date=14/1/1 totalDays=13 balance=2988569
+[TwoPointCoop] BRIDGE clock: this copy was 0.7 s behind the host; ran its own timeline through 1 missed day(s)
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] AUTOTEST PASS 84 barrier vaccinated timeout=300 [21.0 s] :: barrier 'vaccinated' released by the host after 21.0 s
+[TwoPointCoop] AUTOTEST STEP 85 (line 112): expect-same-digest keys=people.patients,challenges timeout=90 critical=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=15/1/1 totalDays=14 balance=2988569
+[TwoPointCoop] AUTOTEST PASS 85 expect-same-digest keys=people.patients,challenges timeout=90 critical=0 [0.3 s] :: matches host at #39 (people.patients,challenges) after 2 ask(s), 0.3 s
+[TwoPointCoop] AUTOTEST SKIP 86 [host] start-challenge Earthquake_Small critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 87 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 88 (line 116): barrier quake timeout=600
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] BRIDGE ApplyEntities snapped=2 created=0 missing=0
+[TwoPointCoop] AUTOTEST PASS 88 barrier quake timeout=600 [0.7 s] :: barrier 'quake' released by the host after 0.7 s
+[TwoPointCoop] AUTOTEST STEP 89 (line 117): expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0
+[TwoPointCoop] AUTOTEST PASS 89 expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0 :: matches host at #39 (challenges,people.patients,items,hospital-items) after 1 ask(s), 0.0 s
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST SKIP 90 [host] speed 1 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 91 (line 119): expect-no-resync critical=0
+[TwoPointCoop] AUTOTEST PASS 91 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[TwoPointCoop] AUTOTEST SKIP 92 [host] set-password coop-secret :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 93 (line 123): barrier pw-set timeout=300
+[TwoPointCoop] AUTOTEST PASS 93 barrier pw-set timeout=300 :: barrier 'pw-set' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 94 (line 124): [B] leave-session timeout=180 critical=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=16/1/1 totalDays=15 balance=2988569
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE session ended (changed by the player): the host's hospital stays loaded here, paused and never saved
+[TwoPointCoop] [coop] client: leaving the host's hospital for the main menu without saving
+[TwoPointCoop] [coop] solo (co-op off)
+[TwoPointCoop] AUTOTEST UI toast: Info Left co-op
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8752(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8666(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8638(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8609(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8588(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8536(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8506(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8453(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8422(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8391(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8367(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8303(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=200 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2988569
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 379 unused Assets to reduce memory usage. Loaded Objects now: 230310.
+Total: 84.133800 ms (FindLiveObjects: 12.931100 ms CreateObjectMapping: 12.123100 ms MarkObjects: 58.218900 ms  DeleteObjects: 0.860300 ms)
+
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 61 unused Assets to reduce memory usage. Loaded Objects now: 228115.
+Total: 106.852400 ms (FindLiveObjects: 11.668100 ms CreateObjectMapping: 12.326600 ms MarkObjects: 82.500500 ms  DeleteObjects: 0.356900 ms)
+
+There can be only one active Event System.
+[TwoPointCoop] AUTOTEST PASS 94 [B] leave-session timeout=180 critical=0 [1.1 s] :: left, at the main menu
+[TwoPointCoop] AUTOTEST SKIP 95 [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[TwoPointCoop] AUTOTEST STEP 96 (line 126): [B] messages-mark
+[TwoPointCoop] AUTOTEST PASS 96 [B] messages-mark :: marked at 25
+[TwoPointCoop] AUTOTEST STEP 97 (line 127): [B] join-host password=wrong expect=refused timeout=60 critical=0
+[TwoPointCoop] [coop] Joining 127.0.0.1:7787
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 as B
+[TwoPointCoop] [coop] client B: rejected: The host refused you: wrong password.
+[TwoPointCoop] AUTOTEST UI rejected: The host refused you: wrong password.
+[TwoPointCoop] AUTOTEST UI toast: Error The host refused you: wrong password.
+[TwoPointCoop] [coop] client: The host refused you: wrong password. (not retrying)
+[TwoPointCoop] AUTOTEST PASS 97 [B] join-host password=wrong expect=refused timeout=60 critical=0 [0.1 s] :: refused as expected: rejected: The host refused you: wrong password.
+[TwoPointCoop] AUTOTEST STEP 98 (line 128): [B] expect-message "password|refused" timeout=15 critical=0
+[TwoPointCoop] AUTOTEST PASS 98 [B] expect-message "password|refused" timeout=15 critical=0 :: rejected: The host refused you: wrong password.
+[TwoPointCoop] AUTOTEST STEP 99 (line 129): [B] wait-seconds 3
+[TwoPointCoop] AUTOTEST PASS 99 [B] wait-seconds 3 [3.0 s]
+[TwoPointCoop] AUTOTEST STEP 100 (line 130): [B] join-host password=coop-secret
+[TwoPointCoop] AUTOTEST PASS 100 [B] join-host password=coop-secret :: joining 127.0.0.1:7787
+[TwoPointCoop] [coop] Joining 127.0.0.1:7787
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 as B
+[TwoPointCoop] AUTOTEST STEP 101 (line 131): [B] wait-session timeout=900
+[TwoPointCoop] [coop] client B: join info: epoch 1, stream from #40, you are player 1
+[TwoPointCoop] BRIDGE join: host level 915 (sandbox), save 205877 bytes
+[TwoPointCoop] BRIDGE join: checking what this copy has loaded
+[TwoPointCoop] BRIDGE join: starting sandbox mode from the main menu
+Unloading 10 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 3 unused Assets to reduce memory usage. Loaded Objects now: 228191.
+Total: 105.166100 ms (FindLiveObjects: 13.242900 ms CreateObjectMapping: 11.923000 ms MarkObjects: 79.671600 ms  DeleteObjects: 0.328300 ms)
+
+[TwoPointCoop] BRIDGE join: sandbox map is up
+[TwoPointCoop] BRIDGE join: loading the host's level 915
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 15 unused Assets to reduce memory usage. Loaded Objects now: 271909.
+Total: 90.488000 ms (FindLiveObjects: 15.143800 ms CreateObjectMapping: 12.452700 ms MarkObjects: 62.382100 ms  DeleteObjects: 0.508700 ms)
+
+[TwoPointCoop] BRIDGE join: sandbox settings applied (restored=True, plots option 1, rooms 0, items 0)
+[TwoPointCoop] BRIDGE NetIds epoch 1: matched 173 (173 by game id, 0 by position), host-only 0, client-only 0; applicants host 10: matched 10 (10 by pool index, 0 by data), host-only 0, client-only 0; plots bought host 0,1,2,3,4,5,6,7,8,9,10,11,12, here 0,1,2,3,4,5,6,7,8,9,10,11,12, kudosh 0 here before, +110, now 110 (host 110, equal; set to the host's, not added)
+[TwoPointCoop] [coop] client B: loaded the host's save; in step from #40
+[TwoPointCoop] AUTOTEST UI toast: Good Joined the host's game as player 2
+[TwoPointCoop] [coop] joined as player 1
+[TwoPointCoop] PROBE TimelineManager.DayTick date=17/1/1 totalDays=16 balance=2988569
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 101 [B] wait-session timeout=900 [3.8 s] :: joined as player 1, in level 915
+[TwoPointCoop] AUTOTEST STEP 102 (line 132): [B] wait-until in-level timeout=300
+[TwoPointCoop] AUTOTEST PASS 102 [B] wait-until in-level timeout=300
+[TwoPointCoop] AUTOTEST SKIP 103 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 104 (line 134): barrier rejoined timeout=900
+[TwoPointCoop] AUTOTEST PASS 104 barrier rejoined timeout=900 :: barrier 'rejoined' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 105 [host] set-password none :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 106 (line 138): [B] messages-mark
+[TwoPointCoop] AUTOTEST PASS 106 [B] messages-mark :: marked at 28
+[TwoPointCoop] AUTOTEST STEP 107 (line 139): barrier before-host-quit timeout=300
+[TwoPointCoop] AUTOTEST PASS 107 barrier before-host-quit timeout=300 :: barrier 'before-host-quit' released by the host after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 108 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 109 [host] quit :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 110 (line 142): [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0
+[TwoPointCoop] AUTOTEST UI closed: the host left
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE session ended (the host left): the host's hospital stays loaded here, paused and never saved
+[TwoPointCoop] AUTOTEST UI toast: Error The host ended the co-op session.
+[TwoPointCoop] [coop] client: The host ended the co-op session. (not retrying)
+[TwoPointCoop] [coop] client: the host's hospital stays loaded here, paused and never saved; the co-op banner offers "Return to the main menu"
+[TwoPointCoop] AUTOTEST PASS 110 [B] expect-message "host|closed|lost|left|disconnected" timeout=90 critical=0 [3.0 s] :: closed: the host left
+[TwoPointCoop] AUTOTEST STEP 111 (line 143): [B] wait-seconds 5
+[TwoPointCoop] AUTOTEST PASS 111 [B] wait-seconds 5 [5.0 s]
+[TwoPointCoop] AUTOTEST STEP 112 (line 144): [B] expect rooms >= 2 critical=0
+[TwoPointCoop] AUTOTEST PASS 112 [B] expect rooms >= 2 critical=0 :: rooms=4 >= 2
+[TwoPointCoop] AUTOTEST STEP 113 (line 146): [B] keep-solo
+[TwoPointCoop] PROBE App.QuickSaveInstantly balance=2988569
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE keep playing solo: the host's hospital is now this player's own, saved to a new sandbox save "Autotest (co-op)"
+[TwoPointCoop] AUTOTEST UI toast: Good This hospital is now your own solo game, saved
+[TwoPointCoop] [coop] solo (co-op off)
+[TwoPointCoop] AUTOTEST UI toast: Info Left co-op
+[TwoPointCoop] AUTOTEST PASS 113 [B] keep-solo [0.2 s] :: own solo game, saved as sandbox Autotest (co-op) (C:\Users\Admin\AppData\LocalLow\Two Point Studios\TPH-Coop-Test-B___\Cloud\40560039\Sandbox\2321A638\915.sav); level 915
+[TwoPointCoop] AUTOTEST STEP 114 (line 147): [B] wait-seconds 10
+[TwoPointCoop] PROBE TimelineManager.DayTick date=18/1/1 totalDays=17 balance=2988569
+[TwoPointCoop] PROBE TimelineManager.DayTick date=19/1/1 totalDays=18 balance=2988569
+[TwoPointCoop] BRIDGE digest: item definition Item_Litter_Debree_4 comes from the sim (SpawnItem, Litter, cost 0); not counted
+[TwoPointCoop] BRIDGE digest: item definition Item_Litter_Debree_2 comes from the sim (SpawnItem, Litter, cost 0); not counted
+[TwoPointCoop] BRIDGE digest: item definition Item_Litter_Debree_6 comes from the sim (SpawnItem, Litter, cost 0); not counted
+[TwoPointCoop] BRIDGE digest: item definition Item_Litter_Debree_5 comes from the sim (SpawnItem, Litter, cost 0); not counted
+[TwoPointCoop] BRIDGE digest: item definition Item_Litter_Debree_3 comes from the sim (SpawnItem, Litter, cost 0); not counted
+[TwoPointCoop] BRIDGE digest: item definition Item_Litter_Debree_7 comes from the sim (SpawnItem, Litter, cost 0); not counted
+[TwoPointCoop] BRIDGE digest: item definition Item_Litter_Debree_1 comes from the sim (SpawnItem, Litter, cost 0); not counted
+[TwoPointCoop] PROBE TimelineManager.DayTick date=20/1/1 totalDays=19 balance=2988569
+[TwoPointCoop] AUTOTEST PASS 114 [B] wait-seconds 10 [10.0 s]
+[TwoPointCoop] AUTOTEST STEP 115 (line 148): [B] expect paused = 0
+[TwoPointCoop] AUTOTEST PASS 115 [B] expect paused = 0 :: paused=0 = 0
+[TwoPointCoop] AUTOTEST STEP 116 (line 150): [B] quit
+[TwoPointCoop] AUTOTEST PASS 116 [B] quit :: quitting the game
+[TwoPointCoop] AUTOTEST TIMING load=0.8 first-step=3.8 level=35.3 session=35.3 join=- end=125.3 steps=121.5
+[TwoPointCoop] AUTOTEST TIMING slowest 31.0 s: 6 [client] wait-session timeout=900 | 21.0 s: 84 barrier vaccinated timeout=300 | 20.1 s: 82 [client] vaccinate critical=0 | 10.0 s: 114 [B] wait-seconds 10 | 5.2 s: 75 barrier vip timeout=300
+[TwoPointCoop] AUTOTEST AUTOTEST DONE pass=77 fail=0 skip=39
+[TwoPointCoop] [coop] left the session for a deliberate quit (no reconnect)
+Application shutting down
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8752(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8666(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8638(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8609(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8588(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8536(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8506(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8453(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8422(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8391(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8367(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8303(Hospital) balanceBefore=2988569
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=200 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2988569
+12/11/2026 19:02:41 LogEOSRTC(Info): LibRTCCore: Shutting down LibRTC...
+[Manager] Destroying when exit.
+[TwoPointCoop] coop.cfg saved: name=B ip=127.0.0.1 port=7787
+Memory Statistics:
+[ALLOC_TEMP_TLS] TLS Allocator
+  StackAllocators : 
+    [ALLOC_TEMP_MAIN]
+      Peak usage frame count: [0-1.0 KB]: 750 frames, [1.0 KB-2.0 KB]: 2 frames, [2.0 KB-4.0 KB]: 8 frames, [8.0 KB-16.0 KB]: 3 frames, [16.0 KB-32.0 KB]: 141 frames, [32.0 KB-64.0 KB]: 43 frames, [64.0 KB-128.0 KB]: 2412 frames, [128.0 KB-256.0 KB]: 14 frames, [256.0 KB-0.5 MB]: 5 frames, [0.5 MB-1.0 MB]: 17 frames, [1.0 MB-2.0 MB]: 1 frames, [4.0 MB-8.0 MB]: 11 frames
+      Initial Block Size 4.0 MB
+      Current Block Size 7.9 MB
+      Peak Allocated Bytes 7.9 MB
+      Overflow Count 114
+    [ALLOC_TEMP_Loading.AsyncRead]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 256 B
+      Overflow Count 0
+    [ALLOC_TEMP_Loading.PreloadManager]
+      Initial Block Size 256.0 KB
+      Current Block Size 0.5 MB
+      Peak Allocated Bytes 502.3 KB
+      Overflow Count 161217
+    [ALLOC_TEMP_Background Job.Worker 8]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 9]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 0]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 52.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 10]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 14]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 2.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 6]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 12]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 2.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_EnlightenWorker] x 6
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 15]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 1]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 2]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 7]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_UnityGfxDeviceWorker]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 23.9 KB
+      Overflow Count 0
+    [ALLOC_TEMP_NavMesh Builder.Worker 0]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 5]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 204 B
+      Overflow Count 0
+    [ALLOC_TEMP_AssetGarbageCollectorHelper] x 11
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 0 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 13]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 1]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 51.6 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 11]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 3]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 0]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_CloudJob.Worker 0]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 3.2 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 4]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_BatchDeleteObjects]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+[ALLOC_DEFAULT] Dual Thread Allocator
+  Peak main deferred allocation count 36927
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 215186
+        32B: 75 Subsections = 38400 buckets. Failed count: 533788
+        48B: 20 Subsections = 6826 buckets. Failed count: 1598152
+        64B: 40 Subsections = 10240 buckets. Failed count: 2631727
+        80B: 26 Subsections = 5324 buckets. Failed count: 101310
+        96B: 3 Subsections = 512 buckets. Failed count: 140132
+        112B: 2 Subsections = 292 buckets. Failed count: 198395
+        128B: 3 Subsections = 384 buckets. Failed count: 197513
+    [ALLOC_DEFAULT_MAIN]
+      Peak usage frame count: [16.0 MB-32.0 MB]: 723 frames, [32.0 MB-64.0 MB]: 53 frames, [256.0 MB-0.50 GB]: 2631 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 25
+      Peak Allocated memory 397.8 MB
+      Peak Large allocation bytes 50.2 MB
+    [ALLOC_DEFAULT_THREAD]
+      Peak usage frame count: [4.0 MB-8.0 MB]: 426 frames, [8.0 MB-16.0 MB]: 5 frames, [16.0 MB-32.0 MB]: 1 frames, [32.0 MB-64.0 MB]: 237 frames, [64.0 MB-128.0 MB]: 2738 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 6
+      Peak Allocated memory 110.7 MB
+      Peak Large allocation bytes 68.0 MB
+[ALLOC_TEMP_JOB_1_FRAME]
+  Initial Block Size 2.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_2_FRAMES]
+  Initial Block Size 2.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_4_FRAMES (JobTemp)]
+  Initial Block Size 2.0 MB
+  Used Block Count 6
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_ASYNC (Background)]
+  Initial Block Size 1.0 MB
+  Used Block Count 28
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_GFX] Dual Thread Allocator
+  Peak main deferred allocation count 41
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 215186
+        32B: 75 Subsections = 38400 buckets. Failed count: 533788
+        48B: 20 Subsections = 6826 buckets. Failed count: 1598152
+        64B: 40 Subsections = 10240 buckets. Failed count: 2631727
+        80B: 26 Subsections = 5324 buckets. Failed count: 101310
+        96B: 3 Subsections = 512 buckets. Failed count: 140132
+        112B: 2 Subsections = 292 buckets. Failed count: 198395
+        128B: 3 Subsections = 384 buckets. Failed count: 197513
+    [ALLOC_GFX_MAIN]
+      Peak usage frame count: [4.0 MB-8.0 MB]: 776 frames, [8.0 MB-16.0 MB]: 11 frames, [16.0 MB-32.0 MB]: 1 frames, [32.0 MB-64.0 MB]: 189 frames, [64.0 MB-128.0 MB]: 2430 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 6
+      Peak Allocated memory 74.9 MB
+      Peak Large allocation bytes 0 B
+    [ALLOC_GFX_THREAD]
+      Peak usage frame count: [128.0 KB-256.0 KB]: 589 frames, [16.0 MB-32.0 MB]: 1 frames, [64.0 MB-128.0 MB]: 1 frames, [128.0 MB-256.0 MB]: 2800 frames, [256.0 MB-0.50 GB]: 16 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 18
+      Peak Allocated memory 272.7 MB
+      Peak Large allocation bytes 0 B
+[ALLOC_CACHEOBJECTS] Dual Thread Allocator
+  Peak main deferred allocation count 176019
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 215186
+        32B: 75 Subsections = 38400 buckets. Failed count: 533788
+        48B: 20 Subsections = 6826 buckets. Failed count: 1598152
+        64B: 40 Subsections = 10240 buckets. Failed count: 2631727
+        80B: 26 Subsections = 5324 buckets. Failed count: 101310
+        96B: 3 Subsections = 512 buckets. Failed count: 140132
+        112B: 2 Subsections = 292 buckets. Failed count: 198395
+        128B: 3 Subsections = 384 buckets. Failed count: 197513
+    [ALLOC_CACHEOBJECTS_MAIN]
+      Peak usage frame count: [0.50 GB-1.00 GB]: 3407 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 161
+      Peak Allocated memory 0.88 GB
+      Peak Large allocation bytes 370.6 MB
+    [ALLOC_CACHEOBJECTS_THREAD]
+      Peak usage frame count: [64.0 KB-128.0 KB]: 1 frames, [128.0 KB-256.0 KB]: 1 frames, [256.0 KB-0.5 MB]: 1 frames, [0.5 MB-1.0 MB]: 576 frames, [1.0 MB-2.0 MB]: 2 frames, [4.0 MB-8.0 MB]: 1 frames, [8.0 MB-16.0 MB]: 5 frames, [16.0 MB-32.0 MB]: 1 frames, [32.0 MB-64.0 MB]: 4 frames, [64.0 MB-128.0 MB]: 1 frames, [128.0 MB-256.0 MB]: 2 frames, [256.0 MB-0.50 GB]: 2812 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 102
+      Peak Allocated memory 400.8 MB
+      Peak Large allocation bytes 25.3 MB
+[ALLOC_TYPETREE] Dual Thread Allocator
+  Peak main deferred allocation count 0
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 215186
+        32B: 75 Subsections = 38400 buckets. Failed count: 533788
+        48B: 20 Subsections = 6826 buckets. Failed count: 1598152
+        64B: 40 Subsections = 10240 buckets. Failed count: 2631727
+        80B: 26 Subsections = 5324 buckets. Failed count: 101310
+        96B: 3 Subsections = 512 buckets. Failed count: 140132
+        112B: 2 Subsections = 292 buckets. Failed count: 198395
+        128B: 3 Subsections = 384 buckets. Failed count: 197513
+    [ALLOC_TYPETREE_MAIN]
+      Peak usage frame count: [4.0 KB-8.0 KB]: 776 frames, [8.0 KB-16.0 KB]: 13 frames, [16.0 KB-32.0 KB]: 9 frames, [32.0 KB-64.0 KB]: 2609 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 40.3 KB
+      Peak Large allocation bytes 0 B
+    [ALLOC_TYPETREE_THREAD]
+      Peak usage frame count: [4.0 KB-8.0 KB]: 606 frames, [8.0 KB-16.0 KB]: 1 frames, [16.0 KB-32.0 KB]: 105 frames, [256.0 KB-0.5 MB]: 2695 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 365.5 KB
+      Peak Large allocation bytes 0 B
