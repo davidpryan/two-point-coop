@@ -156,7 +156,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (room.IsOpen == open) return true;
                 if (open && !GameBridge.IsClient && !room.CanBeOpened()) return true;   // the game refuses: nothing to share
                 int id = GameBridge.Instance.Nid(room); if (id == 0) return !GameBridge.IsClient;
-                return !GameBridge.Gate(ActionKind.OpenCloseRoom, Intercepts.Args("room", Intercepts.S(id), "open", open ? "1" : "0"));
+                return !GameBridge.Gate(ActionKind.OpenCloseRoom, Intercepts.Args("room", Intercepts.S(id), "open", open ? "1" : "0", "nm", Intercepts.RoomLabel(room)));
             }
             catch (Exception ex) { Log.Error("InspectorOpenClose", ex); return true; }
         }

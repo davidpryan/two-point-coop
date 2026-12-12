@@ -43,7 +43,7 @@ namespace TwoPointCoop.Mod.Bot
             Notices = 0; NoticeText = "";
             s.ScenarioMessage += OnMessage;
             // "Out of sync with ..." / "Resyncing ..." / "The host is in a new hospital": what expect-no-resync counts
-            s.Notice += m => { Notices++; NoticeText += (NoticeText.Length > 0 ? " | " : "") + m; MessageLog.Add("notice", m); };
+            s.Notice += m => { Notices++; NoticeText += (NoticeText.Length > 0 ? " | " : "") + m; };   // the Warn toast logs the same text: one entry per event
             s.Rejected += r => MessageLog.Add("rejected", r);
             s.Closed += r => MessageLog.Add("closed", r);
         }

@@ -266,7 +266,7 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.DeleteRoom: return string.IsNullOrEmpty(n) ? "sold a room" : "sold " + The(n);
                 case ActionKind.PlaceItem: return "placed " + Art(n, "an item");
                 case ActionKind.MoveItem: return "moved an item";
-                case ActionKind.SellItem: return "sold an item";
+                case ActionKind.SellItem: return string.IsNullOrEmpty(n) ? "sold an item" : "sold " + Art(n, "an item");
                 case ActionKind.BuyPlot: return "bought a plot";
                 case ActionKind.SellPlot: return "sold a plot";
                 case ActionKind.HireStaff: { string role = HireRole(a); return "hired " + (role == null ? "a staff member" : Art(role, "a staff member")); }
@@ -292,10 +292,10 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.TakeLoan: return string.IsNullOrEmpty(a.Get("amount")) ? "took a loan" : "took a loan of " + a.Get("amount");
                 case ActionKind.RepayLoan: return "repaid a loan";
                 case ActionKind.AssignResearch: return a.Get("remove") == "1" ? "removed a research project" : "queued research";
-                case ActionKind.SetSpeed: return "changed the speed";
+                case ActionKind.SetSpeed: return string.IsNullOrEmpty(a.Get("speed")) ? "changed the speed" : "set speed to " + a.Get("speed");
                 case ActionKind.SetPause: return a.Get("paused") == "1" ? "paused" : "resumed";
                 case ActionKind.RoomCosmetic: return string.IsNullOrEmpty(n) ? "redecorated a room" : "redecorated " + The(n);
-                case ActionKind.OpenCloseRoom: return a.Get("open") == "0" ? "closed a room" : "opened a room";
+                case ActionKind.OpenCloseRoom: return (a.Get("open") == "0" ? "closed " : "opened ") + (string.IsNullOrEmpty(n) ? "a room" : The(n));
                 case ActionKind.HospitalPolicy: return string.IsNullOrEmpty(a.Get("name")) ? "changed a policy" : "changed the " + PolicyName(a.Get("name")) + " policy";
                 case ActionKind.RoomWhoCanUse: return "changed who may use a room";
                 case ActionKind.RoomSetting: return string.IsNullOrEmpty(n) ? "changed a room setting" : "changed a setting of " + The(n);
@@ -417,19 +417,59 @@ namespace TwoPointCoop.Core.Coop
         }
     }
 
-    /// <summary>The pause button toggles often: one "paused" / "resumed" feed line per player per window, so it cannot flood the feed.</summary>
-    public sealed class PauseFeedGate
+    /// <summary>Pause, resume and speed changes toggle often (a held key, a slider drag): they are folded per player and shown once, as the final
+    /// state, after the player's time state has been stable for <see cref="QuietSeconds"/>. A burst that ends where it started shows nothing.</summary>
+    public sealed class TimeFeedFold
     {
-        readonly double _window; readonly Dictionary<int, double> _last = new Dictionary<int, double>();
-        public PauseFeedGate(double windowSeconds) { _window = windowSeconds; }
-        /// <summary>True when this player's pause change should get a feed line now.</summary>
-        public bool Allow(int player, double now)
+        sealed class St { public string Name = ""; public double Last = double.NegativeInfinity; public bool PauseDirty, SpeedDirty; public bool? PauseStart, PauseNow, PauseKnown; public string SpeedStart, SpeedNow, SpeedKnown; }
+        readonly Dictionary<int, St> _p = new Dictionary<int, St>();
+        public double QuietSeconds;
+        public TimeFeedFold(double quietSeconds) { QuietSeconds = quietSeconds; }
+
+        /// <summary>Records a SetPause / SetSpeed action (other kinds are ignored). Returns true when it was taken.</summary>
+        public bool Add(int player, string name, PlayerAction a, double now)
         {
-            double t;
-            if (_last.TryGetValue(player, out t) && now - t < _window && now >= t) return false;
-            _last[player] = now; return true;
+            if (a == null || (a.Kind != ActionKind.SetPause && a.Kind != ActionKind.SetSpeed) || a.Get("sys") == "1") return false;
+            St s; if (!_p.TryGetValue(player, out s)) _p[player] = s = new St();
+            s.Name = name ?? ""; s.Last = now;
+            if (a.Kind == ActionKind.SetPause)
+            {
+                bool paused = a.Get("paused") == "1";
+                if (!s.PauseDirty) { s.PauseDirty = true; s.PauseStart = s.PauseKnown ?? !paused; }
+                s.PauseNow = paused;
+            }
+            else
+            {
+                string sp = a.Get("speed"); if (string.IsNullOrEmpty(sp)) sp = a.Get("index");
+                if (string.IsNullOrEmpty(sp)) return false;
+                if (!s.SpeedDirty) { s.SpeedDirty = true; s.SpeedStart = s.SpeedKnown; }
+                s.SpeedNow = sp;
+            }
+            return true;
         }
-        public void Clear() { _last.Clear(); }
+
+        /// <summary>Lines (player, name, text) whose player has been quiet long enough; call once per frame.</summary>
+        public List<ActivityEntry> Due(double now)
+        {
+            var res = new List<ActivityEntry>();
+            foreach (var kv in _p)
+            {
+                var s = kv.Value;
+                if (!(s.PauseDirty || s.SpeedDirty) || now - s.Last < QuietSeconds && now >= s.Last) continue;
+                if (s.PauseDirty)
+                {
+                    if (s.PauseNow != s.PauseStart) res.Add(new ActivityEntry { Player = kv.Key, Name = s.Name, Text = s.PauseNow == true ? "paused" : "resumed" });
+                    s.PauseKnown = s.PauseNow; s.PauseDirty = false;
+                }
+                if (s.SpeedDirty)
+                {
+                    if (s.SpeedNow != s.SpeedStart) res.Add(new ActivityEntry { Player = kv.Key, Name = s.Name, Text = "set speed to " + s.SpeedNow });
+                    s.SpeedKnown = s.SpeedNow; s.SpeedDirty = false;
+                }
+            }
+            return res;
+        }
+        public void Clear() { _p.Clear(); }
     }
 
     /// <summary>Optimistic local changes (the local write stays while the request is out): when the host refuses one, the copy must go back to the host's value.</summary>
