@@ -89,6 +89,11 @@ namespace TwoPointCoop.Mod.Bridge
     /// ScriptableObjects; the asset name of the wrapper is the cross-machine key (unique per type, "#id" appended on a clash).</summary>
     internal static class Defs
     {
+        /// <summary>A room or item from a DLC this copy does not have installed (the game's own menus never offer it). Used to
+        /// refuse such builds on the host: the save would then need that DLC, and a join or resync of it fails (PC run 0.14.35).</summary>
+        internal static bool DlcMissing(TH20.RoomDefinition d) { try { return d != null && d.DlcPackRequired != null && d.DlcPackRequired.Instance != null && !TH20.DLCUtils.IsDLCInstalled(d.DlcPackRequired.Instance); } catch (System.Exception) { return false; } }
+        internal static bool DlcMissing(TH20.RoomItemDefinition d) { try { return d != null && d.DlcPackRequired != null && d.DlcPackRequired.Instance != null && !TH20.DLCUtils.IsDLCInstalled(d.DlcPackRequired.Instance); } catch (System.Exception) { return false; } }
+
         static readonly Dictionary<Type, Dictionary<string, object>> ByName = new Dictionary<Type, Dictionary<string, object>>();
         static readonly Dictionary<Type, Dictionary<object, string>> ByObj = new Dictionary<Type, Dictionary<object, string>>();
         static readonly Dictionary<Type, Dictionary<string, object>> Wrappers = new Dictionary<Type, Dictionary<string, object>>();

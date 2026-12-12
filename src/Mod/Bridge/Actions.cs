@@ -122,6 +122,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 RoomDefinition def = Defs.Find<RoomDefinition>(plan.RoomDef);
                 if (def == null) { refuse = "unknown room definition " + plan.RoomDef; return false; }
+                if (Role != Core.Coop.Role.Client && Defs.DlcMissing(def)) { refuse = "that room needs a DLC the host doesn't have"; return false; }
                 room = new Room(def, level);
             }
             FloorPlan fp = plan.Build(level, room, out refuse, edit ? (Func<int, RoomItem>)(id => Find<RoomItem>(id)) : null);
@@ -257,6 +258,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 RoomItemDefinition def = Defs.Find<RoomItemDefinition>(a.Get("def"));
                 if (def == null) { refuse = "unknown item definition " + a.Get("def"); return false; }
+                if (host && Defs.DlcMissing(def)) { refuse = "that item needs a DLC the host doesn't have"; return false; }
                 item = new RoomItem(def, fp, level) { Rotation = rot, LocalPosition = pos };
                 if (host && !level.FinanceManager.CanAfford(item.Cost))
                 {

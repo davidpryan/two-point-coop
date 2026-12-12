@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.36
+
+- Fixed (0.14.35 regression): the client's replay of a host outfit change on a staff member who is leaving was refused, which forced a resync. A replay is now never refused. It only skips a model that is gone.
+- Fixed: the host can no longer build a room or place an item from a DLC it doesn't have installed. The game's menus never offer these, but requests and the test bot could. Such content made the save need that DLC, so the next resync failed on every retry and the session ended. If a join does fail on a missing DLC, the client now says so in plain words ("the host's hospital uses a DLC that isn't installed here") and stops retrying.
+- Test bot (0.14.35 regression): a missing pair of braces made every client request count as refused.
+
 ## Hospital 0.14.35
 
 - Fixed: a client changing the outfit of a staff member who was walking out (just fired) threw a NullReferenceException in the host's apply. The host refused the request, but the player saw raw exception text. The request is now refused as "that staff member is leaving". A change for every staff member of one type skips anyone whose model is gone. Found in every coop-random run since 0.14.29.

@@ -383,6 +383,14 @@ namespace TwoPointCoop.Mod.Net
                 KeepPaused(bridge);
                 return;
             }
+            if (why != null && why.Contains("DLC that isn't installed"))
+            {
+                // retrying loads the same save: it will fail the same way
+                SetFatal("Can't join: " + why.Substring(why.IndexOf("the host's hospital", StringComparison.Ordinal)) + ".");
+                Log.Write("[coop] client: " + _fatal + " (not retrying)");
+                KeepPaused(bridge);
+                return;
+            }
             _attempt++;
             // a host that has gone (the game closed: the port refuses) won't come back within the retries; two refusals in a row end
             // it with one message instead of a toast per attempt (PC run, coop-systems -Net bad-link: five identical toasts)
