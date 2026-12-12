@@ -528,6 +528,12 @@ namespace TpmCoop.Testing
                     }
                     return best == long.MaxValue ? null : best.ToString(Inv);
                 }
+                if (v == "$area")
+                {
+                    long best = long.MaxValue;
+                    foreach (var fa in GameIds.All<FloorAreaInstance>()) { if (fa == null) continue; long id = GameIds.HostId(fa); if (id > 0 && id < best) best = id; }
+                    return best == long.MaxValue ? null : best.ToString(Inv);
+                }
                 if (v == "$newroom")
                 {
                     long best = 0;
@@ -604,7 +610,21 @@ namespace TpmCoop.Testing
                     case "adoption": { var m = AnimalAdoptionManager.Instance; if (m == null) return StepResult.Fail("no AnimalAdoptionManager"); return StepResult.Pass("GenerateAdoption=" + m.GenerateAdoption()); }
                     case "auction": { var m = AuctionsManager.Instance; if (m == null) return StepResult.Fail("no AuctionsManager"); return StepResult.Pass("StartAuction=" + m.StartAuction(false)); }
                     case "raid": { var m = CrimeManager.Instance; if (m == null) return StepResult.Fail("no CrimeManager"); m.StartRandomRaid(); break; }
-                    default: return StepResult.Fail("usage: force vip|inspection|sponsor|tempexhibit|adoption|auction|raid");
+                    case "sponsor-initial": { var m = SponsorshipManager.Instance; if (m == null) return StepResult.Fail("no SponsorshipManager"); m.GenerateInitialOffers(); break; }
+                    case "bankrupt-offer": { var m = SponsorshipManager.Instance; if (m == null) return StepResult.Fail("no SponsorshipManager"); m.GenerateBankruptcyOffer(0f); break; }
+                    case "tempexhibit-end": { var m = TemporaryExhibitManager.Instance; if (m == null) return StepResult.Fail("no TemporaryExhibitManager"); m.EndOffer(c.Line.Arg(1, "1") == "1"); break; }
+                    case "adopt-pool": { var m = AnimalAdoptionManager.Instance; if (m == null) return StepResult.Fail("no AnimalAdoptionManager"); m.RegeneratePool(); break; }
+                    case "raid-end": { var m = CrimeManager.Instance; if (m == null) return StepResult.Fail("no CrimeManager"); m.EndCurrentRaid(); break; }
+                    case "event": case "event-stop":
+                    {
+                        var m = LevelWideEventsManager.Instance; if (m == null) return StepResult.Fail("no LevelWideEventsManager");
+                        string id = Resolve("$def:LevelWideEventDefinition:" + c.Line.Arg(1, "0"));
+                        var def = id == null ? null : GameIds.Def<LevelWideEventDefinition>(Sys.L(id));
+                        if (def == null) return StepResult.Fail("no LevelWideEventDefinition " + c.Line.Arg(1, "0"));
+                        if (what == "event") m.Start(def); else m.Stop(def);
+                        break;
+                    }
+                    default: return StepResult.Fail("usage: force vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]");
                 }
             }
             catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }

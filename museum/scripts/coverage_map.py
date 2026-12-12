@@ -14,7 +14,7 @@ OUT = os.path.join(ROOT, "museum", "COVERAGE-MAP.md")
 # bot steps that drive a synced action through the game's own button path
 STEP_COVERS = {
     "speed": ["SetSpeed"], "pause": ["SetPause"], "ticket": ["SetPrice"],
-    "hire": ["HireStaff"], "sell-item": ["SellItem"],
+    "hire": ["HireStaff", "staff.hire", "staff.hired", "applicant.remove"], "sell-item": ["SellItem"],
 }
 # "room-plan copy|move"
 ROOMPLAN_COVERS = {"copy": ["BuildRoom"], "move": ["room.move"]}
@@ -22,7 +22,9 @@ ROOMPLAN_COVERS = {"copy": ["BuildRoom"], "move": ["room.move"]}
 FORCE_COVERS = {
     "vip": ["visitor.vip"], "inspection": ["visitor.inspection"], "sponsor": ["sponsor.random"],
     "tempexhibit": ["tempexhibit.offer"], "adoption": ["adopt.generate"], "auction": ["auction.start"],
-    "raid": ["crime.raid"],
+    "raid": ["crime.raid"], "sponsor-initial": ["sponsor.initial"], "bankrupt-offer": ["sponsor.bankrupt"],
+    "tempexhibit-end": ["tempexhibit.end"], "adopt-pool": ["adopt.pool"], "raid-end": ["crime.raidend"],
+    "event": ["event.start"], "event-stop": ["event.stop"],
 }
 # what "fuzz" may pick (Testing/Fuzz.cs)
 FUZZ_COVERS = ["SetSpeed", "SetPause", "SetPrice", "HireStaff", "SellItem", "PlaceItem", "MoveItem", "TakeLoan",

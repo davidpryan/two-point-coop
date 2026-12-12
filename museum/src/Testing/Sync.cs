@@ -22,7 +22,7 @@ namespace TpmCoop.Testing
             var s = Runner.Session;
             if (s == null || ReferenceEquals(s, _session)) return;
             _session = s;
-            _notices = 0; _noticeText = "";
+            _notices = 0; _noticeText = ""; _baseNotices = _baseResyncs = _baseReplay = 0;
             s.ScenarioMessage += OnMessage;
             s.Notice += m => { _notices++; _noticeText += (_noticeText.Length > 0 ? " | " : "") + m; };
         }
@@ -153,14 +153,20 @@ namespace TpmCoop.Testing
             return StepResult.Pending;
         }
 
+        static int _baseNotices, _baseResyncs, _baseReplay;
+
+        /// <summary>Counts only what happened since the previous expect-no-resync in this session (the first one: since the
+        /// session started), so in a long run of included scenarios one resync fails one check, not every later one.</summary>
         public static StepResult NoResync(StepCtx c)
         {
             if (Bot.Role == "solo") return StepResult.Skip("role=solo");
             var s = _session;
             if (s == null) return StepResult.Fail("no co-op session");
             int allow = (int)c.Line.OptNum("allow", 0);
-            string m = "notices=" + _notices + " resyncs=" + s.Resyncs + " replayFailures=" + s.ReplayFailures + " state=" + s.State;
-            if (_notices + s.Resyncs > allow || s.ReplayFailures > allow) return StepResult.Fail(m + (_noticeText.Length > 0 ? " [" + _noticeText + "]" : ""));
+            int dn = _notices - _baseNotices, dr = s.Resyncs - _baseResyncs, dp = s.ReplayFailures - _baseReplay;
+            _baseNotices = _notices; _baseResyncs = s.Resyncs; _baseReplay = s.ReplayFailures;
+            string m = "since last check: notices=" + dn + " resyncs=" + dr + " replayFailures=" + dp + " (session: " + _notices + "/" + s.Resyncs + "/" + s.ReplayFailures + ") state=" + s.State;
+            if (dn + dr > allow || dp > allow) return StepResult.Fail(m + (_noticeText.Length > 0 ? " [" + _noticeText + "]" : ""));
             return StepResult.Pass(m);
         }
     }

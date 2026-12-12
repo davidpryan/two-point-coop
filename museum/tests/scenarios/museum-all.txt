@@ -1,0 +1,42 @@
+# Every Museum co-op scenario on ONE launch of each copy and ONE join (fewer game starts = fewer licence checks).
+# Order: proven scenarios first, newer and riskier ones later (a crash ends the run, so the earlier results stand),
+# session-life last (it leaves and rejoins, then the host leaves). Run with:
+#   museum\scripts\run-autotest.ps1 -Scenario museum-all -Names A,B -Deploy -Trace -TimeoutMinutes 120
+# Each step logs "<scenario>: ..." so a FAIL names its scenario; expect a long run (about an hour).
+log museum-all starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+
+include coop-two
+include client-actions
+include staff-actions
+include conflicts
+include economy
+include staff-ops
+include items
+include plots-rooms
+include act-sweep
+include defs-sweep
+include events
+include pairs
+include rooms
+include gaps-sweep
+include fuzz
+expect-no-resync allow=5
+digest
+
+# The demolish-everything tool from the client, then both must agree on an empty museum; session-life rejoins into it.
+barrier nuke-go
+[client] act level.nuke
+barrier nuked
+wait-seconds 10
+[client] expect-same-digest keys=n.rooms,n.items timeout=90
+expect-no-resync allow=1
+include session-life
+[client] quit
+[host] wait-seconds 15
+[host] quit

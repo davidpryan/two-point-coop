@@ -1,6 +1,6 @@
 # What the second player lives through: the co-op window, leaving and rejoining, a join to a dead port, the host leaving.
 # Every notice shown is logged as TOAST and each "status" line shows phase / mode / last error, for a usability read.
-# Not includable (it ends the session). A = host, B = client.
+# Its body ends the session, so include it last. A = host, B = client.
 log session-life starting as %role (%name)
 [host] new-sandbox map=0 mode=0
 [host] wait-until in-level timeout=60
@@ -12,6 +12,7 @@ wait-session timeout=600
 [client] expect-ui
 [client] window close
 barrier joined
+section body   # what "include session-life" takes (ends the session: include it last)
 window open
 wait-seconds 3
 expect-ui
@@ -56,6 +57,7 @@ barrier host-leaving
 [client] wait-seconds 10
 [client] expect-ui
 [client] status
+section end
 digest
 [client] quit
 [host] wait-seconds 15
