@@ -107,6 +107,21 @@ namespace TwoPointCoop.Core.Coop
             return reason != null && reason.StartsWith("the host has not allowed", StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Feed text for a refused request: "had an edit lock request refused" / "couldn't move the Bench there". Raw reasons stay in the log.</summary>
+        public static string RefusalLine(PlayerAction a, string why)
+        {
+            string w = (why ?? "").Trim();
+            if (w.StartsWith("invalid placement", StringComparison.OrdinalIgnoreCase))
+            {
+                string nm = a.Get("nm"); string it = string.IsNullOrEmpty(nm) ? "the item" : "the " + nm;
+                string verb = a.Kind == ActionKind.MoveItem ? "move" : "place";
+                if (a.Kind == ActionKind.PlaceItem && !string.IsNullOrEmpty(nm)) it = ActivityText.AOrAn(nm);
+                return "couldn't " + verb + " " + it + " there";
+            }
+            string k = Nice(a.Kind.ToString());
+            return "had " + ActivityText.AOrAn(k) + " request refused: " + w;
+        }
+
         /// <summary>"BuildRoom" -> "build room"</summary>
         public static string Nice(string pascal)
         {
