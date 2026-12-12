@@ -11,6 +11,7 @@ include economy
 include staff-ops
 include items
 include plots-rooms
+include rooms
 
 expect-no-resync
 digest

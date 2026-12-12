@@ -17,6 +17,7 @@ player's request (tests the handler and the replay on the other copy, not the bu
 | Staff: salary, pay rise, breaks, fire, both fire at once | staff-ops | `act` |
 | Items: place, move, competing move, move vs sell | items | `act PlaceItem/MoveItem/SellItem` (copies of the first placed item) |
 | Plots: buy from the client, both buy one at once; rooms: open/close, both close at once | plots-rooms | `act plot.start`, `act room.open` |
+| Rooms: build a copy (both sides), move, delete vs close, both delete at once | rooms | `room-plan`, `act DeleteRoom` |
 | Window, leave, rejoin, dead-port join, host leaves | session-life | `window`, `leave`, `join`, `status`, TOAST log |
 | Focus loss, quicksave while hosting | host-idle, soak | `focus`, `quicksave` |
 
@@ -26,7 +27,7 @@ player's request (tests the handler and the replay on the other copy, not the bu
 | Item/room/staff menu requests with no probe | act-sweep | `act` |
 | Requests needing definition ids (training, advert, global price, campaigns, research, adoption advert, visitor request, auction accept) | defs-sweep | `act` with `$def:Type` |
 
-Suites: `coop-coverage` (act-sweep, defs-sweep, events, pairs, fuzz), `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items, plots-rooms).
+Suites: `coop-coverage` (act-sweep, defs-sweep, events, pairs, fuzz), `coop-suite` (coop-two, client-actions, staff-actions, conflicts), `coop-systems` (economy, staff-ops, items, plots-rooms, rooms).
 `session-life` runs alone (it ends the session).
 
 ## Not tested in-game yet

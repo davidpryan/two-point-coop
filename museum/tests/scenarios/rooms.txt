@@ -1,0 +1,51 @@
+# Rooms through the room plan the build cursor sends: copies of the first room (BuildRoom), a move (room.move), delete vs
+# close, and both deleting one room at once. room-plan has no placement check: dx/dz must land on free floor.
+# $newroom = the room with the highest host id. A = host, B = client.
+log rooms starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include rooms" takes
+[host] speed 3
+barrier rooms-start
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+
+# The client builds a copy 12 m along x (a request); the host builds one 12 m the other way.
+[client] room-plan copy dx=12
+barrier client-copy
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+[host] room-plan copy dx=-12
+barrier host-copy
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+
+# The client moves the newest room 6 m along z.
+[client] room-plan move src=$newroom dz=6
+barrier client-move
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+
+# Host deletes the newest room while the client closes it.
+mark n.rooms
+barrier del-go
+[host] act DeleteRoom room=$newroom
+[client] act room.open room=$newroom open=0
+barrier deleted
+expect-change n.rooms -1 settle=5
+[client] expect-same-digest keys=n.rooms,n.items,rooms.open timeout=60
+
+# Both delete the (other) copy at once: it goes once.
+mark n.rooms
+barrier both-del-go
+act DeleteRoom room=$newroom
+barrier both-deleted
+expect-change n.rooms -1 settle=10
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
