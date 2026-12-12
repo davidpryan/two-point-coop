@@ -7,6 +7,9 @@ namespace TwoPointCoop.Core.Coop
 {
     public sealed partial class CoopSession
     {
+        /// <summary>Set by the game bridge just before it reports a failed snapshot load: why, in player words (e.g. a missing DLC).</summary>
+        public static string LoadFailure;
+
         sealed class PendAct { public PlayerAction Action; public int Tries; }
 
         int _hostConn = -1;
@@ -208,9 +211,11 @@ namespace TwoPointCoop.Core.Coop
                 if (State == ClientState.Closed) { Say("the host's save finished loading after the session closed: ignored"); return; }
                 if (!ok)
                 {
-                    Say("could not load the host's save");
+                    string detail = LoadFailure; LoadFailure = null;
+                    string why = "could not load the host's save" + (string.IsNullOrEmpty(detail) ? "" : ": " + detail);
+                    Say(why);
                     Send(_hostConn, new Message { Type = MsgType.Bye, Text = "load failed" });
-                    CloseClient("could not load the host's save"); return;
+                    CloseClient(why); return;
                 }
                 State = ClientState.Active;
                 Send(_hostConn, Wire.Ready, new Dictionary<string, string> { { "ld", Wire.S(_loadNo) } });

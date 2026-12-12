@@ -479,8 +479,8 @@ namespace TwoPointCoop.Mod.Bot
                 if (tr != null && (def == null || !def.CanBePlacedIn(tr.Definition._type)))
                 {
                     var ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>()
-                        .Where(d => d.GetCost() > 0 && d.CanBePlacedIn(tr.Definition._type) && d.CanBePlacedInRoomTypes != null && d.CanBePlacedInRoomTypes.Contains(tr.Definition._type)).ToList();
-                    if (ok.Count == 0) ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>().Where(d => d.GetCost() > 0 && d.CanBePlacedIn(tr.Definition._type)).ToList();
+                        .Where(d => d.GetCost() > 0 && !TwoPointCoop.Mod.Bridge.Defs.DlcMissing(d) && d.CanBePlacedIn(tr.Definition._type) && d.CanBePlacedInRoomTypes != null && d.CanBePlacedInRoomTypes.Contains(tr.Definition._type)).ToList();
+                    if (ok.Count == 0) ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>().Where(d => d.GetCost() > 0 && !TwoPointCoop.Mod.Bridge.Defs.DlcMissing(d) && d.CanBePlacedIn(tr.Definition._type)).ToList();
                     RoomItemDefinition alt = ok.Where(d => SafeName(d).IndexOf("Plant", StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(d => d.GetCost()).FirstOrDefault()
                         ?? ok.Where(d => SafeName(d).IndexOf("Bin", StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(d => d.GetCost()).FirstOrDefault()
                         ?? ok.OrderBy(d => d.GetCost()).FirstOrDefault();

@@ -394,7 +394,11 @@ namespace TwoPointCoop.Mod.Bridge
             LevelConfig cfg = app.Metagame.LevelList.GetLevelConfigByID(plan.LevelId);
             if (cfg == null) { JoinFail("this copy has no level " + plan.LevelId); return; }
             foreach (uint d in plan.Dlc)
-                if (!DLCUtils.IsDLCInstalled(d)) { JoinFail("the save needs DLC " + d + " which is not installed here"); return; }
+                if (!DLCUtils.IsDLCInstalled(d))
+                {
+                    Core.Coop.CoopSession.LoadFailure = "the host's hospital uses a DLC that isn't installed here (Steam app " + d + ")";
+                    JoinFail("the save needs DLC " + d + " which is not installed here"); return;
+                }
             if (Application.CanStreamedLevelBeLoaded(cfg.SceneName) == false) { JoinFail("scene " + cfg.SceneName + " is not in this install"); return; }
 
             SaveOwnGame(app);   // a career client in its own level: keep that level, as switching levels in the game would

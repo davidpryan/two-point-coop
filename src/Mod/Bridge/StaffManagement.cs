@@ -196,11 +196,16 @@ namespace TwoPointCoop.Mod.Bridge
             }
             Staff one = Find<Staff>(a.Get("staff"));
             if (one == null) { refuse = "that staff member has left"; return false; }
-            if (IsLeaving(one) || !VisualLive(one)) { refuse = "that staff member is leaving"; return false; }
+            // a client replays what the host already did (the host's own outfit change on a leaving staff member is allowed natively):
+            // never refuse it there, only skip dressing a model that is gone (PC run 0.14.35: the replay refusal forced a resync)
+            bool replay = Role == Core.Coop.Role.Client;
+            if (!replay && (IsLeaving(one) || !VisualLive(one))) { refuse = "that staff member is leaving"; return false; }
+            if (!VisualLive(one)) return true;
             try { one.Visual.SetCustomisationOption(opt, one); }
             catch (NullReferenceException)
             {
                 // the character's model is being torn down (PC run coop-random: a janitor just fired); nothing to dress
+                if (replay) return true;
                 refuse = "that staff member is leaving"; return false;
             }
             return true;
