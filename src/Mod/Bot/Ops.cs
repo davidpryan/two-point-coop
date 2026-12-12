@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
@@ -467,11 +468,28 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Game.Level;
             if (l == null) return StepResult.Fail("not in a level");
-            RoomItemDefinition def = FindItem(s.Arg(0));
+            RoomItemDefinition def = s.Arg(0) == "any" ? null : FindItem(s.Arg(0));
+            string inRoom = s.Opt("in", "");
+            string swapped = "";
+            if (inRoom.Length > 0)
+            {
+                // an item the room does not take ("Invalid item for room": a Bench in Toilets) or "any": the room's own pick, a
+                // plant or a bin when it takes one, else its cheapest item, so the pair still has something to place
+                Room tr = ActionOps.FindBuiltRoom(l, inRoom, (int)s.OptNum("room-n", 0));
+                if (tr != null && (def == null || !def.CanBePlacedIn(tr.Definition._type)))
+                {
+                    var ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>()
+                        .Where(d => d.GetCost() > 0 && d.CanBePlacedIn(tr.Definition._type) && d.CanBePlacedInRoomTypes != null && d.CanBePlacedInRoomTypes.Contains(tr.Definition._type)).ToList();
+                    if (ok.Count == 0) ok = TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>().Where(d => d.GetCost() > 0 && d.CanBePlacedIn(tr.Definition._type)).ToList();
+                    RoomItemDefinition alt = ok.Where(d => SafeName(d).IndexOf("Plant", StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(d => d.GetCost()).FirstOrDefault()
+                        ?? ok.Where(d => SafeName(d).IndexOf("Bin", StringComparison.OrdinalIgnoreCase) >= 0).OrderBy(d => d.GetCost()).FirstOrDefault()
+                        ?? ok.OrderBy(d => d.GetCost()).FirstOrDefault();
+                    if (alt != null) { swapped = " (" + (def == null ? "any" : SafeName(def)) + " is not for " + inRoom + ")"; def = alt; }
+                }
+            }
             if (def == null) return StepResult.Fail("unknown item '" + s.Arg(0) + "'" + CloseItemMatches(s.Arg(0)) + "; see dump-defs");
             int before = l.FinanceManager.Balance;
             int x, z, rot;
-            string inRoom = s.Opt("in", "");
             if (inRoom.Length > 0 && s.Arg(1).ToLowerInvariant() == "auto")
             {
                 // inside a built room (interaction pairs: place in a room the other player deletes or edits): each floor tile, 4 rotations
@@ -485,7 +503,7 @@ namespace TwoPointCoop.Mod.Bot
                         {
                             tries++;
                             RoomItem placed = TryPlaceItem(l, target, def, ax + dx, ay + dz, 90 * k, out whyIn);
-                            if (placed != null) return StepResult.Pass(SafeName(def) + " in " + inRoom + " at " + (ax + dx) + "," + (ay + dz) + " (" + tries + " tries), balance " + before + " -> " + l.FinanceManager.Balance);
+                            if (placed != null) return StepResult.Pass(SafeName(def) + swapped + " in " + inRoom + " at " + (ax + dx) + "," + (ay + dz) + " (" + tries + " tries), balance " + before + " -> " + l.FinanceManager.Balance);
                         }
                 return StepResult.Fail("no valid placement for '" + SafeName(def) + "' inside " + inRoom + " after " + tries + " tries; last: " + whyIn);
             }

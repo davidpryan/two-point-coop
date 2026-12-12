@@ -33,7 +33,8 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult ShootPest(StepLine s)
         {
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
-            var m = l.MonoBeastManager; if (m == null || m.Beasts.Count == 0) return StepResult.Fail("no pest to shoot");
+            var m = l.MonoBeastManager; if (m == null) return StepResult.Fail("this level has no pest manager");
+            if (m.Beasts.Count == 0) return Steps.Waiting(s, "no pest to shoot");
             var b = GameBridge.Instance;
             MonoBeast pick = m.Beasts.FirstOrDefault(x => x != null && b != null && b.Pests.IdOf(x) != 0) ?? m.Beasts.FirstOrDefault(x => x != null);
             if (pick == null) return StepResult.Fail("no pest to shoot");
@@ -60,7 +61,7 @@ namespace TwoPointCoop.Mod.Bot
             var waiting = ExtraOps.ActiveChallenges(l).Where(ch => Refl.Get(ch, field) != null).ToList();
             Challenge pick = waiting.FirstOrDefault(ch => like.Length == 0 || Label(ch).IndexOf(like, StringComparison.OrdinalIgnoreCase) >= 0);
             if (pick == null)
-                return StepResult.Fail("no active challenge waiting for a " + stage + " answer" + (like.Length > 0 ? " like '" + like + "'" : "") + " (" +
+                return Steps.Waiting(s, "no active challenge waiting for a " + stage + " answer" + (like.Length > 0 ? " like '" + like + "'" : "") + " (" +
                     ExtraOps.ActiveChallenges(l).Count() + " active, " + waiting.Count + " waiting)");
             Refl.Call(pick, method, resp);
             return StepResult.Pass("answered " + stage + " " + resp + " to " + Label(pick));

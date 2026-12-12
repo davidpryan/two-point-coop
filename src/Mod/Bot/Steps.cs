@@ -40,9 +40,22 @@ namespace TwoPointCoop.Mod.Bot
         /// <summary>Steps that change the game get a frame to settle before the next one runs.</summary>
         public static bool YieldAfter(string verb) { return verb != "log" && verb != "expect" && verb != "digest"; }
 
+        /// <summary>Elapsed seconds of the step being polled, for StepLine-only ops that wait for a precondition (Waiting).</summary>
+        internal static float CurElapsed;
+
+        /// <summary>A precondition is not there yet (no pest, no letter, no patient): keep polling until wait= (default 20 s), then fail;
+        /// with expect=either the other player may have taken it first, so that is a pass.</summary>
+        internal static StepResult Waiting(StepLine s, string why)
+        {
+            if (CurElapsed < s.OptNum("wait", 20)) return StepResult.Pending;
+            if (string.Equals(s.Opt("expect"), "either", StringComparison.OrdinalIgnoreCase)) return StepResult.Pass(why + " (the other player may have taken it first)");
+            return StepResult.Fail(why + " after " + s.OptNum("wait", 20).ToString("0", CultureInfo.InvariantCulture) + " s");
+        }
+
         public static StepResult Run(StepCtx c)
         {
             StepLine s = c.Line;
+            CurElapsed = c.Elapsed;
             switch (s.Verb)
             {
                 case "log": TestBot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Settings.Role.ToString())); return StepResult.Pass();

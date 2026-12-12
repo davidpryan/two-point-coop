@@ -14,7 +14,7 @@ namespace TwoPointCoop.Mod.Bot
             Level l = Game.Level;
             if (l == null) return StepResult.Fail("not in a level");
             string order = s.Arg(0, "treat").ToLowerInvariant();
-            if (order == "diag" || order == "treatdec") return Letter(l, order == "diag", (int)s.OptNum("choice", 2));
+            if (order == "diag" || order == "treatdec") return Letter(s, l, order == "diag", (int)s.OptNum("choice", 2));
             if (order != "treat" && order != "queue") return StepResult.Fail("patient-order: treat, queue, diag or treatdec");
             foreach (Patient p in l.CharacterManager.Patients)
             {
@@ -26,13 +26,13 @@ namespace TwoPointCoop.Mod.Bot
                 else p.QueuingAtRoom.AddToQueue(p, 0);
                 return StepResult.Pass(order + " for " + p.Name + " (solo, native)");
             }
-            return StepResult.Fail("patient-order " + order + ": no suitable patient");
+            return Steps.Waiting(s, "patient-order " + order + ": no suitable patient");
         }
 
         /// <summary>diag / treatdec [choice=N]: answers the first diagnosis or treatment decision letter in this copy's inbox through the
         /// letter's own handler (OnDiagnosisDecision / OnTreatmentDecision), as the letter's buttons do; a client's answer is a request.
         /// Letters come when a patient needs a room that is not built (a diagnosis letter at low certainty, a treatment letter).</summary>
-        static StepResult Letter(Level l, bool diag, int choice)
+        static StepResult Letter(StepLine s, Level l, bool diag, int choice)
         {
             var n = l.Notifications; if (n == null) return StepResult.Fail("no notifications");
             var all = new System.Collections.Generic.List<NotificationMessage>(n.NotificationMessages);
@@ -46,7 +46,7 @@ namespace TwoPointCoop.Mod.Bot
                 Refl.Call(m, diag ? "OnDiagnosisDecision" : "OnTreatmentDecision", choice);
                 return StepResult.Pass((diag ? "diagnosis" : "treatment") + " letter answered " + choice);
             }
-            return StepResult.Fail("no " + (diag ? "diagnosis" : "treatment") + " decision letter waiting (" + all.Count + " notifications)");
+            return Steps.Waiting(s, "no " + (diag ? "diagnosis" : "treatment") + " decision letter waiting (" + all.Count + " notifications)");
         }
     }
 }
