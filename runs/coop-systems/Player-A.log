@@ -1,0 +1,871 @@
+Mono path[0] = 'F:/tph-coop-test/A/TPH_Data/Managed'
+Mono config path = 'F:/tph-coop-test/A/MonoBleedingEdge/etc'
+JobSystem: Creating JobQueue using job-worker-count value 2
+[Physics::Module] Initialized MultithreadedJobDispatcher with {0} workers.
+Initialize engine version: 2021.3.45f1 (0da89fac8e79)
+[Subsystems] Discovering subsystems at path F:/tph-coop-test/A/TPH_Data/UnitySubsystems
+GfxDevice: creating device client; threaded=1; jobified=1
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3080 (ID=0x2206)
+    Vendor:   NVIDIA
+    VRAM:     10053 MB
+    Driver:   32.0.16.1088
+Begin MonoManager ReloadAssembly
+
+
+[Manager] Injection...
+[Manager] Initialize.
+[Manager] Version: 0.32.4.0.
+[Manager] OS: Microsoft Windows NT 10.0.26300.0 AMD64.
+[Manager] Net Framework: 4.0.30319.42000.
+[Manager] Unity Engine: 2021.3.451.
+[Manager] Game: Two Point Hospital.
+[Manager] IsSupportOnSessionStart: False.
+[Manager] IsSupportOnSessionStop: False.
+[Manager] Mods path: F:\tph-coop-test\A\Mods.
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-000002110EB44D70.dll
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-000002115418E0A0.dll
+[Manager] Injection successful.
+- Completed reload, in  0.532 seconds
+<RI> Initializing input.
+<RI> Input initialized.
+<RI> Initialized touch support.
+UnloadTime: 0.577700 ms
+[Manager] Starting.
+[Manager] Parsing mods.
+[Manager] Reading file 'F:\tph-coop-test\A\Mods\TwoPointCoop\Info.json'.
+[Manager] Sorting mods.
+[Manager] Loading mods.
+[TwoPointCoop] Version '0.14.30'. Loading.
+[TwoPointCoop] TwoPointCoop 0.14.30 loading
+[TwoPointCoop] coop.cfg read from F:\tph-coop-test\A\coop.cfg: role=Host ip=127.0.0.1 port=7787 allow_untested=False retries=5 retry_seconds=2 retry_max_seconds=30 load_timeout=300 upnp=1
+[TwoPointCoop] Game version 1.30.0 (tested: 1.30.0)
+[TwoPointCoop] [SecondInstance] coop-test.flag found in F:\tph-coop-test\A; 4 patch(es) applied; allow-no-steam=False
+[TwoPointCoop] [LowMemory] low-memory profile on (max fps 30, texture limit 3); muted (test harness)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.QuitIfNotOnSteam()
+[TwoPointCoop] patched TH20.SteamEOSOSManager.DeleteSteamAppIDOrQuit()
+[TwoPointCoop] patched Steamworks.SteamAPI.RestartAppIfNecessary(AppId_t)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.InitialiseAPI()
+[TwoPointCoop] patched TH20.LocalPreferences.LoadOrCreateNew()
+[TwoPointCoop] patched TH20.FinanceManager.ModifyBalance(ModifyBalanceParams)
+[TwoPointCoop] patched TH20.BuildingLogic.ApplyRoomChanges(Room, FloorPlan, IWallVisualOverrideDefinition, IFloorVisualOverrideDefinition)
+[TwoPointCoop] patched TH20.BuildEvents.DeleteRoomInternal(Room)
+[TwoPointCoop] patched TH20.CursorRoomItem.PlaceItem()
+[TwoPointCoop] patched TH20.BuildEvents.CursorDeleteObject(ICursorSelectable)
+[TwoPointCoop] patched TH20.HospitalPlot.Buy()
+[TwoPointCoop] patched TH20.CharacterManager.CreatePatient(IllnessDefinition, Vector3, PatientDefinition, Boolean, Boolean, Int32, String)
+[TwoPointCoop] patched TH20.CharacterManager.DestroyCharacter(Character)
+[TwoPointCoop] patched TH20.CharacterManager.SpawnStaff(JobApplicant, Vector3, Boolean)
+[TwoPointCoop] patched TH20.JobApplicantPool.AddApplicant(Single[], WeightedList`1, CharacterTraitsManager, Metagame, Level)
+[TwoPointCoop] patched TH20.Staff.Fire()
+[TwoPointCoop] patched TH20.GameTime.UpdateTimeScale()
+[TwoPointCoop] patched TH20.TimelineManager.Update(Single)
+[TwoPointCoop] patched TH20.App.Load(SaveFileHeader)
+[TwoPointCoop] patched TH20.App.QuickSaveInstantly()
+[TwoPointCoop] patched TH20.ChallengeSchedule.Play()
+[TwoPointCoop] patched TH20.MainScript.Update()
+[TwoPointCoop] Bridge intercepts installed: 221
+[TwoPointCoop] [coop] ui input gates installed: 14
+[TwoPointCoop] probe mode active, 257 patches; role=Host
+[TwoPointCoop] AUTOTEST AUTOTEST START scenario=coop-systems role=Host game=1.30.0 time=2026-12-11T16:30:36
+[TwoPointCoop] AUTOTEST SCENARIO coop-systems from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-systems.txt, 116 steps
+[TwoPointCoop] AUTOTEST unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[TwoPointCoop] Active.
+[TwoPointCoop] Loading time 0.72 s.
+[Manager] FINISH. SUCCESSFUL LOADED 1/1 MODS.
+
+
+Bootstrapper: Starting; loading SplashScreen
+Start of Early EOS LOG:
+2026-12-11T16:30:33.229 NativePlugin (INFORM): about to look with exists
+2026-12-11T16:30:33.229 NativePlugin (INFORM): Trying to load eos config via dll
+2026-12-11T16:30:33.229 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSGenerated.dll
+2026-12-11T16:30:33.229 NativePlugin (WARNING): No Generated DLL found (Might not be an error)
+2026-12-11T16:30:33.229 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\EpicOnlineServicesConfig.json
+2026-12-11T16:30:33.230 NativePlugin (INFORM): On UnityPluginLoad
+2026-12-11T16:30:33.230 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSSDK-Win64-Shipping.dll
+2026-12-11T16:30:33.232 NativePlugin (INFORM): start eos init
+2026-12-11T16:30:33.232 NativePlugin (INFORM): call EOS_Initialize
+2026-12-11T16:30:33.253 NativePlugin (INFORM): about to look with exists
+2026-12-11T16:30:33.253 NativePlugin (INFORM): Log level config not found, using default log levels
+2026-12-11T16:30:33.253 NativePlugin (INFORM): setting up rtc
+2026-12-11T16:30:33.253 NativePlugin (WARNING): F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\xaudio2_9redist.dll
+2026-12-11T16:30:33.253 NativePlugin (INFORM): about to look with exists
+2026-12-11T16:30:33.253 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\eos_steam_config.json
+2026-12-11T16:30:33.253 LogEOSIntegratedPlatform (Error): Invalid parameter EOS_IntegratedPlatform_Steam_Options.SteamMajorVersion reason: Required to be at least 1.
+2026-12-11T16:30:33.253 LogEOSIntegratedPlatform (Error): Invalid parameter Options reason: failed validation: EOS_InvalidParameters
+2026-12-11T16:30:33.253 NativePlugin (INFORM): run EOS_Platform_Create
+2026-12-11T16:30:33.253 LogEOS (Verbose): Default Network Status: EOS_NS_Online
+2026-12-11T16:30:33.253 LogEOS (Info): [Boot] EOSSDK Version 1.16.3-35276460 booting at 2026-12-12T00:30:33.252Z using CSharp
+2026-12-11T16:30:33.253 LogEOSRTC (Verbose): A background mode has been assigned. BackgroundMode=[LeaveRooms]
+2026-12-11T16:30:33.253 LogEOS (Info): [Boot] EOSSDK Platform Properties [OS=Windows/10.0.26100.10068.64bit, ClientId=xyza7891PTFAgfFcMG7keHKmuvakl6ef, ProductId=eb819c8ea9864363acaeea6cba0232e1, SandboxId=0f4a572a3c1541319db70c3737d3a123, DeploymentId=9ff6d46ca63f4049abfbd7cb50610e39, ProductName=Th20v2, ProductVersion=1.0, IsServer=false, Flags=None]
+2026-12-11T16:30:33.253 LogEOSAnalytics (Info): Start Session (User: ...)
+2026-12-11T16:30:33.254 LogEOSOverlay (Info): OverlayPath registry key found in HKCU
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Overlay library loaded, version ++EOSSDK+Release-Overlay-CL-25975892
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Beginning dxgi factory detour
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Factory detour complete
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Beginning swap chain detour
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Attempting to create swap chain using D3D11
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Successfully created swap chain using D3D11 with feature level b000
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Swapchain detour complete
+2026-12-11T16:30:33.633 LogEOSOverlay (Info): Overlay loaded and initialized
+2026-12-11T16:30:33.633 LogEOSAnalytics (Verbose): Record Event: SDKOverlayComponent.Init <Redacted>
+2026-12-11T16:30:33.633 LogEOSUI (Verbose): Social Overlay: Configuring intent payload handlers for FSocialOverlayJavascript
+2026-12-11T16:30:33.634 LogEOSUI (Warning): Hot key event ignored because there are no known users.
+2026-12-11T16:30:33.647 LogEOSAntiCheat (Info): [AntiCheatClient] Anti-cheat client not available. Verify that the game was started using the anti-cheat bootstrapper if you intend to use it.
+2026-12-11T16:30:33.647 LogEOSRTC (VeryVerbose): RTCPlatform Establish a new game thread id
+2026-12-11T16:30:33.647 LogEOSRTC (Verbose): RTCPlatform RTC has been bound to a game thread id: '17964'
+2026-12-11T16:30:33.647 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Initializing new SharedLibRtcInstance
+2026-12-11T16:30:33.647 LogEOSRTC (Verbose): RTCPlatform Initializing SharedLibRtcInstance
+2026-12-11T16:30:33.647 LogEOSRTC (Info): LibRTCCore: Initializing LibRTC...
+2026-12-11T16:30:33.647 LogEOSRTC (VeryVerbose): RTCPlatform SharedLibRtcInstance has been fully initialized
+2026-12-11T16:30:33.647 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Using new constructed SharedLibRtcInstance
+2026-12-11T16:30:33.647 LogEOSRTC (Verbose): RTCPlatform InitializeLibRtcSession
+2026-12-11T16:30:33.647 LogEOSRTC (VeryVerbose): RTCPlatform Initializing new LibRTC session
+2026-12-11T16:30:33.647 LogEOSRTC (Verbose): RTCPlatform Creating LibRTC session
+2026-12-11T16:30:33.647 LogEOSRTC (VeryVerbose): RTCPlatform LibRTC session has been fully initialized
+End of Early EOS LOG
+Log level config does not exist, using default
+[SecondInstance] Steam API initialised: True
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2 unused Assets to reduce memory usage. Loaded Objects now: 5616.
+Total: 5.725000 ms (FindLiveObjects: 0.237000 ms CreateObjectMapping: 0.252500 ms MarkObjects: 5.218700 ms  DeleteObjects: 0.016400 ms)
+
+12/11/2026 16:30:36 LogEOS(Info): Updating Platform SDK Config, Time: 2.836904
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+12/11/2026 16:30:36 LogEOSOverlay(Info): Probing swap chain to determine device version
+12/11/2026 16:30:36 LogEOSOverlay(Info): Probe complete, determined: D3D11
+12/11/2026 16:30:36 LogEOSOverlay(Info): Window subclass attached to 00000000007D0990
+12/11/2026 16:30:36 LogEOSOverlay(Info): Creating overlay widget manager
+12/11/2026 16:30:36 LogEOSOverlay(Info): Overlay ready. Firing 2 OnReady handlers
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Bootstrapper: SplashScreen loaded; finalising load, and unloading Bootstrapper
+UnloadTime: 1.691800 ms
+SplashScreen: Starting
+SplashScreen: Showing Video
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 5699.
+Total: 8.738500 ms (FindLiveObjects: 0.244800 ms CreateObjectMapping: 0.234400 ms MarkObjects: 8.186700 ms  DeleteObjects: 0.072200 ms)
+
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 5702.
+Total: 9.685300 ms (FindLiveObjects: 0.466300 ms CreateObjectMapping: 0.341100 ms MarkObjects: 8.863300 ms  DeleteObjects: 0.013900 ms)
+
+12/11/2026 16:30:36 LogEOS(Info): SDK Config Platform Update Request Successful, Time: 3.232616
+12/11/2026 16:30:36 LogEOSAnalytics(Info): EOS SDK Analytics disabled for route [1].
+12/11/2026 16:30:36 LogEOS(Info): Updating Product SDK Config, Time: 3.256367
+12/11/2026 16:30:37 LogEOSAnalytics(Info): Start Session (User: ...)
+12/11/2026 16:30:37 LogEOS(Info): SDK Config Product Update Request Successful, Time: 3.722779
+12/11/2026 16:30:37 LogEOS(Info): SDK Config Data - Watermark: -1357737473
+12/11/2026 16:30:37 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 3.722779, Update Interval: 320.090942
+[TwoPointCoop] AUTOTEST STEP 1 (line 8): log coop-systems starting as %role
+[TwoPointCoop] AUTOTEST LOG coop-systems starting as Host
+[TwoPointCoop] AUTOTEST PASS 1 log coop-systems starting as %role
+[TwoPointCoop] AUTOTEST STEP 2 (line 9): [host] messages-mark
+[TwoPointCoop] AUTOTEST PASS 2 [host] messages-mark :: marked at 0
+[TwoPointCoop] AUTOTEST STEP 3 (line 10): [host] new-sandbox balance=3000000 timeout=300
+SplashScreen: Showing Two Point splash
+SplashScreen: Showing Legal splash
+SplashScreen: Starting Main scene load
+SplashScreen: Finalising Main scene load
+DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+SplashScreen: Finished Main scene load. Fading in.
+[OnlineManager] StartPlayfab
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+[Manager] Spawning.
+[TwoPointCoop] App captured; game version 1.30.0 tested=True
+[TwoPointCoop] DLC list:
+    Hospital Pass installed=True
+    Convention-al Rug installed=False
+    Bigfoot installed=False
+    Pebberley Island installed=False
+     installed=False
+    Close Encounters installed=False
+    Retro Item Pack installed=False
+    Exhibition Item Pack installed=False
+    Off The Grid installed=False
+    Culture Shock installed=False
+    Fancy Dress Freebie installed=False
+    SEGA 60th Anniversary installed=False
+    A Stitch in Time installed=False
+    SEGA 60th Anniversary installed=False
+    Two Point Campus Pre-Order installed=False
+    Speedy Recovery installed=False
+Unloading 128 unused Assets to reduce memory usage. Loaded Objects now: 193016.
+Total: 124.550300 ms (FindLiveObjects: 9.519000 ms CreateObjectMapping: 12.875400 ms MarkObjects: 101.692500 ms  DeleteObjects: 0.462900 ms)
+
+[TwoPointCoop] [coop] Steam ready: foutre
+[TwoPointCoop] [coop] Hosting on port 7787
+SplashScreen: Fade in finished. Unloading SplashScreen scene.
+Couldn't create a Convex Mesh from source mesh "A_Map_Hospital_Map_Pin_V1:Map_Pin_V1_1" within the maximum polygons limit (256). The partial hull will be used. Consider simplifying your mesh.
+Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 17 unused Assets to reduce memory usage. Loaded Objects now: 218634.
+Total: 104.633200 ms (FindLiveObjects: 10.763900 ms CreateObjectMapping: 11.557500 ms MarkObjects: 80.966100 ms  DeleteObjects: 1.345400 ms)
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+The character used for Underline is not available in font asset [PalanquinDark-Regular SDF].
+[TwoPointCoop] AUTOTEST sandbox: started GameMode.LoadAsync
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 222430.
+Total: 124.222100 ms (FindLiveObjects: 14.140800 ms CreateObjectMapping: 15.244200 ms MarkObjects: 94.325200 ms  DeleteObjects: 0.511500 ms)
+
+There can be only one active Event System.
+Unloading 7 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 11 unused Assets to reduce memory usage. Loaded Objects now: 228156.
+Total: 103.831000 ms (FindLiveObjects: 13.482400 ms CreateObjectMapping: 12.949100 ms MarkObjects: 76.592800 ms  DeleteObjects: 0.806500 ms)
+
+Unloading 10 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 6 unused Assets to reduce memory usage. Loaded Objects now: 232586.
+Total: 122.269000 ms (FindLiveObjects: 12.519500 ms CreateObjectMapping: 14.481300 ms MarkObjects: 94.656600 ms  DeleteObjects: 0.611200 ms)
+
+[TwoPointCoop] AUTOTEST sandbox: LaunchHospital level=915 save=Autotest_142
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 294 unused Assets to reduce memory usage. Loaded Objects now: 281723.
+Total: 115.976900 ms (FindLiveObjects: 16.618200 ms CreateObjectMapping: 12.522100 ms MarkObjects: 86.100000 ms  DeleteObjects: 0.736300 ms)
+
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale NaN -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=3000000 earned=False regular=False room=null balanceBefore=?
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7228(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8303(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7346(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8367(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7425(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8391(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7552(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8422(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7588(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8453(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7812(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8506(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7940(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8536(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8037(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8588(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8067(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8609(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8191(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8638(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8212(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8666(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8289(Hospital Unbuilt) balanceBefore=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8752(Hospital) balanceBefore=3000000
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/1/1 totalDays=0 balance=3000000
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 9 unused Assets to reduce memory usage. Loaded Objects now: 335016.
+Total: 124.008200 ms (FindLiveObjects: 22.045800 ms CreateObjectMapping: 13.458600 ms MarkObjects: 87.767200 ms  DeleteObjects: 0.736100 ms)
+
+[TwoPointCoop] PROBE App.QuickSaveInstantly balance=3000000
+[TwoPointCoop] AUTOTEST UI toast: Good Hosting on port 7787
+[TwoPointCoop] [coop] host: listening on 7787 as A
+[TwoPointCoop] BRIDGE sim summary: mstats sent 3
+[TwoPointCoop] [coop] host A: connection 1 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] COVER SetPause p0 ok
+[TwoPointCoop] BRIDGE NetIds epoch 1: 152 objects, 12 applicants (12 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 100 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 165400 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 171 KB goes as 137 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] AUTOTEST PASS 3 [host] new-sandbox balance=3000000 timeout=300 [37.3 s] :: level 915 loaded, balance 3000000
+[TwoPointCoop] AUTOTEST STEP 4 (line 11): [host] wait-until in-level timeout=60
+[TwoPointCoop] AUTOTEST PASS 4 [host] wait-until in-level timeout=60
+[TwoPointCoop] AUTOTEST STEP 5 (line 12): [host] wait-session timeout=900
+[TwoPointCoop] [coop] host A: player 1 (B) loaded and in step
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 joined: B
+[TwoPointCoop] AUTOTEST PASS 5 [host] wait-session timeout=900 [3.4 s] :: 1 client(s) active: players 1
+[TwoPointCoop] AUTOTEST SKIP 6 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 7 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 8 (line 15): barrier joined timeout=900
+[TwoPointCoop] AUTOTEST PASS 8 barrier joined timeout=900 [0.2 s] :: barrier 'joined' reached by 2 copies after 0.2 s
+[TwoPointCoop] AUTOTEST STEP 9 (line 19): [host] expect-message "B|joined|player 2" timeout=10 critical=0
+[TwoPointCoop] AUTOTEST PASS 9 [host] expect-message "B|joined|player 2" timeout=10 critical=0 :: toast: Good B joined
+[TwoPointCoop] AUTOTEST SKIP 10 [client] expect-message "joined" timeout=10 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 11 (line 22): [host] build-room GPOffice auto 5 5
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#8904(GP_s Office) newRoom=False floorPlan=[DESTROYED] balance=3000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5800 earned=False regular=False room=Room#8904(GP_s Office) balanceBefore=3000000
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=153 items=154,155,156,157 done=1
+[TwoPointCoop] COVER BuildRoom p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A built a GP's Office
+[TwoPointCoop] AUTOTEST PASS 11 [host] build-room GPOffice auto 5 5 :: GPOffice at -10,-6 5x5, balance 3000000 -> 2994200
+[TwoPointCoop] AUTOTEST STEP 12 (line 23): [host] build-room Pharmacy auto 6 6 critical=0
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#9024(Pharmacy) newRoom=False floorPlan=[DESTROYED] balance=2994200
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-7600 earned=False regular=False room=Room#9024(Pharmacy) balanceBefore=2994200
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=158 items=159,160 done=1
+[TwoPointCoop] AUTOTEST UI feed: A built a Pharmacy
+[TwoPointCoop] AUTOTEST PASS 12 [host] build-room Pharmacy auto 6 6 critical=0 :: Pharmacy at -10,-1 6x6, balance 2994200 -> 2986600
+[TwoPointCoop] AUTOTEST STEP 13 (line 24): [host] place-item Reception auto 0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-1000 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2986600
+[TwoPointCoop] BRIDGE local action PlaceItem (done natively) room=1 def=Item_Reception pos=118,0,108 rot=0 item=161 done=1
+[TwoPointCoop] COVER PlaceItem p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A placed a Reception
+[TwoPointCoop] AUTOTEST PASS 13 [host] place-item Reception auto 0 :: Reception in corridor at -5,-10 rot 0 (97 tries), balance 2986600 -> 2985600
+[TwoPointCoop] AUTOTEST STEP 14 (line 25): [host] place-item Bench auto 0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2985600
+[TwoPointCoop] BRIDGE local action PlaceItem (done natively) room=1 def=Item_BenchTwoSeater pos=106,0,120 rot=0 item=162 done=1
+[TwoPointCoop] AUTOTEST UI feed: A placed a Bench
+[TwoPointCoop] AUTOTEST PASS 14 [host] place-item Bench auto 0 :: Bench in corridor at -11,-4 rot 0 (9 tries), balance 2985600 -> 2985500
+[TwoPointCoop] AUTOTEST STEP 15 (line 26): [host] fill-applicants Doctor 2
+[TwoPointCoop] AUTOTEST PASS 15 [host] fill-applicants Doctor 2 :: Doctor pool holds 3
+[TwoPointCoop] AUTOTEST STEP 16 (line 27): [host] hire Doctor room=GPOffice timeout=300
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=June Higginbotham:
+  Rank: 1
+  Happiness: 56.52423
+  Experience: 138.7851
+  Qualifications: 1 pos=(-15.33, 0.00, -10.38) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=9156 name=June Higginbotham
+[TwoPointCoop] BRIDGE local action HireStaff (done natively) applicant=h1.1 staff=163 pos=-20,0,-11 role=Doctor done=1
+[TwoPointCoop] COVER HireStaff p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A hired a Doctor
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-2771 earned=False regular=True room=null balanceBefore=2985500
+[TwoPointCoop] AUTOTEST PASS 16 [host] hire Doctor room=GPOffice timeout=300 :: Doctor into GPOffice, staff 0 -> 1, balance 2985500 -> 2982729
+[TwoPointCoop] AUTOTEST STEP 17 (line 28): [host] hire Assistant timeout=300 critical=0
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Andrew Lilywhite:
+  Rank: 2
+  Happiness: 55.50749
+  Experience: 4.831755
+  Qualifications: 2 pos=(6.32, 0.00, 13.15) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=9157 name=Andrew Lilywhite
+[TwoPointCoop] BRIDGE local action HireStaff (done natively) applicant=h1.7 staff=164 pos=6.31686974,0,13.14736 role=Assistant done=1
+[TwoPointCoop] AUTOTEST UI feed: A hired an Assistant
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-1323 earned=False regular=True room=null balanceBefore=2982729
+[TwoPointCoop] AUTOTEST PASS 17 [host] hire Assistant timeout=300 critical=0 :: Assistant into Hospital, staff 1 -> 2, balance 2982729 -> 2981406
+[TwoPointCoop] PROBE TimelineManager.DayTick date=2/1/1 totalDays=1 balance=2981406
+[TwoPointCoop] AUTOTEST STEP 18 (line 29): barrier staged timeout=600
+[TwoPointCoop] AUTOTEST PASS 18 barrier staged timeout=600 :: barrier 'staged' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 19 [client] messages-mark :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 20 (line 33): barrier perms-mark timeout=300
+[TwoPointCoop] AUTOTEST PASS 20 barrier perms-mark timeout=300 [0.1 s] :: barrier 'perms-mark' reached by 2 copies after 0.1 s
+[TwoPointCoop] AUTOTEST STEP 21 (line 34): [host] set-perms 1 staff,finance
+[TwoPointCoop] [coop] host A: permissions of player 1 (B) set to no Build, no Speed
+[TwoPointCoop] AUTOTEST PASS 21 [host] set-perms 1 staff,finance :: player 1 may: all but no Build, no Speed
+[TwoPointCoop] AUTOTEST SKIP 22 [client] expect-message "permissions" kind=toast timeout=15 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 23 [client] messages-mark :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 24 [client] build-room GPOffice auto 5 5 expect=refused critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 25 [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 26 [client] speed 3 expect=refused critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 27 [client] place-item Bench auto 0 expect=refused critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 28 (line 41): barrier perms-off timeout=300
+[TwoPointCoop] [coop] host A: refused BuildRoom from player 1 (B): the host has not allowed you to build, edit or sell rooms and items
+[TwoPointCoop] AUTOTEST UI feed: B isn't allowed to build, edit or sell rooms and items (build room refused)
+[TwoPointCoop] [coop] host A: refused SetSpeed from player 1 (B): the host has not allowed you to change the game speed or pause
+[TwoPointCoop] [coop] host A: refused PlaceItem from player 1 (B): the host has not allowed you to build, edit or sell rooms and items
+[TwoPointCoop] AUTOTEST PASS 28 barrier perms-off timeout=300 [1.4 s] :: barrier 'perms-off' reached by 2 copies after 1.4 s
+[TwoPointCoop] AUTOTEST STEP 29 (line 42): expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 29 expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST SKIP 30 [client] messages-mark :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 31 (line 44): barrier perms-mark2 timeout=300
+[TwoPointCoop] AUTOTEST PASS 31 barrier perms-mark2 timeout=300 [0.1 s] :: barrier 'perms-mark2' reached by 2 copies after 0.1 s
+[TwoPointCoop] AUTOTEST STEP 32 (line 45): [host] set-perms 1 all
+[TwoPointCoop] [coop] host A: permissions of player 1 (B) set to all
+[TwoPointCoop] AUTOTEST PASS 32 [host] set-perms 1 all :: player 1 may: all
+[TwoPointCoop] AUTOTEST SKIP 33 [client] expect-message "everything" kind=toast timeout=15 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 34 [client] place-item Bench auto 0 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 35 (line 48): barrier perms-on timeout=300
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2981406
+[TwoPointCoop] COVER PlaceItem p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B placed a Bench
+[TwoPointCoop] AUTOTEST PASS 35 barrier perms-on timeout=300 [0.2 s] :: barrier 'perms-on' reached by 2 copies after 0.2 s
+[TwoPointCoop] AUTOTEST STEP 36 (line 49): expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 36 expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 37 (line 52): [host] messages-mark
+[TwoPointCoop] AUTOTEST PASS 37 [host] messages-mark :: marked at 10
+[TwoPointCoop] AUTOTEST SKIP 38 [client] messages-mark :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 39 (line 54): barrier chat-ready timeout=300
+[TwoPointCoop] AUTOTEST PASS 39 barrier chat-ready timeout=300 [0.1 s] :: barrier 'chat-ready' reached by 2 copies after 0.1 s
+[TwoPointCoop] AUTOTEST SKIP 40 [client] chat "hello from B" :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 41 (line 56): [host] expect-message "hello from B" kind=chat timeout=15 critical=0
+[TwoPointCoop] [coop] host A: chat B: hello from B
+[TwoPointCoop] AUTOTEST UI chat: B: hello from B
+[TwoPointCoop] AUTOTEST PASS 41 [host] expect-message "hello from B" kind=chat timeout=15 critical=0 :: chat: B: hello from B
+[TwoPointCoop] AUTOTEST STEP 42 (line 57): [host] chat "hello from A"
+[TwoPointCoop] AUTOTEST UI chat: A: hello from A
+[TwoPointCoop] AUTOTEST PASS 42 [host] chat "hello from A" :: sent
+[TwoPointCoop] AUTOTEST SKIP 43 [client] expect-message "hello from A" kind=chat timeout=15 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 44 (line 59): barrier chatted timeout=300
+[TwoPointCoop] AUTOTEST PASS 44 barrier chatted timeout=300 :: barrier 'chatted' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 45 [client] messages-mark :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 46 [client] build-room GPOffice overlap 5 5 expect=refused critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 47 [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 48 (line 66): [host] messages-mark
+[TwoPointCoop] AUTOTEST PASS 48 [host] messages-mark :: marked at 12
+[TwoPointCoop] AUTOTEST STEP 49 (line 67): barrier feed-mark timeout=300
+[TwoPointCoop] BRIDGE Apply BuildRoom refused: that spot overlaps the GP's Office (tile -10,-6)
+[TwoPointCoop] COVER BuildRoom p1 refused
+[TwoPointCoop] AUTOTEST PASS 49 barrier feed-mark timeout=300 [0.5 s] :: barrier 'feed-mark' reached by 2 copies after 0.5 s
+[TwoPointCoop] AUTOTEST SKIP 50 [client] build-room Ward auto 6 6 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 51 (line 69): [host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=1000 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2981306
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#9164(Ward) newRoom=False floorPlan=[DESTROYED] balance=2982306
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-7500 earned=False regular=False room=Room#9164(Ward) balanceBefore=2982306
+[TwoPointCoop] COVER BuildRoom p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B built a Ward
+[TwoPointCoop] AUTOTEST PASS 51 [host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0 [0.3 s] :: feed: B built a Ward
+[TwoPointCoop] AUTOTEST STEP 52 (line 70): barrier feed timeout=300
+[TwoPointCoop] AUTOTEST PASS 52 barrier feed timeout=300 [0.2 s] :: barrier 'feed' reached by 2 copies after 0.2 s
+[TwoPointCoop] AUTOTEST STEP 53 (line 71): expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 53 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 54 (line 74): [host] build-room StaffRoom auto 6 6 critical=0
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#9270(Staff Room) newRoom=False floorPlan=[DESTROYED] balance=2974806
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5100 earned=False regular=False room=Room#9270(Staff Room) balanceBefore=2974806
+[TwoPointCoop] BRIDGE local action BuildRoom (done natively) room=171 items=172 done=1
+[TwoPointCoop] AUTOTEST UI feed: A built a Staff Room
+[TwoPointCoop] AUTOTEST PASS 54 [host] build-room StaffRoom auto 6 6 critical=0 :: StaffRoom at -4,-4 6x6, balance 2974806 -> 2969706
+[TwoPointCoop] AUTOTEST STEP 55 (line 75): barrier who0 timeout=300
+[TwoPointCoop] AUTOTEST PASS 55 barrier who0 timeout=300 :: barrier 'who0' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 56 (line 76): expect-same-digest keys=rooms timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 56 expect-same-digest keys=rooms timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST SKIP 57 [client] room-who StaffRoom 0 0 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 58 (line 78): barrier who1 timeout=300
+[TwoPointCoop] COVER RoomWhoCanUse p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B changed who may use a room
+[TwoPointCoop] PROBE TimelineManager.DayTick date=3/1/1 totalDays=2 balance=2969706
+[TwoPointCoop] AUTOTEST PASS 58 barrier who1 timeout=300 [0.2 s] :: barrier 'who1' reached by 2 copies after 0.2 s
+[TwoPointCoop] AUTOTEST STEP 59 (line 79): expect-same-digest keys=whocanuse timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 59 expect-same-digest keys=whocanuse timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 60 (line 80): [host] room-who StaffRoom 0 0 critical=0
+[TwoPointCoop] BRIDGE local action RoomWhoCanUse (done natively) room=171 group=0 member=0 value=1 done=1
+[TwoPointCoop] COVER RoomWhoCanUse p0 ok
+[TwoPointCoop] AUTOTEST UI feed: A changed who may use a room
+[TwoPointCoop] AUTOTEST PASS 60 [host] room-who StaffRoom 0 0 critical=0 :: StaffRoom group 0 member 0 (Doctors): was off
+[TwoPointCoop] AUTOTEST STEP 61 (line 81): barrier who2 timeout=300
+[TwoPointCoop] AUTOTEST PASS 61 barrier who2 timeout=300 [0.3 s] :: barrier 'who2' reached by 2 copies after 0.3 s
+[TwoPointCoop] AUTOTEST STEP 62 (line 82): expect-same-digest keys=whocanuse timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 62 expect-same-digest keys=whocanuse timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 63 (line 85): [host] open-hospital
+[TwoPointCoop] AUTOTEST PASS 63 [host] open-hospital :: OnHospitalOpened raised
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(-91.38, -3.49, -10.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=9297 name=Audrey Shaker
+[TwoPointCoop] BRIDGE patient emit net=173 charId=9297 name=Audrey Shaker sex=Female illness=Illness_Ward_D1_Bedface
+[TwoPointCoop] AUTOTEST STEP 64 (line 86): [host] speed 3
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 64 [host] speed 3 :: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[TwoPointCoop] AUTOTEST STEP 65 (line 87): [host] wait-days 2 timeout=600
+[TwoPointCoop] PROBE TimelineManager.DayTick date=4/1/1 totalDays=3 balance=2969706
+[TwoPointCoop] PROBE TimelineManager.DayTick date=5/1/1 totalDays=4 balance=2969706
+[TwoPointCoop] AUTOTEST PASS 65 [host] wait-days 2 timeout=600 [2.0 s] :: game hours 51.6 -> 100.4 (day 4, 2.0 real s)
+[TwoPointCoop] AUTOTEST STEP 66 (line 88): barrier patients timeout=600
+[TwoPointCoop] AUTOTEST PASS 66 barrier patients timeout=600 :: barrier 'patients' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 67 [client] wait-until patients > 0 timeout=180 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 68 [client] send-home critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 69 (line 91): [host] wait-seconds 3
+[TwoPointCoop] COVER PatientSendHome p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B sent a patient home
+[TwoPointCoop] PROBE TimelineManager.DayTick date=6/1/1 totalDays=5 balance=2969706
+[TwoPointCoop] PROBE TimelineManager.DayTick date=7/1/1 totalDays=6 balance=2969706
+[TwoPointCoop] PROBE TimelineManager.DayTick date=8/1/1 totalDays=7 balance=2969706
+[TwoPointCoop] AUTOTEST PASS 69 [host] wait-seconds 3 [3.0 s]
+[TwoPointCoop] AUTOTEST STEP 70 (line 92): barrier sent-home timeout=300
+[TwoPointCoop] AUTOTEST PASS 70 barrier sent-home timeout=300 :: barrier 'sent-home' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 71 (line 93): expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
+[TwoPointCoop] AUTOTEST SKIP 71 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 72 (line 96): [host] start-challenge list critical=0
+[TwoPointCoop] AUTOTEST PASS 72 [host] start-challenge list critical=0 :: 732 challenge configs (63 from the level's schedules): Inspector [Challenge_VIP_Inspector, VIPChallengeConfig]; Health Minister Tarquin Foxbridge [Challenge_VIP_Politician_HealthMinister, VIPChallengeConfig]; Mayor Tabitha Windsock [Challenge_VIP_Mayor, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter, VIPChallengeConfig]; Rival Boss Jumbo McNally [Challenge_VIP_Rival_Boss_BigBad, VIPChallengeConfig]; Rival Boss Agatha Sphere [Challenge_VIP_Rival_Boss_Cult, VIPChallengeConfig]; Rival Boss Sophie Nova [Challenge_VIP_Rival_Boss_Science, VIPChallengeConfig]; Rival Boss Augustus Lavender [Challenge_VIP_Rival_Boss_AlternativeMedicine, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_F, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor, VIPChallengeConfig]; Small Earthquake [Challenge_Earthquake_Small, ChallengeEarthquakeConfig]; Epidemic: Abominable Curse [Challenge_Epidemic, ChallengeEpidemicConfig]; Earthquake [Challenge_Earthquake_Medium, ChallengeEarthquakeConfig]; Epidemic: Jogger's Ripple [Challenge_Epidemic_Sporty, ChallengeEpidemicConfig]; Lightheaded Patients [Challenge_Patients_LightHeaded_TL_1, ChallengeSpecialPatientConfig]; Pandemic Patients [Challenge_Patients_Pandemic_TL_1, ChallengeSpecialPatientConfig]; Circus Incident [Challenge_Patients_Clown_TL_1, ChallengeSpecialPatientConfig]; Grey Anatomy Patients [Challenge_Patients_GreyAnatomy_TL_1, ChallengeSpecialPatientConfig]; Animal Magnetism Patients [Challenge_Patients_AnimalMagnetism_TL_1, ChallengeSpecialPatientConfig]; Turtle Head Patients [Challenge_Patients_TurtleHead_TL_1, ChallengeSpecialPatientConfig]; Shock Horror Patients [Challenge_Patients_ElectricShock_TL_1, ChallengeSpecialPatientConfig]; 8-bitten Patients [Challenge_Patients_8Bit_TL_1, ChallengeSpecialPatientConfig]; Mummified Patients [Challenge_Patients_Mummy_TL_1, ChallengeSpecialPatientConfig]; Cubism Patients [Challenge_Patients_Cubism_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_Shattered_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_BrokenFace_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_CrossBones_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_Humerus_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_HurtyLeg_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_DenimGenes_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_Flumps_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_JumboDNA_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_LeopardSkin_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_TouchofMidas_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_DecisionRash_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_LitterBug_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_MoodPoisoning_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_PuddingBlood_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_RockBottom_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_SpontaneousCombustion_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_Bogwarts_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_Lycanthropy_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_MiseryGuts_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_PottyMouth_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_VerbalDiarrhoea_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_BoggledMind_TL_1, ChallengeSpecialPatientConfig]; Emperor Complex Patients [Challenge_Patients_Psych_EmperorsNewClothes_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_FreudianLips_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_InflatedEgo_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_MimeCrisis_TL_1, ChallengeSpecialPatientConfig]; Night Fever Patients [Challenge_Patients_Psych_NightFever_TL_1, ChallengeSpecialPatientConfig]; Mock Star Patients [Challenge_Patients_Psych_QueenComplex_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_FloppyDiscs_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_GurningLoins_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_HeartThrob_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_PipeOrgans_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_SpinalBap_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_Bedface_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_JazzHands_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_LazyBones_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_Monobrow_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_MuckyFeet_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_Portishead_TL_1, ChallengeSpecialPatientConfig]; Avalanche [Challenge_Avalanche_Large, ChallengeEarthquakeConfig]; Avalanche [Challenge_Avalanche_Medium, ChallengeEarthquakeConfig]; Avalanche [Challenge_Avalanche_Small, ChallengeEarthquakeConfig]; Bonus [Challenge_Budget, ChallengeBudgetConfig]; VIBE System [Challenge_Budget_GalaHospital, ChallengeBudgetConfig]; Wellness Index [Challenge_Budget_Hippy, ChallengeBudgetConfig]; Bonus [Challenge_Budget_R2_Remix_FractureHospital, ChallengeBudgetConfig]; Performance Bonus [Challenge_Budget_Underlook, ChallengeBudgetConfig]; Electrical Storm [Challenge_Earthquake_ElectricalStorm, ChallengeEarthquakeConfig]; Electrical Storm [Challenge_Earthquake_ElectricalStorm_Tropical, ChallengeEarthquakeConfig]; Large Earthquake [Challenge_Earthquake_Large, ChallengeEarthquakeConfig]; Earthquake [Challenge_Earthquake_Medium_Outdoor, ChallengeEarthquakeConfig]; Small Earthquake [Challenge_Earthquake_Small_Outdoor, ChallengeEarthquakeConfig]; Meteor Shower [Challenge_Earthquake_StarRock, ChallengeEarthquakeConfig]; Time Storm [Challenge_Earthquake_TimeStorm_Future1, ChallengeEarthquakePatientsConfig]; Time Storm [Challenge_Earthquake_TimeStorm_Future2, ChallengeEarthquakePatientsConfig]; Time Storm [Challenge_Earthquake_TimeStorm_Future3, ChallengeEarthquakePatientsConfig]; Time Storm [Challenge_Earthquake_TimeStorm_Medieval, ChallengeEarthquakePatientsConfig]; Time Storm [Challenge_Earthquake_TimeStorm_Prehistory1, ChallengeEarthquakePatientsConfig]; Time Storm [Challenge_Earthquake_TimeStorm_Prehistory2, ChallengeEarthquakePatientsConfig]; Volcanic Eruption [Challenge_Earthquake_Volcanic, ChallengeEarthquakeConfig]; Eco Rating [Challenge_Eco, ChallengeEcoConfig]; <!-Missing Translation []-!> [Challenge_EcoCity_Electricity, ChallengeElectricityConfig]; Epidemic: Nodoff [Challenge_Epidemic_Sleep, ChallengeEpidemicConfig]; Epidemic: Bum Rush [Challenge_Epidemic_Toilet, ChallengeEpidemicConfig]; Epidemic: Projectile Dysfunction [Challenge_Epidemic_Vomit, ChallengeEpidemicConfig]; Frog Storm [Challenge_Frog_Rain, ChallengeEarthquakeConfig]; Frog Storm [Challenge_Frog_Rain_Outdoors, ChallengeEarthquakeConfig]; Ghost Storm [Challenge_Ghosts_Large, ChallengeGhostsConfig]; Ghost Storm [Challenge_Ghosts_Medium, ChallengeGhostsConfig]; Ghost Storm [Challenge_Ghosts_Small, ChallengeGhostsConfig]; Hailstorm [Challenge_Hailstorm_Medium, ChallengeEarthquakeConfig]; Hailstorm [Challenge_Hailstorm_Small, ChallengeEarthquakeConfig]; Horde Challenge [Challenge_Horde_HordeHospital, ChallengeHordeConfig]; Horde Challenge [Challenge_Horde_Remix_FractureHospital, ChallengeHordeConfig]; Horde Challenge [Challenge_Horde_Remix_TutorialHospital, ChallengeHordeConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target1_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target1_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target1_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target1_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target2_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target2_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target2_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target2_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target3_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target3_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target3_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target3_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target4_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target4_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target4_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target4_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target5_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target5_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target5_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Future_Target5_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target1_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target1_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target1_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target1_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target2_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target2_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target2_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target2_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target3_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target3_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target3_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target3_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target4_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target4_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target4_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target4_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target5_Q1, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target5_Q2, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target5_Q3, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_Target5_Q4, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_YesterdayTarget_BrokenMachines, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_YesterdayTarget_Ghosts, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_YesterdayTarget_HygieneRating, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_YesterdayTarget_Litter, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_YesterdayTarget_Toilets, ChallengeObjectiveConfig]; Yesterday's Target [Challenge_Objective_R11_Prehistory_YesterdayTarget_Waste, ChallengeObjectiveConfig]; Dislodged [Challenge_Objective_R12_RescueHospital_Lodge_Major_Dislodged, ChallengeAmbulanceEmergencyConfig]; Snowy Sabotage [Challenge_Objective_R12_RescueHospital_Lodge_Major_Snowmen, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RescueHospital_Lodge_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RescueHospital_Lodge_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RescueHospital_Lodge_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RescueHospital_Lodge_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RescueHospital_Lodge_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RescueHospital_Lodge_Minor_6, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Lodge_Rescue_1, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Lodge_Rescue_2, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Lodge_Rescue_3, ChallengeAmbulanceEmergencyConfig]; Flying Flags [Challenge_Objective_R12_RescueHospital_Piste_Major_SlalomMarkers, ChallengeAmbulanceEmergencyConfig]; Snow Crash [Challenge_Objective_R12_RescueHospital_Piste_Major_SnowCrash, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RescueHospital_Piste_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RescueHospital_Piste_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RescueHospital_Piste_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RescueHospital_Piste_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RescueHospital_Piste_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RescueHospital_Piste_Minor_6, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Piste_Rescue_1, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Piste_Rescue_2, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Piste_Rescue_3, ChallengeAmbulanceEmergencyConfig]; We've Peaked [Challenge_Objective_R12_RescueHospital_Summit_Major_Peaked, ChallengeAmbulanceEmergencyConfig]; Summit's Up [Challenge_Objective_R12_RescueHospital_Summit_Major_UpToSummit, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RescueHospital_Summit_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RescueHospital_Summit_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RescueHospital_Summit_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RescueHospital_Summit_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RescueHospital_Summit_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RescueHospital_Summit_Minor_6, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Summit_Rescue_1, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Summit_Rescue_2, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Summit_Rescue_3, ChallengeAmbulanceEmergencyConfig]; Lights Out [Challenge_Objective_R12_RescueHospital_Town_Major_LightsOut, ChallengeAmbulanceEmergencyConfig]; Scarf Sale [Challenge_Objective_R12_RescueHospital_Town_Major_ScarfSale, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RescueHospital_Town_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RescueHospital_Town_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RescueHospital_Town_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RescueHospital_Town_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RescueHospital_Town_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RescueHospital_Town_Minor_6, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Town_Rescue_1, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Town_Rescue_2, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_Town_Rescue_3, ChallengeAmbulanceEmergencyConfig]; Low Riders [Challenge_Objective_R12_RescueHospital_TunnelEast_Major_LowCeiling, ChallengeAmbulanceEmergencyConfig]; Tunnel Wind [Challenge_Objective_R12_RescueHospital_TunnelEast_Major_TunnelWind, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RescueHospital_TunnelEast_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RescueHospital_TunnelEast_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RescueHospital_TunnelEast_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RescueHospital_TunnelEast_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RescueHospital_TunnelEast_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RescueHospital_TunnelEast_Minor_6, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_TunnelEast_Rescue_1, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_TunnelEast_Rescue_2, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_TunnelEast_Rescue_3, ChallengeAmbulanceEmergencyConfig]; Low Riders [Challenge_Objective_R12_RescueHospital_TunnelWest_Major_LowCeiling, ChallengeAmbulanceEmergencyConfig]; Tunnel Wind [Challenge_Objective_R12_RescueHospital_TunnelWest_Major_TunnelWind, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RescueHospital_TunnelWest_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RescueHospital_TunnelWest_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RescueHospital_TunnelWest_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RescueHospital_TunnelWest_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RescueHospital_TunnelWest_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RescueHospital_TunnelWest_Minor_6, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_TunnelWest_Rescue_1, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_TunnelWest_Rescue_2, ChallengeAmbulanceEmergencyConfig]; Rescue! [Challenge_Objective_R12_RescueHospital_TunnelWest_Rescue_3, ChallengeAmbulanceEmergencyConfig]; Buried A Hive [Challenge_Objective_R12_RoadAndAirHospital_Beach_Major_BuriedHive, ChallengeAmbulanceEmergencyConfig]; Sandy Siege [Challenge_Objective_R12_RoadAndAirHospital_Beach_Major_SandCastles, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadAndAirHospital_Beach_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadAndAirHospital_Beach_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadAndAirHospital_Beach_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadAndAirHospital_Beach_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadAndAirHospital_Beach_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadAndAirHospital_Beach_Minor_6, ChallengeAmbulanceEmergencyConfig]; Caving Under Pressure [Challenge_Objective_R12_RoadAndAirHospital_Cave_Major_CaveIn, ChallengeAmbulanceEmergencyConfig]; Turned Wrong [Challenge_Objective_R12_RoadAndAirHospital_Cave_Major_WrongTurn, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadAndAirHospital_Cave_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadAndAirHospital_Cave_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadAndAirHospital_Cave_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadAndAirHospital_Cave_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadAndAirHospital_Cave_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadAndAirHospital_Cave_Minor_6, ChallengeAmbulanceEmergencyConfig]; Drop Bees [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Major_DropBees, ChallengeAmbulanceEmergencyConfig]; In Tents, Give Care [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Major_HivesCampers, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadAndAirHospital_Jungle_Minor_6, ChallengeAmbulanceEmergencyConfig]; Feeling Eel [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Major_FeelEel, ChallengeAmbulanceEmergencyConfig]; Yacht a Mess [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Major_Yacht, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadAndAirHospital_Rocks_Minor_6, ChallengeAmbulanceEmergencyConfig]; Cruise Queues [Challenge_Objective_R12_RoadAndAirHospital_Sea_Major_CruiseQueue, ChallengeAmbulanceEmergencyConfig]; What's The Catch [Challenge_Objective_R12_RoadAndAirHospital_Sea_Major_FishingWeather, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadAndAirHospital_Sea_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadAndAirHospital_Sea_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadAndAirHospital_Sea_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadAndAirHospital_Sea_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadAndAirHospital_Sea_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadAndAirHospital_Sea_Minor_6, ChallengeAmbulanceEmergencyConfig]; Penny's Fall [Challenge_Objective_R12_RoadAndAirHospital_Town_Major_PennyFalls, ChallengeAmbulanceEmergencyConfig]; Seagull Bombardment [Challenge_Objective_R12_RoadAndAirHospital_Town_Major_Seagulls, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadAndAirHospital_Town_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadAndAirHospital_Town_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadAndAirHospital_Town_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadAndAirHospital_Town_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadAndAirHospital_Town_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadAndAirHospital_Town_Minor_6, ChallengeAmbulanceEmergencyConfig]; Commuter Mutations [Challenge_Objective_R12_RoadHospital_Business_Major_CityTraffic, ChallengeAmbulanceEmergencyConfig]; No Accounting For Taste [Challenge_Objective_R12_RoadHospital_Business_Major_Overwork, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadHospital_Business_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadHospital_Business_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadHospital_Business_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadHospital_Business_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadHospital_Business_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadHospital_Business_Minor_6, ChallengeAmbulanceEmergencyConfig]; Infectious Rhythm [Challenge_Objective_R12_RoadHospital_Entertainment_Major_InfectiousRhythm, ChallengeAmbulanceEmergencyConfig]; Mirth Quake [Challenge_Objective_R12_RoadHospital_Entertainment_Major_MirthQuake, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadHospital_Entertainment_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadHospital_Entertainment_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadHospital_Entertainment_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadHospital_Entertainment_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadHospital_Entertainment_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadHospital_Entertainment_Minor_6, ChallengeAmbulanceEmergencyConfig]; Bog Roll Blast [Challenge_Objective_R12_RoadHospital_Industrial_Major_FactoryExplosion, ChallengeAmbulanceEmergencyConfig]; Balloon Buzz [Challenge_Objective_R12_RoadHospital_Industrial_Major_PowerStation, ChallengeAmbulanceEmergencyConfig]; Werehouse [Challenge_Objective_R12_RoadHospital_Industrial_Major_Werehouse, ChallengeAmbulanceEmergencyConfig]; Whacked [Challenge_Objective_R12_RoadHospital_Industrial_Major_WhackAMole, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadHospital_Industrial_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadHospital_Industrial_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadHospital_Industrial_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadHospital_Industrial_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadHospital_Industrial_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadHospital_Industrial_Minor_6, ChallengeAmbulanceEmergencyConfig]; Soggy Sausages [Challenge_Objective_R12_RoadHospital_Residential_Major_Barbecue, ChallengeAmbulanceEmergencyConfig]; My First Emergency [Challenge_Objective_R12_RoadHospital_Residential_Major_Barbecue_Tutorial, ChallengeAmbulanceEmergencyConfig]; Soggy Sausages [Challenge_Objective_R12_RoadHospital_Residential_Major_CookingShow, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadHospital_Residential_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadHospital_Residential_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadHospital_Residential_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadHospital_Residential_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadHospital_Residential_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadHospital_Residential_Minor_6, ChallengeAmbulanceEmergencyConfig]; Bad Hair Day [Challenge_Objective_R12_RoadHospital_Retail_Major_BadHairDay, ChallengeAmbulanceEmergencyConfig]; Vehicular Man-Water [Challenge_Objective_R12_RoadHospital_Retail_Major_RoadPuddle, ChallengeAmbulanceEmergencyConfig]; Minor Emergency [Challenge_Objective_R12_RoadHospital_Retail_Minor_1, ChallengeAmbulanceEmergencyConfig]; Small Emergency [Challenge_Objective_R12_RoadHospital_Retail_Minor_2, ChallengeAmbulanceEmergencyConfig]; Slight Emergency [Challenge_Objective_R12_RoadHospital_Retail_Minor_3, ChallengeAmbulanceEmergencyConfig]; Emergency-Lite [Challenge_Objective_R12_RoadHospital_Retail_Minor_4, ChallengeAmbulanceEmergencyConfig]; Bit Of An Emergency [Challenge_Objective_R12_RoadHospital_Retail_Minor_5, ChallengeAmbulanceEmergencyConfig]; Probable Emergency [Challenge_Objective_R12_RoadHospital_Retail_Minor_6, ChallengeAmbulanceEmergencyConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Cure, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Promote, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_RoomPrestige_Training, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Train, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Train_2, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Train_Assistant, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Train_Doctor, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Train_Janitor, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Train_Nurse, ChallengeObjectiveConfig]; Side Quest [Challenge_Objective_R1_Remix_IntroHospital3_Target_Upgrade, ChallengeObjectiveConfig]; Staff Training [Challenge_Objective_R1_Remix_IntroHospital3_TrainingBonus, ChallengeObjectiveConfig]; Staff Training [Challenge_Objective_R2_Remix_ResearchHospital_TrainingBonus, ChallengeObjectiveConfig]; Marketing [Challenge_Objective_R2_Remix_WealthyHospital_MarketingBonus, ChallengeObjectiveConfig]; Research [Challenge_Objective_R2_ResearchHospital_ResearchBonus, ChallengeObjectiveConfig]; Staff Training [Challenge_Objective_R2_ResearchHospital_TrainingBonus, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_1, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_8Bit, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_DNA, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_ElectricShock, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_Pharmacy, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_Surgery, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_TurtleHead, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Cure_Ward, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Diagnose, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_HospitalAttractiveness, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_HospitalHygiene, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_HospitalTemperature, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Maintenance_Ghosts, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Maintenance_Plants, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Maintenance_Toilets, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Maintenance_VendingMachines, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Marketing, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Promote, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Research, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_8Bit, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_DNA, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_ElectricShock, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_FluidAnalysis, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_GPOffice, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_MRI, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_Pharmacy, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_Surgery, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_TurtleHead, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_Ward, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_RoomPrestige_XRay, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_ShootMonoBeasts, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Train, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Train_Assistant, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Train_Doctor, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Train_Janitor, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Train_Nurse, ChallengeObjectiveConfig]; Public Targets [Challenge_Objective_R3_PublicHospital_Target_Upgrade, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Attractiveness, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Attractiveness_V2, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_AnimalMagnetism, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_BarkingMad, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_FractureWard, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_FractureWard_V2, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_Genetic, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_GreyAnatomy, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_Injection, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_Pharmacy, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_Psych, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_V2, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_VeryFirst, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Cure_Ward, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_DaysLastDeath, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_DaysLastDeath_V2, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Diagnose, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Hygiene, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Maintenance_Plants, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Maintenance_Toilets, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Maintenance_VendingMachines, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Marketing, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Marketing_V2, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Promote, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_RoomPrestige, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_RoomPrestige_Dog, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_RoomPrestige_FractureWard, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_RoomPrestige_GP, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_RoomPrestige_Marketing, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_RoomPrestige_Pharmacy, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_RoomPrestige_Ward, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Train, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Train_Assistant, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Train_Doctor, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Train_Janitor, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Train_Nurse, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Train_V2, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Train_V3, ChallengeObjectiveConfig]; Hotel Target [Challenge_Objective_R6_InjuriesHospital_Target_Upgrade, ChallengeObjectiveConfig]; Research [Challenge_Objective_R6_MoreTrainingHospital_ResearchBonus, ChallengeObjectiveConfig]; Staff Training [Challenge_Objective_R6_MoreTrainingHospital_TrainingBonus, ChallengeObjectiveConfig]; Zara's Guest [Challenge_PartyGuest_GalaHospital_Actor, VIPChallengeConfig]; Zara's Guest [Challenge_PartyGuest_GalaHospital_AlienReporter, VIPChallengeConfig]; Zara's Guest [Challenge_PartyGuest_GalaHospital_Bigfoot, VIPChallengeConfig]; Zara's Guest [Challenge_PartyGuest_GalaHospital_Mayor, VIPChallengeConfig]; Zara's Guest [Challenge_PartyGuest_GalaHospital_PopStar, VIPChallengeConfig]; Zara's Guest [Challenge_PartyGuest_GalaHospital_Wiggy, VIPChallengeConfig]; VIP Patient [Challenge_Patient_Solo_Atoll, ChallengeSpecialPatientConfig]; VIP Patient [Challenge_Patient_Solo_DT_TL_1, ChallengeSpecialPatientConfig]; Circus Incident [Challenge_Patients_Clown_TL_1_R1, ChallengeSpecialPatientConfig]; Clown Complex [Challenge_Patients_Clown_TL_2, ChallengeSpecialPatientConfig]; Clown Campaign [Challenge_Patients_Clown_TL_3, ChallengeSpecialPatientConfig]; Clown Campaign [Challenge_Patients_Clown_TL_3_R1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_BonelessThighs_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_D3_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_D5_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_D7_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_D9_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_DeadArm_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_Inverted1080_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_KnobblyKnee_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_Limpette_TL_1, ChallengeSpecialPatientConfig]; Fracture Patients [Challenge_Patients_Fracture_MenaceElbow_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_Buccanear_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_D7_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_D9_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_Evergreen_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_FalseTan_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_HalfPipe_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_Hard_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_LemonSoul_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_Medium_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_ShinBlintz_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetic_TartanTelomeres_TL_1, ChallengeSpecialPatientConfig]; Woolly Man-Mouth Patients [Challenge_Patients_Genetic_WoolyManMouth_Anachronistic_TL_1, ChallengeSpecialPatientConfig]; Woolly Man-Mouth Patients [Challenge_Patients_Genetic_WoolyManMouth_TL_1, ChallengeSpecialPatientConfig]; DNA Patients [Challenge_Patients_Genetics_D8_TL_1, ChallengeSpecialPatientConfig]; Grey Anatomy Patients [Challenge_Patients_GreyAnatomy_TL_1_R2, ChallengeSpecialPatientConfig]; Spacetime Dilation [Challenge_Patients_HoverBusTemp, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_CauliflowerEars_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_CurdledBlood_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_D4_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_EyeCandy_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_Medium_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_Oozmosis_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_Rantlers_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_Respirator_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_ThinSkinned_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_VegNose_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Inject_WildSpore_TL_1, ChallengeSpecialPatientConfig]; Injection Patients [Challenge_Patients_Injection_MonopolyMan_TL_1, ChallengeSpecialPatientConfig]; Lightheaded Patients [Challenge_Patients_LightHeaded_TL_1_R1, ChallengeSpecialPatientConfig]; Lightheaded Patients [Challenge_Patients_LightHeaded_TL_1_R2, ChallengeSpecialPatientConfig]; Pandemic Patients [Challenge_Patients_Pandemic_TL_1_R1, ChallengeSpecialPatientConfig]; Pandemic Patients [Challenge_Patients_Pandemic_TL_2, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_Basic_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_Easy_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_FacePlant_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_HeatWave_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_LooseJowels_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_Parakeet_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_PropellerHead_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_Puck_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_SandyCrack_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_SkullChutney_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Pharm_Superhero_TL_1, ChallengeSpecialPatientConfig]; Herb Garden Patients [Challenge_Patients_PlantWard_D9_TL_1, ChallengeSpecialPatientConfig]; Herb Garden Patients [Challenge_Patients_PlantWard_GreenFingers_TL_1, ChallengeSpecialPatientConfig]; Bard Flu Patients [Challenge_Patients_Psych_BardFlu_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_BeachWail_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_BloatyDread_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_BrainFreeze_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_Colander_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_Cow_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_Dalek_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_FootballCrazy_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_HareHead_TL_1, ChallengeSpecialPatientConfig]; Knightmares Patients [Challenge_Patients_Psych_Knightmare_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_Paranoyance_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_RockStar_TL_2, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_Roman_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psych_Trumidity_TL_1, ChallengeSpecialPatientConfig]; Artificial Intelligence Patients [Challenge_Patients_Psychiatry_Artificial_intelligence_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psychiatry_D8_TL_1, ChallengeSpecialPatientConfig]; Reptile Dysfunction Patients [Challenge_Patients_Psychiatry_Dragon_Anachronistic_TL_1, ChallengeSpecialPatientConfig]; Reptile Dysfunction Patients [Challenge_Patients_Psychiatry_Dragon_TL_1, ChallengeSpecialPatientConfig]; Psychiatry Patients [Challenge_Patients_Psychiatry_LastActionHero_TL_1, ChallengeSpecialPatientConfig]; Screwball Patients [Challenge_Patients_Special_8Ball_TL_1, ChallengeSpecialPatientConfig]; Lack of Humanity Patients [Challenge_Patients_Special_Astro_TL_1, ChallengeSpecialPatientConfig]; Barking Mad Patients [Challenge_Patients_Special_BarkingMad_TL_1, ChallengeSpecialPatientConfig]; Blank Look Patients [Challenge_Patients_Special_BlankLooks_TL_1, ChallengeSpecialPatientConfig]; Flat-Packed Patients [Challenge_Patients_Special_Cardboard_TL_1, ChallengeSpecialPatientConfig]; Wanderust Patients [Challenge_Patients_Special_Explorer_TL_1, ChallengeSpecialPatientConfig]; Monster Mishmash Patients [Challenge_Patients_Special_Frankenstein_TL_1, ChallengeSpecialPatientConfig]; Frogborne Patients [Challenge_Patients_Special_Frog_TL_1, ChallengeSpecialPatientConfig]; Woodworms Patients [Challenge_Patients_Special_Pinocchio_TL_1, ChallengeSpecialPatientConfig]; Metropolism Patients [Challenge_Patients_Special_Robotzilla_TL_1, ChallengeSpecialPatientConfig]; Distrawed Patients [Challenge_Patients_Special_Scarecrow_TL_1, ChallengeSpecialPatientConfig]; Stunt Trouble Patients [Challenge_Patients_Special_Stuntman_TL_1, ChallengeSpecialPatientConfig]; Glitchy Patch Patients [Challenge_Patients_Special_Tech_TL_1, ChallengeSpecialPatientConfig]; Private Parts Patients [Challenge_Patients_Special_ToySoldier_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgery_D7_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgery_D9_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_BionicPlague_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_BoneHead_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_BrainFarts_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_CheeseBored_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_D3_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_D7_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_Hard_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_Medium_TL_1, ChallengeSpecialPatientConfig]; Surgical Patients [Challenge_Patients_Surgical_Painapple_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_Anomalitis_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_AuroraSnorealis_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_Boxer_TL_1, ChallengeSpecialPatientConfig]; Pharmacy Patients [Challenge_Patients_Ward_CodPiece_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_D8_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_Diver_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_Hermitism_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_LogicProblem_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_NotFamous_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_PotHead_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_SilverSpandex_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_SoreJudgement_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_SpaceSuit_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_TongueSplinters_TL_1, ChallengeSpecialPatientConfig]; Ward Patients [Challenge_Patients_Ward_VestedInsects_TL_1, ChallengeSpecialPatientConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Cure10Patients, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Cure20Patients, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Cure3Patients, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Cure3Patients_V2, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Cure3Stuntmen, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Diagnose10Patients, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Diagnose20Patients, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_FireStaff, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_FireStaff_V2, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Hire3Staff, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_HireStaff, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Kill3Patients, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_KillPatient, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_MachineExplosion, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_MachineFire, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_MarketingGeneral, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_MarketingIllness, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_MarketingMonthsSpentOn, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_PlaceItems_1, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_PlaceItems_2, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_PlaceItems_3, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V1, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V10, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V2, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V3, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V4, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V5, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V6, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V7, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V8, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_NegativeRep_V9, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V1, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V10, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V2, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V3, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V4, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V5, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V6, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V7, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V8, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R10_TelevisionHospital_RandomEvent_PositiveRep_V9, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_RoderickCure3Patients, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_RoderickCureLightHeadedPatient, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_RoderickCurePandemicPatient, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_RoderickCurePatient, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_RoderickCureStuntmanPatient, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_Train3Staff, ChallengeObjectiveConfig]; Producer Idea [Challenge_R10_TelevisionHospital_TrainStaff, ChallengeObjectiveConfig]; <!-Missing Translation []-!> [Challenge_R11_Future_SwissCheeseAchievement, ChallengeObjectiveConfig]; <!-Missing Translation []-!> [Challenge_R11_Medieval_SwissCheeseAchievement, ChallengeObjectiveConfig]; <!-Missing Translation []-!> [Challenge_R11_Prehistory_SwissCheeseAchievement, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_AnimalMagnetism_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_AnimalMagnetism_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_AnimalMagnetism_3, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Clown_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Clown_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Clown_3, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Complete_Illness_Marketing_Campaign, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Complete_Marketing_Campaign, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_FractureWard_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_FractureWard_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_FractureWard_3, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_GreysAnatomy_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_GreysAnatomy_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_GreysAnatomy_3, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Injection_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Injection_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Injection_3, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Lightheaded_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Lightheaded_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Lightheaded_3, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Pandemic_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Pandemic_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Pandemic_3, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Pharmacy_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Pharmacy_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Pharmacy_3, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Prestige_Marketing_Room, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Psychiatry_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Psychiatry_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Psychiatry_3, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Start_3_Marketing_Campaign, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Start_Marketing_Campaign, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Train_Assistant, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Train_Marketing_1, ChallengeObjectiveConfig]; Side Quest [Challenge_R2_Remix_Train_Marketing_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Ward_1, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Ward_2, ChallengeObjectiveConfig]; Timed Side Quest [Challenge_R2_Remix_Ward_3, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V1, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V10, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V2, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V3, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V4, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V5, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V6, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V7, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V8, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_NegativeRep_V9, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_PositiveRep_V1, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_PositiveRep_V2, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_PositiveRep_V3, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_PositiveRep_V4, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_PositiveRep_V5, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_ReallyPositiveRep_V1, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_ReallyPositiveRep_V2, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_ReallyPositiveRep_V3, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_ReallyPositiveRep_V4, ChallengeObjectiveConfig]; Event in Underlook [Challenge_R6_InjuriesHospital_RandomEvent_ReallyPositiveRep_V5, ChallengeObjectiveConfig]; Raccoons [Challenge_Racoon_Attack, ChallengeRacoonAttackConfig]; Barbershop Quartet [Challenge_SpecialPatient_BarbershopQuartet, ChallengeSpecialPatientConfig]; Barbershop Quartet [Challenge_SpecialPatient_BarbershopQuartet_R1, ChallengeSpecialPatientConfig]; Circus Incident [Challenge_SpecialPatient_Clowns, ChallengeSpecialPatientConfig]; Circus Incident [Challenge_SpecialPatient_Clowns_R1, ChallengeSpecialPatientConfig]; VIP Patient Group [Challenge_SpecialPatient_Group_TimeLimit, ChallengeSpecialPatientConfig]; VIP Patient [Challenge_SpecialPatient_VIP, ChallengeSpecialPatientConfig]; Solar Event [Challenge_Sunbeam, ChallengeEarthquakeConfig]; Charlatene Fishwrapper [Challenge_VIP_AlienReporter_R8_AirBase, VIPChallengeConfig]; Charlatene Fishwrapper [Challenge_VIP_AlienReporter_R8_KitschAmericana, VIPChallengeConfig]; Charlatene Fishwrapper [Challenge_VIP_AlienReporter_R8_SecretFacility, VIPChallengeConfig]; Bigfoot [Challenge_VIP_Bigfoot_R6_Castle, VIPChallengeConfig]; Bigfoot [Challenge_VIP_Bigfoot_R6_Injuries, VIPChallengeConfig]; Bigfoot [Challenge_VIP_Bigfoot_R6_MoreTraining, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R10_FestivalHospital, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R11, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R12, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R2, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R3, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R4, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R5, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R6, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R7, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R7_Horde, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R8_SecretFacility, VIPChallengeConfig]; Actor Roderick Cushion [Challenge_VIP_Celebrity_Actor_R9_Amish, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_F_R2, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_F_R3, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_F_R4, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_F_R5, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_F_R6, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_R10_TelevisionHospital, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_R11, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_R12, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_R7, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_R7_Horde, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_R8, VIPChallengeConfig]; Jazmine [Challenge_VIP_Celebrity_PopStar_R9_EcoCity, VIPChallengeConfig]; Eco Rating [Challenge_VIP_EcoRating, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R10_FestivalHospital, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R10_GalaHospital, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R10_TelevisionHospital, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R11_Future, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R11_Medieval, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R12_RescueHospital, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R12_RoadAndAirHospital, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R12_RoadHospital, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R1_Flottering, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R1_Hogsport, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R1_LowerBullocks, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R2_Flemington, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R2_Mitton, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R2_Tumble, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R3_Duckworth, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R3_MeltDowns, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R3_Smogley, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R4_Blighton, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R4_GrockleBay, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R4_SweatyPalms, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R5_Croquembouche, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R5_PelicanWharf, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R5_RottingHill, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R6_Castle, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R6_Injuries, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R6_MoreTraining, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R7_Atoll, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R7_Horde, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R7_JungleClearing, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R8_AirBase, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R8_KitschAmericana, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R8_SecretFacility, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R9_Amish, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R9_EcoCity, VIPChallengeConfig]; Inspector [Challenge_VIP_Inspector_R9_HippyCommune, VIPChallengeConfig]; Mayor Tabitha Windsock [Challenge_VIP_Mayor_R6, VIPChallengeConfig]; Mayor Tabitha Windsock [Challenge_VIP_Mayor_R8, VIPChallengeConfig]; Health Minister Tarquin Foxbridge [Challenge_VIP_Politician_HealthMinister_R3_Duckworth, VIPChallengeConfig]; Health Minister Tarquin Foxbridge [Challenge_VIP_Politician_HealthMinister_R5_RottingHill, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter_R1, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter_R2, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter_R3, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter_R4, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter_R5, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter_R6, VIPChallengeConfig]; Reporter Sally Figblanket [Challenge_VIP_Radio_Reporter_R7_Horde, VIPChallengeConfig]; Rival Boss Jumbo McNally [Challenge_VIP_Rival_Boss_BigBad_R6, VIPChallengeConfig]; Rival Boss Jumbo McNally [Challenge_VIP_Rival_Boss_BigBad_R7_Atoll, VIPChallengeConfig]; Rival Boss Augustus Lavender [Challenge_VIP_Rival_Boss_R9_AlternativeMedicine, VIPChallengeConfig]; Rival Boss Sophie Nova [Challenge_VIP_Rival_Boss_Science_R6, VIPChallengeConfig]; Rival Boss Sophie Nova [Challenge_VIP_Rival_Boss_Science_R7_JungleClearing, VIPChallengeConfig]; Wiggy Silverbottom [Challenge_VIP_Wiggy_R7_Atoll, VIPChallengeConfig]; Wiggy Silverbottom [Challenge_VIP_Wiggy_R7_Horde, VIPChallengeConfig]; Wiggy Silverbottom [Challenge_VIP_Wiggy_R7_JungleClearing, VIPChallengeConfig]; Yesterday Visit [Challenge_VIP_Yesterday_R11_Future, VIPChallengeConfig]; Yesterday Visit [Challenge_VIP_Yesterday_R11_Medieval, VIPChallengeConfig]; Art Review [Challenge_VIP_Zara_R10_FestivalHospital, VIPChallengeConfig]; Art Review [Challenge_VIP_Zara_R10_GalaHospital, VIPChallengeConfig]; Art Review [Challenge_VIP_Zara_R10_TelevisionHospital, VIPChallengeConfig]; Water Tornado [Challenge_WaterTornado, ChallengeEarthquakeConfig]; Wave Objective [Challenge_WaveObjectivesHorde_AirBaseHospital, ChallengeWaveObjectivesHordeConfig]; Wave Objective [Challenge_WaveObjectivesHorde_FestivalHospital, ChallengeWaveObjectivesHordeConfig]; by type: VIPChallengeConfig 106, ChallengeEarthquakeConfig 18, ChallengeEpidemicConfig 5, ChallengeSpecialPatientConfig 175, ChallengeBudgetConfig 5, ChallengeEarthquakePatientsConfig 6, ChallengeEcoConfig 1, ChallengeElectricityConfig 1, ChallengeGhostsConfig 3, ChallengeHordeConfig 3, ChallengeObjectiveConfig 249, ChallengeAmbulanceEmergencyConfig 157, ChallengeRacoonAttackConfig 1, ChallengeWaveObjectivesHordeConfig 2
+[TwoPointCoop] AUTOTEST STEP 73 (line 97): [host] start-challenge VIP critical=0
+[TwoPointCoop] AUTOTEST PASS 73 [host] start-challenge VIP critical=0 :: started Inspector [Challenge_VIP_Inspector, VIPChallengeConfig]; active challenges 0 -> 1
+[TwoPointCoop] AUTOTEST STEP 74 (line 98): [host] wait-seconds 5
+[TwoPointCoop] PROBE TimelineManager.DayTick date=9/1/1 totalDays=8 balance=2969706
+[TwoPointCoop] PROBE TimelineManager.DayTick date=10/1/1 totalDays=9 balance=2969706
+[TwoPointCoop] PROBE TimelineManager.DayTick date=11/1/1 totalDays=10 balance=2969706
+[TwoPointCoop] PROBE TimelineManager.DayTick date=12/1/1 totalDays=11 balance=2969706
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Verbal Diarrhoea pos=(89.38, -3.49, 8.40) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=9298 name=Agnes Chinwag
+[TwoPointCoop] BRIDGE patient emit net=174 charId=9298 name=Agnes Chinwag sex=Female illness=Illness_Pharm_D2_VerbalDiarrhoea
+[TwoPointCoop] PROBE TimelineManager.DayTick date=13/1/1 totalDays=12 balance=2969706
+[TwoPointCoop] AUTOTEST PASS 74 [host] wait-seconds 5 [5.0 s]
+[TwoPointCoop] AUTOTEST STEP 75 (line 99): barrier vip timeout=300
+[TwoPointCoop] AUTOTEST PASS 75 barrier vip timeout=300 :: barrier 'vip' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 76 (line 100): expect-same-digest keys=challenges timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 76 expect-same-digest keys=challenges timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 77 (line 101): [host] start-challenge Epidemic critical=0
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] AUTOTEST PASS 77 [host] start-challenge Epidemic critical=0 :: started Epidemic: Abominable Curse [Challenge_Epidemic, ChallengeEpidemicConfig]; active challenges 1 -> 2
+[TwoPointCoop] AUTOTEST STEP 78 (line 104): barrier epidemic timeout=600
+[TwoPointCoop] AUTOTEST PASS 78 barrier epidemic timeout=600 [0.3 s] :: barrier 'epidemic' reached by 2 copies after 0.3 s
+[TwoPointCoop] AUTOTEST STEP 79 (line 105): expect-same-digest keys=challenges timeout=60 critical=0
+[TwoPointCoop] AUTOTEST SKIP 79 expect-same-digest keys=challenges timeout=60 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST SKIP 80 [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 81 (line 108): barrier banner-seen timeout=120
+[TwoPointCoop] AUTOTEST PASS 81 barrier banner-seen timeout=120 [1.7 s] :: barrier 'banner-seen' reached by 2 copies after 1.7 s
+[TwoPointCoop] AUTOTEST SKIP 82 [client] vaccinate critical=0 :: role filter [client] does not match Host
+[TwoPointCoop] AUTOTEST STEP 83 (line 110): [host] wait-days 1 timeout=600
+[TwoPointCoop] AUTOTEST wait-days: clock stuck for 20 s: pausedByUser=False superPaused=True pausedByMenu=False timeScaleIndex=3 pauseTimeMenuOpen=False
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE local action ChallengeResponse (done natively) stage=notice key=cChallenge_Epidemic resp=0 done=1
+[TwoPointCoop] COVER ChallengeResponse p0 ok
+[TwoPointCoop] AUTOTEST wait-days: answered the open message NotificationDynamicMessage (choice 0) with its default choice
+[TwoPointCoop] COVER Vaccinate p1 ok
+[TwoPointCoop] AUTOTEST UI feed: B vaccinated
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 0 index=3 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] AUTOTEST wait-days: clock stuck for 20 s: pausedByUser=False superPaused=True pausedByMenu=False timeScaleIndex=3 pauseTimeMenuOpen=False
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 4 index=3 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE local action ChallengeResponse (done natively) stage=debrief key=cChallenge_Epidemic resp=0 done=1
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=2500 earned=True regular=False room=null balanceBefore=2969706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=300 earned=True regular=False room=null balanceBefore=2972206
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=15200 earned=True regular=False room=null balanceBefore=2972506
+[TwoPointCoop] AUTOTEST wait-days: answered the open message NotificationChallenge 'Contagious Disease Eradicated!': 'Well done! We successfully eradicated the contagious disease. The TPCDC will reward us for our outstanding efforts!' (choice 0) with its default choice
+[TwoPointCoop] PROBE TimelineManager.DayTick date=14/1/1 totalDays=13 balance=2987706
+[TwoPointCoop] AUTOTEST PASS 83 [host] wait-days 1 timeout=600 [41.1 s] :: game hours 304.7 -> 328.7 (day 13, 41.1 real s)
+[TwoPointCoop] AUTOTEST STEP 84 (line 111): barrier vaccinated timeout=300
+[TwoPointCoop] AUTOTEST PASS 84 barrier vaccinated timeout=300 :: barrier 'vaccinated' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 85 (line 112): expect-same-digest keys=people.patients,challenges timeout=90 critical=0
+[TwoPointCoop] AUTOTEST SKIP 85 expect-same-digest keys=people.patients,challenges timeout=90 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 86 (line 114): [host] start-challenge Earthquake_Small critical=0
+[TwoPointCoop] AUTOTEST PASS 86 [host] start-challenge Earthquake_Small critical=0 :: started Small Earthquake [Challenge_Earthquake_Small, ChallengeEarthquakeConfig]; active challenges 1 -> 2
+[TwoPointCoop] AUTOTEST STEP 87 (line 115): [host] wait-days 1 timeout=600
+[TwoPointCoop] PROBE TimelineManager.DayTick date=15/1/1 totalDays=14 balance=2987706
+[TwoPointCoop] AUTOTEST PASS 87 [host] wait-days 1 timeout=600 [1.0 s] :: game hours 331.9 -> 355.9 (day 14, 1.0 real s)
+[TwoPointCoop] AUTOTEST STEP 88 (line 116): barrier quake timeout=600
+[TwoPointCoop] AUTOTEST PASS 88 barrier quake timeout=600 :: barrier 'quake' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 89 (line 117): expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0
+[TwoPointCoop] AUTOTEST SKIP 89 expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0 :: checked on the client
+[TwoPointCoop] AUTOTEST STEP 90 (line 118): [host] speed 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 4 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 90 [host] speed 1 :: TimeScaleIndex=1 (requested 1, clamped by the game) timeScale=1
+[TwoPointCoop] AUTOTEST STEP 91 (line 119): expect-no-resync critical=0
+[TwoPointCoop] AUTOTEST PASS 91 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[TwoPointCoop] AUTOTEST STEP 92 (line 122): [host] set-password coop-secret
+[TwoPointCoop] AUTOTEST PASS 92 [host] set-password coop-secret :: password set
+[TwoPointCoop] AUTOTEST STEP 93 (line 123): barrier pw-set timeout=300
+[TwoPointCoop] AUTOTEST PASS 93 barrier pw-set timeout=300 :: barrier 'pw-set' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST SKIP 94 [B] leave-session timeout=180 critical=0 :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST STEP 95 (line 125): [host] wait-clients 0 timeout=180 critical=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=16/1/1 totalDays=15 balance=2987706
+[TwoPointCoop] [coop] host A: player 1 (B) left: left
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] AUTOTEST PASS 95 [host] wait-clients 0 timeout=180 critical=0 [0.1 s] :: 0 client(s) active
+[TwoPointCoop] AUTOTEST SKIP 96 [B] messages-mark :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 97 [B] join-host password=wrong expect=refused timeout=60 critical=0 :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 98 [B] expect-message "password|refused" timeout=15 critical=0 :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 99 [B] wait-seconds 3 :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 100 [B] join-host password=coop-secret :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 101 [B] wait-session timeout=900 :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST SKIP 102 [B] wait-until in-level timeout=300 :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST STEP 103 (line 133): [host] wait-session timeout=900
+[TwoPointCoop] AUTOTEST UI toast: Warn B left
+[TwoPointCoop] [coop] host A: connection 2 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: connection 2: wrong password
+[TwoPointCoop] [coop] host A: refusing connection 2: The host refused you: wrong password.
+[TwoPointCoop] PROBE TimelineManager.DayTick date=17/1/1 totalDays=16 balance=2987706
+[TwoPointCoop] [coop] host A: connection 3 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] BRIDGE NetIds epoch 1: 173 objects, 10 applicants (10 with data), plots bought 0,1,2,3,4,5,6,7,8,9,10,11,12 of 13, kudosh 110 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 207704 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 213 KB goes as 176 KB (deflated)
+[TwoPointCoop] AUTOTEST UI toast: Good B joined
+[TwoPointCoop] [coop] host A: player 1 (B) loaded and in step
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] [coop] player 1 joined: B
+[TwoPointCoop] AUTOTEST PASS 103 [host] wait-session timeout=900 [8.1 s] :: 1 client(s) active: players 1
+[TwoPointCoop] AUTOTEST STEP 104 (line 134): barrier rejoined timeout=900
+[TwoPointCoop] AUTOTEST PASS 104 barrier rejoined timeout=900 [0.1 s] :: barrier 'rejoined' reached by 2 copies after 0.1 s
+[TwoPointCoop] AUTOTEST STEP 105 (line 135): [host] set-password none
+[TwoPointCoop] AUTOTEST PASS 105 [host] set-password none :: no password
+[TwoPointCoop] AUTOTEST SKIP 106 [B] messages-mark :: role filter [b] does not match Host
+[TwoPointCoop] AUTOTEST STEP 107 (line 139): barrier before-host-quit timeout=300
+[TwoPointCoop] AUTOTEST PASS 107 barrier before-host-quit timeout=300 :: barrier 'before-host-quit' reached by 2 copies after 0.0 s
+[TwoPointCoop] AUTOTEST STEP 108 (line 140): [host] wait-seconds 3
+[TwoPointCoop] AUTOTEST PASS 108 [host] wait-seconds 3 [3.0 s]
+[TwoPointCoop] AUTOTEST STEP 109 (line 141): [host] quit
+[TwoPointCoop] AUTOTEST PASS 109 [host] quit :: quitting the game
+[TwoPointCoop] AUTOTEST TIMING load=0.8 first-step=3.9 level=38.4 session=44.7 join=- end=119.9 steps=116.0
+[TwoPointCoop] AUTOTEST TIMING slowest 41.1 s: 83 [host] wait-days 1 timeout=600 | 37.3 s: 3 [host] new-sandbox balance=3000000 timeout=300 | 8.1 s: 103 [host] wait-session timeout=900 | 5.0 s: 74 [host] wait-seconds 5 | 3.4 s: 5 [host] wait-session timeout=900
+[TwoPointCoop] AUTOTEST AUTOTEST DONE pass=64 fail=0 skip=45
+[TwoPointCoop] [coop] left the session for a deliberate quit (no reconnect)
+Application shutting down
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8752(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8666(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8638(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8609(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8588(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8536(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8506(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8453(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8422(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8391(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8367(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8303(Hospital) balanceBefore=2987706
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=200 earned=False regular=False room=Room#6969(Hospital) balanceBefore=2987706
+12/11/2026 16:32:35 LogEOSRTC(Info): LibRTCCore: Shutting down LibRTC...
+[Manager] Destroying when exit.
+[TwoPointCoop] coop.cfg saved: name=A ip=127.0.0.1 port=7787
+Memory Statistics:
+[ALLOC_TEMP_TLS] TLS Allocator
+  StackAllocators : 
+    [ALLOC_TEMP_MAIN]
+      Peak usage frame count: [0-1.0 KB]: 756 frames, [1.0 KB-2.0 KB]: 1 frames, [2.0 KB-4.0 KB]: 6 frames, [8.0 KB-16.0 KB]: 5 frames, [16.0 KB-32.0 KB]: 6 frames, [32.0 KB-64.0 KB]: 42 frames, [64.0 KB-128.0 KB]: 2285 frames, [128.0 KB-256.0 KB]: 41 frames, [256.0 KB-0.5 MB]: 4 frames, [0.5 MB-1.0 MB]: 12 frames, [1.0 MB-2.0 MB]: 1 frames, [4.0 MB-8.0 MB]: 8 frames
+      Initial Block Size 4.0 MB
+      Current Block Size 7.9 MB
+      Peak Allocated Bytes 7.9 MB
+      Overflow Count 82
+    [ALLOC_TEMP_Loading.AsyncRead]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 264 B
+      Overflow Count 0
+    [ALLOC_TEMP_Loading.PreloadManager]
+      Initial Block Size 256.0 KB
+      Current Block Size 0.5 MB
+      Peak Allocated Bytes 502.3 KB
+      Overflow Count 155689
+    [ALLOC_TEMP_Background Job.Worker 8]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 9]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 0]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 107.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 10]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 14]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 2.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 6]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 12]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_EnlightenWorker] x 6
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 15]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 1]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 2]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 7]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_UnityGfxDeviceWorker]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 23.9 KB
+      Overflow Count 0
+    [ALLOC_TEMP_NavMesh Builder.Worker 0]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 5]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_AssetGarbageCollectorHelper] x 11
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 0 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 13]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 1]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 52.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 11]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 3]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 2.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 0]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.4 KB
+      Overflow Count 0
+    [ALLOC_TEMP_CloudJob.Worker 0]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 3.2 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 4]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_BatchDeleteObjects]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+[ALLOC_DEFAULT] Dual Thread Allocator
+  Peak main deferred allocation count 14753
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 191790
+        32B: 75 Subsections = 38400 buckets. Failed count: 477037
+        48B: 20 Subsections = 6826 buckets. Failed count: 2957268
+        64B: 40 Subsections = 10240 buckets. Failed count: 2048772
+        80B: 26 Subsections = 5324 buckets. Failed count: 114122
+        96B: 3 Subsections = 512 buckets. Failed count: 143960
+        112B: 2 Subsections = 292 buckets. Failed count: 193772
+        128B: 3 Subsections = 384 buckets. Failed count: 169324
+    [ALLOC_DEFAULT_MAIN]
+      Peak usage frame count: [16.0 MB-32.0 MB]: 737 frames, [32.0 MB-64.0 MB]: 52 frames, [256.0 MB-0.50 GB]: 2378 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 25
+      Peak Allocated memory 391.2 MB
+      Peak Large allocation bytes 50.2 MB
+    [ALLOC_DEFAULT_THREAD]
+      Peak usage frame count: [4.0 MB-8.0 MB]: 426 frames, [8.0 MB-16.0 MB]: 5 frames, [16.0 MB-32.0 MB]: 1 frames, [32.0 MB-64.0 MB]: 228 frames, [64.0 MB-128.0 MB]: 2507 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 6
+      Peak Allocated memory 113.3 MB
+      Peak Large allocation bytes 68.0 MB
+[ALLOC_TEMP_JOB_1_FRAME]
+  Initial Block Size 2.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_2_FRAMES]
+  Initial Block Size 2.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_4_FRAMES (JobTemp)]
+  Initial Block Size 2.0 MB
+  Used Block Count 14
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_ASYNC (Background)]
+  Initial Block Size 1.0 MB
+  Used Block Count 29
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_GFX] Dual Thread Allocator
+  Peak main deferred allocation count 4
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 191790
+        32B: 75 Subsections = 38400 buckets. Failed count: 477037
+        48B: 20 Subsections = 6826 buckets. Failed count: 2957268
+        64B: 40 Subsections = 10240 buckets. Failed count: 2048772
+        80B: 26 Subsections = 5324 buckets. Failed count: 114122
+        96B: 3 Subsections = 512 buckets. Failed count: 143960
+        112B: 2 Subsections = 292 buckets. Failed count: 193772
+        128B: 3 Subsections = 384 buckets. Failed count: 169324
+    [ALLOC_GFX_MAIN]
+      Peak usage frame count: [4.0 MB-8.0 MB]: 789 frames, [8.0 MB-16.0 MB]: 10 frames, [16.0 MB-32.0 MB]: 1 frames, [32.0 MB-64.0 MB]: 42 frames, [64.0 MB-128.0 MB]: 2325 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 5
+      Peak Allocated memory 77.4 MB
+      Peak Large allocation bytes 0 B
+    [ALLOC_GFX_THREAD]
+      Peak usage frame count: [128.0 KB-256.0 KB]: 588 frames, [4.0 MB-8.0 MB]: 1 frames, [32.0 MB-64.0 MB]: 1 frames, [64.0 MB-128.0 MB]: 1 frames, [128.0 MB-256.0 MB]: 2565 frames, [256.0 MB-0.50 GB]: 11 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 18
+      Peak Allocated memory 273.0 MB
+      Peak Large allocation bytes 0 B
+[ALLOC_CACHEOBJECTS] Dual Thread Allocator
+  Peak main deferred allocation count 176019
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 191790
+        32B: 75 Subsections = 38400 buckets. Failed count: 477037
+        48B: 20 Subsections = 6826 buckets. Failed count: 2957268
+        64B: 40 Subsections = 10240 buckets. Failed count: 2048772
+        80B: 26 Subsections = 5324 buckets. Failed count: 114122
+        96B: 3 Subsections = 512 buckets. Failed count: 143960
+        112B: 2 Subsections = 292 buckets. Failed count: 193772
+        128B: 3 Subsections = 384 buckets. Failed count: 169324
+    [ALLOC_CACHEOBJECTS_MAIN]
+      Peak usage frame count: [0.50 GB-1.00 GB]: 3167 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 161
+      Peak Allocated memory 0.88 GB
+      Peak Large allocation bytes 370.6 MB
+    [ALLOC_CACHEOBJECTS_THREAD]
+      Peak usage frame count: [64.0 KB-128.0 KB]: 1 frames, [128.0 KB-256.0 KB]: 1 frames, [256.0 KB-0.5 MB]: 1 frames, [0.5 MB-1.0 MB]: 576 frames, [1.0 MB-2.0 MB]: 2 frames, [4.0 MB-8.0 MB]: 1 frames, [8.0 MB-16.0 MB]: 5 frames, [32.0 MB-64.0 MB]: 4 frames, [64.0 MB-128.0 MB]: 1 frames, [128.0 MB-256.0 MB]: 1 frames, [256.0 MB-0.50 GB]: 2574 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 102
+      Peak Allocated memory 400.8 MB
+      Peak Large allocation bytes 25.3 MB
+[ALLOC_TYPETREE] Dual Thread Allocator
+  Peak main deferred allocation count 0
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 191790
+        32B: 75 Subsections = 38400 buckets. Failed count: 477037
+        48B: 20 Subsections = 6826 buckets. Failed count: 2957268
+        64B: 40 Subsections = 10240 buckets. Failed count: 2048772
+        80B: 26 Subsections = 5324 buckets. Failed count: 114122
+        96B: 3 Subsections = 512 buckets. Failed count: 143960
+        112B: 2 Subsections = 292 buckets. Failed count: 193772
+        128B: 3 Subsections = 384 buckets. Failed count: 169324
+    [ALLOC_TYPETREE_MAIN]
+      Peak usage frame count: [4.0 KB-8.0 KB]: 789 frames, [8.0 KB-16.0 KB]: 13 frames, [16.0 KB-32.0 KB]: 9 frames, [32.0 KB-64.0 KB]: 2356 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 40.3 KB
+      Peak Large allocation bytes 0 B
+    [ALLOC_TYPETREE_THREAD]
+      Peak usage frame count: [4.0 KB-8.0 KB]: 604 frames, [16.0 KB-32.0 KB]: 105 frames, [256.0 KB-0.5 MB]: 2458 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 365.5 KB
+      Peak Large allocation bytes 0 B
