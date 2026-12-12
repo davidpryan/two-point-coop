@@ -264,6 +264,16 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 if (order == "queue")
                 {
+                    // a reception queue first (where patients wait most in a young hospital), then a room's queue
+                    var ci = p.GetComponent<CharacterCheckInComponent>();
+                    var rc = ci == null ? null : ci.Reception;
+                    if (rc != null && rc.GetQueuePosition(p) > 0)
+                    {
+                        QueueSpot b0 = QueueSpot.Of(p);
+                        rc.ChangeQueuePosition(p, 0);
+                        QueueSpot.RaiseIfMoved(b0);
+                        return true;
+                    }
                     Room room = p.QueuingAtRoom;
                     if (room == null || room.PositionInQueue(p) <= 0) return false;
                     QueueSpot before = QueueSpot.Of(p);

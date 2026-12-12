@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Test bot (coop-events rerun): a lost race with expect=either now skips (it waited for a request that was never sent); `patient-order queue` also moves a patient in a reception queue; new `seed-letter` (host: the game's own no-diagnosis-room path makes a diagnosis letter on demand; the client answers it) and `ready-promotion` (every copy) so `promote` has someone to promote.
+
 ## Hospital 0.14.30
 
 - When the host's game is held by an open message, such as an epidemic notice, the client's banner now says "Paused until the host answers "<title>"." For a menu or the map it says "Paused while the host has a menu or the map open." It shows after 2 s.
