@@ -185,7 +185,7 @@ namespace TwoPointCoop.Mod.Net
                 session.HostLifecycle += (k, txt) =>
                 {
                     bridge.OnHostLifecycle(k, txt);
-                    if (k == "away") CoopUi.Toast("Host: " + txt + ". Waiting for it...", ToastKind.Warn);
+                    if (k == "away") CoopUi.Toast(char.ToUpperInvariant(txt[0]) + txt.Substring(1) + ". Waiting for it...", ToastKind.Warn);
                     else if (k == "back") CoopUi.Toast("The host is back", ToastKind.Good);
                 };
             }
@@ -256,7 +256,7 @@ namespace TwoPointCoop.Mod.Net
                 {
                     var plan = RoomPlan.FromBytes(a.Blob);
                     if (plan == null) return null;
-                    return LocalRoomName(plan.RoomDef) ?? ActivityText.Clean(plan.RoomDef);
+                    return LocalRoomName(plan.RoomDef) ?? ActivityText.RoomFallback(plan.RoomDef);
                 }
                 if (a.Kind == ActionKind.PlaceItem) return LocalItemName(a.Get("def"));
                 var gb = GameBridge.Instance;
@@ -266,13 +266,24 @@ namespace TwoPointCoop.Mod.Net
                     {
                         var st = gb == null || string.IsNullOrEmpty(a.Get("staff")) ? null : gb.Find<TH20.Staff>(a.Get("staff"));
                         string nm = st == null ? null : st.Name;
-                        return string.IsNullOrEmpty(nm) ? null : nm;
+                        if (string.IsNullOrEmpty(nm)) return null;
+                        if (a.Kind == ActionKind.AssignStaffJob && !string.IsNullOrEmpty(a.Get("pos")))
+                        {
+                            try
+                            {
+                                var rm = Game.WorldState.GetRoomAtWorldCoord(Inv.V(a.Get("pos")), true, false);
+                                string rn = rm == null || rm.Definition == null ? null : rm.Definition.GetLocalisedName();
+                                if (!ActivityText.IsMissing(rn)) return nm + "\u0001" + rn;
+                            }
+                            catch (Exception) { }
+                        }
+                        return nm;
                     }
                     case ActionKind.RoomCosmetic: case ActionKind.RoomSetting:
                     {
                         var rm = gb == null || string.IsNullOrEmpty(a.Get("room")) ? null : gb.Find<TH20.Room>(a.Get("room"));
                         string nm = rm == null || rm.Definition == null ? null : rm.Definition.GetLocalisedName();
-                        return string.IsNullOrEmpty(nm) ? null : nm;
+                        return ActivityText.IsMissing(nm) ? null : nm;
                     }
                     case ActionKind.SetPrice: return LocalPriceName(a.Get("type"), a.Get("def"));
                 }
@@ -286,7 +297,7 @@ namespace TwoPointCoop.Mod.Net
         {
             var d = string.IsNullOrEmpty(key) ? null : Defs.Find<TH20.RoomDefinition>(key);
             string n = d == null ? null : d.GetLocalisedName();
-            return string.IsNullOrEmpty(n) ? null : n;
+            return ActivityText.IsMissing(n) ? null : n;
         }
 
         /// <summary>The player-facing name of a price-modifier definition (an illness, treatment...): its LocalisedString Name, null when unknown.</summary>
@@ -309,7 +320,7 @@ namespace TwoPointCoop.Mod.Net
         {
             var d = string.IsNullOrEmpty(key) ? null : Defs.Find<TH20.RoomItemDefinition>(key);
             string n = d == null ? null : d.ToLocalisedString();
-            return string.IsNullOrEmpty(n) ? null : n;
+            return ActivityText.IsMissing(n) ? null : n;
         }
 
         readonly PauseFeedGate _pauseFeed = new PauseFeedGate(10.0);

@@ -262,8 +262,8 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.RoboJanitor: case ActionKind.RenameCharacter: case ActionKind.ChallengeResponse: case ActionKind.ObjectiveAccept: case ActionKind.RejectApplicant:
                     return null;
                 case ActionKind.BuildRoom: return "built " + Art(n, "a room");
-                case ActionKind.EditRoom: return "edited " + Art(n, "a room");
-                case ActionKind.DeleteRoom: return "sold a room";
+                case ActionKind.EditRoom: return "edited " + (string.IsNullOrEmpty(n) ? "a room" : The(n));
+                case ActionKind.DeleteRoom: return string.IsNullOrEmpty(n) ? "sold a room" : "sold " + The(n);
                 case ActionKind.PlaceItem: return "placed " + Art(n, "an item");
                 case ActionKind.MoveItem: return "moved an item";
                 case ActionKind.SellItem: return "sold an item";
@@ -274,7 +274,15 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.SetSalary: return "changed a salary";
                 case ActionKind.TrainStaff: return a.Get("cancel") == "1" ? "cancelled a training course" : "sent staff to train";
                 case ActionKind.PromoteStaff: return "promoted a staff member";
-                case ActionKind.AssignStaffJob: return string.IsNullOrEmpty(n) ? "gave staff a job" : "gave " + n + " a job";
+                case ActionKind.AssignStaffJob:
+                {
+                    // the game side may add the room the staff member was dropped in: "name\u0001room"
+                    string who = n, where = null;
+                    int sep = n == null ? -1 : n.IndexOf('\u0001');
+                    if (sep >= 0) { who = n.Substring(0, sep); where = n.Substring(sep + 1); }
+                    if (string.IsNullOrEmpty(who)) return string.IsNullOrEmpty(where) ? "gave staff a job" : "put a staff member in " + The(where);
+                    return string.IsNullOrEmpty(where) ? "gave " + who + " a job" : "put " + who + " to work in " + The(where);
+                }
                 case ActionKind.StaffResign: return "had a staff member resign";
                 case ActionKind.StaffJobs: return string.IsNullOrEmpty(n) ? "changed staff jobs" : "changed the jobs of " + n;
                 case ActionKind.StaffOutfit: return string.IsNullOrEmpty(n) ? "changed an outfit" : "changed the outfit of " + n;
@@ -304,7 +312,38 @@ namespace TwoPointCoop.Core.Coop
         {
             if (string.IsNullOrEmpty(noun)) return dflt;
             if (noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase)) return noun;   // "Toilets", "Wards": plural, no article
-            return ("AEIOUaeiou".IndexOf(noun[0]) >= 0 ? "an " : "a ") + noun;
+            return (AnSound(noun) ? "an " : "a ") + noun;
+        }
+
+        /// <summary>True when the word is spoken with a vowel sound: vowels, plus "X-Ray" ("ex"); "Uni..." / "One" are spoken with a consonant.</summary>
+        public static bool AnSound(string noun)
+        {
+            if (string.IsNullOrEmpty(noun)) return false;
+            if (noun.StartsWith("x", StringComparison.OrdinalIgnoreCase)) return true;
+            if (noun.StartsWith("uni", StringComparison.OrdinalIgnoreCase) || noun.StartsWith("one", StringComparison.OrdinalIgnoreCase) || noun.StartsWith("use", StringComparison.OrdinalIgnoreCase)) return false;
+            return "AEIOUaeiou".IndexOf(noun[0]) >= 0;
+        }
+
+        /// <summary>A localised name that can be shown: empty or "&lt;!-Missing Translation []-!&gt;" text gives a readable name made from the
+        /// definition key / type instead ("ChallengeElectricityConfig" -> "Electricity"); null when neither is usable.</summary>
+        public static string SafeName(string localised, string fallbackKey)
+        {
+            if (!IsMissing(localised)) return localised.Trim();
+            string k = Clean(fallbackKey);
+            foreach (string pre in new[] { "Challenge ", "Config " }) if (k.StartsWith(pre, StringComparison.Ordinal) && k.Length > pre.Length) k = k.Substring(pre.Length);
+            foreach (string suf in new[] { " Config", " Definition", " Challenge" }) if (k.EndsWith(suf, StringComparison.Ordinal) && k.Length > suf.Length) k = k.Substring(0, k.Length - suf.Length);
+            return k.Length == 0 ? null : k;
+        }
+
+        /// <summary>True for empty text or the game's "&lt;!-Missing Translation []-!&gt;" placeholder.</summary>
+        public static bool IsMissing(string localised) { string l = (localised ?? "").Trim(); return l.Length == 0 || l.IndexOf("Missing Translation", StringComparison.OrdinalIgnoreCase) >= 0 || l.StartsWith("<!-", StringComparison.Ordinal); }
+
+        /// <summary>Room type keys whose bare word is not a room name: "Training" -> "Training Room".</summary>
+        public static string RoomFallback(string key)
+        {
+            string c = Clean(key);
+            switch (c) { case "Training": case "Research": case "Marketing": case "Staff": case "Ward": return c == "Ward" ? c : c + " Room"; }
+            return c;
         }
 
         /// <summary>"the Ward"; plural names ("Toilets") get no article, a name already starting with "the" is left alone.</summary>

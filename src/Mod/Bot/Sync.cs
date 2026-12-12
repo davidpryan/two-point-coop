@@ -147,6 +147,9 @@ namespace TwoPointCoop.Mod.Bot
             string[] keys = c.Line.Opt("keys", "balance,rooms,items,staff").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
             if (c.First) { c.State["id"] = ++_nextId; c.State["tries"] = 0; c.State["next"] = 0f; }
             long id = c.Get<long>("id");
+            // the session is over (the host quit or ended it): no reply can come, so fail now instead of waiting out the timeout
+            // (PC run coop-random -Net bad-link: a 90 s wait after "The host ended the co-op session")
+            if (s.State == TwoPointCoop.Core.Coop.ClientState.Closed) return StepResult.Fail("the co-op session is closed (" + Net.CoopRunner.Phase + ")");
             if (!Ops.InLevel() || !s.InStep) { c.Note = "client not in step (" + s.State + "); " + Net.CoopRunner.Phase; c.State["next"] = c.Elapsed + 0.25f; return StepResult.Pending; }
             if (ReplyId == id)
             {
