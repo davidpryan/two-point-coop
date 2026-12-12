@@ -388,7 +388,9 @@ namespace TwoPointCoop.Core.Net
         {
             try
             {
-                var stream = c.Client.GetStream();
+                // Read through a buffer: a burst of small messages (each a 4-byte length and its body) is one socket read
+                // instead of two per message. Reads only; the send thread writes to the socket's own stream.
+                var stream = new BufferedStream(c.Client.GetStream(), 64 * 1024);
                 var header = new byte[4];
                 MemoryStream bulk = null;
                 byte[] sliceBuf = null;   // one buffer for every slice of this connection, grown when a larger one comes (was a new array per slice)
@@ -427,11 +429,21 @@ namespace TwoPointCoop.Core.Net
             Close(c, true);
         }
 
+        /// <summary>
+        /// How many bytes of queued priority messages the send thread packs into one socket write. With NoDelay on, every
+        /// write leaves as its own packet: a 4-byte length and its message used to be two writes (two packets, the first
+        /// with 4 bytes of data), and a burst of small messages (host state, decisions, a digest) one pair each. Packing
+        /// them keeps the bytes and their order exactly as before and sends fewer, fuller packets.
+        /// </summary>
+        public static int CoalesceBytes = 16 * 1024;
+
         void SendLoop(Conn c)
         {
             try
             {
                 var stream = c.Client.GetStream();
+                var buf = new byte[64 * 1024];   // one write's worth: queued priority messages, or one bulk slice, with their length words
+                int used = 0;
                 byte[] current = null;   // the bulk message being written, slice by slice
                 int offset = 0;
                 while (c.Closed == 0 && !_disposed)
@@ -440,9 +452,15 @@ namespace TwoPointCoop.Core.Net
                     if (c.Priority.TryDequeue(out payload))
                     {
                         c.Writing = true;
-                        stream.Write(BitConverter.GetBytes(payload.Length), 0, 4);
-                        stream.Write(payload, 0, payload.Length);
-                        Interlocked.Add(ref c.PriorityBytes, -payload.Length);
+                        long written = 0;
+                        do
+                        {
+                            Pack(stream, buf, ref used, payload.Length, payload, 0, payload.Length);
+                            written += payload.Length;
+                        }
+                        while (used < CoalesceBytes && c.Priority.TryDequeue(out payload));
+                        if (used > 0) { stream.Write(buf, 0, used); used = 0; }
+                        Interlocked.Add(ref c.PriorityBytes, -written);
                         c.Writing = false;
                         continue;
                     }
@@ -452,8 +470,8 @@ namespace TwoPointCoop.Core.Net
                         int n = Math.Min(Math.Max(1024, SliceBytes), current.Length - offset);
                         bool last = offset + n >= current.Length;
                         int header = BulkFlag | (last ? LastFlag : 0) | n;
-                        stream.Write(BitConverter.GetBytes(header), 0, 4);
-                        stream.Write(current, offset, n);
+                        Pack(stream, buf, ref used, header, current, offset, n);
+                        if (used > 0) { stream.Write(buf, 0, used); used = 0; }
                         offset += n;
                         Interlocked.Add(ref c.BulkBytes, -n);
                         if (last) current = null;
@@ -467,6 +485,24 @@ namespace TwoPointCoop.Core.Net
             catch (SocketException) { }
             catch (InvalidOperationException) { }
             Close(c, true);
+        }
+
+        /// <summary>
+        /// Appends a length word and data[off..off+n) to buf for one later write. When they do not fit, what buf holds is
+        /// written first; data larger than buf goes out as buf's worth (with its length word) plus the rest in one write.
+        /// The bytes on the wire are the same as writing the word and the data one after the other.
+        /// </summary>
+        internal static void Pack(Stream s, byte[] buf, ref int used, int word, byte[] data, int off, int n)
+        {
+            if (used + 4 + n > buf.Length && used > 0) { s.Write(buf, 0, used); used = 0; }
+            buf[used] = (byte)word; buf[used + 1] = (byte)(word >> 8); buf[used + 2] = (byte)(word >> 16); buf[used + 3] = (byte)(word >> 24);   // little-endian, as BitConverter on the reading end
+            used += 4;
+            if (used + n <= buf.Length) { Buffer.BlockCopy(data, off, buf, used, n); used += n; return; }
+            int first = buf.Length - used;
+            Buffer.BlockCopy(data, off, buf, used, first);
+            s.Write(buf, 0, buf.Length);
+            used = 0;
+            s.Write(data, off + first, n - first);
         }
 
         static bool ReadExact(Stream s, byte[] buf, int count)

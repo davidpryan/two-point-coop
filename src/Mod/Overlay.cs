@@ -26,6 +26,9 @@ namespace TwoPointCoop.Mod
 
         void OnGUI()
         {
+            // Only labels and textures, no controls: nothing to do on Layout or input events, which OnGUI also gets
+            // (two or more calls a frame). Drawing once per frame, on Repaint, looks the same.
+            if (Event.current == null || Event.current.type != EventType.Repaint) return;
             try
             {
                 Camera cam = Camera.main;
