@@ -6,6 +6,16 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.31
+
+- Feed wording: "an X-Ray". "the GP's Office" is used when editing or deleting an existing room. Room names now show as display names, e.g. "Training Room". "B put Dr_Coop to work in the GP's Office".
+- A refusal that came during a catch-up now reads "your game was catching up with the host; try again".
+- Fixed the doubled "Host: the host" text.
+- The desync report toast shows only the file name.
+- A repeated identical toast is shown once.
+- Missing-translation text in names is replaced with a readable name.
+- Test bot: `expect-same-digest` fails at once when the session has closed. coop-random ends with a barrier before the host quits, which fixes a slow-link end race.
+
 ## Hospital 0.14.30
 
 - When the host's game is held by an open message, such as an epidemic notice, the client's banner now says "Paused until the host answers "<title>"." For a menu or the map it says "Paused while the host has a menu or the map open." It shows after 2 s.
