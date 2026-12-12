@@ -1,0 +1,78 @@
+# Two copies: A=host, B=client. A career level (the last actions no sandbox can reach): kudosh purchases with locked items, a plot's
+# challenge, and optional objective offers. load-level first = the first career level in the game's list (load-level logs every
+# id; pass another id or index to pick one). Each part ends with a digest compare.
+# Run: .\run-autotest.ps1 -Scenario coop-career -Names A,B -Deploy -Port 7787 -TimeoutMinutes 50. Test copies only: the host's
+# career progress on copy A changes. Written against the decompile, never run in the game.
+log coop-career starting as %role
+[host] load-level first timeout=300
+[host] wait-until in-level timeout=120
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+section body   # what "include coop-career" takes
+[host] set-money 2000000 critical=0
+[host] build-room GPOffice auto 5 5 critical=0
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] place-item Reception auto 0 critical=0
+[host] fill-applicants Doctor 2 critical=0
+[host] hire Doctor room=GPOffice timeout=300 critical=0
+[host] fill-applicants Nurse 1 critical=0
+[host] hire Nurse timeout=300 critical=0
+[host] fill-applicants Assistant 1 critical=0
+[host] hire Assistant timeout=300 critical=0
+[host] open-hospital critical=0
+barrier staged timeout=600
+expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0
+
+# (1) kudosh: the host gets some, the client buys a locked item with it, then the host buys one (KudoshUnlock both ways)
+[host] award-kudosh 500 critical=0
+[host] wait-seconds 3
+barrier kudosh timeout=300
+expect-same-digest keys=kudosh timeout=60 critical=0
+[client] kudosh-unlock critical=0
+[host] wait-seconds 3
+barrier bought1 timeout=300
+expect-same-digest keys=kudosh,balance timeout=60 critical=0
+[host] kudosh-unlock critical=0
+[host] wait-seconds 3
+barrier bought2 timeout=300
+expect-same-digest keys=kudosh,balance timeout=60 critical=0
+# both buy at once with only enough kudosh for one (the second is refused or finds nothing affordable)
+[client] kudosh-unlock expect=either critical=0
+[host] kudosh-unlock critical=0
+[host] wait-seconds 3
+barrier bought3 timeout=300
+expect-same-digest keys=kudosh,balance timeout=60 critical=0
+
+# (2) a plot's challenge started by the client (PlotChallenge), then one by the host
+[client] plot-challenge wait=10 critical=0
+[host] wait-seconds 3
+barrier plot1 timeout=300
+expect-same-digest keys=objectives,world.plots timeout=60 critical=0
+[host] plot-challenge wait=10 critical=0
+[host] wait-seconds 3
+barrier plot2 timeout=300
+expect-same-digest keys=objectives,world.plots timeout=60 critical=0
+
+# (3) optional objective offers arrive over game days: the client accepts the first one (ObjectiveAccept)
+[host] speed 3
+[client] accept-objective wait=600 timeout=660 critical=0
+[host] wait-days 3 timeout=900
+barrier offers timeout=900
+expect-same-digest keys=objectives,balance timeout=90 critical=0
+[host] speed 1
+
+# (4) a short random block on a career level (different unlocks, plots and level script from a sandbox)
+[host] random-actions n=25 seed=201
+[client] random-actions n=25 seed=201
+barrier r-career timeout=1800
+edit-room GPOffice cancel critical=0
+[host] pause off
+[host] wait-seconds 5
+barrier r-career-settle timeout=300
+expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh timeout=90 critical=0
+expect-no-resync critical=0
+section end
+quit
