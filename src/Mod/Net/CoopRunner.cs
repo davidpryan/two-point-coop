@@ -200,12 +200,13 @@ namespace TwoPointCoop.Mod.Net
             session.ClientActionRefused += (a, nm, why) =>
             {
                 if (CoopText.IsSilentRefusal(a, why)) return;
+                Log.Write("[coop] refused " + a.Kind + " from player " + a.Player + ": " + why);
                 float tnow = Time.realtimeSinceStartup;
                 if (tnow - _lastRefusalFeed < 2f) return;   // a refused action can repeat (a drag, a held key): one quiet line per 2 s
                 _lastRefusalFeed = tnow;
                 string shown = why.StartsWith("the host has not allowed you to ", StringComparison.Ordinal)
                     ? "isn't allowed to " + why.Substring("the host has not allowed you to ".Length) + " (" + CoopText.Nice(a.Kind.ToString()) + " refused)"   // the host's own screen: not "you"
-                    : "had a " + CoopText.Nice(a.Kind.ToString()) + " request refused: " + why;
+                    : CoopText.RefusalLine(a, why);
                 CoopUi.Activity(a.Player, nm, shown);
             };
             session.ChatReceived += (from, nm, text) => CoopUi.ChatIn(from, nm, text);
@@ -286,7 +287,7 @@ namespace TwoPointCoop.Mod.Net
                         string nm = rm == null || rm.Definition == null ? null : rm.Definition.GetLocalisedName();
                         return ActivityText.IsMissing(nm) ? null : nm;
                     }
-                    case ActionKind.DeleteRoom: case ActionKind.SellItem: case ActionKind.OpenCloseRoom:
+                    case ActionKind.DeleteRoom: case ActionKind.SellItem: case ActionKind.MoveItem: case ActionKind.OpenCloseRoom:
                     {
                         string nm = a.Get("nm");   // the origin copy names it (a sold room / item is gone by now)
                         if (!string.IsNullOrEmpty(nm)) return nm;

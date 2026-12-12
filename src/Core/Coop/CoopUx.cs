@@ -265,7 +265,7 @@ namespace TwoPointCoop.Core.Coop
                 case ActionKind.EditRoom: return "edited " + (string.IsNullOrEmpty(n) ? "a room" : The(n));
                 case ActionKind.DeleteRoom: return string.IsNullOrEmpty(n) ? "sold a room" : "sold " + The(n);
                 case ActionKind.PlaceItem: return "placed " + Art(n, "an item");
-                case ActionKind.MoveItem: return "moved an item";
+                case ActionKind.MoveItem: return string.IsNullOrEmpty(n) ? "moved an item" : "moved " + The(n);
                 case ActionKind.SellItem: return string.IsNullOrEmpty(n) ? "sold an item" : "sold " + Art(n, "an item");
                 case ActionKind.BuyPlot: return "bought a plot";
                 case ActionKind.SellPlot: return "sold a plot";
@@ -314,6 +314,8 @@ namespace TwoPointCoop.Core.Coop
             if (noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase)) return noun;   // "Toilets", "Wards": plural, no article
             return (AnSound(noun) ? "an " : "a ") + noun;
         }
+
+        public static string AOrAn(string noun) { return (AnSound(noun) ? "an " : "a ") + noun; }
 
         /// <summary>True when the word is spoken with a vowel sound: vowels, plus "X-Ray" ("ex"); "Uni..." / "One" are spoken with a consonant.</summary>
         public static bool AnSound(string noun)
@@ -421,7 +423,7 @@ namespace TwoPointCoop.Core.Coop
     /// state, after the player's time state has been stable for <see cref="QuietSeconds"/>. A burst that ends where it started shows nothing.</summary>
     public sealed class TimeFeedFold
     {
-        sealed class St { public string Name = ""; public double Last = double.NegativeInfinity; public bool PauseDirty, SpeedDirty; public bool? PauseStart, PauseNow, PauseKnown; public string SpeedStart, SpeedNow, SpeedKnown; }
+        sealed class St { public string Name = ""; public double Last = double.NegativeInfinity; public bool PauseDirty, SpeedDirty; public bool? PauseStart, PauseNow, PauseKnown; public string SpeedStart, SpeedNow, SpeedKnown; public Dictionary<string, string[]> Pol = new Dictionary<string, string[]>(); }   // Pol: setting -> [start (null = unknown), now, known]
         readonly Dictionary<int, St> _p = new Dictionary<int, St>();
         public double QuietSeconds;
         public TimeFeedFold(double quietSeconds) { QuietSeconds = quietSeconds; }
@@ -429,9 +431,18 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Records a SetPause / SetSpeed action (other kinds are ignored). Returns true when it was taken.</summary>
         public bool Add(int player, string name, PlayerAction a, double now)
         {
-            if (a == null || (a.Kind != ActionKind.SetPause && a.Kind != ActionKind.SetSpeed) || a.Get("sys") == "1") return false;
+            if (a == null || (a.Kind != ActionKind.SetPause && a.Kind != ActionKind.SetSpeed && a.Kind != ActionKind.HospitalPolicy) || a.Get("sys") == "1") return false;
+            if (a.Kind == ActionKind.HospitalPolicy && (string.IsNullOrEmpty(a.Get("name")) || a.Get("value") == null)) return false;
             St s; if (!_p.TryGetValue(player, out s)) _p[player] = s = new St();
             s.Name = name ?? ""; s.Last = now;
+            if (a.Kind == ActionKind.HospitalPolicy)
+            {
+                string key = a.Get("name"), v = a.Get("value"); string[] ps;
+                if (!s.Pol.TryGetValue(key, out ps)) s.Pol[key] = ps = new string[] { null, null, null };
+                if (ps[1] == null) ps[0] = ps[2] ?? (v == "1" ? "0" : v == "0" ? "1" : null);   // a toggle's start is the other state
+                ps[1] = v;
+                return true;
+            }
             if (a.Kind == ActionKind.SetPause)
             {
                 bool paused = a.Get("paused") == "1";
@@ -455,11 +466,16 @@ namespace TwoPointCoop.Core.Coop
             foreach (var kv in _p)
             {
                 var s = kv.Value;
-                if (!(s.PauseDirty || s.SpeedDirty) || now - s.Last < QuietSeconds && now >= s.Last) continue;
+                if (!(s.PauseDirty || s.SpeedDirty || PolDirty(s)) || now - s.Last < QuietSeconds && now >= s.Last) continue;
                 if (s.PauseDirty)
                 {
                     if (s.PauseNow != s.PauseStart) res.Add(new ActivityEntry { Player = kv.Key, Name = s.Name, Text = s.PauseNow == true ? "paused" : "resumed" });
                     s.PauseKnown = s.PauseNow; s.PauseDirty = false;
+                }
+                if (PolDirty(s))
+                {
+                    foreach (var pk in s.Pol) if (pk.Value[1] != null && pk.Value[1] != pk.Value[0]) res.Add(new ActivityEntry { Player = kv.Key, Name = s.Name, Text = "changed the " + ActivityText.PolicyName(pk.Key) + " policy" });
+                    foreach (var pk in s.Pol) { pk.Value[2] = pk.Value[1]; pk.Value[1] = null; }
                 }
                 if (s.SpeedDirty)
                 {
@@ -469,6 +485,7 @@ namespace TwoPointCoop.Core.Coop
             }
             return res;
         }
+        static bool PolDirty(St s) { foreach (var pk in s.Pol) if (pk.Value[1] != null) return true; return false; }
         public void Clear() { _p.Clear(); }
     }
 

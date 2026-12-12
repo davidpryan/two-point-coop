@@ -78,6 +78,18 @@ static class UxTest
         Check(ActivityText.Describe(Act(ActionKind.StaffJobs), a => "Sam") == "changed the jobs of Sam" && ActivityText.Describe(Act(ActionKind.StaffOutfit), a => "Sam") == "changed the outfit of Sam", "staff jobs / outfit name the staff member");
         Check(ActivityText.Describe(Act(ActionKind.RoomCosmetic), a => "Ward") == "redecorated the Ward" && ActivityText.Describe(Act(ActionKind.RoomCosmetic), a => "Toilets") == "redecorated Toilets" && ActivityText.Describe(Act(ActionKind.RoomSetting), a => "Ward") == "changed a setting of the Ward", "room cosmetic / setting name the room");
         Check(ActivityText.Describe(Act(ActionKind.DlcAction, "op", "elec")) == "changed the electricity supply" && ActivityText.Describe(Act(ActionKind.DlcAction, "op", "pest")) == "used pest control" && ActivityText.Describe(Act(ActionKind.DlcAction, "op", "amb", "mode", "1")) == "dispatched an ambulance" && ActivityText.Describe(Act(ActionKind.DlcAction)) == "used a DLC feature", "DLC action by op");
+        Check(ActivityText.Describe(Act(ActionKind.MoveItem), a => "Bench") == "moved the Bench" && ActivityText.Describe(Act(ActionKind.MoveItem)) == "moved an item", "move names the item");
+        Check(CoopText.RefusalLine(Act(ActionKind.EditLock), "x") == "had an edit lock request refused: x" && CoopText.RefusalLine(Act(ActionKind.HireStaff), "no") == "had a hire staff request refused: no", "refusal article a/an");
+        Check(CoopText.RefusalLine(Act(ActionKind.MoveItem, "nm", "Bench"), "invalid placement: Invalid start location(s)") == "couldn't move the Bench there" && CoopText.RefusalLine(Act(ActionKind.PlaceItem), "invalid placement: x") == "couldn't place the item there", "invalid placement in plain words");
+        { var tf = new TimeFeedFold(3);
+          Func<string,PlayerAction> Q = v => Act(ActionKind.HospitalPolicy, "name", "StaffLeaveRooms", "value", v);
+          for (int i = 0; i < 12; i++) tf.Add(1, "B", Q(i % 2 == 0 ? "1" : "0"), i * 0.3);
+          Check(tf.Due(4).Count == 0, "policy fold: quiet first");
+          Check(tf.Due(20).Count == 0, "policy fold: even toggles end where started -> no line");
+          tf.Add(1, "B", Q("1"), 30); tf.Add(1, "B", Q("0"), 30.5); tf.Add(1, "B", Q("1"), 31);
+          var d = tf.Due(40); Check(d.Count == 1 && d[0].Text == "changed the staff leave rooms policy" && d[0].Name == "B", "policy fold: one line per burst");
+          Check(tf.Due(50).Count == 0, "policy fold: shown once");
+        }
         { var tf = new TimeFeedFold(3);
           Func<string,string,PlayerAction> P = (k, v) => Act(k == "paused" ? ActionKind.SetPause : ActionKind.SetSpeed, k, v);
           for (int i = 0; i < 6; i++) { tf.Add(1, "B", P("paused", "1"), i * 0.5); tf.Add(1, "B", P("paused", "0"), i * 0.5 + 0.25); tf.Add(1, "B", P("paused", "1"), i * 0.5 + 0.3); }
