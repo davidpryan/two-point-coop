@@ -97,7 +97,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "expect": return Expect(c);
                 case "digest": TestBot.Out(Digest.Line()); return StepResult.Pass();
                 case "dump-defs": Ops.DumpDefs(); return StepResult.Pass();
-                case "quit": return StepResult.Pass("quitting the game");
+                case "quit": return Sync.QuitReady(c);
                 case "include": case "section": return StepResult.Pass();   // handled by Scenario.Expand at load; never run
                 // Steps that need the co-op session (owned by src/Core/Coop). Skipped until it exists.
                 case "wait-session": return WaitSession(c);
