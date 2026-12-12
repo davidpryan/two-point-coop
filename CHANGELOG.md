@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.34
+
+- Refusals in plain words: "couldn't place a Bench there", "couldn't cancel that upgrade: there is none in progress", and "can't afford $12,500". About 15 common internal reasons were reworded. Tile coordinates no longer appear in player text. The log keeps the raw reason.
+
 ## Hospital 0.14.33
 
 - Feed: "moved the Bench" now names the item. "an edit lock request" gets the right article. An invalid placement reads "couldn't move the Bench there", and the game's raw reason goes to the log only. Repeated policy toggles fold into one line, like pause.
