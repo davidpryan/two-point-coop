@@ -195,6 +195,10 @@ Ready for once the join works (run with `-Scenario <name> -Names A,B`):
   is connected, and a host focus loss and return. It ends with a no-resync check.
 
 Faster failing runs (rounds 11-12 each spent 5-25 minutes with one copy waiting for a peer that had already given up):
+- Harness `-StartupCheckSeconds` (default 100): each copy must write its Player.log within that long, or the run stops at
+  once without starting the next copy and without relaunching ("STARTUP BLOCKED" in the summary). This happens when the game's
+  licence check shows "The server is not reachable" before Unity starts (live 2026-12-11 and 2026-12-13). Never answer or work
+  around that dialog.
 - Bot: a client sends `bye` when its scenario ends, and from then on the host's barriers and `wait-session` fail at once
   and its `wait-seconds` are skipped. A client's `wait-seconds` are skipped once co-op has stopped (`Runner.FatalError`).
 - Once joins work, skip `join-only`: `client-actions` and `soak` each start with the same join.

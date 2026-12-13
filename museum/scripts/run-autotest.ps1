@@ -33,6 +33,7 @@ param(
     [int] $Port = 7787,
     [int] $TimeoutMinutes = 30,
     [int] $GapSeconds = 40,
+    [int] $StartupCheckSeconds = 100,   # each copy must start writing Player.log within this long, or the run stops (0 = no check)
     [int] $ExitGraceSeconds = 30,
     [int] $FailFastSeconds = 20,   # once a copy has crashed, aborted or finished with fail>0, stop the others this many seconds later (0 = wait as before)
     [int] $ProgressSeconds = 30,
@@ -179,7 +180,7 @@ foreach ($c in $copies) {
 }
 
 # ---- run -----------------------------------------------------------------------------------------------------------------------
-$records = @(); $procs = @{}; $finished = @{}; $timedOut = $false; $stopped = $false
+$records = @(); $procs = @{}; $finished = @{}; $timedOut = $false; $stopped = $false; $startupBlocked = $false
 function Get-Last([string] $Log, [string] $Pattern) {
     # Read-SharedLines returns its array as ONE object (return ,@(...)): assign it first, never pipe or @() it directly
     $all = Read-SharedLines $Log
@@ -201,12 +202,37 @@ try {
         $records += [ordered]@{ name = $c.Name; pid = $p.Id; started = $started; exe = $c.Exe; dir = $c.Dir; role = $c.Role }
         Write-PrivateText $pidFile (ConvertTo-Json -InputObject @($records) -Depth 3) $Root
         Say ('  pid ' + $p.Id)
+        # Startup check, before the next copy starts: a copy held at a start-up dialog before Unity runs (the game's licence check
+        # "The server is not reachable", live 2026-12-11 and 2026-12-13) writes no Player.log. Stop then, never start the next copy
+        # and never relaunch: the run is over, and the dialog is not ours to answer.
+        if ($StartupCheckSeconds -gt 0) {
+            $plog = Join-Path $c.SaveDir 'Player.log'
+            $okBy = (Get-Date).AddSeconds($StartupCheckSeconds); $up = $false
+            while ((Get-Date) -lt $okBy) {
+                if ($p.HasExited) { break }
+                if (Test-Path -LiteralPath $plog) {
+                    $fi = Get-Item -LiteralPath $plog
+                    if ($fi.Length -gt 0 -and $fi.LastWriteTime -ge $p.StartTime) { $up = $true; break }
+                }
+                Start-Sleep -Seconds 2
+            }
+            if (-not $up) {
+                $startupBlocked = $true
+                Say ('STARTUP BLOCKED: ' + $c.Name + ' wrote no Player.log within ' + $StartupCheckSeconds + ' s' + $(if ($p.HasExited) { ' (it exited, code ' + $p.ExitCode + ')' } else { '' }) + '. Likely a start-up dialog before the game runs (licence check). Stopping; the remaining copies are not started and nothing is relaunched.')
+                break
+            }
+            Say ('  ' + $c.Name + ' is up (Player.log written)')
+        }
         $k++
         if ($k -lt $copies.Count) { Start-Sleep -Seconds $GapSeconds }
     }
+    if ($startupBlocked) {
+        # skip the wait: every copy counts as finished (blocked or never started); the finally block stops what runs
+        foreach ($c in $copies) { if (-not $finished.ContainsKey($c.Name)) { $finished[$c.Name] = $(if ($procs.ContainsKey($c.Name)) { 'STARTUP BLOCKED (no Player.log)' } else { 'NOT STARTED (an earlier copy was blocked at start-up)' }) } }
+    }
 
     $t0 = Get-Date
-    $failFastAt = $null; $stoppedEarly = $false
+    $failFastAt = $null; $stoppedEarly = $startupBlocked
     $deadline = $t0.AddMinutes($TimeoutMinutes)
     $lastProgress = Get-Date
     Say ('Waiting up to ' + $TimeoutMinutes + ' minutes for AUTOTEST DONE in every copy...')
@@ -254,6 +280,7 @@ try {
     }
     foreach ($c in $copies) {
         $pr = $procs[$c.Name]
+        if ($null -eq $pr) { Say ($c.Name + ': not started'); continue }
         if ($pr.HasExited) { Say ($c.Name + ': exited by itself (exit code ' + $pr.ExitCode + ')') } else { Say ($c.Name + ': still running; stopping it') }
     }
 }
@@ -285,7 +312,7 @@ elseif ($diff.Count -gt 0) {
 foreach ($l in $baseLines) { Say $l }
 
 $summary = New-Object System.Collections.Generic.List[string]
-$summary.Add('Scenario ' + $Scenario + ', ' + $stamp + ', copies ' + (($copies | ForEach-Object { $_.Name + '=' + $_.Role }) -join ', ') + ', port ' + $Port + $(if ($timedOut) { ', TIMEOUT after ' + $TimeoutMinutes + ' min' } elseif ($stoppedEarly) { ', stopped early after a failure (-FailFastSeconds ' + $FailFastSeconds + ')' } else { '' }))
+$summary.Add('Scenario ' + $Scenario + ', ' + $stamp + ', copies ' + (($copies | ForEach-Object { $_.Name + '=' + $_.Role }) -join ', ') + ', port ' + $Port + $(if ($timedOut) { ', TIMEOUT after ' + $TimeoutMinutes + ' min' } elseif ($startupBlocked) { ', STARTUP BLOCKED: a copy wrote no Player.log within ' + $StartupCheckSeconds + ' s (licence or start-up dialog); nothing relaunched' } elseif ($stoppedEarly) { ', stopped early after a failure (-FailFastSeconds ' + $FailFastSeconds + ')' } else { '' }))
 $bad = 0
 foreach ($c in $copies) {
     $dest = Join-Path $outDir $c.Name
