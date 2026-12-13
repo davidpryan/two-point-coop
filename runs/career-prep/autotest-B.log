@@ -1,0 +1,22 @@
+﻿[12:41:12.361] AUTOTEST START scenario=career-prep role=Solo game=1.30.0 time=2026-12-13T12:41:12
+[12:41:12.363] SCENARIO career-prep from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\career-prep.txt, 7 steps
+[12:41:12.363] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[12:41:15.382] STEP 1 (line 4): log career-prep starting
+[12:41:15.386] LOG career-prep starting
+[12:41:15.387] PASS 1 log career-prep starting
+[12:41:15.387] STEP 2 (line 5): load-level first timeout=300
+[12:41:43.231] load-level: 901 (44 career levels: 0=901, 1=902, 2=903, 3=904, 4=916, 5=906, 6=907, 7=908, 8=909, 9=910, 10=911, 11=912, 12=913, 13=914, 14=915, 15=905, 16=7, 17=4, 18=917, 19=918, 20=919, 21=920, 22=921, 23=1901, 24=1902, 25=1903, 26=923, 27=922, 28=924, 29=925, 30=926, 31=927, 32=1916, 33=1904, 34=1906, 35=928, 36=929, 37=930, 38=931, 39=932, 40=933, 41=934, 42=935, 43=936)
+[12:41:44.546] PASS 2 load-level first timeout=300 [29.2 s] :: level loaded
+[12:41:44.577] STEP 3 (line 6): wait-until in-level timeout=120
+[12:41:44.579] PASS 3 wait-until in-level timeout=120
+[12:41:44.705] STEP 4 (line 7): wait-seconds 5
+[12:41:49.705] PASS 4 wait-seconds 5 [5.0 s]
+[12:41:49.739] STEP 5 (line 8): quicksave
+[12:41:49.782] PASS 5 quicksave :: QuickSaveInstantly returned
+[12:41:49.785] STEP 6 (line 9): wait-seconds 3
+[12:41:52.818] PASS 6 wait-seconds 3 [3.0 s]
+[12:41:52.852] STEP 7 (line 10): quit
+[12:41:52.852] PASS 7 quit :: quitting the game
+[12:41:52.854] TIMING load=1.2 first-step=4.2 level=33.7 session=- join=- end=41.7 steps=37.5
+[12:41:52.855] TIMING slowest 29.2 s: 2 load-level first timeout=300 | 5.0 s: 4 wait-seconds 5 | 3.0 s: 6 wait-seconds 3
+[12:41:52.855] AUTOTEST DONE pass=7 fail=0 skip=0
