@@ -1,0 +1,1 @@
+0.14.43 probe build 4cb5d09, results 20261213-132452-AB, copies A (host) and B (client), port 7787, bad-link. FAIL: host clock paused by a menu for 600 s after hiring into Training; 2 resyncs after refused PatientOrder; last digest check hit the host quitting
