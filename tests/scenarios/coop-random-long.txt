@@ -22,6 +22,17 @@ section body   # what "include coop-random-long" takes
 [host] hire Doctor room=GPOffice timeout=300
 [host] fill-applicants Janitor 3
 [host] hire Janitor timeout=300 critical=0
+# rooms and staff the random research, marketing, training and promote actions need (none of them succeeded once without: PC run, 0.14.41)
+[host] build-room Research auto 5 5 critical=0
+[host] build-room Training auto 6 6 critical=0
+[host] build-room Marketing auto 5 5 critical=0
+[host] fill-applicants Doctor 2 critical=0
+[host] hire Doctor room=Research timeout=300 critical=0
+[host] hire Doctor room=Training timeout=300 critical=0
+[host] fill-applicants Assistant 1 critical=0
+[host] hire Assistant room=Marketing timeout=300 critical=0
+[host] ready-promotion Doctor critical=0
+[host] award-kudosh 500 critical=0
 [host] open-hospital
 [host] speed 3
 [host] wait-days 1 timeout=600
