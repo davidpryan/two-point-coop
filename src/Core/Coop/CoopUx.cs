@@ -514,6 +514,9 @@ namespace TwoPointCoop.Core.Coop
             if (a.Args != null && a.Args.ContainsKey("was")) return false;
             string r = reason ?? "";
             if (r.StartsWith("the game was reloaded", StringComparison.Ordinal) || r.StartsWith("not in step", StringComparison.Ordinal)) return false;
+            // the patient or staff member is on the way out on the host: they leave this copy too, so whatever the order changed goes with
+            // them (PC run, coop-random-long -Net bad-link: two full reloads for "the patient is leaving" while the order was in transit)
+            if (r.EndsWith(" is leaving", StringComparison.Ordinal)) return false;
             return true;
         }
     }

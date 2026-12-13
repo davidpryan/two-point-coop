@@ -209,6 +209,8 @@ namespace TwoPointCoop.Mod.Bot
                     + " pauseTimeMenuOpen=" + Game.Level.HUD.IsPauseTimeMenuOpen + (menus.Length > 0 ? " menus=" + menus : "");
                 c.Note = why;
                 if (!c.Get<bool>("logged")) { c.State["logged"] = true; TestBot.Out("wait-days: " + why); }
+                // a training menu left open by a bot hire pauses by menu, and nothing closes it in an unattended run
+                if (gt.IsPausedByMenu && Ops.CloseTrainingMenus() > 0) { c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: closed an open training menu"); }
                 if (gt.IsPausedByUser && c.Line.Opt("keep-paused") != "1") { gt.IsPausedByUser = false; c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: lifted the user pause"); }
                 // an open message dialogue (challenge offers such as Challenge_Epidemic) superPauses the game, and its timeout counts game
                 // time, so it never times out: answer it with its default choice as a time-out would. Host or solo only: a client's
