@@ -1,1 +1,1 @@
-0.14.43 DLL with ff49801 scenarios, results 20261213-135407-AB, copies A (host) and B (client), port 7787, normal link, level 906
+0.14.45 + PR 212, probe build c113be9, results 20261213-142153-AB, copies A (host) and B (client), port 7787, normal link, level 906. FAIL: level popup close not shared (message key is empty). The earlier 0.14.43 run is in commit 2870f54
