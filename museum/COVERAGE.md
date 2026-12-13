@@ -41,6 +41,9 @@ Proven scenarios run first and the riskiest last (a crash ends the run but earli
 last because it leaves and rejoins. `expect-no-resync` counts only since the previous check, so one resync fails one
 check rather than every later one. Fail-fast only acts when a copy exits, so a FAIL mid-run does not stop the rest.
 
+To rerun single scenarios after a fix without another launch, use `museum-hold` and `queue-scenario.ps1` (see
+AUTOTEST.md, "Many batches on one launch"): the copies stay open between batches.
+
 `gaps-sweep` sends one request for every synced action no other scenario reaches, plus the remaining host generators
 (`force sponsor-initial`, `bankrupt-offer`, `tempexhibit-end`, `adopt-pool`, `event`, `event-stop`, `raid-end`). Many of
 its targets do not exist in a fresh sandbox, so a refusal is acceptable there; a crash, resync or digest mismatch is not.
