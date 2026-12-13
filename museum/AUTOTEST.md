@@ -307,3 +307,20 @@ Faster failing runs (rounds 11-12 each spent 5-25 minutes with one copy waiting 
   (live test 2: `StaffZone.SetDisplayName` was the same code as 136 trivial setters). `museum/tools/patchcheck.sh` (cloud)
   checks every patch target against the game's method addresses; the plugin also refuses, at run time, a patch class whose
   target has the same native code as one already patched (`[coop] patch X refused: ... (folded methods)`).
+
+## Licence block on test copies (2026-12-11 to 13)
+
+Since 2026-12-11 midday, test copies A and B stop at the game's Denuvo dialog "The server is not reachable" before Unity starts.
+They had run fine that morning. The owner's normal install reaches the menu on 2026-12-13. Never answer, bypass or alter the
+copy protection. Possible causes, each with a check that needs no change to it:
+1. The mod loader's `winhttp.dll` proxy (BepInEx doorstop) gets in the way of the licence check's online request. Runs used to
+   pass on a cached licence, and the first online renewal then failed. Check: one launch of copy A with `winhttp.dll` renamed
+   aside (vanilla copy, no mod). If that reaches the menu, switch the copies' proxy to `version.dll`, which doorstop supports,
+   and tell players (the player installer also uses `winhttp.dll`).
+2. The copies are an older game build than the updated install. Check (read only): compare the copy's and the install's
+   `version.txt` and GameAssembly.dll size/date. If they differ, rebuild the copies from the current install
+   (make-test-copies.ps1).
+3. Activation is tied to the install folder and limited per day, and many launches on 2026-12-11 used it up. Check: a single
+   launch after a quiet day. Keep launches minimal anyway: `museum-all` (one launch), and the harness startup check (PR 206)
+   stops at the first blocked copy.
+
