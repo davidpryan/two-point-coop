@@ -92,6 +92,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-clients": return LifecycleOps.WaitClients(c);
                 case "wait-reload": return LifecycleOps.WaitReload(c);
                 case "quickload": return LifecycleOps.QuickLoad(c);
+                case "sandbox-apply": return LifecycleOps.SandboxApply(c);
                 case "saves-mark": return LifecycleOps.SavesMark(c);
                 case "expect-saves-unchanged": return LifecycleOps.SavesUnchanged(c);
                 case "expect": return Expect(c);

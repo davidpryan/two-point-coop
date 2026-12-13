@@ -131,6 +131,67 @@ namespace TwoPointCoop.Mod.Bot
             return seen && ready && !Game.App.IsLoading ? StepResult.Pass("reloaded into the host's level") : StepResult.Pending;
         }
 
+        /// <summary>sandbox-apply (client, in the host's sandbox): what the town map's sandbox menu does when settings are applied to the
+        /// running level, SandboxMenu.ApplyAndSaveSettings with a changed patient arrival rate. Guard_ClientSandboxApply must refuse it
+        /// (toast "Only the host can change this sandbox's settings"): the refusal counter rises, the call returns false and the level's
+        /// arrival multiplier stays. The settings field is put back afterwards. Follow it with a barrier and expect-no-resync.</summary>
+        static float ArrivalMultiplier(App app)
+        {
+            // the property's getter is private (CharacterManager.PatientArrivalRateMultiplier { private get; set; })
+            var pi = typeof(CharacterManager).GetProperty("PatientArrivalRateMultiplier", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            return (float)pi.GetGetMethod(true).Invoke(app.Level.CharacterManager, null);
+        }
+
+        public static StepResult SandboxApply(StepCtx c)
+        {
+            if (Settings.Role != Role.Client) return StepResult.Skip("client only (the host's apply resyncs every client)");
+            var app = Game.App;
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            if (c.First)
+            {
+                SandboxSettings st = SandboxSaveManager.CurrentSettings;
+                if (st == null) return StepResult.Fail("no current sandbox settings (is the host in a career?)");
+                var mi = typeof(SandboxMenu).GetMethod("ApplyAndSaveSettings", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                if (mi == null) return StepResult.Fail("SandboxMenu.ApplyAndSaveSettings not found");
+                SandboxMenu menu = null;
+                if (typeof(UnityEngine.Object).IsAssignableFrom(typeof(SandboxMenu)))
+                {
+                    var all = UnityEngine.Resources.FindObjectsOfTypeAll(typeof(SandboxMenu));
+                    if (all != null && all.Length > 0) menu = all[0] as SandboxMenu;
+                }
+                if (menu == null) menu = (SandboxMenu)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(SandboxMenu));
+                float rate = st.PatientArrivalRate;
+                float live = ArrivalMultiplier(app);
+                object oldField = TwoPointCoop.Mod.Bridge.Refl.Get(menu, "_settings");
+                int before = TwoPointCoop.Mod.Bridge.GameBridge.LoadRefusals;
+                object res;
+                try
+                {
+                    TwoPointCoop.Mod.Bridge.Refl.Set(menu, "_settings", st);
+                    st.PatientArrivalRate = rate + 0.5f;
+                    var ps = mi.GetParameters();
+                    var args = new object[ps.Length];
+                    for (int k = 0; k < ps.Length; k++) args[k] = ps[k].ParameterType.IsValueType ? Activator.CreateInstance(ps[k].ParameterType) : null;
+                    res = mi.Invoke(menu, args);
+                }
+                catch (Exception ex) { return StepResult.Fail("ApplyAndSaveSettings threw " + (ex.InnerException ?? ex).GetType().Name + " (the guard let it through?)"); }
+                finally
+                {
+                    st.PatientArrivalRate = rate;
+                    try { TwoPointCoop.Mod.Bridge.Refl.Set(menu, "_settings", oldField); } catch (Exception) { }
+                }
+                int n = TwoPointCoop.Mod.Bridge.GameBridge.LoadRefusals - before;
+                if (n < 1) return StepResult.Fail("not refused (result " + res + ")");
+                if (res is bool && (bool)res) return StepResult.Fail("refused but returned true");
+                c.State["live"] = live;
+                return StepResult.Pending;
+            }
+            if (c.Elapsed < 3f) return StepResult.Pending;
+            float was = c.Get<float>("live"), now = ArrivalMultiplier(app);
+            if (Math.Abs(was - now) > 0.0001f) return StepResult.Fail("arrival multiplier changed " + was + " -> " + now);
+            return StepResult.Pass("refused (\"" + LoadGuard.HostOwnsSandbox + "\"), arrival multiplier still " + now);
+        }
+
         /// <summary>quickload: App.QuickLoad, what the quickload key does. Host: the level is replaced (passes once the new level is up).
         /// Client: ClientLoadGuard must refuse it (and App.Load, GameMode.RestartLevel): the refusal counter rises and the level stays.</summary>
         public static StepResult QuickLoad(StepCtx c)

@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.41
+
+- New bot step sandbox-apply: the client applies a changed patient arrival rate through the town map's sandbox menu (SandboxMenu.ApplyAndSaveSettings). It passes when the PR 199 guard refuses it, the arrival rate stays the same and no resync follows. coop-lifecycle (and so coop-suite) now runs it, so the PR 199 check runs unattended.
+
 ## Hospital 0.14.40
 
 - Joining a career host without a career save of your own now says why and what to do ("Can't join: the host is playing a career and you haven't started one on this computer yet. Start a career once (any level), then join again."), and stops instead of retrying five times. Before, the player only saw "could not load the host's save" (PC run, coop-career). A missing DLC goes through the same no-retry path.
