@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.45
+
+- Level-script popups that hold the level's story (the welcome message and other "show immediately" messages) now close on every copy when the host closes them. Every copy runs its own level script, and the next objectives only appear after that popup is closed. So a second player who hadn't closed their own copy stayed an objective behind the host for good, with no resync (PC run, coop-career on level 906). If the host closes first, the client's copy closes as soon as its script reaches it.
+- coop-career's last digest compare includes objectives.
+
 ## Hospital 0.14.44
 
 - A refused order on a patient or staff member who is leaving no longer reloads the client's whole game. They walk out on every copy anyway. Before, a slow link turned "the patient is leaving" into a full resync (twice in one PC run, -Net bad-link).

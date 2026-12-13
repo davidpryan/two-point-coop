@@ -87,7 +87,7 @@ edit-room GPOffice cancel critical=0
 [host] pause off
 [host] wait-seconds 5
 barrier r-career-settle timeout=300
-expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh timeout=90 critical=0
+expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh,objectives timeout=90 critical=0
 expect-no-resync critical=0
 section end
 quit

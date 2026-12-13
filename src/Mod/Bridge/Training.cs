@@ -96,7 +96,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client (under the apply flag): the host dropped this pupil from the course (or the saved session) of this room.</summary>
         internal bool ApplyTrainingDecision(string domain, byte[] payload)
         {
-            if (domain != TrainDropDomain) return false;
+            if (domain != TrainDropDomain) return ApplyLevelMessageDecision(domain, payload);   // src/Mod/Bridge/LevelMessages.cs
             var r = new R(payload);
             int rid = r.I(), sid = r.I();
             Room room = Find<Room>(rid); Staff s = Find<Staff>(sid);
