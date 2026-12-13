@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.40
+
+- Joining a career host without a career save of your own now says why and what to do ("Can't join: the host is playing a career and you haven't started one on this computer yet. Start a career once (any level), then join again."), and stops instead of retrying five times. Before, the player only saw "could not load the host's save" (PC run, coop-career). A missing DLC goes through the same no-retry path.
+- New career-prep scenario gives a client copy a career save. coop-career now stops as soon as the client's join fails, instead of waiting another 5 minutes.
+
 ## Hospital 0.14.39
 
 - Smoother network: the mod now packs its small messages into fewer, fuller network packets (it used to send two packets per message, one of them holding only 4 bytes) and reads them in bigger pieces. The data and its order are unchanged; this mostly helps over the internet, a VPN or wifi, with more players. The player-cursor overlay is drawn once per frame instead of two or more times.

@@ -9,6 +9,10 @@ namespace TwoPointCoop.Core.Coop
     {
         /// <summary>Set by the game bridge just before it reports a failed snapshot load: why, in player words (e.g. a missing DLC).</summary>
         public static string LoadFailure;
+        /// <summary>Set with LoadFailure when retrying can't help (a missing DLC, no career save here): the client stops instead of reconnecting.</summary>
+        public static bool LoadFailurePermanent;
+        /// <summary>Why this session's load failed for good (LoadFailure with LoadFailurePermanent), or null.</summary>
+        public string PermanentLoadFailure { get; private set; }
 
         sealed class PendAct { public PlayerAction Action; public int Tries; }
 
@@ -211,7 +215,8 @@ namespace TwoPointCoop.Core.Coop
                 if (State == ClientState.Closed) { Say("the host's save finished loading after the session closed: ignored"); return; }
                 if (!ok)
                 {
-                    string detail = LoadFailure; LoadFailure = null;
+                    string detail = LoadFailure; bool permanent = LoadFailurePermanent; LoadFailure = null; LoadFailurePermanent = false;
+                    if (permanent && !string.IsNullOrEmpty(detail)) PermanentLoadFailure = detail;
                     string why = "could not load the host's save" + (string.IsNullOrEmpty(detail) ? "" : ": " + detail);
                     Say(why);
                     Send(_hostConn, new Message { Type = MsgType.Bye, Text = "load failed" });

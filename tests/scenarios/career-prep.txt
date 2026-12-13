@@ -1,0 +1,10 @@
+# One copy, no networking: give a copy a career save of its own, which a client needs before it can join a career host.
+# Run once per client copy before coop-career: .\run-autotest.ps1 -Scenario career-prep -Names B -Deploy -TimeoutMinutes 10
+# Test copies only: it starts a new career in the copy's first save slot.
+log career-prep starting
+load-level first timeout=300
+wait-until in-level timeout=120
+wait-seconds 5
+quicksave
+wait-seconds 3
+quit

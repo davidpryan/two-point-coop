@@ -278,7 +278,12 @@ namespace TwoPointCoop.Mod.Bridge
             // career host: this player's own career must be loaded (any slot); its unlocks decide the build menu
             if (gm == null)
             {
-                if (app.SaveSystem.MostRecentMetagameSaveSlotIndex < 0) { JoinFail("the host plays the career and this copy has no career save to continue: start a career once on this copy, then join"); return; }
+                if (app.SaveSystem.MostRecentMetagameSaveSlotIndex < 0)
+                {
+                    Core.Coop.CoopSession.LoadFailure = "the host is playing a career and you haven't started one on this computer yet. Start a career once (any level), then join again";
+                    Core.Coop.CoopSession.LoadFailurePermanent = true;
+                    JoinFail("the host plays the career and this copy has no career save to continue: start a career once on this copy, then join"); return;
+                }
                 StartMode(app, false);
                 return;
             }
@@ -397,6 +402,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!DLCUtils.IsDLCInstalled(d))
                 {
                     Core.Coop.CoopSession.LoadFailure = "the host's hospital uses a DLC that isn't installed here (Steam app " + d + ")";
+                    Core.Coop.CoopSession.LoadFailurePermanent = true;
                     JoinFail("the save needs DLC " + d + " which is not installed here"); return;
                 }
             if (Application.CanStreamedLevelBeLoaded(cfg.SceneName) == false) { JoinFail("scene " + cfg.SceneName + " is not in this install"); return; }
