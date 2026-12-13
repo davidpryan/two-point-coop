@@ -109,6 +109,8 @@ namespace TwoPointCoop.Mod.Bot
                 if (od == null || p.ChallengeActive || !p.Definition.Available(l) || l.LevelScriptManager.IsObjectiveActive(od)) continue;
                 pick = p; break;
             }
+            if (pick == null && !l.WorldState.HospitalPlots.Any(p => p.Definition != null && p.Definition.BuildObjective != null && p.Definition.BuildObjective.Instance != null))
+                return StepResult.Skip("this level has no plot challenges (" + Ops.PlotSummary(l) + ")");
             if (pick == null) return Steps.Waiting(s, "no plot challenge available (" + l.WorldState.HospitalPlots.Count + " plots, " + active + " challenges running)");
             if (active >= GameAlgorithms.Config.MaxPlotChallenges) return StepResult.Skip(active + " plot challenges already running (the game's limit)");
             int i = l.WorldState.HospitalPlots.IndexOf(pick);
@@ -127,7 +129,21 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Game.Level; if (l == null || l.Metagame == null) return StepResult.Fail("not in a level");
             if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
-            int n = ParseInt(s.Arg(0), 10), before = l.Metagame.TotalSilver();
+            int before = l.Metagame.TotalSilver();
+            int n = ParseInt(s.Arg(0), 10);
+            if (s.Opt("to", "") == "cheapest")
+            {
+                // leave exactly enough for the cheapest locked item: two players buying at once can't both succeed
+                int cheapest = int.MaxValue;
+                foreach (object o in Defs.All(typeof(RoomItemDefinition)))
+                {
+                    var u = o as ISilverUnlockable;
+                    if (u == null) continue;
+                    try { if (u.SilverUnlockToken == null || u.SilverCost() <= 0 || l.Metagame.HasUnlocked(u)) continue; cheapest = Math.Min(cheapest, u.SilverCost()); } catch (Exception) { }
+                }
+                if (cheapest == int.MaxValue) return StepResult.Skip("nothing locked behind kudosh here");
+                n = cheapest - before;
+            }
             l.Metagame.AwardSilver(n);
             return StepResult.Pass("kudosh " + before + " -> " + l.Metagame.TotalSilver());
         }

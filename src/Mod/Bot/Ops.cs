@@ -122,6 +122,24 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>Career mode: main menu to a hospital by LevelConfig.UniqueId. [IL] only: GameModeCareer.LoadAsync on a fresh
         /// metagame, then App.LoadLevel(config, null, ignoreSave: true, saveOldLevel: false).</summary>
+        /// <summary>"N plots, M with a challenge (BuildObjective)": which career levels can test PlotChallenge.</summary>
+        public static string PlotSummary(Level l)
+        {
+            try
+            {
+                if (l == null || l.WorldState == null || l.WorldState.HospitalPlots == null) return "plots unknown";
+                int n = 0, ch = 0, bought = 0;
+                foreach (HospitalPlot p in l.WorldState.HospitalPlots)
+                {
+                    n++;
+                    if (p.Definition != null && p.Definition.BuildObjective != null && p.Definition.BuildObjective.Instance != null) ch++;
+                    if (p.Bought) bought++;
+                }
+                return n + " plots (" + bought + " owned), " + ch + " with a challenge";
+            }
+            catch (Exception ex) { return "plots unknown (" + ex.GetType().Name + ")"; }
+        }
+
         public static StepResult LoadLevel(StepCtx c)
         {
             App a = Game.App;
@@ -153,7 +171,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (m.IsVisible) m.CloseAfterLoad();
                 c.State["phase"] = 2; return StepResult.Pending;
             }
-            if (InLevel() && c.Elapsed > 1f) return StepResult.Pass("level loaded");
+            if (InLevel() && c.Elapsed > 1f) return StepResult.Pass("level loaded: " + Game.App.Level.UniqueID + "; " + PlotSummary(Game.Level));
             return StepResult.Pending;
         }
 

@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.42
+
+- coop-career, from the PC run on level 901: plot-challenge skips on a level whose plots have no challenge, and both it and accept-objective report Skip instead of FAIL when nothing is on offer. The objective wait is 180 s, down from 600 s. The kudosh race now really has only enough for one item (new award-kudosh option to=cheapest).
+- load-level's PASS line reports the level's plots and how many have a challenge. New career-scan-906/910/915/920 scenarios (one copy, about 2 minutes each) look for a level that can test PlotChallenge.
+- random-actions: sell-plot now gets its argument (it failed with a usage error before).
+
 ## Hospital 0.14.41
 
 - New bot step sandbox-apply: the client applies a changed patient arrival rate through the town map's sandbox menu (SandboxMenu.ApplyAndSaveSettings). It passes when the PR 199 guard refuses it, the arrival rate stays the same and no resync follows. coop-lifecycle (and so coop-suite) now runs it, so the PR 199 check runs unattended.
