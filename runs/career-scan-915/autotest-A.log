@@ -1,0 +1,18 @@
+﻿[13:23:12.688] AUTOTEST START scenario=career-scan-915 role=Solo game=1.30.0 time=2026-12-13T13:23:12
+[13:23:12.690] SCENARIO career-scan-915 from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\career-scan-915.txt, 5 steps
+[13:23:12.692] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[13:23:15.710] STEP 1 (line 3): log career-scan 915 starting
+[13:23:15.713] LOG career-scan 915 starting
+[13:23:15.714] PASS 1 log career-scan 915 starting
+[13:23:15.714] STEP 2 (line 4): load-level 915 timeout=300
+[13:23:43.245] load-level: 915 (44 career levels: 0=901, 1=902, 2=903, 3=904, 4=916, 5=906, 6=907, 7=908, 8=909, 9=910, 10=911, 11=912, 12=913, 13=914, 14=915, 15=905, 16=7, 17=4, 18=917, 19=918, 20=919, 21=920, 22=921, 23=1901, 24=1902, 25=1903, 26=923, 27=922, 28=924, 29=925, 30=926, 31=927, 32=1916, 33=1904, 34=1906, 35=928, 36=929, 37=930, 38=931, 39=932, 40=933, 41=934, 42=935, 43=936)
+[13:23:45.642] PASS 2 load-level 915 timeout=300 [29.9 s] :: level loaded: 915; 13 plots (1 owned), 0 with a challenge
+[13:23:45.676] STEP 3 (line 5): wait-until in-level timeout=120
+[13:23:45.677] PASS 3 wait-until in-level timeout=120
+[13:23:45.786] STEP 4 (line 6): wait-seconds 3
+[13:23:48.786] PASS 4 wait-seconds 3 [3.0 s]
+[13:23:48.819] STEP 5 (line 7): quit
+[13:23:48.820] PASS 5 quit :: quitting the game
+[13:23:48.821] TIMING load=0.8 first-step=3.8 level=34.1 session=- join=- end=37.0 steps=33.1
+[13:23:48.822] TIMING slowest 29.9 s: 2 load-level 915 timeout=300 | 3.0 s: 4 wait-seconds 3
+[13:23:48.822] AUTOTEST DONE pass=5 fail=0 skip=0
