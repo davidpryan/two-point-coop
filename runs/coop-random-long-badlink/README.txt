@@ -1,1 +1,1 @@
-0.14.43 probe build 4cb5d09, results 20261213-132452-AB, copies A (host) and B (client), port 7787, bad-link. FAIL: host clock paused by a menu for 600 s after hiring into Training; 2 resyncs after refused PatientOrder; last digest check hit the host quitting
+0.14.44 probe build b6d2baa, results 20261213-140019-AB, copies A (host) and B (client), port 7787, bad-link. PASS. The failed 0.14.43 run is in commit e2be05e
