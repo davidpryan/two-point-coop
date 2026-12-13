@@ -366,6 +366,7 @@ namespace TwoPointCoop.Mod.Net
             var bridge = GameBridge.Instance;
             if (Session != null && Session.LocalIndex >= 0) _reached = true;
             bool hostLeft = Session != null && Session.HostSaidBye;
+            string permanent = Session != null ? Session.PermanentLoadFailure : null;   // read before Stop disposes the session
             Stop(why);
             if (Settings.Role == Role.Host) return;
             if (rejected)
@@ -383,10 +384,10 @@ namespace TwoPointCoop.Mod.Net
                 KeepPaused(bridge);
                 return;
             }
-            if (why != null && why.Contains("DLC that isn't installed"))
+            if (permanent != null)
             {
-                // retrying loads the same save: it will fail the same way
-                SetFatal("Can't join: " + why.Substring(why.IndexOf("the host's hospital", StringComparison.Ordinal)) + ".");
+                // retrying loads the same save on the same copy: it will fail the same way (missing DLC, no career save here)
+                SetFatal("Can't join: " + permanent + ".");
                 Log.Write("[coop] client: " + _fatal + " (not retrying)");
                 KeepPaused(bridge);
                 return;
