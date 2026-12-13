@@ -96,6 +96,20 @@ dropped. The old `BepInEx\coop-autotest.log` is deleted before the start so a st
 The copies are started with `-screen-width 960 -screen-height 540 -screen-fullscreen 0 -screen-quality Fastest`,
 `SteamAppId=2185060` and the copy folder as working directory. They appear as small windows on the desktop; do not click them.
 
+### Many batches on one launch: museum-hold + queue-scenario.ps1
+
+To test edited scenarios without starting the game again, launch once with `museum-hold` (boot, join, then `hold`) and
+queue scenarios into the open copies from a second window:
+
+    .\run-autotest.ps1 -Scenario museum-hold -Names A,B -Deploy -Trace -TimeoutMinutes 240
+    .\queue-scenario.ps1 -Scenario items          # copies every tests\scenarios\*.txt as overrides, queues "include items"
+    .\queue-scenario.ps1 -Scenario fuzz           # waits for QUEUE DONE in both copies, prints the batch's FAIL lines
+    .\queue-scenario.ps1 -Quit                    # both copies log AUTOTEST DONE and exit; run-autotest.ps1 then checks baselines
+
+Only scenarios with a `section body` can be queued (others would boot and join again; `-Whole` overrides). Scenario
+text edits need no rebuild or relaunch because override files win; a new TpmCoop.dll still needs a relaunch. A batch
+that ends the session (`session-life`, `level.nuke`) leaves later batches without a session, so queue those last.
+
 If the run was interrupted (the shell was killed), run `.\stop-copies.ps1`. It stops only what `pids.json` lists and
 removes `pids.json` once they are gone.
 
@@ -178,6 +192,7 @@ turns that off) on top of the muted low-settings file.
 | `fuzz [seconds=120] [every=1.5] [seed=1] [actions=a,b]` | random valid actions from this copy every `every` s without waiting (Testing/Fuzz.cs); TRACE `fuzz n action args` per action | |
 | `room-plan copy\|move [src=$room] [dx=12] [dz=0]` | copy: BuildRoom request for a copy of the source room moved dx/dz; move: room.move request for the source room. Waits for n.rooms / the new position. No placement check | `RoomPlan` (Building.cs) |
 | `include <name> [section=body] [as=tag]` | splices another scenario's steps in at load, so several scenarios share one boot and one join: only its lines between `section body` and the next `section` line (the whole file if it has none). Its barriers become `<tag>/<name>` (tag = the name, a repeat gets `#2`), its steps log as `<tag>: ...`. No role filter on the include line; nesting up to 4 | `Bot.Expand` |
+| `hold [for=SECONDS]` | keeps the copy open and runs queued scenario text: every 2 s it takes the oldest `BepInEx\scenarios\queue\*.txt`, deletes it and splices its steps (include works) in after itself, followed by another `hold`. Logs `HOLD waiting`, `QUEUE START <file>` and `QUEUE DONE <file> pass= fail= skip=`. A file holding just `quit` ends the run (AUTOTEST DONE, then exit). A critical failure inside a batch logs `QUEUE STOPPED` and skips only the rest of that batch. `for=` ends the hold after that long with nothing queued. The queue folder is emptied at startup | `Bot.Hold` |
 | `section <name>` | a marker for `include` only; dropped at load | |
 
 Timing: every PASS/FAIL line ends `[N s]` (how long that step took), and before `AUTOTEST DONE` the bot writes

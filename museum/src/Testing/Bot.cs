@@ -65,6 +65,10 @@ namespace TpmCoop.Testing
         static double _tBegin = -1, _tPatches = -1, _tFirst = -1, _tLevel = -1, _tJoin = -1, _tSession = -1, _nextMark;
         static readonly List<KeyValuePair<double, string>> _durations = new List<KeyValuePair<double, string>>();
         static bool _finished, _abort, _begun;
+        // hold/queue mode: tags persist so barriers in later batches never meet released ones; _batch = the running queued file
+        static readonly Dictionary<string, int> _tags = new Dictionary<string, int>();
+        static string _batch;
+        static int _batchPass, _batchFail, _batchSkip;
         public static string Role = "solo", Name = "";
 
         public static bool Running { get { return _begun && !_finished; } }
@@ -95,7 +99,8 @@ namespace TpmCoop.Testing
                 }
                 List<string> errs;
                 _tBegin = Now;
-                _steps = Expand(Parse(text, out errs), 0, errs, new Dictionary<string, int>());
+                ClearQueue();
+                _steps = Expand(Parse(text, out errs), 0, errs, _tags);
                 Out("SCENARIO " + cfg.Autotest + " from " + src + ", " + _steps.Count + " steps");
                 foreach (var e in errs) { Out("FAIL parse: " + e); _fail++; }
             }
@@ -160,7 +165,7 @@ namespace TpmCoop.Testing
                     if (_index >= _steps.Count) { Finish(); return; }
                     var s = _steps[_index];
                     if (s.RoleFilter != null && !RoleMatches(s.RoleFilter)) { Record(s, StepResult.Skip("not for [" + s.RoleFilter + "]")); continue; }
-                    if (_abort) { Record(s, StepResult.Skip("scenario aborted by an earlier critical failure")); continue; }
+                    if (_abort && !(s.Verb == "hold" && _batch != null)) { Record(s, StepResult.Skip("scenario aborted by an earlier critical failure")); continue; }
                     _ctx = new StepCtx { Line = s, First = true };
                     _stepStart = now;
                     if (_tFirst < 0) _tFirst = now;
@@ -169,7 +174,7 @@ namespace TpmCoop.Testing
                     Out("STEP " + (_index + 1) + " (line " + s.LineNo + "): " + s.Text);
                 }
                 _ctx.Elapsed = now - _stepStart;
-                var r = Steps.Run(_ctx);
+                var r = _ctx.Line.Verb == "hold" ? Hold(_ctx) : Steps.Run(_ctx);
                 _ctx.First = false;
                 if (r.Outcome == Outcome.Pending && _ctx.Elapsed > _stepTimeout)
                     r = StepResult.Fail("timed out after " + _stepTimeout.ToString("0", CultureInfo.InvariantCulture) + " s" + (string.IsNullOrEmpty(_ctx.Note) ? "" : "; stalled at: " + _ctx.Note));
@@ -177,11 +182,77 @@ namespace TpmCoop.Testing
                 var line = _ctx.Line;
                 Record(line, r, _ctx.Elapsed);
                 _ctx = null;
-                if (line.Verb == "quit" && r.Outcome != Outcome.Fail) { Finish(); Unattended.Quit(); return; }
+                if ((line.Verb == "quit" || (line.Verb == "hold" && r.Message == "quit")) && r.Outcome != Outcome.Fail) { Finish(); Unattended.Quit(); return; }
                 if (r.Outcome == Outcome.Fail && ((Steps.IsCritical(line.Verb) && line.Opt("critical") != "0") || line.Opt("critical") == "1"))
-                { _abort = true; Out("ABORT critical step failed; remaining steps are skipped"); }
+                {
+                    _abort = true;
+                    // in a queued batch the copies stay up for the next one, so this must not read as ABORT to run-autotest.ps1's fail fast
+                    Out(_batch != null ? "QUEUE STOPPED critical step failed; the rest of " + _batch + " is skipped" : "ABORT critical step failed; remaining steps are skipped");
+                }
                 if (Steps.YieldAfter(line.Verb)) return;
             }
+        }
+
+        static string QueueDir { get { return Path.Combine(Path.Combine(Paths.BepInExRootPath, "scenarios"), "queue"); } }
+
+        static void ClearQueue()
+        {
+            try { if (Directory.Exists(QueueDir)) foreach (var f in Directory.GetFiles(QueueDir, "*.txt")) File.Delete(f); }
+            catch (Exception ex) { Out("NOTE could not clear " + QueueDir + ": " + ex.Message); }
+        }
+
+        /// <summary>"hold [for=SECONDS]": keeps the game open and runs queued scenario text, so one launch serves many test batches
+        /// (scenario edits need no relaunch; a new DLL still does). Every 2 s it takes the oldest BepInEx\scenarios\queue\*.txt
+        /// (by name), deletes it, and splices its steps in after this one (include works inside), followed by another hold.
+        /// A file whose text is just "quit" ends the run like the quit step. When a batch ends: "QUEUE DONE &lt;file&gt; pass= fail= skip=".
+        /// A critical failure skips the rest of that batch only. for= ends the hold (pass) after that long with nothing queued.
+        /// museum/scripts/queue-scenario.ps1 drives it from the PC.</summary>
+        static StepResult Hold(StepCtx c)
+        {
+            if (c.First)
+            {
+                if (_batch != null)
+                {
+                    Out("QUEUE DONE " + _batch + " pass=" + (_pass - _batchPass) + " fail=" + (_fail - _batchFail) + " skip=" + (_skip - _batchSkip));
+                    _batch = null; _abort = false;
+                }
+                Out("HOLD waiting for " + QueueDir + "\\*.txt (pass=" + _pass + " fail=" + _fail + " skip=" + _skip + ")");
+                c.State["poll"] = -10.0;
+            }
+            double every = 2;
+            if (c.Elapsed - c.Get<double>("poll", -10) < every) return StepResult.Pending;
+            c.State["poll"] = c.Elapsed;
+            string file = null;
+            try
+            {
+                if (Directory.Exists(QueueDir))
+                {
+                    var files = Directory.GetFiles(QueueDir, "*.txt");
+                    Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+                    if (files.Length > 0) file = files[0];
+                }
+            }
+            catch (Exception) { }
+            if (file == null)
+            {
+                double max = c.Line.OptNum("for", 0);
+                if (max > 0 && c.Elapsed >= max) return StepResult.Pass("nothing queued for " + max.ToString("0", CultureInfo.InvariantCulture) + " s");
+                return StepResult.Pending;
+            }
+            string text, name = Path.GetFileNameWithoutExtension(file);
+            try { text = File.ReadAllText(file, Encoding.UTF8); File.Delete(file); }
+            catch (Exception) { return StepResult.Pending; }   // still being written; next poll
+            if (text.Trim().Equals("quit", StringComparison.OrdinalIgnoreCase)) return StepResult.Pass("quit");
+            List<string> errs;
+            var lines = Expand(Parse(text, out errs), 0, errs, _tags);
+            foreach (var e in errs) { Out("FAIL parse " + name + ": " + e); _fail++; }
+            var again = new StepLine { LineNo = c.Line.LineNo, Text = "hold", Verb = "hold", Scope = c.Line.Scope };
+            foreach (var kv in c.Line.Opts) again.Opts[kv.Key] = kv.Value;
+            lines.Add(again);
+            _steps.InsertRange(_index + 1, lines);
+            _batch = name; _batchPass = _pass; _batchFail = _fail; _batchSkip = _skip;
+            Out("QUEUE START " + name + ", " + (lines.Count - 1) + " steps");
+            return StepResult.Pass("queued " + name);
         }
 
         static void Record(StepLine s, StepResult r, double secs = -1)
