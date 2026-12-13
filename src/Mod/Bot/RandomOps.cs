@@ -42,7 +42,17 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult Run(StepCtx c)
         {
             StepLine s = c.Line;
-            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            if (!Ops.InLevel())
+            {
+                // a client being resynced is out of its level for a few seconds: wait for the reload instead of giving up mid-block
+                // (PC run, coop-random-long -Net bad-link: "not in a level" 12 actions into a block)
+                if (c.First) return StepResult.Fail("not in a level");
+                if (!c.State.ContainsKey("outAt")) c.State["outAt"] = c.Elapsed;
+                if (c.Elapsed - c.Get<float>("outAt") > 120f) return StepResult.Fail("not in a level for 120 s (a reload that never finished?)");
+                c.Note = "waiting for a reload to finish; " + Net.CoopRunner.Phase;
+                return StepResult.Pending;
+            }
+            c.State.Remove("outAt");
             if (c.First)
             {
                 int n = Math.Max(1, (int)s.OptNum("n", 40)), seed = (int)s.OptNum("seed", 1);

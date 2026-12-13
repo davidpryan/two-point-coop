@@ -6,8 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.44
 
+- A refused order on a patient or staff member who is leaving no longer reloads the client's whole game. They walk out on every copy anyway. Before, a slow link turned "the patient is leaving" into a full resync (twice in one PC run, -Net bad-link).
+- Bot: hiring into a training room closes the training menu it opens, and wait-days closes one if the clock is stuck on a menu pause. Before, the host's clock stood still for 10 minutes. random-actions waits through a reload instead of failing with "not in a level". coop-random-long has a barrier before the host quits.
 - coop-career runs on level 906 (7 plots, 1 owned) and both players buy a plot. The PC scan found no plot challenges on 906, 910, 915 or 920. New career-scan-1901/1902 scenarios check the Pebberley Island levels.
 
 ## Hospital 0.14.43

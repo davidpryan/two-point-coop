@@ -817,7 +817,22 @@ namespace TwoPointCoop.Mod.Bot
             Staff staff = l.CharacterManager.SpawnStaff(app, pos, false);
             l.CharacterEvents.OnStaffDrop.InvokeSafe(staff, room, true);
             l.CharacterEvents.OnStaffHired.InvokeSafe(staff, app, app.RecruitmentFee);
-            return StepResult.Pass(type + " into " + room.Definition._type + ", staff " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
+            int closed = CloseTrainingMenus();
+            return StepResult.Pass(type + " into " + room.Definition._type + (closed > 0 ? " (closed the training menu it opened)" : "") + ", staff " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
+        }
+
+        /// <summary>Dropping staff into a training room opens the training menu, which pauses the game (pausedByMenu) until someone closes it:
+        /// nobody does in a bot run (PC run, coop-random-long -Net bad-link: the host's clock stood still for 10 minutes). Closes any open one.</summary>
+        internal static int CloseTrainingMenus()
+        {
+            int n = 0;
+            try
+            {
+                foreach (TrainingMenu m in Resources.FindObjectsOfTypeAll<TrainingMenu>())
+                    if (m != null && m.gameObject.activeInHierarchy) { m.CloseMenu(); n++; }
+            }
+            catch (Exception ex) { TestBot.Out("close training menu: " + ex.GetType().Name); }
+            return n;
         }
 
         static string MapStaff(string s)

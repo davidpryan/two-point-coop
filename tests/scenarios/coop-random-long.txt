@@ -148,5 +148,7 @@ barrier r12-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 [host] speed 1
 expect-no-resync critical=0
+# the client's last digest compare can take a while on a slow link: the host must not quit before it is done (PC run, -Net bad-link)
+barrier final timeout=300
 section end
 quit
