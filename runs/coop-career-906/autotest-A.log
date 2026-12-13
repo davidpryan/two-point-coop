@@ -1,0 +1,217 @@
+﻿[13:54:10.814] AUTOTEST START scenario=coop-career role=Host game=1.30.0 time=2026-12-13T13:54:10
+[13:54:10.817] SCENARIO coop-career from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-career.txt, 73 steps
+[13:54:10.817] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[13:54:13.824] STEP 1 (line 7): log coop-career starting as %role
+[13:54:13.827] LOG coop-career starting as Host
+[13:54:13.827] PASS 1 log coop-career starting as %role
+[13:54:13.828] STEP 2 (line 8): [host] load-level 906 timeout=300
+[13:54:41.876] load-level: 906 (44 career levels: 0=901, 1=902, 2=903, 3=904, 4=916, 5=906, 6=907, 7=908, 8=909, 9=910, 10=911, 11=912, 12=913, 13=914, 14=915, 15=905, 16=7, 17=4, 18=917, 19=918, 20=919, 21=920, 22=921, 23=1901, 24=1902, 25=1903, 26=923, 27=922, 28=924, 29=925, 30=926, 31=927, 32=1916, 33=1904, 34=1906, 35=928, 36=929, 37=930, 38=931, 39=932, 40=933, 41=934, 42=935, 43=936)
+[13:54:43.757] PASS 2 [host] load-level 906 timeout=300 [29.9 s] :: level loaded: 906; 7 plots (1 owned), 0 with a challenge
+[13:54:43.791] STEP 3 (line 9): [host] wait-until in-level timeout=120
+[13:54:43.792] PASS 3 [host] wait-until in-level timeout=120
+[13:54:43.939] STEP 4 (line 10): [host] wait-session timeout=900
+[13:54:45.654] UI toast: Good Hosting on port 7787
+[13:54:49.678] UI toast: Good B joined
+[13:54:52.934] PASS 4 [host] wait-session timeout=900 [9.0 s] :: 1 client(s) active: players 1
+[13:54:52.941] SKIP 5 [client] wait-session timeout=900 critical=1 :: role filter [client] does not match Host
+[13:54:52.941] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[13:54:52.941] STEP 7 (line 13): barrier joined timeout=900
+[13:54:53.107] PASS 7 barrier joined timeout=900 [0.2 s] :: barrier 'joined' reached by 2 copies after 0.2 s
+[13:54:53.139] STEP 8 (line 16): [host] set-money 2000000 critical=0
+[13:54:53.139] SKIP 8 [host] set-money 2000000 critical=0 :: set-money is sandbox only (no sandbox settings are active)
+[13:54:53.173] STEP 9 (line 17): [host] build-room GPOffice auto 5 5 critical=0
+[13:54:53.304] UI feed: A built a GP's Office
+[13:54:53.307] PASS 9 [host] build-room GPOffice auto 5 5 critical=0 :: GPOffice at -2,-3 5x5, balance 250000 -> 244200
+[13:54:53.315] STEP 10 (line 18): [host] build-room Pharmacy auto 6 6 critical=0
+[13:54:54.057] build-room: (unnamed required item) at 0,2; trying another spot
+[13:54:54.786] build-room: (unnamed required item) at 1,2; trying another spot
+[13:54:54.897] UI feed: A built a Pharmacy
+[13:54:54.897] PASS 10 [host] build-room Pharmacy auto 6 6 critical=0 :: Pharmacy at 3,-6 6x6, balance 244200 -> 236600
+[13:54:54.912] STEP 11 (line 19): [host] place-item Reception auto 0 critical=0
+[13:54:55.119] UI feed: A placed a Reception
+[13:54:55.119] PASS 11 [host] place-item Reception auto 0 critical=0 :: Reception in corridor at -2,3 rot 0 (29 tries), balance 236600 -> 235600
+[13:54:55.129] STEP 12 (line 20): [host] fill-applicants Doctor 2 critical=0
+[13:54:55.130] PASS 12 [host] fill-applicants Doctor 2 critical=0 :: Doctor pool holds 3
+[13:54:55.158] STEP 13 (line 21): [host] hire Doctor room=GPOffice timeout=300 critical=0
+[13:54:55.209] UI feed: A hired a Doctor
+[13:54:55.210] PASS 13 [host] hire Doctor room=GPOffice timeout=300 critical=0 :: Doctor into GPOffice, staff 0 -> 1, balance 235600 -> 233986
+[13:54:55.218] STEP 14 (line 22): [host] fill-applicants Nurse 1 critical=0
+[13:54:55.219] PASS 14 [host] fill-applicants Nurse 1 critical=0 :: Nurse pool holds 3
+[13:54:55.251] STEP 15 (line 23): [host] hire Nurse timeout=300 critical=0
+[13:54:55.255] UI feed: A hired a Nurse
+[13:54:55.256] PASS 15 [host] hire Nurse timeout=300 critical=0 :: Nurse into Hospital, staff 1 -> 2, balance 233986 -> 230654
+[13:54:55.285] STEP 16 (line 24): [host] fill-applicants Assistant 1 critical=0
+[13:54:55.286] PASS 16 [host] fill-applicants Assistant 1 critical=0 :: Assistant pool holds 3
+[13:54:55.318] STEP 17 (line 25): [host] hire Assistant timeout=300 critical=0
+[13:54:55.322] UI feed: A hired an Assistant
+[13:54:55.324] PASS 17 [host] hire Assistant timeout=300 critical=0 :: Assistant into Hospital, staff 2 -> 3, balance 230654 -> 230180
+[13:54:55.352] STEP 18 (line 26): [host] open-hospital critical=0
+[13:54:55.352] PASS 18 [host] open-hospital critical=0 :: OnHospitalOpened raised
+[13:54:55.385] STEP 19 (line 27): barrier staged timeout=600
+[13:54:55.385] PASS 19 barrier staged timeout=600 :: barrier 'staged' reached by 2 copies after 0.0 s
+[13:54:55.422] STEP 20 (line 28): expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0
+[13:54:55.424] SKIP 20 expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0 :: checked on the client
+[13:54:55.453] STEP 21 (line 31): [host] award-kudosh 500 critical=0
+[13:54:55.456] PASS 21 [host] award-kudosh 500 critical=0 :: kudosh 0 -> 500
+[13:54:55.485] STEP 22 (line 32): [host] wait-seconds 3
+[13:54:58.518] PASS 22 [host] wait-seconds 3 [3.0 s]
+[13:54:58.552] STEP 23 (line 33): barrier kudosh timeout=300
+[13:54:58.553] PASS 23 barrier kudosh timeout=300 :: barrier 'kudosh' reached by 2 copies after 0.0 s
+[13:54:58.585] STEP 24 (line 34): expect-same-digest keys=kudosh timeout=60 critical=0
+[13:54:58.585] SKIP 24 expect-same-digest keys=kudosh timeout=60 critical=0 :: checked on the client
+[13:54:58.618] SKIP 25 [client] kudosh-unlock critical=0 :: role filter [client] does not match Host
+[13:54:58.619] STEP 26 (line 36): [host] wait-seconds 3
+[13:54:58.689] UI feed: B spent kudosh on an unlock
+[13:55:01.652] PASS 26 [host] wait-seconds 3 [3.0 s]
+[13:55:01.685] STEP 27 (line 37): barrier bought1 timeout=300
+[13:55:01.685] PASS 27 barrier bought1 timeout=300 :: barrier 'bought1' reached by 2 copies after 0.0 s
+[13:55:01.718] STEP 28 (line 38): expect-same-digest keys=kudosh,balance timeout=60 critical=0
+[13:55:01.718] SKIP 28 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[13:55:01.752] STEP 29 (line 39): [host] kudosh-unlock critical=0
+[13:55:01.757] PASS 29 [host] kudosh-unlock critical=0 :: bought Item_Chair_Massage for 5; kudosh here 495 -> 490
+[13:55:01.786] STEP 30 (line 40): [host] wait-seconds 3
+[13:55:04.785] PASS 30 [host] wait-seconds 3 [3.0 s]
+[13:55:04.818] STEP 31 (line 41): barrier bought2 timeout=300
+[13:55:04.818] PASS 31 barrier bought2 timeout=300 :: barrier 'bought2' reached by 2 copies after 0.0 s
+[13:55:04.852] STEP 32 (line 42): expect-same-digest keys=kudosh,balance timeout=60 critical=0
+[13:55:04.852] SKIP 32 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[13:55:04.885] STEP 33 (line 44): [host] award-kudosh 0 to=cheapest critical=0
+[13:55:04.887] PASS 33 [host] award-kudosh 0 to=cheapest critical=0 :: kudosh 490 -> 5
+[13:55:04.918] STEP 34 (line 45): [host] wait-seconds 3
+[13:55:07.952] PASS 34 [host] wait-seconds 3 [3.0 s]
+[13:55:07.985] STEP 35 (line 46): barrier race timeout=300
+[13:55:07.986] PASS 35 barrier race timeout=300 :: barrier 'race' reached by 2 copies after 0.0 s
+[13:55:08.018] STEP 36 (line 47): expect-same-digest keys=kudosh timeout=60 critical=0
+[13:55:08.019] SKIP 36 expect-same-digest keys=kudosh timeout=60 critical=0 :: checked on the client
+[13:55:08.052] SKIP 37 [client] kudosh-unlock expect=either critical=0 :: role filter [client] does not match Host
+[13:55:08.052] STEP 38 (line 49): [host] kudosh-unlock critical=0
+[13:55:08.055] PASS 38 [host] kudosh-unlock critical=0 :: bought Item_Picture_Poster_Test_Eye for 5; kudosh here 5 -> 0
+[13:55:08.085] STEP 39 (line 50): [host] wait-seconds 3
+[13:55:08.121] UI feed: B had a kudosh unlock request refused: already unlocked
+[13:55:11.086] PASS 39 [host] wait-seconds 3 [3.0 s]
+[13:55:11.119] STEP 40 (line 51): barrier bought3 timeout=300
+[13:55:11.119] PASS 40 barrier bought3 timeout=300 :: barrier 'bought3' reached by 2 copies after 0.0 s
+[13:55:11.152] STEP 41 (line 52): expect-same-digest keys=kudosh,balance timeout=60 critical=0
+[13:55:11.152] SKIP 41 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[13:55:11.186] SKIP 42 [client] plot-challenge wait=10 expect=either critical=0 :: role filter [client] does not match Host
+[13:55:11.186] STEP 43 (line 56): [host] wait-seconds 3
+[13:55:14.219] PASS 43 [host] wait-seconds 3 [3.0 s]
+[13:55:14.253] STEP 44 (line 57): barrier plot1 timeout=300
+[13:55:14.253] PASS 44 barrier plot1 timeout=300 :: barrier 'plot1' reached by 2 copies after 0.0 s
+[13:55:14.286] STEP 45 (line 58): expect-same-digest keys=objectives,world.plots timeout=60 critical=0
+[13:55:14.287] SKIP 45 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: checked on the client
+[13:55:14.320] STEP 46 (line 59): [host] plot-challenge wait=10 expect=either critical=0
+[13:55:14.321] SKIP 46 [host] plot-challenge wait=10 expect=either critical=0 :: this level has no plot challenges (7 plots (1 owned), 0 with a challenge)
+[13:55:14.353] STEP 47 (line 60): [host] wait-seconds 3
+[13:55:17.353] PASS 47 [host] wait-seconds 3 [3.0 s]
+[13:55:17.386] STEP 48 (line 61): barrier plot2 timeout=300
+[13:55:17.386] PASS 48 barrier plot2 timeout=300 :: barrier 'plot2' reached by 2 copies after 0.0 s
+[13:55:17.419] STEP 49 (line 62): expect-same-digest keys=objectives,world.plots timeout=60 critical=0
+[13:55:17.419] SKIP 49 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: checked on the client
+[13:55:17.453] SKIP 50 [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[13:55:17.454] STEP 51 (line 66): [host] wait-seconds 3
+[13:55:17.572] UI feed: B bought a plot
+[13:55:20.484] PASS 51 [host] wait-seconds 3 [3.0 s]
+[13:55:20.517] STEP 52 (line 67): barrier plotbuy1 timeout=300
+[13:55:20.517] PASS 52 barrier plotbuy1 timeout=300 :: barrier 'plotbuy1' reached by 2 copies after 0.0 s
+[13:55:20.550] STEP 53 (line 68): expect-same-digest keys=balance,world.plots timeout=60 critical=0
+[13:55:20.550] SKIP 53 expect-same-digest keys=balance,world.plots timeout=60 critical=0 :: checked on the client
+[13:55:20.584] STEP 54 (line 69): [host] buy-plot next critical=0
+[13:55:20.585] UI feed: A bought a plot
+[13:55:20.641] PASS 54 [host] buy-plot next critical=0 :: buy plot 2
+[13:55:20.654] STEP 55 (line 70): [host] wait-seconds 3
+[13:55:23.655] PASS 55 [host] wait-seconds 3 [3.0 s]
+[13:55:23.689] STEP 56 (line 71): barrier plotbuy2 timeout=300
+[13:55:23.689] PASS 56 barrier plotbuy2 timeout=300 :: barrier 'plotbuy2' reached by 2 copies after 0.0 s
+[13:55:23.722] STEP 57 (line 72): expect-same-digest keys=balance,world.plots timeout=60 critical=0
+[13:55:23.722] SKIP 57 expect-same-digest keys=balance,world.plots timeout=60 critical=0 :: checked on the client
+[13:55:23.755] STEP 58 (line 75): [host] speed 3
+[13:55:23.756] PASS 58 [host] speed 3 :: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=0
+[13:55:23.788] SKIP 59 [client] accept-objective wait=180 timeout=240 expect=either critical=0 :: role filter [client] does not match Host
+[13:55:23.789] STEP 60 (line 77): [host] wait-days 2 timeout=300
+[13:55:43.790] wait-days: clock stuck for 20 s: pausedByUser=False superPaused=True pausedByMenu=False timeScaleIndex=3 pauseTimeMenuOpen=False
+[13:55:43.794] wait-days: answered the open message NotificationObjectiveComplete 'Flemington Hospital': 'Welcome to Flemington, a wealthy town where the people have more money than sense. I think we could make a killing here (pardon the expression) if we can get ourselves a marketing licence.\n\nWe can use marketing campaigns to improve our reputation, attract more patients and recruit better staff.\n\nI suggest we focus our research, and marketing, on an illness that has been plaguing the area for a while: Animal Magnetism.' (choice 0) with its default choice
+[13:55:45.823] PASS 60 [host] wait-days 2 timeout=300 [22.0 s] :: game hours 2 -> 50 (day 2, 22.0 real s)
+[13:55:45.856] STEP 61 (line 78): barrier offers timeout=900
+[13:58:23.874] PASS 61 barrier offers timeout=900 [158.0 s] :: barrier 'offers' reached by 2 copies after 158.0 s
+[13:58:23.908] STEP 62 (line 79): expect-same-digest keys=objectives,balance timeout=90 critical=0
+[13:58:23.908] SKIP 62 expect-same-digest keys=objectives,balance timeout=90 critical=0 :: checked on the client
+[13:58:23.941] STEP 63 (line 80): [host] speed 1
+[13:58:23.942] PASS 63 [host] speed 1 :: TimeScaleIndex=1 (requested 1, clamped by the game) timeScale=1
+[13:58:23.974] STEP 64 (line 83): [host] random-actions n=25 seed=201
+[13:58:23.978] RANDOM seed 201 salt 28009 (Host A): 25 actions from 63
+[13:58:23.982] RANDOM 1/25: spawn-pest 1 -> pass: pests 0 -> 1 in GPOffice
+[13:58:23.984] RANDOM 2/25: place-item Bench auto in=Toilets -> fail: no built room of type 'Toilets' to place in
+[13:58:24.085] UI feed: A placed a Filing Cabinet
+[13:58:24.086] RANDOM 3/25: place-item Bench auto in=GPOffice -> pass: Filing Cabinet (Bench is not for GPOffice) in GPOffice at -2,0 (13 tries), balance 108235 -> 108035
+[13:58:24.155] UI feed: A built a Staff Room
+[13:58:24.155] RANDOM 4/25: build-room StaffRoom auto 6 6 -> pass: StaffRoom at 3,1 6x6, balance 108035 -> 102935
+[13:58:24.164] RANDOM 5/25: fire-staff Janitor -> fail: no staff member of type Janitor to fire
+[13:58:24.165] RANDOM 6/25: fire-staff Janitor -> fail: no staff member of type Janitor to fire
+[13:58:24.167] RANDOM 7/25: patient-order queue -> pass: queue order for Julia Mackerel
+[13:58:24.168] RANDOM 8/25: train-staff -> fail: no available training room
+[13:58:24.196] RANDOM 9/25: room-open Toilets close -> fail: no built room of type 'Toilets'
+[13:58:24.197] RANDOM 10/25: loan repay -> fail: no active loan to repay
+[13:58:24.200] UI feed: A changed the price of Menace Elbow
+[13:58:24.200] RANDOM 11/25: set-price first +10 -> pass: price Illness_Fracture_D1_DLC1_MenaceElbow 0 -> 10
+[13:58:24.201] RANDOM 12/25: pause on -> pass: IsPausedByUser=True
+[13:58:24.230] UI feed: A changed the price of Menace Elbow
+[13:58:24.231] RANDOM 13/25: set-price first +10 -> pass: price Illness_Fracture_D1_DLC1_MenaceElbow 10 -> 20
+[13:58:24.231] RANDOM 14/25: speed 3 -> pass: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[13:58:24.322] UI feed: A built Toilets
+[13:58:24.323] RANDOM 15/25: build-room Toilets auto 4 4 -> pass: Toilets at 9,-6 4x4, balance 102935 -> 97335
+[13:58:24.417] build-room: layout 3 left ValidRoomItems=False at 9,-1; trying another spot
+[13:58:24.479] build-room: layout 3 left ValidRoomItems=False at 9,0; trying another spot
+[13:58:24.540] UI feed: A built Toilets
+[13:58:24.540] RANDOM 16/25: build-room Toilets auto 4 4 -> pass: Toilets at 9,2 4x4, balance 97335 -> 91735
+[13:58:24.551] RANDOM 17/25: move-item Bench -> fail: no placed 'Bench' (n=0) outside blueprint rooms
+[13:58:24.555] UI feed: A hired a Janitor
+[13:58:24.555] RANDOM 18/25: hire Janitor -> pass: Janitor into Hospital, staff 3 -> 4, balance 91735 -> 90900
+[13:58:24.558] UI feed: A changed a salary
+[13:58:24.558] RANDOM 19/25: set-salary Janitor +50 -> pass: Janitor salary 8392
+[13:58:27.581] RANDOM 20/25: patient-order treatdec choice=1 -> skip: no treatment decision letter waiting (3 notifications) (the other player took it first)
+[13:58:27.582] RANDOM 21/25: kudosh-unlock -> fail: 372 locked items, none affordable with 0 kudosh (cheapest 10); award-kudosh first
+[13:58:27.584] RANDOM 22/25: staff-break Janitor -> pass: Janitor break toggle (mode Work)
+[13:58:27.658] UI feed: A placed a Bench
+[13:58:27.658] RANDOM 23/25: place-item Bench auto 0 -> pass: Bench in corridor at -3,-1 rot 0 (9 tries), balance 91500 -> 91400
+[13:58:27.664] UI feed: A changed a salary
+[13:58:27.666] RANDOM 24/25: set-salary Janitor +50 -> pass: Janitor salary 8442
+[13:58:27.667] UI feed: A fired a staff member
+[13:58:27.668] RANDOM 25/25: fire-staff Janitor -> pass: Janitor fired, staff 4 -> 4 (leaves after walking out)
+[13:58:27.671] PASS 64 [host] random-actions n=25 seed=201 [3.7 s] :: 25 random actions: fail 8, pass 16, skip 1
+[13:58:27.697] SKIP 65 [client] random-actions n=25 seed=201 :: role filter [client] does not match Host
+[13:58:27.697] STEP 66 (line 85): barrier r-career timeout=1800
+[13:59:54.012] UI feed: B changed a setting of the GP's Office
+[13:59:54.154] UI feed: B placed a Toilet Cubicle
+[13:59:54.227] UI feed: B moved the Bench
+[13:59:54.275] UI feed: B changed the price of Menace Elbow
+[13:59:56.049] UI feed: B built a GP's Office
+[13:59:57.245] UI feed: B bought a plot
+[13:59:57.266] UI feed: B paused
+[13:59:57.379] UI feed: B sold Toilets
+[13:59:57.453] UI feed: B changed a salary
+[13:59:57.487] UI feed: B changed a setting of the GP's Office
+[13:59:57.663] UI feed: B placed a Toilet Cubicle
+[13:59:57.761] UI feed: B sold the Staff Room
+[13:59:57.834] UI feed: B changed the price of Menace Elbow
+[13:59:57.868] UI feed: B sent a patient home
+[13:59:57.974] UI feed: B placed a Bench
+[13:59:58.068] PASS 66 barrier r-career timeout=1800 [90.4 s] :: barrier 'r-career' reached by 2 copies after 90.4 s
+[13:59:58.102] STEP 67 (line 86): edit-room GPOffice cancel critical=0
+[13:59:59.134] PASS 67 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed
+[13:59:59.168] STEP 68 (line 87): [host] pause off
+[13:59:59.169] PASS 68 [host] pause off :: IsPausedByUser=False
+[13:59:59.202] STEP 69 (line 88): [host] wait-seconds 5
+[14:00:01.034] UI feed: B resumed
+[14:00:04.202] PASS 69 [host] wait-seconds 5 [5.0 s]
+[14:00:04.236] STEP 70 (line 89): barrier r-career-settle timeout=300
+[14:00:04.236] PASS 70 barrier r-career-settle timeout=300 :: barrier 'r-career-settle' reached by 2 copies after 0.0 s
+[14:00:04.269] STEP 71 (line 90): expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh timeout=90 critical=0
+[14:00:04.270] SKIP 71 expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh timeout=90 critical=0 :: checked on the client
+[14:00:04.303] STEP 72 (line 91): expect-no-resync critical=0
+[14:00:04.304] PASS 72 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[14:00:04.335] STEP 73 (line 93): quit
+[14:00:04.336] PASS 73 quit :: quitting the game (every client is past barrier 'r-career-settle')
+[14:00:04.338] TIMING load=0.8 first-step=3.8 level=34.1 session=43.3 join=- end=354.3 steps=350.5
+[14:00:04.339] TIMING slowest 158.0 s: 61 barrier offers timeout=900 | 90.4 s: 66 barrier r-career timeout=1800 | 29.9 s: 2 [host] load-level 906 timeout=300 | 22.0 s: 60 [host] wait-days 2 timeout=300 | 9.0 s: 4 [host] wait-session timeout=900
+[14:00:04.339] AUTOTEST DONE pass=51 fail=0 skip=22
