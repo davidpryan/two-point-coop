@@ -98,8 +98,7 @@ namespace TpmCoop
             if (d == null || area == null) return null;
             CoopPlugin.Say("[coop] inventory place: nothing stored matches item def " + def + ", making a new one");
             it = Items.Spawn(d, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), 0, false);
-            ApplyRide(it, a);
-            return it;
+            return ApplyRide(it, a);
         }
 
         /// <summary>A ride bought from the ride building menu (RideBuildingMenu_Item.OnClickBuyRide [asm 0x2a96b40]) is made on the
@@ -119,9 +118,11 @@ namespace TpmCoop
             if (EM.TryGetComponentData<ECFunctional>(e, out f)) a.Args["dys"] = Sys.S((long)f.Dysfunction);
         }
 
-        internal static void ApplyRide(GameItemInstance it, PlayerAction a)
+        /// <summary>Returns the ride to use from here on: Upgrade may replace the item with a new one (UpgradeComplete carries Old
+        /// and New; see ItemsExtra upgrade.done), and then the old instance is stale, so the newest item at the same spot is taken.</summary>
+        internal static GameItemInstance ApplyRide(GameItemInstance it, PlayerAction a)
         {
-            if (it == null || a.Get("rsb") == "") return;
+            if (it == null || a.Get("rsb") == "") return it;
             try
             {
                 var e = it.Entity;
@@ -136,7 +137,21 @@ namespace TpmCoop
                     }
                 }
                 int lvl = Sys.I(a.Get("ulvl"), 0);
-                if (lvl > it.UpgradeLevel) it.Upgrade(lvl, false);
+                if (lvl > it.UpgradeLevel)
+                {
+                    var wp = it.WorldPosition;
+                    long before = GameIds.Next;
+                    it.Upgrade(lvl, false);
+                    if (!TPS.Core.Entities.ManagedEntity.Exists(it) || !it.AddedToWorld)
+                    {
+                        GameItemInstance made = null;
+                        foreach (var n in BuildNet.All<GameItemInstance>())
+                            if (n.ID >= before && (n.WorldPosition - wp).sqrMagnitude < 0.01f && (made == null || n.ID < made.ID)) made = n;
+                        if (made != null) it = made;
+                        else CoopPlugin.Say("[coop] inventory place: the ride was replaced by its upgrade and the new one was not found");
+                    }
+                }
+                e = it.Entity;   // the build time goes on the upgraded ride, not the replaced one
                 ECExhibitRide ride;
                 if (EM.TryGetComponentData<ECExhibitRide>(e, out ride))
                 {
@@ -145,6 +160,7 @@ namespace TpmCoop
                 }
             }
             catch (Exception ex) { CoopPlugin.Error("inventory place: ride state", ex); }
+            return it;
         }
 
         /// <summary>MoveItem inv=1 whose item this copy knows: if it is a stored exhibit (Inventory.ReturnedEntities), take it out of
