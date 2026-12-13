@@ -12,6 +12,7 @@ Scripts: `museum\scripts\` in the repo clone `D:\tpm-coop-test\repo`.
 | `set-low-prefs.ps1 [-Names A,B] [-Template <file>] [-DryRun]` | Copies the low-settings `localpreferences.json` into each copy's own save folder (run-autotest does this every run) |
 | `run-autotest.ps1 -Scenario <name> [-Names A,B] [-Deploy] [-DryRun] ...` | The whole run: checks, baseline, coop.cfg, deploy, start, wait, stop, compare, collect |
 | `stop-copies.ps1` | Stops only the processes listed in `D:\tpm-coop-test\pids.json` (pid + image path + start time must match) |
+| `check-copies.ps1` | Read only: does each copy still match the installed game build (Steam build id, key binaries, every file's hard link)? `-Refresh` re-links stale files (owner's go-ahead), then run `make-test-copies.ps1` |
 | `baseline.ps1 -Out <file>` | Read-only snapshot of the real install, real save folder and real PlayerPrefs registry key |
 | `tpm-common.ps1` | Shared helpers (dot-sourced) |
 
@@ -332,9 +333,12 @@ copy protection. Possible causes, each with a check that needs no change to it:
    pass on a cached licence, and the first online renewal then failed. Check: one launch of copy A with `winhttp.dll` renamed
    aside (vanilla copy, no mod). If that reaches the menu, switch the copies' proxy to `version.dll`, which doorstop supports,
    and tell players (the player installer also uses `winhttp.dll`).
-2. The copies are an older game build than the updated install. Check (read only): compare the copy's and the install's
-   `version.txt` and GameAssembly.dll size/date. If they differ, rebuild the copies from the current install
-   (make-test-copies.ps1).
+2. The copies are an older game build than the updated install. The copies are hard links, and a Steam update writes new
+   files and renames them over the install's names, so the copies keep the old binaries (and their private, patched
+   globalgamemanagers comes from the old build). Check (read only, starts nothing): `check-copies.ps1`. It prints the Steam
+   build id and update time, the key binaries of the install and each copy side by side, and every file that is no longer
+   the same file. If it says STALE: `check-copies.ps1 -Refresh` then `make-test-copies.ps1` (owner's go-ahead; writes only in
+   the copies), then one launch.
 3. Activation is tied to the install folder and limited per day, and many launches on 2026-12-11 used it up. Check: a single
    launch after a quiet day. Keep launches minimal anyway: `museum-all` (one launch), and the harness startup check (PR 206)
    stops at the first blocked copy.
