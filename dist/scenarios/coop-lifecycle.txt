@@ -65,7 +65,10 @@ expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 
 # (e) the client tries to quickload, load a save and restart: ClientLoadGuard refuses all three and the level stays.
 [B] quickload timeout=60 critical=0
+# the client applies changed sandbox settings from the town map: refused with a toast, and no resync follows
+[B] sandbox-apply timeout=30 critical=0
 barrier refused timeout=300
+[B] expect-no-resync critical=0
 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 [B] expect-saves-unchanged critical=0
 
