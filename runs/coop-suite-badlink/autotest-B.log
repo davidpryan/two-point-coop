@@ -1,0 +1,1025 @@
+﻿[13:14:58.510] AUTOTEST START scenario=coop-suite role=Client game=1.30.0 time=2026-12-13T13:14:58
+[13:14:58.519] INCLUDE coop-features as coop-features from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-features.txt, 212 steps
+[13:14:58.520] INCLUDE coop-contest as coop-contest from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-contest.txt, 62 steps
+[13:14:58.524] INCLUDE coop-client-actions as coop-client-actions from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-client-actions.txt, 46 steps
+[13:14:58.524] INCLUDE coop-two as coop-two from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-two.txt, 21 steps
+[13:14:58.526] INCLUDE coop-joinedge as coop-joinedge from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-joinedge.txt, 78 steps
+[13:14:58.528] INCLUDE coop-ux as coop-ux from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-ux.txt, 16 steps
+[13:14:58.529] INCLUDE coop-lifecycle as coop-lifecycle from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-lifecycle.txt, 46 steps
+[13:14:58.529] SCENARIO coop-suite from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-suite.txt, 493 steps
+[13:14:58.530] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[13:15:01.539] STEP 1 (line 13): log coop-suite starting as %role
+[13:15:01.540] LOG coop-suite starting as Client
+[13:15:01.542] PASS 1 log coop-suite starting as %role
+[13:15:01.542] SKIP 2 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[13:15:01.543] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[13:15:01.543] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[13:15:01.543] STEP 5 (line 17): [client] wait-session timeout=900
+[13:15:33.526] UI toast: Good Joined the host's game as player 2
+[13:15:33.644] PASS 5 [client] wait-session timeout=900 [32.1 s] :: joined as player 1, in level 915
+[13:15:33.678] STEP 6 (line 18): [client] wait-until in-level timeout=300
+[13:15:33.679] PASS 6 [client] wait-until in-level timeout=300
+[13:15:33.711] STEP 7 (line 19): barrier joined timeout=900
+[13:15:34.300] PASS 7 barrier joined timeout=900 [0.6 s] :: barrier 'joined' released by the host after 0.6 s
+[13:15:34.308] SKIP 8 coop-features: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:15:34.308] SKIP 9 coop-features: [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[13:15:34.309] SKIP 10 coop-features: [host] build-room Training auto 7 7 critical=0 :: role filter [host] does not match Client
+[13:15:34.309] SKIP 11 coop-features: [host] build-room Research auto 7 7 critical=0 :: role filter [host] does not match Client
+[13:15:34.309] SKIP 12 coop-features: [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[13:15:34.310] SKIP 13 coop-features: [host] build-room Marketing auto 6 6 critical=0 :: role filter [host] does not match Client
+[13:15:34.310] SKIP 14 coop-features: [host] build-room Ward auto 8 8 critical=0 :: role filter [host] does not match Client
+[13:15:34.310] SKIP 15 coop-features: [host] build-room XRay auto 7 7 critical=0 :: role filter [host] does not match Client
+[13:15:34.310] SKIP 16 coop-features: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:15:34.311] SKIP 17 coop-features: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[13:15:34.311] SKIP 18 coop-features: [host] hire Doctor :: role filter [host] does not match Client
+[13:15:34.311] SKIP 19 coop-features: [host] hire Doctor :: role filter [host] does not match Client
+[13:15:34.311] SKIP 20 coop-features: [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[13:15:34.311] SKIP 21 coop-features: [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[13:15:34.311] SKIP 22 coop-features: [host] hire Assistant :: role filter [host] does not match Client
+[13:15:34.312] SKIP 23 coop-features: [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[13:15:34.312] SKIP 24 coop-features: [host] open-hospital :: role filter [host] does not match Client
+[13:15:34.312] SKIP 25 coop-features: [host] speed 2 :: role filter [host] does not match Client
+[13:15:34.313] SKIP 26 coop-features: [host] wait-days 1 timeout=300 :: role filter [host] does not match Client
+[13:15:34.313] STEP 27 (line 40): coop-features: barrier setup timeout=600
+[13:15:34.640] UI feed: A built a GP's Office
+[13:15:34.995] UI feed: A built a Pharmacy
+[13:15:35.148] UI feed: A built a Training
+[13:15:35.254] UI feed: A built a Research
+[13:15:36.815] UI feed: A built a Staff Room
+[13:15:36.991] UI feed: A built a Marketing
+[13:15:38.277] UI feed: A built a Ward
+[13:15:38.351] UI feed: A built an X-Ray
+[13:15:41.454] UI feed: A placed a Reception
+[13:15:42.178] UI feed: A hired a Doctor
+[13:15:42.182] UI feed: A hired a Doctor
+[13:15:42.187] UI feed: A hired a Doctor
+[13:15:42.192] UI feed: A hired a Nurse
+[13:15:42.611] UI feed: A hired a Nurse
+[13:15:42.616] UI feed: A hired an Assistant
+[13:15:42.620] UI feed: A hired a Janitor
+[13:15:44.106] PASS 27 coop-features: barrier setup timeout=600 [9.8 s] :: barrier 'coop-features/setup' released by the host after 9.8 s
+[13:15:44.139] STEP 28 (line 41): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0
+[13:15:44.643] PASS 28 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 [0.5 s] :: matches host at #32 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:15:44.673] STEP 29 (line 42): coop-features: [client] expect rooms >= 1 critical=0
+[13:15:44.674] PASS 29 coop-features: [client] expect rooms >= 1 critical=0 :: rooms=8 >= 1
+[13:15:44.674] STEP 30 (line 43): coop-features: [client] expect staff >= 4 critical=0
+[13:15:44.675] PASS 30 coop-features: [client] expect staff >= 4 critical=0 :: staff=7 >= 4
+[13:15:44.675] STEP 31 (line 47): coop-features: [client] room-setting GPOffice high critical=0
+[13:15:45.142] UI feed: B changed a setting of the GP's Office
+[13:15:45.142] PASS 31 coop-features: [client] room-setting GPOffice high critical=0 [0.5 s] :: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.5 s
+[13:15:45.173] STEP 32 (line 48): coop-features: barrier a1 timeout=120
+[13:15:45.673] PASS 32 coop-features: barrier a1 timeout=120 [0.5 s] :: barrier 'coop-features/a1' released by the host after 0.5 s
+[13:15:45.706] STEP 33 (line 49): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:46.440] PASS 33 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.7 s] :: matches host at #33 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.7 s
+[13:15:46.473] STEP 34 (line 50): coop-features: [client] room-setting Ward extra critical=0
+[13:15:46.907] UI feed: B changed a setting of the Ward
+[13:15:46.907] PASS 34 coop-features: [client] room-setting Ward extra critical=0 [0.4 s] :: room-setting (request sent: Ward extra staff step towards 1 (max 4)): 1 request(s) applied by the host after 0.4 s
+[13:15:46.940] STEP 35 (line 51): coop-features: barrier a2 timeout=120
+[13:15:47.741] PASS 35 coop-features: barrier a2 timeout=120 [0.8 s] :: barrier 'coop-features/a2' released by the host after 0.8 s
+[13:15:47.774] STEP 36 (line 52): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:48.240] PASS 36 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #34 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:15:48.274] STEP 37 (line 53): coop-features: [client] room-setting Ward diag critical=0
+[13:15:48.707] UI feed: B changed a setting of the Ward
+[13:15:48.707] PASS 37 coop-features: [client] room-setting Ward diag critical=0 [0.4 s] :: room-setting (request sent: Ward diag use False): 1 request(s) applied by the host after 0.4 s
+[13:15:48.741] STEP 38 (line 54): coop-features: barrier a3 timeout=120
+[13:15:49.240] PASS 38 coop-features: barrier a3 timeout=120 [0.5 s] :: barrier 'coop-features/a3' released by the host after 0.5 s
+[13:15:49.274] STEP 39 (line 55): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:49.941] PASS 39 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.7 s] :: matches host at #35 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.7 s
+[13:15:49.973] STEP 40 (line 56): coop-features: [client] room-setting Ward diag critical=0
+[13:15:50.441] UI feed: B changed a setting of the Ward
+[13:15:50.441] PASS 40 coop-features: [client] room-setting Ward diag critical=0 [0.5 s] :: room-setting (request sent: Ward diag use True): 1 request(s) applied by the host after 0.5 s
+[13:15:50.474] STEP 41 (line 57): coop-features: barrier a4 timeout=120
+[13:15:50.913] PASS 41 coop-features: barrier a4 timeout=120 [0.4 s] :: barrier 'coop-features/a4' released by the host after 0.4 s
+[13:15:50.946] STEP 42 (line 58): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:51.413] PASS 42 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #37 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:15:51.446] STEP 43 (line 59): coop-features: [client] room-setting Ward treat critical=0
+[13:15:51.979] UI feed: B changed a setting of the Ward
+[13:15:51.979] PASS 43 coop-features: [client] room-setting Ward treat critical=0 [0.5 s] :: room-setting (request sent: Ward treat use False): 1 request(s) applied by the host after 0.5 s
+[13:15:52.012] STEP 44 (line 60): coop-features: barrier a5 timeout=120
+[13:15:52.446] PASS 44 coop-features: barrier a5 timeout=120 [0.4 s] :: barrier 'coop-features/a5' released by the host after 0.4 s
+[13:15:52.479] STEP 45 (line 61): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:52.979] PASS 45 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #38 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:15:53.013] STEP 46 (line 62): coop-features: [client] room-setting Ward treat critical=0
+[13:15:53.445] UI feed: B changed a setting of the Ward
+[13:15:53.445] PASS 46 coop-features: [client] room-setting Ward treat critical=0 [0.4 s] :: room-setting (request sent: Ward treat use True): 1 request(s) applied by the host after 0.4 s
+[13:15:53.479] STEP 47 (line 63): coop-features: barrier a6 timeout=120
+[13:15:54.312] PASS 47 coop-features: barrier a6 timeout=120 [0.8 s] :: barrier 'coop-features/a6' released by the host after 0.8 s
+[13:15:54.345] STEP 48 (line 64): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:54.912] PASS 48 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.6 s] :: matches host at #39 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.6 s
+[13:15:54.945] STEP 49 (line 65): coop-features: [client] room-setting Pharmacy high critical=0
+[13:15:55.379] UI feed: B changed a setting of the Pharmacy
+[13:15:55.379] PASS 49 coop-features: [client] room-setting Pharmacy high critical=0 [0.4 s] :: room-setting (request sent: Pharmacy high priority True): 1 request(s) applied by the host after 0.4 s
+[13:15:55.413] STEP 50 (line 66): coop-features: barrier a7 timeout=120
+[13:15:55.913] PASS 50 coop-features: barrier a7 timeout=120 [0.5 s] :: barrier 'coop-features/a7' released by the host after 0.5 s
+[13:15:55.946] STEP 51 (line 67): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:56.445] PASS 51 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #40 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:15:56.479] STEP 52 (line 68): coop-features: [client] room-setting GPOffice high 0 critical=0
+[13:15:56.879] UI feed: B changed a setting of the GP's Office
+[13:15:56.879] PASS 52 coop-features: [client] room-setting GPOffice high 0 critical=0 [0.4 s] :: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.4 s
+[13:15:56.912] STEP 53 (line 69): coop-features: barrier a8 timeout=120
+[13:15:57.779] PASS 53 coop-features: barrier a8 timeout=120 [0.9 s] :: barrier 'coop-features/a8' released by the host after 0.9 s
+[13:15:57.812] STEP 54 (line 70): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:15:58.246] PASS 54 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.4 s] :: matches host at #42 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.4 s
+[13:15:58.279] STEP 55 (line 73): coop-features: [client] room-open GPOffice close critical=0
+[13:15:58.748] UI feed: B closed the GP's Office
+[13:15:58.748] PASS 55 coop-features: [client] room-open GPOffice close critical=0 [0.5 s] :: room-open (request sent: GPOffice close via the inspector path): 1 request(s) applied by the host after 0.5 s
+[13:15:58.779] STEP 56 (line 74): coop-features: barrier a9 timeout=120
+[13:15:59.313] PASS 56 coop-features: barrier a9 timeout=120 [0.5 s] :: barrier 'coop-features/a9' released by the host after 0.5 s
+[13:15:59.346] STEP 57 (line 75): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:00.080] PASS 57 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.7 s] :: matches host at #43 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.7 s
+[13:16:00.112] STEP 58 (line 76): coop-features: [client] room-open GPOffice open critical=0
+[13:16:00.514] UI feed: B opened the GP's Office
+[13:16:00.514] PASS 58 coop-features: [client] room-open GPOffice open critical=0 [0.4 s] :: room-open (request sent: GPOffice open via the inspector path): 1 request(s) applied by the host after 0.4 s
+[13:16:00.545] STEP 59 (line 77): coop-features: barrier a10 timeout=120
+[13:16:01.079] PASS 59 coop-features: barrier a10 timeout=120 [0.5 s] :: barrier 'coop-features/a10' released by the host after 0.5 s
+[13:16:01.112] STEP 60 (line 78): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:01.680] PASS 60 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.6 s] :: matches host at #45 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.6 s
+[13:16:01.713] STEP 61 (line 81): coop-features: [client] item-maint any repair critical=0
+[13:16:02.213] PASS 61 coop-features: [client] item-maint any repair critical=0 [0.5 s] :: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.5 s
+[13:16:02.246] STEP 62 (line 82): coop-features: barrier a11 timeout=120
+[13:16:02.712] PASS 62 coop-features: barrier a11 timeout=120 [0.5 s] :: barrier 'coop-features/a11' released by the host after 0.5 s
+[13:16:02.746] STEP 63 (line 83): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:03.246] PASS 63 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #46 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:03.279] STEP 64 (line 84): coop-features: [client] item-maint any cancelRepair critical=0
+[13:16:03.779] PASS 64 coop-features: [client] item-maint any cancelRepair critical=0 [0.5 s] :: item-maint (request sent: cancelRepair on Drug Mixer): 1 request(s) applied by the host after 0.5 s
+[13:16:03.812] STEP 65 (line 85): coop-features: barrier a12 timeout=120
+[13:16:04.246] PASS 65 coop-features: barrier a12 timeout=120 [0.4 s] :: barrier 'coop-features/a12' released by the host after 0.4 s
+[13:16:04.279] STEP 66 (line 86): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:04.746] PASS 66 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #47 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:04.779] STEP 67 (line 87): coop-features: [client] item-maint any upgrade critical=0
+[13:16:05.181] PASS 67 coop-features: [client] item-maint any upgrade critical=0 [0.4 s] :: item-maint (request sent: upgrade on Drug Mixer): 1 request(s) applied by the host after 0.4 s
+[13:16:05.212] STEP 68 (line 88): coop-features: barrier a13 timeout=120
+[13:16:05.779] PASS 68 coop-features: barrier a13 timeout=120 [0.6 s] :: barrier 'coop-features/a13' released by the host after 0.6 s
+[13:16:05.813] STEP 69 (line 89): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:06.246] PASS 69 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.4 s] :: matches host at #48 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.4 s
+[13:16:06.279] STEP 70 (line 90): coop-features: [client] item-maint any cancelUpgrade critical=0
+[13:16:07.282] PASS 70 coop-features: [client] item-maint any cancelUpgrade critical=0 [1.0 s] :: item-maint (request sent: cancelUpgrade on Drug Mixer): 1 request(s) applied by the host after 1.0 s
+[13:16:07.312] STEP 71 (line 91): coop-features: barrier a14 timeout=120
+[13:16:07.813] PASS 71 coop-features: barrier a14 timeout=120 [0.5 s] :: barrier 'coop-features/a14' released by the host after 0.5 s
+[13:16:07.847] STEP 72 (line 92): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:08.380] PASS 72 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #49 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:08.413] STEP 73 (line 95): coop-features: [client] staff-jobs Doctor critical=0
+[13:16:08.915] UI feed: B changed the jobs of Lara Field
+[13:16:08.915] PASS 73 coop-features: [client] staff-jobs Doctor critical=0 [0.5 s] :: staff-jobs (request sent: Doctor job room:Room_D_GPOffice:Staff_Doctor+ excluded): 1 request(s) applied by the host after 0.5 s
+[13:16:08.947] STEP 74 (line 96): coop-features: barrier a15 timeout=120
+[13:16:09.479] PASS 74 coop-features: barrier a15 timeout=120 [0.5 s] :: barrier 'coop-features/a15' released by the host after 0.5 s
+[13:16:09.513] STEP 75 (line 97): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:10.046] PASS 75 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #50 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:10.079] STEP 76 (line 98): coop-features: [client] staff-jobs Doctor critical=0
+[13:16:10.513] UI feed: B changed the jobs of Lara Field
+[13:16:10.513] PASS 76 coop-features: [client] staff-jobs Doctor critical=0 [0.4 s] :: staff-jobs (request sent: Doctor job room:Room_D_GPOffice:Staff_Doctor+ allowed again): 1 request(s) applied by the host after 0.4 s
+[13:16:10.546] STEP 77 (line 99): coop-features: barrier a16 timeout=120
+[13:16:11.014] PASS 77 coop-features: barrier a16 timeout=120 [0.5 s] :: barrier 'coop-features/a16' released by the host after 0.5 s
+[13:16:11.047] STEP 78 (line 100): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:11.913] PASS 78 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.9 s] :: matches host at #51 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.9 s
+[13:16:11.946] STEP 79 (line 101): coop-features: [client] staff-jobs Nurse critical=0
+[13:16:12.347] UI feed: B changed the jobs of Beryl Broccoli
+[13:16:12.347] PASS 79 coop-features: [client] staff-jobs Nurse critical=0 [0.4 s] :: staff-jobs (request sent: Nurse job room:Room_T_Pharmacy:Staff_Nurse+ excluded): 1 request(s) applied by the host after 0.4 s
+[13:16:12.380] STEP 80 (line 102): coop-features: barrier a17 timeout=120
+[13:16:12.879] PASS 80 coop-features: barrier a17 timeout=120 [0.5 s] :: barrier 'coop-features/a17' released by the host after 0.5 s
+[13:16:12.913] STEP 81 (line 103): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:13.446] PASS 81 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #54 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:13.480] STEP 82 (line 104): coop-features: [client] work-life Doctor 0 0.8 critical=0
+[13:16:14.047] PASS 82 coop-features: [client] work-life Doctor 0 0.8 critical=0 [0.6 s] :: work-life (request sent: Doctor rank 0 work-life 0.8): 1 request(s) applied by the host after 0.6 s
+[13:16:14.080] STEP 83 (line 105): coop-features: barrier a18 timeout=120
+[13:16:14.513] PASS 83 coop-features: barrier a18 timeout=120 [0.4 s] :: barrier 'coop-features/a18' released by the host after 0.4 s
+[13:16:14.547] STEP 84 (line 106): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:15.281] PASS 84 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.7 s] :: matches host at #55 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.7 s
+[13:16:15.313] STEP 85 (line 107): coop-features: [client] work-life Nurse 0 0.3 critical=0
+[13:16:16.114] PASS 85 coop-features: [client] work-life Nurse 0 0.3 critical=0 [0.8 s] :: work-life (request sent: Nurse rank 0 work-life 0.3): 1 request(s) applied by the host after 0.8 s
+[13:16:16.147] STEP 86 (line 108): coop-features: barrier a19 timeout=120
+[13:16:16.650] PASS 86 coop-features: barrier a19 timeout=120 [0.5 s] :: barrier 'coop-features/a19' released by the host after 0.5 s
+[13:16:16.680] STEP 87 (line 109): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:17.147] PASS 87 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #56 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:17.180] STEP 88 (line 110): coop-features: [client] reject-applicant Janitor critical=0
+[13:16:17.713] PASS 88 coop-features: [client] reject-applicant Janitor critical=0 [0.5 s] :: reject-applicant (request sent: reject Janitor applicant h1.12): 1 request(s) applied by the host after 0.5 s
+[13:16:17.747] STEP 89 (line 111): coop-features: barrier a20 timeout=120
+[13:16:18.213] PASS 89 coop-features: barrier a20 timeout=120 [0.5 s] :: barrier 'coop-features/a20' released by the host after 0.5 s
+[13:16:18.247] STEP 90 (line 112): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:18.881] PASS 90 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.6 s] :: matches host at #59 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.6 s
+[13:16:18.913] SKIP 91 coop-features: [host] speed 3 :: role filter [host] does not match Client
+[13:16:18.913] SKIP 92 coop-features: [host] fill-applicants Doctor 1 :: role filter [host] does not match Client
+[13:16:18.913] STEP 93 (line 116): coop-features: [client] reject-applicant Doctor critical=0
+[13:16:19.480] PASS 93 coop-features: [client] reject-applicant Doctor critical=0 [0.6 s] :: reject-applicant (request sent: reject Doctor applicant h1.13): 1 request(s) applied by the host after 0.6 s
+[13:16:19.513] STEP 94 (line 117): coop-features: barrier a21 timeout=120
+[13:16:20.014] PASS 94 coop-features: barrier a21 timeout=120 [0.5 s] :: barrier 'coop-features/a21' released by the host after 0.5 s
+[13:16:20.046] SKIP 95 coop-features: [host] speed 2 :: role filter [host] does not match Client
+[13:16:20.046] STEP 96 (line 120): coop-features: expect-same-digest keys=applicants critical=0 timeout=40
+[13:16:20.548] PASS 96 coop-features: expect-same-digest keys=applicants critical=0 timeout=40 [0.5 s] :: matches host at #61 (applicants) after 1 ask(s), 0.5 s
+[13:16:20.580] STEP 97 (line 121): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:21.080] PASS 97 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #61 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:21.113] STEP 98 (line 122): coop-features: [client] staff-break Doctor critical=0
+[13:16:21.547] PASS 98 coop-features: [client] staff-break Doctor critical=0 [0.4 s] :: staff-break (request sent: Doctor break toggle (mode Work)): 1 request(s) applied by the host after 0.4 s
+[13:16:21.580] STEP 99 (line 123): coop-features: barrier a22 timeout=120
+[13:16:22.080] PASS 99 coop-features: barrier a22 timeout=120 [0.5 s] :: barrier 'coop-features/a22' released by the host after 0.5 s
+[13:16:22.114] STEP 100 (line 124): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:22.647] PASS 100 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #65 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:22.680] STEP 101 (line 125): coop-features: [client] staff-break Doctor critical=0
+[13:16:23.115] PASS 101 coop-features: [client] staff-break Doctor critical=0 [0.4 s] :: staff-break (request sent: Doctor break toggle (mode Break)): 1 request(s) applied by the host after 0.4 s
+[13:16:23.147] STEP 102 (line 126): coop-features: barrier a23 timeout=120
+[13:16:23.647] PASS 102 coop-features: barrier a23 timeout=120 [0.5 s] :: barrier 'coop-features/a23' released by the host after 0.5 s
+[13:16:23.680] STEP 103 (line 127): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:24.247] PASS 103 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.6 s] :: matches host at #66 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.6 s
+[13:16:24.280] STEP 104 (line 128): coop-features: [client] staff-outfit Doctor critical=0
+[13:16:24.758] UI feed: B changed the outfit of Lara Field
+[13:16:24.758] PASS 104 coop-features: [client] staff-outfit Doctor critical=0 [0.5 s] :: staff-outfit (request sent: Doctor outfit CustomisationOption_Doctor_V2): 1 request(s) applied by the host after 0.5 s
+[13:16:24.780] STEP 105 (line 129): coop-features: barrier a24 timeout=120
+[13:16:25.214] PASS 105 coop-features: barrier a24 timeout=120 [0.4 s] :: barrier 'coop-features/a24' released by the host after 0.4 s
+[13:16:25.247] STEP 106 (line 130): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:25.781] PASS 106 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #67 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:25.814] STEP 107 (line 131): coop-features: [client] staff-outfit Nurse critical=0
+[13:16:26.257] UI feed: B changed the outfit of Beryl Broccoli
+[13:16:26.258] PASS 107 coop-features: [client] staff-outfit Nurse critical=0 [0.4 s] :: staff-outfit (request sent: Nurse outfit CustomisationOption_Nurse_V2): 1 request(s) applied by the host after 0.4 s
+[13:16:26.280] STEP 108 (line 132): coop-features: barrier a25 timeout=120
+[13:16:26.747] PASS 108 coop-features: barrier a25 timeout=120 [0.5 s] :: barrier 'coop-features/a25' released by the host after 0.5 s
+[13:16:26.780] STEP 109 (line 133): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:27.281] PASS 109 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #69 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:27.313] STEP 110 (line 136): coop-features: [client] rename staff Doctor Dr_Coop critical=0
+[13:16:27.814] PASS 110 coop-features: [client] rename staff Doctor Dr_Coop critical=0 [0.5 s] :: rename (request sent: staff Doctor renamed Dr_Coop): 1 request(s) applied by the host after 0.5 s
+[13:16:27.847] STEP 111 (line 137): coop-features: barrier a26 timeout=120
+[13:16:28.414] PASS 111 coop-features: barrier a26 timeout=120 [0.6 s] :: barrier 'coop-features/a26' released by the host after 0.6 s
+[13:16:28.447] STEP 112 (line 138): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:28.948] PASS 112 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #71 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:28.980] STEP 113 (line 139): coop-features: [client] rename room GPOffice Coop_Clinic critical=0
+[13:16:29.380] PASS 113 coop-features: [client] rename room GPOffice Coop_Clinic critical=0 [0.4 s] :: rename (request sent: room GPOffice renamed Coop_Clinic): 1 request(s) applied by the host after 0.4 s
+[13:16:29.414] STEP 114 (line 140): coop-features: barrier a27 timeout=120
+[13:16:29.880] PASS 114 coop-features: barrier a27 timeout=120 [0.5 s] :: barrier 'coop-features/a27' released by the host after 0.5 s
+[13:16:29.914] STEP 115 (line 141): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:30.815] PASS 115 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.9 s] :: matches host at #72 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.9 s
+[13:16:30.848] STEP 116 (line 143): coop-features: [client] wait-until patients > 0 timeout=180 critical=0
+[13:16:30.848] PASS 116 coop-features: [client] wait-until patients > 0 timeout=180 critical=0 :: patients=3
+[13:16:30.881] STEP 117 (line 144): coop-features: [client] rename patient Pat_Coop critical=0
+[13:16:31.348] PASS 117 coop-features: [client] rename patient Pat_Coop critical=0 [0.5 s] :: rename (request sent: patient renamed Pat_Coop): 1 request(s) applied by the host after 0.5 s
+[13:16:31.382] STEP 118 (line 145): coop-features: barrier a28 timeout=120
+[13:16:31.948] PASS 118 coop-features: barrier a28 timeout=120 [0.6 s] :: barrier 'coop-features/a28' released by the host after 0.6 s
+[13:16:31.981] STEP 119 (line 146): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:32.949] PASS 119 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [1.0 s] :: matches host at #73 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 1.0 s
+[13:16:32.981] STEP 120 (line 147): coop-features: [client] promote critical=0
+[13:16:32.982] SKIP 120 coop-features: [client] promote critical=0 :: no staff member is ready for promotion yet (xp fills over weeks of game time; a short scenario cannot reach it)
+[13:16:33.014] STEP 121 (line 148): coop-features: barrier a29 timeout=120
+[13:16:33.548] PASS 121 coop-features: barrier a29 timeout=120 [0.5 s] :: barrier 'coop-features/a29' released by the host after 0.5 s
+[13:16:33.581] STEP 122 (line 149): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:34.115] PASS 122 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #73 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:34.148] STEP 123 (line 150): coop-features: [client] train-staff critical=0
+[13:16:34.618] UI feed: B sent staff to train
+[13:16:34.619] PASS 123 coop-features: [client] train-staff critical=0 [0.5 s] :: train-staff (request sent: course Qualification_Doctor_Radiology_1 in Training, trainer Doctor, 1 trainee): 1 request(s) applied by the host after 0.5 s
+[13:16:34.648] STEP 124 (line 151): coop-features: barrier a30 timeout=120
+[13:16:35.148] PASS 124 coop-features: barrier a30 timeout=120 [0.5 s] :: barrier 'coop-features/a30' released by the host after 0.5 s
+[13:16:35.181] STEP 125 (line 152): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:35.681] PASS 125 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #74 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:35.714] STEP 126 (line 153): coop-features: [client] assign-staff Doctor Pharmacy critical=0
+[13:16:36.183] UI feed: B put Dr_Coop to work in the Pharmacy
+[13:16:36.184] PASS 126 coop-features: [client] assign-staff Doctor Pharmacy critical=0 [0.5 s] :: assign-staff (request sent: Doctor dropped into Pharmacy): 1 request(s) applied by the host after 0.5 s
+[13:16:36.214] STEP 127 (line 154): coop-features: barrier a31 timeout=120
+[13:16:36.648] PASS 127 coop-features: barrier a31 timeout=120 [0.4 s] :: barrier 'coop-features/a31' released by the host after 0.4 s
+[13:16:36.681] STEP 128 (line 155): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:37.148] PASS 128 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #75 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:37.181] STEP 129 (line 156): coop-features: [client] assign-staff Doctor GPOffice critical=0
+[13:16:37.648] UI feed: B put Dr_Coop to work in the GP's Office
+[13:16:37.648] PASS 129 coop-features: [client] assign-staff Doctor GPOffice critical=0 [0.5 s] :: assign-staff (request sent: Doctor dropped into GPOffice): 1 request(s) applied by the host after 0.5 s
+[13:16:37.682] STEP 130 (line 157): coop-features: barrier a32 timeout=120
+[13:16:38.148] PASS 130 coop-features: barrier a32 timeout=120 [0.5 s] :: barrier 'coop-features/a32' released by the host after 0.5 s
+[13:16:38.181] STEP 131 (line 158): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:38.749] PASS 131 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.6 s] :: matches host at #76 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.6 s
+[13:16:38.782] STEP 132 (line 160): coop-features: expect-same-digest keys=names,training critical=0 timeout=40
+[13:16:39.287] PASS 132 coop-features: expect-same-digest keys=names,training critical=0 timeout=40 [0.5 s] :: matches host at #77 (names,training) after 1 ask(s), 0.5 s
+[13:16:39.315] STEP 133 (line 163): coop-features: [client] research select critical=0
+[13:16:39.817] UI feed: B queued research
+[13:16:39.817] PASS 133 coop-features: [client] research select critical=0 [0.5 s] :: research (request sent: selected Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.5 s
+[13:16:39.848] STEP 134 (line 164): coop-features: barrier a33 timeout=120
+[13:16:40.381] PASS 134 coop-features: barrier a33 timeout=120 [0.5 s] :: barrier 'coop-features/a33' released by the host after 0.5 s
+[13:16:40.415] STEP 135 (line 165): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:40.882] PASS 135 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #79 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:40.915] STEP 136 (line 166): coop-features: [client] research shelve critical=0
+[13:16:41.383] UI feed: B removed a research project
+[13:16:41.383] PASS 136 coop-features: [client] research shelve critical=0 [0.5 s] :: research (request sent: shelved Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.5 s
+[13:16:41.415] STEP 137 (line 167): coop-features: barrier a34 timeout=120
+[13:16:41.949] PASS 137 coop-features: barrier a34 timeout=120 [0.5 s] :: barrier 'coop-features/a34' released by the host after 0.5 s
+[13:16:41.981] STEP 138 (line 168): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:42.749] PASS 138 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.8 s] :: matches host at #82 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.8 s
+[13:16:42.782] STEP 139 (line 169): coop-features: [client] research select critical=0
+[13:16:43.449] UI feed: B queued research
+[13:16:43.450] PASS 139 coop-features: [client] research select critical=0 [0.7 s] :: research (request sent: selected Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.7 s
+[13:16:43.482] STEP 140 (line 170): coop-features: barrier a35 timeout=120
+[13:16:43.916] PASS 140 coop-features: barrier a35 timeout=120 [0.4 s] :: barrier 'coop-features/a35' released by the host after 0.4 s
+[13:16:43.948] STEP 141 (line 171): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:44.616] PASS 141 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.7 s] :: matches host at #83 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.7 s
+[13:16:44.648] STEP 142 (line 172): coop-features: [client] marketing start critical=0
+[13:16:45.085] UI feed: B started a campaign
+[13:16:45.085] PASS 142 coop-features: [client] marketing start critical=0 [0.4 s] :: marketing (request sent: campaign GeneralMarketingCampaignDefinition for 3 month(s)): 1 request(s) applied by the host after 0.4 s
+[13:16:45.115] STEP 143 (line 173): coop-features: barrier a36 timeout=120
+[13:16:45.616] PASS 143 coop-features: barrier a36 timeout=120 [0.5 s] :: barrier 'coop-features/a36' released by the host after 0.5 s
+[13:16:45.649] STEP 144 (line 174): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:46.482] PASS 144 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.8 s] :: matches host at #85 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.8 s
+[13:16:46.515] STEP 145 (line 175): coop-features: [client] marketing cancel critical=0
+[13:16:47.083] UI feed: B cancelled a campaign
+[13:16:47.083] PASS 145 coop-features: [client] marketing cancel critical=0 [0.6 s] :: marketing (request sent: campaign cancelled): 1 request(s) applied by the host after 0.6 s
+[13:16:47.115] STEP 146 (line 176): coop-features: barrier a37 timeout=120
+[13:16:47.983] PASS 146 coop-features: barrier a37 timeout=120 [0.9 s] :: barrier 'coop-features/a37' released by the host after 0.9 s
+[13:16:48.015] STEP 147 (line 177): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:48.483] PASS 147 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #86 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:48.515] STEP 148 (line 179): coop-features: expect-same-digest keys=marketing critical=0 timeout=40
+[13:16:49.049] PASS 148 coop-features: expect-same-digest keys=marketing critical=0 timeout=40 [0.5 s] :: matches host at #86 (marketing) after 1 ask(s), 0.5 s
+[13:16:49.082] STEP 149 (line 182): coop-features: [client] loan take critical=0
+[13:16:49.582] UI feed: B took a loan of 25000
+[13:16:49.583] PASS 149 coop-features: [client] loan take critical=0 [0.5 s] :: loan (request sent: loan 0 amount 25000): 1 request(s) applied by the host after 0.5 s
+[13:16:49.616] STEP 150 (line 183): coop-features: barrier a38 timeout=120
+[13:16:50.516] PASS 150 coop-features: barrier a38 timeout=120 [0.9 s] :: barrier 'coop-features/a38' released by the host after 0.9 s
+[13:16:50.548] STEP 151 (line 184): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:51.016] PASS 151 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #87 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:51.049] STEP 152 (line 185): coop-features: [client] loan repay critical=0
+[13:16:51.515] UI feed: B repaid a loan
+[13:16:51.517] PASS 152 coop-features: [client] loan repay critical=0 [0.5 s] :: loan (request sent: repay loan 0): 1 request(s) applied by the host after 0.5 s
+[13:16:51.549] STEP 153 (line 186): coop-features: barrier a39 timeout=120
+[13:16:52.416] PASS 153 coop-features: barrier a39 timeout=120 [0.9 s] :: barrier 'coop-features/a39' released by the host after 0.9 s
+[13:16:52.449] STEP 154 (line 187): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:52.949] PASS 154 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #88 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:52.982] STEP 155 (line 188): coop-features: [client] policy StaffLeaveRooms critical=0
+[13:16:53.485] PASS 155 coop-features: [client] policy StaffLeaveRooms critical=0 [0.5 s] :: policy (request sent: StaffLeaveRooms True -> False): 1 request(s) applied by the host after 0.5 s
+[13:16:53.516] STEP 156 (line 189): coop-features: barrier a40 timeout=120
+[13:16:53.982] PASS 156 coop-features: barrier a40 timeout=120 [0.5 s] :: barrier 'coop-features/a40' released by the host after 0.5 s
+[13:16:54.016] STEP 157 (line 190): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:54.549] PASS 157 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #89 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:54.582] STEP 158 (line 191): coop-features: [client] policy StaffLeaveRooms critical=0
+[13:16:55.082] PASS 158 coop-features: [client] policy StaffLeaveRooms critical=0 [0.5 s] :: policy (request sent: StaffLeaveRooms False -> True): 1 request(s) applied by the host after 0.5 s
+[13:16:55.116] STEP 159 (line 192): coop-features: barrier a41 timeout=120
+[13:16:55.582] PASS 159 coop-features: barrier a41 timeout=120 [0.5 s] :: barrier 'coop-features/a41' released by the host after 0.5 s
+[13:16:55.616] STEP 160 (line 193): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:56.117] PASS 160 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #90 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:56.149] STEP 161 (line 194): coop-features: [client] policy QueueWarningLength 7 critical=0
+[13:16:56.616] PASS 161 coop-features: [client] policy QueueWarningLength 7 critical=0 [0.5 s] :: policy (request sent: QueueWarningLength 6 -> 7): 1 request(s) applied by the host after 0.5 s
+[13:16:56.649] STEP 162 (line 195): coop-features: barrier a42 timeout=120
+[13:16:57.050] PASS 162 coop-features: barrier a42 timeout=120 [0.4 s] :: barrier 'coop-features/a42' released by the host after 0.4 s
+[13:16:57.082] STEP 163 (line 196): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:57.583] PASS 163 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #91 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:57.616] STEP 164 (line 197): coop-features: [client] policy DiagnosisCertainty 0.6 critical=0
+[13:16:58.082] PASS 164 coop-features: [client] policy DiagnosisCertainty 0.6 critical=0 [0.5 s] :: policy (request sent: DiagnosisCertainty 90 -> 0.6): 1 request(s) applied by the host after 0.5 s
+[13:16:58.115] STEP 165 (line 198): coop-features: barrier a43 timeout=120
+[13:16:58.583] PASS 165 coop-features: barrier a43 timeout=120 [0.5 s] :: barrier 'coop-features/a43' released by the host after 0.5 s
+[13:16:58.615] STEP 166 (line 199): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:16:59.116] PASS 166 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #94 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:16:59.149] STEP 167 (line 200): coop-features: [client] policy AutoSendForTreatment critical=0
+[13:16:59.582] PASS 167 coop-features: [client] policy AutoSendForTreatment critical=0 [0.4 s] :: policy (request sent: AutoSendForTreatment False -> True): 1 request(s) applied by the host after 0.4 s
+[13:16:59.615] STEP 168 (line 201): coop-features: barrier a44 timeout=120
+[13:17:00.115] PASS 168 coop-features: barrier a44 timeout=120 [0.5 s] :: barrier 'coop-features/a44' released by the host after 0.5 s
+[13:17:00.149] STEP 169 (line 202): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:17:01.050] PASS 169 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.9 s] :: matches host at #95 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.9 s
+[13:17:01.083] STEP 170 (line 204): coop-features: expect-same-digest keys=policy critical=0 timeout=40
+[13:17:01.616] PASS 170 coop-features: expect-same-digest keys=policy critical=0 timeout=40 [0.5 s] :: matches host at #96 (policy) after 1 ask(s), 0.5 s
+[13:17:01.649] STEP 171 (line 207): coop-features: [client] cosmetic GPOffice floor critical=0
+[13:17:02.060] UI feed: B redecorated the GP's Office
+[13:17:02.061] PASS 171 coop-features: [client] cosmetic GPOffice floor critical=0 [0.4 s] :: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Squares): 1 request(s) applied by the host after 0.4 s
+[13:17:02.082] STEP 172 (line 208): coop-features: barrier a45 timeout=120
+[13:17:02.582] PASS 172 coop-features: barrier a45 timeout=120 [0.5 s] :: barrier 'coop-features/a45' released by the host after 0.5 s
+[13:17:02.615] UI feed: B changed the queue warning length policy
+[13:17:02.616] UI feed: B changed the diagnosis certainty policy
+[13:17:02.617] UI feed: B changed the auto send for treatment policy
+[13:17:02.617] STEP 173 (line 209): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:17:03.482] PASS 173 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.9 s] :: matches host at #97 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.9 s
+[13:17:03.515] STEP 174 (line 210): coop-features: [client] cosmetic GPOffice wall critical=0
+[13:17:04.093] UI feed: B redecorated the GP's Office
+[13:17:04.093] PASS 174 coop-features: [client] cosmetic GPOffice wall critical=0 [0.6 s] :: cosmetic (request sent: GPOffice wall WallVisualOverrideDefinition_Example): 1 request(s) applied by the host after 0.6 s
+[13:17:04.116] STEP 175 (line 211): coop-features: barrier a46 timeout=120
+[13:17:04.616] PASS 175 coop-features: barrier a46 timeout=120 [0.5 s] :: barrier 'coop-features/a46' released by the host after 0.5 s
+[13:17:04.649] STEP 176 (line 212): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:17:05.184] PASS 176 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.5 s] :: matches host at #99 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.5 s
+[13:17:05.216] STEP 177 (line 213): coop-features: [client] accept-objective critical=0
+[13:17:05.217] SKIP 177 coop-features: [client] accept-objective critical=0 :: no optional objective is on offer
+[13:17:05.249] STEP 178 (line 214): coop-features: barrier a47 timeout=120
+[13:17:05.749] PASS 178 coop-features: barrier a47 timeout=120 [0.5 s] :: barrier 'coop-features/a47' released by the host after 0.5 s
+[13:17:05.783] UI feed: A changed a setting of the Pharmacy
+[13:17:05.784] UI feed: A took a loan of 25000
+[13:17:05.784] STEP 179 (line 215): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:17:06.251] UI feed: A changed the jobs of Beryl Broccoli
+[13:17:06.251] UI feed: A removed a research project
+[13:17:06.252] UI feed: A queued research
+[13:17:06.353] UI feed: A hired a Doctor
+[13:17:06.916] PASS 179 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [1.1 s] :: matches host at #111 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 1.1 s
+[13:17:06.949] SKIP 180 coop-features: [host] room-setting Pharmacy high critical=0 :: role filter [host] does not match Client
+[13:17:06.949] SKIP 181 coop-features: [host] loan take critical=0 :: role filter [host] does not match Client
+[13:17:06.949] SKIP 182 coop-features: [host] policy StaffPromotion critical=0 :: role filter [host] does not match Client
+[13:17:06.951] SKIP 183 coop-features: [host] staff-jobs Nurse critical=0 :: role filter [host] does not match Client
+[13:17:06.951] SKIP 184 coop-features: [host] research shelve critical=0 :: role filter [host] does not match Client
+[13:17:06.951] SKIP 185 coop-features: [host] research select critical=0 :: role filter [host] does not match Client
+[13:17:06.951] SKIP 186 coop-features: [host] rename staff Nurse Nurse_Host critical=0 :: role filter [host] does not match Client
+[13:17:06.952] SKIP 187 coop-features: [host] hire Doctor critical=0 :: role filter [host] does not match Client
+[13:17:06.952] SKIP 188 coop-features: [host] reject-applicant Nurse critical=0 :: role filter [host] does not match Client
+[13:17:06.952] STEP 189 (line 227): coop-features: barrier hostside timeout=120
+[13:17:07.551] PASS 189 coop-features: barrier hostside timeout=120 [0.6 s] :: barrier 'coop-features/hostside' released by the host after 0.6 s
+[13:17:07.583] STEP 190 (line 228): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[13:17:08.416] PASS 190 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.8 s] :: matches host at #111 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.8 s
+[13:17:08.450] STEP 191 (line 231): coop-features: [client] set-price first +10 critical=0
+[13:17:08.951] UI feed: B changed the price of Bed Face
+[13:17:08.951] PASS 191 coop-features: [client] set-price first +10 critical=0 [0.5 s] :: set-price (request sent: price Illness_Ward_D1_Bedface 0 -> 10): 1 request(s) applied by the host after 0.5 s
+[13:17:08.983] STEP 192 (line 232): coop-features: barrier econ-price timeout=120
+[13:17:09.249] UI feed: A changed the staff promotion policy
+[13:17:09.383] PASS 192 coop-features: barrier econ-price timeout=120 [0.4 s] :: barrier 'coop-features/econ-price' released by the host after 0.4 s
+[13:17:09.416] STEP 193 (line 233): coop-features: expect-same-digest keys=prices,balance critical=0 timeout=40
+[13:17:10.719] PASS 193 coop-features: expect-same-digest keys=prices,balance critical=0 timeout=40 [1.3 s] :: matches host at #115 (prices,balance) after 1 ask(s), 1.3 s
+[13:17:10.750] STEP 194 (line 234): coop-features: [client] set-salary Nurse +100 critical=0
+[13:17:11.650] UI feed: B changed a salary
+[13:17:11.650] PASS 194 coop-features: [client] set-salary Nurse +100 critical=0 [0.9 s] :: set-salary (request sent: Nurse salary 23270): 1 request(s) applied by the host after 0.9 s
+[13:17:11.683] STEP 195 (line 235): coop-features: barrier econ-salary timeout=120
+[13:17:12.217] PASS 195 coop-features: barrier econ-salary timeout=120 [0.5 s] :: barrier 'coop-features/econ-salary' released by the host after 0.5 s
+[13:17:12.249] STEP 196 (line 236): coop-features: expect-same-digest keys=people.salaries,balance,staff critical=0 timeout=40
+[13:17:13.117] PASS 196 coop-features: expect-same-digest keys=people.salaries,balance,staff critical=0 timeout=40 [0.9 s] :: matches host at #119 (people.salaries,balance,staff) after 1 ask(s), 0.9 s
+[13:17:13.150] STEP 197 (line 237): coop-features: [client] build-room Toilets auto 4 4 critical=0
+[13:17:14.243] build-room: (unnamed required item) at -6,5; trying another spot
+[13:17:14.793] build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[13:17:15.542] UI feed: B built Toilets
+[13:17:15.543] PASS 197 coop-features: [client] build-room Toilets auto 4 4 critical=0 [2.4 s] :: build-room (request sent: Toilets at -6,6 4x4): 1 request(s) applied by the host after 2.4 s
+[13:17:15.554] STEP 198 (line 238): coop-features: barrier econ-build timeout=120
+[13:17:16.087] PASS 198 coop-features: barrier econ-build timeout=120 [0.5 s] :: barrier 'coop-features/econ-build' released by the host after 0.5 s
+[13:17:16.121] STEP 199 (line 239): coop-features: expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40
+[13:17:16.921] PASS 199 coop-features: expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40 [0.8 s] :: matches host at #120 (world.rooms,world.items,world.hospital-items,balance,rooms) after 1 ask(s), 0.8 s
+[13:17:16.953] STEP 200 (line 240): coop-features: [client] delete-room Toilets critical=0
+[13:17:17.605] UI feed: B sold Toilets
+[13:17:17.605] PASS 200 coop-features: [client] delete-room Toilets critical=0 [0.7 s] :: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.7 s
+[13:17:17.613] STEP 201 (line 241): coop-features: barrier econ-delroom timeout=120
+[13:17:18.012] PASS 201 coop-features: barrier econ-delroom timeout=120 [0.4 s] :: barrier 'coop-features/econ-delroom' released by the host after 0.4 s
+[13:17:18.047] STEP 202 (line 242): coop-features: expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40
+[13:17:18.513] PASS 202 coop-features: expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40 [0.5 s] :: matches host at #121 (world.rooms,world.items,world.hospital-items,balance,rooms) after 1 ask(s), 0.5 s
+[13:17:18.547] STEP 203 (line 243): coop-features: [client] sell-plot empty critical=0
+[13:17:19.127] UI feed: B sold a plot
+[13:17:19.128] PASS 203 coop-features: [client] sell-plot empty critical=0 [0.6 s] :: sell-plot (request sent: sell plot 12): 1 request(s) applied by the host after 0.6 s
+[13:17:19.139] STEP 204 (line 244): coop-features: barrier econ-sellplot timeout=120
+[13:17:19.639] PASS 204 coop-features: barrier econ-sellplot timeout=120 [0.5 s] :: barrier 'coop-features/econ-sellplot' released by the host after 0.5 s
+[13:17:19.672] STEP 205 (line 245): coop-features: expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40
+[13:17:20.638] PASS 205 coop-features: expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40 [1.0 s] :: matches host at #122 (world.plots,balance,world.rooms,world.items) after 1 ask(s), 1.0 s
+[13:17:20.672] STEP 206 (line 246): coop-features: [client] buy-plot next critical=0
+[13:17:21.721] UI feed: B bought a plot
+[13:17:21.722] PASS 206 coop-features: [client] buy-plot next critical=0 [1.0 s] :: buy-plot (request sent: buy plot 12): 1 request(s) applied by the host after 1.0 s
+[13:17:21.736] STEP 207 (line 247): coop-features: barrier econ-buyplot timeout=120
+[13:17:22.336] PASS 207 coop-features: barrier econ-buyplot timeout=120 [0.6 s] :: barrier 'coop-features/econ-buyplot' released by the host after 0.6 s
+[13:17:22.369] STEP 208 (line 248): coop-features: expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40
+[13:17:23.206] PASS 208 coop-features: expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40 [0.8 s] :: matches host at #124 (world.plots,balance,world.rooms,world.items) after 1 ask(s), 0.8 s
+[13:17:23.236] STEP 209 (line 249): coop-features: [client] patient-order treat critical=0
+[13:17:23.704] PASS 209 coop-features: [client] patient-order treat critical=0 [0.5 s] :: patient-order (treat order for Pat_Coop): 1 request(s) applied by the host after 0.5 s
+[13:17:23.736] STEP 210 (line 250): coop-features: barrier econ-order timeout=120
+[13:17:24.236] PASS 210 coop-features: barrier econ-order timeout=120 [0.5 s] :: barrier 'coop-features/econ-order' released by the host after 0.5 s
+[13:17:24.270] STEP 211 (line 251): coop-features: expect-same-digest keys=people.patients,balance,staff critical=0 timeout=40
+[13:17:24.736] PASS 211 coop-features: expect-same-digest keys=people.patients,balance,staff critical=0 timeout=40 [0.5 s] :: matches host at #125 (people.patients,balance,staff) after 1 ask(s), 0.5 s
+[13:17:24.769] SKIP 212 coop-features: [host] speed 3 :: role filter [host] does not match Client
+[13:17:24.769] SKIP 213 coop-features: [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[13:17:24.769] STEP 214 (line 256): coop-features: barrier days timeout=600
+[13:17:28.103] PASS 214 coop-features: barrier days timeout=600 [3.3 s] :: barrier 'coop-features/days' released by the host after 3.3 s
+[13:17:28.136] STEP 215 (line 259): coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40
+[13:17:30.509] UI feed: A built a GP's Office
+[13:17:30.583] UI feed: A built a Pharmacy
+[13:17:30.604] UI feed: A placed a Reception
+[13:17:30.697] UI feed: A placed a Bench
+[13:17:30.972] UI feed: A placed a Bench
+[13:17:31.100] UI feed: A placed a Bench
+[13:17:31.185] UI feed: A hired a Doctor
+[13:17:31.259] UI feed: A hired a Doctor
+[13:17:31.285] UI feed: A hired an Assistant
+[13:17:31.815] PASS 215 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40 [3.7 s] :: matches host at #143 (world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day) after 3 ask(s), 3.7 s
+[13:17:31.848] STEP 216 (line 261): coop-features: expect-same-digest keys=objectives critical=0 timeout=40
+[13:17:32.717] PASS 216 coop-features: expect-same-digest keys=objectives critical=0 timeout=40 [0.9 s] :: matches host at #143 (objectives) after 1 ask(s), 0.9 s
+[13:17:32.748] STEP 217 (line 263): coop-features: expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40
+[13:17:33.617] PASS 217 coop-features: expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40 [0.9 s] :: matches host at #144 (racoons,aliens,hygiene) after 1 ask(s), 0.9 s
+[13:17:33.649] STEP 218 (line 264): coop-features: expect-no-resync critical=0
+[13:17:33.650] PASS 218 coop-features: expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[13:17:33.682] STEP 219 (line 265): coop-features: digest
+[13:17:33.683] DIGEST balance=4711241 day=59 rooms=10 items=29 hospital-items=4 staff=11 patients=6 speed=3 paused=0 gamehours=1427.5 outcomes=0 cured=0 died=0
+[13:17:33.683] PASS 219 coop-features: digest
+[13:17:33.683] SKIP 220 coop-contest: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:17:33.683] SKIP 221 coop-contest: [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[13:17:33.684] SKIP 222 coop-contest: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:17:33.684] SKIP 223 coop-contest: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[13:17:33.684] SKIP 224 coop-contest: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[13:17:33.684] SKIP 225 coop-contest: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[13:17:33.685] SKIP 226 coop-contest: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[13:17:33.685] SKIP 227 coop-contest: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[13:17:33.686] SKIP 228 coop-contest: [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[13:17:33.686] STEP 229 (line 25): coop-contest: barrier staged timeout=600
+[13:17:34.215] PASS 229 coop-contest: barrier staged timeout=600 [0.5 s] :: barrier 'coop-contest/staged' released by the host after 0.5 s
+[13:17:34.249] STEP 230 (line 26): coop-contest: expect-same-digest keys=balance,rooms,items,hospital-items,staff,world.items,world.itemhash timeout=60 critical=0
+[13:17:34.308] UI feed: A sold a Bench
+[13:17:34.685] PASS 230 coop-contest: expect-same-digest keys=balance,rooms,items,hospital-items,staff,world.items,world.itemhash timeout=60 critical=0 [0.4 s] :: matches host at #145 (balance,rooms,items,hospital-items,staff,world.items,world.itemhash) after 1 ask(s), 0.4 s
+[13:17:34.718] SKIP 231 coop-contest: [host] sell-item Bench critical=0 :: role filter [host] does not match Client
+[13:17:34.718] STEP 232 (line 30): coop-contest: [client] sell-item Bench expect=either critical=0
+[13:17:35.276] UI feed: B sold a Bench
+[13:17:35.276] PASS 232 coop-contest: [client] sell-item Bench expect=either critical=0 [0.6 s] :: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.6 s
+[13:17:35.284] STEP 233 (line 31): coop-contest: barrier sold timeout=300
+[13:17:36.118] PASS 233 coop-contest: barrier sold timeout=300 [0.8 s] :: barrier 'coop-contest/sold' released by the host after 0.8 s
+[13:17:36.152] UI feed: A changed a setting of the GP's Office
+[13:17:36.152] STEP 234 (line 32): coop-contest: expect-same-digest keys=balance,items,hospital-items,world.items,world.itemhash timeout=60 critical=0
+[13:17:36.718] PASS 234 coop-contest: expect-same-digest keys=balance,items,hospital-items,world.items,world.itemhash timeout=60 critical=0 [0.6 s] :: matches host at #148 (balance,items,hospital-items,world.items,world.itemhash) after 1 ask(s), 0.6 s
+[13:17:36.751] SKIP 235 coop-contest: [host] room-setting GPOffice high 1 critical=0 :: role filter [host] does not match Client
+[13:17:36.751] STEP 236 (line 36): coop-contest: [client] room-setting GPOffice high 0 expect=either critical=0
+[13:17:37.418] UI feed: B changed a setting of the GP's Office
+[13:17:37.419] PASS 236 coop-contest: [client] room-setting GPOffice high 0 expect=either critical=0 [0.7 s] :: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.7 s
+[13:17:37.451] STEP 237 (line 37): coop-contest: barrier setting timeout=300
+[13:17:38.131] PASS 237 coop-contest: barrier setting timeout=300 [0.7 s] :: barrier 'coop-contest/setting' released by the host after 0.7 s
+[13:17:38.163] STEP 238 (line 38): coop-contest: expect-same-digest keys=world.roomsettings timeout=60 critical=0
+[13:17:38.963] PASS 238 coop-contest: expect-same-digest keys=world.roomsettings timeout=60 critical=0 [0.8 s] :: matches host at #149 (world.roomsettings) after 1 ask(s), 0.8 s
+[13:17:38.996] SKIP 239 coop-contest: [host] speed 2 :: role filter [host] does not match Client
+[13:17:38.996] STEP 240 (line 42): coop-contest: [client] speed 1 expect=either critical=0
+[13:17:39.497] PASS 240 coop-contest: [client] speed 1 expect=either critical=0 [0.5 s] :: speed (TimeScaleIndex=2 (requested 1, clamped by the game) timeScale=2): 1 request(s) applied by the host after 0.5 s
+[13:17:39.529] STEP 241 (line 43): coop-contest: [client] pause on expect=either critical=0
+[13:17:39.963] PASS 241 coop-contest: [client] pause on expect=either critical=0 [0.4 s] :: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.4 s
+[13:17:39.995] STEP 242 (line 44): coop-contest: barrier clock timeout=300
+[13:17:40.496] PASS 242 coop-contest: barrier clock timeout=300 [0.5 s] :: barrier 'coop-contest/clock' released by the host after 0.5 s
+[13:17:40.529] STEP 243 (line 45): coop-contest: expect-same-digest keys=speed,paused timeout=60 critical=0
+[13:17:40.996] PASS 243 coop-contest: expect-same-digest keys=speed,paused timeout=60 critical=0 [0.5 s] :: matches host at #151 (speed,paused) after 1 ask(s), 0.5 s
+[13:17:41.029] SKIP 244 coop-contest: [host] pause off :: role filter [host] does not match Client
+[13:17:41.029] SKIP 245 coop-contest: [host] speed 1 :: role filter [host] does not match Client
+[13:17:41.029] STEP 246 (line 48): coop-contest: barrier clock2 timeout=300
+[13:17:41.497] PASS 246 coop-contest: barrier clock2 timeout=300 [0.5 s] :: barrier 'coop-contest/clock2' released by the host after 0.5 s
+[13:17:41.529] STEP 247 (line 52): coop-contest: [client] pick-up-item Bench timeout=30 critical=0
+[13:17:41.574] PASS 247 coop-contest: [client] pick-up-item Bench timeout=30 critical=0 :: holding Bench (game id 17319) on the cursor
+[13:17:41.605] SKIP 248 coop-contest: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:17:41.605] STEP 249 (line 54): coop-contest: barrier held timeout=300
+[13:17:42.971] UI feed: B paused
+[13:17:42.971] UI feed: B set speed to 1
+[13:17:44.572] PASS 249 coop-contest: barrier held timeout=300 [3.0 s] :: barrier 'coop-contest/held' released by the host after 3.0 s
+[13:17:44.605] SKIP 250 coop-contest: [host] move-item Bench expect=refused timeout=20 critical=0 :: role filter [host] does not match Client
+[13:17:44.605] STEP 251 (line 56): coop-contest: barrier refused timeout=300
+[13:17:45.805] PASS 251 coop-contest: barrier refused timeout=300 [1.2 s] :: barrier 'coop-contest/refused' released by the host after 1.2 s
+[13:17:45.838] STEP 252 (line 57): coop-contest: [client] move-item Bench timeout=30 critical=0
+[13:17:45.845] PASS 252 coop-contest: [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,1 after 0 pickup(s)
+[13:17:45.873] SKIP 253 coop-contest: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:17:45.873] STEP 254 (line 59): coop-contest: barrier placed timeout=300
+[13:17:46.362] UI feed: B moved the Bench
+[13:17:49.381] UI feed: A moved the Bench
+[13:17:49.381] PASS 254 coop-contest: barrier placed timeout=300 [3.5 s] :: barrier 'coop-contest/placed' released by the host after 3.5 s
+[13:17:49.386] SKIP 255 coop-contest: [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:17:49.387] STEP 256 (line 61): coop-contest: barrier moved timeout=300
+[13:17:49.820] PASS 256 coop-contest: barrier moved timeout=300 [0.4 s] :: barrier 'coop-contest/moved' released by the host after 0.4 s
+[13:17:49.852] STEP 257 (line 62): coop-contest: expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=60 critical=0
+[13:17:50.420] PASS 257 coop-contest: expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=60 critical=0 [0.6 s] :: matches host at #161 (items,hospital-items,world.items,world.itemhash) after 1 ask(s), 0.6 s
+[13:17:50.452] SKIP 258 coop-contest: [host] edit-room GPOffice start critical=0 :: role filter [host] does not match Client
+[13:17:50.453] STEP 259 (line 66): coop-contest: barrier h-edits timeout=300
+[13:17:51.052] PASS 259 coop-contest: barrier h-edits timeout=300 [0.6 s] :: barrier 'coop-contest/h-edits' released by the host after 0.6 s
+[13:17:51.087] STEP 260 (line 67): coop-contest: [client] room-setting GPOffice high 1 expect=refused critical=0
+[13:17:51.521] UI toast: Error The host couldn't do that (room setting): A is editing this room
+[13:17:51.523] PASS 260 coop-contest: [client] room-setting GPOffice high 1 expect=refused critical=0 [0.4 s] :: room-setting (request sent: GPOffice high priority True): refused by the host as expected (A is editing this room)
+[13:17:51.553] STEP 261 (line 68): coop-contest: [client] edit-room GPOffice start expect=refused critical=0
+[13:17:51.977] UI toast: Error The host couldn't do that (edit lock): A is editing this room
+[13:17:51.977] PASS 261 coop-contest: [client] edit-room GPOffice start expect=refused critical=0 [0.4 s] :: lock refused as expected (A is editing this room)
+[13:17:52.009] STEP 262 (line 69): coop-contest: barrier c-tried timeout=300
+[13:17:52.477] PASS 262 coop-contest: barrier c-tried timeout=300 [0.5 s] :: barrier 'coop-contest/c-tried' released by the host after 0.5 s
+[13:17:52.510] SKIP 263 coop-contest: [host] edit-room GPOffice cancel critical=0 :: role filter [host] does not match Client
+[13:17:52.510] STEP 264 (line 71): coop-contest: barrier h-released timeout=300
+[13:17:53.944] PASS 264 coop-contest: barrier h-released timeout=300 [1.4 s] :: barrier 'coop-contest/h-released' released by the host after 1.4 s
+[13:17:53.976] STEP 265 (line 72): coop-contest: [client] edit-room GPOffice start critical=0
+[13:17:54.476] PASS 265 coop-contest: [client] edit-room GPOffice start critical=0 [0.5 s] :: lock granted, editor open
+[13:17:54.510] STEP 266 (line 73): coop-contest: barrier c-edits timeout=300
+[13:17:54.977] PASS 266 coop-contest: barrier c-edits timeout=300 [0.5 s] :: barrier 'coop-contest/c-edits' released by the host after 0.5 s
+[13:17:55.010] SKIP 267 coop-contest: [host] edit-room GPOffice start expect=refused critical=0 :: role filter [host] does not match Client
+[13:17:55.011] STEP 268 (line 75): coop-contest: barrier h-tried timeout=300
+[13:17:55.443] PASS 268 coop-contest: barrier h-tried timeout=300 [0.4 s] :: barrier 'coop-contest/h-tried' released by the host after 0.4 s
+[13:17:55.476] STEP 269 (line 76): coop-contest: [client] edit-room GPOffice cancel critical=0
+[13:17:56.476] PASS 269 coop-contest: [client] edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[13:17:56.509] STEP 270 (line 77): coop-contest: barrier c-released timeout=300
+[13:17:57.018] UI feed: A fired a staff member
+[13:17:57.018] PASS 270 coop-contest: barrier c-released timeout=300 [0.5 s] :: barrier 'coop-contest/c-released' released by the host after 0.5 s
+[13:17:57.043] SKIP 271 coop-contest: [host] fire-staff Doctor critical=0 :: role filter [host] does not match Client
+[13:17:57.043] STEP 272 (line 81): coop-contest: [client] fire-staff Doctor expect=either critical=0
+[13:17:57.510] PASS 272 coop-contest: [client] fire-staff Doctor expect=either critical=0 [0.5 s] :: fire-staff (request sent: fire Doctor): refused by the host (lost the race) (that staff member is already leaving)
+[13:17:57.543] STEP 273 (line 82): coop-contest: barrier fired timeout=300
+[13:17:57.944] PASS 273 coop-contest: barrier fired timeout=300 [0.4 s] :: barrier 'coop-contest/fired' released by the host after 0.4 s
+[13:17:57.976] SKIP 274 coop-contest: [host] wait-seconds 5 :: role filter [host] does not match Client
+[13:17:57.976] STEP 275 (line 84): coop-contest: barrier fired2 timeout=300
+[13:18:03.179] PASS 275 coop-contest: barrier fired2 timeout=300 [5.2 s] :: barrier 'coop-contest/fired2' released by the host after 5.2 s
+[13:18:03.210] STEP 276 (line 85): coop-contest: expect-same-digest keys=staff,people.staff,people.staffjobs,balance timeout=90 critical=0
+[13:18:03.443] UI feed: A built a Ward
+[13:18:04.684] PASS 276 coop-contest: expect-same-digest keys=staff,people.staff,people.staffjobs,balance timeout=90 critical=0 [1.5 s] :: matches host at #167 (staff,people.staff,people.staffjobs,balance) after 2 ask(s), 1.5 s
+[13:18:04.716] SKIP 277 coop-contest: [host] build-room Ward auto 6 6 critical=0 :: role filter [host] does not match Client
+[13:18:04.716] STEP 278 (line 89): coop-contest: [client] build-room Ward auto 6 6 expect=either critical=0
+[13:18:05.729] build-room: (unnamed required item) at -35,4; trying another spot
+[13:18:06.445] UI feed: B built a Ward
+[13:18:06.446] PASS 278 coop-contest: [client] build-room Ward auto 6 6 expect=either critical=0 [1.7 s] :: build-room (request sent: Ward at -35,5 6x6): 1 request(s) applied by the host after 1.7 s
+[13:18:06.451] STEP 279 (line 90): coop-contest: barrier built timeout=300
+[13:18:06.952] PASS 279 coop-contest: barrier built timeout=300 [0.5 s] :: barrier 'coop-contest/built' released by the host after 0.5 s
+[13:18:06.985] STEP 280 (line 91): coop-contest: expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0
+[13:18:07.485] PASS 280 coop-contest: expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0 [0.5 s] :: matches host at #168 (rooms,world.rooms,balance) after 1 ask(s), 0.5 s
+[13:18:07.518] STEP 281 (line 93): coop-contest: expect-no-resync critical=0
+[13:18:07.519] PASS 281 coop-contest: expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[13:18:07.551] STEP 282 (line 15): coop-client-actions: [client] build-room GPOffice auto 5 5
+[13:18:07.863] build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[13:18:08.701] UI feed: B built a GP's Office
+[13:18:08.701] PASS 282 coop-client-actions: [client] build-room GPOffice auto 5 5 [1.1 s] :: build-room (request sent: GPOffice at 0,5 5x5): 1 request(s) applied by the host after 1.1 s
+[13:18:08.709] STEP 283 (line 16): coop-client-actions: barrier room
+[13:18:09.209] PASS 283 coop-client-actions: barrier room [0.5 s] :: barrier 'coop-client-actions/room' released by the host after 0.5 s
+[13:18:09.243] STEP 284 (line 17): coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[13:18:09.742] PASS 284 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff [0.5 s] :: matches host at #169 (balance,rooms,items,hospital-items,staff) after 1 ask(s), 0.5 s
+[13:18:09.776] STEP 285 (line 18): coop-client-actions: [client] expect rooms >= 1
+[13:18:09.776] PASS 285 coop-client-actions: [client] expect rooms >= 1 :: rooms=13 >= 1
+[13:18:09.776] STEP 286 (line 21): coop-client-actions: [client] place-item Reception auto 0
+[13:18:15.388] UI feed: B placed a Reception
+[13:18:15.389] PASS 286 coop-client-actions: [client] place-item Reception auto 0 [5.6 s] :: place-item (Reception in corridor at 3,-10 rot 0 (189 tries), balance 4692141 -> 4692141): 1 request(s) applied by the host after 5.6 s
+[13:18:15.410] STEP 287 (line 22): coop-client-actions: barrier reception
+[13:18:15.843] PASS 287 coop-client-actions: barrier reception [0.4 s] :: barrier 'coop-client-actions/reception' released by the host after 0.4 s
+[13:18:15.877] STEP 288 (line 23): coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items
+[13:18:16.410] PASS 288 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items [0.5 s] :: matches host at #172 (balance,rooms,items,hospital-items) after 1 ask(s), 0.5 s
+[13:18:16.444] STEP 289 (line 24): coop-client-actions: [client] place-item Bench auto 0
+[13:18:17.668] UI feed: B placed a Bench
+[13:18:17.669] PASS 289 coop-client-actions: [client] place-item Bench auto 0 [1.2 s] :: place-item (Bench in corridor at -11,-4 rot 0 (9 tries), balance 4691141 -> 4691141): 1 request(s) applied by the host after 1.2 s
+[13:18:17.691] STEP 290 (line 25): coop-client-actions: barrier bench
+[13:18:18.191] PASS 290 coop-client-actions: barrier bench [0.5 s] :: barrier 'coop-client-actions/bench' released by the host after 0.5 s
+[13:18:18.224] STEP 291 (line 26): coop-client-actions: expect-same-digest keys=balance,items,hospital-items
+[13:18:18.725] PASS 291 coop-client-actions: expect-same-digest keys=balance,items,hospital-items [0.5 s] :: matches host at #174 (balance,items,hospital-items) after 1 ask(s), 0.5 s
+[13:18:18.758] SKIP 292 coop-client-actions: [host] fill-applicants Doctor 1 :: role filter [host] does not match Client
+[13:18:18.758] STEP 293 (line 30): coop-client-actions: [client] hire Doctor
+[13:18:19.261] UI feed: B hired a Doctor
+[13:18:19.261] PASS 293 coop-client-actions: [client] hire Doctor [0.5 s] :: hire (request sent: hire Doctor (fee 2690)): 1 request(s) applied by the host after 0.5 s
+[13:18:19.291] STEP 294 (line 31): coop-client-actions: barrier hire1
+[13:18:19.825] PASS 294 coop-client-actions: barrier hire1 [0.5 s] :: barrier 'coop-client-actions/hire1' released by the host after 0.5 s
+[13:18:19.858] STEP 295 (line 32): coop-client-actions: expect-same-digest keys=balance,staff
+[13:18:20.358] PASS 295 coop-client-actions: expect-same-digest keys=balance,staff [0.5 s] :: matches host at #175 (balance,staff) after 1 ask(s), 0.5 s
+[13:18:20.391] SKIP 296 coop-client-actions: [host] fill-applicants Assistant 1 :: role filter [host] does not match Client
+[13:18:20.392] STEP 297 (line 34): coop-client-actions: [client] hire Assistant
+[13:18:21.695] UI feed: B hired an Assistant
+[13:18:21.695] PASS 297 coop-client-actions: [client] hire Assistant [1.3 s] :: hire (request sent: hire Assistant (fee 1389)): 1 request(s) applied by the host after 1.3 s
+[13:18:21.725] STEP 298 (line 35): coop-client-actions: barrier hire2
+[13:18:22.158] PASS 298 coop-client-actions: barrier hire2 [0.4 s] :: barrier 'coop-client-actions/hire2' released by the host after 0.4 s
+[13:18:22.192] STEP 299 (line 36): coop-client-actions: expect-same-digest keys=balance,staff
+[13:18:22.725] PASS 299 coop-client-actions: expect-same-digest keys=balance,staff [0.5 s] :: matches host at #176 (balance,staff) after 1 ask(s), 0.5 s
+[13:18:22.758] STEP 300 (line 37): coop-client-actions: [client] expect staff >= 2
+[13:18:22.759] PASS 300 coop-client-actions: [client] expect staff >= 2 :: staff=12 >= 2
+[13:18:22.759] STEP 301 (line 40): coop-client-actions: [client] speed 2
+[13:18:23.326] PASS 301 coop-client-actions: [client] speed 2 [0.6 s] :: speed (TimeScaleIndex=1 (requested 2, clamped by the game) timeScale=1): 1 request(s) applied by the host after 0.6 s
+[13:18:23.358] STEP 302 (line 41): coop-client-actions: barrier speed
+[13:18:23.859] PASS 302 coop-client-actions: barrier speed [0.5 s] :: barrier 'coop-client-actions/speed' released by the host after 0.5 s
+[13:18:23.892] STEP 303 (line 42): coop-client-actions: expect-same-digest keys=speed,paused
+[13:18:24.325] PASS 303 coop-client-actions: expect-same-digest keys=speed,paused [0.4 s] :: matches host at #177 (speed,paused) after 1 ask(s), 0.4 s
+[13:18:24.359] STEP 304 (line 43): coop-client-actions: [client] pause on
+[13:18:24.791] PASS 304 coop-client-actions: [client] pause on [0.4 s] :: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.4 s
+[13:18:24.825] STEP 305 (line 44): coop-client-actions: barrier pause
+[13:18:25.492] PASS 305 coop-client-actions: barrier pause [0.7 s] :: barrier 'coop-client-actions/pause' released by the host after 0.7 s
+[13:18:25.525] STEP 306 (line 45): coop-client-actions: expect-same-digest keys=speed,paused
+[13:18:26.025] PASS 306 coop-client-actions: expect-same-digest keys=speed,paused [0.5 s] :: matches host at #178 (speed,paused) after 1 ask(s), 0.5 s
+[13:18:26.058] STEP 307 (line 46): coop-client-actions: [client] pause off
+[13:18:26.592] PASS 307 coop-client-actions: [client] pause off [0.5 s] :: pause (IsPausedByUser=True): 1 request(s) applied by the host after 0.5 s
+[13:18:26.625] STEP 308 (line 47): coop-client-actions: barrier unpause
+[13:18:27.059] PASS 308 coop-client-actions: barrier unpause [0.4 s] :: barrier 'coop-client-actions/unpause' released by the host after 0.4 s
+[13:18:27.092] STEP 309 (line 48): coop-client-actions: expect-same-digest keys=speed,paused
+[13:18:27.459] PASS 309 coop-client-actions: expect-same-digest keys=speed,paused [0.4 s] :: matches host at #179 (speed,paused) after 1 ask(s), 0.4 s
+[13:18:27.492] STEP 310 (line 51): coop-client-actions: [client] sell-item Bench
+[13:18:28.083] UI feed: B sold a Bench
+[13:18:28.084] PASS 310 coop-client-actions: [client] sell-item Bench [0.6 s] :: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.6 s
+[13:18:28.094] STEP 311 (line 52): coop-client-actions: barrier sell
+[13:18:28.561] PASS 311 coop-client-actions: barrier sell [0.5 s] :: barrier 'coop-client-actions/sell' released by the host after 0.5 s
+[13:18:28.596] STEP 312 (line 53): coop-client-actions: expect-same-digest keys=balance,items,hospital-items
+[13:18:29.060] PASS 312 coop-client-actions: expect-same-digest keys=balance,items,hospital-items [0.5 s] :: matches host at #184 (balance,items,hospital-items) after 1 ask(s), 0.5 s
+[13:18:29.094] STEP 313 (line 57): coop-client-actions: [client] build-room GPOffice overlap 5 5 expect=refused
+[13:18:29.095] build-room: force=1, sending an invalid blueprint at -10,-6
+[13:18:30.186] UI feed: B resumed
+[13:18:30.187] UI feed: B set speed to 2
+[13:18:30.684] UI toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office
+[13:18:30.685] PASS 313 coop-client-actions: [client] build-room GPOffice overlap 5 5 expect=refused [1.6 s] :: build-room (request sent: GPOffice at -10,-6 5x5 (forced)): refused by the host as expected (that spot overlaps the GP's Office (tile -10,-6))
+[13:18:30.717] STEP 314 (line 58): coop-client-actions: barrier refuse1
+[13:18:31.084] PASS 314 coop-client-actions: barrier refuse1 [0.4 s] :: barrier 'coop-client-actions/refuse1' released by the host after 0.4 s
+[13:18:31.118] STEP 315 (line 59): coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[13:18:32.384] PASS 315 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff [1.3 s] :: matches host at #185 (balance,rooms,items,hospital-items,staff) after 2 ask(s), 1.3 s
+[13:18:32.418] STEP 316 (line 60): coop-client-actions: [client] expect rooms >= 1
+[13:18:32.418] PASS 316 coop-client-actions: [client] expect rooms >= 1 :: rooms=13 >= 1
+[13:18:32.418] SKIP 317 coop-client-actions: [host] set-money 100 :: role filter [host] does not match Client
+[13:18:32.418] STEP 318 (line 63): coop-client-actions: barrier broke
+[13:18:32.884] PASS 318 coop-client-actions: barrier broke [0.5 s] :: barrier 'coop-client-actions/broke' released by the host after 0.5 s
+[13:18:32.917] STEP 319 (line 64): coop-client-actions: [client] wait-until balance <= 100 timeout=60
+[13:18:32.917] PASS 319 coop-client-actions: [client] wait-until balance <= 100 timeout=60 :: balance=100
+[13:18:32.950] STEP 320 (line 65): coop-client-actions: [client] build-room GPOffice auto 5 5 force=1 expect=refused
+[13:18:33.976] build-room: (unnamed required item) at 5,1; trying another spot
+[13:18:34.404] build-room: (unnamed required item) at -23,19; trying another spot
+[13:18:34.825] build-room: (unnamed required item) at -21,19; trying another spot
+[13:18:35.505] build-room: (unnamed required item) at -14,9; trying another spot
+[13:18:36.028] build-room: (unnamed required item) at -35,14; trying another spot
+[13:18:36.535] build-room: (unnamed required item) at -34,13; trying another spot
+[13:18:37.122] build-room: (unnamed required item) at -33,12; trying another spot
+[13:18:37.202] build-room: force=1, continuing without: (unnamed required item)
+[13:18:37.708] UI toast: Error The host couldn't do that (build room): can't afford $5,000
+[13:18:37.709] PASS 320 coop-client-actions: [client] build-room GPOffice auto 5 5 force=1 expect=refused [4.8 s] :: build-room (request sent: GPOffice at -19,30 5x5 (forced)): refused by the host as expected (cannot afford 5000)
+[13:18:37.741] STEP 321 (line 66): coop-client-actions: barrier refuse2
+[13:18:38.209] PASS 321 coop-client-actions: barrier refuse2 [0.5 s] :: barrier 'coop-client-actions/refuse2' released by the host after 0.5 s
+[13:18:38.241] SKIP 322 coop-client-actions: [host] set-money 5000000 :: role filter [host] does not match Client
+[13:18:38.241] STEP 323 (line 68): coop-client-actions: barrier rich
+[13:18:42.375] PASS 323 coop-client-actions: barrier rich [4.1 s] :: barrier 'coop-client-actions/rich' released by the host after 4.1 s
+[13:18:42.408] STEP 324 (line 69): coop-client-actions: [client] wait-until balance >= 4900000 timeout=60
+[13:18:42.408] PASS 324 coop-client-actions: [client] wait-until balance >= 4900000 timeout=60 :: balance=5000000
+[13:18:42.441] STEP 325 (line 70): coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[13:18:43.348] UI feed: A built a GP's Office
+[13:18:43.372] UI feed: A placed a Reception
+[13:18:43.550] PASS 325 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff [1.1 s] :: matches host at #190 (balance,rooms,items,hospital-items,staff) after 1 ask(s), 1.1 s
+[13:18:43.583] STEP 326 (line 71): coop-client-actions: [client] expect rooms >= 1
+[13:18:43.584] PASS 326 coop-client-actions: [client] expect rooms >= 1 :: rooms=14 >= 1
+[13:18:43.584] STEP 327 (line 72): coop-client-actions: digest
+[13:18:43.584] DIGEST balance=4993200 day=82 rooms=14 items=44 hospital-items=3 staff=12 patients=10 speed=2 paused=0 gamehours=1978.72 outcomes=0 cured=0 died=0
+[13:18:43.584] PASS 327 coop-client-actions: digest
+[13:18:43.585] SKIP 328 coop-two: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:18:43.585] SKIP 329 coop-two: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:18:43.585] SKIP 330 coop-two: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[13:18:43.585] SKIP 331 coop-two: [host] hire Assistant :: role filter [host] does not match Client
+[13:18:43.586] SKIP 332 coop-two: [host] open-hospital :: role filter [host] does not match Client
+[13:18:43.586] SKIP 333 coop-two: [host] digest :: role filter [host] does not match Client
+[13:18:43.586] STEP 334 (line 27): coop-two: barrier built
+[13:18:43.920] UI feed: A hired a Doctor
+[13:18:43.922] UI feed: A hired an Assistant
+[13:18:44.084] PASS 334 coop-two: barrier built [0.5 s] :: barrier 'coop-two/built' released by the host after 0.5 s
+[13:18:44.116] STEP 335 (line 28): coop-two: [client] wait-until in-level timeout=120
+[13:18:44.117] PASS 335 coop-two: [client] wait-until in-level timeout=120
+[13:18:44.149] STEP 336 (line 29): coop-two: [client] expect rooms >= 1
+[13:18:44.149] PASS 336 coop-two: [client] expect rooms >= 1 :: rooms=14 >= 1
+[13:18:44.151] STEP 337 (line 30): coop-two: [client] expect staff >= 2
+[13:18:44.151] PASS 337 coop-two: [client] expect staff >= 2 :: staff=14 >= 2
+[13:18:44.151] STEP 338 (line 31): coop-two: expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[13:18:44.783] PASS 338 coop-two: expect-same-digest keys=balance,rooms,items,hospital-items,staff [0.6 s] :: matches host at #195 (balance,rooms,items,hospital-items,staff) after 1 ask(s), 0.6 s
+[13:18:44.817] SKIP 339 coop-two: [host] speed 3 :: role filter [host] does not match Client
+[13:18:44.817] SKIP 340 coop-two: [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[13:18:44.817] STEP 341 (line 34): coop-two: barrier days
+[13:18:46.150] PASS 341 coop-two: barrier days [1.3 s] :: barrier 'coop-two/days' released by the host after 1.3 s
+[13:18:46.183] STEP 342 (line 35): coop-two: expect-same-digest keys=day,speed
+[13:18:46.718] PASS 342 coop-two: expect-same-digest keys=day,speed [0.5 s] :: matches host at #195 (day,speed) after 1 ask(s), 0.5 s
+[13:18:46.750] SKIP 343 coop-two: [host] wait-until patients >= 1 timeout=300 critical=0 :: role filter [host] does not match Client
+[13:18:46.750] STEP 344 (line 39): coop-two: barrier patients
+[13:18:47.451] PASS 344 coop-two: barrier patients [0.7 s] :: barrier 'coop-two/patients' released by the host after 0.7 s
+[13:18:47.484] STEP 345 (line 40): coop-two: wait-seconds 1
+[13:18:48.517] PASS 345 coop-two: wait-seconds 1 [1.0 s]
+[13:18:48.550] STEP 346 (line 41): coop-two: [client] expect patients >= 1
+[13:18:48.551] PASS 346 coop-two: [client] expect patients >= 1 :: patients=10 >= 1
+[13:18:48.551] SKIP 347 coop-two: [host] quicksave :: role filter [host] does not match Client
+[13:18:48.551] STEP 348 (line 43): coop-two: digest
+[13:18:48.551] DIGEST balance=4986151 day=87 rooms=14 items=44 hospital-items=3 staff=14 patients=10 speed=3 paused=0 gamehours=2097.03 outcomes=0 cured=0 died=0
+[13:18:48.552] PASS 348 coop-two: digest
+[13:18:48.552] SKIP 349 coop-joinedge: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:18:48.552] SKIP 350 coop-joinedge: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:18:48.552] SKIP 351 coop-joinedge: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[13:18:48.552] SKIP 352 coop-joinedge: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[13:18:48.552] SKIP 353 coop-joinedge: [host] build-room Pharmacy auto 6 6 :: role filter [host] does not match Client
+[13:18:48.552] SKIP 354 coop-joinedge: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[13:18:48.553] SKIP 355 coop-joinedge: [host] speed 2 :: role filter [host] does not match Client
+[13:18:48.553] STEP 356 (line 23): coop-joinedge: barrier built timeout=900
+[13:18:48.592] UI banner: The host is saving...
+[13:18:49.673] UI feed: A built a GP's Office
+[13:18:49.692] UI feed: A placed a Reception
+[13:18:50.239] UI feed: A hired a Doctor
+[13:18:50.338] UI feed: A hired a Doctor
+[13:18:50.397] UI feed: A built a Pharmacy
+[13:18:50.418] UI feed: A placed a Bench
+[13:18:50.419] PASS 356 coop-joinedge: barrier built timeout=900 [1.9 s] :: barrier 'coop-joinedge/built' released by the host after 1.9 s
+[13:18:50.428] STEP 357 (line 24): coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs critical=0
+[13:18:50.894] PASS 357 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs critical=0 [0.5 s] :: matches host at #207 (balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs) after 1 ask(s), 0.5 s
+[13:18:50.927] SKIP 358 coop-joinedge: [host] edit-room GPOffice start mode=blueprint timeout=60 critical=0 :: role filter [host] does not match Client
+[13:18:50.928] SKIP 359 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:18:50.928] STEP 360 (line 29): coop-joinedge: barrier edited1 timeout=300
+[13:18:53.881] UI banner: The host is saving...
+[13:18:54.343] PASS 360 coop-joinedge: barrier edited1 timeout=300 [3.4 s] :: barrier 'coop-joinedge/edited1' released by the host after 3.4 s
+[13:18:54.376] STEP 361 (line 30): coop-joinedge: [B] leave-session timeout=180 critical=0
+[13:18:54.430] UI toast: Info Left co-op
+[13:18:55.460] PASS 361 coop-joinedge: [B] leave-session timeout=180 critical=0 [1.1 s] :: left, at the main menu
+[13:18:55.496] SKIP 362 coop-joinedge: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[13:18:55.496] STEP 363 (line 32): coop-joinedge: [B] wait-seconds 5
+[13:19:00.497] PASS 363 coop-joinedge: [B] wait-seconds 5 [5.0 s]
+[13:19:00.530] STEP 364 (line 33): coop-joinedge: [B] join-host
+[13:19:00.531] PASS 364 coop-joinedge: [B] join-host :: joining 127.0.0.1:7787
+[13:19:00.565] STEP 365 (line 34): coop-joinedge: [B] wait-session timeout=900
+[13:19:06.406] UI toast: Good Joined the host's game as player 2
+[13:19:06.492] PASS 365 coop-joinedge: [B] wait-session timeout=900 [5.9 s] :: joined as player 1, in level 915
+[13:19:06.525] STEP 366 (line 35): coop-joinedge: [B] wait-until in-level timeout=300
+[13:19:06.525] PASS 366 coop-joinedge: [B] wait-until in-level timeout=300
+[13:19:06.559] SKIP 367 coop-joinedge: [host] wait-session timeout=900 :: role filter [host] does not match Client
+[13:19:06.559] STEP 368 (line 37): coop-joinedge: barrier rejoined1 timeout=900
+[13:19:07.493] PASS 368 coop-joinedge: barrier rejoined1 timeout=900 [0.9 s] :: barrier 'coop-joinedge/rejoined1' released by the host after 0.9 s
+[13:19:07.525] SKIP 369 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:07.525] SKIP 370 coop-joinedge: [host] edit-room-accept timeout=60 critical=0 :: role filter [host] does not match Client
+[13:19:07.526] SKIP 371 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:07.526] STEP 372 (line 42): coop-joinedge: barrier accepted timeout=300
+[13:19:10.356] UI feed: A edited the GP's Office
+[13:19:14.264] PASS 372 coop-joinedge: barrier accepted timeout=300 [6.7 s] :: barrier 'coop-joinedge/accepted' released by the host after 6.7 s
+[13:19:14.296] STEP 373 (line 43): coop-joinedge: expect-no-resync critical=0
+[13:19:14.296] PASS 373 coop-joinedge: expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[13:19:14.330] STEP 374 (line 44): coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+[13:19:14.797] PASS 374 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 [0.5 s] :: matches host at #225 (balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs) after 1 ask(s), 0.5 s
+[13:19:14.830] SKIP 375 coop-joinedge: [host] pick-up-staff any timeout=120 critical=0 :: role filter [host] does not match Client
+[13:19:14.830] SKIP 376 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:14.831] STEP 377 (line 49): coop-joinedge: barrier held timeout=300
+[13:19:17.330] PASS 377 coop-joinedge: barrier held timeout=300 [2.5 s] :: barrier 'coop-joinedge/held' released by the host after 2.5 s
+[13:19:17.363] STEP 378 (line 50): coop-joinedge: [B] leave-session timeout=180 critical=0
+[13:19:17.412] UI toast: Info Left co-op
+[13:19:18.459] PASS 378 coop-joinedge: [B] leave-session timeout=180 critical=0 [1.1 s] :: left, at the main menu
+[13:19:18.502] SKIP 379 coop-joinedge: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[13:19:18.502] STEP 380 (line 52): coop-joinedge: [B] wait-seconds 5
+[13:19:23.534] PASS 380 coop-joinedge: [B] wait-seconds 5 [5.0 s]
+[13:19:23.567] STEP 381 (line 53): coop-joinedge: [B] join-host
+[13:19:23.568] PASS 381 coop-joinedge: [B] join-host :: joining 127.0.0.1:7787
+[13:19:23.601] STEP 382 (line 54): coop-joinedge: [B] wait-session timeout=900
+[13:19:29.288] UI toast: Good Joined the host's game as player 2
+[13:19:29.374] PASS 382 coop-joinedge: [B] wait-session timeout=900 [5.8 s] :: joined as player 1, in level 915
+[13:19:29.407] STEP 383 (line 55): coop-joinedge: [B] wait-until in-level timeout=300
+[13:19:29.407] PASS 383 coop-joinedge: [B] wait-until in-level timeout=300
+[13:19:29.440] SKIP 384 coop-joinedge: [host] wait-session timeout=900 :: role filter [host] does not match Client
+[13:19:29.441] STEP 385 (line 57): coop-joinedge: barrier rejoined2 timeout=900
+[13:19:29.940] PASS 385 coop-joinedge: barrier rejoined2 timeout=900 [0.5 s] :: barrier 'coop-joinedge/rejoined2' released by the host after 0.5 s
+[13:19:29.973] SKIP 386 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:29.973] SKIP 387 coop-joinedge: [host] drop-staff room=Pharmacy timeout=60 critical=0 :: role filter [host] does not match Client
+[13:19:29.973] SKIP 388 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:29.975] STEP 389 (line 61): coop-joinedge: barrier dropped timeout=300
+[13:19:34.507] UI feed: A put Isla Thump to work in the Pharmacy
+[13:19:36.041] PASS 389 coop-joinedge: barrier dropped timeout=300 [6.1 s] :: barrier 'coop-joinedge/dropped' released by the host after 6.1 s
+[13:19:36.074] STEP 390 (line 62): coop-joinedge: expect-no-resync critical=0
+[13:19:36.074] PASS 390 coop-joinedge: expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[13:19:36.107] STEP 391 (line 63): coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+[13:19:36.775] PASS 391 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 [0.7 s] :: matches host at #235 (balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs) after 1 ask(s), 0.7 s
+[13:19:36.808] SKIP 392 coop-joinedge: [host] hire-hold Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[13:19:36.808] SKIP 393 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:36.809] STEP 394 (line 68): coop-joinedge: barrier held3 timeout=300
+[13:19:39.775] PASS 394 coop-joinedge: barrier held3 timeout=300 [3.0 s] :: barrier 'coop-joinedge/held3' released by the host after 3.0 s
+[13:19:39.807] STEP 395 (line 69): coop-joinedge: [B] leave-session timeout=180 critical=0
+[13:19:39.857] UI toast: Info Left co-op
+[13:19:40.896] PASS 395 coop-joinedge: [B] leave-session timeout=180 critical=0 [1.1 s] :: left, at the main menu
+[13:19:40.934] SKIP 396 coop-joinedge: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[13:19:40.935] STEP 397 (line 71): coop-joinedge: [B] wait-seconds 5
+[13:19:45.966] PASS 397 coop-joinedge: [B] wait-seconds 5 [5.0 s]
+[13:19:46.000] STEP 398 (line 72): coop-joinedge: [B] join-host
+[13:19:46.000] PASS 398 coop-joinedge: [B] join-host :: joining 127.0.0.1:7787
+[13:19:46.034] STEP 399 (line 73): coop-joinedge: [B] wait-session timeout=900
+[13:19:52.206] UI toast: Good Joined the host's game as player 2
+[13:19:52.292] PASS 399 coop-joinedge: [B] wait-session timeout=900 [6.3 s] :: joined as player 1, in level 915
+[13:19:52.325] STEP 400 (line 74): coop-joinedge: [B] wait-until in-level timeout=300
+[13:19:52.325] PASS 400 coop-joinedge: [B] wait-until in-level timeout=300
+[13:19:52.359] SKIP 401 coop-joinedge: [host] wait-session timeout=900 :: role filter [host] does not match Client
+[13:19:52.359] STEP 402 (line 76): coop-joinedge: barrier rejoined3 timeout=900
+[13:19:53.227] PASS 402 coop-joinedge: barrier rejoined3 timeout=900 [0.9 s] :: barrier 'coop-joinedge/rejoined3' released by the host after 0.9 s
+[13:19:53.260] SKIP 403 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:53.260] SKIP 404 coop-joinedge: [host] hire-place room=GPOffice timeout=60 critical=0 :: role filter [host] does not match Client
+[13:19:53.260] SKIP 405 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:19:53.260] STEP 406 (line 80): coop-joinedge: barrier placed timeout=300
+[13:19:55.929] UI feed: A hired a Doctor
+[13:20:00.592] PASS 406 coop-joinedge: barrier placed timeout=300 [7.3 s] :: barrier 'coop-joinedge/placed' released by the host after 7.3 s
+[13:20:00.626] STEP 407 (line 81): coop-joinedge: expect-no-resync critical=0
+[13:20:00.626] PASS 407 coop-joinedge: expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[13:20:00.659] STEP 408 (line 82): coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+[13:20:01.160] PASS 408 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 [0.5 s] :: matches host at #252 (balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs) after 1 ask(s), 0.5 s
+[13:20:01.193] SKIP 409 coop-joinedge: [host] hire-hold Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[13:20:01.193] SKIP 410 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:20:01.194] STEP 411 (line 87): coop-joinedge: [B] manual-resync timeout=600 critical=0
+[13:20:01.760] UI chat: : B asked for a resync
+[13:20:01.765] UI banner: The host is saving...
+[13:20:01.892] UI toast: Warn Resyncing with the host...
+[13:20:06.228] PASS 411 coop-joinedge: [B] manual-resync timeout=600 critical=0 [5.0 s] :: resynced
+[13:20:06.262] SKIP 412 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:20:06.263] SKIP 413 coop-joinedge: [host] hire-place room=Pharmacy timeout=60 critical=0 :: role filter [host] does not match Client
+[13:20:06.263] SKIP 414 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:20:06.263] STEP 415 (line 91): coop-joinedge: barrier resynced timeout=900
+[13:20:07.234] UI feed: A hired a Nurse
+[13:20:11.562] PASS 415 coop-joinedge: barrier resynced timeout=900 [5.3 s] :: barrier 'coop-joinedge/resynced' released by the host after 5.3 s
+[13:20:11.595] STEP 416 (line 92): coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+[13:20:12.128] PASS 416 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 [0.5 s] :: matches host at #257 (balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs) after 1 ask(s), 0.5 s
+[13:20:12.161] STEP 417 (line 97): coop-joinedge: [B] pick-up-item Bench timeout=30 critical=0
+[13:20:12.203] PASS 417 coop-joinedge: [B] pick-up-item Bench timeout=30 critical=0 :: holding Bench (game id 19036) on the cursor
+[13:20:12.228] SKIP 418 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:20:12.229] STEP 419 (line 99): coop-joinedge: barrier lifted timeout=300
+[13:20:14.632] PASS 419 coop-joinedge: barrier lifted timeout=300 [2.4 s] :: barrier 'coop-joinedge/lifted' released by the host after 2.4 s
+[13:20:14.665] STEP 420 (line 100): coop-joinedge: [B] manual-resync timeout=600 critical=0
+[13:20:15.132] UI chat: : B asked for a resync
+[13:20:15.138] UI banner: The host is saving...
+[13:20:15.298] UI toast: Warn Resyncing with the host...
+[13:20:17.697] UI toast: Error The host couldn't do that (sell item): your game was catching up with the host; try again
+[13:20:19.963] PASS 420 coop-joinedge: [B] manual-resync timeout=600 critical=0 [5.3 s] :: resynced
+[13:20:19.997] STEP 421 (line 101): coop-joinedge: [B] wait-seconds 6
+[13:20:26.002] PASS 421 coop-joinedge: [B] wait-seconds 6 [6.0 s]
+[13:20:26.035] STEP 422 (line 102): coop-joinedge: barrier resynced2 timeout=900
+[13:20:26.569] PASS 422 coop-joinedge: barrier resynced2 timeout=900 [0.5 s] :: barrier 'coop-joinedge/resynced2' released by the host after 0.5 s
+[13:20:26.602] SKIP 423 coop-joinedge: [host] move-item Bench timeout=45 critical=0 :: role filter [host] does not match Client
+[13:20:26.603] SKIP 424 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:20:26.603] STEP 425 (line 105): coop-joinedge: barrier moved timeout=300
+[13:20:26.678] UI feed: A moved the Bench
+[13:20:30.969] UI feed: A built a GP's Office
+[13:20:30.991] UI feed: A placed a Reception
+[13:20:30.991] PASS 425 coop-joinedge: barrier moved timeout=300 [4.4 s] :: barrier 'coop-joinedge/moved' released by the host after 4.4 s
+[13:20:31.000] STEP 426 (line 106): coop-joinedge: expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
+[13:20:31.171] UI feed: A hired a Doctor
+[13:20:31.501] PASS 426 coop-joinedge: expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0 [0.5 s] :: matches host at #275 (balance,items,world.items,world.itemhash) after 1 ask(s), 0.5 s
+[13:20:31.533] SKIP 427 coop-ux: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:20:31.534] SKIP 428 coop-ux: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:20:31.534] SKIP 429 coop-ux: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[13:20:31.534] STEP 430 (line 16): coop-ux: barrier built timeout=600
+[13:20:32.000] PASS 430 coop-ux: barrier built timeout=600 [0.5 s] :: barrier 'coop-ux/built' released by the host after 0.5 s
+[13:20:32.033] STEP 431 (line 17): coop-ux: expect-same-digest keys=balance,rooms,items,staff critical=0
+[13:20:33.067] PASS 431 coop-ux: expect-same-digest keys=balance,rooms,items,staff critical=0 [1.0 s] :: matches host at #276 (balance,rooms,items,staff) after 1 ask(s), 1.0 s
+[13:20:33.100] STEP 432 (line 20): coop-ux: [client] report-desync
+[13:20:33.102] PASS 432 coop-ux: [client] report-desync :: report 20261213-132033 requested
+[13:20:33.134] STEP 433 (line 21): coop-ux: expect-report files=summary.txt,digest.txt,mod-log-tail.txt timeout=30 critical=0
+[13:20:33.541] UI toast: Good Desync report saved: 20261213-132033-B
+[13:20:33.542] LOG report bundle F:\tph-coop-test\B\CoopReports\20261213-132033-B
+[13:20:33.542] PASS 433 coop-ux: expect-report files=summary.txt,digest.txt,mod-log-tail.txt timeout=30 critical=0 [0.4 s] :: F:\tph-coop-test\B\CoopReports\20261213-132033-B
+[13:20:33.567] STEP 434 (line 22): coop-ux: barrier reported timeout=300
+[13:20:34.200] UI toast: Warn Resyncing with the host...
+[13:20:34.201] PASS 434 coop-ux: barrier reported timeout=300 [0.6 s] :: barrier 'coop-ux/reported' released by the host after 0.6 s
+[13:20:34.233] SKIP 435 coop-ux: [host] manual-resync timeout=300 critical=0 :: role filter [host] does not match Client
+[13:20:34.234] STEP 436 (line 26): coop-ux: [client] wait-until in-level timeout=300 critical=0
+[13:20:34.234] PASS 436 coop-ux: [client] wait-until in-level timeout=300 critical=0
+[13:20:34.267] STEP 437 (line 27): coop-ux: barrier host-resynced timeout=600
+[13:20:39.614] PASS 437 coop-ux: barrier host-resynced timeout=600 [5.3 s] :: barrier 'coop-ux/host-resynced' released by the host after 5.3 s
+[13:20:39.647] STEP 438 (line 28): coop-ux: expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
+[13:20:40.047] PASS 438 coop-ux: expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0 [0.4 s] :: matches host at #280 (balance,rooms,items,staff) after 1 ask(s), 0.4 s
+[13:20:40.079] STEP 439 (line 31): coop-ux: [client] manual-resync timeout=300 critical=0
+[13:20:40.580] UI chat: : B asked for a resync
+[13:20:40.584] UI banner: The host is saving...
+[13:20:40.813] UI toast: Warn Resyncing with the host...
+[13:20:45.354] PASS 439 coop-ux: [client] manual-resync timeout=300 critical=0 [5.3 s] :: resynced
+[13:20:45.387] SKIP 440 coop-ux: [host] wait-seconds 5 :: role filter [host] does not match Client
+[13:20:45.387] STEP 441 (line 33): coop-ux: barrier client-resynced timeout=600
+[13:20:46.879] UI feed: A built a GP's Office
+[13:20:46.901] UI feed: A placed a Reception
+[13:20:46.901] PASS 441 coop-ux: barrier client-resynced timeout=600 [1.5 s] :: barrier 'coop-ux/client-resynced' released by the host after 1.5 s
+[13:20:46.909] STEP 442 (line 34): coop-ux: expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
+[13:20:47.414] UI feed: A hired a Doctor
+[13:20:47.442] PASS 442 coop-ux: expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0 [0.5 s] :: matches host at #290 (balance,rooms,items,staff) after 1 ask(s), 0.5 s
+[13:20:47.475] SKIP 443 coop-lifecycle: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:20:47.476] SKIP 444 coop-lifecycle: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:20:47.476] SKIP 445 coop-lifecycle: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[13:20:47.476] STEP 446 (line 18): coop-lifecycle: barrier built timeout=600
+[13:20:48.177] PASS 446 coop-lifecycle: barrier built timeout=600 [0.7 s] :: barrier 'coop-lifecycle/built' released by the host after 0.7 s
+[13:20:48.209] STEP 447 (line 19): coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff critical=0
+[13:20:48.677] PASS 447 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff critical=0 [0.5 s] :: matches host at #290 (balance,rooms,items,staff) after 1 ask(s), 0.5 s
+[13:20:48.710] STEP 448 (line 20): coop-lifecycle: [B] saves-mark
+[13:20:48.714] PASS 448 coop-lifecycle: [B] saves-mark :: 8 save file(s) under C:\Users\Admin\AppData\LocalLow\Two Point Studios\TPH-Coop-Test-B___\Cloud\0\Saves
+[13:20:48.743] STEP 449 (line 23): coop-lifecycle: [B] leave-session timeout=180 critical=0
+[13:20:48.796] UI toast: Info Left co-op
+[13:20:49.810] PASS 449 coop-lifecycle: [B] leave-session timeout=180 critical=0 [1.1 s] :: left, at the main menu
+[13:20:49.849] SKIP 450 coop-lifecycle: [host] wait-clients 0 timeout=120 critical=0 :: role filter [host] does not match Solo
+[13:20:49.850] SKIP 451 coop-lifecycle: [host] speed 3 :: role filter [host] does not match Solo
+[13:20:49.850] SKIP 452 coop-lifecycle: [host] wait-days 1 timeout=600 critical=0 :: role filter [host] does not match Solo
+[13:20:49.850] SKIP 453 coop-lifecycle: [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Solo
+[13:20:49.851] STEP 454 (line 28): coop-lifecycle: [B] wait-seconds 5
+[13:20:54.881] PASS 454 coop-lifecycle: [B] wait-seconds 5 [5.0 s]
+[13:20:54.914] STEP 455 (line 29): coop-lifecycle: [B] join-host
+[13:20:54.914] PASS 455 coop-lifecycle: [B] join-host :: joining 127.0.0.1:7787
+[13:20:54.949] STEP 456 (line 30): coop-lifecycle: [B] wait-session timeout=600
+[13:21:01.418] UI toast: Good Joined the host's game as player 2
+[13:21:01.507] PASS 456 coop-lifecycle: [B] wait-session timeout=600 [6.6 s] :: joined as player 1, in level 915
+[13:21:01.540] STEP 457 (line 31): coop-lifecycle: [B] wait-until in-level timeout=300
+[13:21:01.540] PASS 457 coop-lifecycle: [B] wait-until in-level timeout=300
+[13:21:01.573] SKIP 458 coop-lifecycle: [host] wait-session timeout=600 :: role filter [host] does not match Client
+[13:21:01.573] STEP 459 (line 33): coop-lifecycle: barrier rejoined timeout=900
+[13:21:02.408] PASS 459 coop-lifecycle: barrier rejoined timeout=900 [0.8 s] :: barrier 'coop-lifecycle/rejoined' released by the host after 0.8 s
+[13:21:02.414] UI banner: The host is saving...
+[13:21:02.439] STEP 460 (line 34): coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0
+[13:21:03.306] PASS 460 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0 [0.9 s] :: matches host at #303 (balance,rooms,items,staff,day) after 1 ask(s), 0.9 s
+[13:21:03.340] STEP 461 (line 35): coop-lifecycle: [B] expect-saves-unchanged critical=0
+[13:21:03.342] PASS 461 coop-lifecycle: [B] expect-saves-unchanged critical=0 :: save files unchanged
+[13:21:03.373] SKIP 462 coop-lifecycle: [host] pause on :: role filter [host] does not match Client
+[13:21:03.373] SKIP 463 coop-lifecycle: [host] quicksave :: role filter [host] does not match Client
+[13:21:03.374] STEP 464 (line 42): coop-lifecycle: barrier saved timeout=300
+[13:21:03.907] PASS 464 coop-lifecycle: barrier saved timeout=300 [0.5 s] :: barrier 'coop-lifecycle/saved' released by the host after 0.5 s
+[13:21:03.940] SKIP 465 coop-lifecycle: [host] set-money 123456 :: role filter [host] does not match Client
+[13:21:03.940] SKIP 466 coop-lifecycle: [host] wait-seconds 3 :: role filter [host] does not match Client
+[13:21:03.941] SKIP 467 coop-lifecycle: [host] quickload timeout=300 not-money=123456 critical=0 :: role filter [host] does not match Client
+[13:21:03.941] STEP 468 (line 46): coop-lifecycle: [B] wait-reload timeout=600 critical=0
+[13:21:07.574] UI toast: Warn The host is loading another hospital or a save. Waiting for it...
+[13:21:07.579] UI banner: The host is loading another hospital or a save. Paused until it is back.
+[13:21:10.377] UI toast: Warn The host is in a new hospital: loading it...
+[13:21:15.012] UI banner: Loading the host's new level...
+[13:21:15.038] PASS 468 coop-lifecycle: [B] wait-reload timeout=600 critical=0 [11.1 s] :: reloaded into the host's level
+[13:21:15.071] STEP 469 (line 47): coop-lifecycle: barrier reloaded timeout=900
+[13:21:16.040] PASS 469 coop-lifecycle: barrier reloaded timeout=900 [1.0 s] :: barrier 'coop-lifecycle/reloaded' released by the host after 1.0 s
+[13:21:16.071] SKIP 470 coop-lifecycle: [host] pause off :: role filter [host] does not match Client
+[13:21:16.072] SKIP 471 coop-lifecycle: [host] expect balance > 200000 critical=0 :: role filter [host] does not match Client
+[13:21:16.072] STEP 472 (line 50): coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[13:21:16.472] PASS 472 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.4 s] :: matches host at #309 (balance,rooms,items,staff) after 1 ask(s), 0.4 s
+[13:21:16.505] STEP 473 (line 53): coop-lifecycle: [B] expect-saves-unchanged critical=0
+[13:21:16.507] PASS 473 coop-lifecycle: [B] expect-saves-unchanged critical=0 :: save files unchanged
+[13:21:16.539] STEP 474 (line 56): coop-lifecycle: [B] kill-link
+[13:21:16.551] PASS 474 coop-lifecycle: [B] kill-link :: connection killed
+[13:21:16.572] UI closed: the connection to the host was lost
+[13:21:16.573] STEP 475 (line 57): coop-lifecycle: [B] wait-seconds 3
+[13:21:19.605] PASS 475 coop-lifecycle: [B] wait-seconds 3 [3.0 s]
+[13:21:19.638] SKIP 476 coop-lifecycle: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Client
+[13:21:19.638] SKIP 477 coop-lifecycle: [host] wait-days 1 timeout=600 critical=0 :: role filter [host] does not match Client
+[13:21:19.638] STEP 478 (line 60): coop-lifecycle: [B] wait-session timeout=900
+[13:21:23.880] UI toast: Good Joined the host's game as player 2
+[13:21:23.967] PASS 478 coop-lifecycle: [B] wait-session timeout=900 [4.3 s] :: joined as player 1, in level 915
+[13:21:24.001] STEP 479 (line 61): coop-lifecycle: [B] wait-until in-level timeout=300
+[13:21:24.001] PASS 479 coop-lifecycle: [B] wait-until in-level timeout=300
+[13:21:24.034] SKIP 480 coop-lifecycle: [host] wait-session timeout=900 :: role filter [host] does not match Client
+[13:21:24.034] STEP 481 (line 63): coop-lifecycle: barrier reconnected timeout=900
+[13:21:26.169] PASS 481 coop-lifecycle: barrier reconnected timeout=900 [2.1 s] :: barrier 'coop-lifecycle/reconnected' released by the host after 2.1 s
+[13:21:26.201] STEP 482 (line 64): coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[13:21:27.034] PASS 482 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.8 s] :: matches host at #314 (balance,rooms,items,staff) after 1 ask(s), 0.8 s
+[13:21:27.068] STEP 483 (line 67): coop-lifecycle: [B] quickload timeout=60 critical=0
+[13:21:27.069] UI toast: Warn Leave the co-op game first (co-op window)
+[13:21:32.068] PASS 483 coop-lifecycle: [B] quickload timeout=60 critical=0 [5.0 s] :: refused 3 times, level unchanged
+[13:21:32.101] STEP 484 (line 69): coop-lifecycle: [B] sandbox-apply timeout=30 critical=0
+[13:21:32.115] UI toast: Warn Only the host can change this sandbox's settings
+[13:21:35.101] PASS 484 coop-lifecycle: [B] sandbox-apply timeout=30 critical=0 [3.0 s] :: refused ("Only the host can change this sandbox's settings"), arrival multiplier still 1
+[13:21:35.135] STEP 485 (line 70): coop-lifecycle: barrier refused timeout=300
+[13:21:35.669] PASS 485 coop-lifecycle: barrier refused timeout=300 [0.5 s] :: barrier 'coop-lifecycle/refused' released by the host after 0.5 s
+[13:21:35.702] STEP 486 (line 71): coop-lifecycle: [B] expect-no-resync critical=0
+[13:21:35.702] PASS 486 coop-lifecycle: [B] expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[13:21:35.735] STEP 487 (line 72): coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[13:21:36.168] PASS 487 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.4 s] :: matches host at #314 (balance,rooms,items,staff) after 1 ask(s), 0.4 s
+[13:21:36.201] STEP 488 (line 73): coop-lifecycle: [B] expect-saves-unchanged critical=0
+[13:21:36.203] PASS 488 coop-lifecycle: [B] expect-saves-unchanged critical=0 :: save files unchanged
+[13:21:36.235] STEP 489 (line 29): digest
+[13:21:36.235] DIGEST balance=4885735 day=148 rooms=19 items=59 hospital-items=7 staff=20 patients=22 speed=1 paused=0 gamehours=3567.78 outcomes=2 cured=2 died=0
+[13:21:36.236] PASS 489 digest
+[13:21:36.236] STEP 490 (line 30): barrier done timeout=300
+[13:21:36.735] PASS 490 barrier done timeout=300 [0.5 s] :: barrier 'done' released by the host after 0.5 s
+[13:21:36.768] STEP 491 (line 31): [B] quit
+[13:21:36.769] PASS 491 [B] quit :: quitting the game
+[13:21:36.770] TIMING load=1.2 first-step=4.2 level=36.8 session=36.8 join=- end=399.4 steps=395.2
+[13:21:36.772] TIMING slowest 32.1 s: 5 [client] wait-session timeout=900 | 11.1 s: 468 coop-lifecycle: [B] wait-reload timeout=600 critical=0 | 9.8 s: 27 coop-features: barrier setup timeout=600 | 7.3 s: 406 coop-joinedge: barrier placed timeout=300 | 6.7 s: 372 coop-joinedge: barrier accepted timeout=300
+[13:21:36.772] AUTOTEST DONE pass=356 fail=0 skip=135
