@@ -109,6 +109,8 @@ H	Bridge_SellInvalidItems	TH20.BuildingLogic.SellInvalidItems(TH20.BlueprintFloo
 H	Bridge_SendForTreatment	TH20.InspectorDataPatient.SendForTreatment()	nonpublic	instance
 H	Bridge_SetPrice	TH20.PriceModifiers.SetModifier(TH20.IPriceModifier;System.Int32)	public	instance
 H	Bridge_SetSalary	TH20.Staff.SetSalary(System.Int32;System.Boolean)	public	instance
+H	Bridge_ShowMessageDismissed	TH20.BTA.ShowMessage.ResponseDelegate(System.Int32)	nonpublic	instance
+H	Bridge_ShowMessageStart	TH20.BTA.ShowMessage.OnStart()	public	instance
 H	Bridge_SimAmbulancePatientsReport	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_SimArrivalAlien	TH20.AliensManager+SpawnAlienOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
 H	Bridge_SimArrivalAnachronistic	TH20.AnachronisticManager+SpawnPatientOnArrival.OnArrived(UnityEngine.Vector3)	public	instance

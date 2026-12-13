@@ -11,6 +11,12 @@ log coop-career starting as %role
 [client] wait-session timeout=900 critical=1
 [client] wait-until in-level timeout=300
 barrier joined timeout=900
+# (0) the level's welcome message holds each copy's level script until it is closed. The client closes its copy first (a request):
+# the host closes its own and both scripts go on together, so neither runs an objective ahead (src/Mod/Bridge/LevelMessages.cs)
+[client] close-level-message wait=30 expect=either critical=0
+[host] wait-seconds 5
+barrier lsmsg timeout=300
+expect-same-digest keys=objectives timeout=90 critical=0
 
 section body   # what "include coop-career" takes
 [host] set-money 2000000 critical=0

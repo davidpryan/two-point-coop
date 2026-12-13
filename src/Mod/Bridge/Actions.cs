@@ -1092,6 +1092,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             refuse = null;
             string key = a.Get("key"), stage = a.Get("stage");
+            if (stage == "lsmsg") return ApplyLevelMessageRequest(a, out refuse);   // a level-script popup closed by a client (src/Mod/Bridge/LevelMessages.cs)
             int resp = Inv.I(a.Get("resp"));
             string field, method;
             switch (stage)

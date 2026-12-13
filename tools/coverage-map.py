@@ -32,7 +32,7 @@ STEP_KINDS = {
     "staff-jobs": ["StaffJobs"], "work-life": ["StaffWorkLife"], "reject-applicant": ["RejectApplicant"],
     "staff-break": ["StaffBreak"], "staff-outfit": ["StaffOutfit"],
     "resign": ["StaffResign"], "robo-janitor": ["RoboJanitor"], "kudosh-unlock": ["KudoshUnlock"],
-    "challenge-answer": ["ChallengeResponse"], "plot-challenge": ["PlotChallenge"],
+    "challenge-answer": ["ChallengeResponse"], "plot-challenge": ["PlotChallenge"], "close-level-message": ["ChallengeResponse"],
     "ambulance": ["DlcAction"],
 }
 # sub-ops: kind -> (the full list the mod handles, function from a step's args to the sub-op)
