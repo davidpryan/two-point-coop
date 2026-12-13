@@ -309,3 +309,13 @@ training menu.
 | S14-3 | Player docs were stale: KNOWN-ISSUES still listed award winners, the ping marker and pest shots as unsynced; FEATURES still called the awards ceremony local. All three are synced (awards: `AwardsHold`; ping: topic `ping`; pests: DlcAction op pest, passed in game on 0.14.30+). | Docs updated. |
 | S14-4 | Sandbox settings changed mid-game by the host: applied live on the host and resynced to every client (`Life_SandboxApplied`, 1.5 s later). | Already handled. |
 
+## Sweep 15 (2026-12-13, level-script popups after the 0.14.45 fix, [IL])
+
+Follow-up to the PC finding fixed in 0.14.45 (a client that never closed the welcome popup stayed an objective behind the host).
+`TH20.BTA.ShowMessage.ResponseDelegate` only sets `_messageDismissed`; `OnUpdate` returns Running until then when `_showImmediately`.
+
+| # | Finding | Status |
+|---|---|---|
+| S15-1 | The reverse of the 0.14.45 bug: a client whose player closed its copy first ran its level script ahead of the host (objectives created early), for good if the host's player never closed theirs. | Fixed: a client's close is a request (ChallengeResponse stage `lsmsg`, permission None) and its script stays held; the host closes its copy, or does so when its script reaches it, and its `lsmsg` decision releases the client. A host already-closed key is ignored (race). Bot step `close-level-message`; coop-career part (0). |
+| S15-2 | Nothing in the live digest compares level-script state, so an objective divergence is invisible outside a bot `expect-same-digest objectives`. | Open: objectives are created on each copy's own clock, so a plain key would flap; a key over objectives older than a few seconds, or a counter compared only at stream barriers, would catch lasting drift. |
+

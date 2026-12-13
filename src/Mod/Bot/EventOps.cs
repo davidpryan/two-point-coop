@@ -124,6 +124,21 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass((sent ? "asked to start" : "started") + " the challenge of plot " + i);
         }
 
+        /// <summary>close-level-message: close this copy's open level-script message (welcome / story popup that holds the level script)
+        /// with its default choice, as the player's click does. On a client that is a request: the host closes its copy and the "lsmsg"
+        /// decision lets the client's script go on (src/Mod/Bridge/LevelMessages.cs). Waits up to wait= for one to be open.</summary>
+        public static StepResult CloseLevelMessage(StepLine s)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            NotificationMessage m = GameBridge.OpenLevelMessage();
+            if (m == null) return Steps.Waiting(s, "no level-script message is open here");
+            string key = GameBridge.LevelMessageKeyOf(m);
+            int choice = 0; try { choice = m.Definition.DefaultChoice; } catch (Exception) { }
+            l.Notifications.Remove(m);
+            m.Delegate(choice);
+            return StepResult.Pass((GameBridge.IsClient ? "closed here and asked the host to close " : "closed ") + key);
+        }
+
         /// <summary>award-kudosh &lt;n&gt; (host): Metagame.AwardSilver; the host state carries kudosh to the clients.</summary>
         public static StepResult AwardKudosh(StepLine s)
         {

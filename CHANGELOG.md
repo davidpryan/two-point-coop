@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- A level-script popup (the welcome message and other story popups that hold the level's script) closed by a second player first now closes for everyone. Before, that player's level script ran ahead of the host's until the host closed their own copy, so their next objectives appeared early, and never matched if the host left the popup open. The client's close is now a request: the host's copy closes, and both scripts go on together.
+
 ## Hospital 0.14.45
 
 - Level-script popups that hold the level's story (the welcome message and other "show immediately" messages) now close on every copy when the host closes them. Every copy runs its own level script, and the next objectives only appear after that popup is closed. So a second player who hadn't closed their own copy stayed an objective behind the host for good, with no resync (PC run, coop-career on level 906). If the host closes first, the client's copy closes as soon as its script reaches it.

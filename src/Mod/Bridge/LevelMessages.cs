@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using TH20;
+using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Mod.Probes;
 
 namespace TwoPointCoop.Mod.Bridge
@@ -14,13 +15,26 @@ namespace TwoPointCoop.Mod.Bridge
     // SubGoalDiagnosePatients], client none; no resync, since nothing compared them). Now the host's dismissal is a decision ("lsmsg",
     // key = message definition | node name); a client closes its own copy the same way (default choice), or does so as soon as its
     // script reaches that message if it has not yet.
+    //
+    // Sweep 15: the reverse. A client whose player closed its copy first ran its level script ahead of the host for as long as the host's
+    // player left theirs open (for good, if never). Now a client's close is a request (ChallengeResponse stage "lsmsg", always allowed):
+    // the client's popup goes away but its script stays held; the host closes its own copy (or does so when its script reaches it) and
+    // the resulting "lsmsg" decision releases the client. Whoever closes first closes it for everyone, and no copy runs ahead.
 
     public sealed partial class GameBridge
     {
         internal const string LevelMessageDomain = "lsmsg";
 
-        readonly HashSet<string> _lsmsgPending = new HashSet<string>(StringComparer.Ordinal);
+        readonly HashSet<string> _lsmsgPending = new HashSet<string>(StringComparer.Ordinal);   // closed elsewhere, not yet open here
+        readonly Dictionary<string, object> _lsmsgAwaiting = new Dictionary<string, object>(StringComparer.Ordinal);   // client: closed here, held for the host
+        readonly HashSet<string> _lsmsgClosed = new HashSet<string>(StringComparer.Ordinal);   // host: already closed and sent
         object _lsmsgLevel;
+
+        void LevelMessageScope()
+        {
+            if (ReferenceEquals(_lsmsgLevel, Game.Level)) return;
+            _lsmsgPending.Clear(); _lsmsgAwaiting.Clear(); _lsmsgClosed.Clear(); _lsmsgLevel = Game.Level;
+        }
 
         // TH20.BTA.ShowMessage derives from a Behavior Designer type this build does not reference: reached by reflection
         internal static readonly Type ShowMessageType = typeof(App).Assembly.GetType("TH20.BTA.ShowMessage");
@@ -49,39 +63,109 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (!ShowsImmediately(sm)) return;   // inbox messages do not hold the script
             string key = LevelMessageKey(sm); if (key == null) return;
+            LevelMessageScope();
+            if (_lsmsgClosed.Count < 256) _lsmsgClosed.Add(key);
             Decide(LevelMessageDomain, key, new W().S(key).ToArray());
+        }
+
+        /// <summary>Client, from the ResponseDelegate prefix: this player closed an immediate level message. Ask the host to close it and keep
+        /// this copy's script held until the host's decision; true = skip the native response.</summary>
+        internal bool ClientClosingLevelMessage(object sm)
+        {
+            if (!IsClient || !Active || !ShowsImmediately(sm)) return false;
+            string key = LevelMessageKey(sm); if (key == null) return false;
+            if (!Gate(ActionKind.ChallengeResponse, Intercepts.Args("stage", "lsmsg", "key", key))) return false;
+            LevelMessageScope();
+            _lsmsgAwaiting[key] = sm;
+            Log.Write("BRIDGE level message " + key + ": closed here, asked the host; the level script waits for its answer");
+            return true;
+        }
+
+        /// <summary>Host: a client closed its copy of a level message (ChallengeResponse stage "lsmsg"). Close this copy and send the decision,
+        /// or remember it until this copy's script reaches that message. Clients ignore the replay (the decision releases them).</summary>
+        internal bool ApplyLevelMessageRequest(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            if (Role != Core.Coop.Role.Host) return true;
+            string key = a.Get("key");
+            if (key.Length == 0) { refuse = "no level message named"; return false; }
+            LevelMessageScope();
+            if (_lsmsgClosed.Contains(key)) return true;   // the host closed it already: its decision is on the way
+            object sm;
+            if (DismissLevelMessage(key, null, out sm)) { EmitLevelMessageClosed(sm); return true; }
+            if (_lsmsgPending.Count < 32) _lsmsgPending.Add(key);
+            Log.Write("BRIDGE level message " + key + ": player " + a.Player + " closed it; it will close here when this copy's script reaches it");
+            return true;
         }
 
         internal bool ApplyLevelMessageDecision(string domain, byte[] payload)
         {
             if (domain != LevelMessageDomain) return false;
             string key = new R(payload).S();
-            if (!ReferenceEquals(_lsmsgLevel, Game.Level)) { _lsmsgPending.Clear(); _lsmsgLevel = Game.Level; }
-            if (DismissLevelMessage(key, null)) return true;
+            LevelMessageScope();
+            object held;
+            if (_lsmsgAwaiting.TryGetValue(key, out held))
+            {
+                _lsmsgAwaiting.Remove(key);
+                ApplyDepth++;
+                try { Respond(held, 0); } finally { ApplyDepth--; }
+                Log.Write("BRIDGE level message " + key + ": the host closed it; this copy's script goes on");
+                return true;
+            }
+            object sm;
+            if (DismissLevelMessage(key, null, out sm)) return true;
             if (_lsmsgPending.Count < 32) _lsmsgPending.Add(key);
             Log.Write("BRIDGE level message " + key + ": the host closed it; it will close here when this copy's script reaches it");
             return true;
         }
 
-        /// <summary>Client: this copy's ShowMessage just opened its message; close it at once if the host already has.</summary>
+        /// <summary>This copy's ShowMessage just opened its message; close it at once if another copy already has (client: the host's
+        /// decision; host: a client's request, then the decision goes out).</summary>
         internal void LevelMessageOpened(object sm)
         {
             if (_lsmsgPending.Count == 0 || !ReferenceEquals(_lsmsgLevel, Game.Level)) return;
             string key = LevelMessageKey(sm);
-            if (key != null && _lsmsgPending.Remove(key)) DismissLevelMessage(key, sm);
+            object closed;
+            if (key != null && _lsmsgPending.Remove(key) && DismissLevelMessage(key, sm, out closed) && IsHost) EmitLevelMessageClosed(closed);
         }
+
+        static readonly MethodInfo ResponseMethod = ShowMessageType == null ? null : ShowMessageType.GetMethod("ResponseDelegate", F);
+        static void Respond(object sm, int choice) { if (ResponseMethod != null) ResponseMethod.Invoke(sm, new object[] { choice }); }
 
         /// <summary>Remove this copy's message for <paramref name="key"/> (from <paramref name="only"/> when given) and answer it with its
         /// default choice, as the message's own close does; false when it is not showing here.</summary>
-        bool DismissLevelMessage(string key, object only)
+        static List<NotificationMessage> AllMessages(Notifications box)
         {
-            Notifications box = Game.Level == null ? null : Game.Level.Notifications;
-            if (box == null) return false;
             var all = new List<NotificationMessage>(box.NotificationMessages);
             var pop = Refl.Get(box, "_popupMessages") as List<NotificationMessage>;
             if (pop != null) all.AddRange(pop);
             if (box.OpenMessage != null) all.Add(box.OpenMessage);
-            foreach (NotificationMessage m in all)
+            return all;
+        }
+
+        /// <summary>Bot (close-level-message): an open level-script message that holds the script on this copy, or null.</summary>
+        internal static NotificationMessage OpenLevelMessage()
+        {
+            Notifications box = Game.Level == null ? null : Game.Level.Notifications;
+            if (box == null) return null;
+            foreach (NotificationMessage m in AllMessages(box))
+            {
+                if (m == null || m.HasBeenDestroyed() || m.Delegate == null) continue;
+                object sm = m.Delegate.Target;
+                if (sm != null && ShowMessageType != null && ShowMessageType.IsInstanceOfType(sm) && ShowsImmediately(sm)) return m;
+            }
+            return null;
+        }
+
+        /// <summary>Bot: the key of the level message <paramref name="m"/> belongs to, or "".</summary>
+        internal static string LevelMessageKeyOf(NotificationMessage m) { return m == null || m.Delegate == null ? "" : LevelMessageKey(m.Delegate.Target) ?? ""; }
+
+        bool DismissLevelMessage(string key, object only, out object closed)
+        {
+            closed = null;
+            Notifications box = Game.Level == null ? null : Game.Level.Notifications;
+            if (box == null) return false;
+            foreach (NotificationMessage m in AllMessages(box))
             {
                 if (m == null || m.HasBeenDestroyed() || m.Delegate == null) continue;
                 object sm = m.Delegate.Target;
@@ -90,7 +174,8 @@ namespace TwoPointCoop.Mod.Bridge
                 int choice = 0; try { choice = m.Definition.DefaultChoice; } catch (Exception) { }
                 ApplyDepth++;
                 try { m.Delegate(choice); } finally { ApplyDepth--; }
-                Log.Write("BRIDGE level message " + key + " closed here (the host closed it)");
+                closed = sm;
+                Log.Write("BRIDGE level message " + key + " closed here (" + (IsHost ? "a player" : "the host") + " closed it)");
                 return true;
             }
             return false;
@@ -101,6 +186,11 @@ namespace TwoPointCoop.Mod.Bridge
     {
         static bool Prepare() { return GameBridge.ShowMessageType != null; }
         static MethodBase TargetMethod() { return P.Find(GameBridge.ShowMessageType, "ResponseDelegate"); }
+        static bool Prefix(object __instance)
+        {
+            try { return !(GameBridge.IsClient && GameBridge.ApplyDepth == 0 && GameBridge.Instance.ClientClosingLevelMessage(__instance)); }
+            catch (Exception ex) { Log.Error("ShowMessage closing", ex); return true; }
+        }
         static void Postfix(object __instance)
         {
             try { if (GameBridge.IsHost && GameBridge.ApplyDepth == 0) GameBridge.Instance.EmitLevelMessageClosed(__instance); }
@@ -114,7 +204,7 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(GameBridge.ShowMessageType, "OnStart"); }
         static void Postfix(object __instance)
         {
-            try { if (GameBridge.IsClient) GameBridge.Instance.LevelMessageOpened(__instance); }
+            try { if (GameBridge.IsClient || GameBridge.IsHost) GameBridge.Instance.LevelMessageOpened(__instance); }
             catch (Exception ex) { Log.Error("ShowMessage start", ex); }
         }
     }
