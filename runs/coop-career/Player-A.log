@@ -1,0 +1,293 @@
+Mono path[0] = 'F:/tph-coop-test/A/TPH_Data/Managed'
+Mono config path = 'F:/tph-coop-test/A/MonoBleedingEdge/etc'
+JobSystem: Creating JobQueue using job-worker-count value 2
+[Physics::Module] Initialized MultithreadedJobDispatcher with {0} workers.
+Initialize engine version: 2021.3.45f1 (0da89fac8e79)
+[Subsystems] Discovering subsystems at path F:/tph-coop-test/A/TPH_Data/UnitySubsystems
+GfxDevice: creating device client; threaded=1; jobified=1
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3080 (ID=0x2206)
+    Vendor:   NVIDIA
+    VRAM:     10053 MB
+    Driver:   32.0.16.1088
+Begin MonoManager ReloadAssembly
+
+
+[Manager] Injection...
+[Manager] Initialize.
+[Manager] Version: 0.32.4.0.
+[Manager] OS: Microsoft Windows NT 10.0.26300.0 AMD64.
+[Manager] Net Framework: 4.0.30319.42000.
+[Manager] Unity Engine: 2021.3.451.
+[Manager] Game: Two Point Hospital.
+[Manager] IsSupportOnSessionStart: False.
+[Manager] IsSupportOnSessionStop: False.
+[Manager] Mods path: F:\tph-coop-test\A\Mods.
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-00000192CEA48020.dll
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-00000192CEAB50C0.dll
+[Manager] Injection successful.
+- Completed reload, in  4.529 seconds
+<RI> Initializing input.
+<RI> Input initialized.
+<RI> Initialized touch support.
+UnloadTime: 5.520100 ms
+[Manager] Starting.
+[Manager] Parsing mods.
+[Manager] Reading file 'F:\tph-coop-test\A\Mods\TwoPointCoop\Info.json'.
+[Manager] Sorting mods.
+[Manager] Loading mods.
+[TwoPointCoop] Version '0.14.39'. Loading.
+[TwoPointCoop] TwoPointCoop 0.14.39 loading
+[TwoPointCoop] coop.cfg read from F:\tph-coop-test\A\coop.cfg: role=Host ip=127.0.0.1 port=7787 allow_untested=False retries=5 retry_seconds=2 retry_max_seconds=30 load_timeout=300 upnp=1
+[TwoPointCoop] Game version 1.30.0 (tested: 1.30.0)
+[TwoPointCoop] [SecondInstance] coop-test.flag found in F:\tph-coop-test\A; 4 patch(es) applied; allow-no-steam=False
+[TwoPointCoop] [LowMemory] low-memory profile on (max fps 30, texture limit 3); muted (test harness)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.QuitIfNotOnSteam()
+[TwoPointCoop] patched TH20.SteamEOSOSManager.DeleteSteamAppIDOrQuit()
+[TwoPointCoop] patched Steamworks.SteamAPI.RestartAppIfNecessary(AppId_t)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.InitialiseAPI()
+[TwoPointCoop] patched TH20.LocalPreferences.LoadOrCreateNew()
+[TwoPointCoop] patched TH20.FinanceManager.ModifyBalance(ModifyBalanceParams)
+[TwoPointCoop] patched TH20.BuildingLogic.ApplyRoomChanges(Room, FloorPlan, IWallVisualOverrideDefinition, IFloorVisualOverrideDefinition)
+[TwoPointCoop] patched TH20.BuildEvents.DeleteRoomInternal(Room)
+[TwoPointCoop] patched TH20.CursorRoomItem.PlaceItem()
+[TwoPointCoop] patched TH20.BuildEvents.CursorDeleteObject(ICursorSelectable)
+[TwoPointCoop] patched TH20.HospitalPlot.Buy()
+[TwoPointCoop] patched TH20.CharacterManager.CreatePatient(IllnessDefinition, Vector3, PatientDefinition, Boolean, Boolean, Int32, String)
+[TwoPointCoop] patched TH20.CharacterManager.DestroyCharacter(Character)
+[TwoPointCoop] patched TH20.CharacterManager.SpawnStaff(JobApplicant, Vector3, Boolean)
+[TwoPointCoop] patched TH20.JobApplicantPool.AddApplicant(Single[], WeightedList`1, CharacterTraitsManager, Metagame, Level)
+[TwoPointCoop] patched TH20.Staff.Fire()
+[TwoPointCoop] patched TH20.GameTime.UpdateTimeScale()
+[TwoPointCoop] patched TH20.TimelineManager.Update(Single)
+[TwoPointCoop] patched TH20.App.Load(SaveFileHeader)
+[TwoPointCoop] patched TH20.App.QuickSaveInstantly()
+[TwoPointCoop] patched TH20.ChallengeSchedule.Play()
+[TwoPointCoop] patched TH20.MainScript.Update()
+[TwoPointCoop] Bridge intercepts installed: 222
+[TwoPointCoop] [coop] ui input gates installed: 14
+[TwoPointCoop] probe mode active, 258 patches; role=Host
+[TwoPointCoop] AUTOTEST AUTOTEST START scenario=coop-career role=Host game=1.30.0 time=2026-12-13T11:30:29
+[TwoPointCoop] AUTOTEST SCENARIO coop-career from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-career.txt, 61 steps
+[TwoPointCoop] AUTOTEST unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[TwoPointCoop] Active.
+[TwoPointCoop] Loading time 1.50 s.
+[Manager] FINISH. SUCCESSFUL LOADED 1/1 MODS.
+
+
+Bootstrapper: Starting; loading SplashScreen
+Start of Early EOS LOG:
+2026-12-13T11:30:21.314 NativePlugin (INFORM): about to look with exists
+2026-12-13T11:30:21.314 NativePlugin (INFORM): Trying to load eos config via dll
+2026-12-13T11:30:21.315 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSGenerated.dll
+2026-12-13T11:30:21.315 NativePlugin (WARNING): No Generated DLL found (Might not be an error)
+2026-12-13T11:30:21.315 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\EpicOnlineServicesConfig.json
+2026-12-13T11:30:21.320 NativePlugin (INFORM): On UnityPluginLoad
+2026-12-13T11:30:21.320 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSSDK-Win64-Shipping.dll
+2026-12-13T11:30:21.366 NativePlugin (INFORM): start eos init
+2026-12-13T11:30:21.366 NativePlugin (INFORM): call EOS_Initialize
+2026-12-13T11:30:21.403 NativePlugin (INFORM): about to look with exists
+2026-12-13T11:30:21.403 NativePlugin (INFORM): Log level config not found, using default log levels
+2026-12-13T11:30:21.403 NativePlugin (INFORM): setting up rtc
+2026-12-13T11:30:21.403 NativePlugin (WARNING): F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\xaudio2_9redist.dll
+2026-12-13T11:30:21.403 NativePlugin (INFORM): about to look with exists
+2026-12-13T11:30:21.403 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\eos_steam_config.json
+2026-12-13T11:30:21.411 LogEOSIntegratedPlatform (Error): Invalid parameter EOS_IntegratedPlatform_Steam_Options.SteamMajorVersion reason: Required to be at least 1.
+2026-12-13T11:30:21.411 LogEOSIntegratedPlatform (Error): Invalid parameter Options reason: failed validation: EOS_InvalidParameters
+2026-12-13T11:30:21.411 NativePlugin (INFORM): run EOS_Platform_Create
+2026-12-13T11:30:21.411 LogEOS (Verbose): Default Network Status: EOS_NS_Online
+2026-12-13T11:30:21.411 LogEOS (Info): [Boot] EOSSDK Version 1.16.3-35276460 booting at 2026-12-13T19:30:21.410Z using CSharp
+2026-12-13T11:30:21.411 LogEOSRTC (Verbose): A background mode has been assigned. BackgroundMode=[LeaveRooms]
+2026-12-13T11:30:21.412 LogEOS (Info): [Boot] EOSSDK Platform Properties [OS=Windows/10.0.26100.10068.64bit, ClientId=xyza7891PTFAgfFcMG7keHKmuvakl6ef, ProductId=eb819c8ea9864363acaeea6cba0232e1, SandboxId=0f4a572a3c1541319db70c3737d3a123, DeploymentId=9ff6d46ca63f4049abfbd7cb50610e39, ProductName=Th20v2, ProductVersion=1.0, IsServer=false, Flags=None]
+2026-12-13T11:30:21.413 LogEOSAnalytics (Info): Start Session (User: ...)
+2026-12-13T11:30:21.415 LogEOSOverlay (Info): OverlayPath registry key found in HKCU
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Overlay library loaded, version ++EOSSDK+Release-Overlay-CL-25975892
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Beginning dxgi factory detour
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Factory detour complete
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Beginning swap chain detour
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Attempting to create swap chain using D3D11
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Successfully created swap chain using D3D11 with feature level b000
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Swapchain detour complete
+2026-12-13T11:30:21.831 LogEOSOverlay (Info): Overlay loaded and initialized
+2026-12-13T11:30:21.832 LogEOSAnalytics (Verbose): Record Event: SDKOverlayComponent.Init <Redacted>
+2026-12-13T11:30:21.836 LogEOSUI (Verbose): Social Overlay: Configuring intent payload handlers for FSocialOverlayJavascript
+2026-12-13T11:30:21.837 LogEOSUI (Warning): Hot key event ignored because there are no known users.
+2026-12-13T11:30:21.854 LogEOSAntiCheat (Info): [AntiCheatClient] Anti-cheat client not available. Verify that the game was started using the anti-cheat bootstrapper if you intend to use it.
+2026-12-13T11:30:21.855 LogEOSRTC (VeryVerbose): RTCPlatform Establish a new game thread id
+2026-12-13T11:30:21.855 LogEOSRTC (Verbose): RTCPlatform RTC has been bound to a game thread id: '6196'
+2026-12-13T11:30:21.858 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Initializing new SharedLibRtcInstance
+2026-12-13T11:30:21.858 LogEOSRTC (Verbose): RTCPlatform Initializing SharedLibRtcInstance
+2026-12-13T11:30:21.858 LogEOSRTC (Info): LibRTCCore: Initializing LibRTC...
+2026-12-13T11:30:21.860 LogEOSRTC (VeryVerbose): RTCPlatform SharedLibRtcInstance has been fully initialized
+2026-12-13T11:30:21.860 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Using new constructed SharedLibRtcInstance
+2026-12-13T11:30:21.860 LogEOSRTC (Verbose): RTCPlatform InitializeLibRtcSession
+2026-12-13T11:30:21.860 LogEOSRTC (VeryVerbose): RTCPlatform Initializing new LibRTC session
+2026-12-13T11:30:21.860 LogEOSRTC (Verbose): RTCPlatform Creating LibRTC session
+2026-12-13T11:30:21.861 LogEOSRTC (VeryVerbose): RTCPlatform LibRTC session has been fully initialized
+End of Early EOS LOG
+Log level config does not exist, using default
+[SecondInstance] Steam API initialised: True
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2 unused Assets to reduce memory usage. Loaded Objects now: 5616.
+Total: 6.745400 ms (FindLiveObjects: 0.237700 ms CreateObjectMapping: 0.233100 ms MarkObjects: 6.250600 ms  DeleteObjects: 0.023500 ms)
+
+12/13/2026 11:30:29 LogEOS(Info): Updating Platform SDK Config, Time: 8.023633
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+12/13/2026 11:30:31 LogEOSOverlay(Info): Probing swap chain to determine device version
+12/13/2026 11:30:31 LogEOSOverlay(Info): Probe complete, determined: D3D11
+12/13/2026 11:30:31 LogEOSOverlay(Info): Window subclass attached to 00000000006F0DB4
+12/13/2026 11:30:31 LogEOSOverlay(Info): Creating overlay widget manager
+12/13/2026 11:30:31 LogEOSOverlay(Info): Overlay ready. Firing 2 OnReady handlers
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Bootstrapper: SplashScreen loaded; finalising load, and unloading Bootstrapper
+UnloadTime: 2.455100 ms
+SplashScreen: Starting
+SplashScreen: Showing Video
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 5699.
+Total: 7.497100 ms (FindLiveObjects: 0.424400 ms CreateObjectMapping: 0.304800 ms MarkObjects: 6.704200 ms  DeleteObjects: 0.063400 ms)
+
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+12/13/2026 11:30:31 LogEOS(Info): SDK Config Platform Update Request Successful, Time: 9.798037
+12/13/2026 11:30:31 LogEOSAnalytics(Info): EOS SDK Analytics disabled for route [1].
+12/13/2026 11:30:31 LogEOS(Info): Updating Product SDK Config, Time: 9.818072
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 5702.
+Total: 7.123900 ms (FindLiveObjects: 0.249700 ms CreateObjectMapping: 0.221800 ms MarkObjects: 6.643200 ms  DeleteObjects: 0.008300 ms)
+
+12/13/2026 11:30:31 LogEOSAnalytics(Info): Start Session (User: ...)
+12/13/2026 11:30:32 LogEOS(Info): SDK Config Product Update Request Successful, Time: 10.210411
+12/13/2026 11:30:32 LogEOS(Info): SDK Config Data - Watermark: -1357737473
+12/13/2026 11:30:32 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 10.210411, Update Interval: 355.649292
+[TwoPointCoop] AUTOTEST STEP 1 (line 6): log coop-career starting as %role
+[TwoPointCoop] AUTOTEST LOG coop-career starting as Host
+[TwoPointCoop] AUTOTEST PASS 1 log coop-career starting as %role
+[TwoPointCoop] AUTOTEST STEP 2 (line 7): [host] load-level first timeout=300
+SplashScreen: Showing Two Point splash
+SplashScreen: Showing Legal splash
+SplashScreen: Starting Main scene load
+SplashScreen: Finalising Main scene load
+DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+SplashScreen: Finished Main scene load. Fading in.
+[OnlineManager] StartPlayfab
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+[Manager] Spawning.
+[Manager] Checking updates.
+[TwoPointCoop] App captured; game version 1.30.0 tested=True
+[TwoPointCoop] DLC list:
+    Hospital Pass installed=True
+    Convention-al Rug installed=False
+    Bigfoot installed=False
+    Pebberley Island installed=False
+     installed=False
+    Close Encounters installed=False
+    Retro Item Pack installed=False
+    Exhibition Item Pack installed=False
+    Off The Grid installed=False
+    Culture Shock installed=False
+    Fancy Dress Freebie installed=False
+    SEGA 60th Anniversary installed=False
+    A Stitch in Time installed=False
+    SEGA 60th Anniversary installed=False
+    Two Point Campus Pre-Order installed=False
+    Speedy Recovery installed=False
+Unloading 128 unused Assets to reduce memory usage. Loaded Objects now: 193016.
+Total: 81.147000 ms (FindLiveObjects: 8.869600 ms CreateObjectMapping: 13.633400 ms MarkObjects: 58.220900 ms  DeleteObjects: 0.422800 ms)
+
+[TwoPointCoop] [coop] Steam ready: foutre
+[TwoPointCoop] [coop] Hosting on port 7787
+SplashScreen: Fade in finished. Unloading SplashScreen scene.
+Couldn't create a Convex Mesh from source mesh "A_Map_Hospital_Map_Pin_V1:Map_Pin_V1_1" within the maximum polygons limit (256). The partial hull will be used. Consider simplifying your mesh.
+Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 17 unused Assets to reduce memory usage. Loaded Objects now: 218634.
+Total: 96.798700 ms (FindLiveObjects: 11.678500 ms CreateObjectMapping: 12.276100 ms MarkObjects: 71.012700 ms  DeleteObjects: 1.830500 ms)
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+The character used for Underline is not available in font asset [PalanquinDark-Regular SDF].
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 222426.
+Total: 84.823800 ms (FindLiveObjects: 11.810800 ms CreateObjectMapping: 12.617300 ms MarkObjects: 59.985100 ms  DeleteObjects: 0.410200 ms)
+
+There can be only one active Event System.
+Unloading 7 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 11 unused Assets to reduce memory usage. Loaded Objects now: 228152.
+Total: 102.262000 ms (FindLiveObjects: 11.996800 ms CreateObjectMapping: 12.076200 ms MarkObjects: 77.505800 ms  DeleteObjects: 0.682800 ms)
+
+Unloading 7 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 6 unused Assets to reduce memory usage. Loaded Objects now: 232550.
+Total: 105.748600 ms (FindLiveObjects: 11.543500 ms CreateObjectMapping: 13.889000 ms MarkObjects: 79.808600 ms  DeleteObjects: 0.507100 ms)
+
+[TwoPointCoop] AUTOTEST load-level: 901 (44 career levels: 0=901, 1=902, 2=903, 3=904, 4=916, 5=906, 6=907, 7=908, 8=909, 9=910, 10=911, 11=912, 12=913, 13=914, 14=915, 15=905, 16=7, 17=4, 18=917, 19=918, 20=919, 21=920, 22=921, 23=1901, 24=1902, 25=1903, 26=923, 27=922, 28=924, 29=925, 30=926, 31=927, 32=1916, 33=1904, 34=1906, 35=928, 36=929, 37=930, 38=931, 39=932, 40=933, 41=934, 42=935, 43=936)
+Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 12 unused Assets to reduce memory usage. Loaded Objects now: 248928.
+Total: 102.634000 ms (FindLiveObjects: 13.871200 ms CreateObjectMapping: 13.641800 ms MarkObjects: 74.574800 ms  DeleteObjects: 0.545800 ms)
+
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale NaN -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=200000 earned=False regular=False room=null balanceBefore=?
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 0 index=1 pausedByUser=False pausedByMenu=False superPaused=True
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/1/1 totalDays=0 balance=200000
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 9 unused Assets to reduce memory usage. Loaded Objects now: 268761.
+Total: 117.526600 ms (FindLiveObjects: 15.902100 ms CreateObjectMapping: 12.858800 ms MarkObjects: 88.020900 ms  DeleteObjects: 0.744500 ms)
+
+[TwoPointCoop] AUTOTEST PASS 2 [host] load-level first timeout=300 [33.8 s] :: level loaded
+[TwoPointCoop] AUTOTEST STEP 3 (line 8): [host] wait-until in-level timeout=120
+[TwoPointCoop] AUTOTEST PASS 3 [host] wait-until in-level timeout=120
+[TwoPointCoop] PROBE App.QuickSaveInstantly balance=200000
+[TwoPointCoop] AUTOTEST STEP 4 (line 9): [host] wait-session timeout=900
+[TwoPointCoop] AUTOTEST UI toast: Good Hosting on port 7787
+[TwoPointCoop] [coop] host: listening on 7787 as A
+[TwoPointCoop] BRIDGE sim summary: mstats sent 3, sgoal sent 9
+[TwoPointCoop] [coop] host A: connection 1 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] COVER SetPause p0 ok
+[TwoPointCoop] BRIDGE NetIds epoch 1: 22 objects, 12 applicants (12 with data), plots bought 0 of 1, kudosh 0 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 189022 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 188 KB goes as 115 KB (deflated)
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] [coop] host A: connection 2 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] BRIDGE NetIds epoch 1: 22 objects, 12 applicants (12 with data), plots bought 0 of 1, kudosh 0 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 188848 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 187 KB goes as 115 KB (deflated)
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] [coop] host A: connection 3 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] BRIDGE NetIds epoch 1: 22 objects, 12 applicants (12 with data), plots bought 0 of 1, kudosh 0 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 189036 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 188 KB goes as 115 KB (deflated)
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] [coop] host A: connection 4 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] BRIDGE NetIds epoch 1: 22 objects, 12 applicants (12 with data), plots bought 0 of 1, kudosh 0 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 188648 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 187 KB goes as 115 KB (deflated)
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] [coop] host A: connection 5 opened; waiting for its hello
+[TwoPointCoop] [coop] host A: B joins as player 1
+[TwoPointCoop] BRIDGE NetIds epoch 1: 22 objects, 12 applicants (12 with data), plots bought 0 of 1, kudosh 0 (host, stable)
+[TwoPointCoop] BRIDGE SaveSnapshot: 188800 bytes, epoch 1
+[TwoPointCoop] [coop] host A: save 187 KB goes as 115 KB (deflated)
+[TwoPointCoop] [coop] host A: player 1 (B) left: load failed
+[TwoPointCoop] [coop] player 1 left: B
+[TwoPointCoop] BRIDGE sim summary: mstats sent 3, sgoal sent 9
+[TwoPointCoop] BRIDGE sim summary: mstats sent 3, sgoal sent 9
+12/13/2026 11:36:27 LogEOS(Info): Updating Product SDK Config, Time: 365.911499
+12/13/2026 11:36:27 LogEOS(Info): SDK Config Product Update Request Completed - No Change
+12/13/2026 11:36:27 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 366.078156, Update Interval: 303.971680
+[TwoPointCoop] BRIDGE sim summary: mstats sent 3, sgoal sent 9

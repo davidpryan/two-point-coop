@@ -1,0 +1,13 @@
+﻿[11:30:29.368] AUTOTEST START scenario=coop-career role=Host game=1.30.0 time=2026-12-13T11:30:29
+[11:30:29.371] SCENARIO coop-career from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-career.txt, 61 steps
+[11:30:29.373] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[11:30:32.374] STEP 1 (line 6): log coop-career starting as %role
+[11:30:32.378] LOG coop-career starting as Host
+[11:30:32.379] PASS 1 log coop-career starting as %role
+[11:30:32.379] STEP 2 (line 7): [host] load-level first timeout=300
+[11:31:04.692] load-level: 901 (44 career levels: 0=901, 1=902, 2=903, 3=904, 4=916, 5=906, 6=907, 7=908, 8=909, 9=910, 10=911, 11=912, 12=913, 13=914, 14=915, 15=905, 16=7, 17=4, 18=917, 19=918, 20=919, 21=920, 22=921, 23=1901, 24=1902, 25=1903, 26=923, 27=922, 28=924, 29=925, 30=926, 31=927, 32=1916, 33=1904, 34=1906, 35=928, 36=929, 37=930, 38=931, 39=932, 40=933, 41=934, 42=935, 43=936)
+[11:31:06.170] PASS 2 [host] load-level first timeout=300 [33.8 s] :: level loaded
+[11:31:06.207] STEP 3 (line 8): [host] wait-until in-level timeout=120
+[11:31:06.208] PASS 3 [host] wait-until in-level timeout=120
+[11:31:06.363] STEP 4 (line 9): [host] wait-session timeout=900
+[11:31:07.978] UI toast: Good Hosting on port 7787

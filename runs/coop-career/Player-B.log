@@ -1,0 +1,322 @@
+Mono path[0] = 'F:/tph-coop-test/B/TPH_Data/Managed'
+Mono config path = 'F:/tph-coop-test/B/MonoBleedingEdge/etc'
+JobSystem: Creating JobQueue using job-worker-count value 2
+[Physics::Module] Initialized MultithreadedJobDispatcher with {0} workers.
+Initialize engine version: 2021.3.45f1 (0da89fac8e79)
+[Subsystems] Discovering subsystems at path F:/tph-coop-test/B/TPH_Data/UnitySubsystems
+GfxDevice: creating device client; threaded=1; jobified=1
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3080 (ID=0x2206)
+    Vendor:   NVIDIA
+    VRAM:     10053 MB
+    Driver:   32.0.16.1088
+Begin MonoManager ReloadAssembly
+
+
+[Manager] Injection...
+[Manager] Initialize.
+[Manager] Version: 0.32.4.0.
+[Manager] OS: Microsoft Windows NT 10.0.26300.0 AMD64.
+[Manager] Net Framework: 4.0.30319.42000.
+[Manager] Unity Engine: 2021.3.451.
+[Manager] Game: Two Point Hospital.
+[Manager] IsSupportOnSessionStart: False.
+[Manager] IsSupportOnSessionStop: False.
+[Manager] Mods path: F:\tph-coop-test\B\Mods.
+Fallback handler could not load library F:/tph-coop-test/B/TPH_Data/MonoBleedingEdge/data-000002428E415E80.dll
+Fallback handler could not load library F:/tph-coop-test/B/TPH_Data/MonoBleedingEdge/data-00000242D3999490.dll
+[Manager] Injection successful.
+- Completed reload, in  0.701 seconds
+<RI> Initializing input.
+<RI> Input initialized.
+<RI> Initialized touch support.
+UnloadTime: 0.603400 ms
+[Manager] Starting.
+[Manager] Parsing mods.
+[Manager] Reading file 'F:\tph-coop-test\B\Mods\TwoPointCoop\Info.json'.
+[Manager] Sorting mods.
+[Manager] Loading mods.
+[TwoPointCoop] Version '0.14.39'. Loading.
+[TwoPointCoop] TwoPointCoop 0.14.39 loading
+[TwoPointCoop] coop.cfg read from F:\tph-coop-test\B\coop.cfg: role=Client ip=127.0.0.1 port=7787 allow_untested=False retries=5 retry_seconds=2 retry_max_seconds=30 load_timeout=300 upnp=1
+[TwoPointCoop] Game version 1.30.0 (tested: 1.30.0)
+[TwoPointCoop] [SecondInstance] coop-test.flag found in F:\tph-coop-test\B; 4 patch(es) applied; allow-no-steam=False
+[TwoPointCoop] [LowMemory] low-memory profile on (max fps 30, texture limit 3); muted (test harness)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.QuitIfNotOnSteam()
+[TwoPointCoop] patched TH20.SteamEOSOSManager.DeleteSteamAppIDOrQuit()
+[TwoPointCoop] patched Steamworks.SteamAPI.RestartAppIfNecessary(AppId_t)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.InitialiseAPI()
+[TwoPointCoop] patched TH20.LocalPreferences.LoadOrCreateNew()
+[TwoPointCoop] patched TH20.FinanceManager.ModifyBalance(ModifyBalanceParams)
+[TwoPointCoop] patched TH20.BuildingLogic.ApplyRoomChanges(Room, FloorPlan, IWallVisualOverrideDefinition, IFloorVisualOverrideDefinition)
+[TwoPointCoop] patched TH20.BuildEvents.DeleteRoomInternal(Room)
+[TwoPointCoop] patched TH20.CursorRoomItem.PlaceItem()
+[TwoPointCoop] patched TH20.BuildEvents.CursorDeleteObject(ICursorSelectable)
+[TwoPointCoop] patched TH20.HospitalPlot.Buy()
+[TwoPointCoop] patched TH20.CharacterManager.CreatePatient(IllnessDefinition, Vector3, PatientDefinition, Boolean, Boolean, Int32, String)
+[TwoPointCoop] patched TH20.CharacterManager.DestroyCharacter(Character)
+[TwoPointCoop] patched TH20.CharacterManager.SpawnStaff(JobApplicant, Vector3, Boolean)
+[TwoPointCoop] patched TH20.JobApplicantPool.AddApplicant(Single[], WeightedList`1, CharacterTraitsManager, Metagame, Level)
+[TwoPointCoop] patched TH20.Staff.Fire()
+[TwoPointCoop] patched TH20.GameTime.UpdateTimeScale()
+[TwoPointCoop] patched TH20.TimelineManager.Update(Single)
+[TwoPointCoop] patched TH20.App.Load(SaveFileHeader)
+[TwoPointCoop] patched TH20.App.QuickSaveInstantly()
+[TwoPointCoop] patched TH20.ChallengeSchedule.Play()
+[TwoPointCoop] patched TH20.MainScript.Update()
+[TwoPointCoop] Bridge intercepts installed: 222
+[TwoPointCoop] [coop] ui input gates installed: 14
+[TwoPointCoop] probe mode active, 258 patches; role=Client
+[TwoPointCoop] AUTOTEST AUTOTEST START scenario=coop-career role=Client game=1.30.0 time=2026-12-13T11:30:34
+[TwoPointCoop] AUTOTEST SCENARIO coop-career from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-career.txt, 61 steps
+[TwoPointCoop] AUTOTEST unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[TwoPointCoop] Active.
+[TwoPointCoop] Loading time 1.12 s.
+[Manager] FINISH. SUCCESSFUL LOADED 1/1 MODS.
+
+
+Bootstrapper: Starting; loading SplashScreen
+Start of Early EOS LOG:
+2026-12-13T11:30:30.522 NativePlugin (INFORM): about to look with exists
+2026-12-13T11:30:30.522 NativePlugin (INFORM): Trying to load eos config via dll
+2026-12-13T11:30:30.522 NativePlugin (INFORM): Loading path at F:\tph-coop-test\B\TPH_Data\Plugins\x86_64\EOSGenerated.dll
+2026-12-13T11:30:30.522 NativePlugin (WARNING): No Generated DLL found (Might not be an error)
+2026-12-13T11:30:30.522 NativePlugin (INFORM): json pathF:\tph-coop-test\B\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\EpicOnlineServicesConfig.json
+2026-12-13T11:30:30.522 NativePlugin (INFORM): On UnityPluginLoad
+2026-12-13T11:30:30.523 NativePlugin (INFORM): Loading path at F:\tph-coop-test\B\TPH_Data\Plugins\x86_64\EOSSDK-Win64-Shipping.dll
+2026-12-13T11:30:30.528 NativePlugin (INFORM): start eos init
+2026-12-13T11:30:30.528 NativePlugin (INFORM): call EOS_Initialize
+2026-12-13T11:30:30.544 NativePlugin (INFORM): about to look with exists
+2026-12-13T11:30:30.544 NativePlugin (INFORM): Log level config not found, using default log levels
+2026-12-13T11:30:30.544 NativePlugin (INFORM): setting up rtc
+2026-12-13T11:30:30.544 NativePlugin (WARNING): F:\tph-coop-test\B\TPH_Data\Plugins\x86_64\xaudio2_9redist.dll
+2026-12-13T11:30:30.544 NativePlugin (INFORM): about to look with exists
+2026-12-13T11:30:30.544 NativePlugin (INFORM): json pathF:\tph-coop-test\B\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\eos_steam_config.json
+2026-12-13T11:30:30.544 LogEOSIntegratedPlatform (Error): Invalid parameter EOS_IntegratedPlatform_Steam_Options.SteamMajorVersion reason: Required to be at least 1.
+2026-12-13T11:30:30.544 LogEOSIntegratedPlatform (Error): Invalid parameter Options reason: failed validation: EOS_InvalidParameters
+2026-12-13T11:30:30.544 NativePlugin (INFORM): run EOS_Platform_Create
+2026-12-13T11:30:30.544 LogEOS (Verbose): Default Network Status: EOS_NS_Online
+2026-12-13T11:30:30.544 LogEOS (Info): [Boot] EOSSDK Version 1.16.3-35276460 booting at 2026-12-13T19:30:30.543Z using CSharp
+2026-12-13T11:30:30.544 LogEOSRTC (Verbose): A background mode has been assigned. BackgroundMode=[LeaveRooms]
+2026-12-13T11:30:30.545 LogEOS (Info): [Boot] EOSSDK Platform Properties [OS=Windows/10.0.26100.10068.64bit, ClientId=xyza7891PTFAgfFcMG7keHKmuvakl6ef, ProductId=eb819c8ea9864363acaeea6cba0232e1, SandboxId=0f4a572a3c1541319db70c3737d3a123, DeploymentId=9ff6d46ca63f4049abfbd7cb50610e39, ProductName=Th20v2, ProductVersion=1.0, IsServer=false, Flags=None]
+2026-12-13T11:30:30.545 LogEOSAnalytics (Info): Start Session (User: ...)
+2026-12-13T11:30:30.545 LogEOSOverlay (Info): OverlayPath registry key found in HKCU
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Overlay library loaded, version ++EOSSDK+Release-Overlay-CL-25975892
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Beginning dxgi factory detour
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Factory detour complete
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Beginning swap chain detour
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Attempting to create swap chain using D3D11
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Successfully created swap chain using D3D11 with feature level b000
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Swapchain detour complete
+2026-12-13T11:30:30.914 LogEOSOverlay (Info): Overlay loaded and initialized
+2026-12-13T11:30:30.914 LogEOSAnalytics (Verbose): Record Event: SDKOverlayComponent.Init <Redacted>
+2026-12-13T11:30:30.914 LogEOSUI (Verbose): Social Overlay: Configuring intent payload handlers for FSocialOverlayJavascript
+2026-12-13T11:30:30.914 LogEOSUI (Warning): Hot key event ignored because there are no known users.
+2026-12-13T11:30:30.929 LogEOSAntiCheat (Info): [AntiCheatClient] Anti-cheat client not available. Verify that the game was started using the anti-cheat bootstrapper if you intend to use it.
+2026-12-13T11:30:30.929 LogEOSRTC (VeryVerbose): RTCPlatform Establish a new game thread id
+2026-12-13T11:30:30.929 LogEOSRTC (Verbose): RTCPlatform RTC has been bound to a game thread id: '27024'
+2026-12-13T11:30:30.929 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Initializing new SharedLibRtcInstance
+2026-12-13T11:30:30.929 LogEOSRTC (Verbose): RTCPlatform Initializing SharedLibRtcInstance
+2026-12-13T11:30:30.929 LogEOSRTC (Info): LibRTCCore: Initializing LibRTC...
+2026-12-13T11:30:30.930 LogEOSRTC (VeryVerbose): RTCPlatform SharedLibRtcInstance has been fully initialized
+2026-12-13T11:30:30.930 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Using new constructed SharedLibRtcInstance
+2026-12-13T11:30:30.930 LogEOSRTC (Verbose): RTCPlatform InitializeLibRtcSession
+2026-12-13T11:30:30.930 LogEOSRTC (VeryVerbose): RTCPlatform Initializing new LibRTC session
+2026-12-13T11:30:30.930 LogEOSRTC (Verbose): RTCPlatform Creating LibRTC session
+2026-12-13T11:30:30.930 LogEOSRTC (VeryVerbose): RTCPlatform LibRTC session has been fully initialized
+End of Early EOS LOG
+Log level config does not exist, using default
+[SecondInstance] Steam API initialised: True
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2 unused Assets to reduce memory usage. Loaded Objects now: 5616.
+Total: 5.283900 ms (FindLiveObjects: 0.234500 ms CreateObjectMapping: 0.102400 ms MarkObjects: 4.930900 ms  DeleteObjects: 0.014800 ms)
+
+12/13/2026 11:30:34 LogEOS(Info): Updating Platform SDK Config, Time: 3.583058
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+12/13/2026 11:30:34 LogEOSOverlay(Info): Probing swap chain to determine device version
+12/13/2026 11:30:34 LogEOSOverlay(Info): Probe complete, determined: D3D11
+12/13/2026 11:30:34 LogEOSOverlay(Info): Window subclass attached to 0000000000030E2A
+12/13/2026 11:30:34 LogEOSOverlay(Info): Creating overlay widget manager
+12/13/2026 11:30:34 LogEOSOverlay(Info): Overlay ready. Firing 2 OnReady handlers
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Bootstrapper: SplashScreen loaded; finalising load, and unloading Bootstrapper
+UnloadTime: 1.702800 ms
+SplashScreen: Starting
+SplashScreen: Showing Video
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 5699.
+Total: 6.876400 ms (FindLiveObjects: 0.274500 ms CreateObjectMapping: 0.216700 ms MarkObjects: 6.318400 ms  DeleteObjects: 0.066400 ms)
+
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 5702.
+Total: 6.374100 ms (FindLiveObjects: 0.252200 ms CreateObjectMapping: 0.094100 ms MarkObjects: 6.016000 ms  DeleteObjects: 0.011600 ms)
+
+12/13/2026 11:30:34 LogEOS(Info): SDK Config Platform Update Request Successful, Time: 3.972368
+12/13/2026 11:30:34 LogEOSAnalytics(Info): EOS SDK Analytics disabled for route [1].
+12/13/2026 11:30:34 LogEOS(Info): Updating Product SDK Config, Time: 4.005252
+12/13/2026 11:30:35 LogEOSAnalytics(Info): Start Session (User: ...)
+12/13/2026 11:30:35 LogEOS(Info): SDK Config Product Update Request Successful, Time: 4.538617
+12/13/2026 11:30:35 LogEOS(Info): SDK Config Data - Watermark: -1357737473
+12/13/2026 11:30:35 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 4.538617, Update Interval: 321.101715
+[TwoPointCoop] AUTOTEST STEP 1 (line 6): log coop-career starting as %role
+[TwoPointCoop] AUTOTEST LOG coop-career starting as Client
+[TwoPointCoop] AUTOTEST PASS 1 log coop-career starting as %role
+[TwoPointCoop] AUTOTEST SKIP 2 [host] load-level first timeout=300 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 3 [host] wait-until in-level timeout=120 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST STEP 5 (line 10): [client] wait-session timeout=900
+SplashScreen: Showing Two Point splash
+SplashScreen: Showing Legal splash
+SplashScreen: Starting Main scene load
+SplashScreen: Finalising Main scene load
+DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+SplashScreen: Finished Main scene load. Fading in.
+[OnlineManager] StartPlayfab
+[TwoPointCoop] [LowMemory] applied: QualitySettingsIndex=0, Bloom=False, AmbientOcclusion=False, Antialiasing=False, DepthOfField=False, Particles=0, ShadowFadeDistance=0, LightFadeDistance=0, HospitalLightingQuality=0, CustomMasterTextureLimit=3, CustomShadowQuality=0, CustomVSyncCount=0, CustomAnisotropicFiltering=0, MaximumFPS=30, Apply(), MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+[Manager] Spawning.
+[Manager] Checking updates.
+[TwoPointCoop] App captured; game version 1.30.0 tested=True
+[TwoPointCoop] DLC list:
+    Hospital Pass installed=True
+    Convention-al Rug installed=False
+    Bigfoot installed=False
+    Pebberley Island installed=False
+     installed=False
+    Close Encounters installed=False
+    Retro Item Pack installed=False
+    Exhibition Item Pack installed=False
+    Off The Grid installed=False
+    Culture Shock installed=False
+    Fancy Dress Freebie installed=False
+    SEGA 60th Anniversary installed=False
+    A Stitch in Time installed=False
+    SEGA 60th Anniversary installed=False
+    Two Point Campus Pre-Order installed=False
+    Speedy Recovery installed=False
+Unloading 128 unused Assets to reduce memory usage. Loaded Objects now: 193058.
+Total: 119.809900 ms (FindLiveObjects: 9.090800 ms CreateObjectMapping: 14.474800 ms MarkObjects: 95.722900 ms  DeleteObjects: 0.520800 ms)
+
+[TwoPointCoop] [coop] Steam ready: foutre
+[TwoPointCoop] [coop] Joining 127.0.0.1:7787
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 as B
+SplashScreen: Fade in finished. Unloading SplashScreen scene.
+Couldn't create a Convex Mesh from source mesh "A_Map_Hospital_Map_Pin_V1:Map_Pin_V1_1" within the maximum polygons limit (256). The partial hull will be used. Consider simplifying your mesh.
+Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 17 unused Assets to reduce memory usage. Loaded Objects now: 218676.
+Total: 97.733000 ms (FindLiveObjects: 11.029300 ms CreateObjectMapping: 12.088600 ms MarkObjects: 73.517300 ms  DeleteObjects: 1.097200 ms)
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+The character used for Underline is not available in font asset [PalanquinDark-Regular SDF].
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 222468.
+Total: 102.761300 ms (FindLiveObjects: 13.465000 ms CreateObjectMapping: 13.414500 ms MarkObjects: 75.365500 ms  DeleteObjects: 0.516000 ms)
+
+[TwoPointCoop] [coop] client B: transport error: Could not connect to 127.0.0.1:7787: nobody is hosting there now (the host may have closed the game or stopped hosting)
+[TwoPointCoop] AUTOTEST UI closed: Could not connect to 127.0.0.1:7787: nobody is hosting there now (the host may have closed the game or stopped hosting)
+[TwoPointCoop] [coop] client: connection closed (Could not connect to 127.0.0.1:7787: nobody is hosting there now (the host may have closed the game or stopped hosting)); the host has not answered yet, trying again in 2 s
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 (attempt 2, waiting for the host) as B
+[TwoPointCoop] [coop] client B: join info: epoch 1, stream from #13, you are player 1
+[TwoPointCoop] BRIDGE join: host level 901 (career), save 189022 bytes
+[TwoPointCoop] BRIDGE join: checking what this copy has loaded
+[TwoPointCoop] BRIDGE join failed: the host plays the career and this copy has no career save to continue: start a career once on this copy, then join
+[TwoPointCoop] [coop] client B: could not load the host's save
+[TwoPointCoop] AUTOTEST UI closed: could not load the host's save
+[TwoPointCoop] [coop] client: connection closed (could not load the host's save); retry 2/5 in 4 s
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 (retry 2/5) as B
+[TwoPointCoop] [coop] client B: join info: epoch 1, stream from #15, you are player 1
+[TwoPointCoop] BRIDGE join: host level 901 (career), save 188848 bytes
+[TwoPointCoop] BRIDGE join: checking what this copy has loaded
+[TwoPointCoop] BRIDGE join failed: the host plays the career and this copy has no career save to continue: start a career once on this copy, then join
+[TwoPointCoop] [coop] client B: could not load the host's save
+[TwoPointCoop] AUTOTEST UI closed: could not load the host's save
+[TwoPointCoop] [coop] client: connection closed (could not load the host's save); retry 3/5 in 8 s
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 (retry 3/5) as B
+[TwoPointCoop] [coop] client B: join info: epoch 1, stream from #17, you are player 1
+[TwoPointCoop] BRIDGE join: host level 901 (career), save 189036 bytes
+[TwoPointCoop] BRIDGE join: checking what this copy has loaded
+[TwoPointCoop] BRIDGE join failed: the host plays the career and this copy has no career save to continue: start a career once on this copy, then join
+[TwoPointCoop] [coop] client B: could not load the host's save
+[TwoPointCoop] AUTOTEST UI closed: could not load the host's save
+[TwoPointCoop] [coop] client: connection closed (could not load the host's save); retry 4/5 in 16 s
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 (retry 4/5) as B
+[TwoPointCoop] [coop] client B: join info: epoch 1, stream from #19, you are player 1
+[TwoPointCoop] BRIDGE join: host level 901 (career), save 188648 bytes
+[TwoPointCoop] BRIDGE join: checking what this copy has loaded
+[TwoPointCoop] BRIDGE join failed: the host plays the career and this copy has no career save to continue: start a career once on this copy, then join
+[TwoPointCoop] [coop] client B: could not load the host's save
+[TwoPointCoop] AUTOTEST UI closed: could not load the host's save
+[TwoPointCoop] [coop] client: connection closed (could not load the host's save); retry 5/5 in 30 s
+[TwoPointCoop] [coop] client: connecting to 127.0.0.1:7787 (retry 5/5) as B
+[TwoPointCoop] [coop] client B: join info: epoch 1, stream from #21, you are player 1
+[TwoPointCoop] BRIDGE join: host level 901 (career), save 188800 bytes
+[TwoPointCoop] BRIDGE join: checking what this copy has loaded
+[TwoPointCoop] BRIDGE join failed: the host plays the career and this copy has no career save to continue: start a career once on this copy, then join
+[TwoPointCoop] [coop] client B: could not load the host's save
+[TwoPointCoop] AUTOTEST UI closed: could not load the host's save
+[TwoPointCoop] AUTOTEST UI toast: Error Gave up after 5 reconnect attempt(s); last: could not load the host's save
+[TwoPointCoop] [coop] client: Gave up after 5 reconnect attempt(s); last: could not load the host's save
+[TwoPointCoop] AUTOTEST FAIL 5 [client] wait-session timeout=900 [89.9 s] :: co-op session stopped: Gave up after 5 reconnect attempt(s); last: could not load the host's save
+[TwoPointCoop] AUTOTEST STEP 6 (line 11): [client] wait-until in-level timeout=300
+12/13/2026 11:35:56 LogEOS(Info): Updating Product SDK Config, Time: 325.691467
+12/13/2026 11:35:56 LogEOS(Info): SDK Config Product Update Request Completed - No Change
+12/13/2026 11:35:56 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 325.858093, Update Interval: 339.742432
+[TwoPointCoop] AUTOTEST FAIL 6 [client] wait-until in-level timeout=300 [300.0 s] :: timed out after 300s
+[TwoPointCoop] AUTOTEST ABORT critical step failed; remaining steps are skipped
+[TwoPointCoop] AUTOTEST SKIP 7 barrier joined timeout=900 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 8 [host] set-money 2000000 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 9 [host] build-room GPOffice auto 5 5 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 11 [host] place-item Reception auto 0 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 12 [host] fill-applicants Doctor 2 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 13 [host] hire Doctor room=GPOffice timeout=300 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 14 [host] fill-applicants Nurse 1 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 15 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 16 [host] fill-applicants Assistant 1 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 17 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 18 [host] open-hospital critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 19 barrier staged timeout=600 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 20 expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 21 [host] award-kudosh 500 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 22 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 23 barrier kudosh timeout=300 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 24 expect-same-digest keys=kudosh timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 25 [client] kudosh-unlock critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 26 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 27 barrier bought1 timeout=300 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 28 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 29 [host] kudosh-unlock critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 30 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 31 barrier bought2 timeout=300 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 32 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 33 [client] kudosh-unlock expect=either critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 34 [host] kudosh-unlock critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 35 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 36 barrier bought3 timeout=300 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 37 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 38 [client] plot-challenge wait=10 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 39 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 40 barrier plot1 timeout=300 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 41 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 42 [host] plot-challenge wait=10 critical=0 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 43 [host] wait-seconds 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 44 barrier plot2 timeout=300 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 45 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 46 [host] speed 3 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 47 [client] accept-objective wait=600 timeout=660 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 48 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 49 barrier offers timeout=900 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 50 expect-same-digest keys=objectives,balance timeout=90 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 51 [host] speed 1 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 52 [host] random-actions n=25 seed=201 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 53 [client] random-actions n=25 seed=201 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 54 barrier r-career timeout=1800 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 55 edit-room GPOffice cancel critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 56 [host] pause off :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 57 [host] wait-seconds 5 :: role filter [host] does not match Client
+[TwoPointCoop] AUTOTEST SKIP 58 barrier r-career-settle timeout=300 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 59 expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh timeout=90 critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 60 expect-no-resync critical=0 :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST SKIP 61 quit :: scenario aborted by an earlier critical failure
+[TwoPointCoop] AUTOTEST TIMING load=1.3 first-step=4.3 level=- session=- join=- end=394.3 steps=390.0
+[TwoPointCoop] AUTOTEST TIMING slowest 300.0 s: 6 [client] wait-until in-level timeout=300 | 89.9 s: 5 [client] wait-session timeout=900
+[TwoPointCoop] AUTOTEST AUTOTEST DONE pass=1 fail=2 skip=58

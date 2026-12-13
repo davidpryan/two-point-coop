@@ -1,0 +1,79 @@
+﻿[11:30:34.194] AUTOTEST START scenario=coop-career role=Client game=1.30.0 time=2026-12-13T11:30:34
+[11:30:34.197] SCENARIO coop-career from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-career.txt, 61 steps
+[11:30:34.197] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[11:30:37.202] STEP 1 (line 6): log coop-career starting as %role
+[11:30:37.206] LOG coop-career starting as Client
+[11:30:37.207] PASS 1 log coop-career starting as %role
+[11:30:37.207] SKIP 2 [host] load-level first timeout=300 :: role filter [host] does not match Client
+[11:30:37.207] SKIP 3 [host] wait-until in-level timeout=120 :: role filter [host] does not match Client
+[11:30:37.207] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[11:30:37.209] STEP 5 (line 10): [client] wait-session timeout=900
+[11:31:04.920] UI closed: Could not connect to 127.0.0.1:7787: nobody is hosting there now (the host may have closed the game or stopped hosting)
+[11:31:08.674] UI closed: could not load the host's save
+[11:31:12.768] UI closed: could not load the host's save
+[11:31:20.868] UI closed: could not load the host's save
+[11:31:36.972] UI closed: could not load the host's save
+[11:32:07.073] UI closed: could not load the host's save
+[11:32:07.085] UI toast: Error Gave up after 5 reconnect attempt(s); last: could not load the host's save
+[11:32:07.086] FAIL 5 [client] wait-session timeout=900 [89.9 s] :: co-op session stopped: Gave up after 5 reconnect attempt(s); last: could not load the host's save
+[11:32:07.104] STEP 6 (line 11): [client] wait-until in-level timeout=300
+[11:37:07.129] FAIL 6 [client] wait-until in-level timeout=300 [300.0 s] :: timed out after 300s
+[11:37:07.130] ABORT critical step failed; remaining steps are skipped
+[11:37:07.162] SKIP 7 barrier joined timeout=900 :: scenario aborted by an earlier critical failure
+[11:37:07.163] SKIP 8 [host] set-money 2000000 critical=0 :: role filter [host] does not match Client
+[11:37:07.163] SKIP 9 [host] build-room GPOffice auto 5 5 critical=0 :: role filter [host] does not match Client
+[11:37:07.163] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[11:37:07.163] SKIP 11 [host] place-item Reception auto 0 critical=0 :: role filter [host] does not match Client
+[11:37:07.164] SKIP 12 [host] fill-applicants Doctor 2 critical=0 :: role filter [host] does not match Client
+[11:37:07.164] SKIP 13 [host] hire Doctor room=GPOffice timeout=300 critical=0 :: role filter [host] does not match Client
+[11:37:07.164] SKIP 14 [host] fill-applicants Nurse 1 critical=0 :: role filter [host] does not match Client
+[11:37:07.164] SKIP 15 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[11:37:07.164] SKIP 16 [host] fill-applicants Assistant 1 critical=0 :: role filter [host] does not match Client
+[11:37:07.165] SKIP 17 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[11:37:07.165] SKIP 18 [host] open-hospital critical=0 :: role filter [host] does not match Client
+[11:37:07.165] SKIP 19 barrier staged timeout=600 :: scenario aborted by an earlier critical failure
+[11:37:07.165] SKIP 20 expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.166] SKIP 21 [host] award-kudosh 500 critical=0 :: role filter [host] does not match Client
+[11:37:07.166] SKIP 22 [host] wait-seconds 3 :: role filter [host] does not match Client
+[11:37:07.167] SKIP 23 barrier kudosh timeout=300 :: scenario aborted by an earlier critical failure
+[11:37:07.167] SKIP 24 expect-same-digest keys=kudosh timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.167] SKIP 25 [client] kudosh-unlock critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.167] SKIP 26 [host] wait-seconds 3 :: role filter [host] does not match Client
+[11:37:07.168] SKIP 27 barrier bought1 timeout=300 :: scenario aborted by an earlier critical failure
+[11:37:07.168] SKIP 28 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.168] SKIP 29 [host] kudosh-unlock critical=0 :: role filter [host] does not match Client
+[11:37:07.168] SKIP 30 [host] wait-seconds 3 :: role filter [host] does not match Client
+[11:37:07.168] SKIP 31 barrier bought2 timeout=300 :: scenario aborted by an earlier critical failure
+[11:37:07.170] SKIP 32 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.173] SKIP 33 [client] kudosh-unlock expect=either critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.173] SKIP 34 [host] kudosh-unlock critical=0 :: role filter [host] does not match Client
+[11:37:07.173] SKIP 35 [host] wait-seconds 3 :: role filter [host] does not match Client
+[11:37:07.173] SKIP 36 barrier bought3 timeout=300 :: scenario aborted by an earlier critical failure
+[11:37:07.173] SKIP 37 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.173] SKIP 38 [client] plot-challenge wait=10 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.174] SKIP 39 [host] wait-seconds 3 :: role filter [host] does not match Client
+[11:37:07.175] SKIP 40 barrier plot1 timeout=300 :: scenario aborted by an earlier critical failure
+[11:37:07.175] SKIP 41 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.175] SKIP 42 [host] plot-challenge wait=10 critical=0 :: role filter [host] does not match Client
+[11:37:07.175] SKIP 43 [host] wait-seconds 3 :: role filter [host] does not match Client
+[11:37:07.176] SKIP 44 barrier plot2 timeout=300 :: scenario aborted by an earlier critical failure
+[11:37:07.176] SKIP 45 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.176] SKIP 46 [host] speed 3 :: role filter [host] does not match Client
+[11:37:07.177] SKIP 47 [client] accept-objective wait=600 timeout=660 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.177] SKIP 48 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[11:37:07.177] SKIP 49 barrier offers timeout=900 :: scenario aborted by an earlier critical failure
+[11:37:07.177] SKIP 50 expect-same-digest keys=objectives,balance timeout=90 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.178] SKIP 51 [host] speed 1 :: role filter [host] does not match Client
+[11:37:07.178] SKIP 52 [host] random-actions n=25 seed=201 :: role filter [host] does not match Client
+[11:37:07.178] SKIP 53 [client] random-actions n=25 seed=201 :: scenario aborted by an earlier critical failure
+[11:37:07.178] SKIP 54 barrier r-career timeout=1800 :: scenario aborted by an earlier critical failure
+[11:37:07.178] SKIP 55 edit-room GPOffice cancel critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.179] SKIP 56 [host] pause off :: role filter [host] does not match Client
+[11:37:07.179] SKIP 57 [host] wait-seconds 5 :: role filter [host] does not match Client
+[11:37:07.179] SKIP 58 barrier r-career-settle timeout=300 :: scenario aborted by an earlier critical failure
+[11:37:07.179] SKIP 59 expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh timeout=90 critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.179] SKIP 60 expect-no-resync critical=0 :: scenario aborted by an earlier critical failure
+[11:37:07.179] SKIP 61 quit :: scenario aborted by an earlier critical failure
+[11:37:07.181] TIMING load=1.3 first-step=4.3 level=- session=- join=- end=394.3 steps=390.0
+[11:37:07.182] TIMING slowest 300.0 s: 6 [client] wait-until in-level timeout=300 | 89.9 s: 5 [client] wait-session timeout=900
+[11:37:07.182] AUTOTEST DONE pass=1 fail=2 skip=58
