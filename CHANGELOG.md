@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- coop-career runs on level 906 (7 plots, 1 owned) and both players buy a plot. The PC scan found no plot challenges on 906, 910, 915 or 920. New career-scan-1901/1902 scenarios check the Pebberley Island levels.
+
 ## Hospital 0.14.43
 
 - coop-random-long now builds research, training and marketing rooms with staff, gets a doctor ready for promotion and awards kudosh before the random blocks. In the 0.14.41 PC run, research, marketing, train-staff and promote never succeeded once.

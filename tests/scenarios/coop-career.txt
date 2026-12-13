@@ -1,11 +1,11 @@
 # Two copies: A=host, B=client. A career level (the last actions no sandbox can reach): kudosh purchases with locked items, a plot's
-# challenge, and optional objective offers. load-level first = the first career level in the game's list (load-level logs every
-# id; pass another id or index to pick one). Each part ends with a digest compare.
+# challenge, and optional objective offers. load-level 906: 7 plots, 1 owned, so plots can be bought (901 has 1 plot; PC scan of 906/910/915/920 found no plot
+# challenges; Pebberley Island levels 19xx may have them, see career-scan-1901). Each part ends with a digest compare.
 # The client copy needs a career save of its own first (the join refuses otherwise): run career-prep on B once.
 # Run: .\run-autotest.ps1 -Scenario coop-career -Names A,B -Deploy -Port 7787 -TimeoutMinutes 50. Test copies only: the host's
 # career progress on copy A changes. Written against the decompile, never run in the game.
 log coop-career starting as %role
-[host] load-level first timeout=300
+[host] load-level 906 timeout=300
 [host] wait-until in-level timeout=120
 [host] wait-session timeout=900
 [client] wait-session timeout=900 critical=1
@@ -60,6 +60,16 @@ expect-same-digest keys=objectives,world.plots timeout=60 critical=0
 [host] wait-seconds 3
 barrier plot2 timeout=300
 expect-same-digest keys=objectives,world.plots timeout=60 critical=0
+
+# (2b) buying career plots: the client buys one (a BuyPlot request), then the host
+[client] buy-plot next critical=0
+[host] wait-seconds 3
+barrier plotbuy1 timeout=300
+expect-same-digest keys=balance,world.plots timeout=60 critical=0
+[host] buy-plot next critical=0
+[host] wait-seconds 3
+barrier plotbuy2 timeout=300
+expect-same-digest keys=balance,world.plots timeout=60 critical=0
 
 # (3) optional objective offers arrive over game days: the client accepts the first one (ObjectiveAccept)
 [host] speed 3
