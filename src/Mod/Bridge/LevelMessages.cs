@@ -54,8 +54,55 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception) { }
             string d = def == null ? "" : Defs.Name(def);
+            // a message definition inlined in the level script has no asset name (906's welcome popup: PC run, key ""): its title's
+            // localisation term (never the translated text) names it on every copy
+            if (d.Length == 0 && def != null) d = TitleTerm(def);
             string n = Field(sm, "_name") as string ?? "";
-            return d.Length == 0 && n.Length == 0 ? null : d + "|" + n;
+            if (d.Length > 0 || n.Length > 0) return d + "|" + n;
+            // last resort: the Behavior Designer task id (serialized with the level's script, the same on every copy) in its tree
+            string t = TaskId(sm);
+            if (t.Length > 0) return "task|" + t;
+            if (_keyless++ < 5) Log.Write("BRIDGE level message: no key for a show-immediately message (no definition name, title term, node name or task id); it is not shared");
+            return null;
+        }
+
+        static int _keyless;
+
+        static string TitleTerm(object def)
+        {
+            try
+            {
+                var lt = typeof(NotificationMessages.Definition).GetField("LocalisedTitle", F);
+                if (lt != null && def is NotificationMessages.Definition)
+                {
+                    object ls = lt.GetValue(def);
+                    var term = ls == null ? null : ls.GetType().GetField("_term", F);
+                    string v = term == null ? null : term.GetValue(ls) as string;
+                    if (!string.IsNullOrEmpty(v)) return "t:" + v;
+                }
+                var old = typeof(NotificationMessages.Definition).GetField("_title", F);
+                string o = old == null || !(def is NotificationMessages.Definition) ? null : old.GetValue(def) as string;
+                return string.IsNullOrEmpty(o) ? "" : "o:" + o;
+            }
+            catch (Exception) { return ""; }
+        }
+
+        static string TaskId(object sm)
+        {
+            try
+            {
+                object id = null, owner = null;
+                for (Type b = sm.GetType(); b != null && b != typeof(object) && id == null; b = b.BaseType)
+                {
+                    var f = b.GetField("id", F | BindingFlags.DeclaredOnly);
+                    if (f != null) id = f.GetValue(sm);
+                }
+                var op = sm.GetType().GetProperty("Owner", F);
+                if (op != null) owner = op.GetValue(sm, null);
+                var uo = owner as UnityEngine.Object;
+                return id == null ? "" : (uo != null ? uo.name : "") + "#" + id;
+            }
+            catch (Exception) { return ""; }
         }
 
         /// <summary>Host: this copy's ShowMessage was dismissed.</summary>

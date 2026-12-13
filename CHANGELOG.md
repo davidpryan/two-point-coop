@@ -6,8 +6,9 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.46
 
+- Level popups are now really shared. 0.14.45 keyed a popup by its message asset name and node name, and the welcome popup on level 906 has neither, so its key was empty and nothing was sent either way (PC run). The key now falls back to the title's localisation term, then to the level script task id, and a popup with no key at all is logged.
 - A level-script popup (the welcome message and other story popups that hold the level's script) closed by a second player first now closes for everyone. Before, that player's level script ran ahead of the host's until the host closed their own copy, so their next objectives appeared early, and never matched if the host left the popup open. The client's close is now a request: the host's copy closes, and both scripts go on together.
 
 ## Hospital 0.14.45
