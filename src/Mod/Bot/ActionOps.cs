@@ -319,8 +319,9 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult StaffOutfit(StepLine s)
         {
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
-            Staff st = FindStaff(l, s.Arg(0), NthOpt(s));
-            if (st == null) return StepResult.Fail("no staff of type '" + s.Arg(0) + "'");
+            // not one who is leaving: the staff menu's outfit row is for staff still at work (the host refuses a leaver's)
+            Staff st = StaffOf(l, s.Arg(0)).Where(x => !TwoPointCoop.Mod.Bridge.GameBridge.IsLeaving(x) && x.Visual != null && x.Visual.CharacterGameObject != null).Skip(NthOpt(s)).FirstOrDefault();
+            if (st == null) return StaffOf(l, s.Arg(0)).Any() ? StepResult.Skip("every " + s.Arg(0) + " is leaving") : StepResult.Fail("no staff of type '" + s.Arg(0) + "'");
             StaffCustomisationOptions all = Resources.FindObjectsOfTypeAll<StaffCustomisationOptions>().FirstOrDefault();
             if (all == null) return StepResult.Fail("no StaffCustomisationOptions asset loaded");
             CustomisationOption pick = null;

@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.43
+
+- coop-random-long now builds research, training and marketing rooms with staff, gets a doctor ready for promotion and awards kudosh before the random blocks. In the 0.14.41 PC run, research, marketing, train-staff and promote never succeeded once.
+- The bot's staff-outfit step no longer picks staff who are walking out. It was the commonest host refusal in that run ("that staff member is leaving", 9 times).
+
 ## Hospital 0.14.42
 
 - coop-career, from the PC run on level 901: plot-challenge skips on a level whose plots have no challenge, and both it and accept-objective report Skip instead of FAIL when nothing is on offer. The objective wait is 180 s, down from 600 s. The kudosh race now really has only enough for one item (new award-kudosh option to=cheapest).
