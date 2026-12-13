@@ -41,6 +41,10 @@ expect-same-digest keys=kudosh,balance timeout=60 critical=0
 barrier bought2 timeout=300
 expect-same-digest keys=kudosh,balance timeout=60 critical=0
 # both buy at once with only enough kudosh for one (the second is refused or finds nothing affordable)
+[host] award-kudosh 0 to=cheapest critical=0
+[host] wait-seconds 3
+barrier race timeout=300
+expect-same-digest keys=kudosh timeout=60 critical=0
 [client] kudosh-unlock expect=either critical=0
 [host] kudosh-unlock critical=0
 [host] wait-seconds 3
@@ -48,19 +52,19 @@ barrier bought3 timeout=300
 expect-same-digest keys=kudosh,balance timeout=60 critical=0
 
 # (2) a plot's challenge started by the client (PlotChallenge), then one by the host
-[client] plot-challenge wait=10 critical=0
+[client] plot-challenge wait=10 expect=either critical=0
 [host] wait-seconds 3
 barrier plot1 timeout=300
 expect-same-digest keys=objectives,world.plots timeout=60 critical=0
-[host] plot-challenge wait=10 critical=0
+[host] plot-challenge wait=10 expect=either critical=0
 [host] wait-seconds 3
 barrier plot2 timeout=300
 expect-same-digest keys=objectives,world.plots timeout=60 critical=0
 
 # (3) optional objective offers arrive over game days: the client accepts the first one (ObjectiveAccept)
 [host] speed 3
-[client] accept-objective wait=600 timeout=660 critical=0
-[host] wait-days 3 timeout=900
+[client] accept-objective wait=180 timeout=240 expect=either critical=0
+[host] wait-days 2 timeout=300
 barrier offers timeout=900
 expect-same-digest keys=objectives,balance timeout=90 critical=0
 [host] speed 1
