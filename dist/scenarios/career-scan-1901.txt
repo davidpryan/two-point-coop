@@ -1,0 +1,7 @@
+# One copy, no networking: load career level 1901 and log its plots and how many have a challenge (load-level's PASS line), to
+# find a level for coop-career's PlotChallenge part. Run on copy A: .\run-autotest.ps1 -Scenario career-scan-1901 -Names A -Deploy -TimeoutMinutes 8
+log career-scan 1901 starting
+load-level 1901 timeout=300
+wait-until in-level timeout=120
+wait-seconds 3
+quit
