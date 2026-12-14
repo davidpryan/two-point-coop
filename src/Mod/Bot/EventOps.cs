@@ -181,6 +181,9 @@ namespace TwoPointCoop.Mod.Bot
             }
             if (locked.Count == 0) return StepResult.Skip("nothing locked behind kudosh here" + (like.Length > 0 ? " like '" + like + "'" : ""));
             var pick = locked.Where(u => mg.CanAffordSilver(u)).OrderBy(u => u.SilverCost()).FirstOrDefault();
+            // expect=either: two players racing for the last affordable item; the other one's purchase may arrive first (PC run, -Net bad-link)
+            if (pick == null && string.Equals(s.Opt("expect"), "either", StringComparison.OrdinalIgnoreCase))
+                return StepResult.Skip("nothing affordable with " + mg.TotalSilver() + " kudosh (the other player bought first)");
             if (pick == null) return StepResult.Fail(locked.Count + " locked items, none affordable with " + mg.TotalSilver() + " kudosh (cheapest " + locked.Min(u => u.SilverCost()) + "); award-kudosh first");
             int before = mg.TotalSilver();
             mg.UnlockItem(pick, true, false);
