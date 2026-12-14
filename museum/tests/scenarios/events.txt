@@ -8,7 +8,7 @@ log events starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include events" takes
-[host] speed 3
+[host] speed max
 barrier ev-start
 [client] expect-same-digest keys=ev.tempexhibit,ev.auction,ev.visits,ev.sponsors,ev.adoptads timeout=60
 

@@ -336,7 +336,7 @@ namespace TpmCoop
         static void RaiseHire(JobApplicant a)
         {
             var e = new TPS.Game.GameEvent.Staff.Hire(); e.JobApplicant = a;
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
         }
 
         static bool ApplyHire(PlayerAction a, bool replay, out string refuse)
@@ -356,7 +356,7 @@ namespace TpmCoop
             var ap = FindApplicant(a, out refuse);
             if (ap == null) return false;
             var e = new TPS.Game.GameEvent.Staff.Reject(); e.JobApplicant = ap;
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
             return true;
         }
 
@@ -532,7 +532,7 @@ namespace TpmCoop
             var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             var e = new TPS.Game.GameEvent.Staff.Fire(); e.Staff = s;
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
             return true;
         }
 
@@ -569,7 +569,7 @@ namespace TpmCoop
             if (s.Qualifications == null) { refuse = "staff has no qualifications"; return false; }
             s.Qualifications.AddTrainingQualification(q);
             var e = new TPS.Game.GameEvent.Staff.StartTraining(); e.Staff = s; e.Qualification = q;
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
             return true;
         }
 
@@ -582,7 +582,7 @@ namespace TpmCoop
             try { if (s.Qualifications != null && s.Qualifications._qualifications != null) foreach (var x in s.Qualifications._qualifications) if (x != null && x.IsTraining) training = x.Definition; } catch (Exception) { }
             if (s.Qualifications != null) s.Qualifications.RemoveTrainingQualification();
             var e = new TPS.Game.GameEvent.Staff.TrainingCancelled(); e.Staff = s; e.Qualification = training;
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
             return true;
         }
 
@@ -611,7 +611,7 @@ namespace TpmCoop
                 var e = new TPS.Game.GameEvent.Staff.JobExclusionChanged(); e.Staff = s;
                 // refreshes the job UI and job scoring [guess]. Captures come from StaffUtils.ModifyStaffJobAssignment (Ui_JobAssignment),
                 // which this does not call, so the event cannot loop back as a request
-                TPS.Core.GameEvents.Instance.Raise(ref e);
+                GameEv.Raise(e);
             }
             return true;
         }

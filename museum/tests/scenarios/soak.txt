@@ -1,4 +1,4 @@
-# A long run once joined: about 15 minutes of the museum running at speed 3, with digest checks every minute,
+# A long run once joined: about 15 minutes of the museum running at top speed, with digest checks every minute,
 # a host quicksave while the client is in, and a host focus loss and return. A = host, B = client. Use -TimeoutMinutes 40.
 log soak starting as %role (%name)
 [host] new-sandbox map=0 mode=0
@@ -8,7 +8,7 @@ log soak starting as %role (%name)
 wait-session timeout=600
 barrier joined
 [client] expect-same-digest keys=balance,ticket,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
-[host] speed 3
+[host] speed max
 barrier fast
 [client] expect-same-digest keys=speed timeout=30
 

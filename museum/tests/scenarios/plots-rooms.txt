@@ -9,7 +9,7 @@ log plots-rooms starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include plots-rooms" takes
-[host] speed 3
+[host] speed max
 barrier plots-start
 [client] expect-same-digest keys=plots.building,plots.owned,rooms.open,n.rooms timeout=60
 

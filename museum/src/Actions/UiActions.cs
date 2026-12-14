@@ -651,7 +651,7 @@ namespace TpmCoop
             if (s != null && zone > 0) s.AssignZoneID(zone, true);
             var e = new TPS.Game.GameEvent.Character.Dropped();
             e.Character = c;
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
             return true;
         }
     }

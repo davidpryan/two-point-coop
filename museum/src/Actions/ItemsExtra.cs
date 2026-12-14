@@ -149,7 +149,7 @@ namespace TpmCoop
             {
                 var e = new GameEvent.Item.CancelUpgrade();
                 e.Item = it;
-                GameEvents.Instance.Raise(ref e);
+                GameEv.Raise(e);
                 return true;
             }
             if (!replay)
@@ -161,7 +161,7 @@ namespace TpmCoop
             }
             var r = new GameEvent.Item.RequestUpgrade();
             r.Item = it;
-            GameEvents.Instance.Raise(ref r);
+            GameEv.Raise(r);
             return true;
         }
 

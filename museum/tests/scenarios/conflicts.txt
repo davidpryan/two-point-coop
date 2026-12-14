@@ -8,7 +8,7 @@ log conflicts starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include conflicts" takes
-[host] speed 3
+[host] speed max
 barrier start
 [client] expect-same-digest keys=speed,paused,n.staff timeout=60
 

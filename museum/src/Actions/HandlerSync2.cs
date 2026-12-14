@@ -90,7 +90,7 @@ namespace TpmCoop
             var ev = new TPS.Game.GameEvent.Item.TempleActiveStatusChanged();
             ev.TempleEntity = e;
             ev.ActiveStatus = true;
-            TPS.Core.GameEvents.Instance.RaiseImmediate(ref ev);
+            GameEv.RaiseImmediate(ref ev);
             return true;
         }
 
@@ -167,12 +167,11 @@ namespace TpmCoop
 
         static void RaiseRemove(Entity animal, int type)
         {
-            var g = TPS.Core.GameEvents.Instance;
             switch (type)
             {
-                case 0: { var e = new TPS.Game.GameEvent.Fish.Remove(); e.FishEntity = animal; g.Raise(ref e); break; }
-                case 1: { var e = new TPS.Game.GameEvent.HabitatAnimal.Remove(); e.AnimalEntity = animal; g.Raise(ref e); break; }
-                case 2: { var e = new TPS.Game.GameEvent.TerrariumAnimal.RemoveFromTerrarium(); e.TerrariumAnimal = animal; g.Raise(ref e); break; }
+                case 0: { var e = new TPS.Game.GameEvent.Fish.Remove(); e.FishEntity = animal; GameEv.Raise(ref e); break; }
+                case 1: { var e = new TPS.Game.GameEvent.HabitatAnimal.Remove(); e.AnimalEntity = animal; GameEv.Raise(ref e); break; }
+                case 2: { var e = new TPS.Game.GameEvent.TerrariumAnimal.RemoveFromTerrarium(); e.TerrariumAnimal = animal; GameEv.Raise(ref e); break; }
             }
         }
 
@@ -205,7 +204,7 @@ namespace TpmCoop
                 if (g.CriminalSetup.OriginalResolveValue != 0f)
                 {
                     var ev = new TPS.Game.GameEvent.Guest.PlayerRevealCriminal();
-                    TPS.Core.GameEvents.Instance.Raise(ref ev);
+                    GameEv.Raise(ref ev);
                 }
             }
             return true;
@@ -455,7 +454,7 @@ namespace TpmCoop
             }
             var ev = new TPS.Game.GameEvent.Staff.FantasyStatsChanged();
             ev.Staff = st;
-            TPS.Core.GameEvents.Instance.RaiseImmediate(ref ev);
+            GameEv.RaiseImmediate(ev);
             return true;
         }
 

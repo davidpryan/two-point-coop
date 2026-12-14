@@ -96,7 +96,7 @@ namespace TpmCoop
             EM.SetComponentData(e, x);
             var ev = new TPS.Game.GameEvent.Item.EnhancerTypeChanged();
             ev.ItemEntity = e;
-            GameEvents.Instance.Raise(ref ev);
+            GameEv.Raise(ref ev);
             return true;
         }
 

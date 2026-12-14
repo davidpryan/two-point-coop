@@ -8,7 +8,7 @@ log pairs starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include pairs" takes
-[host] speed 3
+[host] speed max
 [host] hire
 [client] hire
 [host] hire
@@ -65,7 +65,7 @@ wait-seconds 5
 # Pause toggles vs a speed change at once.
 barrier p6
 [host] pause on
-[client] speed 3
+[client] speed max
 barrier p6-done
 wait-seconds 3
 [client] expect-same-digest keys=paused,speed timeout=30

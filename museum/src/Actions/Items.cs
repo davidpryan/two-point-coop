@@ -176,7 +176,7 @@ namespace TpmCoop
             e.OriginalParentFloorArea = oldArea;
             e.OriginalWorldPosition = owp;
             e.OriginalWorldRotation = orot;
-            try { GameEvents.Instance.Raise(ref e); }
+            try { GameEv.Raise(e); }
             catch (Exception ex)
             {
                 CoopPlugin.Error("raise Item/Place (falling back to BuildLogic.OnGameItemPlace)", ex);

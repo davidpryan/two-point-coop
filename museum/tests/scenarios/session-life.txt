@@ -24,7 +24,7 @@ status
 [client] wait-until no-session timeout=30
 [host] wait-clients 0 timeout=60
 status
-[host] speed 3
+[host] speed max
 wait-seconds 10
 [client] status
 [client] join
