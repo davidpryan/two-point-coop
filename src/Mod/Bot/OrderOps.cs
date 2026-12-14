@@ -56,6 +56,39 @@ namespace TwoPointCoop.Mod.Bot
             return Steps.Waiting(s, "seed-letter: no patient in the hospital");
         }
 
+        /// <summary>seed-objective (host): an optional objective offer on demand, built the way the level script's "Show Objective Notification"
+        /// (TH20.BTA.Level.CreateObjectiveOptional) builds one: a NotificationOptionalObjective with a named message definition that has
+        /// accept/decline choices and an objective definition not yet achieved. Level 906 offered none in 180 s in either PC run, so
+        /// ObjectiveAccept never ran. The mod mirrors the offer to the clients as for a natural one.</summary>
+        public static StepResult SeedObjective(StepLine s)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            NotificationMessages.Definition md = null; string mdn = "";
+            foreach (object o in Defs.All(typeof(NotificationMessages.Definition)))
+            {
+                var d = o as NotificationMessages.Definition; string nm = Defs.Name(d);
+                if (d == null || nm.Length == 0 || d.Choices == null || d.Choices.Length < 2) continue;
+                bool opt = nm.IndexOf("Optional", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (opt || md == null) { md = d; mdn = nm; }
+                if (opt) break;
+            }
+            ObjectiveDefinition od = null; string odn = "";
+            foreach (object o in Defs.All(typeof(ObjectiveDefinition)))
+            {
+                var d = o as ObjectiveDefinition; string nm = Defs.Name(d);
+                if (d == null || nm.Length == 0) continue;
+                try { if (d.HasGoalBeenAchieved(l)) continue; } catch (Exception) { continue; }
+                bool opt = nm.IndexOf("Optional", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (opt || od == null) { od = d; odn = nm; }
+                if (opt) break;
+            }
+            if (md == null) return StepResult.Fail("no named message definition with two choices");
+            if (od == null) return StepResult.Fail("no objective definition that is not achieved yet");
+            l.Notifications.Send(new NotificationOptionalObjective(md, "BotOffer", l.LevelScriptManager, od, l));
+            return StepResult.Pass("offered optional objective " + odn + " (message " + mdn + ")");
+        }
+
         /// <summary>diag / treatdec [choice=N]: answers the first diagnosis or treatment decision letter in this copy's inbox through the
         /// letter's own handler (OnDiagnosisDecision / OnTreatmentDecision), as the letter's buttons do; a client's answer is a request.
         /// Letters come when a patient needs a room that is not built (a diagnosis letter at low certainty, a treatment letter).</summary>

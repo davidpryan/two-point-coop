@@ -129,6 +129,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "random-actions": return RandomOps.Run(c);
                 case "spawn-pest": return NeedLevel(s, EventOps.SpawnPest);
                 case "seed-letter": return NeedLevel(s, OrderOps.SeedLetter);
+                case "seed-objective": return NeedLevel(s, OrderOps.SeedObjective);
                 case "ready-promotion": return NeedLevel(s, EventOps.ReadyPromotion);
                 case "plot-challenge": return Requested(c, () => NeedLevel(s, EventOps.PlotChallenge), null, 0, false);
                 case "close-level-message": return Requested(c, () => NeedLevel(s, EventOps.CloseLevelMessage), null, 0, false);
