@@ -6,8 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.47
 
+- Placing or moving an item in a room that one copy has no id for no longer forces a resync. Buying and selling plots rebuilds hospital areas on every copy, and the host only numbers the new room when it is first used (PC run, coop-random-long: "replay of MoveItem failed: unknown room 583"). Item actions now carry the item's world position and room type. A client finds the matching room by position and adopts the host's id. A client request without a room id gets its room located by the host.
+- Bot: seed-objective picks a message with a plain dialog. A star-award dialog threw InvalidCastException.
 - Bot: accept-objective also looks in the popups and the open message, where a fresh offer sits. seed-objective no longer picks a fail-state message. coop-career waits for the client's answer before the host's wait-days can accept the offer itself.
 - coop-career on a slow link: in the kudosh race (expect=either), finding nothing affordable now counts as Skip, because the other player bought first. A final barrier stops the host quitting before the client's last digest compare.
 - New host bot step seed-objective makes an optional objective offer the way the level script does. coop-career now seeds one and the client accepts it, because level 906 never offered one in 180 s and ObjectiveAccept had never run in the game.

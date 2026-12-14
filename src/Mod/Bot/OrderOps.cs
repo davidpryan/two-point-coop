@@ -71,9 +71,17 @@ namespace TwoPointCoop.Mod.Bot
                 if (d == null || nm.Length == 0 || d.Choices == null || d.Choices.Length < 2) continue;
                 // prefer an optional-objective message, then any objective one; never a fail-state text ("Bankruptcy Notice": PC run)
                 if (nm.IndexOf("Fail", StringComparison.OrdinalIgnoreCase) >= 0 || nm.IndexOf("GameOver", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                int rank = nm.IndexOf("Optional", StringComparison.OrdinalIgnoreCase) >= 0 ? 2 : nm.IndexOf("Objective", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0;
+                // its dialog must take a plain letter: a star-award / level-objective dialog casts the message to its own type and throws
+                // (PC run: "1 Star Hospital", InvalidCastException in StarAwardNotificationUI.Setup)
+                if (nm.IndexOf("Star", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                bool plain = d.DialogPrefab == null;
+                if (!plain)
+                {
+                    try { if (d.DialogPrefab.GetComponentInChildren<LevelObjectiveNotificationUI>(true) != null) continue; } catch (Exception) { continue; }
+                }
+                int rank = (nm.IndexOf("Optional", StringComparison.OrdinalIgnoreCase) >= 0 ? 2 : nm.IndexOf("Objective", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0) + (plain ? 10 : 0);
                 if (md == null || rank > mdRank) { md = d; mdn = nm; mdRank = rank; }
-                if (rank == 2) break;
+                if (rank == 12) break;
             }
             ObjectiveDefinition od = null; string odn = "";
             foreach (object o in Defs.All(typeof(ObjectiveDefinition)))
