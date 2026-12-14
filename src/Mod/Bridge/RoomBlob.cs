@@ -122,15 +122,16 @@ namespace TwoPointCoop.Mod.Bridge
             // WorldState.GetHospitalMapAtWorldPosition (built hospital maps). GetHospitalPlotAtWorldPosition is a different lookup
             // (only the *unbuilt* maps, for the plot-purchase picker) and returns null on any bought, built plot.
             HospitalMap map = null;
-            GridCoord probe = new GridCoord(AnchorX, AnchorY);
+            GridCoord probe = new GridCoord(AnchorX, AnchorY), first = probe; bool seen = false;
             for (int y = 0; y < Height && map == null; y++)
                 for (int x = 0; x < Width && map == null; x++)
                 {
                     if (!Tiles[x, y]) continue;
                     probe = new GridCoord(AnchorX + x, AnchorY + y);
+                    if (!seen) { first = probe; seen = true; }
                     map = level.WorldState.GetHospitalMapAtWorldPosition(probe);
                 }
-            if (map == null) { refuse = "no built hospital plot under the footprint (first tile " + probe.X + "," + probe.Y + ", " + Width + "x" + Height + ")"; return null; }
+            if (map == null) { refuse = "no built hospital plot under the footprint (first tile " + first.X + "," + first.Y + ", " + Width + "x" + Height + ")"; return null; }
             var fp = new FloorPlan(t, level, map);
             fp.OwningRoom = owner;
             // The template constructor drops items excluded from the game mode, so fp.Items is shorter than the blob: bind entry <-> item

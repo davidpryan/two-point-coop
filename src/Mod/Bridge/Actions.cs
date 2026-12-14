@@ -126,6 +126,8 @@ namespace TwoPointCoop.Mod.Bridge
                 room = new Room(def, level);
             }
             FloorPlan fp = plan.Build(level, room, out refuse, edit ? (Func<int, RoomItem>)(id => Find<RoomItem>(id)) : null);
+            if (fp == null && Role == Core.Coop.Role.Client && refuse != null && refuse.StartsWith("no built hospital plot", StringComparison.Ordinal) && FinishBoughtPlots(ws))
+                fp = plan.Build(level, room, out refuse, edit ? (Func<int, RoomItem>)(id => Find<RoomItem>(id)) : null);
             if (fp == null) return false;
 
             bool replay = Role == Core.Coop.Role.Client;
@@ -823,6 +825,23 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         // ---- plots ----------------------------------------------------------------------------------------------------
+
+        /// <summary>Client: finish the construction of every bought plot still being built, so a room the host has already built on it can
+        /// be replayed. Each copy builds a bought plot on its own clock, and the host's BuildRoom arrived 0.25 s after the purchase while
+        /// this copy's plot was not built yet (PC run, coop-random-long on 0.14.49: "replay of BuildRoom failed: no built hospital plot
+        /// under the footprint", a resync). The host only builds on a finished plot, so it is finished there. True if any was.</summary>
+        bool FinishBoughtPlots(WorldState ws)
+        {
+            int done = 0;
+            foreach (HospitalPlot p in ws.HospitalPlots)
+            {
+                if (p == null || !p.Bought || p.Built) continue;
+                try { p.Update(p.Definition.TimeToBuild + 1f); } catch (Exception ex) { Log.Error("FinishBoughtPlots", ex); }
+                if (p.Built) done++;
+            }
+            Log.Write("BRIDGE BuildRoom replay found no built plot: finished " + done + " bought plot(s) still being built here");
+            return done > 0;
+        }
 
         bool ApplyPlot(PlayerAction a, bool buy, out string refuse)
         {

@@ -1,0 +1,74 @@
+# coop-plots: A=host, B=client (run-autotest.ps1 -Scenario coop-plots -Names A,B -Port 7787 -TimeoutMinutes 25).
+# Plot churn. Selling and rebuying plots replaces hospital areas' Room objects on every copy; the host numbers the new ones only when
+# first used and announces them ("roomid" decisions, 0.14.49). Before, a client's copy stayed unnumbered: "unknown room 583/454/608"
+# resyncs and a whocanuse compare one room short (coop-random-long). A host build right after a purchase also raced the client's plot
+# construction ("no built hospital plot under the footprint", 0.14.50). Each cycle compares rooms and who-can-use; the end checks for resyncs.
+[host] new-sandbox balance=5000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+barrier joined timeout=600
+section body
+
+[host] build-room GPOffice auto 5 5
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0
+[host] buy-plot next critical=0
+[host] buy-plot next critical=0
+barrier setup timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0
+
+# ---------------- cycle 1: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
+# then build and move items at once, before the client's plot may have finished building
+[host] sell-plot empty critical=0
+[host] buy-plot next critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] move-item Bench timeout=30 critical=0
+[client] move-item Bench timeout=30 critical=0
+barrier cycle1 timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+
+# ---------------- cycle 2: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
+# then build and move items at once, before the client's plot may have finished building
+[host] sell-plot empty critical=0
+[host] buy-plot next critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] move-item Bench timeout=30 critical=0
+[client] move-item Bench timeout=30 critical=0
+barrier cycle2 timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+
+# ---------------- cycle 3: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
+# then build and move items at once, before the client's plot may have finished building
+[host] sell-plot empty critical=0
+[host] buy-plot next critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] move-item Bench timeout=30 critical=0
+[client] move-item Bench timeout=30 critical=0
+barrier cycle3 timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+
+# ---------------- cycle 4: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
+# then build and move items at once, before the client's plot may have finished building
+[host] sell-plot empty critical=0
+[host] buy-plot next critical=0
+[host] build-room Toilets auto 4 4 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] move-item Bench timeout=30 critical=0
+[client] move-item Bench timeout=30 critical=0
+barrier cycle4 timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+
+[host] wait-seconds 5
+barrier end timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+expect-no-resync critical=0
+section end
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit
