@@ -1,0 +1,1 @@
+Run 210: coop-random-long, normal link, probe 815c775 (0.14.52). FAIL: 24 resyncs, all from people.staff. Staff 275 is Fired+pending:leaving on the host and Trained on the client; 276, 309, 310 differ in mode too.
