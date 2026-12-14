@@ -147,7 +147,7 @@ namespace TwoPointCoop.Mod.Bridge
 
         internal bool ApplyLevelMessageDecision(string domain, byte[] payload)
         {
-            if (domain != LevelMessageDomain) return false;
+            if (domain != LevelMessageDomain) return ApplyRoomIdDecision(domain, payload);   // src/Mod/Bridge/RoomIds.cs
             string key = new R(payload).S();
             LevelMessageScope();
             object held;
