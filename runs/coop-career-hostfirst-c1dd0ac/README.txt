@@ -1,0 +1,1 @@
+0.14.46 probe build c1dd0ac (seed-objective), results 20261214-115021-AB, copies A (host) and B (client), port 7787, normal link, level 906. PASS, but B accept-objective SKIPPED: the mirrored offer was on B for 20 s and the bot step did not find it.
