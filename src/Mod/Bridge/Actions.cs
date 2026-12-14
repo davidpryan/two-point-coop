@@ -304,10 +304,11 @@ namespace TwoPointCoop.Mod.Bridge
         {
             string wpos = a.Get("wpos"), rdef = a.Get("rdef");
             int rid = Inv.I(a.Get("room"));
-            if (string.IsNullOrEmpty(wpos) || string.IsNullOrEmpty(rdef)) return null;
+            if (string.IsNullOrEmpty(wpos) || string.IsNullOrEmpty(rdef)) { Log.Write("BRIDGE room #" + rid + " not found by position: the action has no item position or room type"); return null; }
             Room r = null;
             try { r = Game.Level.WorldState.GetRoomAtWorldCoord(Inv.V(wpos), true, true); } catch (Exception) { }
-            if (r == null || r.FloorPlan == null || Defs.Name(r.Definition) != rdef) return null;
+            if (r == null || r.FloorPlan == null) { Log.Write("BRIDGE room #" + rid + " not found by position: no room at " + wpos + " here"); return null; }
+            if (Defs.Name(r.Definition) != rdef) { Log.Write("BRIDGE room #" + rid + " not found by position: the room at " + wpos + " is " + Defs.Name(r.Definition) + " here, not " + rdef); return null; }
             if (Role == Core.Coop.Role.Host)
             {
                 // a client that has no NetId for the room sends room 0: the host numbers its own room there, and the broadcast carries it
@@ -315,11 +316,14 @@ namespace TwoPointCoop.Mod.Bridge
                 Log.Write("BRIDGE room #" + a.Args["room"] + " (" + rdef + ") found by the item's position for a request without a room id");
                 return r;
             }
-            if (rid <= 0) return null;
+            if (rid <= 0) { Log.Write("BRIDGE room not found by position: the host's action has no room id"); return null; }
+            // The host's room at that spot now has a new NetId while this copy still knows the room by its old one: the host rebuilt
+            // that hospital area (a new Room object, numbered on first use) and this copy did not (PC run, coop-random-long on 0.14.47:
+            // "unknown room 454" for a bench whose room was #1 on both copies a minute earlier). The sender's id is the current one
+            // for the room there, and this copy has no other live room under it (Find failed), so the room takes the sender's id.
             int had = Ids.IdOf(r);
-            if (had != 0 && had != rid) return null;   // that room is another one of the sender's
-            if (had == 0) Ids.Bind(rid, r);
-            Log.Write("BRIDGE room #" + rid + " (" + rdef + ") found here by the item's position");
+            if (had != rid) Ids.Bind(rid, r);
+            Log.Write("BRIDGE room #" + rid + " (" + rdef + ") found here by the item's position" + (had != 0 && had != rid ? " (was #" + had + " here)" : ""));
             return r;
         }
 
