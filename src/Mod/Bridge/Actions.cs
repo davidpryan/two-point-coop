@@ -234,7 +234,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             refuse = null;
             var level = Game.Level; var ws = level.WorldState; var be = level.BuildEvents;
-            Room room = Find<Room>(a.Get("room"));
+            Room room = Find<Room>(a.Get("room")) ?? RoomForItem(a);
             if (room == null || room.FloorPlan == null) { refuse = "unknown room " + a.Get("room"); return false; }
             FloorPlan fp = room.FloorPlan;
             Vector3 pos = Inv.V(a.Get("pos")); float rot = Inv.F(a.Get("rot"));
@@ -295,6 +295,32 @@ namespace TwoPointCoop.Mod.Bridge
             if (Role == Core.Coop.Role.Host) a.Args["item"] = Inv.S(Ids.Assign(item));   // a moved item keeps its id
             else { int id = Inv.I(a.Get("item")); if (id > 0) Ids.Bind(id, item); }
             return true;
+        }
+
+        /// <summary>The room an item action targets when its NetId is unknown here: the room of the same definition at the item's world
+        /// position, which then takes the sender's NetId. Buying and selling plots rebuilds hospital areas on every copy, and the host
+        /// numbers the new room only when it is first used (PC run, coop-random-long: "replay of MoveItem failed: unknown room 583", a resync).</summary>
+        Room RoomForItem(PlayerAction a)
+        {
+            string wpos = a.Get("wpos"), rdef = a.Get("rdef");
+            int rid = Inv.I(a.Get("room"));
+            if (string.IsNullOrEmpty(wpos) || string.IsNullOrEmpty(rdef)) return null;
+            Room r = null;
+            try { r = Game.Level.WorldState.GetRoomAtWorldCoord(Inv.V(wpos), true, true); } catch (Exception) { }
+            if (r == null || r.FloorPlan == null || Defs.Name(r.Definition) != rdef) return null;
+            if (Role == Core.Coop.Role.Host)
+            {
+                // a client that has no NetId for the room sends room 0: the host numbers its own room there, and the broadcast carries it
+                a.Args["room"] = Inv.S(Nid(r));
+                Log.Write("BRIDGE room #" + a.Args["room"] + " (" + rdef + ") found by the item's position for a request without a room id");
+                return r;
+            }
+            if (rid <= 0) return null;
+            int had = Ids.IdOf(r);
+            if (had != 0 && had != rid) return null;   // that room is another one of the sender's
+            if (had == 0) Ids.Bind(rid, r);
+            Log.Write("BRIDGE room #" + rid + " (" + rdef + ") found here by the item's position");
+            return r;
         }
 
         // ---- client: a refused move puts the item back ----------------------------------------------------------------

@@ -265,9 +265,14 @@ namespace TwoPointCoop.Mod.Bridge
                 var def = item.Definition as RoomItemDefinition; if (def == null || def.ItemType == RoomItemDefinition.Type.Landscape) return true;
                 var b = GameBridge.Instance;
                 int rid = b.Nid(fp.OwningRoom);
-                if (rid == 0) { Log.Write("BRIDGE place blocked: floor plan owner has no NetId"); if (!GameBridge.IsClient) return true; __result = false; return false; }
+                // a client without a NetId for the room still sends the request (room 0, with wpos/rdef below): the host finds its room by position
+                bool canLocate = false; try { canLocate = fp.OwningRoom != null && Defs.Name(fp.OwningRoom.Definition).Length > 0; } catch (Exception) { }
+                if (rid == 0 && !canLocate) { Log.Write("BRIDGE place blocked: floor plan owner has no NetId"); if (!GameBridge.IsClient) return true; __result = false; return false; }
                 bool existing = Refl.Get(__instance, "_editMode").ToString() == "Existing";
                 var args = Intercepts.Args("room", Intercepts.S(rid), "def", Defs.Name(def), "pos", Inv.V(item.LocalPosition), "rot", Inv.S(item.Rotation));
+                // where it goes in the world and in which kind of room: a copy that has no NetId for the room (a hospital area the plots
+                // rebuilt on each copy: PC run, "unknown room 583") finds the same room by position (GameBridge.RoomForItem)
+                try { args["wpos"] = Inv.V(item.WorldPosition); args["rdef"] = Defs.Name(fp.OwningRoom.Definition); } catch (Exception) { }
                 ActionKind kind = existing ? ActionKind.MoveItem : ActionKind.PlaceItem;
                 args["nm"] = Intercepts.ItemLabel(item);
                 if (existing) args["item"] = Intercepts.S(b.Nid(item));
