@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- New coop-career-hostfirst scenario: the host closes the level's welcome popup first (0.14.46 was only proven with the client closing first). coop-random-long gets a second training room and two more promotion readies, because train-staff and promote succeeded only once each.
+
 ## Hospital 0.14.46
 
 - Level popups are now really shared. 0.14.45 keyed a popup by its message asset name and node name, and the welcome popup on level 906 has neither, so its key was empty and nothing was sent either way (PC run). The key now falls back to the title's localisation term, then to the level script task id, and a popup with no key at all is logged.
