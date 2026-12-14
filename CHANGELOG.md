@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.48
+
+- A moved item no longer forces a resync when the host has renumbered the hospital area it sits in while the client still knows that area by its old number. The client now finds the room by the item's position and type and takes the host's number for it. Before, it refused because the room already had a number. Each failed lookup now logs why.
+
 ## Hospital 0.14.47
 
 - Placing or moving an item in a room that one copy has no id for no longer forces a resync. Buying and selling plots rebuilds hospital areas on every copy, and the host only numbers the new room when it is first used (PC run, coop-random-long: "replay of MoveItem failed: unknown room 583"). Item actions now carry the item's world position and room type. A client finds the matching room by position and adopts the host's id. A client request without a room id gets its room located by the host.
