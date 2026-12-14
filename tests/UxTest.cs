@@ -132,6 +132,7 @@ static class UxTest
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.BuildRoom), "no money") && !RestorePolicy.NeedsRestore(null, "x"), "non-optimistic actions change nothing locally");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.RoomSetting), "a player is editing that room"), "a refused room setting needs no resync (never applied on the client)");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.PatientOrder), "the patient is leaving") && !RestorePolicy.NeedsRestore(Act(ActionKind.StaffOutfit), "that staff member is leaving"), "no reload for an order on someone who is leaving");
+        Check(!RestorePolicy.NeedsRestore(Act(ActionKind.RoomWhoCanUse), "unknown room 326") && !RestorePolicy.NeedsRestore(Act(ActionKind.StaffJobs), "unknown staff 12") && !RestorePolicy.NeedsRestore(Act(ActionKind.StaffBreak), "that staff member is already leaving"), "no reload when the target is gone or leaving on the host");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.HospitalPolicy), "the game was reloaded; ask again") && !RestorePolicy.NeedsRestore(Act(ActionKind.RoomCosmetic), "not in step with the host"), "no restore when a reload is already happening");
     }
 

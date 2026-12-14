@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.54
+
+- An item the host sells while a client is moving it no longer forces a resync. The client used to keep counting the sold item where it had picked it up.
+- A client whose change to a room, item or person the host refuses because it is already gone, or already leaving, no longer reloads the whole game. The removal reaches the client anyway (PC run: a full reload for "RoomWhoCanUse: unknown room 326").
+
 ## Hospital 0.14.53
 
 - Fired staff can no longer be put on a training course, sent on a break or fired again. This applies to the host's own clicks too; before, only client requests were checked. A fired janitor put on a course went from Fired to Trained when the course began, counted as staff again, and did so at a different moment on each copy (PC runs: "people.staff: host=36 here=37", up to 24 resyncs).
