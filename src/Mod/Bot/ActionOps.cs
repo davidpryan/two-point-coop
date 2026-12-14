@@ -575,10 +575,16 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult AcceptObjective(StepLine s)
         {
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
-            foreach (NotificationMessage m in l.Notifications.NotificationMessages)
+            // inbox, popups and the open message: a fresh offer sits in the popups (PC run: on B for 20 s, never in the inbox list)
+            var box = l.Notifications;
+            var all = new List<NotificationMessage>(box.NotificationMessages);
+            var pop = Refl.Get(box, "_popupMessages") as List<NotificationMessage>;
+            if (pop != null) all.AddRange(pop);
+            if (box.OpenMessage != null) all.Add(box.OpenMessage);
+            foreach (NotificationMessage m in all)
             {
                 var offer = m as NotificationOptionalObjective;
-                if (offer == null || offer.Delegate == null) continue;
+                if (offer == null || offer.Delegate == null || offer.HasBeenDestroyed()) continue;
                 offer.Delegate(0);   // OnDecision(0), patched by Bridge_OptionalObjectiveAnswer
                 if (!Client) l.Notifications.Remove(offer);
                 return StepResult.Pass(Sent("objective offer accepted: " + offer.GetType().Name));

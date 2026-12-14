@@ -64,14 +64,16 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
             if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
-            NotificationMessages.Definition md = null; string mdn = "";
+            NotificationMessages.Definition md = null; string mdn = ""; int mdRank = -1;
             foreach (object o in Defs.All(typeof(NotificationMessages.Definition)))
             {
                 var d = o as NotificationMessages.Definition; string nm = Defs.Name(d);
                 if (d == null || nm.Length == 0 || d.Choices == null || d.Choices.Length < 2) continue;
-                bool opt = nm.IndexOf("Optional", StringComparison.OrdinalIgnoreCase) >= 0;
-                if (opt || md == null) { md = d; mdn = nm; }
-                if (opt) break;
+                // prefer an optional-objective message, then any objective one; never a fail-state text ("Bankruptcy Notice": PC run)
+                if (nm.IndexOf("Fail", StringComparison.OrdinalIgnoreCase) >= 0 || nm.IndexOf("GameOver", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                int rank = nm.IndexOf("Optional", StringComparison.OrdinalIgnoreCase) >= 0 ? 2 : nm.IndexOf("Objective", StringComparison.OrdinalIgnoreCase) >= 0 ? 1 : 0;
+                if (md == null || rank > mdRank) { md = d; mdn = nm; mdRank = rank; }
+                if (rank == 2) break;
             }
             ObjectiveDefinition od = null; string odn = "";
             foreach (object o in Defs.All(typeof(ObjectiveDefinition)))
