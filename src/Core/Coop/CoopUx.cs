@@ -516,7 +516,12 @@ namespace TwoPointCoop.Core.Coop
             if (r.StartsWith("the game was reloaded", StringComparison.Ordinal) || r.StartsWith("not in step", StringComparison.Ordinal)) return false;
             // the patient or staff member is on the way out on the host: they leave this copy too, so whatever the order changed goes with
             // them (PC run, coop-random-long -Net bad-link: two full reloads for "the patient is leaving" while the order was in transit)
-            if (r.EndsWith(" is leaving", StringComparison.Ordinal)) return false;
+            if (r.EndsWith(" is leaving", StringComparison.Ordinal) || r.EndsWith(" is already leaving", StringComparison.Ordinal)) return false;
+            // the room, item or person is gone on the host: its removal is in this copy's stream too (or already applied), and takes the
+            // changed setting with it. PC run, coop-random-long -Net bad-link: a full reload for "RoomWhoCanUse: unknown room 326", a
+            // Staff Room the host sold while the client's change was on its way, already sold on the client as well.
+            if (r.StartsWith("unknown room ", StringComparison.Ordinal) || r.StartsWith("unknown item ", StringComparison.Ordinal)
+                || r.StartsWith("unknown staff ", StringComparison.Ordinal) || r.StartsWith("unknown patient ", StringComparison.Ordinal)) return false;
             return true;
         }
     }

@@ -353,6 +353,10 @@ namespace TwoPointCoop.Mod.Bridge
             for (int i = _movesInFlight.Count - 1; i >= 0; i--)
             {
                 RoomItem it = _movesInFlight[i]; MoveOrigin o;
+                // sold or destroyed while the move was in flight (PC run, coop-random-long: the host sold the bench the client was
+                // moving; the digests went on counting it on the client, "world.hospital-items: host=15 here=16", a resync)
+                bool gone = it == null || it.HasBeenDestroyed();
+                if (gone) { _movesInFlight.RemoveAt(i); if (it != null) _moveOrigins.Remove(it); continue; }
                 bool placed = it.FloorPlan != null && it.FloorPlan.Items.Contains(it);
                 if (placed || !_moveOrigins.TryGetValue(it, out o) || o.Fp == null) { _movesInFlight.RemoveAt(i); continue; }
                 list.Add(new KeyValuePair<RoomItem, FloorPlan>(it, o.Fp)); pos.Add(o.Pos); rot.Add(o.Rot);
