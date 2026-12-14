@@ -96,5 +96,7 @@ edit-room GPOffice cancel critical=0
 barrier r-career-settle timeout=300
 expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh,objectives timeout=90 critical=0
 expect-no-resync critical=0
+# the client's last compare can take a while on a slow link: the host must not quit before it is done (PC run, -Net bad-link)
+barrier career-final timeout=300
 section end
 quit
