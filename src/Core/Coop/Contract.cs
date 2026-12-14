@@ -85,6 +85,18 @@ namespace TwoPointCoop.Core.Coop
     }
 
     /// <summary>Implemented by the game side. Called on the Unity main thread only.</summary>
+    /// <summary>Diagnostics hook: called with the differing digest keys when a compare fails (host: a client's first mismatch in a
+    /// streak; client: each failed compare, throttled by the hook). The mod logs detail the digest only hashes (staff roster).</summary>
+    public static class DigestDiffHook
+    {
+        public static System.Action<string, System.Collections.Generic.IList<string>> OnDiff;
+        public static void Raise(string who, System.Collections.Generic.IList<string> keys)
+        {
+            var h = OnDiff; if (h == null || keys == null || keys.Count == 0) return;
+            try { h(who, keys); } catch (System.Exception) { }
+        }
+    }
+
     public interface IGameBridge
     {
         bool InLevel { get; }

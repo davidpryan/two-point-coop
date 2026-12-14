@@ -54,6 +54,7 @@ namespace TwoPointCoop.Mod.Bridge
         public static GameBridge Create()
         {
             if (Instance == null) Instance = new GameBridge();
+            Core.Coop.DigestDiffHook.OnDiff = LogDiffDetail;   // src/Mod/Bridge/DiffDetail.cs
             return Instance;
         }
 
