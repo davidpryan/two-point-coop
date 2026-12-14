@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.55
+
+- Test tooling: random-actions counts host refusals as "refused" instead of "pass", in each RANDOM line and in the summary.
+
 ## Hospital 0.14.54
 
 - An item the host sells while a client is moving it no longer forces a resync. The client used to keep counting the sold item where it had picked it up.
