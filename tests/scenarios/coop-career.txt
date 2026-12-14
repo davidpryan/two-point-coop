@@ -77,9 +77,10 @@ expect-same-digest keys=balance,world.plots timeout=60 critical=0
 barrier plotbuy2 timeout=300
 expect-same-digest keys=balance,world.plots timeout=60 critical=0
 
-# (3) optional objective offers arrive over game days: the client accepts the first one (ObjectiveAccept)
+# (3) an optional objective offer (the host seeds one: 906 offered none in 180 s): the client accepts it (ObjectiveAccept)
 [host] speed 3
-[client] accept-objective wait=180 timeout=240 expect=either critical=0
+[host] seed-objective critical=0
+[client] accept-objective wait=60 timeout=120 expect=either critical=0
 [host] wait-days 2 timeout=300
 barrier offers timeout=900
 expect-same-digest keys=objectives,balance timeout=90 critical=0

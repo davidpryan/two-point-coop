@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- New host bot step seed-objective makes an optional objective offer the way the level script does. coop-career now seeds one and the client accepts it, because level 906 never offered one in 180 s and ObjectiveAccept had never run in the game.
 - New coop-career-hostfirst scenario: the host closes the level's welcome popup first (0.14.46 was only proven with the client closing first). coop-random-long gets a second training room and two more promotion readies, because train-staff and promote succeeded only once each.
 
 ## Hospital 0.14.46
