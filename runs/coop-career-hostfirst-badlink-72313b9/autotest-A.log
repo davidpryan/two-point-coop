@@ -1,0 +1,247 @@
+﻿[12:07:59.071] AUTOTEST START scenario=coop-career-hostfirst role=Host game=1.30.0 time=2026-12-14T12:07:59
+[12:07:59.075] INCLUDE coop-career as coop-career from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-career.txt, 68 steps
+[12:07:59.075] SCENARIO coop-career-hostfirst from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-career-hostfirst.txt, 80 steps
+[12:07:59.077] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[12:08:02.091] STEP 1 (line 5): log coop-career-hostfirst starting as %role
+[12:08:02.095] LOG coop-career-hostfirst starting as Host
+[12:08:02.095] PASS 1 log coop-career-hostfirst starting as %role
+[12:08:02.096] STEP 2 (line 6): [host] load-level 906 timeout=300
+[12:08:30.209] load-level: 906 (44 career levels: 0=901, 1=902, 2=903, 3=904, 4=916, 5=906, 6=907, 7=908, 8=909, 9=910, 10=911, 11=912, 12=913, 13=914, 14=915, 15=905, 16=7, 17=4, 18=917, 19=918, 20=919, 21=920, 22=921, 23=1901, 24=1902, 25=1903, 26=923, 27=922, 28=924, 29=925, 30=926, 31=927, 32=1916, 33=1904, 34=1906, 35=928, 36=929, 37=930, 38=931, 39=932, 40=933, 41=934, 42=935, 43=936)
+[12:08:32.127] PASS 2 [host] load-level 906 timeout=300 [30.0 s] :: level loaded: 906; 7 plots (1 owned), 0 with a challenge
+[12:08:32.297] STEP 3 (line 7): [host] wait-until in-level timeout=120
+[12:08:32.297] PASS 3 [host] wait-until in-level timeout=120
+[12:08:32.330] STEP 4 (line 8): [host] wait-session timeout=900
+[12:08:34.072] UI toast: Good Hosting on port 7787
+[12:08:39.083] UI toast: Good B joined
+[12:08:43.012] PASS 4 [host] wait-session timeout=900 [10.7 s] :: 1 client(s) active: players 1
+[12:08:43.017] SKIP 5 [client] wait-session timeout=900 critical=1 :: role filter [client] does not match Host
+[12:08:43.017] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:08:43.017] STEP 7 (line 11): barrier joined timeout=900
+[12:08:43.052] PASS 7 barrier joined timeout=900 :: barrier 'joined' reached by 2 copies after 0.0 s
+[12:08:43.083] STEP 8 (line 12): [host] close-level-message wait=30 expect=either critical=0
+[12:08:43.099] PASS 8 [host] close-level-message wait=30 expect=either critical=0 :: closed t:Levels/R2_WealthyHospital_Welcome2_Title|
+[12:08:43.124] STEP 9 (line 13): [host] wait-seconds 5
+[12:08:48.157] PASS 9 [host] wait-seconds 5 [5.0 s]
+[12:08:48.190] STEP 10 (line 14): barrier lsmsg timeout=300
+[12:08:48.192] PASS 10 barrier lsmsg timeout=300 :: barrier 'lsmsg' reached by 2 copies after 0.0 s
+[12:08:48.224] STEP 11 (line 15): expect-same-digest keys=objectives timeout=90 critical=0
+[12:08:48.226] SKIP 11 expect-same-digest keys=objectives timeout=90 critical=0 :: checked on the client
+[12:08:48.258] STEP 12 (line 22): coop-career: [host] set-money 2000000 critical=0
+[12:08:48.258] SKIP 12 coop-career: [host] set-money 2000000 critical=0 :: set-money is sandbox only (no sandbox settings are active)
+[12:08:48.291] STEP 13 (line 23): coop-career: [host] build-room GPOffice auto 5 5 critical=0
+[12:08:48.426] UI feed: A built a GP's Office
+[12:08:48.428] PASS 13 coop-career: [host] build-room GPOffice auto 5 5 critical=0 :: GPOffice at -2,-3 5x5, balance 250000 -> 244200
+[12:08:48.437] STEP 14 (line 24): coop-career: [host] build-room Pharmacy auto 6 6 critical=0
+[12:08:49.169] build-room: (unnamed required item) at 0,2; trying another spot
+[12:08:49.891] build-room: (unnamed required item) at 1,2; trying another spot
+[12:08:50.000] UI feed: A built a Pharmacy
+[12:08:50.001] PASS 14 coop-career: [host] build-room Pharmacy auto 6 6 critical=0 :: Pharmacy at 3,-6 6x6, balance 244200 -> 236600
+[12:08:50.012] STEP 15 (line 25): coop-career: [host] place-item Reception auto 0 critical=0
+[12:08:50.211] UI feed: A placed a Reception
+[12:08:50.211] PASS 15 coop-career: [host] place-item Reception auto 0 critical=0 :: Reception in corridor at -2,3 rot 0 (29 tries), balance 236600 -> 235600
+[12:08:50.217] STEP 16 (line 26): coop-career: [host] fill-applicants Doctor 2 critical=0
+[12:08:50.219] PASS 16 coop-career: [host] fill-applicants Doctor 2 critical=0 :: Doctor pool holds 3
+[12:08:50.251] STEP 17 (line 27): coop-career: [host] hire Doctor room=GPOffice timeout=300 critical=0
+[12:08:50.299] UI feed: A hired a Doctor
+[12:08:50.312] PASS 17 coop-career: [host] hire Doctor room=GPOffice timeout=300 critical=0 :: Doctor into GPOffice, staff 0 -> 1, balance 235600 -> 228994
+[12:08:50.327] STEP 18 (line 28): coop-career: [host] fill-applicants Nurse 1 critical=0
+[12:08:50.327] PASS 18 coop-career: [host] fill-applicants Nurse 1 critical=0 :: Nurse pool holds 3
+[12:08:50.360] STEP 19 (line 29): coop-career: [host] hire Nurse timeout=300 critical=0
+[12:08:50.364] UI feed: A hired a Nurse
+[12:08:50.375] PASS 19 coop-career: [host] hire Nurse timeout=300 critical=0 :: Nurse into Hospital, staff 1 -> 2, balance 228994 -> 226741
+[12:08:50.394] STEP 20 (line 30): coop-career: [host] fill-applicants Assistant 1 critical=0
+[12:08:50.394] PASS 20 coop-career: [host] fill-applicants Assistant 1 critical=0 :: Assistant pool holds 3
+[12:08:50.427] STEP 21 (line 31): coop-career: [host] hire Assistant timeout=300 critical=0
+[12:08:50.432] UI feed: A hired an Assistant
+[12:08:50.443] PASS 21 coop-career: [host] hire Assistant timeout=300 critical=0 :: Assistant into Hospital, staff 2 -> 3, balance 226741 -> 225876
+[12:08:50.460] STEP 22 (line 32): coop-career: [host] open-hospital critical=0
+[12:08:50.460] PASS 22 coop-career: [host] open-hospital critical=0 :: OnHospitalOpened raised
+[12:08:50.494] STEP 23 (line 33): coop-career: barrier staged timeout=600
+[12:08:50.594] PASS 23 coop-career: barrier staged timeout=600 [0.1 s] :: barrier 'coop-career/staged' reached by 2 copies after 0.1 s
+[12:08:50.627] STEP 24 (line 34): coop-career: expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0
+[12:08:50.627] SKIP 24 coop-career: expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0 :: checked on the client
+[12:08:50.660] STEP 25 (line 37): coop-career: [host] award-kudosh 500 critical=0
+[12:08:50.663] PASS 25 coop-career: [host] award-kudosh 500 critical=0 :: kudosh 0 -> 500
+[12:08:50.694] STEP 26 (line 38): coop-career: [host] wait-seconds 3
+[12:08:53.727] PASS 26 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:08:53.761] STEP 27 (line 39): coop-career: barrier kudosh timeout=300
+[12:08:53.761] PASS 27 coop-career: barrier kudosh timeout=300 :: barrier 'coop-career/kudosh' reached by 2 copies after 0.0 s
+[12:08:53.794] STEP 28 (line 40): coop-career: expect-same-digest keys=kudosh timeout=60 critical=0
+[12:08:53.795] SKIP 28 coop-career: expect-same-digest keys=kudosh timeout=60 critical=0 :: checked on the client
+[12:08:53.827] SKIP 29 coop-career: [client] kudosh-unlock critical=0 :: role filter [client] does not match Host
+[12:08:53.827] STEP 30 (line 42): coop-career: [host] wait-seconds 3
+[12:08:55.064] UI feed: B spent kudosh on an unlock
+[12:08:56.861] PASS 30 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:08:56.894] STEP 31 (line 43): coop-career: barrier bought1 timeout=300
+[12:08:56.894] PASS 31 coop-career: barrier bought1 timeout=300 :: barrier 'coop-career/bought1' reached by 2 copies after 0.0 s
+[12:08:56.927] STEP 32 (line 44): coop-career: expect-same-digest keys=kudosh,balance timeout=60 critical=0
+[12:08:56.927] SKIP 32 coop-career: expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[12:08:56.961] STEP 33 (line 45): coop-career: [host] kudosh-unlock critical=0
+[12:08:56.966] PASS 33 coop-career: [host] kudosh-unlock critical=0 :: bought Item_Chair_Massage for 5; kudosh here 495 -> 490
+[12:08:56.994] STEP 34 (line 46): coop-career: [host] wait-seconds 3
+[12:08:59.994] PASS 34 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:09:00.028] STEP 35 (line 47): coop-career: barrier bought2 timeout=300
+[12:09:00.029] PASS 35 coop-career: barrier bought2 timeout=300 :: barrier 'coop-career/bought2' reached by 2 copies after 0.0 s
+[12:09:00.062] STEP 36 (line 48): coop-career: expect-same-digest keys=kudosh,balance timeout=60 critical=0
+[12:09:00.062] SKIP 36 coop-career: expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[12:09:00.095] STEP 37 (line 50): coop-career: [host] award-kudosh 0 to=cheapest critical=0
+[12:09:00.097] PASS 37 coop-career: [host] award-kudosh 0 to=cheapest critical=0 :: kudosh 490 -> 5
+[12:09:00.128] STEP 38 (line 51): coop-career: [host] wait-seconds 3
+[12:09:03.129] PASS 38 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:09:03.162] STEP 39 (line 52): coop-career: barrier race timeout=300
+[12:09:03.395] PASS 39 coop-career: barrier race timeout=300 [0.2 s] :: barrier 'coop-career/race' reached by 2 copies after 0.2 s
+[12:09:03.428] STEP 40 (line 53): coop-career: expect-same-digest keys=kudosh timeout=60 critical=0
+[12:09:03.430] SKIP 40 coop-career: expect-same-digest keys=kudosh timeout=60 critical=0 :: checked on the client
+[12:09:03.462] SKIP 41 coop-career: [client] kudosh-unlock expect=either critical=0 :: role filter [client] does not match Host
+[12:09:03.462] STEP 42 (line 55): coop-career: [host] kudosh-unlock critical=0
+[12:09:03.466] PASS 42 coop-career: [host] kudosh-unlock critical=0 :: bought Item_Picture_Poster_Test_Eye for 5; kudosh here 5 -> 0
+[12:09:03.495] STEP 43 (line 56): coop-career: [host] wait-seconds 3
+[12:09:06.496] PASS 43 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:09:06.529] STEP 44 (line 57): coop-career: barrier bought3 timeout=300
+[12:09:06.530] PASS 44 coop-career: barrier bought3 timeout=300 :: barrier 'coop-career/bought3' reached by 2 copies after 0.0 s
+[12:09:06.562] STEP 45 (line 58): coop-career: expect-same-digest keys=kudosh,balance timeout=60 critical=0
+[12:09:06.563] SKIP 45 coop-career: expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[12:09:06.595] SKIP 46 coop-career: [client] plot-challenge wait=10 expect=either critical=0 :: role filter [client] does not match Host
+[12:09:06.596] STEP 47 (line 62): coop-career: [host] wait-seconds 3
+[12:09:09.598] PASS 47 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:09:09.632] STEP 48 (line 63): coop-career: barrier plot1 timeout=300
+[12:09:09.632] PASS 48 coop-career: barrier plot1 timeout=300 :: barrier 'coop-career/plot1' reached by 2 copies after 0.0 s
+[12:09:09.665] STEP 49 (line 64): coop-career: expect-same-digest keys=objectives,world.plots timeout=60 critical=0
+[12:09:09.665] SKIP 49 coop-career: expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: checked on the client
+[12:09:09.699] STEP 50 (line 65): coop-career: [host] plot-challenge wait=10 expect=either critical=0
+[12:09:09.700] SKIP 50 coop-career: [host] plot-challenge wait=10 expect=either critical=0 :: this level has no plot challenges (7 plots (1 owned), 0 with a challenge)
+[12:09:09.732] STEP 51 (line 66): coop-career: [host] wait-seconds 3
+[12:09:12.732] PASS 51 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:09:12.765] STEP 52 (line 67): coop-career: barrier plot2 timeout=300
+[12:09:12.765] PASS 52 coop-career: barrier plot2 timeout=300 :: barrier 'coop-career/plot2' reached by 2 copies after 0.0 s
+[12:09:12.799] STEP 53 (line 68): coop-career: expect-same-digest keys=objectives,world.plots timeout=60 critical=0
+[12:09:12.799] SKIP 53 coop-career: expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: checked on the client
+[12:09:12.832] SKIP 54 coop-career: [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[12:09:12.833] STEP 55 (line 72): coop-career: [host] wait-seconds 3
+[12:09:13.817] UI feed: B bought a plot
+[12:09:15.836] PASS 55 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:09:15.870] STEP 56 (line 73): coop-career: barrier plotbuy1 timeout=300
+[12:09:15.870] PASS 56 coop-career: barrier plotbuy1 timeout=300 :: barrier 'coop-career/plotbuy1' reached by 2 copies after 0.0 s
+[12:09:15.903] STEP 57 (line 74): coop-career: expect-same-digest keys=balance,world.plots timeout=60 critical=0
+[12:09:15.904] SKIP 57 coop-career: expect-same-digest keys=balance,world.plots timeout=60 critical=0 :: checked on the client
+[12:09:15.937] STEP 58 (line 75): coop-career: [host] buy-plot next critical=0
+[12:09:15.938] UI feed: A bought a plot
+[12:09:16.006] PASS 58 coop-career: [host] buy-plot next critical=0 :: buy plot 2
+[12:09:16.030] STEP 59 (line 76): coop-career: [host] wait-seconds 3
+[12:09:19.029] PASS 59 coop-career: [host] wait-seconds 3 [3.0 s]
+[12:09:19.063] STEP 60 (line 77): coop-career: barrier plotbuy2 timeout=300
+[12:09:19.063] PASS 60 coop-career: barrier plotbuy2 timeout=300 :: barrier 'coop-career/plotbuy2' reached by 2 copies after 0.0 s
+[12:09:19.096] STEP 61 (line 78): coop-career: expect-same-digest keys=balance,world.plots timeout=60 critical=0
+[12:09:19.096] SKIP 61 coop-career: expect-same-digest keys=balance,world.plots timeout=60 critical=0 :: checked on the client
+[12:09:19.130] STEP 62 (line 81): coop-career: [host] speed 3
+[12:09:19.131] PASS 62 coop-career: [host] speed 3 :: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[12:09:19.163] STEP 63 (line 82): coop-career: [host] seed-objective critical=0
+[12:09:19.185] FAIL step 63 threw: System.InvalidCastException: Specified cast is not valid.
+  at TH20.LevelObjectiveNotificationUI.Setup (TH20.NotificationMessage message, TH20.Level level, TH20.Notifications notifications) [0x00017] in <d72f28802f82452783773a9aa638f2a6>:0 
+  at TH20.StarAwardNotificationUI.Setup (TH20.NotificationMessage message, TH20.Level level, TH20.Notifications notifications) [0x00014] in <d72f28802f82452783773a9aa638f2a6>:0 
+  at TH20.FancyLetterNotificationUI.Setup (TH20.NotificationMessage message, TH20.Level level, TH20.Notifications notifications) [0x00000] in <d72f28802f82452783773a9aa638f2a6>:0 
+  at TH20.MessagePresenter.CreateMessageDialogue (TH20.NotificationMessage message) [0x00051] in <d72f28802f82452783773a9aa638f2a6>:0 
+  at TH20.MessagePresenter.OpenOrQueueMessage (TH20.NotificationMessage message) [0x00039] in <d72f28802f82452783773a9aa638f2a6>:0 
+  at TH20.Notifications.Open (TH20.NotificationMessage message) [0x00030] in <d72f28802f82452783773a9aa638f2a6>:0 
+  at (wrapper dynamic-method) MonoMod.Utils.DynamicMethodDefinition.TH20.Notifications.Send_Patch2(TH20.Notifications,TH20.NotificationMessage)
+  at TwoPointCoop.Mod.Bot.OrderOps.SeedObjective (TwoPointCoop.Mod.Bot.StepLine s) [0x0024b] in <dfc7d2bee52743e2ae0da332069dc9a0>:0 
+  at (wrapper delegate-invoke) <Module>.invoke_StepResult_StepLine(TwoPointCoop.Mod.Bot.StepLine)
+  at TwoPointCoop.Mod.Bot.Steps.NeedLevel (TwoPointCoop.Mod.Bot.StepLine s, TwoPointCoop.Mod.Bot.Steps+LevelStep f) [0x0000a] in <dfc7d2bee52743e2ae0da332069dc9a0>:0 
+  at TwoPointCoop.Mod.Bot.Steps.Run (TwoPointCoop.Mod.Bot.StepCtx c) [0x00b6b] in <dfc7d2bee52743e2ae0da332069dc9a0>:0 
+  at TwoPointCoop.Mod.Bot.TestBot.Tick () [0x001d8] in <dfc7d2bee52743e2ae0da332069dc9a0>:0 
+  at TwoPointCoop.Mod.Bot.TestBot.Update () [0x00051] in <dfc7d2bee52743e2ae0da332069dc9a0>:0 
+[12:09:19.196] SKIP 64 coop-career: [client] accept-objective wait=60 timeout=120 expect=either critical=0 :: role filter [client] does not match Host
+[12:09:19.197] STEP 65 (line 85): coop-career: barrier accepted timeout=300
+[12:10:20.100] PASS 65 coop-career: barrier accepted timeout=300 [60.9 s] :: barrier 'coop-career/accepted' reached by 2 copies after 60.9 s
+[12:10:20.133] STEP 66 (line 86): coop-career: [host] wait-days 2 timeout=300
+[12:10:40.137] wait-days: clock stuck for 20 s: pausedByUser=False superPaused=True pausedByMenu=False timeScaleIndex=3 pauseTimeMenuOpen=True menus=FancyLetterNotificationUI
+[12:10:40.142] wait-days: answered the open message NotificationOptionalObjective '1 Star Hospital': 'Congratulations, you now have a 1-Star Hospital! Continue expanding this hospital or return to the map to manage another hospital.
+
+Challenge:
+Cure 3 Patients
+
+Time Limit: 90 days
+Rewards: K100' (choice 0) with its default choice
+[12:10:42.170] PASS 66 coop-career: [host] wait-days 2 timeout=300 [22.0 s] :: game hours 211.6 -> 259.7 (day 10, 22.0 real s)
+[12:10:42.203] STEP 67 (line 87): coop-career: barrier offers timeout=900
+[12:10:42.204] PASS 67 coop-career: barrier offers timeout=900 :: barrier 'coop-career/offers' reached by 2 copies after 0.0 s
+[12:10:42.237] STEP 68 (line 88): coop-career: expect-same-digest keys=objectives,balance timeout=90 critical=0
+[12:10:42.237] SKIP 68 coop-career: expect-same-digest keys=objectives,balance timeout=90 critical=0 :: checked on the client
+[12:10:42.270] STEP 69 (line 89): coop-career: [host] speed 1
+[12:10:42.270] PASS 69 coop-career: [host] speed 1 :: TimeScaleIndex=1 (requested 1, clamped by the game) timeScale=1
+[12:10:42.303] STEP 70 (line 92): coop-career: [host] random-actions n=25 seed=201
+[12:10:42.308] RANDOM seed 201 salt 28009 (Host A): 25 actions from 63
+[12:10:42.315] RANDOM 1/25: spawn-pest 1 -> pass: pests 0 -> 1 in GPOffice
+[12:10:42.316] RANDOM 2/25: place-item Bench auto in=Toilets -> fail: no built room of type 'Toilets' to place in
+[12:10:42.422] UI feed: A placed a Filing Cabinet
+[12:10:42.422] RANDOM 3/25: place-item Bench auto in=GPOffice -> pass: Filing Cabinet (Bench is not for GPOffice) in GPOffice at -2,0 (13 tries), balance 115876 -> 115676
+[12:10:42.484] UI feed: A built a Staff Room
+[12:10:42.484] RANDOM 4/25: build-room StaffRoom auto 6 6 -> pass: StaffRoom at 3,1 6x6, balance 115676 -> 110576
+[12:10:42.493] RANDOM 5/25: fire-staff Janitor -> fail: no staff member of type Janitor to fire
+[12:10:42.493] RANDOM 6/25: fire-staff Janitor -> fail: no staff member of type Janitor to fire
+[12:10:43.295] UI feed: B changed a setting of the GP's Office
+[12:10:44.261] UI feed: B changed the price of Menace Elbow
+[12:10:44.999] UI feed: B built a GP's Office
+[12:10:45.507] RANDOM 7/25: patient-order queue -> skip: patient-order queue: no suitable patient (the other player took it first)
+[12:10:45.508] RANDOM 8/25: train-staff -> fail: no available training room
+[12:10:45.509] RANDOM 9/25: room-open Toilets close -> fail: no built room of type 'Toilets'
+[12:10:45.509] RANDOM 10/25: loan repay -> fail: no active loan to repay
+[12:10:45.542] UI feed: A changed the price of Menace Elbow
+[12:10:45.542] RANDOM 11/25: set-price first +10 -> pass: price Illness_Fracture_D1_DLC1_MenaceElbow -10 -> 0
+[12:10:45.542] RANDOM 12/25: pause on -> pass: IsPausedByUser=True
+[12:10:45.543] UI feed: A changed the price of Menace Elbow
+[12:10:45.543] RANDOM 13/25: set-price first +10 -> pass: price Illness_Fracture_D1_DLC1_MenaceElbow 0 -> 10
+[12:10:45.543] RANDOM 14/25: speed 3 -> pass: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[12:10:45.667] build-room: layout 3 left ValidRoomItems=False at 9,0; trying another spot
+[12:10:45.716] UI feed: A built Toilets
+[12:10:45.717] RANDOM 15/25: build-room Toilets auto 4 4 -> pass: Toilets at 9,1 4x4, balance 104776 -> 99176
+[12:10:45.804] build-room: layout 3 left ValidRoomItems=False at 13,-1; trying another spot
+[12:10:45.852] UI feed: A built Toilets
+[12:10:45.852] RANDOM 16/25: build-room Toilets auto 4 4 -> pass: Toilets at 13,0 4x4, balance 99176 -> 93576
+[12:10:45.854] RANDOM 17/25: move-item Bench -> fail: no placed 'Bench' (n=0) outside blueprint rooms
+[12:10:45.857] UI feed: A hired a Janitor
+[12:10:45.867] RANDOM 18/25: hire Janitor -> pass: Janitor into Hospital, staff 3 -> 4, balance 93576 -> 92749
+[12:10:45.877] UI feed: A changed a salary
+[12:10:45.877] RANDOM 19/25: set-salary Janitor +50 -> pass: Janitor salary 8312
+[12:10:46.774] UI feed: B paused
+[12:10:47.531] UI feed: B bought a plot
+[12:10:48.172] UI feed: B sold Toilets
+[12:10:48.911] RANDOM 20/25: patient-order treatdec choice=1 -> skip: no treatment decision letter waiting (0 notifications) (the other player took it first)
+[12:10:48.913] RANDOM 21/25: kudosh-unlock -> skip: nothing affordable with 0 kudosh (the other player bought first)
+[12:10:48.916] RANDOM 22/25: staff-break Janitor -> pass: Janitor break toggle (mode Work)
+[12:10:48.984] UI feed: A placed a Bench
+[12:10:48.985] RANDOM 23/25: place-item Bench auto 0 -> pass: Bench in corridor at -3,-1 rot 0 (9 tries), balance 38349 -> 38249
+[12:10:48.996] UI feed: B changed a salary
+[12:10:48.996] UI feed: A changed a salary
+[12:10:48.997] RANDOM 24/25: set-salary Janitor +50 -> pass: Janitor salary 8412
+[12:10:48.997] UI feed: A fired a staff member
+[12:10:48.999] RANDOM 25/25: fire-staff Janitor -> pass: Janitor fired, staff 4 -> 4 (leaves after walking out)
+[12:10:49.002] PASS 70 coop-career: [host] random-actions n=25 seed=201 [6.7 s] :: 25 random actions: fail 7, pass 15, skip 3
+[12:10:49.028] SKIP 71 coop-career: [client] random-actions n=25 seed=201 :: role filter [client] does not match Host
+[12:10:49.028] STEP 72 (line 94): coop-career: barrier r-career timeout=1800
+[12:10:49.929] UI feed: B changed a setting of the GP's Office
+[12:10:50.538] UI feed: B placed a Toilet Cubicle
+[12:10:51.068] UI feed: B sold the Staff Room
+[12:10:51.509] UI feed: B changed the price of Menace Elbow
+[12:10:51.943] UI feed: B sent a patient home
+[12:10:52.547] UI feed: B placed a Bench
+[12:10:53.075] PASS 72 coop-career: barrier r-career timeout=1800 [4.0 s] :: barrier 'coop-career/r-career' reached by 2 copies after 4.0 s
+[12:10:53.108] STEP 73 (line 95): coop-career: edit-room GPOffice cancel critical=0
+[12:10:54.109] PASS 73 coop-career: edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed
+[12:10:54.142] STEP 74 (line 96): coop-career: [host] pause off
+[12:10:54.142] PASS 74 coop-career: [host] pause off :: IsPausedByUser=False
+[12:10:54.176] STEP 75 (line 97): coop-career: [host] wait-seconds 5
+[12:10:59.184] PASS 75 coop-career: [host] wait-seconds 5 [5.0 s]
+[12:10:59.217] STEP 76 (line 98): coop-career: barrier r-career-settle timeout=300
+[12:10:59.217] PASS 76 coop-career: barrier r-career-settle timeout=300 :: barrier 'coop-career/r-career-settle' reached by 2 copies after 0.0 s
+[12:10:59.250] STEP 77 (line 99): coop-career: expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh,objectives timeout=90 critical=0
+[12:10:59.250] SKIP 77 coop-career: expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh,objectives timeout=90 critical=0 :: checked on the client
+[12:10:59.283] STEP 78 (line 100): coop-career: expect-no-resync critical=0
+[12:10:59.283] PASS 78 coop-career: expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[12:10:59.316] STEP 79 (line 102): coop-career: barrier career-final timeout=300
+[12:11:00.384] PASS 79 coop-career: barrier career-final timeout=300 [1.1 s] :: barrier 'coop-career/career-final' reached by 2 copies after 1.1 s
+[12:11:00.417] STEP 80 (line 17): quit
+[12:11:00.720] PASS 80 quit [0.3 s] :: quitting the game (every client is past barrier 'coop-career/career-final')
+[12:11:00.722] TIMING load=1.2 first-step=4.2 level=34.7 session=45.5 join=- end=182.9 steps=178.6
+[12:11:00.723] TIMING slowest 60.9 s: 65 coop-career: barrier accepted timeout=300 | 30.0 s: 2 [host] load-level 906 timeout=300 | 22.0 s: 66 coop-career: [host] wait-days 2 timeout=300 | 10.7 s: 4 [host] wait-session timeout=900 | 6.7 s: 70 coop-career: [host] random-actions n=25 seed=201
+[12:11:00.723] AUTOTEST DONE pass=56 fail=1 skip=23

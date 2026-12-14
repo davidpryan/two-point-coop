@@ -1,0 +1,1 @@
+0.14.46 probe build 72313b9, results 20261214-120755-AB, copies A (host) and B (client), port 7787, -Net bad-link, level 906. FAIL: only A step 63 seed-objective threw InvalidCastException (LevelObjectiveNotificationUI.Setup). The earlier bad-link fixes work.
