@@ -1,1 +1,1 @@
-0.14.41 probe build 7dd2798, results 20261213-125410-AB, copies A (host) and B (client), port 7787, normal link. PASS
+0.14.46 probe build c1dd0ac, results 20261214-115307-AB, copies A (host) and B (client), port 7787, normal link. FAIL: one resync in block 10 (12:04:23, replay of MoveItem #334, unknown room 583); all 13 digest compares matched. This folder is overwritten: the older run is in the git history.
