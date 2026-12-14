@@ -361,3 +361,17 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - `speed 3` failed 3 times (the game stops at index 2): scenarios now use `speed max`.
 - Still to look at: B's "Destroy hasn't been called on CharacterAppearance" burst 8 s before the crash; the newest-item digest
   differing (A id 1606, B id 2663, same count); the Tiles_Flood patch refused at startup (307 applied, 1 failed).
+
+### Round 14 (2026-12-14): hire never completes; client crash on a second hire of the same applicant
+
+- museum-all with PR 219: B's hire no longer crashed, but n.staff stayed 0 on both copies for 120 s; then A hired the SAME
+  applicant and B crashed (coreclr 0x1d1fdd) within a second. "speed max" passed. The licence dialog did not appear.
+- Cause [xref]: a hire is two steps. CharacterLogic.OnStaffHire creates the StaffInstance, spawns it hidden and pushes a
+  CursorModePlaceCharacter on the local cursor; the staff member only joins StaffManager when dropped (PlaceInWorld raises
+  Staff/HireCompleted). Every copy that applied the hire got it stuck on its own cursor, the bot never dropped it, and the
+  applicant stayed in the pool, so it could be hired again while held.
+- Fix (HirePlace.cs): only the hiring player's copy runs the hire (the host checks and reserves the applicant for that player);
+  the drop goes out as op `hire.place` (applicant, x/y/z, zone) and every other copy runs the hire under the host's ids and
+  drops it there at once through the same cursor mode (SetPosition + PlaceInWorld). Reserved applicants cannot be hired by
+  anyone else (toast). The bot's `hire` step now drops the new staff member at its spawn point. The host logs every client
+  request it applies or refuses ("host applied request ...").
