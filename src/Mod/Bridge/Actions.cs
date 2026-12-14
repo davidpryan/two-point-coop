@@ -1056,7 +1056,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!room.IsOpen && !room.CanBeOpened()) { refuse = "training room cannot be opened"; return false; }
                 // StartTraining has no guard: a second course in a busy room (two players) replaced the teacher and kept the old pupils
                 if (!logic.IsAvailable) { refuse = "that training room is already in use"; return false; }
-                if (trainer.HasBeenFired() || trainees.Exists(t => t.HasBeenFired())) { refuse = "staff member is gone"; return false; }
+                if (IsLeaving(trainer) || trainees.Exists(t => IsLeaving(t))) { refuse = "that staff member is already leaving"; return false; }
             }
             logic.StartTraining(course, trainer, trainees);
             return true;

@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.53
+
+- Fired staff can no longer be put on a training course, sent on a break or fired again. This applies to the host's own clicks too; before, only client requests were checked. A fired janitor put on a course went from Fired to Trained when the course began, counted as staff again, and did so at a different moment on each copy (PC runs: "people.staff: host=36 here=37", up to 24 resyncs).
+
 ## Hospital 0.14.52
 
 - Diagnostics: when a compare fails on a staff key, each copy logs its staff roster (id, type, mode, pending mode change, leaving, held, salary), so the two logs show which staff member differs. A PC run resynced on "people.staff: host=43 here=42" and the logs couldn't say who.

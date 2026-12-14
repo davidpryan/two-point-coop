@@ -186,12 +186,39 @@ namespace TwoPointCoop.Mod.Bridge
                 if (Instance.Role == CoopRole.Host)
                 {
                     if (Instance.HostBlockedByLock(kind, args)) return true;   // a client is editing that room
+                    if (HostRefusesLeaving(kind, args)) return true;           // the host's own click on someone walking out
                     Instance.Raise(kind, args, blob, true); return false;
                 }
                 Instance.Raise(kind, args, blob, false);
                 return true;
             }
             catch (Exception ex) { Log.Error("Gate " + kind, ex); return false; }
+        }
+
+        /// <summary>Host: its own fire, break or training click on a staff member who is already leaving. Client requests get the same
+        /// refusal in Apply, but the host's own clicks run natively and were never checked. PC runs, coop-random-long on 0.14.52: the host fired a
+        /// janitor, then put them on a course as a pupil; when the course started, that copy's janitor went from Fired to Trained and
+        /// counted as staff again, at a different moment on each copy ("people.staff: host=36 here=37", 24 resyncs). The host's
+        /// repeated fires of one janitor also ran OnStaffFired's ~15 subscribers each time.</summary>
+        static bool HostRefusesLeaving(ActionKind kind, Dictionary<string, string> args)
+        {
+            if (kind != ActionKind.TrainStaff && kind != ActionKind.StaffBreak && kind != ActionKind.FireStaff) return false;
+            if (args == null) return false;
+            var ids = new List<string>();
+            string v;
+            if (args.TryGetValue("staff", out v)) ids.Add(v);
+            if (args.TryGetValue("trainer", out v)) ids.Add(v);
+            if (args.TryGetValue("trainees", out v)) ids.AddRange(v.Split(new[] { ',', '|' }, StringSplitOptions.RemoveEmptyEntries));
+            foreach (string id in ids)
+            {
+                Staff s = Instance.Find<Staff>(id);
+                if (s != null && IsLeaving(s))
+                {
+                    Log.Write("BRIDGE host " + kind + " not done: staff #" + id + " is already leaving");
+                    return true;
+                }
+            }
+            return false;
         }
 
         // ---- host state -------------------------------------------------------------------------------------------
