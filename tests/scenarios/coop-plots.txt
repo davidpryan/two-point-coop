@@ -14,53 +14,80 @@ section body
 [host] build-room GPOffice auto 5 5
 [host] place-item Reception auto 0
 [host] place-item Bench auto 0
-[host] buy-plot next critical=0
-[host] buy-plot next critical=0
 barrier setup timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0
 
-# ---------------- cycle 1: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
-# then build and move items at once, before the client's plot may have finished building
-[host] sell-plot empty critical=0
-[host] buy-plot next critical=0
-[host] build-room Toilets auto 4 4 critical=0
+
+# ---------------- cycle 1 (client buys): the three late-numbered rooms of coop-random-long (583, 454, 608) each followed a client's plot
+# purchase; then the host places and moves benches, naming the rebuilt hospital area
+[client] sell-plot empty critical=0
+barrier sold1 timeout=120
+[client] buy-plot next critical=0
+barrier bought1 timeout=120
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
 [client] move-item Bench timeout=30 critical=0
+[host] move-item Bench timeout=30 critical=0
 barrier cycle1 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
 
-# ---------------- cycle 2: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
-# then build and move items at once, before the client's plot may have finished building
+# ---------------- cycle 2 (host buys): sell an empty plot, buy it back and build on it at once, before the client's copy of the
+# plot may have finished building ("no built hospital plot under the footprint", 0.14.49)
 [host] sell-plot empty critical=0
 [host] buy-plot next critical=0
-[host] build-room Toilets auto 4 4 critical=0
+[host] build-room Toilets auto 4 4 plot=last critical=0
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
 [client] move-item Bench timeout=30 critical=0
 barrier cycle2 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
 
-# ---------------- cycle 3: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
-# then build and move items at once, before the client's plot may have finished building
-[host] sell-plot empty critical=0
-[host] buy-plot next critical=0
-[host] build-room Toilets auto 4 4 critical=0
+# ---------------- cycle 3 (client buys): the three late-numbered rooms of coop-random-long (583, 454, 608) each followed a client's plot
+# purchase; then the host places and moves benches, naming the rebuilt hospital area
+[client] sell-plot empty critical=0
+barrier sold3 timeout=120
+[client] buy-plot next critical=0
+barrier bought3 timeout=120
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
 [client] move-item Bench timeout=30 critical=0
+[host] move-item Bench timeout=30 critical=0
 barrier cycle3 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
 
-# ---------------- cycle 4: sell an empty plot and buy one back (rebuilds hospital areas: new Room objects the host numbers late),
-# then build and move items at once, before the client's plot may have finished building
+# ---------------- cycle 4 (host buys): sell an empty plot, buy it back and build on it at once, before the client's copy of the
+# plot may have finished building ("no built hospital plot under the footprint", 0.14.49)
 [host] sell-plot empty critical=0
 [host] buy-plot next critical=0
-[host] build-room Toilets auto 4 4 critical=0
+[host] build-room Toilets auto 4 4 plot=last critical=0
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
 [client] move-item Bench timeout=30 critical=0
 barrier cycle4 timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+
+# ---------------- cycle 5 (client buys): the three late-numbered rooms of coop-random-long (583, 454, 608) each followed a client's plot
+# purchase; then the host places and moves benches, naming the rebuilt hospital area
+[client] sell-plot empty critical=0
+barrier sold5 timeout=120
+[client] buy-plot next critical=0
+barrier bought5 timeout=120
+[host] place-item Bench auto 0 critical=0
+[host] move-item Bench timeout=30 critical=0
+[client] move-item Bench timeout=30 critical=0
+[host] move-item Bench timeout=30 critical=0
+barrier cycle5 timeout=180
+expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+
+# ---------------- cycle 6 (host buys): sell an empty plot, buy it back and build on it at once, before the client's copy of the
+# plot may have finished building ("no built hospital plot under the footprint", 0.14.49)
+[host] sell-plot empty critical=0
+[host] buy-plot next critical=0
+[host] build-room Toilets auto 4 4 plot=last critical=0
+[host] place-item Bench auto 0 critical=0
+[host] move-item Bench timeout=30 critical=0
+[client] move-item Bench timeout=30 critical=0
+barrier cycle6 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
 
 [host] wait-seconds 5

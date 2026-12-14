@@ -260,6 +260,13 @@ namespace TwoPointCoop.Mod.Bot
             if (def == null) return StepResult.Fail("unknown room type '" + s.Arg(0) + "'; see dump-defs");
             bool overlap = s.Arg(1).ToLowerInvariant() == "overlap";   // anchor of the first built room: a deliberate bad request
             bool auto = s.Arg(1).ToLowerInvariant() == "auto";
+            // plot=last: auto spots only inside the plot this bot bought last (a build on a just-bought plot: PC run, 0.14.49 resync)
+            _autoArea = null;
+            if (s.Opt("plot", "") == "last")
+            {
+                if (!EconomyOps.LastBoughtArea.HasValue) return StepResult.Skip("plot=last: this copy's bot has bought no plot");
+                _autoArea = EconomyOps.LastBoughtArea;
+            }
             bool force = overlap || s.Opt("force") == "1";              // skip the local validity checks and send the request anyway
             bool client = TwoPointCoop.Mod.Bridge.GameBridge.ClientLive;   // client: the accept becomes a request (Bridge_TransitionToNullState)
             int x = 0, z = 0, w, h;
@@ -387,6 +394,7 @@ namespace TwoPointCoop.Mod.Bot
                         {
                             long key = PlaceKey(mapNo, new GridCoord(gx, gz));
                             if ((pass == 0) != (key >= from)) continue;
+                            if (_autoArea.HasValue && !(_autoArea.Value.IsInBounds(new GridCoord(gx, gz)) && _autoArea.Value.IsInBounds(new GridCoord(gx + w - 1, gz + h - 1)))) continue;
                             if (!MostlyIndoor(hm, gx, gz, w, h)) continue;
                             if (++tries > 600) return false;
                             if (PlaceBlueprintAt(l, bp, gx, gz, w, h)) { if (skip-- > 0) continue; ox = gx; oz = gz; _lastBlueprint[size] = key; return true; }
@@ -397,6 +405,7 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         static readonly Dictionary<string, long> _lastBlueprint = new Dictionary<string, long>();
+        static GridBounds? _autoArea;   // build-room plot=last
 
         static bool MostlyIndoor(HospitalMap hm, int gx, int gz, int w, int h)
         {
