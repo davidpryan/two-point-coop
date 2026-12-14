@@ -385,7 +385,20 @@ namespace TpmCoop.Testing
             if (c.State.ContainsKey("before"))
             {
                 long before = c.Get<long>("before");
-                c.Note = "n.staff " + staff + ", was " + before;
+                // The hire puts the new staff member on this copy's cursor (on a client once the host has answered); drop it where
+                // the game spawned it, as a player's click would. The drop is what adds it to the museum (and goes out as hire.place).
+                if (!c.State.ContainsKey("dropped"))
+                {
+                    var cm = CursorManager.Instance;
+                    var pm = cm != null ? HirePlace.FindMode(cm, null, true) : null;
+                    if (pm != null)
+                    {
+                        pm.SetPosition(pm.OriginalPosition);
+                        pm.PlaceInWorld(false);
+                        c.State["dropped"] = true;
+                    }
+                }
+                c.Note = "n.staff " + staff + ", was " + before + (c.State.ContainsKey("dropped") ? ", dropped" : ", waiting for the staff member on the cursor");
                 return staff > before ? StepResult.Pass("n.staff " + before + " -> " + staff) : StepResult.Pending;
             }
             var m = JobApplicantManager.Instance;
@@ -396,7 +409,9 @@ namespace TpmCoop.Testing
             {
                 if (want >= 0 && i != want) continue;
                 var l = m.Pools[i].Applicants;
-                if (l != null && l.Count > 0) a = l[0];
+                if (l == null) continue;
+                foreach (var x in l)   // not one that a player is still placing (it is still in the pool until dropped)
+                    if (x != null && HirePlace.ReservedBy(StaffSync.ApplicantKey(x)) < 0) { a = x; break; }
             }
             if (a == null) { c.Note = "no applicants yet in " + (want >= 0 ? "pool " + want : m.Pools.Count + " pool(s)"); return StepResult.Pending; }
             if (staff < 0) { c.Note = "no n.staff in the digest yet"; return StepResult.Pending; }

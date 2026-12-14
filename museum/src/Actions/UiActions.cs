@@ -633,7 +633,7 @@ namespace TpmCoop
     /// op char.drop: who, x, y, z, zone. The dropping player's copy keeps its own drop (the hand cursor cannot be cancelled
     /// halfway); every other copy warps the character there and raises Dropped [guess: the listeners read the character's
     /// position, not cursor state]. A staff zone chosen by the drop is assigned too. Hires placed from the applicant list are
-    /// left to the hire sync (JobApplicant set).</summary>
+    /// sent as op hire.place (HirePlace).</summary>
     public static class CharDrop
     {
         public static void Register() { ActionRegistry.OnOp("char.drop", Sys.H(Apply)); }
@@ -661,10 +661,11 @@ namespace TpmCoop
     {
         static void Postfix(TPS.Game.CursorModePlaceCharacter __instance, bool placeInOriginal)
         {
-            if (placeInOriginal || !Sys.Active) return;
+            if (!Sys.Active) return;
             try
             {
-                if (__instance.JobApplicant != null) return;
+                if (__instance.JobApplicant != null) { HirePlace.Placed(__instance); return; }   // a new hire: every copy hires and drops it
+                if (placeInOriginal) return;
                 var c = __instance.Character;
                 if (c == null) return;
                 long id = GameIds.HostId(c);

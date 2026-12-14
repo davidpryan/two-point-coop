@@ -35,7 +35,8 @@ namespace TpmCoop
     {
         public static void Register()
         {
-            ActionRegistry.On(ActionKind.HireStaff, Sys.H(ApplyHire));
+            ActionRegistry.On(ActionKind.HireStaff, Sys.H(HirePlace.ApplyHire));   // two-step hire: see HirePlace
+            HirePlace.Register();
             ActionRegistry.OnOp("staff.reject", Sys.H(ApplyReject));
             ActionRegistry.OnOp("staff.advert", Sys.H(ApplyAdvert));
             ActionRegistry.On(ActionKind.FireStaff, Sys.H(ApplyFire));
@@ -116,7 +117,7 @@ namespace TpmCoop
         }
 
         /// <summary>The applicant an action names; checks the name so a stale index never picks someone else.</summary>
-        static JobApplicant FindApplicant(PlayerAction a, out string refuse)
+        internal static JobApplicant FindApplicant(PlayerAction a, out string refuse)
         {
             refuse = null;
             var ls = List(Pool(Sys.I(a.Get("pool"), -1)), Sys.I(a.Get("list")));
@@ -333,20 +334,10 @@ namespace TpmCoop
 
         // ================================================================ hire / reject / advert
 
-        static void RaiseHire(JobApplicant a)
+        internal static void RaiseHire(JobApplicant a)
         {
             var e = new TPS.Game.GameEvent.Staff.Hire(); e.JobApplicant = a;
             GameEv.Raise(e);
-        }
-
-        static bool ApplyHire(PlayerAction a, bool replay, out string refuse)
-        {
-            var ap = FindApplicant(a, out refuse);
-            if (ap == null) return false;
-            var jm = JobApplicantManager.Instance;
-            if (!replay && jm != null && !jm.CanSpawnMoreStaff) { refuse = "the museum cannot take more staff"; return false; }
-            RaiseHire(ap);
-            return true;
         }
 
         static bool ApplyReject(PlayerAction a, bool replay, out string refuse)
@@ -392,7 +383,7 @@ namespace TpmCoop
             try { return NameKey(s.CharacterName); } catch (Exception) { return ""; }
         }
 
-        static string ApplicantKey(JobApplicant a) { try { return a == null ? "" : NameKey(a.Name); } catch (Exception) { return ""; } }
+        internal static string ApplicantKey(JobApplicant a) { try { return a == null ? "" : NameKey(a.Name); } catch (Exception) { return ""; } }
 
         /// <summary>CharacterLogic.OnStaffHire prefix. Returns false to hold the hire (client, host counter not known yet).</summary>
         internal static bool HirePrefix(JobApplicant ap, out IDisposable pin, out long hostNext)
@@ -522,7 +513,16 @@ namespace TpmCoop
             if (_expect.Count > 64) _expect.Clear();
         }
 
-        internal static void ResetHires() { _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; }
+        internal static void ResetHires() { _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; HirePlace.Reset(); }
+
+        /// <summary>The host's id counter for this applicant's hire (decision staff.hire), once; 0 if it has not arrived.</summary>
+        internal static long TakeHostCounter(string key)
+        {
+            long nid;
+            if (key == null || !_hireNid.TryGetValue(key, out nid)) return 0;
+            _hireNid.Remove(key);
+            return nid;
+        }
 
         // ================================================================ fire
 
@@ -711,6 +711,13 @@ namespace TpmCoop
             {
                 var a = __instance.JobApplicant;
                 var args = a != null ? StaffSync_Args(a) : null;
+                int by = a != null ? HirePlace.ReservedBy(StaffSync.ApplicantKey(a)) : -1;
+                var br = MuseumBridge.Instance;
+                if (by >= 0 && br != null && by != br.LocalPlayer)
+                {
+                    Ui.CoopUi.Toast("Another player is placing that applicant", ToastKind.Warn);
+                    return false;
+                }
                 if (args == null)
                 {
                     // an applicant in no shared pool (Twitch viewer staff, or one this copy made itself): it exists on this copy only
@@ -722,7 +729,9 @@ namespace TpmCoop
                     CoopPlugin.Say("[coop] host hired an applicant that is in no shared pool (Twitch?): clients will not get this staff member");
                     return true;
                 }
-                return !Sys.Capture(ActionKind.HireStaff, args);
+                bool skip = Sys.Capture(ActionKind.HireStaff, args);
+                if (!skip && Runner.IsHost && br != null) HirePlace.Reserve(StaffSync.ApplicantKey(a), br.LocalPlayer);   // on our cursor until dropped
+                return !skip;
             }
             catch (Exception ex) { CoopPlugin.Error("hire intercept", ex); return true; }
         }

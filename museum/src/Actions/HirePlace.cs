@@ -1,0 +1,191 @@
+extern alias unitycore;
+using System;
+using System.Collections.Generic;
+using TPS.Game;
+using TwoPointCoop.Core.Coop;
+
+namespace TpmCoop
+{
+    /// <summary>Hiring is two steps in the game: the CV's Hire button raises Staff/Hire, whose listener CharacterLogic.OnStaffHire
+    /// creates the StaffInstance, spawns it hidden and pushes a CursorModePlaceCharacter onto the LOCAL cursor [xref]; the staff
+    /// member only joins the museum (StaffManager.Staff, Staff/HireCompleted) when the player drops it (PlaceInWorld).
+    ///
+    /// Live 2026-12-14 (museum-all round 14): every copy that applied a hire got the new staff member stuck on its own cursor, so
+    /// nobody was ever hired (n.staff stayed 0), and the same applicant could then be hired again while still on a cursor, which
+    /// crashed the client.
+    ///
+    /// Now: only the hiring player's copy runs the hire when it is requested (the host checks it and reserves the applicant for
+    /// that player; a client's own request runs the hire when it comes back). When that player drops the staff member,
+    /// op hire.place (applicant + where) goes out; every other copy then runs the same hire under the host's ids and drops it at
+    /// once at that spot through the same cursor mode (SetPosition + PlaceInWorld), so the game's own placement code runs
+    /// everywhere. The mode is only on another player's cursor between the hire and the drop (normally the same frame; at most
+    /// <see cref="PlaceSeconds"/> if the game pushes cursor modes a frame later). Not live-tested.</summary>
+    public static class HirePlace
+    {
+        const float ReserveSeconds = 180f, PlaceSeconds = 5f;
+        sealed class Res { public int Player; public float At; }
+        sealed class Pending { public string Key; public unitycore::UnityEngine.Vector3 Pos; public int Zone; public float At; }
+        static readonly Dictionary<string, Res> _reserved = new Dictionary<string, Res>(StringComparer.Ordinal);
+        static readonly List<Pending> _pending = new List<Pending>();
+        static bool _tick;
+
+        public static void Register()
+        {
+            ActionRegistry.OnOp("hire.place", Sys.H(ApplyPlace));
+        }
+
+        internal static void Reset() { _reserved.Clear(); _pending.Clear(); }
+
+        // ---- reservations: an applicant on some player's cursor cannot be hired by anyone else
+
+        internal static void Reserve(string key, int player)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            _reserved[key] = new Res { Player = player, At = Sys.Now };
+        }
+
+        internal static void Unreserve(string key) { if (key != null) _reserved.Remove(key); }
+
+        /// <summary>The player who has this applicant on their cursor, or -1.</summary>
+        internal static int ReservedBy(string key)
+        {
+            Res r;
+            if (string.IsNullOrEmpty(key) || !_reserved.TryGetValue(key, out r)) return -1;
+            if (Sys.Now - r.At > ReserveSeconds || Sys.Now < r.At) { _reserved.Remove(key); return -1; }   // cancelled or lost: free again
+            return r.Player;
+        }
+
+        /// <summary>HireStaff handler body. Host for a client: check and reserve, the requester hires on its own copy. Replay: our
+        /// own request runs the game's hire (onto our cursor); someone else's only reserves until their hire.place.</summary>
+        internal static bool ApplyHire(PlayerAction a, bool replay, out string refuse)
+        {
+            var ap = StaffSync.FindApplicant(a, out refuse);
+            if (ap == null) return false;
+            string key = StaffSync.ApplicantKey(ap);
+            var b = MuseumBridge.Instance;
+            bool mine = b != null && a.Player == b.LocalPlayer;
+            if (!replay)
+            {
+                var jm = JobApplicantManager.Instance;
+                if (jm != null && !jm.CanSpawnMoreStaff) { refuse = "the museum cannot take more staff"; return false; }
+                int by = ReservedBy(key);
+                if (by >= 0 && by != a.Player) { refuse = "another player is placing that applicant"; return false; }
+            }
+            if (mine) { Unreserve(key); StaffSync.RaiseHire(ap); }
+            else Reserve(key, a.Player);
+            return true;
+        }
+
+        // ---- the drop
+
+        /// <summary>CursorModePlaceCharacter.PlaceInWorld postfix for a new hire (JobApplicant set): send where it was dropped.</summary>
+        internal static void Placed(CursorModePlaceCharacter m)
+        {
+            var ap = m.JobApplicant;
+            var c = m.Character;
+            if (ap == null || c == null) return;
+            Unreserve(StaffSync.ApplicantKey(ap));
+            var args = Staff_Hire.StaffSync_Args(ap);
+            if (args == null) return;   // an applicant in no shared pool (Twitch): local only
+            var p = c.Position;
+            int zone = -1;
+            try { zone = m._dropStaffZoneID; } catch (Exception) { }
+            var all = new List<string>(args);
+            all.AddRange(new[] { "x", Sys.S(p.x), "y", Sys.S(p.y), "z", Sys.S(p.z), "zone", Sys.S(zone) });
+            Sys.Op("hire.place", all.ToArray());
+        }
+
+        static bool ApplyPlace(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var b = MuseumBridge.Instance;
+            var ap = StaffSync.FindApplicant(a, out refuse);
+            string key = ap != null ? StaffSync.ApplicantKey(ap) : a.Get("name");
+            Unreserve(key);
+            if (b != null && a.Player == b.LocalPlayer) { refuse = null; return true; }   // our own drop already happened here
+            if (ap == null) return false;
+            var cm = CursorManager.Instance;
+            if (cm == null) { refuse = "no cursor manager"; return false; }
+            if (FindMode(cm, key, false) != null) { refuse = "that applicant is already on this copy's cursor"; return false; }
+
+            var pend = new Pending
+            {
+                Key = key, At = Sys.Now, Zone = Sys.I(a.Get("zone"), -1),
+                Pos = new unitycore::UnityEngine.Vector3(Sys.F(a.Get("x")), Sys.F(a.Get("y")), Sys.F(a.Get("z"))),
+            };
+            long nid = replay ? StaffSync.TakeHostCounter(key) : 0;
+            using (nid > 0 ? GameIds.PinCounter(nid) : GameIds.Pin(a))
+            {
+                var e = new GameEvent.Staff.Hire(); e.JobApplicant = ap;
+                GameEv.RaiseImmediate(e);   // CharacterLogic.OnStaffHire: the StaffInstance (host's id) and its cursor mode
+            }
+            if (!TryDrop(pend))
+            {
+                _pending.Add(pend);
+                if (!_tick) { _tick = true; Sys.OnTick(Tick); }
+                CoopPlugin.Say("[coop] hire.place " + key + ": waiting for the cursor mode");
+            }
+            return true;
+        }
+
+        static void Tick()
+        {
+            if (_pending.Count == 0) return;
+            for (int i = _pending.Count - 1; i >= 0; i--)
+            {
+                var p = _pending[i];
+                bool done = false;
+                try { done = TryDrop(p); } catch (Exception ex) { CoopPlugin.Error("hire.place drop", ex); done = true; }
+                if (done) { _pending.RemoveAt(i); continue; }
+                if (Sys.Now - p.At > PlaceSeconds || Sys.Now < p.At)
+                {
+                    _pending.RemoveAt(i);
+                    CoopPlugin.Say("[coop] hire.place " + p.Key + ": no cursor mode for it after " + PlaceSeconds + " s; the staff member is not placed on this copy");
+                }
+            }
+        }
+
+        /// <summary>Drops the new staff member at the hiring player's spot through its own cursor mode, if that mode is the active
+        /// one (PlaceInWorld pops the active mode, so it must be ours).</summary>
+        static bool TryDrop(Pending p)
+        {
+            var cm = CursorManager.Instance;
+            if (cm == null) return false;
+            var m = FindMode(cm, p.Key, true);
+            if (m == null) return false;
+            bool was = MuseumBridge.Applying;
+            MuseumBridge.Applying = true;   // no second hire.place from our own PlaceInWorld postfix
+            try
+            {
+                m.SetPosition(p.Pos);
+                m.PlaceInWorld(false);
+                var s = m.Character != null ? m.Character.TryCast<StaffInstance>() : null;
+                if (s != null && p.Zone > 0) s.AssignZoneID(p.Zone, true);
+            }
+            finally { MuseumBridge.Applying = was; }
+            CoopPlugin.Say("[coop] hire.place " + p.Key + ": placed");
+            return true;
+        }
+
+        /// <summary>The CursorModePlaceCharacter holding this applicant: the active mode only, or anywhere on the stack.</summary>
+        internal static CursorModePlaceCharacter FindMode(CursorManager cm, string key, bool activeOnly)
+        {
+            var top = cm._mode != null ? cm._mode.TryCast<CursorModePlaceCharacter>() : null;
+            if (Holds(top, key)) return top;
+            if (activeOnly || cm._modeStack == null) return null;
+            foreach (var mode in cm._modeStack)
+            {
+                var pc = mode != null ? mode.TryCast<CursorModePlaceCharacter>() : null;
+                if (Holds(pc, key)) return pc;
+            }
+            return null;
+        }
+
+        static bool Holds(CursorModePlaceCharacter m, string key)
+        {
+            if (m == null) return false;
+            var ap = m.JobApplicant;
+            return ap != null && (key == null || StaffSync.ApplicantKey(ap) == key);
+        }
+    }
+}
