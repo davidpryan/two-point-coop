@@ -298,7 +298,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (e == null) return 0;
             int id = Ids.IdOf(e);
-            if (id == 0 && Role == Core.Coop.Role.Host) id = Ids.Assign(e);
+            if (id == 0 && Role == Core.Coop.Role.Host) { id = Ids.Assign(e); var room = e as Room; if (room != null) AnnounceRoomId(room, id); }   // src/Mod/Bridge/RoomIds.cs
             return id;
         }
 

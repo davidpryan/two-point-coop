@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.49
+
+- The host now announces each room the moment it numbers one, with the room type and a cell inside the room, and clients bind their own copy of that room. Rebuilt hospital areas used to stay unnumbered on clients until an action named them, which caused resyncs or an extra room in the host's compare lists (PC run, coop-random-long: whocanuse host 66 rooms, client 65).
+
 ## Hospital 0.14.48
 
 - A moved item no longer forces a resync when the host has renumbered the hospital area it sits in while the client still knows that area by its old number. The client now finds the room by the item's position and type and takes the host's number for it. Before, it refused because the room already had a number. Each failed lookup now logs why.
