@@ -80,6 +80,9 @@ namespace TwoPointCoop.Mod.Bot
             return false;
         }
 
+        /// <summary>The area of the plot this copy's bot bought last, or null (build-room plot=last).</summary>
+        internal static GridBounds? LastBoughtArea;
+
         // ---------------------------------------------------------------- buy-plot [index|next]
         public static StepResult BuyPlot(StepLine s)
         {
@@ -90,6 +93,8 @@ namespace TwoPointCoop.Mod.Bot
             else if (!int.TryParse(a, out idx)) return StepResult.Fail("usage: buy-plot [index|next]");
             if (idx < 0 || idx >= plots.Count) return StepResult.Skip("no purchasable plot (all bought, or '" + a + "' out of range)");
             if (plots[idx].Bought) return StepResult.Fail("plot " + idx + " is already bought");
+            // the plot's own area while it is unbought (its own unbuilt map): "build-room ... plot=last" builds inside it
+            try { var fp = plots[idx].HospitalMap == null ? null : plots[idx].HospitalMap.FloorPlan; LastBoughtArea = fp == null ? (GridBounds?)null : fp.WorldBounds; } catch (Exception) { LastBoughtArea = null; }
             plots[idx].Buy();   // Bridge_PlotBuy
             return StepResult.Pass(ActionOps.Sent("buy plot " + idx));
         }

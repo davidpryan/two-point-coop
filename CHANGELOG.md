@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.51
+
+- Test tooling: build-room plot=last builds inside the plot the bot just bought. coop-plots now has the client buy plots back in some cycles, followed by host item moves, and builds on the newly bought plot in the others. Its first run hit neither bug it targets.
+
 ## Hospital 0.14.50
 
 - A room the host builds right after buying a plot no longer forces a resync. Each copy builds a bought plot on its own clock, and a client could receive the build before its own plot had finished (PC run, coop-random-long: "no built hospital plot under the footprint"). The client now finishes building its bought plots and replays the room. The refusal message also names the room's real first tile now.
