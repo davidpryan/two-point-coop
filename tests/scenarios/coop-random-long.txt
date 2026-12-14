@@ -29,6 +29,10 @@ section body   # what "include coop-random-long" takes
 [host] fill-applicants Doctor 2 critical=0
 [host] hire Doctor room=Research timeout=300 critical=0
 [host] hire Doctor room=Training timeout=300 critical=0
+# a second training room: with one, train-staff found "no available training room" 11 of 12 times (PC run, 0.14.44)
+[host] build-room Training auto 6 6 critical=0
+[host] fill-applicants Doctor 1 critical=0
+[host] hire Doctor room=Training timeout=300 critical=0
 [host] fill-applicants Assistant 1 critical=0
 [host] hire Assistant room=Marketing timeout=300 critical=0
 [host] ready-promotion Doctor critical=0
@@ -75,6 +79,7 @@ edit-room GPOffice cancel critical=0
 barrier r4-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 
+[host] ready-promotion Doctor critical=0
 [host] random-actions n=50 seed=105
 [client] random-actions n=50 seed=105
 barrier r5 timeout=2400
@@ -111,6 +116,7 @@ edit-room GPOffice cancel critical=0
 barrier r8-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 
+[host] ready-promotion Doctor critical=0
 [host] random-actions n=50 seed=109
 [client] random-actions n=50 seed=109
 barrier r9 timeout=2400

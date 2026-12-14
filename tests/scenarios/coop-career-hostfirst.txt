@@ -1,0 +1,17 @@
+# Two copies: A=host, B=client. coop-career with the other order for the level's welcome message: the HOST closes its copy first, so the
+# client's copy must close by itself (decision "lsmsg", src/Mod/Bridge/LevelMessages.cs) and both level scripts go on together. Then the
+# whole coop-career body. Needs career-prep on B once. Run: .\run-autotest.ps1 -Scenario coop-career-hostfirst -Names A,B -Deploy -Port 7787
+# -TimeoutMinutes 50. Worth a run with -Net bad-link too.
+log coop-career-hostfirst starting as %role
+[host] load-level 906 timeout=300
+[host] wait-until in-level timeout=120
+[host] wait-session timeout=900
+[client] wait-session timeout=900 critical=1
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+[host] close-level-message wait=30 expect=either critical=0
+[host] wait-seconds 5
+barrier lsmsg timeout=300
+expect-same-digest keys=objectives timeout=90 critical=0
+include coop-career
+quit
