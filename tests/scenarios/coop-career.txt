@@ -81,6 +81,8 @@ expect-same-digest keys=balance,world.plots timeout=60 critical=0
 [host] speed 3
 [host] seed-objective critical=0
 [client] accept-objective wait=60 timeout=120 expect=either critical=0
+# the host's wait-days answers any open message with its default (accept): it must wait until the client has answered
+barrier accepted timeout=300
 [host] wait-days 2 timeout=300
 barrier offers timeout=900
 expect-same-digest keys=objectives,balance timeout=90 critical=0
