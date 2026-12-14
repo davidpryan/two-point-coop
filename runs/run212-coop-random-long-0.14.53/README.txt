@@ -1,0 +1,1 @@
+Run 212: coop-random-long, normal link, probe b04b451 (0.14.53). FAIL: 1 resync. Host sold bench 283 while the client had a move of it in flight; client hospital-items 16, host 15. Leaving-staff guard worked 14 times; no staff mismatch.
