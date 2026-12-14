@@ -1,1 +1,1 @@
-0.14.50 probe build a1eb64c, results 20261214-132728-AB, copies A (host) and B (client), port 7787, normal link. Runner result: Results in F:\tph-coop-test\results\20261214-132728-AB RESULT: PASS
+0.14.51 probe build e8c0208 (reworked coop-plots), results 20261214-134559-AB, copies A (host) and B (client), port 7787, normal link. FAIL: only A steps 24 and 42 (build-room Toilets plot=last on plots 11 and 9: no valid 4x4 tiles); plot 7 passed at -6,-11. No resync, no room announcements, every bench action room=1. The 0.14.50 run is in the git history.

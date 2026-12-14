@@ -1,107 +1,155 @@
-﻿[13:27:42.234] AUTOTEST START scenario=coop-plots role=Client game=1.30.0 time=2026-12-14T13:27:42
-[13:27:42.237] SCENARIO coop-plots from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-plots.txt, 53 steps
-[13:27:42.238] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
-[13:27:45.245] SKIP 1 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
-[13:27:45.246] SKIP 2 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
-[13:27:45.246] SKIP 3 [host] wait-session timeout=600 :: role filter [host] does not match Client
-[13:27:45.247] STEP 4 (line 9): [client] wait-session timeout=600
-[13:28:15.726] UI toast: Good Joined the host's game as player 2
-[13:28:15.897] PASS 4 [client] wait-session timeout=600 [30.6 s] :: joined as player 1, in level 915
-[13:28:15.904] STEP 5 (line 10): [client] wait-until in-level timeout=300
-[13:28:15.904] PASS 5 [client] wait-until in-level timeout=300
-[13:28:15.937] STEP 6 (line 11): barrier joined timeout=600
-[13:28:15.972] PASS 6 barrier joined timeout=600 :: barrier 'joined' released by the host after 0.0 s
-[13:28:16.003] SKIP 7 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
-[13:28:16.003] SKIP 8 [host] place-item Reception auto 0 :: role filter [host] does not match Client
-[13:28:16.003] SKIP 9 [host] place-item Bench auto 0 :: role filter [host] does not match Client
-[13:28:16.005] SKIP 10 [host] buy-plot next critical=0 :: role filter [host] does not match Client
-[13:28:16.005] SKIP 11 [host] buy-plot next critical=0 :: role filter [host] does not match Client
-[13:28:16.005] STEP 12 (line 19): barrier setup timeout=180
-[13:28:16.410] UI feed: A built a GP's Office
-[13:28:17.690] UI feed: A placed a Reception
-[13:28:17.961] UI feed: A placed a Bench
-[13:28:18.041] PASS 12 barrier setup timeout=180 [2.0 s] :: barrier 'setup' released by the host after 2.0 s
-[13:28:18.074] STEP 13 (line 20): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0
-[13:28:18.197] UI feed: A sold a plot
-[13:28:18.282] UI feed: A bought a plot
-[13:28:18.972] UI feed: A built Toilets
-[13:28:19.000] UI feed: A placed a Bench
-[13:28:19.040] UI feed: A moved the Bench
-[13:28:19.350] PASS 13 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0 [1.3 s] :: matches host at #13 (rooms,whocanuse,world.plots,world.rooms,world.items,balance) after 3 ask(s), 1.3 s
-[13:28:19.382] SKIP 14 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
-[13:28:19.382] SKIP 15 [host] buy-plot next critical=0 :: role filter [host] does not match Client
-[13:28:19.383] SKIP 16 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
-[13:28:19.383] SKIP 17 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
-[13:28:19.383] SKIP 18 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
-[13:28:19.384] STEP 19 (line 29): [client] move-item Bench timeout=30 critical=0
-[13:28:19.440] PASS 19 [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,1 after 1 pickup(s)
-[13:28:19.466] STEP 20 (line 30): barrier cycle1 timeout=180
-[13:28:19.554] UI feed: B moved the Bench
-[13:28:19.554] PASS 20 barrier cycle1 timeout=180 [0.1 s] :: barrier 'cycle1' released by the host after 0.1 s
-[13:28:19.651] UI feed: A sold a plot
-[13:28:19.717] UI feed: A bought a plot
-[13:28:19.718] STEP 21 (line 31): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
-[13:28:20.541] UI feed: A built Toilets
-[13:28:20.558] UI feed: A placed a Bench
-[13:28:20.599] UI feed: A moved the Bench
-[13:28:20.904] PASS 21 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 [1.2 s] :: matches host at #20 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 3 ask(s), 1.2 s
-[13:28:20.938] SKIP 22 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
-[13:28:20.939] SKIP 23 [host] buy-plot next critical=0 :: role filter [host] does not match Client
-[13:28:20.939] SKIP 24 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
-[13:28:20.939] SKIP 25 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
-[13:28:20.939] SKIP 26 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
-[13:28:20.940] STEP 27 (line 40): [client] move-item Bench timeout=30 critical=0
-[13:28:20.974] PASS 27 [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,-1 after 1 pickup(s)
-[13:28:21.005] STEP 28 (line 41): barrier cycle2 timeout=180
-[13:28:21.063] UI feed: B moved the Bench
-[13:28:21.063] PASS 28 barrier cycle2 timeout=180 [0.1 s] :: barrier 'cycle2' released by the host after 0.1 s
-[13:28:21.071] STEP 29 (line 42): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
-[13:28:21.193] UI feed: A sold a plot
-[13:28:21.272] UI feed: A bought a plot
-[13:28:21.630] UI feed: A built Toilets
-[13:28:21.647] UI feed: A placed a Bench
-[13:28:21.685] UI feed: A moved the Bench
-[13:28:22.025] PASS 29 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 [1.0 s] :: matches host at #28 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 3 ask(s), 1.0 s
-[13:28:22.058] SKIP 30 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
-[13:28:22.059] SKIP 31 [host] buy-plot next critical=0 :: role filter [host] does not match Client
-[13:28:22.059] SKIP 32 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
-[13:28:22.059] SKIP 33 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
-[13:28:22.059] SKIP 34 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
-[13:28:22.060] STEP 35 (line 51): [client] move-item Bench timeout=30 critical=0
-[13:28:22.097] PASS 35 [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)
-[13:28:22.127] STEP 36 (line 52): barrier cycle3 timeout=180
-[13:28:22.226] UI toast: Error The host couldn't do that (move item): it can't go there
-[13:28:22.319] UI feed: A sold a plot
-[13:28:22.319] PASS 36 barrier cycle3 timeout=180 [0.2 s] :: barrier 'cycle3' released by the host after 0.2 s
-[13:28:22.327] STEP 37 (line 53): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
-[13:28:22.426] UI feed: A bought a plot
-[13:28:23.341] UI feed: A built Toilets
-[13:28:23.358] UI feed: A placed a Bench
-[13:28:23.398] UI feed: A moved the Bench
-[13:28:23.704] PASS 37 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 [1.4 s] :: matches host at #34 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 3 ask(s), 1.4 s
-[13:28:23.737] SKIP 38 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
-[13:28:23.737] SKIP 39 [host] buy-plot next critical=0 :: role filter [host] does not match Client
-[13:28:23.737] SKIP 40 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
-[13:28:23.737] SKIP 41 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
-[13:28:23.737] SKIP 42 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
-[13:28:23.738] STEP 43 (line 62): [client] move-item Bench timeout=30 critical=0
-[13:28:23.774] PASS 43 [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)
-[13:28:23.805] STEP 44 (line 63): barrier cycle4 timeout=180
-[13:28:23.861] UI feed: B moved the Bench
-[13:28:23.861] PASS 44 barrier cycle4 timeout=180 [0.1 s] :: barrier 'cycle4' released by the host after 0.1 s
-[13:28:23.870] STEP 45 (line 64): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
-[13:28:23.903] PASS 45 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: matches host at #36 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 1 ask(s), 0.0 s
-[13:28:23.937] SKIP 46 [host] wait-seconds 5 :: role filter [host] does not match Client
-[13:28:23.937] STEP 47 (line 67): barrier end timeout=180
-[13:28:28.903] PASS 47 barrier end timeout=180 [5.0 s] :: barrier 'end' released by the host after 5.0 s
-[13:28:28.937] STEP 48 (line 68): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
-[13:28:28.971] PASS 48 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: matches host at #37 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 1 ask(s), 0.0 s
-[13:28:29.004] STEP 49 (line 69): expect-no-resync critical=0
-[13:28:29.005] PASS 49 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
-[13:28:29.037] STEP 50 (line 71): barrier done timeout=300
-[13:28:29.070] PASS 50 barrier done timeout=300 :: barrier 'done' released by the host after 0.0 s
-[13:28:29.104] STEP 51 (line 72): [client] quit
-[13:28:29.104] PASS 51 [client] quit :: quitting the game
-[13:28:29.105] TIMING load=1.2 first-step=4.2 level=35.4 session=35.4 join=- end=48.1 steps=43.9
-[13:28:29.107] TIMING slowest 30.6 s: 4 [client] wait-session timeout=600 | 5.0 s: 47 barrier end timeout=180 | 2.0 s: 12 barrier setup timeout=180 | 1.4 s: 37 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 | 1.3 s: 13 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0
-[13:28:29.107] AUTOTEST DONE pass=22 fail=0 skip=29
+﻿[13:46:12.539] AUTOTEST START scenario=coop-plots role=Client game=1.30.0 time=2026-12-14T13:46:12
+[13:46:12.541] SCENARIO coop-plots from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-plots.txt, 73 steps
+[13:46:12.542] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[13:46:15.568] SKIP 1 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[13:46:15.569] SKIP 2 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[13:46:15.569] SKIP 3 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[13:46:15.570] STEP 4 (line 9): [client] wait-session timeout=600
+[13:46:46.850] UI toast: Good Joined the host's game as player 2
+[13:46:47.021] PASS 4 [client] wait-session timeout=600 [31.5 s] :: joined as player 1, in level 915
+[13:46:47.050] STEP 5 (line 10): [client] wait-until in-level timeout=300
+[13:46:47.052] PASS 5 [client] wait-until in-level timeout=300
+[13:46:47.083] STEP 6 (line 11): barrier joined timeout=600
+[13:46:47.118] PASS 6 barrier joined timeout=600 :: barrier 'joined' released by the host after 0.0 s
+[13:46:47.152] SKIP 7 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:46:47.153] SKIP 8 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:46:47.153] SKIP 9 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[13:46:47.153] STEP 10 (line 17): barrier setup timeout=180
+[13:46:47.526] UI feed: A built a GP's Office
+[13:46:48.841] UI feed: A placed a Reception
+[13:46:49.110] UI feed: A placed a Bench
+[13:46:49.111] PASS 10 barrier setup timeout=180 [2.0 s] :: barrier 'setup' released by the host after 2.0 s
+[13:46:49.125] STEP 11 (line 18): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0
+[13:46:49.165] PASS 11 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0 :: matches host at #8 (rooms,whocanuse,world.plots,world.rooms,world.items,balance) after 1 ask(s), 0.0 s
+[13:46:49.192] STEP 12 (line 23): [client] sell-plot empty critical=0
+[13:46:49.412] UI feed: B sold a plot
+[13:46:49.413] PASS 12 [client] sell-plot empty critical=0 [0.2 s] :: sell-plot (request sent: sell plot 12): 1 request(s) applied by the host after 0.2 s
+[13:46:49.422] STEP 13 (line 24): barrier sold1 timeout=120
+[13:46:49.455] PASS 13 barrier sold1 timeout=120 :: barrier 'sold1' released by the host after 0.0 s
+[13:46:49.488] STEP 14 (line 25): [client] buy-plot next critical=0
+[13:46:49.698] UI feed: B bought a plot
+[13:46:49.699] PASS 14 [client] buy-plot next critical=0 [0.2 s] :: buy-plot (request sent: buy plot 12): 1 request(s) applied by the host after 0.2 s
+[13:46:49.712] STEP 15 (line 26): barrier bought1 timeout=120
+[13:46:49.745] PASS 15 barrier bought1 timeout=120 :: barrier 'bought1' released by the host after 0.0 s
+[13:46:49.779] SKIP 16 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:46:49.779] SKIP 17 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:49.780] STEP 18 (line 29): [client] move-item Bench timeout=30 critical=0
+[13:46:49.880] UI feed: A placed a Bench
+[13:46:49.888] PASS 18 [client] move-item Bench timeout=30 critical=0 [0.1 s] :: moved Bench by 0,-1 after 1 pickup(s)
+[13:46:49.895] SKIP 19 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:49.896] STEP 20 (line 31): barrier cycle1 timeout=180
+[13:46:49.996] UI toast: Error The host couldn't do that (move item): it can't go there
+[13:46:52.002] UI feed: A moved the Bench
+[13:46:52.049] UI feed: A moved the Bench
+[13:46:52.049] PASS 20 barrier cycle1 timeout=180 [2.2 s] :: barrier 'cycle1' released by the host after 2.2 s
+[13:46:52.055] STEP 21 (line 32): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[13:46:52.177] UI feed: A sold a plot
+[13:46:52.246] UI feed: A bought a plot
+[13:46:52.390] UI feed: A placed a Bench
+[13:46:52.468] UI feed: A moved the Bench
+[13:46:52.806] PASS 21 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 [0.8 s] :: matches host at #18 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 3 ask(s), 0.8 s
+[13:46:52.840] SKIP 22 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
+[13:46:52.840] SKIP 23 [host] buy-plot next critical=0 :: role filter [host] does not match Client
+[13:46:52.841] SKIP 24 [host] build-room Toilets auto 4 4 plot=last critical=0 :: role filter [host] does not match Client
+[13:46:52.841] SKIP 25 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:46:52.841] SKIP 26 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:52.841] STEP 27 (line 41): [client] move-item Bench timeout=30 critical=0
+[13:46:52.878] PASS 27 [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)
+[13:46:52.909] STEP 28 (line 42): barrier cycle2 timeout=180
+[13:46:52.974] UI toast: Error The host couldn't do that (move item): it can't go there
+[13:46:52.992] PASS 28 barrier cycle2 timeout=180 [0.1 s] :: barrier 'cycle2' released by the host after 0.1 s
+[13:46:53.007] STEP 29 (line 43): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[13:46:53.041] PASS 29 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: matches host at #19 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 1 ask(s), 0.0 s
+[13:46:53.074] STEP 30 (line 47): [client] sell-plot empty critical=0
+[13:46:53.296] UI feed: B sold a plot
+[13:46:53.296] PASS 30 [client] sell-plot empty critical=0 [0.2 s] :: sell-plot (request sent: sell plot 10): 1 request(s) applied by the host after 0.2 s
+[13:46:53.305] STEP 31 (line 48): barrier sold3 timeout=120
+[13:46:53.339] PASS 31 barrier sold3 timeout=120 :: barrier 'sold3' released by the host after 0.0 s
+[13:46:53.372] STEP 32 (line 49): [client] buy-plot next critical=0
+[13:46:53.591] UI feed: B bought a plot
+[13:46:53.592] PASS 32 [client] buy-plot next critical=0 [0.2 s] :: buy-plot (request sent: buy plot 10): 1 request(s) applied by the host after 0.2 s
+[13:46:53.612] STEP 33 (line 50): barrier bought3 timeout=120
+[13:46:53.646] PASS 33 barrier bought3 timeout=120 :: barrier 'bought3' released by the host after 0.0 s
+[13:46:53.679] SKIP 34 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:46:53.679] SKIP 35 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:53.681] STEP 36 (line 53): [client] move-item Bench timeout=30 critical=0
+[13:46:53.762] UI feed: A placed a Bench
+[13:46:53.769] PASS 36 [client] move-item Bench timeout=30 critical=0 [0.1 s] :: moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)
+[13:46:53.782] SKIP 37 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:53.783] STEP 38 (line 55): barrier cycle3 timeout=180
+[13:46:53.868] UI feed: B moved the Bench
+[13:46:55.854] UI feed: A moved the Bench
+[13:46:55.931] UI feed: A moved the Bench
+[13:46:55.932] PASS 38 barrier cycle3 timeout=180 [2.1 s] :: barrier 'cycle3' released by the host after 2.1 s
+[13:46:55.936] STEP 39 (line 56): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[13:46:56.050] UI feed: A sold a plot
+[13:46:56.115] UI feed: A bought a plot
+[13:46:56.228] UI feed: A placed a Bench
+[13:46:56.307] UI feed: A moved the Bench
+[13:46:56.412] PASS 39 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 [0.5 s] :: matches host at #30 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 2 ask(s), 0.5 s
+[13:46:56.445] SKIP 40 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
+[13:46:56.445] SKIP 41 [host] buy-plot next critical=0 :: role filter [host] does not match Client
+[13:46:56.445] SKIP 42 [host] build-room Toilets auto 4 4 plot=last critical=0 :: role filter [host] does not match Client
+[13:46:56.447] SKIP 43 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:46:56.447] SKIP 44 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:56.447] STEP 45 (line 65): [client] move-item Bench timeout=30 critical=0
+[13:46:56.486] PASS 45 [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)
+[13:46:56.515] STEP 46 (line 66): barrier cycle4 timeout=180
+[13:46:56.603] UI feed: B moved the Bench
+[13:46:56.605] PASS 46 barrier cycle4 timeout=180 [0.1 s] :: barrier 'cycle4' released by the host after 0.1 s
+[13:46:56.613] STEP 47 (line 67): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[13:46:56.646] PASS 47 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: matches host at #32 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 1 ask(s), 0.0 s
+[13:46:56.679] STEP 48 (line 71): [client] sell-plot empty critical=0
+[13:46:56.851] UI feed: B sold a plot
+[13:46:56.852] PASS 48 [client] sell-plot empty critical=0 [0.2 s] :: sell-plot (request sent: sell plot 8): 1 request(s) applied by the host after 0.2 s
+[13:46:56.859] STEP 49 (line 72): barrier sold5 timeout=120
+[13:46:56.892] PASS 49 barrier sold5 timeout=120 :: barrier 'sold5' released by the host after 0.0 s
+[13:46:56.926] STEP 50 (line 73): [client] buy-plot next critical=0
+[13:46:57.102] UI feed: B bought a plot
+[13:46:57.103] PASS 50 [client] buy-plot next critical=0 [0.2 s] :: buy-plot (request sent: buy plot 8): 1 request(s) applied by the host after 0.2 s
+[13:46:57.114] STEP 51 (line 74): barrier bought5 timeout=120
+[13:46:57.153] PASS 51 barrier bought5 timeout=120 :: barrier 'bought5' released by the host after 0.0 s
+[13:46:57.182] SKIP 52 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:46:57.182] SKIP 53 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:57.182] STEP 54 (line 77): [client] move-item Bench timeout=30 critical=0
+[13:46:57.263] UI feed: A placed a Bench
+[13:46:57.265] PASS 54 [client] move-item Bench timeout=30 critical=0 [0.1 s] :: moved Bench by 0,-1 after 1 pickup(s)
+[13:46:57.275] SKIP 55 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:46:57.277] STEP 56 (line 79): barrier cycle5 timeout=180
+[13:46:57.365] UI feed: B moved the Bench
+[13:46:59.383] UI feed: A moved the Bench
+[13:46:59.424] UI feed: A moved the Bench
+[13:46:59.425] PASS 56 barrier cycle5 timeout=180 [2.1 s] :: barrier 'cycle5' released by the host after 2.1 s
+[13:46:59.430] STEP 57 (line 80): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[13:46:59.550] UI feed: A sold a plot
+[13:46:59.641] UI feed: A bought a plot
+[13:47:00.006] UI feed: A built Toilets
+[13:47:00.026] UI feed: A placed a Bench
+[13:47:00.072] UI feed: A moved the Bench
+[13:47:00.381] PASS 57 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 [0.9 s] :: matches host at #45 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 3 ask(s), 0.9 s
+[13:47:00.413] SKIP 58 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
+[13:47:00.414] SKIP 59 [host] buy-plot next critical=0 :: role filter [host] does not match Client
+[13:47:00.414] SKIP 60 [host] build-room Toilets auto 4 4 plot=last critical=0 :: role filter [host] does not match Client
+[13:47:00.415] SKIP 61 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:47:00.415] SKIP 62 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[13:47:00.415] STEP 63 (line 89): [client] move-item Bench timeout=30 critical=0
+[13:47:00.459] PASS 63 [client] move-item Bench timeout=30 critical=0 :: moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)
+[13:47:00.485] STEP 64 (line 90): barrier cycle6 timeout=180
+[13:47:00.574] UI feed: B moved the Bench
+[13:47:00.575] PASS 64 barrier cycle6 timeout=180 [0.1 s] :: barrier 'cycle6' released by the host after 0.1 s
+[13:47:00.584] STEP 65 (line 91): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[13:47:00.617] PASS 65 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: matches host at #47 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 1 ask(s), 0.0 s
+[13:47:00.650] SKIP 66 [host] wait-seconds 5 :: role filter [host] does not match Client
+[13:47:00.651] STEP 67 (line 94): barrier end timeout=180
+[13:47:05.618] PASS 67 barrier end timeout=180 [5.0 s] :: barrier 'end' released by the host after 5.0 s
+[13:47:05.651] STEP 68 (line 95): expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[13:47:05.684] PASS 68 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: matches host at #48 (rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance) after 1 ask(s), 0.0 s
+[13:47:05.717] STEP 69 (line 96): expect-no-resync critical=0
+[13:47:05.718] PASS 69 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[13:47:05.751] STEP 70 (line 98): barrier done timeout=300
+[13:47:05.784] PASS 70 barrier done timeout=300 :: barrier 'done' released by the host after 0.0 s
+[13:47:05.817] STEP 71 (line 99): [client] quit
+[13:47:05.819] PASS 71 [client] quit :: quitting the game
+[13:47:05.820] TIMING load=1.2 first-step=4.2 level=36.2 session=36.2 join=- end=54.5 steps=50.2
+[13:47:05.821] TIMING slowest 31.5 s: 4 [client] wait-session timeout=600 | 5.0 s: 67 barrier end timeout=180 | 2.2 s: 20 barrier cycle1 timeout=180 | 2.1 s: 38 barrier cycle3 timeout=180 | 2.1 s: 56 barrier cycle5 timeout=180
+[13:47:05.821] AUTOTEST DONE pass=40 fail=0 skip=31
