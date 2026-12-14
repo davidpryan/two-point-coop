@@ -158,6 +158,7 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             Staff s = Find<Staff>(a.Get("staff"));
             if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
+            if (Role != Core.Coop.Role.Client && IsLeaving(s)) { refuse = "that staff member is already leaving"; return false; }
             switch (a.Get("mode"))
             {
                 case "work": if (s.CurrentMode == Staff.Mode.Break) s.StartWork(null); break;
