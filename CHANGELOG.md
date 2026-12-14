@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.52
+
+- Diagnostics: when a compare fails on a staff key, each copy logs its staff roster (id, type, mode, pending mode change, leaving, held, salary), so the two logs show which staff member differs. A PC run resynced on "people.staff: host=43 here=42" and the logs couldn't say who.
+- Test tooling: build-room plot=last skips instead of failing when the new plot has no valid spot yet.
+
 ## Hospital 0.14.51
 
 - Test tooling: build-room plot=last builds inside the plot the bot just bought. coop-plots now has the client buy plots back in some cycles, followed by host item moves, and builds on the newly bought plot in the others. Its first run hit neither bug it targets.

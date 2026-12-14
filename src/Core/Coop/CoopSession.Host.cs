@@ -796,6 +796,7 @@ namespace TwoPointCoop.Core.Coop
             _mismatchKeys = v.Keys.Where(k => k.StartsWith("d.", StringComparison.Ordinal)).Select(k => k.Substring(2)).OrderBy(k => k, StringComparer.Ordinal).ToList();
             var lines = v.Where(kv => kv.Key.StartsWith("d.", StringComparison.Ordinal)).Select(kv => kv.Key.Substring(2) + ": " + kv.Value).OrderBy(x => x, StringComparer.Ordinal).ToList();
             RaiseNotice("Out of sync with " + p.Name + " (" + p.Mismatch + "/" + _o.DesyncLimit + ")");
+            if (p.Mismatch == 1) DigestDiffHook.Raise("host", _mismatchKeys);
             Say("desync with player " + p.Index + " (" + p.Name + ") #" + p.Mismatch + " at #" + Wire.Get(v, "seq") + ": " + Digestbuckets.Summary(lines) + " | " + string.Join("; ", lines.Take(6).ToArray()));
             if (p.Mismatch >= _o.DesyncLimit)
             {

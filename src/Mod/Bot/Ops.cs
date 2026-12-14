@@ -311,6 +311,7 @@ namespace TwoPointCoop.Mod.Bot
                         if (!laidOut) missing = "layout " + layout + " left ValidRoomItems=False";
                     }
                 }
+                if (!placed && missing == null && _autoArea.HasValue) { Cancel(bl); return StepResult.Skip("plot=last: no valid " + w + "x" + h + " spot on the plot just bought (still being built, or too narrow)"); }
                 if (!placed && missing == null) { Cancel(bl); return StepResult.Fail("no valid " + w + "x" + h + " tiles " + (auto ? "found" : "at " + x + "," + z) + " (ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + ")"); }
                 if (!placed) { Cancel(bl); return StepResult.Fail("could not place required item(s) at any of the first spots: " + missing); }
                 if (missing != null && force) { TestBot.Out("build-room: force=1, continuing without: " + missing); missing = null; }
