@@ -384,7 +384,7 @@ namespace TpmCoop
             EM.SetComponentData<ECLectureTalk>(room, t);
             var e = new TPS.Game.GameEvent.Room.SelectLectureTopic();
             e.Topic = Sys.Def<ExhibitSubcategory>(sub);
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
             return true;
         }
 
@@ -447,7 +447,7 @@ namespace TpmCoop
             var e = new TPS.Game.GameEvent.WildlifeAnimal.SendAnimalToVetRoom();
             e.Animal = animal;
             e.Room = room;
-            TPS.Core.GameEvents.Instance.Raise(ref e);
+            GameEv.Raise(e);
             return true;
         }
 

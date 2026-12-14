@@ -9,7 +9,7 @@ log items starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include items" takes
-[host] speed 3
+[host] speed max
 barrier items-start
 [client] expect-same-digest keys=n.items timeout=60
 

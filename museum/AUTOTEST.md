@@ -169,7 +169,7 @@ turns that off) on top of the muted low-settings file.
 | `focus off\|on` | GameApp.OnApplicationFocus(false/true), as when another window takes focus | |
 | `wait-session [clients=N]` | host: N clients active; client: active and in the host's museum | `Runner.Session` |
 | `expect-peer N` | at least N players | |
-| `speed N` | presses + / - until `TimeScaleIndex` is N (unpauses first); on a client each press is a request | `GameTime.IncreaseTimeScale/DecreaseTimeScale/TogglePause` |
+| `speed N\|max` | presses + / - until `TimeScaleIndex` is N, or with `max` until it cannot go higher (the release game stops at index 2) (unpauses first); on a client each press is a request | `GameTime.IncreaseTimeScale/DecreaseTimeScale/TogglePause` |
 | `ticket N` | sets the ticket price until `TicketPrice` is N; on a client each call is a request | `TicketPriceManager.SetTicketPrice` |
 | `pause on\|off` | presses pause until it matches | `GameTime.TogglePause` |
 | `digest` | logs every digest key | `MuseumBridge.Digest` (ticket, n.rooms, n.items, n.staff, n.exped, n.loans, n.research) plus balance, speed, paused read by the bot |
@@ -343,3 +343,21 @@ copy protection. Possible causes, each with a check that needs no change to it:
    launch after a quiet day. Keep launches minimal anyway: `museum-all` (one launch), and the harness startup check (PR 206)
    stops at the first blocked copy.
 
+### Round 13 (2026-12-14): past the licence dialog, first live join, crash on client hire
+
+- `check-copies.ps1`: both copies match the installed build (Steam build 26582093, 2026-11-27). They are plain copies now
+  (9318 files with the same size and date, 0 hard links), not hard links. No refresh needed, so a stale build was not the cause
+  of the Dec 11-13 licence block; the dialog did not appear today. Calling it with `powershell -File` reads `-Names A,B` as one
+  name: leave `-Names` out (default A,B) or call it from inside PowerShell.
+- museum-all: the copies started, B joined and stayed in sync (both expect-no-resync clean, B matched the host on pause, speed,
+  ticket price, room/item/staff counts) for about 90 s, then both crashed (c0000005 in coreclr) at staff-actions step 58,
+  `[client] hire`.
+- Cause (cloud, decompiled interop): Il2CppInterop's generic wrapper `GameEvents.Raise<TEvent>(ref TEvent)` passes the address
+  of the boxed object pointer (boxed event structs) or the struct's bytes reinterpreted as an object (blittable event structs)
+  instead of the address of the struct data. Every `GameEvents.Instance.Raise/RaiseImmediate(ref e)` in the plugin (26 call
+  sites; the first one hit live was ApplyHire -> RaiseHire on the host) was broken. Fix: `GameEv.Raise/RaiseImmediate`
+  (museum/src/Actions/GameEv.cs) invokes the same inflated IL2CPP method with the right argument. Non-generic wrappers such
+  as `CharacterLogic.OnStaffHire(ref Hire)` unbox correctly and are unchanged.
+- `speed 3` failed 3 times (the game stops at index 2): scenarios now use `speed max`.
+- Still to look at: B's "Destroy hasn't been called on CharacterAppearance" burst 8 s before the crash; the newest-item digest
+  differing (A id 1606, B id 2663, same count); the Tiles_Flood patch refused at startup (307 applied, 1 failed).

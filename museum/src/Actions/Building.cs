@@ -246,10 +246,10 @@ namespace TpmCoop
 
             try
             {
-                if (room != null) { var built = new GameEvent.Room.Built(); built.Room = room; GameEvents.Instance.Raise(ref built); }
+                if (room != null) { var built = new GameEvent.Room.Built(); built.Room = room; GameEv.Raise(built); }
                 var done = new GameEvent.FloorArea.CompleteBuild();
                 done.FloorArea = fa; done.ParentFloorArea = parent; done.BuiltRoomDefinition = rdef;
-                GameEvents.Instance.Raise(ref done);
+                GameEv.Raise(done);
             }
             catch (Exception ex) { CoopPlugin.Error("room built events", ex); }
             CoopPlugin.Say("[coop] built room " + BuildNet.Id(room) + " area " + fa.ID + " (" + p.Items.Count + " items)");

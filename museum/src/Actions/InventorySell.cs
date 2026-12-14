@@ -72,7 +72,7 @@ namespace TpmCoop
                 var ev = new TPS.Game.GameEvent.WildlifeAnimal.ReleasedAnimal();
                 ev.Animal = e;
                 ev.CarePoints = price;
-                GameEvents.Instance.RaiseImmediate(ref ev);
+                GameEv.RaiseImmediate(ref ev);
             }
             else if (!replay) AddMoney(price);
             inv.RemoveExhibit(e);

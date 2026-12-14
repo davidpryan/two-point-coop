@@ -8,7 +8,7 @@ log staff-ops starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include staff-ops" takes
-[host] speed 3
+[host] speed max
 barrier ops-start
 [host] hire
 [client] hire

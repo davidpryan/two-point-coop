@@ -209,7 +209,7 @@ namespace TpmCoop
                     e.TrackRideEntity = station.Entity;
                     e.TriggerSnapshot = a.Get("snap") != "0";
                     Echo.Expect(EchoKey(true, station.ID));   // Raise is deferred: SessionEvent sees it after Applying (Sys.Echo)
-                    GameEvents.Instance.Raise(ref e);
+                    GameEv.Raise(ref e);
                     return true;
                 }
                 case "end":
@@ -222,7 +222,7 @@ namespace TpmCoop
                         e.TrackRideEntity = station.Entity;
                         e.Revert = revert;
                         Echo.Expect(EchoKey(false, station.ID));
-                        GameEvents.Instance.Raise(ref e);
+                        GameEv.Raise(ref e);
                     }
                     if (!replay)
                     {

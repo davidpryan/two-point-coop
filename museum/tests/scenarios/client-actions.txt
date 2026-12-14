@@ -29,7 +29,7 @@ barrier client-pause
 [host] pause off
 barrier host-unpause
 [client] expect-same-digest keys=paused timeout=30
-[host] speed 3
+[host] speed max
 barrier host-speed
 [client] expect-same-digest keys=speed timeout=30
 

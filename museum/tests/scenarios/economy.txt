@@ -7,7 +7,7 @@ log economy starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include economy" takes
-[host] speed 3
+[host] speed max
 barrier eco-start
 [client] expect-same-digest keys=n.loans timeout=60
 

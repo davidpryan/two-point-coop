@@ -320,18 +320,20 @@ namespace TpmCoop.Testing
 
         // ---- player actions (the button paths)
 
-        /// <summary>speed N: presses + or - (GameTime.IncreaseTimeScale / DecreaseTimeScale) one step at a time until TimeScaleIndex is N,
-        /// unpausing first. On a client each press is a request and the host's mirrored speed moves the index.</summary>
+        /// <summary>speed N|max: presses + or - (GameTime.IncreaseTimeScale / DecreaseTimeScale) one step at a time until TimeScaleIndex is N
+        /// (max: until CanIncreaseTimeScale is false; the release game stops at index 2, PC run 2026-12-14), unpausing first. On a client each press is a request and the host's mirrored speed moves the index.</summary>
         static StepResult Speed(StepCtx c)
         {
             if (!Settled(c)) return StepResult.Pending;
             var t = MuseumBridge.Time;
-            int want = (int)Num(c.Line.Arg(0), -1);
-            if (want < 0) return StepResult.Fail("usage: speed <index>");
+            bool max = c.Line.Arg(0).Equals("max", StringComparison.OrdinalIgnoreCase);
+            int want = max ? int.MaxValue : (int)Num(c.Line.Arg(0), -1);
+            if (want < 0) return StepResult.Fail("usage: speed <index>|max");
             if (t.IsPausedByUser && c.Get<double>("lastPress", -10) + 1.5 < c.Elapsed) { t.TogglePause(); c.State["lastPress"] = c.Elapsed; c.Note = "unpausing"; return StepResult.Pending; }
             int now = t.TimeScaleIndex;
             if (now == want && !t.IsPausedByUser) return StepResult.Pass("TimeScaleIndex=" + now);
             if (c.Elapsed - c.Get<double>("lastPress", -10) < 1.5) return StepResult.Pending;   // let a request round-trip
+            if (max && !t.IsPausedByUser && !t.CanIncreaseTimeScale()) return StepResult.Pass("TimeScaleIndex=" + now + " (max)");
             if (now < want && !t.CanIncreaseTimeScale()) return StepResult.Fail("cannot increase past index " + now + " (wanted " + want + ")");
             if (now > want && !t.CanDecreaseTimeScale()) return StepResult.Fail("cannot decrease past index " + now + " (wanted " + want + ")");
             if (now < want) t.IncreaseTimeScale(); else if (now > want) t.DecreaseTimeScale();

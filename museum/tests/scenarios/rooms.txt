@@ -9,7 +9,7 @@ log rooms starting as %role (%name)
 wait-session timeout=600
 barrier joined
 section body   # what "include rooms" takes
-[host] speed 3
+[host] speed max
 barrier rooms-start
 [client] expect-same-digest keys=n.rooms,n.items timeout=60
 
