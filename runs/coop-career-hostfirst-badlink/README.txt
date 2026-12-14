@@ -1,0 +1,1 @@
+0.14.46 probe build efadec3, results 20261214-114517-AB, copies A (host) and B (client), port 7787, -Net bad-link, level 906. FAIL: B steps 41 (kudosh race, nothing affordable) and 75 (host quit before the last digest compare finished); both look like scenario timing.
