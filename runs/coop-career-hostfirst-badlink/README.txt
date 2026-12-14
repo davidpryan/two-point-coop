@@ -1,1 +1,1 @@
-0.14.46 probe build efadec3, results 20261214-114517-AB, copies A (host) and B (client), port 7787, -Net bad-link, level 906. FAIL: B steps 41 (kudosh race, nothing affordable) and 75 (host quit before the last digest compare finished); both look like scenario timing.
+0.14.48 probe build 9094137, results 20261214-125822-AB, copies A (host) and B (client), port 7787, -Net bad-link, level 906. Runner result: Results in F:\tph-coop-test\results\20261214-125822-AB RESULT: PASS. The 0.14.46 run is in the git history.
