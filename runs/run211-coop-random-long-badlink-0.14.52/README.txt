@@ -1,0 +1,1 @@
+Run 211: coop-random-long, bad link, probe 815c775 (0.14.52). FAIL: 1 resync from people.staff. Staff 307 is Trained on the host and leaving on the client; 310 also differs. Room #361 announcement seen on both copies.
