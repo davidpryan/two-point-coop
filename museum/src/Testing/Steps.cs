@@ -19,7 +19,7 @@ namespace TpmCoop.Testing
         static readonly HashSet<string> Verbs = new HashSet<string>
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
-            "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit",
+            "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit", "to-menu", "resync",
             "hire", "sell-item", "act", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
         };
 
@@ -44,6 +44,8 @@ namespace TpmCoop.Testing
                 case "expect-same-digest": return 30;
                 case "speed": case "pause": case "ticket": return 30;
                 case "quicksave": return 120;
+                case "to-menu": return 180;
+                case "resync": return 300;
                 case "wait-seconds": return 100000;
                 case "hold": return 1e9;
                 default: return 30;
@@ -82,6 +84,8 @@ namespace TpmCoop.Testing
                 case "room-plan": return RoomPlanStep(c);
                 case "force": return Force(c);
                 case "fuzz": return Fuzz.Run(c);
+                case "to-menu": return ToMenu(c);
+                case "resync": return ResyncStep(c);
                 case "leave": CoopCfg.Ctl.Leave(); return StepResult.Pass("left; " + StatusLine());
                 case "window": CoopUi.WindowOpen = c.Line.Arg(0) != "close"; return StepResult.Pass("window " + (CoopUi.WindowOpen ? "open" : "closed"));
                 case "status": Bot.Out("STATUS " + StatusLine()); return StepResult.Pass();
@@ -607,6 +611,42 @@ namespace TpmCoop.Testing
 
         /// <summary>"force vip|inspection|sponsor|tempexhibit|adoption|auction|raid" (host): runs the game's own generator now
         /// instead of waiting for the level to. Its HostOnly hook seeds and emits it, so the client gets the same result.</summary>
+        /// <summary>to-menu: leave the level for the main menu the way the game's own Quit to Menu does
+        /// (GameApp.SwitchGameModeToFrontEnd). Passes once the main menu is up. Isolates the level-exit quit (AUTOTEST round 17).</summary>
+        static StepResult ToMenu(StepCtx c)
+        {
+            if (Unattended.AtFrontend()) return c.State.ContainsKey("asked") ? StepResult.Pass("at the main menu") : StepResult.Pass("already at the main menu");
+            if (!c.State.ContainsKey("asked"))
+            {
+                var app = GameApp.Instance;
+                if (app == null || app.IsLoading) return StepResult.Pending;
+                c.State["asked"] = true;
+                Bot.Out("LOG to-menu: SwitchGameModeToFrontEnd from " + (app.GameMode == null ? "no mode" : app.GameMode.GetIl2CppType().Name));
+                app.SwitchGameModeToFrontEnd();
+            }
+            return StepResult.Pending;
+        }
+
+        /// <summary>resync (client): ask the host for a full resync, as the co-op window's button does, then wait until the
+        /// client is back in the host's museum.</summary>
+        static StepResult ResyncStep(StepCtx c)
+        {
+            if (Bot.Role != "client") return StepResult.Skip("client only");
+            var s = Runner.Session;
+            if (!c.State.ContainsKey("asked"))
+            {
+                if (s == null) return StepResult.Fail("no session");
+                c.State["asked"] = true;
+                c.State["rsAt"] = c.Elapsed;
+                s.RequestResync("autotest resync step");
+                return StepResult.Pending;
+            }
+            if (c.Elapsed - c.Get<double>("rsAt", 0) < 5) return StepResult.Pending;
+            var b = MuseumBridge.Instance;
+            bool back = s != null && !JoinFlow.InProgress && b != null && b.InLevel;
+            return back ? StepResult.Pass("back in the host's museum") : StepResult.Pending;
+        }
+
         static StepResult Force(StepCtx c)
         {
             if (Bot.Role == "client") return StepResult.Skip("host only");

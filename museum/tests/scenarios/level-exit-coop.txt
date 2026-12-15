@@ -1,0 +1,22 @@
+# The client's resync after a join: leaves the host's museum for the main menu and comes back through its career map
+# (JoinFlow, PR 237). Isolates the client quit of rounds 15 and 16 without the rest of museum-all.
+log level-exit-coop starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+[host] speed 1
+wait-seconds 20
+[client] resync
+barrier resynced
+[client] expect-same-digest keys=balance,ticket,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
+wait-seconds 20
+[client] resync
+barrier resynced2
+[client] expect-same-digest keys=ticket,n.rooms,n.items,n.staff timeout=60
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
