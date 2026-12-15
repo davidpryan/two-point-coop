@@ -26,12 +26,17 @@ namespace TpmCoop
                 if (dir == null) return;
                 var keys = new List<long>();
                 var ptrs = new HashSet<IntPtr>();
+                // Live 2026-12-15 (L2, museum-all): a host-range guest (Guest_1615, a replayed host guest) was left too and the
+                // client died the same way, so on a co-op client every guest still registered here is a leftover.
+                bool client = Runner.IsClient;
+                int hostRange = 0; string firstHost = null;
                 foreach (var kv in dir)
                 {
-                    if (kv.Key < GameIds.ClientLocalBase) continue;
+                    if (kv.Key < GameIds.ClientLocalBase && !client) continue;
                     var e = kv.Value;
                     if (e == null || e.TryCast<GuestInstance>() == null) continue;
                     keys.Add(kv.Key); ptrs.Add(e.Pointer);
+                    if (kv.Key < GameIds.ClientLocalBase) { hostRange++; if (firstHost == null) firstHost = kv.Key.ToString(); }
                 }
                 if (keys.Count == 0) return;
                 foreach (var k in keys) dir.Remove(k);
@@ -44,7 +49,8 @@ namespace TpmCoop
                     foreach (var k in ek) byEnt.Remove(k);
                     ents = ek.Count;
                 }
-                CoopPlugin.Say("[coop] level exit: dropped " + keys.Count + " leftover client guest(s) from the id directory (" + ents + " entity link(s))");
+                CoopPlugin.Say("[coop] level exit: dropped " + keys.Count + " leftover guest(s) from the id directory (" + hostRange + " in the host's range"
+                    + (firstHost != null ? ", e.g. " + firstHost : "") + "; " + ents + " entity link(s))");
             }
             catch (Exception ex) { CoopPlugin.Error("level exit clean", ex); }
         }

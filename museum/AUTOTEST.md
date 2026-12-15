@@ -565,3 +565,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
   for an id missing at the last scan (30 s); scans over 0.5 s are logged ("ids: scanning loaded X assets took N s").
 - Still open: "GuestGroup_<client id> ... destroyed twice" at the rejoin's level exit even with PR 258 (6 CharacterAppearance
   warnings after it); the teardown must reach the group some other way than GuestsManager._groups.
+
+### Round 19l (2026-12-15 10:33-10:44): level-exit-coop passes; museum-all dies at a resync on a host-range leftover guest
+- L1 (level-exit-coop, PR 259): PASS, the first clean pass (A 12/0, B 15/0). Both resyncs reloaded in place; digests
+  matched. The applicant read is down from 62 s to about 5 s right after a reload (STALL 5.9 s and 5.1 s) and 0-1 ms later
+  in museum-all; no "ids: scanning" lines. No "destroyed twice".
+- L2 (museum-all): A FAIL 111 conflicts expect-no-resync (host saw n.staff desyncs: host 3/here 2, 3/4, 5/4; the third
+  forced a resync); B FAIL 123 economy n.loans -1 (known). During the forced in-place reload B died (-36863): the game
+  said "_lookupLevel isn't empty. 1 remain, including Guest_1615: Ginny Barnacle" — a host-range id, which the direct
+  purge and the level-exit clean (client range only) both skip.
+- Change: on a co-op client, the VerifyOnLevelExit clean drops every guest still registered, whatever its range, and logs
+  how many were in the host's range.
+- Open: staff-count desync in museum-all; the ~5 s first applicant read after a reload; TakeLoan FAIL 123.
