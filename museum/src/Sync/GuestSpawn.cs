@@ -41,6 +41,14 @@ namespace TpmCoop
                 var def = Sys.Def<GuestGroupDefinition>(defId);
                 if (gm == null || def == null) { CoopPlugin.Say("[coop] guests: group " + defId + " not found here"); return; }
                 // HostOnly.Replay already pins the id counter to the host's (its seed record carries it; nid here is the same value)
+                if (!GameIds.Pinned)
+                {
+                    // the pin was refused: the host's id is already taken here, i.e. this copy already has that group (the join save
+                    // or an earlier replay). Making it again would give a duplicate with client-range ids that never spawns and that
+                    // the level teardown cannot destroy (round 19g: the client died leaving the museum).
+                    CoopPlugin.Say("[coop] guests: replayed group " + defId + " skipped: host id " + nid + " already exists here");
+                    return;
+                }
                 GuestGroup group;
                 bool ok = gm.TryCreateGroup(def, schedule, ignoreLimit, out group);
                 if (!ok) CoopPlugin.Say("[coop] guests: replayed group " + defId + " was refused here (the host's guests come as fallbacks)");

@@ -507,3 +507,14 @@ copy protection. Possible causes, each with a check that needs no change to it:
   a replayed group with a scheduled arrival never spawns on a client (the arrival timer is blocked). Diagnostics added:
   `Ids_ClientGuestOrigin` (AddReference postfix) logs the first 15 client-range guests with the managed stack and the
   replay/factory flags, and the purge lists each victim (listed, spawned, destroying, group).
+
+### Round 19g (2026-12-15 02:05): what the leftover guests are
+
+- level-exit-leave (20261215-020503), purge listing: 7 client-range guests. 3 spawned, in CharacterManager, no group: our
+  fallbacks. 4 not spawned, not in CharacterManager, in client-range groups 630648 and 630653: replayed guest groups whose id
+  pin was refused ("ids: host counter 1619/1621 is taken here; not pinned"), i.e. duplicates of groups the client already had
+  (the join save), created again with client ids and never spawned (arrivals are blocked on a client). None was marked
+  destroying after DestroyCharacter, and all were still registered after 5 s: DestroyCharacter only queues.
+- Fixes: a replayed guest group whose pin is refused is skipped (it already exists here); after the hold, whatever client
+  guests and client groups are still registered are destroyed directly (GuestInstance/GuestGroup.Destroy) before the switch,
+  logging how many remain.
