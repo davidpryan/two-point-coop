@@ -701,18 +701,43 @@ namespace TwoPointCoop.Mod.Bot
         // ------------------------------------------------------------------ sell item / fire staff
         /// <summary>Sells an item the way BuildingLogic does for removed items: OnRoomItemSold (finance refund) then OnRoomItemDestroy
         /// (BuildEvents.RoomItemDestroy removes it from the floor plan and world). [IL]</summary>
+        /// <summary>The placed, purchased item of a type with the lowest NetId (pick=lowest): the same item on every copy (coop-races: the
+        /// client moved one bench while the host sold another).</summary>
+        public static RoomItem FindPlacedLowest(Level l, string name, out string why)
+        {
+            why = null;
+            RoomItemDefinition def = FindItem(name);
+            if (def == null) { why = "unknown item '" + name + "'"; return null; }
+            RoomItem best = null; int bestId = int.MaxValue; var b = TwoPointCoop.Mod.Bridge.GameBridge.Instance;
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r.FloorPlan == null || r.FloorPlan is BlueprintFloorPlan) continue;
+                foreach (RoomItem it in r.FloorPlan.Items)
+                {
+                    if (it.Definition != def || !it.HasBeenPurchased) continue;
+                    int id = b == null ? 0 : b.Ids.IdOf(it);
+                    if (id > 0 && id < bestId) { best = it; bestId = id; }
+                }
+            }
+            if (best == null) why = "no placed '" + SafeName(def) + "' with a NetId";
+            return best;
+        }
+
         public static StepResult SellItem(StepLine s)
         {
             Level l = Game.Level;
             if (l == null) return StepResult.Fail("not in a level");
             RoomItemDefinition def = FindItem(s.Arg(0));
             if (def == null) return StepResult.Fail("unknown item '" + s.Arg(0) + "'" + CloseItemMatches(s.Arg(0)));
+            RoomItem only = null;
+            if (s.Opt("pick") == "lowest") { string why; only = FindPlacedLowest(l, s.Arg(0), out why); if (only == null) return StepResult.Fail(why); }
             foreach (Room r in l.WorldState.AllRooms)
             {
                 if (r.FloorPlan == null) continue;
                 foreach (RoomItem it in new List<RoomItem>(r.FloorPlan.Items))
                 {
                     if (it.Definition != def || !it.HasBeenPurchased) continue;
+                    if (only != null && !ReferenceEquals(it, only)) continue;
                     int before = l.FinanceManager.Balance, n0 = r.FloorPlan.Items.Count;
                     // the cursor's delete-object event: BuildEvents.CursorDeleteObject sells; Bridge_CursorDeleteObject sends it on a client
                     // (host: raises SellItem done=1 so the clients remove it too; the old direct OnRoomItemSold calls never reached them)
