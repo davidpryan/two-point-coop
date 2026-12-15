@@ -1,0 +1,1618 @@
+﻿[20:15:25.404] AUTOTEST START scenario=coop-random-long role=Client game=1.30.0 time=2026-12-14T20:15:25
+[20:15:25.407] SCENARIO coop-random-long from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-random-long.txt, 137 steps
+[20:15:25.408] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[20:15:28.416] STEP 1 (line 6): log coop-random-long starting as %role
+[20:15:28.419] LOG coop-random-long starting as Client
+[20:15:28.420] PASS 1 log coop-random-long starting as %role
+[20:15:28.420] SKIP 2 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[20:15:28.420] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[20:15:28.423] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[20:15:28.423] STEP 5 (line 10): [client] wait-session timeout=900
+[20:15:59.358] UI toast: Good Joined the host's game as player 2
+[20:15:59.451] PASS 5 [client] wait-session timeout=900 [31.0 s] :: joined as player 1, in level 915
+[20:15:59.460] STEP 6 (line 11): [client] wait-until in-level timeout=300
+[20:15:59.461] PASS 6 [client] wait-until in-level timeout=300
+[20:15:59.466] STEP 7 (line 12): barrier joined timeout=900
+[20:16:00.678] UI feed: A built a GP's Office
+[20:16:00.827] UI feed: A built a Staff Room
+[20:16:00.827] PASS 7 barrier joined timeout=900 [1.4 s] :: barrier 'joined' released by the host after 1.4 s
+[20:16:00.859] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[20:16:00.860] SKIP 9 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[20:16:00.860] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[20:16:00.861] SKIP 11 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
+[20:16:00.862] SKIP 12 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[20:16:00.862] SKIP 13 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[20:16:00.862] SKIP 14 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[20:16:00.863] SKIP 15 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[20:16:00.863] SKIP 16 [host] fill-applicants Janitor 3 :: role filter [host] does not match Client
+[20:16:00.863] SKIP 17 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[20:16:00.864] SKIP 18 [host] build-room Research auto 5 5 critical=0 :: role filter [host] does not match Client
+[20:16:00.864] SKIP 19 [host] build-room Training auto 6 6 critical=0 :: role filter [host] does not match Client
+[20:16:00.864] SKIP 20 [host] build-room Marketing auto 5 5 critical=0 :: role filter [host] does not match Client
+[20:16:00.864] SKIP 21 [host] fill-applicants Doctor 2 critical=0 :: role filter [host] does not match Client
+[20:16:00.865] SKIP 22 [host] hire Doctor room=Research timeout=300 critical=0 :: role filter [host] does not match Client
+[20:16:00.865] SKIP 23 [host] hire Doctor room=Training timeout=300 critical=0 :: role filter [host] does not match Client
+[20:16:00.865] SKIP 24 [host] build-room Training auto 6 6 critical=0 :: role filter [host] does not match Client
+[20:16:00.866] SKIP 25 [host] fill-applicants Doctor 1 critical=0 :: role filter [host] does not match Client
+[20:16:00.867] SKIP 26 [host] hire Doctor room=Training timeout=300 critical=0 :: role filter [host] does not match Client
+[20:16:00.868] SKIP 27 [host] fill-applicants Assistant 1 critical=0 :: role filter [host] does not match Client
+[20:16:00.868] SKIP 28 [host] hire Assistant room=Marketing timeout=300 critical=0 :: role filter [host] does not match Client
+[20:16:00.868] SKIP 29 [host] ready-promotion Doctor critical=0 :: role filter [host] does not match Client
+[20:16:00.869] SKIP 30 [host] award-kudosh 500 critical=0 :: role filter [host] does not match Client
+[20:16:00.869] SKIP 31 [host] open-hospital :: role filter [host] does not match Client
+[20:16:00.869] SKIP 32 [host] speed 3 :: role filter [host] does not match Client
+[20:16:00.870] SKIP 33 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[20:16:00.871] STEP 34 (line 43): barrier staged timeout=600
+[20:16:01.317] UI feed: A built a Pharmacy
+[20:16:01.437] UI feed: A built Toilets
+[20:16:04.617] UI feed: A placed a Reception
+[20:16:04.907] UI feed: A placed a Bench
+[20:16:05.561] UI feed: A hired a Doctor
+[20:16:05.565] UI feed: A hired a Janitor
+[20:16:07.650] UI feed: A built a Research
+[20:16:14.303] UI feed: A built a Training
+[20:16:14.399] UI feed: A built a Marketing
+[20:16:14.583] UI feed: A hired a Doctor
+[20:16:14.910] UI feed: A hired a Doctor
+[20:16:15.017] UI feed: A built a Training
+[20:16:15.190] UI feed: A hired a Doctor
+[20:16:15.211] UI feed: A hired an Assistant
+[20:16:17.214] UI banner: Paused while the host has a menu or the map open.
+[20:16:36.135] PASS 34 barrier staged timeout=600 [35.3 s] :: barrier 'staged' released by the host after 35.3 s
+[20:16:36.141] STEP 35 (line 44): expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[20:16:36.390] UI feed: A built Toilets
+[20:16:36.436] UI feed: A placed a Bench
+[20:16:36.439] UI feed: A queued research
+[20:16:36.440] UI feed: A changed who may use a room
+[20:16:36.445] UI feed: A hired an Assistant
+[20:16:36.880] PASS 35 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.7 s] :: matches host at #45 (balance,rooms,items,staff) after 1 ask(s), 0.7 s
+[20:16:36.887] SKIP 36 [host] random-actions n=50 seed=101 :: role filter [host] does not match Client
+[20:16:36.887] STEP 37 (line 47): [client] random-actions n=50 seed=101
+[20:16:36.893] RANDOM seed 101 salt 54265 (Client B): 50 actions from 63
+[20:16:36.895] RANDOM 1/50: marketing cancel -> fail: no running campaign
+[20:16:36.897] RANDOM 2/50: buy-plot next -> skip: no purchasable plot (all bought, or 'next' out of range)
+[20:16:37.485] UI feed: B sold a Bench
+[20:16:37.486] RANDOM 3/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.6 s
+[20:16:37.487] RANDOM 4/50: loan repay -> fail: no active loan to repay
+[20:16:37.494] RANDOM 5/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:16:38.501] RANDOM 6/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:16:38.502] RANDOM 7/50: buy-plot next -> skip: no purchasable plot (all bought, or 'next' out of range)
+[20:16:40.580] build-room: (unnamed required item) at 4,1; trying another spot
+[20:16:42.598] build-room: (unnamed required item) at 5,1; trying another spot
+[20:16:42.661] UI feed: A changed the diagnosis certainty policy
+[20:16:42.705] UI feed: A fired a staff member
+[20:16:42.707] UI feed: A changed the price of Menace Elbow
+[20:16:42.707] UI feed: A removed a research project
+[20:16:42.710] UI feed: A changed a setting of the GP's Office
+[20:16:42.809] UI feed: A sold Toilets
+[20:16:42.812] UI feed: A changed a salary
+[20:16:42.812] UI feed: A changed a setting of the GP's Office
+[20:16:42.812] UI feed: A changed a setting of the GP's Office
+[20:16:42.814] UI feed: A closed Toilets
+[20:16:42.840] UI feed: A placed a Bench
+[20:16:42.858] UI feed: A placed a Filing Cabinet
+[20:16:42.876] UI feed: A placed a Filing Cabinet
+[20:16:42.877] UI feed: A changed who may use a room
+[20:16:42.906] UI feed: A sold a Bench
+[20:16:45.703] UI feed: A changed the queue warning length policy
+[20:16:45.967] UI feed: A built a GP's Office
+[20:16:46.018] UI feed: A placed a Toilet Cubicle
+[20:16:46.087] UI feed: A sent a patient home
+[20:16:46.130] UI toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office
+[20:16:46.132] RANDOM 8/50: build-room GPOffice auto 5 5 -> refused: build-room (request sent: GPOffice at -24,13 5x5): refused by the host (lost the race) (that spot overlaps the GP's Office (tile -24,13))
+[20:16:47.044] UI feed: B changed a setting of the GP's Office
+[20:16:47.045] RANDOM 9/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.9 s
+[20:16:48.052] RANDOM 10/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:16:49.210] build-room: (unnamed required item) at -23,18; trying another spot
+[20:16:50.319] build-room: (unnamed required item) at -22,18; trying another spot
+[20:16:51.537] build-room: (unnamed required item) at -20,18; trying another spot
+[20:16:51.614] UI feed: A moved the Bench
+[20:16:51.706] UI feed: A sold Toilets
+[20:16:51.726] UI feed: A placed a Bench
+[20:16:51.727] UI feed: A took a loan of 25000
+[20:16:51.730] UI feed: A promoted a staff member
+[20:16:52.130] UI feed: B built a Staff Room
+[20:17:08.058] RANDOM 11/50: build-room StaffRoom auto 6 6 -> skip: timed out after 20 s at applied by the host; waiting for rooms >= 10 here (have 9)
+[20:17:09.108] UI feed: B placed a Filing Cabinet
+[20:17:09.108] RANDOM 12/50: place-item Bench auto in=GPOffice -> pass: place-item (Filing Cabinet (Bench is not for GPOffice) in GPOffice at -9,-6 (22 tries), balance 4924082 -> 4924082): 1 request(s) applied by the host after 1.1 s
+[20:17:09.111] RANDOM 13/50: staff-outfit Janitor -> skip: every Janitor is leaving
+[20:17:09.112] RANDOM 14/50: place-item Bench auto in=Toilets -> fail: no built room of type 'Toilets' to place in
+[20:17:09.891] UI feed: B queued research
+[20:17:09.893] RANDOM 15/50: research select -> pass: research (request sent: selected Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.8 s
+[20:17:10.383] UI feed: B changed a salary
+[20:17:10.384] RANDOM 16/50: set-salary Janitor +50 -> pass: set-salary (request sent: Janitor salary 11327): 1 request(s) applied by the host after 0.5 s
+[20:17:10.820] UI feed: B started a campaign
+[20:17:10.820] RANDOM 17/50: marketing start -> pass: marketing (request sent: campaign GeneralMarketingCampaignDefinition for 3 month(s)): 1 request(s) applied by the host after 0.4 s
+[20:17:11.268] RANDOM 18/50: speed 3 -> pass: speed (TimeScaleIndex=1 (requested 3, clamped by the game) timeScale=0): 1 request(s) applied by the host after 0.4 s
+[20:17:12.636] build-room: (unnamed required item) at -23,19; trying another spot
+[20:17:14.031] build-room: (unnamed required item) at -22,19; trying another spot
+[20:17:15.376] build-room: (unnamed required item) at -20,19; trying another spot
+[20:17:16.831] build-room: (unnamed required item) at -17,19; trying another spot
+[20:17:18.038] build-room: (unnamed required item) at -13,14; trying another spot
+[20:17:19.387] build-room: (unnamed required item) at -13,19; trying another spot
+[20:17:19.483] UI feed: B set speed to 3
+[20:17:19.897] UI feed: B built a GP's Office
+[20:17:19.897] RANDOM 19/50: build-room GPOffice auto 5 5 -> pass: build-room (request sent: GPOffice at -12,19 5x5): 1 request(s) applied by the host after 8.6 s
+[20:17:20.395] RANDOM 20/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms True -> False): 1 request(s) applied by the host after 0.5 s
+[20:17:20.396] RANDOM 21/50: room-open Toilets open -> fail: no built room of type 'Toilets'
+[20:17:20.398] RANDOM 22/50: spawn-pest 2 -> skip: host-side step
+[20:17:20.770] UI feed: B changed who may use a room
+[20:17:20.770] RANDOM 23/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.4 s
+[20:17:20.770] RANDOM 24/50: research select -> fail: no free research item (every research item is busy; shelve one first)
+[20:17:21.512] RANDOM 25/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms False -> True): 1 request(s) applied by the host after 0.7 s
+[20:17:21.514] RANDOM 26/50: vaccinate -> skip: no epidemic running (none started, or it already ended; it can end with nobody infected)
+[20:17:21.954] UI feed: B changed a setting of the GP's Office
+[20:17:21.955] RANDOM 27/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.4 s
+[20:17:24.962] RANDOM 28/50: accept-objective -> skip: no optional objective is on offer (the other player took it first)
+[20:17:27.963] RANDOM 29/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:17:27.963] RANDOM 30/50: marketing start -> fail: no free marketing item
+[20:17:27.964] RANDOM 31/50: spawn-pest 2 -> skip: host-side step
+[20:17:29.188] build-room: (unnamed required item) at -6,5; trying another spot
+[20:17:29.943] UI feed: B built Toilets
+[20:17:29.944] RANDOM 32/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -6,6 4x4): 1 request(s) applied by the host after 2.0 s
+[20:17:29.947] RANDOM 33/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:17:29.947] RANDOM 34/50: room-open Toilets open -> skip: room is already open
+[20:17:29.948] RANDOM 35/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:17:32.195] build-room: (unnamed required item) at -10,14; trying another spot
+[20:17:32.816] UI feed: B built a GP's Office
+[20:17:32.817] RANDOM 36/50: build-room GPOffice auto 5 5 -> pass: build-room (request sent: GPOffice at -41,5 5x5): 1 request(s) applied by the host after 2.9 s
+[20:17:33.322] RANDOM 37/50: reject-applicant Janitor -> pass: reject-applicant (request sent: reject Janitor applicant h1.15): 1 request(s) applied by the host after 0.5 s
+[20:17:33.818] RANDOM 38/50: patient-order treat -> pass: patient-order (treat order for Montgomery Thunder): 1 request(s) applied by the host after 0.5 s
+[20:17:34.973] UI toast: Error The host couldn't do that (item maintenance): it is already being upgraded
+[20:17:34.974] RANDOM 39/50: item-maint any upgrade -> refused: item-maint (request sent: upgrade on Drug Mixer): refused by the host (lost the race) (already upgrading)
+[20:17:35.443] UI feed: B redecorated the GP's Office
+[20:17:35.444] RANDOM 40/50: cosmetic GPOffice floor -> pass: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Squares): 1 request(s) applied by the host after 0.5 s
+[20:17:35.898] UI feed: B changed a salary
+[20:17:35.899] RANDOM 41/50: set-salary Janitor +50 -> pass: set-salary (request sent: Janitor salary 11377): 1 request(s) applied by the host after 0.5 s
+[20:17:36.590] UI feed: B sent a patient home
+[20:17:36.592] RANDOM 42/50: send-home -> pass: send-home (sent home Montgomery Thunder): 1 request(s) applied by the host after 0.7 s
+[20:17:37.073] UI feed: B changed who may use a room
+[20:17:37.075] RANDOM 43/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was off): 1 request(s) applied by the host after 0.5 s
+[20:17:37.075] RANDOM 44/50: vaccinate -> skip: no epidemic running (none started, or it already ended; it can end with nobody infected)
+[20:17:40.083] RANDOM 45/50: promote -> skip: no staff member is ready for promotion (the other player took it first)
+[20:17:40.538] UI feed: B hired a Janitor
+[20:17:40.538] RANDOM 46/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 866)): 1 request(s) applied by the host after 0.5 s
+[20:17:43.541] RANDOM 47/50: accept-objective -> skip: no optional objective is on offer (the other player took it first)
+[20:17:44.026] UI feed: B changed who may use a room
+[20:17:44.026] RANDOM 48/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.5 s
+[20:17:44.443] RANDOM 49/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.4 s
+[20:17:45.433] UI feed: B sold a plot
+[20:17:45.434] RANDOM 50/50: sell-plot empty -> pass: sell-plot (request sent: sell plot 12): 1 request(s) applied by the host after 1.0 s
+[20:17:45.438] PASS 37 [client] random-actions n=50 seed=101 [68.5 s] :: 50 random actions: fail 6, pass 27, refused 2, skip 15
+[20:17:45.449] STEP 38 (line 48): barrier r1 timeout=2400
+[20:17:45.876] PASS 38 barrier r1 timeout=2400 [0.4 s] :: barrier 'r1' released by the host after 0.4 s
+[20:17:45.884] STEP 39 (line 49): edit-room GPOffice cancel critical=0
+[20:17:46.884] PASS 39 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:17:46.892] SKIP 40 [host] pause off :: role filter [host] does not match Client
+[20:17:46.893] SKIP 41 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:17:46.893] STEP 42 (line 52): barrier r1-settle timeout=300
+[20:17:47.443] UI feed: B changed the diagnosis certainty policy
+[20:17:52.305] UI feed: A placed a Bench
+[20:17:52.307] UI feed: A changed the jobs of Dottie Vacuum
+[20:17:52.307] PASS 42 barrier r1-settle timeout=300 [5.4 s] :: barrier 'r1-settle' released by the host after 5.4 s
+[20:17:52.315] STEP 43 (line 53): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:17:52.808] PASS 43 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [0.5 s] :: matches host at #136 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 0.5 s
+[20:17:52.815] SKIP 44 [host] random-actions n=50 seed=102 :: role filter [host] does not match Client
+[20:17:52.816] STEP 45 (line 56): [client] random-actions n=50 seed=102
+[20:17:52.816] RANDOM seed 102 salt 54265 (Client B): 50 actions from 63
+[20:17:55.276] UI feed: A built a Staff Room
+[20:17:55.509] UI feed: A built Toilets
+[20:17:55.820] RANDOM 1/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (1 notifications) (the other player took it first)
+[20:17:56.245] UI feed: B changed the jobs of Rnd_Jan
+[20:17:56.246] RANDOM 2/50: staff-jobs Janitor -> pass: staff-jobs (request sent: Janitor job maint:BrokenMachine excluded): 1 request(s) applied by the host after 0.4 s
+[20:17:57.013] RANDOM 3/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.8 s
+[20:17:58.431] build-room: (unnamed required item) at 4,1; trying another spot
+[20:18:01.693] build-room: (unnamed required item) at 4,2; trying another spot
+[20:18:01.764] UI feed: B paused
+[20:18:01.814] UI feed: A moved the Bench
+[20:18:01.816] UI feed: A changed the price of Verbal Diarrhoea
+[20:18:02.419] UI feed: A sold a plot
+[20:18:02.590] UI feed: A placed a Filing Cabinet
+[20:18:02.591] UI feed: A took a loan of 75000
+[20:18:03.498] UI feed: B built Toilets
+[20:18:03.501] UI feed: A closed Toilets
+[20:18:03.504] RANDOM 4/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at 5,2 4x4): 1 request(s) applied by the host after 6.5 s
+[20:18:04.344] UI feed: B hired a Janitor
+[20:18:04.344] RANDOM 5/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 1408)): 1 request(s) applied by the host after 0.8 s
+[20:18:04.883] UI feed: B sold Toilets
+[20:18:04.884] RANDOM 6/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.5 s
+[20:18:05.422] UI feed: A changed the staff leave rooms policy
+[20:18:05.791] UI feed: A moved the Bench
+[20:18:06.085] UI feed: B placed a Bench
+[20:18:06.086] RANDOM 7/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -11,-4 rot 0 (9 tries), balance 4927581 -> 4927581): 1 request(s) applied by the host after 1.2 s
+[20:18:06.782] UI feed: A closed Toilets
+[20:18:06.800] UI feed: A redecorated the GP's Office
+[20:18:06.895] UI feed: A sold a plot
+[20:18:08.589] UI feed: A sold Toilets
+[20:18:08.606] UI feed: A placed a Toilet Cubicle
+[20:18:09.090] RANDOM 8/50: patient-order treatdec choice=1 -> skip: no treatment decision letter waiting (1 notifications) (the other player took it first)
+[20:18:09.627] UI feed: A built Toilets
+[20:18:09.630] UI feed: A repaid a loan
+[20:18:09.631] UI feed: A changed a setting of the Pharmacy
+[20:18:09.639] UI feed: A fired a staff member
+[20:18:09.741] UI feed: A placed a Filing Cabinet
+[20:18:09.741] UI feed: A changed the price of Verbal Diarrhoea
+[20:18:09.766] UI feed: A closed Toilets
+[20:18:09.853] UI feed: B placed a Bench
+[20:18:09.854] RANDOM 9/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -11,-3 rot 0 (1 tries), balance 4927481 -> 4927481): 1 request(s) applied by the host after 0.8 s
+[20:18:10.375] UI feed: B cancelled a campaign
+[20:18:10.376] RANDOM 10/50: marketing cancel -> pass: marketing (request sent: campaign cancelled): 1 request(s) applied by the host after 0.5 s
+[20:18:10.916] UI toast: Error The host couldn't do that (move item): it can't go there
+[20:18:10.936] RANDOM 11/50: move-item Bench -> refused: move-item (moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)): refused by the host (lost the race) (invalid placement: Invalid start location(s))
+[20:18:13.941] RANDOM 12/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:18:14.301] RANDOM 13/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.4 s
+[20:18:14.874] UI feed: B sold Toilets
+[20:18:14.875] RANDOM 14/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.6 s
+[20:18:14.875] RANDOM 15/50: marketing cancel -> fail: no running campaign
+[20:18:17.884] RANDOM 16/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (1 notifications) (the other player took it first)
+[20:18:17.884] RANDOM 17/50: spawn-pest 1 -> skip: host-side step
+[20:18:37.890] RANDOM 18/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:18:38.739] UI feed: B changed a setting of the GP's Office
+[20:18:38.740] RANDOM 19/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.8 s
+[20:18:39.446] UI feed: B sold Toilets
+[20:18:39.446] RANDOM 20/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.7 s
+[20:18:39.898] RANDOM 21/50: patient-order treat -> pass: patient-order (treat order for Alfie de la Grotte): 1 request(s) applied by the host after 0.5 s
+[20:18:40.291] UI feed: B started a campaign
+[20:18:40.291] RANDOM 22/50: marketing start -> pass: marketing (request sent: campaign GeneralMarketingCampaignDefinition for 3 month(s)): 1 request(s) applied by the host after 0.4 s
+[20:18:40.292] RANDOM 23/50: marketing start -> fail: no free marketing item
+[20:18:40.778] UI feed: B sold a Bench
+[20:18:40.778] RANDOM 24/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:19:00.787] RANDOM 25/50: reject-applicant Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:19:01.344] UI feed: B moved the Bench
+[20:19:01.345] RANDOM 26/50: move-item Bench -> pass: move-item (moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:19:04.346] RANDOM 27/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (1 notifications) (the other player took it first)
+[20:19:04.880] UI feed: B sent a patient home
+[20:19:04.880] RANDOM 28/50: send-home -> pass: send-home (sent home Alfie de la Grotte): 1 request(s) applied by the host after 0.5 s
+[20:19:05.313] UI feed: B changed a setting of the Pharmacy
+[20:19:05.313] RANDOM 29/50: room-setting Pharmacy high -> pass: room-setting (request sent: Pharmacy high priority False): 1 request(s) applied by the host after 0.4 s
+[20:19:05.896] UI feed: B changed who may use a room
+[20:19:05.897] RANDOM 30/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was off): 1 request(s) applied by the host after 0.6 s
+[20:19:05.898] RANDOM 31/50: pause on -> pass: pause (IsPausedByUser=True) (no request needed: already in that state)
+[20:19:25.902] RANDOM 32/50: reject-applicant Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:19:26.827] UI feed: B changed the price of Verbal Diarrhoea
+[20:19:26.827] RANDOM 33/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea -20 -> -10): 1 request(s) applied by the host after 0.9 s
+[20:19:26.830] RANDOM 34/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:19:29.836] RANDOM 35/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:19:49.841] RANDOM 36/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:19:50.350] RANDOM 37/50: patient-order treat -> pass: patient-order (treat order for Alfie de la Grotte): 1 request(s) applied by the host after 0.5 s
+[20:19:50.351] RANDOM 38/50: room-open Toilets open -> fail: no built room of type 'Toilets'
+[20:19:51.028] UI feed: B built Toilets
+[20:19:51.030] RANDOM 39/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at 5,2 4x4): 1 request(s) applied by the host after 0.7 s
+[20:19:54.034] RANDOM 40/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (1 notifications) (the other player took it first)
+[20:19:54.537] UI feed: B sent staff to train
+[20:19:54.538] RANDOM 41/50: train-staff -> pass: train-staff (request sent: course Qualification_Doctor_Psychiatry_1 in Training, trainer Doctor, 1 trainee): 1 request(s) applied by the host after 0.5 s
+[20:19:55.543] RANDOM 42/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:19:56.404] UI feed: B hired an Assistant
+[20:19:56.405] RANDOM 43/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 1365)): 1 request(s) applied by the host after 0.9 s
+[20:19:56.810] UI feed: B changed a setting of the Pharmacy
+[20:19:56.810] RANDOM 44/50: room-setting Pharmacy high -> pass: room-setting (request sent: Pharmacy high priority True): 1 request(s) applied by the host after 0.4 s
+[20:19:59.818] RANDOM 45/50: patient-order treatdec choice=1 -> skip: no treatment decision letter waiting (1 notifications) (the other player took it first)
+[20:20:00.520] UI feed: B built a GP's Office
+[20:20:00.522] RANDOM 46/50: build-room GPOffice auto 5 5 -> pass: build-room (request sent: GPOffice at -41,17 5x5): 1 request(s) applied by the host after 0.7 s
+[20:20:01.306] UI feed: B placed a Bench
+[20:20:01.306] RANDOM 47/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -11,4 rot 0 (9 tries), balance 4892704 -> 4892704): 1 request(s) applied by the host after 0.8 s
+[20:20:01.786] RANDOM 48/50: speed 3 -> pass: speed (TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=0): 1 request(s) applied by the host after 0.5 s
+[20:20:01.787] RANDOM 49/50: room-open Toilets open -> skip: room is already open
+[20:20:02.236] UI toast: Error The host couldn't do that (patient order): the patient is leaving
+[20:20:02.237] RANDOM 50/50: patient-order treat -> refused: patient-order (treat order for Alfie de la Grotte): refused by the host (lost the race) (the patient is leaving)
+[20:20:02.237] PASS 45 [client] random-actions n=50 seed=102 [129.4 s] :: 50 random actions: fail 3, pass 30, refused 2, skip 15
+[20:20:02.250] STEP 46 (line 57): barrier r2 timeout=2400
+[20:20:02.661] PASS 46 barrier r2 timeout=2400 [0.4 s] :: barrier 'r2' released by the host after 0.4 s
+[20:20:02.670] STEP 47 (line 58): edit-room GPOffice cancel critical=0
+[20:20:03.669] PASS 47 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:20:03.678] SKIP 48 [host] pause off :: role filter [host] does not match Client
+[20:20:03.678] SKIP 49 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:20:03.679] STEP 50 (line 61): barrier r2-settle timeout=300
+[20:20:04.787] UI feed: B resumed
+[20:20:09.194] UI feed: A moved the Bench
+[20:20:09.217] UI feed: A placed a Bench
+[20:20:09.218] PASS 50 barrier r2-settle timeout=300 [5.5 s] :: barrier 'r2-settle' released by the host after 5.5 s
+[20:20:09.225] STEP 51 (line 62): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:20:10.273] UI feed: A placed a Toilet Cubicle
+[20:20:10.371] UI feed: A sold the Staff Room
+[20:20:10.372] UI feed: A changed the price of Verbal Diarrhoea
+[20:20:10.373] UI feed: A changed a setting of the GP's Office
+[20:20:10.394] UI feed: A placed a Bench
+[20:20:10.394] UI feed: A changed the jobs of Dottie Vacuum
+[20:20:10.454] UI feed: A built a Staff Room
+[20:20:10.506] PASS 51 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [1.3 s] :: matches host at #231 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 1.3 s
+[20:20:10.513] SKIP 52 [host] random-actions n=50 seed=103 :: role filter [host] does not match Client
+[20:20:10.513] STEP 53 (line 65): [client] random-actions n=50 seed=103
+[20:20:10.513] RANDOM seed 103 salt 54265 (Client B): 50 actions from 63
+[20:20:11.526] build-room: (unnamed required item) at 6,-6; trying another spot
+[20:20:12.157] UI feed: B built Toilets
+[20:20:12.157] RANDOM 1/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at 6,-5 4x4): 1 request(s) applied by the host after 1.6 s
+[20:20:12.875] UI feed: B placed a Bench
+[20:20:12.875] RANDOM 2/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -11,5 rot 0 (1 tries), balance 4891904 -> 4891904): 1 request(s) applied by the host after 0.7 s
+[20:20:12.876] RANDOM 3/50: policy QueueWarningLength 7 -> skip: QueueWarningLength is already 7
+[20:20:14.619] UI feed: A placed a Bench
+[20:20:14.620] UI feed: A changed a setting of the GP's Office
+[20:20:14.721] UI feed: A sold Toilets
+[20:20:15.118] UI feed: A built a Staff Room
+[20:20:25.144] UI feed: A placed a Toilet Cubicle
+[20:20:25.248] UI feed: A sold Toilets
+[20:20:25.249] UI feed: A removed a research project
+[20:20:25.253] UI feed: A hired a Janitor
+[20:20:25.369] UI feed: A built a GP's Office
+[20:20:25.384] UI feed: A changed the outfit of Alfred Sweetener
+[20:20:28.259] UI feed: A changed the diagnosis certainty policy
+[20:20:28.293] UI feed: A cancelled a campaign
+[20:20:28.430] UI feed: A moved the Bench
+[20:20:28.432] UI feed: A queued research
+[20:20:28.453] UI feed: A placed a Bench
+[20:20:28.465] UI feed: A redecorated the GP's Office
+[20:20:28.495] UI feed: A sold a Bench
+[20:20:31.973] UI feed: A sold a plot
+[20:20:31.973] UI feed: A removed a research project
+[20:20:32.001] UI feed: A sold a Bench
+[20:20:32.101] UI feed: A built Toilets
+[20:20:32.197] UI feed: A built Toilets
+[20:20:32.877] RANDOM 4/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:20:33.272] UI feed: B changed the outfit of Alfred Sweetener
+[20:20:33.273] RANDOM 5/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V3): 1 request(s) applied by the host after 0.4 s
+[20:20:33.678] RANDOM 6/50: speed 1 -> pass: speed (TimeScaleIndex=3 (requested 1, clamped by the game) timeScale=0): 2 request(s) applied by the host after 0.4 s
+[20:20:34.288] UI feed: B hired an Assistant
+[20:20:34.290] RANDOM 7/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 1824)): 1 request(s) applied by the host after 0.6 s
+[20:20:34.779] UI feed: B repaid a loan
+[20:20:34.779] RANDOM 8/50: loan repay -> pass: loan (request sent: repay loan 1): 1 request(s) applied by the host after 0.5 s
+[20:20:35.221] UI toast: Error The host couldn't do that (item maintenance): it is already being upgraded
+[20:20:35.221] RANDOM 9/50: item-maint any upgrade -> refused: item-maint (request sent: upgrade on Drug Mixer): refused by the host (lost the race) (already upgrading)
+[20:20:35.804] UI feed: B sold a plot
+[20:20:35.805] RANDOM 10/50: sell-plot empty -> pass: sell-plot (request sent: sell plot 8): 1 request(s) applied by the host after 0.6 s
+[20:20:36.455] UI feed: B closed Toilets
+[20:20:36.456] RANDOM 11/50: room-open Toilets close -> pass: room-open (request sent: Toilets close via the inspector path): 1 request(s) applied by the host after 0.7 s
+[20:20:36.687] UI feed: B set speed to 1
+[20:20:37.201] UI feed: B placed a Bench
+[20:20:37.202] RANDOM 12/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -10,-1 rot 0 (1 tries), balance 4787134 -> 4787134): 1 request(s) applied by the host after 0.7 s
+[20:20:37.637] UI feed: B changed a setting of the GP's Office
+[20:20:37.638] RANDOM 13/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.4 s
+[20:20:38.163] UI feed: B sold a plot
+[20:20:38.164] RANDOM 14/50: sell-plot empty -> pass: sell-plot (request sent: sell plot 7): 1 request(s) applied by the host after 0.5 s
+[20:20:41.171] RANDOM 15/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (2 notifications) (the other player took it first)
+[20:20:42.006] RANDOM 16/50: speed 3 -> pass: speed (TimeScaleIndex=1 (requested 3, clamped by the game) timeScale=1): 1 request(s) applied by the host after 0.8 s
+[20:20:42.397] UI feed: B changed who may use a room
+[20:20:42.398] RANDOM 17/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.4 s
+[20:20:42.961] UI feed: B built a Staff Room
+[20:20:42.961] RANDOM 18/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at -19,28 6x6): 1 request(s) applied by the host after 0.6 s
+[20:20:43.781] RANDOM 19/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms False -> True): 1 request(s) applied by the host after 0.8 s
+[20:20:44.263] UI feed: B changed the price of Verbal Diarrhoea
+[20:20:44.264] RANDOM 20/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea -20 -> -10): 1 request(s) applied by the host after 0.5 s
+[20:20:44.774] UI feed: B started a campaign
+[20:20:44.774] RANDOM 21/50: marketing start -> pass: marketing (request sent: campaign GeneralMarketingCampaignDefinition for 3 month(s)): 1 request(s) applied by the host after 0.5 s
+[20:20:44.774] RANDOM 22/50: spawn-pest 1 -> skip: host-side step
+[20:20:45.847] UI feed: B placed a Toilet Cubicle
+[20:20:45.848] RANDOM 23/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at 1,-8 (10 tries), balance 4771934 -> 4771934): 1 request(s) applied by the host after 1.1 s
+[20:20:46.781] UI feed: B changed the staff leave rooms policy
+[20:20:46.782] UI feed: B set speed to 3
+[20:20:46.856] RANDOM 24/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:20:48.382] UI feed: B built Toilets
+[20:20:48.383] RANDOM 25/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at 6,-5 4x4): 1 request(s) applied by the host after 1.5 s
+[20:20:49.014] UI feed: B changed the outfit of Alfred Sweetener
+[20:20:49.017] RANDOM 26/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V2): 1 request(s) applied by the host after 0.6 s
+[20:20:49.017] RANDOM 27/50: room-open Toilets close -> skip: room is already closed
+[20:20:49.926] UI feed: B hired an Assistant
+[20:20:49.927] RANDOM 28/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 811)): 1 request(s) applied by the host after 0.9 s
+[20:20:50.291] RANDOM 29/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:20:51.062] UI feed: B placed a Bench
+[20:20:51.063] RANDOM 30/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -10,0 rot 0 (1 tries), balance 4765023 -> 4765023): 1 request(s) applied by the host after 0.8 s
+[20:20:51.224] UI banner: The host is saving...
+[20:20:51.717] UI feed: B built Toilets
+[20:20:51.717] RANDOM 31/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -24,20 4x4): 1 request(s) applied by the host after 0.7 s
+[20:20:51.717] RANDOM 32/50: vaccinate -> skip: no epidemic running (none started, or it already ended; it can end with nobody infected)
+[20:20:52.550] RANDOM 33/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.8 s
+[20:20:53.028] UI feed: B redecorated the GP's Office
+[20:20:53.029] RANDOM 34/50: cosmetic GPOffice floor -> pass: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Diamonds): 1 request(s) applied by the host after 0.5 s
+[20:20:53.701] RANDOM 35/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms True -> False): 1 request(s) applied by the host after 0.7 s
+[20:20:54.150] UI feed: B changed who may use a room
+[20:20:54.150] RANDOM 36/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was off): 1 request(s) applied by the host after 0.4 s
+[20:20:54.576] RANDOM 37/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:20:55.176] UI feed: B moved the Bench
+[20:20:55.176] RANDOM 38/50: move-item Bench -> pass: move-item (moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:20:55.636] UI feed: B placed a Bench
+[20:20:55.637] RANDOM 39/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -10,1 rot 0 (1 tries), balance 4747057 -> 4747057): 1 request(s) applied by the host after 0.5 s
+[20:20:56.125] RANDOM 40/50: rename staff Janitor Rnd_Jan -> pass: rename (request sent: staff Janitor renamed Rnd_Jan): 1 request(s) applied by the host after 0.5 s
+[20:20:56.718] UI feed: B sold the Staff Room
+[20:20:56.718] RANDOM 41/50: delete-room StaffRoom -> pass: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.6 s
+[20:20:56.727] UI feed: B changed the staff leave rooms policy
+[20:20:56.727] UI feed: B changed the diagnosis certainty policy
+[20:20:57.117] RANDOM 42/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.4 s
+[20:20:57.554] UI feed: B placed a Bench
+[20:20:57.555] RANDOM 43/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -10,2 rot 0 (1 tries), balance 4752057 -> 4752057): 1 request(s) applied by the host after 0.4 s
+[20:20:58.078] UI feed: B placed a Bench
+[20:20:58.078] RANDOM 44/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -10,3 rot 0 (1 tries), balance 4752057 -> 4752057): 1 request(s) applied by the host after 0.5 s
+[20:20:58.786] UI feed: B sold Toilets
+[20:20:58.787] RANDOM 45/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.7 s
+[20:20:59.242] UI toast: Error The host couldn't do that (item maintenance): it is already being upgraded
+[20:20:59.244] RANDOM 46/50: item-maint any upgrade -> refused: item-maint (request sent: upgrade on Drug Mixer): refused by the host (lost the race) (already upgrading)
+[20:20:59.726] UI feed: B changed the price of Verbal Diarrhoea
+[20:20:59.727] RANDOM 47/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea -10 -> 0): 1 request(s) applied by the host after 0.5 s
+[20:21:00.136] RANDOM 48/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.75): 1 request(s) applied by the host after 0.4 s
+[20:21:01.025] build-room: (unnamed required item) at -15,34; trying another spot
+[20:21:01.569] UI feed: B built a Staff Room
+[20:21:01.570] RANDOM 49/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at -15,35 6x6): 1 request(s) applied by the host after 1.4 s
+[20:21:01.913] UI feed: B hired a Janitor
+[20:21:01.914] RANDOM 50/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 860)): 1 request(s) applied by the host after 0.3 s
+[20:21:01.914] PASS 53 [client] random-actions n=50 seed=103 [51.4 s] :: 50 random actions: pass 40, refused 4, skip 6
+[20:21:01.922] STEP 54 (line 66): barrier r3 timeout=2400
+[20:21:02.394] PASS 54 barrier r3 timeout=2400 [0.5 s] :: barrier 'r3' released by the host after 0.5 s
+[20:21:02.402] STEP 55 (line 67): edit-room GPOffice cancel critical=0
+[20:21:03.402] PASS 55 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:21:03.410] SKIP 56 [host] pause off :: role filter [host] does not match Client
+[20:21:03.410] SKIP 57 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:21:03.410] STEP 58 (line 70): barrier r3-settle timeout=300
+[20:21:08.379] PASS 58 barrier r3-settle timeout=300 [5.0 s] :: barrier 'r3-settle' released by the host after 5.0 s
+[20:21:08.386] STEP 59 (line 71): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:21:08.426] UI feed: A hired an Assistant
+[20:21:08.426] UI feed: A sent staff to train
+[20:21:08.427] UI feed: A changed who may use a room
+[20:21:08.879] UI feed: A changed the price of Verbal Diarrhoea
+[20:21:09.117] PASS 59 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [0.7 s] :: matches host at #340 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 0.7 s
+[20:21:09.124] SKIP 60 [host] random-actions n=50 seed=104 :: role filter [host] does not match Client
+[20:21:09.125] STEP 61 (line 74): [client] random-actions n=50 seed=104
+[20:21:09.125] RANDOM seed 104 salt 54265 (Client B): 50 actions from 63
+[20:21:11.793] UI feed: A hired a Janitor
+[20:21:11.793] UI feed: A changed the price of Verbal Diarrhoea
+[20:21:11.797] UI feed: A hired a Janitor
+[20:21:11.815] UI feed: A placed a Filing Cabinet
+[20:21:11.894] UI feed: A bought a plot
+[20:21:12.104] UI feed: A placed a Filing Cabinet
+[20:21:13.640] UI feed: B sold Toilets
+[20:21:13.689] UI feed: A built a Staff Room
+[20:21:13.692] UI feed: A changed a salary
+[20:21:13.714] UI feed: A placed a Bench
+[20:21:13.714] RANDOM 1/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 4.6 s
+[20:21:13.715] RANDOM 2/50: train-staff -> fail: no available training room
+[20:21:13.763] UI feed: A placed a Filing Cabinet
+[20:21:13.792] UI feed: A changed the price of Verbal Diarrhoea
+[20:21:14.575] UI feed: B sold Toilets
+[20:21:14.576] RANDOM 3/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.9 s
+[20:21:14.988] RANDOM 4/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.4 s
+[20:21:16.831] UI feed: A placed a Bench
+[20:21:17.997] UI feed: B paused
+[20:21:17.998] RANDOM 5/50: patient-order treatdec choice=1 -> skip: no treatment decision letter waiting (3 notifications) (the other player took it first)
+[20:21:19.891] UI feed: A closed Toilets
+[20:21:19.924] UI feed: A sold a Bench
+[20:21:19.925] UI feed: A opened Toilets
+[20:21:20.210] UI feed: A built Toilets
+[20:21:20.212] UI feed: A queued research
+[20:21:20.213] UI feed: A removed a research project
+[20:21:20.214] UI feed: A changed the jobs of Alfred Sweetener
+[20:21:21.006] RANDOM 6/50: patient-order queue -> skip: patient-order queue: no suitable patient (the other player took it first)
+[20:21:21.548] UI feed: B changed a setting of the GP's Office
+[20:21:21.549] RANDOM 7/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.5 s
+[20:21:22.036] UI feed: B changed the outfit of Alfred Sweetener
+[20:21:22.036] RANDOM 8/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V3): 1 request(s) applied by the host after 0.5 s
+[20:21:22.585] RANDOM 9/50: staff-break Janitor -> pass: staff-break (request sent: Janitor break toggle (mode Work)): 1 request(s) applied by the host after 0.5 s
+[20:21:23.011] UI feed: B placed a Bench
+[20:21:23.011] RANDOM 10/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -10,4 rot 0 (1 tries), balance 4616462 -> 4616462): 1 request(s) applied by the host after 0.4 s
+[20:21:23.115] UI feed: A changed the jobs of Alfred Sweetener
+[20:21:23.158] UI feed: A changed a salary
+[20:21:23.516] RANDOM 11/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.5): 1 request(s) applied by the host after 0.5 s
+[20:21:23.894] RANDOM 12/50: patient-order treat -> pass: patient-order (treat order for Melanie Haircut): 1 request(s) applied by the host after 0.4 s
+[20:21:24.348] UI feed: B changed the price of Verbal Diarrhoea
+[20:21:24.350] RANDOM 13/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 10 -> 20): 1 request(s) applied by the host after 0.5 s
+[20:21:24.824] UI toast: Error The host couldn't do that (item maintenance): there is no priority repair to cancel
+[20:21:24.825] RANDOM 14/50: item-maint any cancelRepair -> refused: item-maint (request sent: cancelRepair on Drug Mixer): refused by the host (lost the race) (no priority repair to cancel)
+[20:21:25.266] UI feed: B changed a setting of the Pharmacy
+[20:21:25.266] RANDOM 15/50: room-setting Pharmacy high -> pass: room-setting (request sent: Pharmacy high priority False): 1 request(s) applied by the host after 0.4 s
+[20:21:25.877] UI feed: B sold Toilets
+[20:21:25.879] RANDOM 16/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.6 s
+[20:21:26.653] UI feed: A built a Staff Room
+[20:21:26.727] UI feed: A placed a Toilet Cubicle
+[20:21:29.801] UI feed: A fired a staff member
+[20:21:38.906] UI feed: B hired an Assistant
+[20:21:38.907] RANDOM 17/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 440)): 1 request(s) applied by the host after 13.0 s
+[20:21:39.312] UI feed: B cancelled a campaign
+[20:21:39.313] RANDOM 18/50: marketing cancel -> pass: marketing (request sent: campaign cancelled): 1 request(s) applied by the host after 0.4 s
+[20:21:40.421] UI feed: B placed a Toilet Cubicle
+[20:21:40.422] RANDOM 19/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at 5,3 (25 tries), balance 4590302 -> 4590302): 1 request(s) applied by the host after 1.1 s
+[20:21:40.422] RANDOM 20/50: spawn-pest 1 -> skip: host-side step
+[20:21:41.155] UI feed: B built Toilets
+[20:21:41.156] RANDOM 21/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -24,20 4x4): 1 request(s) applied by the host after 0.7 s
+[20:21:41.779] UI feed: B changed who may use a room
+[20:21:41.781] RANDOM 22/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was off): 1 request(s) applied by the host after 0.6 s
+[20:21:41.781] RANDOM 23/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:21:43.105] UI feed: B placed a Toilet Cubicle
+[20:21:43.105] RANDOM 24/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at 6,1 (33 tries), balance 4584202 -> 4584202): 1 request(s) applied by the host after 1.3 s
+[20:21:43.841] UI feed: B placed a Bench
+[20:21:43.842] RANDOM 25/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -10,5 rot 0 (1 tries), balance 4584202 -> 4584202): 1 request(s) applied by the host after 0.7 s
+[20:21:43.845] RANDOM 26/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:21:44.505] UI toast: Error The host couldn't do that (item maintenance): there is no upgrade in progress to cancel
+[20:21:44.505] RANDOM 27/50: item-maint any cancelUpgrade -> refused: item-maint (request sent: cancelUpgrade on Drug Mixer): refused by the host (lost the race) (no upgrade to cancel)
+[20:21:45.104] UI feed: B bought a plot
+[20:21:45.105] RANDOM 28/50: buy-plot next -> pass: buy-plot (request sent: buy plot 8): 1 request(s) applied by the host after 0.6 s
+[20:21:45.105] RANDOM 29/50: spawn-pest 1 -> skip: host-side step
+[20:21:45.105] RANDOM 30/50: loan repay -> fail: no active loan to repay
+[20:21:45.571] UI feed: B changed the jobs of Gregory Wang
+[20:21:45.571] RANDOM 31/50: staff-jobs Janitor -> pass: staff-jobs (request sent: Janitor job maint:BrokenMachine excluded): 1 request(s) applied by the host after 0.5 s
+[20:21:45.947] UI feed: B queued research
+[20:21:45.947] RANDOM 32/50: research select -> pass: research (request sent: selected Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.4 s
+[20:21:46.484] UI feed: B moved the Bench
+[20:21:46.484] RANDOM 33/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.5 s
+[20:21:47.475] build-room: (unnamed required item) at -20,18; trying another spot
+[20:21:48.524] UI feed: B built Toilets
+[20:21:48.526] RANDOM 34/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -20,19 4x4): 1 request(s) applied by the host after 2.0 s
+[20:21:49.179] UI feed: B bought a plot
+[20:21:49.180] RANDOM 35/50: buy-plot next -> pass: buy-plot (request sent: buy plot 9): 1 request(s) applied by the host after 0.7 s
+[20:21:52.182] RANDOM 36/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:21:52.356] build-room: layout 3 left ValidRoomItems=False at -19,11; trying another spot
+[20:21:53.216] UI feed: B built Toilets
+[20:21:53.218] RANDOM 37/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -19,12 4x4): 1 request(s) applied by the host after 1.0 s
+[20:21:54.032] UI feed: B changed a setting of the Pharmacy
+[20:21:54.032] RANDOM 38/50: room-setting Pharmacy high -> pass: room-setting (request sent: Pharmacy high priority True): 1 request(s) applied by the host after 0.8 s
+[20:22:00.871] UI feed: B hired an Assistant
+[20:22:00.872] RANDOM 39/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 398)): 1 request(s) applied by the host after 6.8 s
+[20:22:01.743] RANDOM 40/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.9 s
+[20:22:02.143] UI toast: Error The host couldn't do that (room cosmetic): A is editing this room
+[20:22:02.162] RANDOM 41/50: cosmetic GPOffice floor -> refused: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Squares): refused by the host (lost the race) (A is editing this room)
+[20:22:02.636] RANDOM 42/50: item-maint any cancelRepair -> pass: item-maint (request sent: cancelRepair on Drug Mixer): 1 request(s) applied by the host after 0.5 s
+[20:22:02.638] RANDOM 43/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:22:04.258] UI feed: B hired a Janitor
+[20:22:04.258] RANDOM 44/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 5254)): 1 request(s) applied by the host after 1.6 s
+[20:22:24.265] RANDOM 45/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:22:24.266] RANDOM 46/50: spawn-pest 1 -> skip: host-side step
+[20:22:24.824] RANDOM 47/50: staff-break Janitor -> pass: staff-break (request sent: Janitor break toggle (mode Work)): 1 request(s) applied by the host after 0.6 s
+[20:22:25.738] RANDOM 48/50: patient-order treat -> pass: patient-order (treat order for Alfie Black): 1 request(s) applied by the host after 0.9 s
+[20:22:26.741] RANDOM 49/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:22:29.741] RANDOM 50/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (6 notifications) (the other player took it first)
+[20:22:29.742] PASS 61 [client] random-actions n=50 seed=104 [80.6 s] :: 50 random actions: fail 2, pass 35, refused 3, skip 10
+[20:22:29.750] STEP 62 (line 75): barrier r4 timeout=2400
+[20:22:30.447] UI banner: The host is saving...
+[20:22:30.692] PASS 62 barrier r4 timeout=2400 [0.9 s] :: barrier 'r4' released by the host after 0.9 s
+[20:22:30.700] STEP 63 (line 76): edit-room GPOffice cancel critical=0
+[20:22:31.699] PASS 63 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:22:31.714] SKIP 64 [host] pause off :: role filter [host] does not match Client
+[20:22:31.715] SKIP 65 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:22:31.715] STEP 66 (line 79): barrier r4-settle timeout=300
+[20:22:38.072] UI feed: A changed the price of Verbal Diarrhoea
+[20:22:38.077] UI feed: A hired an Assistant
+[20:22:38.077] UI feed: A sent a patient home
+[20:22:38.077] PASS 66 barrier r4-settle timeout=300 [6.4 s] :: barrier 'r4-settle' released by the host after 6.4 s
+[20:22:38.089] STEP 67 (line 80): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:22:38.348] UI feed: A built Toilets
+[20:22:38.729] UI feed: A moved the Bench
+[20:22:38.731] UI feed: A changed a setting of the GP's Office
+[20:22:38.786] UI feed: A moved the Bench
+[20:22:38.877] UI feed: A sold a plot
+[20:22:38.886] UI feed: A fired a staff member
+[20:22:38.913] UI feed: A placed a Bench
+[20:22:38.914] PASS 67 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [0.8 s] :: matches host at #517 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 0.8 s
+[20:22:38.930] SKIP 68 [host] ready-promotion Doctor critical=0 :: role filter [host] does not match Client
+[20:22:38.931] SKIP 69 [host] random-actions n=50 seed=105 :: role filter [host] does not match Client
+[20:22:38.931] STEP 70 (line 84): [client] random-actions n=50 seed=105
+[20:22:38.931] RANDOM seed 105 salt 54265 (Client B): 50 actions from 63
+[20:22:40.921] UI feed: B placed a Toilet Cubicle
+[20:22:40.922] RANDOM 1/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at 6,3 (41 tries), balance 4330378 -> 4330378): 1 request(s) applied by the host after 2.0 s
+[20:22:43.275] UI feed: A bought a plot
+[20:22:43.275] UI feed: A sent a patient home
+[20:22:43.314] UI feed: A sold a Bench
+[20:22:43.334] UI feed: A placed a Toilet Cubicle
+[20:22:46.156] UI feed: A changed who may use a room
+[20:22:46.159] UI feed: A promoted a staff member
+[20:22:46.175] UI feed: A redecorated the GP's Office
+[20:22:46.223] UI feed: A moved the Bench
+[20:22:46.473] UI feed: A built Toilets
+[20:22:46.474] UI feed: A changed the price of Verbal Diarrhoea
+[20:22:46.856] UI feed: A moved the Bench
+[20:22:46.859] UI feed: A promoted a staff member
+[20:22:52.732] UI feed: A changed who may use a room
+[20:22:53.126] UI feed: A hired an Assistant
+[20:22:53.239] UI feed: A built a GP's Office
+[20:22:53.324] UI feed: A bought a plot
+[20:22:53.325] UI feed: A changed a salary
+[20:22:53.427] UI feed: A built a Staff Room
+[20:22:54.821] UI feed: A sold a plot
+[20:22:54.855] UI feed: A sold a Bench
+[20:22:54.855] UI toast: Error The host couldn't do that (hire staff): that no longer exists
+[20:22:54.880] UI feed: A placed a Filing Cabinet
+[20:22:54.880] RANDOM 2/50: hire Assistant -> refused: hire (request sent: hire Assistant (fee 3206)): refused by the host (lost the race) (unknown applicant h1.46)
+[20:22:54.931] UI feed: A changed a salary
+[20:22:55.373] UI feed: B changed the price of Verbal Diarrhoea
+[20:22:55.373] RANDOM 3/50: set-price first -10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 20 -> 10): 1 request(s) applied by the host after 0.5 s
+[20:22:55.736] UI feed: B removed a research project
+[20:22:55.737] RANDOM 4/50: research shelve -> pass: research (request sent: shelved Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.4 s
+[20:22:56.336] UI feed: B moved the Bench
+[20:22:56.336] RANDOM 5/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:22:56.978] UI feed: B hired a Janitor
+[20:22:56.980] RANDOM 6/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 1411)): 1 request(s) applied by the host after 0.6 s
+[20:22:57.750] UI feed: B sent a patient home
+[20:22:57.751] RANDOM 7/50: send-home -> pass: send-home (sent home Alfie Black): 1 request(s) applied by the host after 0.8 s
+[20:22:57.751] RANDOM 8/50: room-open Toilets open -> skip: room is already open
+[20:22:57.975] UI feed: A changed the price of Verbal Diarrhoea
+[20:22:58.004] UI feed: A hired a Janitor
+[20:22:58.004] UI feed: A changed a salary
+[20:22:58.535] UI toast: Error The host couldn't do that (hire staff): that no longer exists
+[20:22:58.536] RANDOM 9/50: hire Janitor -> refused: hire (request sent: hire Janitor (fee 1382)): refused by the host (lost the race) (unknown applicant h1.49)
+[20:22:59.022] UI feed: B sold a Bench
+[20:22:59.023] RANDOM 10/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:23:02.024] RANDOM 11/50: promote -> skip: no staff member is ready for promotion (the other player took it first)
+[20:23:02.597] UI feed: B sold the Staff Room
+[20:23:02.597] RANDOM 12/50: delete-room StaffRoom -> pass: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.6 s
+[20:23:16.903] UI feed: B hired an Assistant
+[20:23:16.903] RANDOM 13/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 2023)): 1 request(s) applied by the host after 14.3 s
+[20:23:17.329] RANDOM 14/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.4 s
+[20:23:17.974] UI feed: B built a GP's Office
+[20:23:17.974] RANDOM 15/50: build-room GPOffice auto 5 5 -> pass: build-room (request sent: GPOffice at -40,10 5x5): 1 request(s) applied by the host after 0.6 s
+[20:23:20.980] RANDOM 16/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:23:21.426] UI feed: B placed a Bench
+[20:23:21.427] RANDOM 17/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -9,-1 rot 0 (1 tries), balance 4048192 -> 4048192): 1 request(s) applied by the host after 0.4 s
+[20:23:22.447] UI feed: B sent a patient home
+[20:23:22.448] RANDOM 18/50: send-home -> pass: send-home (sent home Tilly Trousers): 1 request(s) applied by the host after 1.0 s
+[20:23:22.913] UI feed: B changed the jobs of Rnd_Jan
+[20:23:22.914] RANDOM 19/50: staff-jobs Janitor -> pass: staff-jobs (request sent: Janitor job maint:BrokenMachine allowed again): 1 request(s) applied by the host after 0.5 s
+[20:23:25.922] RANDOM 20/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (3 notifications) (the other player took it first)
+[20:23:26.470] UI feed: B sold a Bench
+[20:23:26.470] RANDOM 21/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:23:26.837] UI feed: B hired a Janitor
+[20:23:26.838] RANDOM 22/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 1341)): 1 request(s) applied by the host after 0.4 s
+[20:23:27.325] UI toast: Error The host couldn't do that (item maintenance): there is no upgrade in progress to cancel
+[20:23:27.327] RANDOM 23/50: item-maint any cancelUpgrade -> refused: item-maint (request sent: cancelUpgrade on Drug Mixer): refused by the host (lost the race) (no upgrade to cancel)
+[20:23:27.327] RANDOM 24/50: spawn-pest 1 -> skip: host-side step
+[20:23:27.916] UI feed: B sold a Bench
+[20:23:27.919] RANDOM 25/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.6 s
+[20:23:28.334] UI feed: B fired a staff member
+[20:23:28.334] RANDOM 26/50: fire-staff Janitor -> pass: fire-staff (request sent: fire Janitor): 1 request(s) applied by the host after 0.4 s
+[20:23:29.150] RANDOM 27/50: rename staff Janitor Rnd_Jan -> pass: rename (request sent: staff Janitor renamed Rnd_Jan): 1 request(s) applied by the host after 0.8 s
+[20:23:29.974] RANDOM 28/50: item-maint any repair -> pass: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.8 s
+[20:23:30.617] UI feed: B sold a plot
+[20:23:30.619] RANDOM 29/50: sell-plot empty -> pass: sell-plot (request sent: sell plot 10): 1 request(s) applied by the host after 0.6 s
+[20:23:31.400] UI feed: B closed Toilets
+[20:23:31.400] RANDOM 30/50: room-open Toilets close -> pass: room-open (request sent: Toilets close via the inspector path): 1 request(s) applied by the host after 0.8 s
+[20:23:33.074] build-room: (unnamed required item) at -34,17; trying another spot
+[20:23:33.920] UI feed: B built a GP's Office
+[20:23:33.920] RANDOM 31/50: build-room GPOffice auto 5 5 -> pass: build-room (request sent: GPOffice at 14,5 5x5): 1 request(s) applied by the host after 2.5 s
+[20:23:34.401] RANDOM 32/50: edit-room GPOffice start -> pass: lock granted (won the race)
+[20:23:35.238] RANDOM 33/50: patient-order treat -> pass: patient-order (treat order for Phoebe Biggles): 1 request(s) applied by the host after 0.8 s
+[20:23:35.747] UI feed: B changed the jobs of Rnd_Jan
+[20:23:35.747] RANDOM 34/50: staff-jobs Janitor -> pass: staff-jobs (request sent: Janitor job maint:BrokenMachine excluded): 1 request(s) applied by the host after 0.5 s
+[20:23:36.237] UI feed: B sold the Staff Room
+[20:23:36.237] RANDOM 35/50: delete-room StaffRoom -> pass: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.5 s
+[20:23:36.237] RANDOM 36/50: vaccinate -> skip: no epidemic running (none started, or it already ended; it can end with nobody infected)
+[20:23:36.674] UI toast: Error The host couldn't do that (train staff): that staff member is already leaving
+[20:23:36.676] RANDOM 37/50: train-staff -> refused: train-staff (request sent: course Qualification_Janitor_Maintenance_1 in Training, trainer Janitor, 1 trainee): refused by the host (lost the race) (that staff member is already leaving)
+[20:23:51.679] RANDOM 38/50: research shelve -> fail: no research item has a project to shelve
+[20:23:52.076] UI feed: B changed a setting of the GP's Office
+[20:23:52.077] RANDOM 39/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.4 s
+[20:23:52.980] UI feed: B moved the Bench
+[20:23:52.981] RANDOM 40/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.9 s
+[20:23:53.405] UI toast: Error The host couldn't do that (item maintenance): there is no upgrade in progress to cancel
+[20:23:53.405] RANDOM 41/50: item-maint any cancelUpgrade -> refused: item-maint (request sent: cancelUpgrade on Drug Mixer): refused by the host (lost the race) (no upgrade to cancel)
+[20:23:54.047] UI feed: B bought a plot
+[20:23:54.048] RANDOM 42/50: buy-plot next -> pass: buy-plot (request sent: buy plot 8): 1 request(s) applied by the host after 0.6 s
+[20:23:54.675] RANDOM 43/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.6 s
+[20:23:55.168] UI feed: B opened Toilets
+[20:23:55.169] RANDOM 44/50: room-open Toilets open -> pass: room-open (request sent: Toilets open via the inspector path): 1 request(s) applied by the host after 0.5 s
+[20:23:55.588] UI feed: B changed a setting of the GP's Office
+[20:23:55.588] RANDOM 45/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.4 s
+[20:23:56.017] UI feed: B changed a setting of the GP's Office
+[20:23:56.017] RANDOM 46/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.4 s
+[20:23:56.390] RANDOM 47/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.4 s
+[20:23:56.391] RANDOM 48/50: edit-room GPOffice start -> fail: an edit is already open here
+[20:23:56.835] UI feed: B changed a salary
+[20:23:56.837] RANDOM 49/50: set-salary Janitor +50 -> pass: set-salary (request sent: Janitor salary 8697): 1 request(s) applied by the host after 0.4 s
+[20:23:57.162] RANDOM 50/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.5): 1 request(s) applied by the host after 0.3 s
+[20:23:57.163] PASS 70 [client] random-actions n=50 seed=105 [78.2 s] :: 50 random actions: fail 2, pass 37, refused 5, skip 6
+[20:23:57.172] STEP 71 (line 85): barrier r5 timeout=2400
+[20:23:57.633] PASS 71 barrier r5 timeout=2400 [0.5 s] :: barrier 'r5' released by the host after 0.5 s
+[20:23:57.643] STEP 72 (line 86): edit-room GPOffice cancel critical=0
+[20:23:58.648] PASS 72 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:23:58.658] SKIP 73 [host] pause off :: role filter [host] does not match Client
+[20:23:58.659] SKIP 74 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:23:58.659] STEP 75 (line 89): barrier r5-settle timeout=300
+[20:24:04.848] UI feed: A changed who may use a room
+[20:24:04.848] PASS 75 barrier r5-settle timeout=300 [6.2 s] :: barrier 'r5-settle' released by the host after 6.2 s
+[20:24:04.860] STEP 76 (line 90): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:24:09.563] UI feed: A built Toilets
+[20:24:09.565] UI feed: A changed a salary
+[20:24:09.567] UI feed: A sent a patient home
+[20:24:09.637] UI feed: A built Toilets
+[20:24:10.720] UI feed: A changed who may use a room
+[20:24:11.503] UI feed: A placed a Bench
+[20:24:11.806] UI feed: A started a campaign
+[20:24:11.819] UI feed: A changed a setting of the Pharmacy
+[20:24:11.946] UI feed: A placed a Bench
+[20:24:11.947] UI feed: A took a loan of 25000
+[20:24:11.947] UI feed: A changed the jobs of Rnd_Jan
+[20:24:12.310] UI feed: A cancelled a campaign
+[20:24:12.561] PASS 76 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [7.7 s] :: matches host at #709 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 5 ask(s), 7.7 s
+[20:24:12.571] SKIP 77 [host] random-actions n=50 seed=106 :: role filter [host] does not match Client
+[20:24:12.571] STEP 78 (line 93): [client] random-actions n=50 seed=106
+[20:24:12.572] RANDOM seed 106 salt 54265 (Client B): 50 actions from 63
+[20:24:12.572] RANDOM 1/50: fill-applicants Janitor 2 -> skip: host-side step
+[20:24:13.026] UI feed: A placed a Bench
+[20:24:13.029] UI feed: A hired a Janitor
+[20:24:13.074] UI toast: Error The host couldn't do that (item maintenance): there is no priority repair to cancel
+[20:24:13.075] RANDOM 2/50: item-maint any cancelRepair -> refused: item-maint (request sent: cancelRepair on Drug Mixer): refused by the host (lost the race) (no priority repair to cancel)
+[20:24:16.077] RANDOM 3/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:24:17.285] build-room: (unnamed required item) at -18,4; trying another spot
+[20:24:18.440] build-room: (unnamed required item) at -18,5; trying another spot
+[20:24:18.686] UI feed: A built a Staff Room
+[20:24:18.686] UI feed: A changed who may use a room
+[20:24:18.688] UI feed: A sent a patient home
+[20:24:18.738] UI feed: A moved the Bench
+[20:24:19.717] UI feed: A placed a Toilet Cubicle
+[20:24:19.722] UI feed: A hired a Janitor
+[20:24:19.744] UI feed: A placed a Bench
+[20:24:19.765] UI feed: A placed a Filing Cabinet
+[20:24:20.091] UI feed: B built Toilets
+[20:24:20.092] UI feed: A changed a salary
+[20:24:20.093] UI feed: A changed a salary
+[20:24:20.118] UI feed: A placed a Bench
+[20:24:20.150] UI feed: A placed a Bench
+[20:24:20.150] RANDOM 4/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -36,5 4x4): 1 request(s) applied by the host after 4.1 s
+[20:24:20.150] RANDOM 5/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:24:20.979] RANDOM 6/50: edit-room GPOffice start -> pass: lock granted (won the race)
+[20:24:21.592] UI banner: The host is saving...
+[20:24:23.198] UI feed: A sold a plot
+[20:24:35.986] RANDOM 7/50: research shelve -> fail: no research item has a project to shelve
+[20:24:35.987] RANDOM 8/50: fill-applicants Janitor 2 -> skip: host-side step
+[20:24:35.987] RANDOM 9/50: spawn-pest 2 -> skip: host-side step
+[20:24:36.472] UI feed: B closed Toilets
+[20:24:36.473] RANDOM 10/50: room-open Toilets close -> pass: room-open (request sent: Toilets close via the inspector path): 1 request(s) applied by the host after 0.5 s
+[20:24:39.480] RANDOM 11/50: patient-order queue -> skip: patient-order queue: no suitable patient (the other player took it first)
+[20:24:39.983] RANDOM 12/50: staff-break Janitor -> pass: staff-break (request sent: Janitor break toggle (mode Break)): 1 request(s) applied by the host after 0.5 s
+[20:24:40.583] UI feed: B moved the Bench
+[20:24:40.583] RANDOM 13/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:24:40.584] RANDOM 14/50: edit-room GPOffice start -> fail: an edit is already open here
+[20:24:41.005] UI feed: B placed a Bench
+[20:24:41.006] RANDOM 15/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -9,1 rot 0 (1 tries), balance 3897676 -> 3897676): 1 request(s) applied by the host after 0.4 s
+[20:24:41.499] UI feed: B sold a Bench
+[20:24:41.500] RANDOM 16/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:24:44.506] RANDOM 17/50: accept-objective -> skip: no optional objective is on offer (the other player took it first)
+[20:24:44.900] UI feed: B changed the price of Verbal Diarrhoea
+[20:24:44.902] RANDOM 18/50: set-price first -10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 20 -> 10): 1 request(s) applied by the host after 0.4 s
+[20:24:47.910] RANDOM 19/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (3 notifications) (the other player took it first)
+[20:24:50.152] UI feed: B placed a Filing Cabinet
+[20:24:50.153] RANDOM 20/50: place-item Bench auto in=GPOffice -> pass: place-item (Filing Cabinet (Bench is not for GPOffice) in GPOffice at -7,-6 (61 tries), balance 3897676 -> 3897676): 1 request(s) applied by the host after 2.2 s
+[20:24:50.582] UI feed: B changed a setting of the GP's Office
+[20:24:50.583] RANDOM 21/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.4 s
+[20:24:51.244] UI feed: B sold the Staff Room
+[20:24:51.246] RANDOM 22/50: delete-room StaffRoom -> pass: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.7 s
+[20:24:52.166] UI feed: B moved the Bench
+[20:24:52.167] RANDOM 23/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.9 s
+[20:24:52.686] UI feed: B placed a Bench
+[20:24:52.686] RANDOM 24/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -9,2 rot 0 (1 tries), balance 3902576 -> 3902576): 1 request(s) applied by the host after 0.5 s
+[20:24:53.106] RANDOM 25/50: rename staff Janitor Rnd_Jan -> pass: rename (request sent: staff Janitor renamed Rnd_Jan): 1 request(s) applied by the host after 0.4 s
+[20:24:53.107] RANDOM 26/50: edit-room GPOffice start -> fail: an edit is already open here
+[20:24:53.107] RANDOM 27/50: marketing cancel -> fail: no running campaign
+[20:24:53.583] UI feed: B fired a staff member
+[20:24:53.583] RANDOM 28/50: fire-staff Janitor -> pass: fire-staff (request sent: fire Janitor): 1 request(s) applied by the host after 0.5 s
+[20:24:54.051] RANDOM 29/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:24:54.242] build-room: layout 3 left ValidRoomItems=False at -36,15; trying another spot
+[20:24:54.924] UI feed: B built Toilets
+[20:24:54.924] RANDOM 30/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -36,16 4x4): 2 request(s) applied by the host after 0.9 s
+[20:24:55.386] UI feed: B changed the outfit of Mabel Longbottom
+[20:24:55.387] RANDOM 31/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V2): 1 request(s) applied by the host after 0.5 s
+[20:24:55.722] UI feed: B sent a patient home
+[20:24:55.722] RANDOM 32/50: send-home -> pass: send-home (sent home Kendall Bigly): 1 request(s) applied by the host after 0.3 s
+[20:24:56.637] UI feed: B built a Staff Room
+[20:24:56.637] RANDOM 33/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 17,17 6x6): 1 request(s) applied by the host after 0.9 s
+[20:24:57.390] UI feed: B sold Toilets
+[20:24:57.393] RANDOM 34/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.8 s
+[20:24:57.920] UI feed: B sold a Bench
+[20:24:57.920] RANDOM 35/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:24:58.882] UI feed: B built a Staff Room
+[20:24:58.882] RANDOM 36/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 28,4 6x6): 1 request(s) applied by the host after 1.0 s
+[20:24:58.882] RANDOM 37/50: room-open Toilets open -> skip: room is already open
+[20:24:59.264] RANDOM 38/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.75): 1 request(s) applied by the host after 0.4 s
+[20:24:59.961] UI feed: B changed the outfit of Mabel Longbottom
+[20:24:59.962] RANDOM 39/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V3): 1 request(s) applied by the host after 0.7 s
+[20:24:59.963] RANDOM 40/50: spawn-pest 1 -> skip: host-side step
+[20:24:59.963] RANDOM 41/50: fill-applicants Janitor 2 -> skip: host-side step
+[20:25:00.834] UI feed: B built a Staff Room
+[20:25:00.835] RANDOM 42/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 28,11 6x6): 1 request(s) applied by the host after 0.9 s
+[20:25:01.214] UI feed: B sent a patient home
+[20:25:01.214] RANDOM 43/50: send-home -> pass: send-home (sent home Angus Portillo): 1 request(s) applied by the host after 0.4 s
+[20:25:01.730] RANDOM 44/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.5): 1 request(s) applied by the host after 0.5 s
+[20:25:02.325] RANDOM 45/50: item-maint any repair -> pass: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.6 s
+[20:25:02.877] UI feed: B moved the Bench
+[20:25:02.878] RANDOM 46/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:25:02.879] RANDOM 47/50: spawn-pest 2 -> skip: host-side step
+[20:25:03.340] UI feed: B took a loan of 75000
+[20:25:03.340] RANDOM 48/50: loan take -> pass: loan (request sent: loan 1 amount 75000): 1 request(s) applied by the host after 0.5 s
+[20:25:03.927] UI feed: B bought a plot
+[20:25:03.928] RANDOM 49/50: buy-plot next -> pass: buy-plot (request sent: buy plot 9): 1 request(s) applied by the host after 0.6 s
+[20:25:05.263] UI feed: B moved the Bench
+[20:25:05.265] RANDOM 50/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 1.3 s
+[20:25:05.265] PASS 78 [client] random-actions n=50 seed=106 [52.7 s] :: 50 random actions: fail 4, pass 33, refused 2, skip 11
+[20:25:05.274] STEP 79 (line 94): barrier r6 timeout=2400
+[20:25:05.681] PASS 79 barrier r6 timeout=2400 [0.4 s] :: barrier 'r6' released by the host after 0.4 s
+[20:25:05.690] STEP 80 (line 95): edit-room GPOffice cancel critical=0
+[20:25:06.690] PASS 80 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:25:06.699] SKIP 81 [host] pause off :: role filter [host] does not match Client
+[20:25:06.700] SKIP 82 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:25:06.700] STEP 83 (line 98): barrier r6-settle timeout=300
+[20:25:11.942] UI feed: A changed the jobs of Mabel Longbottom
+[20:25:11.943] UI feed: A changed who may use a room
+[20:25:11.954] UI feed: A fired a staff member
+[20:25:11.983] UI feed: A placed a Bench
+[20:25:11.983] PASS 83 barrier r6-settle timeout=300 [5.3 s] :: barrier 'r6-settle' released by the host after 5.3 s
+[20:25:11.991] STEP 84 (line 99): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:25:15.009] UI feed: A built Toilets
+[20:25:15.009] UI feed: A repaid a loan
+[20:25:15.010] UI feed: A sent a patient home
+[20:25:15.010] UI feed: A changed who may use a room
+[20:25:15.011] UI feed: A sent a patient home
+[20:25:15.013] UI feed: A queued research
+[20:25:15.013] UI feed: A changed a setting of the GP's Office
+[20:25:16.013] UI feed: A built Toilets
+[20:25:16.014] UI feed: A changed a setting of the Pharmacy
+[20:25:16.015] UI feed: A changed the price of Verbal Diarrhoea
+[20:25:16.030] UI feed: A placed a Toilet Cubicle
+[20:25:17.259] UI feed: A placed a Toilet Cubicle
+[20:25:17.310] UI feed: A moved the Bench
+[20:25:17.312] UI feed: A closed Toilets
+[20:25:17.398] UI feed: A placed a Toilet Cubicle
+[20:25:17.479] UI feed: A sold a plot
+[20:25:18.019] UI feed: A changed the staff leave rooms policy
+[20:25:24.523] UI feed: A changed the price of Verbal Diarrhoea
+[20:25:24.523] UI feed: A changed the price of Verbal Diarrhoea
+[20:25:24.619] UI feed: A sold a plot
+[20:25:24.620] UI feed: A changed a salary
+[20:25:24.686] UI feed: A built Toilets
+[20:25:24.686] UI feed: A sent a patient home
+[20:25:24.726] UI feed: A redecorated the GP's Office
+[20:25:24.955] PASS 84 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [13.0 s] :: matches host at #891 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 7 ask(s), 13.0 s
+[20:25:24.964] SKIP 85 [host] random-actions n=50 seed=107 :: role filter [host] does not match Client
+[20:25:24.964] STEP 86 (line 102): [client] random-actions n=50 seed=107
+[20:25:24.964] RANDOM seed 107 salt 54265 (Client B): 50 actions from 63
+[20:25:25.387] RANDOM 1/50: rename staff Janitor Rnd_Jan -> pass: rename (request sent: staff Janitor renamed Rnd_Jan): 1 request(s) applied by the host after 0.4 s
+[20:25:25.837] UI feed: A changed the price of Verbal Diarrhoea
+[20:25:25.853] UI feed: A redecorated the GP's Office
+[20:25:25.855] UI feed: B changed who may use a room
+[20:25:25.855] RANDOM 2/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.5 s
+[20:25:25.858] RANDOM 3/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:25:45.858] RANDOM 4/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:25:45.860] RANDOM 5/50: vaccinate -> skip: no epidemic running (none started, or it already ended; it can end with nobody infected)
+[20:25:46.478] UI feed: B sold Toilets
+[20:25:46.479] RANDOM 6/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.6 s
+[20:26:06.481] RANDOM 7/50: reject-applicant Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:26:06.994] UI feed: B sold the Staff Room
+[20:26:06.994] RANDOM 8/50: delete-room StaffRoom -> pass: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.5 s
+[20:26:07.523] UI toast: Error The host couldn't do that (train staff): that staff member is already leaving
+[20:26:07.524] RANDOM 9/50: train-staff -> refused: train-staff (request sent: course Qualification_Janitor_Maintenance_1 in Training, trainer Janitor, 1 trainee): refused by the host (lost the race) (that staff member is already leaving)
+[20:26:08.207] RANDOM 10/50: pause off -> pass: pause (IsPausedByUser=True): 1 request(s) applied by the host after 0.7 s
+[20:26:09.727] build-room: (unnamed required item) at 19,5; trying another spot
+[20:26:11.245] build-room: (unnamed required item) at 19,6; trying another spot
+[20:26:11.332] UI feed: B resumed
+[20:26:11.893] UI feed: B built a GP's Office
+[20:26:11.895] RANDOM 11/50: build-room GPOffice auto 5 5 -> pass: build-room (request sent: GPOffice at 33,18 5x5): 1 request(s) applied by the host after 3.7 s
+[20:26:11.991] build-room: layout 3 left ValidRoomItems=False at 34,5; trying another spot
+[20:26:12.008] build-room: layout 3 left ValidRoomItems=False at 34,6; trying another spot
+[20:26:12.026] build-room: layout 3 left ValidRoomItems=False at 34,8; trying another spot
+[20:26:12.591] UI feed: B built a Staff Room
+[20:26:12.592] RANDOM 12/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 34,11 6x6): 1 request(s) applied by the host after 0.7 s
+[20:26:13.289] UI feed: B placed a Bench
+[20:26:13.291] RANDOM 13/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -9,4 rot 0 (1 tries), balance 3794271 -> 3794271): 1 request(s) applied by the host after 0.7 s
+[20:26:13.890] UI feed: B changed the outfit of Brian Fairfax
+[20:26:13.891] RANDOM 14/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V2): 1 request(s) applied by the host after 0.6 s
+[20:26:14.499] UI feed: B moved the Bench
+[20:26:14.500] RANDOM 15/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:26:15.027] UI feed: B started a campaign
+[20:26:15.027] RANDOM 16/50: marketing start -> pass: marketing (request sent: campaign GeneralMarketingCampaignDefinition for 3 month(s)): 1 request(s) applied by the host after 0.5 s
+[20:26:15.027] RANDOM 17/50: research select -> fail: no free research item (every research item is busy; shelve one first)
+[20:26:15.594] UI feed: B placed a Bench
+[20:26:15.595] RANDOM 18/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -8,-1 rot 0 (1 tries), balance 3794171 -> 3794171): 1 request(s) applied by the host after 0.6 s
+[20:26:16.013] UI feed: B hired an Assistant
+[20:26:16.013] RANDOM 19/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 1328)): 1 request(s) applied by the host after 0.4 s
+[20:26:16.741] UI feed: B changed who may use a room
+[20:26:16.743] RANDOM 20/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.7 s
+[20:26:17.251] RANDOM 21/50: item-maint any repair -> pass: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.5 s
+[20:26:31.604] RANDOM 22/50: reject-applicant Janitor -> pass: reject-applicant (request sent: reject Janitor applicant h1.70): 1 request(s) applied by the host after 14.4 s
+[20:26:32.030] UI toast: Error The host couldn't do that (staff break): that staff member is already leaving
+[20:26:32.030] RANDOM 23/50: staff-break Janitor -> refused: staff-break (request sent: Janitor break toggle (mode Fired)): refused by the host (lost the race) (that staff member is already leaving)
+[20:26:32.527] UI feed: B changed the outfit of Brian Fairfax
+[20:26:32.527] RANDOM 24/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V3): 1 request(s) applied by the host after 0.5 s
+[20:26:32.863] UI feed: B changed who may use a room
+[20:26:32.863] RANDOM 25/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was off): 1 request(s) applied by the host after 0.3 s
+[20:26:33.433] UI feed: B built a Staff Room
+[20:26:33.434] RANDOM 26/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 4,28 6x6): 1 request(s) applied by the host after 0.6 s
+[20:26:33.763] RANDOM 27/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:26:35.315] UI feed: B changed a setting of the Pharmacy
+[20:26:35.316] RANDOM 28/50: room-setting Pharmacy high -> pass: room-setting (request sent: Pharmacy high priority False): 1 request(s) applied by the host after 1.6 s
+[20:26:36.090] RANDOM 29/50: item-maint any repair -> pass: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.8 s
+[20:26:36.999] RANDOM 30/50: edit-room GPOffice start -> pass: lock granted (won the race)
+[20:26:37.583] UI feed: B sold the Staff Room
+[20:26:37.584] RANDOM 31/50: delete-room StaffRoom -> pass: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.6 s
+[20:26:38.090] RANDOM 32/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.5 s
+[20:26:38.564] UI feed: B changed who may use a room
+[20:26:38.565] RANDOM 33/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.5 s
+[20:26:38.932] RANDOM 34/50: patient-order treat -> pass: patient-order (treat order for Norman Power): 1 request(s) applied by the host after 0.4 s
+[20:26:39.374] UI feed: B closed Toilets
+[20:26:39.374] RANDOM 35/50: room-open Toilets close -> pass: room-open (request sent: Toilets close via the inspector path): 1 request(s) applied by the host after 0.4 s
+[20:26:39.845] UI feed: B sold a Bench
+[20:26:39.846] RANDOM 36/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:26:40.328] UI feed: B placed a Bench
+[20:26:40.329] RANDOM 37/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -8,0 rot 0 (1 tries), balance 3756168 -> 3756168): 1 request(s) applied by the host after 0.5 s
+[20:26:40.773] RANDOM 38/50: rename staff Janitor Rnd_Jan -> pass: rename (request sent: staff Janitor renamed Rnd_Jan): 1 request(s) applied by the host after 0.4 s
+[20:26:41.097] UI feed: B paused
+[20:26:43.774] RANDOM 39/50: promote -> skip: no staff member is ready for promotion (the other player took it first)
+[20:26:44.800] UI feed: B sold Toilets
+[20:26:44.800] RANDOM 40/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 1.0 s
+[20:26:45.316] RANDOM 41/50: item-maint any repair -> pass: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.5 s
+[20:26:45.729] UI feed: B placed a Bench
+[20:26:45.729] RANDOM 42/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -8,1 rot 0 (1 tries), balance 3761668 -> 3761668): 1 request(s) applied by the host after 0.4 s
+[20:26:46.174] UI feed: B changed a setting of the GP's Office
+[20:26:46.175] RANDOM 43/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.4 s
+[20:26:46.908] UI toast: Error The host couldn't do that (train staff): that staff member is already leaving
+[20:26:46.908] RANDOM 44/50: train-staff -> refused: train-staff (request sent: course Qualification_Janitor_Maintenance_1 in Training, trainer Janitor, 1 trainee): refused by the host (lost the race) (that staff member is already leaving)
+[20:26:47.292] RANDOM 45/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms True -> False): 1 request(s) applied by the host after 0.4 s
+[20:26:48.235] build-room: (unnamed required item) at -32,4; trying another spot
+[20:26:49.117] build-room: (unnamed required item) at -32,5; trying another spot
+[20:26:50.154] build-room: (unnamed required item) at -32,14; trying another spot
+[20:26:50.292] UI feed: B changed the staff leave rooms policy
+[20:26:50.805] UI feed: B built Toilets
+[20:26:50.805] RANDOM 46/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -19,28 4x4): 2 request(s) applied by the host after 3.5 s
+[20:26:51.324] UI feed: B moved the Bench
+[20:26:51.324] RANDOM 47/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.5 s
+[20:26:51.325] RANDOM 48/50: policy QueueWarningLength 7 -> skip: QueueWarningLength is already 7
+[20:26:51.785] UI feed: B sent a patient home
+[20:26:51.785] RANDOM 49/50: send-home -> pass: send-home (sent home Norman Power): 1 request(s) applied by the host after 0.5 s
+[20:26:52.403] RANDOM 50/50: item-maint any cancelUpgrade -> pass: item-maint (request sent: cancelUpgrade on Drug Mixer): 1 request(s) applied by the host after 0.6 s
+[20:26:52.403] PASS 86 [client] random-actions n=50 seed=107 [87.4 s] :: 50 random actions: fail 1, pass 39, refused 4, skip 6
+[20:26:52.410] STEP 87 (line 103): barrier r7 timeout=2400
+[20:26:52.868] PASS 87 barrier r7 timeout=2400 [0.5 s] :: barrier 'r7' released by the host after 0.5 s
+[20:26:52.877] STEP 88 (line 104): edit-room GPOffice cancel critical=0
+[20:26:53.876] PASS 88 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:26:53.885] SKIP 89 [host] pause off :: role filter [host] does not match Client
+[20:26:53.886] SKIP 90 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:26:53.886] STEP 91 (line 107): barrier r7-settle timeout=300
+[20:26:58.903] PASS 91 barrier r7-settle timeout=300 [5.0 s] :: barrier 'r7-settle' released by the host after 5.0 s
+[20:26:58.912] STEP 92 (line 108): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:26:59.066] UI feed: A built a Staff Room
+[20:26:59.067] UI feed: A sent a patient home
+[20:26:59.067] UI feed: A changed the price of Verbal Diarrhoea
+[20:27:00.497] PASS 92 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [1.6 s] :: matches host at #1000 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 2 ask(s), 1.6 s
+[20:27:00.505] SKIP 93 [host] random-actions n=50 seed=108 :: role filter [host] does not match Client
+[20:27:00.506] STEP 94 (line 111): [client] random-actions n=50 seed=108
+[20:27:00.506] RANDOM seed 108 salt 54265 (Client B): 50 actions from 63
+[20:27:00.903] UI feed: B changed a setting of the GP's Office
+[20:27:00.904] RANDOM 1/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.4 s
+[20:27:02.050] UI feed: B built a Staff Room
+[20:27:02.051] RANDOM 2/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 10,28 6x6): 1 request(s) applied by the host after 1.1 s
+[20:27:02.088] UI feed: A sent staff to train
+[20:27:02.111] UI feed: A placed a Bench
+[20:27:02.112] UI feed: A took a loan of 25000
+[20:27:02.211] UI feed: A sold Toilets
+[20:27:02.762] UI feed: B sold a Bench
+[20:27:02.763] RANDOM 3/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.7 s
+[20:27:02.763] RANDOM 4/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:27:03.925] UI feed: B placed a Toilet Cubicle
+[20:27:03.929] RANDOM 5/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at 6,-2 (14 tries), balance 3796368 -> 3796368): 1 request(s) applied by the host after 1.2 s
+[20:27:04.440] UI banner: The host is saving...
+[20:27:04.779] UI feed: B changed who may use a room
+[20:27:04.780] RANDOM 6/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was off): 1 request(s) applied by the host after 0.9 s
+[20:27:05.380] UI feed: B sold Toilets
+[20:27:05.382] UI feed: A cancelled a campaign
+[20:27:05.383] UI feed: A changed a setting of the Pharmacy
+[20:27:05.383] RANDOM 7/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.6 s
+[20:27:05.474] UI feed: A moved the Bench
+[20:27:08.389] RANDOM 8/50: accept-objective -> skip: no optional objective is on offer (the other player took it first)
+[20:27:08.389] RANDOM 9/50: room-open Toilets open -> skip: room is already open
+[20:27:11.390] RANDOM 10/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:27:12.403] UI feed: A hired an Assistant
+[20:27:12.423] UI feed: A placed a Filing Cabinet
+[20:27:12.619] UI feed: A placed a Filing Cabinet
+[20:27:12.732] UI feed: B sold a Bench
+[20:27:12.736] RANDOM 11/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 1.3 s
+[20:27:12.736] RANDOM 12/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:27:13.802] build-room: (unnamed required item) at 11,35; trying another spot
+[20:27:13.826] UI feed: A changed a salary
+[20:27:13.858] UI feed: A sold a Bench
+[20:27:13.858] UI feed: A changed a setting of the GP's Office
+[20:27:14.355] UI feed: B built a Staff Room
+[20:27:14.355] RANDOM 13/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 12,35 6x6): 1 request(s) applied by the host after 1.6 s
+[20:27:14.881] UI feed: B redecorated the GP's Office
+[20:27:14.882] RANDOM 14/50: cosmetic GPOffice floor -> pass: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Diamonds): 1 request(s) applied by the host after 0.5 s
+[20:27:15.310] UI feed: B hired an Assistant
+[20:27:15.312] RANDOM 15/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 424)): 1 request(s) applied by the host after 0.4 s
+[20:27:15.312] RANDOM 16/50: room-open Toilets open -> skip: room is already open
+[20:27:16.033] UI feed: A changed the jobs of Rnd_Jan
+[20:27:16.074] UI feed: A redecorated the GP's Office
+[20:27:16.078] UI feed: A hired a Janitor
+[20:27:16.080] UI feed: A closed Toilets
+[20:27:16.096] UI feed: B changed the outfit of Rnd_Jan
+[20:27:16.096] RANDOM 17/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V2): 1 request(s) applied by the host after 0.8 s
+[20:27:16.816] UI feed: A changed a setting of the Pharmacy
+[20:27:20.900] UI feed: A moved the Bench
+[20:27:21.297] UI feed: A hired a Janitor
+[20:27:21.310] UI toast: Error The host couldn't do that (reject applicant): that no longer exists
+[20:27:21.310] RANDOM 18/50: reject-applicant Janitor -> refused: reject-applicant (request sent: reject Janitor applicant h1.73): refused by the host (lost the race) (unknown applicant h1.73)
+[20:27:24.318] RANDOM 19/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:27:24.702] UI feed: B took a loan of 150000
+[20:27:24.703] RANDOM 20/50: loan take -> pass: loan (request sent: loan 2 amount 150000): 1 request(s) applied by the host after 0.4 s
+[20:27:24.703] RANDOM 21/50: marketing cancel -> fail: no running campaign
+[20:27:25.185] UI feed: B repaid a loan
+[20:27:25.186] RANDOM 22/50: loan repay -> pass: loan (request sent: repay loan 0): 1 request(s) applied by the host after 0.5 s
+[20:27:44.974] RANDOM 23/50: reject-applicant Janitor -> pass: reject-applicant (request sent: reject Janitor applicant h1.77): 1 request(s) applied by the host after 19.8 s
+[20:27:46.164] build-room: (unnamed required item) at 16,29; trying another spot
+[20:27:47.002] UI feed: B built a Staff Room
+[20:27:47.004] RANDOM 24/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at 17,29 6x6): 1 request(s) applied by the host after 2.0 s
+[20:27:47.508] RANDOM 25/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.75): 1 request(s) applied by the host after 0.5 s
+[20:27:47.859] UI feed: B opened Toilets
+[20:27:47.859] RANDOM 26/50: room-open Toilets open -> pass: room-open (request sent: Toilets open via the inspector path): 1 request(s) applied by the host after 0.4 s
+[20:27:48.691] RANDOM 27/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.8 s
+[20:27:51.697] UI feed: B changed the diagnosis certainty policy
+[20:27:51.698] RANDOM 28/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:27:52.316] UI feed: B bought a plot
+[20:27:52.317] RANDOM 29/50: buy-plot next -> pass: buy-plot (request sent: buy plot 7): 1 request(s) applied by the host after 0.6 s
+[20:27:52.728] UI feed: B changed a salary
+[20:27:52.729] RANDOM 30/50: set-salary Janitor +50 -> pass: set-salary (request sent: Janitor salary 8804): 1 request(s) applied by the host after 0.4 s
+[20:27:53.084] RANDOM 31/50: patient-order treat -> pass: patient-order (treat order for Antonia Strudel): 1 request(s) applied by the host after 0.4 s
+[20:27:53.484] UI feed: B changed a setting of the GP's Office
+[20:27:53.484] RANDOM 32/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.4 s
+[20:27:53.968] UI toast: Error The host couldn't do that (item maintenance): there is no priority repair to cancel
+[20:27:53.969] RANDOM 33/50: item-maint any cancelRepair -> refused: item-maint (request sent: cancelRepair on Drug Mixer): refused by the host (lost the race) (no priority repair to cancel)
+[20:27:54.571] UI feed: B placed a Bench
+[20:27:54.571] RANDOM 34/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -8,2 rot 0 (1 tries), balance 3721620 -> 3721620): 1 request(s) applied by the host after 0.6 s
+[20:27:54.572] RANDOM 35/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:27:54.934] UI feed: B changed a setting of the GP's Office
+[20:27:54.936] RANDOM 36/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.4 s
+[20:27:55.368] RANDOM 37/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms False -> True): 1 request(s) applied by the host after 0.4 s
+[20:27:56.066] UI feed: B placed a Bench
+[20:27:56.067] RANDOM 38/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -8,3 rot 0 (1 tries), balance 3721520 -> 3721520): 1 request(s) applied by the host after 0.7 s
+[20:27:56.489] UI toast: Error The host couldn't do that (item maintenance): there is no upgrade in progress to cancel
+[20:27:56.490] RANDOM 39/50: item-maint any cancelUpgrade -> refused: item-maint (request sent: cancelUpgrade on Drug Mixer): refused by the host (lost the race) (no upgrade to cancel)
+[20:27:56.852] RANDOM 40/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.4 s
+[20:27:57.365] UI feed: B built Toilets
+[20:27:57.366] RANDOM 41/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -15,35 4x4): 1 request(s) applied by the host after 0.5 s
+[20:27:57.978] UI feed: B moved the Bench
+[20:27:57.978] RANDOM 42/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:27:59.852] UI feed: B changed the staff leave rooms policy
+[20:28:17.982] RANDOM 43/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:28:18.383] RANDOM 44/50: item-maint any upgrade -> pass: item-maint (request sent: upgrade on Drug Mixer): 1 request(s) applied by the host after 0.4 s
+[20:28:18.383] RANDOM 45/50: spawn-pest 2 -> skip: host-side step
+[20:28:18.874] RANDOM 46/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.5 s
+[20:28:19.315] UI feed: B changed a setting of the GP's Office
+[20:28:19.315] RANDOM 47/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.4 s
+[20:28:19.691] UI toast: Error The host couldn't do that (item maintenance): it is already being upgraded
+[20:28:19.692] RANDOM 48/50: item-maint any upgrade -> refused: item-maint (request sent: upgrade on Drug Mixer): refused by the host (lost the race) (already upgrading)
+[20:28:20.215] UI feed: B sold a Bench
+[20:28:20.215] RANDOM 49/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:28:20.215] RANDOM 50/50: pause on -> pass: pause (IsPausedByUser=True) (no request needed: already in that state)
+[20:28:20.215] PASS 94 [client] random-actions n=50 seed=108 [79.7 s] :: 50 random actions: fail 1, pass 37, refused 4, skip 8
+[20:28:20.223] STEP 95 (line 112): barrier r8 timeout=2400
+[20:28:20.708] PASS 95 barrier r8 timeout=2400 [0.5 s] :: barrier 'r8' released by the host after 0.5 s
+[20:28:20.716] STEP 96 (line 113): edit-room GPOffice cancel critical=0
+[20:28:21.724] PASS 96 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:28:21.733] SKIP 97 [host] pause off :: role filter [host] does not match Client
+[20:28:21.733] SKIP 98 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:28:21.734] STEP 99 (line 116): barrier r8-settle timeout=300
+[20:28:21.875] UI feed: B changed the diagnosis certainty policy
+[20:28:27.176] UI feed: A promoted a staff member
+[20:28:27.178] PASS 99 barrier r8-settle timeout=300 [5.4 s] :: barrier 'r8-settle' released by the host after 5.4 s
+[20:28:27.186] STEP 100 (line 117): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:28:27.637] PASS 100 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [0.4 s] :: matches host at #1172 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 0.4 s
+[20:28:27.644] SKIP 101 [host] ready-promotion Doctor critical=0 :: role filter [host] does not match Client
+[20:28:27.644] SKIP 102 [host] random-actions n=50 seed=109 :: role filter [host] does not match Client
+[20:28:27.645] STEP 103 (line 121): [client] random-actions n=50 seed=109
+[20:28:27.645] RANDOM seed 109 salt 54265 (Client B): 50 actions from 63
+[20:28:27.993] RANDOM 1/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.3 s
+[20:28:28.393] RANDOM 2/50: patient-order treat -> pass: patient-order (treat order for Antonia Strudel): 1 request(s) applied by the host after 0.4 s
+[20:28:28.393] RANDOM 3/50: pause on -> pass: pause (IsPausedByUser=True) (no request needed: already in that state)
+[20:28:28.893] RANDOM 4/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.5 s
+[20:28:29.598] UI feed: B redecorated the GP's Office
+[20:28:29.599] RANDOM 5/50: cosmetic GPOffice floor -> pass: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Diamonds): 1 request(s) applied by the host after 0.7 s
+[20:28:30.224] UI feed: A hired a Janitor
+[20:28:30.323] UI feed: A sold Toilets
+[20:28:30.323] UI feed: A changed the jobs of Rnd_Jan
+[20:28:30.329] UI feed: A hired a Janitor
+[20:28:30.329] RANDOM 6/50: item-maint any cancelUpgrade -> pass: item-maint (request sent: cancelUpgrade on Drug Mixer): 1 request(s) applied by the host after 0.7 s
+[20:28:30.330] RANDOM 7/50: fill-applicants Janitor 2 -> skip: host-side step
+[20:28:30.793] UI feed: B removed a research project
+[20:28:30.794] RANDOM 8/50: research shelve -> pass: research (request sent: shelved Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.5 s
+[20:28:31.376] UI feed: B placed a Bench
+[20:28:31.376] RANDOM 9/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -8,4 rot 0 (1 tries), balance 3717488 -> 3717488): 1 request(s) applied by the host after 0.6 s
+[20:28:31.793] RANDOM 10/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms True -> False): 1 request(s) applied by the host after 0.4 s
+[20:28:31.794] RANDOM 11/50: room-open Toilets open -> skip: room is already open
+[20:28:33.065] build-room: (unnamed required item) at 4,20; trying another spot
+[20:28:34.398] build-room: (unnamed required item) at 5,20; trying another spot
+[20:28:35.648] build-room: (unnamed required item) at 7,20; trying another spot
+[20:28:35.820] build-room: layout 3 left ValidRoomItems=False at 19,7; trying another spot
+[20:28:36.839] build-room: (unnamed required item) at 20,7; trying another spot
+[20:28:36.905] UI feed: B changed the staff leave rooms policy
+[20:28:36.907] UI feed: A changed who may use a room
+[20:28:36.910] UI feed: A hired a Janitor
+[20:28:36.911] UI feed: A closed Toilets
+[20:28:36.966] UI feed: A built Toilets
+[20:28:37.054] UI feed: A sold Toilets
+[20:28:37.055] UI feed: A changed a setting of the GP's Office
+[20:28:37.055] UI feed: A changed the price of Verbal Diarrhoea
+[20:28:37.060] UI feed: A hired a Janitor
+[20:28:38.902] UI feed: A built a Staff Room
+[20:28:39.179] UI feed: A changed a setting of the GP's Office
+[20:28:39.232] UI feed: A built Toilets
+[20:28:39.233] UI toast: Error The host couldn't do that (build room): that spot overlaps the Toilets
+[20:28:39.257] UI feed: A placed a Bench
+[20:28:39.258] UI feed: A changed a setting of the GP's Office
+[20:28:39.260] UI feed: A took a loan of 25000
+[20:28:39.260] UI feed: A changed the price of Verbal Diarrhoea
+[20:28:39.262] RANDOM 12/50: build-room Toilets auto 4 4 -> refused: build-room (request sent: Toilets at 36,5 4x4): refused by the host (lost the race) (that spot overlaps the Toilets (tile 36,5))
+[20:28:39.689] UI feed: B changed a setting of the Pharmacy
+[20:28:39.689] RANDOM 13/50: room-setting Pharmacy high -> pass: room-setting (request sent: Pharmacy high priority True): 1 request(s) applied by the host after 0.4 s
+[20:28:43.258] UI feed: A queued research
+[20:28:43.259] UI feed: A started a campaign
+[20:28:43.261] UI feed: A removed a research project
+[20:28:43.353] UI feed: A built a GP's Office
+[20:28:43.630] UI feed: B closed Toilets
+[20:28:43.631] RANDOM 14/50: room-open Toilets close -> pass: room-open (request sent: Toilets close via the inspector path): 1 request(s) applied by the host after 3.9 s
+[20:28:43.824] UI feed: A sent a patient home
+[20:28:43.826] UI feed: A cancelled a campaign
+[20:28:44.019] UI feed: B changed the price of Verbal Diarrhoea
+[20:28:44.019] RANDOM 15/50: set-price first -10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 40 -> 30): 1 request(s) applied by the host after 0.4 s
+[20:28:44.398] UI feed: B changed a setting of the Pharmacy
+[20:28:44.398] RANDOM 16/50: room-setting Pharmacy high -> pass: room-setting (request sent: Pharmacy high priority False): 1 request(s) applied by the host after 0.4 s
+[20:28:44.833] UI feed: B opened Toilets
+[20:28:44.833] RANDOM 17/50: room-open Toilets open -> pass: room-open (request sent: Toilets open via the inspector path): 1 request(s) applied by the host after 0.4 s
+[20:28:45.840] RANDOM 18/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:28:46.264] UI feed: A changed the diagnosis certainty policy
+[20:28:46.557] UI feed: B built Toilets
+[20:28:46.558] RANDOM 19/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -18,-41 4x4): 1 request(s) applied by the host after 0.7 s
+[20:28:47.540] UI feed: B built Toilets
+[20:28:47.542] RANDOM 20/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -17,-36 4x4): 1 request(s) applied by the host after 1.0 s
+[20:28:48.324] build-room: (unnamed required item) at -17,-32; trying another spot
+[20:28:49.115] build-room: (unnamed required item) at -16,-32; trying another spot
+[20:28:49.857] UI feed: B built Toilets
+[20:28:49.857] RANDOM 21/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -14,-41 4x4): 1 request(s) applied by the host after 2.3 s
+[20:28:50.232] UI toast: Error The host couldn't do that (staff break): that staff member is already leaving
+[20:28:50.233] RANDOM 22/50: staff-break Janitor -> refused: staff-break (request sent: Janitor break toggle (mode Fired)): refused by the host (lost the race) (that staff member is already leaving)
+[20:29:10.237] RANDOM 23/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:29:10.237] RANDOM 24/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:29:13.237] RANDOM 25/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:29:28.242] RANDOM 26/50: research shelve -> fail: no research item has a project to shelve
+[20:29:48.247] RANDOM 27/50: hire Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:29:49.415] UI feed: B changed a salary
+[20:29:49.417] RANDOM 28/50: set-salary Janitor +50 -> pass: set-salary (request sent: Janitor salary 8854): 1 request(s) applied by the host after 1.2 s
+[20:29:49.876] UI feed: B hired an Assistant
+[20:29:49.877] RANDOM 29/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 2066)): 1 request(s) applied by the host after 0.5 s
+[20:29:50.433] UI feed: B bought a plot
+[20:29:50.433] RANDOM 30/50: buy-plot next -> pass: buy-plot (request sent: buy plot 8): 1 request(s) applied by the host after 0.6 s
+[20:29:50.970] UI feed: B placed a Bench
+[20:29:50.972] RANDOM 31/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -8,5 rot 0 (1 tries), balance 3562874 -> 3562874): 1 request(s) applied by the host after 0.5 s
+[20:29:51.457] UI feed: B changed the price of Verbal Diarrhoea
+[20:29:51.457] RANDOM 32/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 30 -> 40): 1 request(s) applied by the host after 0.5 s
+[20:29:51.856] RANDOM 33/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:29:52.727] RANDOM 34/50: edit-room GPOffice start -> pass: lock granted (won the race)
+[20:29:53.732] RANDOM 35/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:29:54.164] RANDOM 36/50: patient-order treat -> pass: patient-order (treat order for Randy Bench): 1 request(s) applied by the host after 0.4 s
+[20:29:54.562] RANDOM 37/50: speed 3 -> pass: speed (TimeScaleIndex=1 (requested 3, clamped by the game) timeScale=1): 1 request(s) applied by the host after 0.4 s
+[20:29:57.563] RANDOM 38/50: accept-objective -> skip: no optional objective is on offer (the other player took it first)
+[20:29:58.673] build-room: (unnamed required item) at -14,-32; trying another spot
+[20:29:59.293] UI feed: B built Toilets
+[20:29:59.294] RANDOM 39/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -13,-36 4x4): 1 request(s) applied by the host after 1.7 s
+[20:29:59.296] RANDOM 40/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:29:59.296] RANDOM 41/50: room-open Toilets open -> skip: room is already open
+[20:29:59.777] RANDOM 42/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:30:00.333] UI feed: B sold the Staff Room
+[20:30:00.333] RANDOM 43/50: delete-room StaffRoom -> pass: delete-room (request sent: delete StaffRoom): 1 request(s) applied by the host after 0.6 s
+[20:30:01.523] build-room: (unnamed required item) at -13,-32; trying another spot
+[20:30:02.712] build-room: (unnamed required item) at -12,-32; trying another spot
+[20:30:03.376] UI feed: B built Toilets
+[20:30:03.378] RANDOM 44/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -10,-41 4x4): 1 request(s) applied by the host after 3.0 s
+[20:30:05.281] UI feed: B placed a Toilet Cubicle
+[20:30:05.284] RANDOM 45/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at -8,14 (17 tries), balance 3556674 -> 3556674): 1 request(s) applied by the host after 1.9 s
+[20:30:05.802] UI toast: Error The host couldn't do that (staff break): that staff member is already leaving
+[20:30:05.805] RANDOM 46/50: staff-break Janitor -> refused: staff-break (request sent: Janitor break toggle (mode Fired)): refused by the host (lost the race) (that staff member is already leaving)
+[20:30:05.805] RANDOM 47/50: spawn-pest 1 -> skip: host-side step
+[20:30:08.811] RANDOM 48/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (6 notifications) (the other player took it first)
+[20:30:09.295] UI toast: Error The host couldn't do that (item maintenance): there is no priority repair to cancel
+[20:30:09.295] RANDOM 49/50: item-maint any cancelRepair -> refused: item-maint (request sent: cancelRepair on Drug Mixer): refused by the host (lost the race) (no priority repair to cancel)
+[20:30:10.827] UI feed: B placed a Toilet Cubicle
+[20:30:10.830] RANDOM 50/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at -8,16 (25 tries), balance 3556174 -> 3556174): 1 request(s) applied by the host after 1.5 s
+[20:30:10.830] PASS 103 [client] random-actions n=50 seed=109 [103.2 s] :: 50 random actions: fail 1, pass 33, refused 6, skip 10
+[20:30:10.848] STEP 104 (line 122): barrier r9 timeout=2400
+[20:30:11.664] PASS 104 barrier r9 timeout=2400 [0.8 s] :: barrier 'r9' released by the host after 0.8 s
+[20:30:11.672] STEP 105 (line 123): edit-room GPOffice cancel critical=0
+[20:30:12.480] UI banner: The host is saving...
+[20:30:12.682] PASS 105 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:30:12.691] SKIP 106 [host] pause off :: role filter [host] does not match Client
+[20:30:12.691] SKIP 107 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:30:12.691] STEP 108 (line 126): barrier r9-settle timeout=300
+[20:30:18.799] UI feed: A moved the Bench
+[20:30:18.800] PASS 108 barrier r9-settle timeout=300 [6.1 s] :: barrier 'r9-settle' released by the host after 6.1 s
+[20:30:18.811] STEP 109 (line 127): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:30:18.941] UI feed: A placed a Toilet Cubicle
+[20:30:19.232] PASS 109 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [0.4 s] :: matches host at #1336 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 0.4 s
+[20:30:19.242] SKIP 110 [host] random-actions n=50 seed=110 :: role filter [host] does not match Client
+[20:30:19.242] STEP 111 (line 130): [client] random-actions n=50 seed=110
+[20:30:19.242] RANDOM seed 110 salt 54265 (Client B): 50 actions from 63
+[20:30:19.760] UI feed: B sent a patient home
+[20:30:19.760] RANDOM 1/50: send-home -> pass: send-home (sent home Randy Bench): 1 request(s) applied by the host after 0.5 s
+[20:30:20.409] UI feed: B moved the Bench
+[20:30:20.409] RANDOM 2/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:30:20.411] RANDOM 3/50: policy QueueWarningLength 7 -> skip: QueueWarningLength is already 7
+[20:30:21.046] UI feed: B built a Staff Room
+[20:30:21.047] RANDOM 4/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at -24,-18 6x6): 1 request(s) applied by the host after 0.6 s
+[20:30:21.047] RANDOM 5/50: policy QueueWarningLength 7 -> skip: QueueWarningLength is already 7
+[20:30:21.756] UI feed: A changed the staff leave rooms policy
+[20:30:28.225] UI feed: A changed the outfit of Rnd_Jan
+[20:30:28.279] UI feed: A moved the Bench
+[20:30:28.313] UI feed: A sold a Bench
+[20:30:28.316] UI feed: A closed Toilets
+[20:30:28.385] UI feed: A built Toilets
+[20:30:28.480] UI feed: A sold a plot
+[20:30:28.597] UI feed: A built a Staff Room
+[20:30:28.654] UI feed: A moved the Bench
+[20:30:28.654] UI feed: A changed who may use a room
+[20:30:28.656] UI feed: A changed a setting of the Pharmacy
+[20:30:28.680] UI feed: A placed a Bench
+[20:30:28.686] UI feed: A hired a Janitor
+[20:30:28.704] UI feed: A changed the outfit of Rnd_Jan
+[20:30:28.737] UI feed: A sold a Bench
+[20:30:31.701] UI feed: A queued research
+[20:30:31.718] UI feed: A changed the outfit of Rnd_Jan
+[20:30:31.719] UI feed: A changed the price of Verbal Diarrhoea
+[20:30:32.101] UI feed: A sold Toilets
+[20:30:32.107] UI feed: A hired a Janitor
+[20:30:32.192] UI feed: A bought a plot
+[20:30:35.734] UI feed: A built a GP's Office
+[20:30:35.742] UI feed: A hired an Assistant
+[20:30:35.767] UI feed: A placed a Bench
+[20:30:35.825] UI feed: A placed a Toilet Cubicle
+[20:30:39.257] UI feed: A hired a Janitor
+[20:30:39.260] UI feed: A changed who may use a room
+[20:30:39.549] UI toast: Error The host couldn't do that (hire staff): that no longer exists
+[20:30:39.549] RANDOM 6/50: hire Janitor -> refused: hire (request sent: hire Janitor (fee 3395)): refused by the host (lost the race) (unknown applicant h1.93)
+[20:30:39.550] RANDOM 7/50: room-open Toilets open -> skip: room is already open
+[20:30:39.945] RANDOM 8/50: patient-order treat -> pass: patient-order (treat order for Milo Rambo): 1 request(s) applied by the host after 0.4 s
+[20:30:39.946] RANDOM 9/50: vaccinate -> skip: no epidemic running (none started, or it already ended; it can end with nobody infected)
+[20:30:39.948] RANDOM 10/50: kudosh-unlock -> skip: nothing locked behind kudosh here
+[20:30:40.382] UI toast: Error The host couldn't do that (staff break): that staff member is already leaving
+[20:30:40.384] RANDOM 11/50: staff-break Janitor -> refused: staff-break (request sent: Janitor break toggle (mode Fired)): refused by the host (lost the race) (that staff member is already leaving)
+[20:30:41.304] RANDOM 12/50: speed 1 -> pass: speed (TimeScaleIndex=3 (requested 1, clamped by the game) timeScale=4): 1 request(s) applied by the host after 0.9 s
+[20:30:44.312] UI feed: B set speed to 1
+[20:30:44.313] RANDOM 13/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (6 notifications) (the other player took it first)
+[20:30:44.734] UI feed: B hired an Assistant
+[20:30:44.734] RANDOM 14/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 2119)): 1 request(s) applied by the host after 0.4 s
+[20:30:45.232] UI feed: B changed who may use a room
+[20:30:45.233] RANDOM 15/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.5 s
+[20:30:45.740] RANDOM 16/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.75): 1 request(s) applied by the host after 0.5 s
+[20:30:46.239] UI feed: B sold a Bench
+[20:30:46.240] RANDOM 17/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:30:46.694] UI feed: B redecorated the GP's Office
+[20:30:46.694] RANDOM 18/50: cosmetic GPOffice floor -> pass: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Squares): 1 request(s) applied by the host after 0.5 s
+[20:30:47.351] UI feed: B closed Toilets
+[20:30:47.352] RANDOM 19/50: room-open Toilets close -> pass: room-open (request sent: Toilets close via the inspector path): 1 request(s) applied by the host after 0.7 s
+[20:31:07.354] RANDOM 20/50: hire Assistant -> skip: timed out after 20 s at waiting for a Assistant applicant (the pool fills over game time)
+[20:31:07.953] UI feed: B sold a Bench
+[20:31:07.954] RANDOM 21/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.6 s
+[20:31:07.954] RANDOM 22/50: room-open Toilets close -> skip: room is already closed
+[20:31:08.386] RANDOM 23/50: patient-order treat -> pass: patient-order (treat order for Milo Rambo): 1 request(s) applied by the host after 0.4 s
+[20:31:08.386] RANDOM 24/50: spawn-pest 2 -> skip: host-side step
+[20:31:08.767] RANDOM 25/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.4 s
+[20:31:09.593] UI feed: B placed a Bench
+[20:31:09.594] RANDOM 26/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -7,-1 rot 0 (1 tries), balance 3379178 -> 3379178): 1 request(s) applied by the host after 0.8 s
+[20:31:10.044] UI feed: B repaid a loan
+[20:31:10.044] RANDOM 27/50: loan repay -> pass: loan (request sent: repay loan 0): 1 request(s) applied by the host after 0.5 s
+[20:31:10.812] UI feed: B built Toilets
+[20:31:10.813] RANDOM 28/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -18,-18 4x4): 1 request(s) applied by the host after 0.8 s
+[20:31:11.590] RANDOM 29/50: item-maint any repair -> pass: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.8 s
+[20:31:12.579] UI feed: B sent a patient home
+[20:31:12.579] RANDOM 30/50: send-home -> pass: send-home (sent home Mervyn Spong): 1 request(s) applied by the host after 1.0 s
+[20:31:15.582] RANDOM 31/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:31:16.040] UI feed: B hired a Janitor
+[20:31:16.040] RANDOM 32/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 1331)): 1 request(s) applied by the host after 0.5 s
+[20:31:19.041] RANDOM 33/50: promote -> skip: no staff member is ready for promotion (the other player took it first)
+[20:31:19.794] UI feed: B moved the Bench
+[20:31:19.795] RANDOM 34/50: move-item Bench -> pass: move-item (moved Bench by -1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.8 s
+[20:31:19.795] RANDOM 35/50: marketing cancel -> fail: no running campaign
+[20:31:20.349] UI feed: B started a campaign
+[20:31:20.349] RANDOM 36/50: marketing start -> pass: marketing (request sent: campaign GeneralMarketingCampaignDefinition for 3 month(s)): 1 request(s) applied by the host after 0.6 s
+[20:31:21.212] UI feed: B moved the Bench
+[20:31:21.212] RANDOM 37/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.9 s
+[20:31:24.214] RANDOM 38/50: promote -> skip: no staff member is ready for promotion (the other player took it first)
+[20:31:25.426] UI feed: B placed a Toilet Cubicle
+[20:31:25.427] RANDOM 39/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at -35,7 (25 tries), balance 3295045 -> 3295045): 1 request(s) applied by the host after 1.2 s
+[20:31:25.841] UI feed: B changed the price of Verbal Diarrhoea
+[20:31:25.842] RANDOM 40/50: set-price first -10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 30 -> 20): 1 request(s) applied by the host after 0.4 s
+[20:31:26.260] RANDOM 41/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.4 s
+[20:31:26.260] RANDOM 42/50: room-open Toilets close -> skip: room is already closed
+[20:31:46.261] RANDOM 43/50: reject-applicant Janitor -> skip: timed out after 20 s at waiting for a Janitor applicant (the pool fills over game time)
+[20:31:46.793] UI feed: B placed a Bench
+[20:31:46.794] RANDOM 44/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -7,1 rot 0 (1 tries), balance 3294545 -> 3294545): 1 request(s) applied by the host after 0.5 s
+[20:31:47.207] UI feed: B changed the price of Verbal Diarrhoea
+[20:31:47.207] RANDOM 45/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 20 -> 30): 1 request(s) applied by the host after 0.4 s
+[20:31:47.590] UI feed: B changed the price of Verbal Diarrhoea
+[20:31:47.591] RANDOM 46/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 30 -> 40): 1 request(s) applied by the host after 0.4 s
+[20:31:47.980] UI toast: Error The host couldn't do that (item maintenance): it is already being upgraded
+[20:31:47.980] RANDOM 47/50: item-maint any upgrade -> refused: item-maint (request sent: upgrade on Drug Mixer): refused by the host (lost the race) (already upgrading)
+[20:31:48.742] UI feed: B sold a plot
+[20:31:48.743] RANDOM 48/50: sell-plot empty -> pass: sell-plot (request sent: sell plot 8): 1 request(s) applied by the host after 0.8 s
+[20:31:49.263] RANDOM 49/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.5 s
+[20:31:49.737] RANDOM 50/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms True -> False): 1 request(s) applied by the host after 0.5 s
+[20:31:49.737] PASS 111 [client] random-actions n=50 seed=110 [90.5 s] :: 50 random actions: fail 1, pass 32, refused 3, skip 14
+[20:31:49.746] STEP 112 (line 131): barrier r10 timeout=2400
+[20:31:50.145] PASS 112 barrier r10 timeout=2400 [0.4 s] :: barrier 'r10' released by the host after 0.4 s
+[20:31:50.153] STEP 113 (line 132): edit-room GPOffice cancel critical=0
+[20:31:51.153] PASS 113 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:31:51.163] SKIP 114 [host] pause off :: role filter [host] does not match Client
+[20:31:51.163] SKIP 115 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:31:51.163] STEP 116 (line 135): barrier r10-settle timeout=300
+[20:31:52.738] UI feed: B changed the staff leave rooms policy
+[20:31:56.205] PASS 116 barrier r10-settle timeout=300 [5.0 s] :: barrier 'r10-settle' released by the host after 5.0 s
+[20:31:56.216] STEP 117 (line 136): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:31:56.632] PASS 117 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [0.4 s] :: matches host at #1484 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 0.4 s
+[20:31:56.642] SKIP 118 [host] random-actions n=50 seed=111 :: role filter [host] does not match Client
+[20:31:56.642] STEP 119 (line 139): [client] random-actions n=50 seed=111
+[20:31:56.643] RANDOM seed 111 salt 54265 (Client B): 50 actions from 63
+[20:31:57.651] RANDOM 1/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:31:58.224] RANDOM 2/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.6 s
+[20:31:58.823] UI feed: B sold Toilets
+[20:31:58.824] RANDOM 3/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.6 s
+[20:31:59.707] UI feed: A changed who may use a room
+[20:31:59.730] UI feed: A placed a Bench
+[20:31:59.733] UI feed: A sent a patient home
+[20:31:59.735] UI feed: A closed Toilets
+[20:31:59.765] UI feed: A sold a Bench
+[20:31:59.767] RANDOM 4/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:32:01.223] UI feed: B changed the diagnosis certainty policy
+[20:32:01.763] UI feed: A placed a Toilet Cubicle
+[20:32:01.787] UI feed: A placed a Bench
+[20:32:01.813] UI feed: A placed a Bench
+[20:32:01.813] UI feed: A changed the price of Verbal Diarrhoea
+[20:32:01.993] UI feed: A built a GP's Office
+[20:32:02.056] UI feed: B placed a Bench
+[20:32:02.056] RANDOM 5/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -7,2 rot 0 (1 tries), balance 3301045 -> 3301045): 1 request(s) applied by the host after 2.3 s
+[20:32:02.707] UI feed: A changed the diagnosis certainty policy
+[20:32:05.057] RANDOM 6/50: shoot-pest -> skip: no pest to shoot (the other player took it first)
+[20:32:11.270] UI feed: A sold the Staff Room
+[20:32:11.270] UI feed: A changed the jobs of Rnd_Jan
+[20:32:11.515] UI feed: A built Toilets
+[20:32:11.516] UI toast: Error The host couldn't do that (staff break): that staff member is already leaving
+[20:32:11.516] RANDOM 7/50: staff-break Janitor -> refused: staff-break (request sent: Janitor break toggle (mode Fired)): refused by the host (lost the race) (that staff member is already leaving)
+[20:32:11.850] UI feed: A placed a Bench
+[20:32:12.003] UI feed: B changed who may use a room
+[20:32:12.003] RANDOM 8/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.5 s
+[20:32:12.399] RANDOM 9/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.5): 1 request(s) applied by the host after 0.4 s
+[20:32:13.103] UI feed: B sold Toilets
+[20:32:13.104] RANDOM 10/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.7 s
+[20:32:13.596] UI feed: B took a loan of 25000
+[20:32:13.596] RANDOM 11/50: loan take -> pass: loan (request sent: loan 0 amount 25000): 1 request(s) applied by the host after 0.5 s
+[20:32:14.200] UI feed: B bought a plot
+[20:32:14.200] RANDOM 12/50: buy-plot next -> pass: buy-plot (request sent: buy plot 8): 1 request(s) applied by the host after 0.6 s
+[20:32:14.840] UI feed: A changed the outfit of Rnd_Jan
+[20:32:14.940] UI feed: A built Toilets
+[20:32:14.942] UI feed: B cancelled a campaign
+[20:32:15.022] UI feed: A sold Toilets
+[20:32:15.057] UI feed: A sold a Bench
+[20:32:15.062] UI feed: A hired a Janitor
+[20:32:15.063] UI feed: A sent staff to train
+[20:32:15.063] RANDOM 13/50: marketing cancel -> pass: marketing (request sent: campaign cancelled): 1 request(s) applied by the host after 0.9 s
+[20:32:32.395] UI feed: B placed a Filing Cabinet
+[20:32:32.490] UI feed: A built a Staff Room
+[20:32:32.490] RANDOM 14/50: place-item Bench auto in=GPOffice -> pass: place-item (Filing Cabinet (Bench is not for GPOffice) in GPOffice at -7,-3 (73 tries), balance 3229345 -> 3229345): 1 request(s) applied by the host after 17.4 s
+[20:32:32.490] RANDOM 15/50: pause off -> pass: pause (IsPausedByUser=False) (no request needed: already in that state)
+[20:32:32.613] UI feed: A placed a Filing Cabinet
+[20:32:33.426] UI feed: B placed a Bench
+[20:32:33.428] RANDOM 16/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -7,3 rot 0 (1 tries), balance 3233666 -> 3233666): 1 request(s) applied by the host after 0.9 s
+[20:32:36.212] build-room: (unnamed required item) at -12,-24; trying another spot
+[20:32:39.002] build-room: (unnamed required item) at -11,-24; trying another spot
+[20:32:44.159] build-room: (unnamed required item) at -10,0; trying another spot
+[20:32:44.295] UI feed: A placed a Bench
+[20:32:44.358] UI feed: A sold Toilets
+[20:32:44.372] UI feed: A changed the jobs of Rnd_Jan
+[20:32:44.389] UI feed: A redecorated the GP's Office
+[20:32:44.969] UI feed: A built a GP's Office
+[20:32:44.969] UI feed: A changed a setting of the GP's Office
+[20:32:45.357] UI feed: A built a GP's Office
+[20:32:45.429] UI feed: B built a Staff Room
+[20:32:45.488] UI feed: A moved the Bench
+[20:32:45.493] RANDOM 17/50: build-room StaffRoom auto 6 6 -> pass: build-room (request sent: StaffRoom at -35,5 6x6): 1 request(s) applied by the host after 12.1 s
+[20:32:45.493] RANDOM 18/50: fill-applicants Janitor 2 -> skip: host-side step
+[20:32:45.969] UI feed: B removed a research project
+[20:32:45.970] RANDOM 19/50: research shelve -> pass: research (request sent: shelved Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.5 s
+[20:32:46.767] UI feed: A sold the Staff Room
+[20:32:46.829] UI feed: A moved the Bench
+[20:32:46.835] RANDOM 20/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.75): 1 request(s) applied by the host after 0.9 s
+[20:32:47.270] UI feed: B changed a setting of the GP's Office
+[20:32:47.270] RANDOM 21/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.4 s
+[20:32:47.780] UI feed: B moved the Bench
+[20:32:47.781] RANDOM 22/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.5 s
+[20:32:47.781] RANDOM 23/50: sell-plot empty -> skip: no sellable plot 'empty'
+[20:32:48.240] UI feed: B changed who may use a room
+[20:32:48.241] RANDOM 24/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was on): 1 request(s) applied by the host after 0.5 s
+[20:32:51.243] RANDOM 25/50: patient-order queue -> skip: patient-order queue: no suitable patient (the other player took it first)
+[20:32:51.687] RANDOM 26/50: pause on -> pass: pause (IsPausedByUser=False): 1 request(s) applied by the host after 0.4 s
+[20:32:52.285] UI feed: B moved the Bench
+[20:32:52.286] RANDOM 27/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:32:53.287] RANDOM 28/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:32:53.860] UI feed: B bought a plot
+[20:32:53.861] RANDOM 29/50: buy-plot next -> pass: buy-plot (request sent: buy plot 10): 1 request(s) applied by the host after 0.6 s
+[20:32:53.861] RANDOM 30/50: fill-applicants Janitor 2 -> skip: host-side step
+[20:32:54.624] UI feed: B placed a Toilet Cubicle
+[20:32:54.624] RANDOM 31/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at 29,23 (14 tries), balance 3093166 -> 3093166): 1 request(s) applied by the host after 0.8 s
+[20:32:55.537] UI feed: B moved the Bench
+[20:32:55.537] RANDOM 32/50: move-item Bench -> pass: move-item (moved Bench by 1,0 after 1 pickup(s)): 1 request(s) applied by the host after 0.9 s
+[20:32:56.006] UI feed: B placed a Bench
+[20:32:56.007] RANDOM 33/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -6,-11 rot 0 (1 tries), balance 3092666 -> 3092666): 1 request(s) applied by the host after 0.5 s
+[20:32:56.572] UI feed: B repaid a loan
+[20:32:56.573] RANDOM 34/50: loan repay -> pass: loan (request sent: repay loan 0): 1 request(s) applied by the host after 0.6 s
+[20:32:56.573] RANDOM 35/50: sell-plot empty -> skip: no sellable plot 'empty'
+[20:32:59.668] build-room: (unnamed required item) at -18,-9; trying another spot
+[20:33:02.788] build-room: (unnamed required item) at -18,-8; trying another spot
+[20:33:04.878] build-room: (unnamed required item) at -10,-18; trying another spot
+[20:33:06.547] build-room: (unnamed required item) at -6,4; trying another spot
+[20:33:07.412] UI feed: B built Toilets
+[20:33:07.414] RANDOM 36/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at 1,-10 4x4): 1 request(s) applied by the host after 10.8 s
+[20:33:10.416] RANDOM 37/50: patient-order treatdec choice=1 -> skip: no treatment decision letter waiting (3 notifications) (the other player took it first)
+[20:33:10.417] RANDOM 38/50: pause on -> pass: pause (IsPausedByUser=True) (no request needed: already in that state)
+[20:33:10.850] RANDOM 39/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:33:11.241] RANDOM 40/50: policy StaffLeaveRooms -> pass: policy (request sent: StaffLeaveRooms False -> True): 1 request(s) applied by the host after 0.4 s
+[20:33:12.310] UI feed: B placed a Toilet Cubicle
+[20:33:12.311] RANDOM 41/50: place-item Bench auto in=Toilets -> pass: place-item (Toilet Cubicle (Bench is not for Toilets) in Toilets at 30,21 (21 tries), balance 3061966 -> 3061966): 1 request(s) applied by the host after 1.1 s
+[20:33:12.816] UI feed: B redecorated the GP's Office
+[20:33:12.816] RANDOM 42/50: cosmetic GPOffice floor -> pass: cosmetic (request sent: GPOffice floor FloorVisualOverrideDefinition_Squares): 1 request(s) applied by the host after 0.5 s
+[20:33:13.227] UI feed: B queued research
+[20:33:13.229] RANDOM 43/50: research select -> pass: research (request sent: selected Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.4 s
+[20:33:14.242] UI feed: B changed the staff leave rooms policy
+[20:33:33.230] RANDOM 44/50: hire Assistant -> skip: timed out after 20 s at waiting for a Assistant applicant (the pool fills over game time)
+[20:33:33.606] RANDOM 45/50: pause off -> pass: pause (IsPausedByUser=True): 1 request(s) applied by the host after 0.4 s
+[20:33:34.907] UI feed: B placed a Bench
+[20:33:34.907] RANDOM 46/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -6,-9 rot 90 (2 tries), balance 3060466 -> 3060466): 1 request(s) applied by the host after 1.3 s
+[20:33:34.965] RANDOM 47/50: build-room GPOffice auto 5 5 -> fail: no valid 5x5 tiles found (ValidFloorTiles=False ValidRoomSize=True)
+[20:33:35.835] UI feed: B built Toilets
+[20:33:35.836] RANDOM 48/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at 4,1 4x4): 1 request(s) applied by the host after 0.9 s
+[20:33:36.379] UI feed: B placed a Bench
+[20:33:36.379] RANDOM 49/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -6,-8 rot 90 (2 tries), balance 3008870 -> 3008870): 1 request(s) applied by the host after 0.5 s
+[20:33:36.736] UI feed: B resumed
+[20:33:36.969] UI feed: B changed who may use a room
+[20:33:36.970] RANDOM 50/50: room-who StaffRoom 0 0 -> pass: room-who (StaffRoom group 0 member 0 (Doctors): was off): 1 request(s) applied by the host after 0.6 s
+[20:33:36.970] PASS 119 [client] random-actions n=50 seed=111 [100.3 s] :: 50 random actions: fail 1, pass 38, refused 3, skip 8
+[20:33:36.980] STEP 120 (line 140): barrier r11 timeout=2400
+[20:33:37.494] PASS 120 barrier r11 timeout=2400 [0.5 s] :: barrier 'r11' released by the host after 0.5 s
+[20:33:37.505] STEP 121 (line 141): edit-room GPOffice cancel critical=0
+[20:33:38.510] PASS 121 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:33:38.521] SKIP 122 [host] pause off :: role filter [host] does not match Client
+[20:33:38.522] SKIP 123 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:33:38.522] STEP 124 (line 144): barrier r11-settle timeout=300
+[20:33:51.490] UI feed: A sold a plot
+[20:33:51.491] UI feed: A changed the price of Verbal Diarrhoea
+[20:33:51.491] UI feed: A repaid a loan
+[20:33:51.493] UI feed: A closed Toilets
+[20:33:51.548] UI feed: A moved the Bench
+[20:33:51.549] PASS 124 barrier r11-settle timeout=300 [13.0 s] :: barrier 'r11-settle' released by the host after 13.0 s
+[20:33:51.563] STEP 125 (line 145): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:33:52.099] UI feed: A built a GP's Office
+[20:33:52.193] UI feed: A bought a plot
+[20:33:52.207] UI feed: A fired a staff member
+[20:33:52.284] UI feed: A built a Staff Room
+[20:33:52.287] UI feed: A hired a Janitor
+[20:33:52.313] UI feed: A placed a Bench
+[20:33:52.315] UI feed: A changed a salary
+[20:33:52.603] UI feed: A changed the price of Verbal Diarrhoea
+[20:33:52.604] UI feed: A changed who may use a room
+[20:33:52.605] UI feed: A changed who may use a room
+[20:33:53.115] PASS 125 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [1.5 s] :: matches host at #1663 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 2 ask(s), 1.5 s
+[20:33:53.126] SKIP 126 [host] random-actions n=50 seed=112 :: role filter [host] does not match Client
+[20:33:53.127] STEP 127 (line 148): [client] random-actions n=50 seed=112
+[20:33:53.127] RANDOM seed 112 salt 54265 (Client B): 50 actions from 63
+[20:33:53.556] UI feed: B removed a research project
+[20:33:53.557] RANDOM 1/50: research shelve -> pass: research (request sent: shelved Research_General_Money_Sandbox): 1 request(s) applied by the host after 0.4 s
+[20:33:54.019] UI feed: B changed the price of Verbal Diarrhoea
+[20:33:54.020] RANDOM 2/50: set-price first -10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 30 -> 20): 1 request(s) applied by the host after 0.5 s
+[20:33:54.453] UI feed: B changed the price of Verbal Diarrhoea
+[20:33:54.454] RANDOM 3/50: set-price first -10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 20 -> 10): 1 request(s) applied by the host after 0.4 s
+[20:33:54.790] UI feed: B changed the jobs of Rnd_Jan
+[20:33:54.790] RANDOM 4/50: staff-jobs Janitor -> pass: staff-jobs (request sent: Janitor job maint:BrokenMachine allowed again): 1 request(s) applied by the host after 0.3 s
+[20:33:57.588] UI feed: B changed a setting of the GP's Office
+[20:33:57.589] RANDOM 5/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 2.8 s
+[20:33:59.173] build-room: (unnamed required item) at -11,34; trying another spot
+[20:33:59.249] UI feed: A built a Staff Room
+[20:33:59.249] UI feed: A changed the price of Verbal Diarrhoea
+[20:34:07.010] UI feed: A sold the Staff Room
+[20:34:07.100] UI feed: A built Toilets
+[20:34:07.167] UI feed: A sold Toilets
+[20:34:07.167] UI feed: A changed a salary
+[20:34:07.168] UI feed: A changed who may use a room
+[20:34:07.266] UI feed: A built a Staff Room
+[20:34:07.367] UI feed: A built Toilets
+[20:34:07.369] UI toast: Error The host couldn't do that (build room): that spot overlaps the Staff Room
+[20:34:07.370] RANDOM 6/50: build-room StaffRoom auto 6 6 -> refused: build-room (request sent: StaffRoom at -11,35 6x6): refused by the host (lost the race) (that spot overlaps the Staff Room (tile -11,35))
+[20:34:08.067] UI feed: B took a loan of 25000
+[20:34:08.067] RANDOM 7/50: loan take -> pass: loan (request sent: loan 0 amount 25000): 1 request(s) applied by the host after 0.7 s
+[20:34:08.632] UI feed: B hired an Assistant
+[20:34:08.632] RANDOM 8/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 2137)): 1 request(s) applied by the host after 0.6 s
+[20:34:10.361] UI feed: A built Toilets
+[20:34:10.667] UI feed: A moved the Bench
+[20:34:10.668] UI feed: A sent a patient home
+[20:34:10.691] UI feed: A changed a setting of the GP's Office
+[20:34:10.692] UI feed: A queued research
+[20:34:10.738] UI feed: A took a loan of 75000
+[20:34:23.104] UI banner: The host is saving...
+[20:34:28.375] UI feed: B hired a Janitor
+[20:34:28.376] RANDOM 9/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 5162)): 1 request(s) applied by the host after 19.7 s
+[20:34:28.848] UI feed: B sold a Bench
+[20:34:28.849] RANDOM 10/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:34:31.854] RANDOM 11/50: patient-order diag choice=2 -> skip: no diagnosis decision letter waiting (1 notifications) (the other player took it first)
+[20:34:32.272] UI feed: B changed a setting of the GP's Office
+[20:34:32.272] RANDOM 12/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.4 s
+[20:34:32.273] RANDOM 13/50: research select -> fail: no free research item (every research item is busy; shelve one first)
+[20:34:32.886] UI feed: B sold Toilets
+[20:34:32.887] RANDOM 14/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.6 s
+[20:34:33.330] UI feed: B sent a patient home
+[20:34:33.331] RANDOM 15/50: send-home -> pass: send-home (sent home Kevin Kestrel): 1 request(s) applied by the host after 0.4 s
+[20:34:36.339] RANDOM 16/50: promote -> skip: no staff member is ready for promotion (the other player took it first)
+[20:34:36.742] UI toast: Error The host couldn't do that (item maintenance): there is no priority repair to cancel
+[20:34:36.742] RANDOM 17/50: item-maint any cancelRepair -> refused: item-maint (request sent: cancelRepair on Drug Mixer): refused by the host (lost the race) (no priority repair to cancel)
+[20:34:37.995] build-room: (unnamed required item) at -20,19; trying another spot
+[20:34:39.094] UI feed: B built Toilets
+[20:34:39.098] RANDOM 18/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -20,20 4x4): 1 request(s) applied by the host after 2.4 s
+[20:34:39.600] UI feed: B placed a Bench
+[20:34:39.601] RANDOM 19/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -6,6 rot 0 (1 tries), balance 2902164 -> 2902164): 1 request(s) applied by the host after 0.5 s
+[20:34:39.601] RANDOM 20/50: vaccinate -> skip: no epidemic running (none started, or it already ended; it can end with nobody infected)
+[20:34:39.601] RANDOM 21/50: spawn-pest 1 -> skip: host-side step
+[20:34:40.486] build-room: (unnamed required item) at -18,4; trying another spot
+[20:34:41.395] build-room: (unnamed required item) at -18,5; trying another spot
+[20:34:42.346] build-room: (unnamed required item) at -18,7; trying another spot
+[20:34:43.480] build-room: (unnamed required item) at -16,9; trying another spot
+[20:34:44.597] build-room: (unnamed required item) at -14,9; trying another spot
+[20:34:45.726] build-room: (unnamed required item) at -13,13; trying another spot
+[20:34:46.315] UI feed: B built Toilets
+[20:34:46.316] RANDOM 22/50: build-room Toilets auto 4 4 -> pass: build-room (request sent: Toilets at -9,14 4x4): 1 request(s) applied by the host after 6.7 s
+[20:34:46.929] UI feed: B changed a salary
+[20:34:46.930] RANDOM 23/50: set-salary Janitor +50 -> pass: set-salary (request sent: Janitor salary 26468): 1 request(s) applied by the host after 0.6 s
+[20:34:54.181] RANDOM 24/50: reject-applicant Janitor -> pass: reject-applicant (request sent: reject Janitor applicant h1.112): 1 request(s) applied by the host after 7.3 s
+[20:34:54.181] RANDOM 25/50: spawn-pest 2 -> skip: host-side step
+[20:34:54.577] UI toast: Error The host couldn't do that (item maintenance): there is no priority repair to cancel
+[20:34:54.579] RANDOM 26/50: item-maint any cancelRepair -> refused: item-maint (request sent: cancelRepair on Drug Mixer): refused by the host (lost the race) (no priority repair to cancel)
+[20:34:55.587] RANDOM 27/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:34:55.999] UI feed: B changed the price of Verbal Diarrhoea
+[20:34:56.000] RANDOM 28/50: set-price first +10 -> pass: set-price (request sent: price Illness_Pharm_D2_VerbalDiarrhoea 0 -> 10): 1 request(s) applied by the host after 0.4 s
+[20:34:56.457] UI feed: B hired an Assistant
+[20:34:56.457] RANDOM 29/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 1443)): 1 request(s) applied by the host after 0.5 s
+[20:34:59.463] RANDOM 30/50: patient-order queue -> skip: patient-order queue: no suitable patient (the other player took it first)
+[20:35:00.466] RANDOM 31/50: edit-room GPOffice cancel -> pass: editor closed (release requested)
+[20:35:01.133] UI feed: B placed a Bench
+[20:35:01.133] RANDOM 32/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -5,-3 rot 0 (5 tries), balance 2846308 -> 2846308): 1 request(s) applied by the host after 0.7 s
+[20:35:01.905] RANDOM 33/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.5): 1 request(s) applied by the host after 0.8 s
+[20:35:16.440] UI feed: B hired an Assistant
+[20:35:16.440] RANDOM 34/50: hire Assistant -> pass: hire (request sent: hire Assistant (fee 473)): 1 request(s) applied by the host after 14.5 s
+[20:35:16.959] UI feed: B placed a Bench
+[20:35:16.960] RANDOM 35/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -5,-2 rot 0 (1 tries), balance 2846208 -> 2846208): 1 request(s) applied by the host after 0.5 s
+[20:35:17.513] UI feed: B moved the Bench
+[20:35:17.514] RANDOM 36/50: move-item Bench -> pass: move-item (moved Bench by 0,0 (no free spot nearby) after 1 pickup(s)): 1 request(s) applied by the host after 0.6 s
+[20:35:17.866] UI feed: B sent a patient home
+[20:35:17.866] RANDOM 37/50: send-home -> pass: send-home (sent home Brad Bottomley): 1 request(s) applied by the host after 0.4 s
+[20:35:18.292] RANDOM 38/50: fire-staff Janitor -> refused: fire-staff (request sent: fire Janitor): refused by the host (lost the race) (that staff member is already leaving)
+[20:35:18.795] UI feed: B changed a setting of the GP's Office
+[20:35:18.795] RANDOM 39/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority True): 1 request(s) applied by the host after 0.5 s
+[20:35:19.297] UI feed: B sold a Bench
+[20:35:19.299] RANDOM 40/50: sell-item Bench -> pass: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.5 s
+[20:35:19.749] RANDOM 41/50: work-life Janitor 0 0.5 -> pass: work-life (request sent: Janitor rank 0 work-life 0.75): 1 request(s) applied by the host after 0.5 s
+[20:35:20.240] UI toast: Error The host couldn't do that (staff break): that staff member is already leaving
+[20:35:20.241] RANDOM 42/50: staff-break Janitor -> refused: staff-break (request sent: Janitor break toggle (mode Fired)): refused by the host (lost the race) (that staff member is already leaving)
+[20:35:20.683] UI feed: B changed the outfit of Ariana Trickett
+[20:35:20.683] RANDOM 43/50: staff-outfit Janitor -> pass: staff-outfit (request sent: Janitor outfit CustomisationOption_Janitors_V2): 1 request(s) applied by the host after 0.4 s
+[20:35:21.135] UI feed: B changed a setting of the GP's Office
+[20:35:21.136] RANDOM 44/50: room-setting GPOffice high -> pass: room-setting (request sent: GPOffice high priority False): 1 request(s) applied by the host after 0.5 s
+[20:35:24.143] RANDOM 45/50: promote -> skip: no staff member is ready for promotion (the other player took it first)
+[20:35:27.153] RANDOM 46/50: accept-objective -> skip: no optional objective is on offer (the other player took it first)
+[20:35:27.556] UI feed: B hired a Janitor
+[20:35:27.556] RANDOM 47/50: hire Janitor -> pass: hire (request sent: hire Janitor (fee 1346)): 1 request(s) applied by the host after 0.4 s
+[20:35:28.245] UI feed: B sold Toilets
+[20:35:28.247] RANDOM 48/50: delete-room Toilets -> pass: delete-room (request sent: delete Toilets): 1 request(s) applied by the host after 0.7 s
+[20:35:28.687] RANDOM 49/50: policy DiagnosisCertainty 0.6 -> pass: policy (request sent: DiagnosisCertainty 50 -> 0.6): 1 request(s) applied by the host after 0.4 s
+[20:35:29.196] UI feed: B placed a Bench
+[20:35:29.197] RANDOM 50/50: place-item Bench auto 0 -> pass: place-item (Bench in corridor at -5,-1 rot 0 (1 tries), balance 2800081 -> 2800081): 1 request(s) applied by the host after 0.5 s
+[20:35:29.197] PASS 127 [client] random-actions n=50 seed=112 [96.1 s] :: 50 random actions: fail 1, pass 36, refused 5, skip 8
+[20:35:29.209] STEP 128 (line 149): barrier r12 timeout=2400
+[20:35:29.615] PASS 128 barrier r12 timeout=2400 [0.4 s] :: barrier 'r12' released by the host after 0.4 s
+[20:35:29.626] STEP 129 (line 150): edit-room GPOffice cancel critical=0
+[20:35:30.634] PASS 129 edit-room GPOffice cancel critical=0 [1.0 s] :: editor closed (release requested)
+[20:35:30.645] SKIP 130 [host] pause off :: role filter [host] does not match Client
+[20:35:30.645] SKIP 131 [host] wait-seconds 5 :: role filter [host] does not match Client
+[20:35:30.645] STEP 132 (line 153): barrier r12-settle timeout=300
+[20:35:31.691] UI feed: B changed the diagnosis certainty policy
+[20:35:35.702] PASS 132 barrier r12-settle timeout=300 [5.1 s] :: barrier 'r12-settle' released by the host after 5.1 s
+[20:35:35.715] STEP 133 (line 154): expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+[20:35:36.170] PASS 133 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 [0.5 s] :: matches host at #1886 (balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed) after 1 ask(s), 0.5 s
+[20:35:36.187] SKIP 134 [host] speed 1 :: role filter [host] does not match Client
+[20:35:36.189] STEP 135 (line 156): expect-no-resync critical=0
+[20:35:36.190] PASS 135 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[20:35:36.205] STEP 136 (line 158): barrier final timeout=300
+[20:35:36.857] PASS 136 barrier final timeout=300 [0.7 s] :: barrier 'final' released by the host after 0.7 s
+[20:35:36.868] STEP 137 (line 160): quit
+[20:35:36.869] PASS 137 quit :: quitting the game
+[20:35:36.870] TIMING load=0.9 first-step=3.9 level=35.4 session=35.4 join=- end=1212.4 steps=1208.4
+[20:35:36.871] TIMING slowest 129.4 s: 45 [client] random-actions n=50 seed=102 | 103.2 s: 103 [client] random-actions n=50 seed=109 | 100.3 s: 119 [client] random-actions n=50 seed=111 | 96.1 s: 127 [client] random-actions n=50 seed=112 | 90.5 s: 111 [client] random-actions n=50 seed=110
+[20:35:36.871] AUTOTEST DONE pass=69 fail=0 skip=68
