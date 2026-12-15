@@ -81,7 +81,8 @@ namespace TpmCoop
             {
                 var c = it.Customisation;
                 if (c != null) a.Args["cust"] = BuildNet.S(c.ID);
-                var t = it.TintColors;
+                Il2CppSystem.Nullable<ECItemTintColors> t = null;
+                try { t = it.TintColors; } catch (NullReferenceException) { }   // no tint: the interop's Nullable getter throws on a null result (live 2026-12-14)
                 if (t != null && t.HasValue)
                 {
                     var tmp = new PlayerAction();

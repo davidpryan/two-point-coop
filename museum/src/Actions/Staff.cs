@@ -301,6 +301,11 @@ namespace TpmCoop
         static double _lastResyncAsk = -1e9, _mismatchSince = -1;
         static int _failedResyncs;
         const int MaxFailedResyncs = 2;   // live 2026-12-14: three resyncs in a row did not fix it, and the client froze for minutes after
+        // Live 2026-12-14 20:xx: the pools matched for a moment after each resync and then drifted again, so the in-a-row cap never
+        // tripped and the client asked about 40 times in 20 minutes. A rolling cap as well: at most this many asks per window.
+        const int MaxAsksPerWindow = 3; const double AskWindow = 600;
+        static readonly List<double> _asks = new List<double>();
+        static bool _askCapSaid;
 
         /// <summary>Client, from ApplyHostState: ask for a full pool resync after a lasting fingerprint mismatch (at most every 20 s).</summary>
         public static void CheckFingerprint(string host)
@@ -316,6 +321,14 @@ namespace TpmCoop
                     CoopPlugin.Say("[coop] applicant pools still differ after " + MaxFailedResyncs + " full resyncs (host " + host + ", here " + Fingerprint() + "; " + PoolSizes() + "); not asking again until they match");
                 return;
             }
+            _asks.RemoveAll(t => now - t > AskWindow || t > now);
+            if (_asks.Count >= MaxAsksPerWindow)
+            {
+                if (!_askCapSaid) { _askCapSaid = true; CoopPlugin.Say("[coop] applicant pools keep drifting from the host's (" + PoolSizes() + "); at most " + MaxAsksPerWindow + " resyncs per " + AskWindow + " s"); }
+                return;
+            }
+            _askCapSaid = false;
+            _asks.Add(now);
             _failedResyncs++;
             _lastResyncAsk = now;
             bool was = MuseumBridge.Applying;
@@ -534,7 +547,7 @@ namespace TpmCoop
             if (_expect.Count > 64) _expect.Clear();
         }
 
-        internal static void ResetHires() { _failedResyncs = 0; _mismatchSince = -1; _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; HirePlace.Reset(); }
+        internal static void ResetHires() { _asks.Clear(); _failedResyncs = 0; _mismatchSince = -1; _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; HirePlace.Reset(); }
 
         /// <summary>The host's id counter for this applicant's hire (decision staff.hire), once; 0 if it has not arrived.</summary>
         internal static long TakeHostCounter(string key)
