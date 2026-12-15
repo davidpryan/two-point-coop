@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.58
+
+- The "it can't go there" refusal for an item put back on a valid spot is fixed properly. 0.14.57's retries didn't help, because the cause isn't random: the host's check after placing uses the game's runtime navmesh, which lags behind an item lifted and dropped in the same frame. The game itself ignores that check when you place an item. The host now rechecks such a refusal the way the placement cursor does.
+- Test tooling: a host sell-item that another player's hold blocked is reported as a skip, not as sold.
+
 ## Hospital 0.14.57
 
 - Putting an item back where it was, or anywhere the cursor shows as valid, is no longer sometimes refused with "it can't go there" ("Invalid start location(s)"). The game checks that the spot can be reached from one door picked at random, so the host's check could disagree with the player's cursor. The host now tries a few more doors before refusing.

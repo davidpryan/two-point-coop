@@ -270,12 +270,13 @@ namespace TwoPointCoop.Mod.Bridge
             }
             DropItem(item, fp, ws, be);
 
-            // InteractionAlgorithms.ValidateInteractionStartLocations checks reachability from ONE door picked at random
-            // (floorPlan.Doors.RandomItem()), so the same spot can pass on the requester's cursor and fail here, or fail once and pass
-            // the next time. PC runs 226 and 227: a client's bench put back exactly where it was refused with "Invalid start location(s)"
-            // and the toast "it can't go there". Try a few more random doors before refusing, as the cursor re-checks every frame.
-            for (int tries = 0; host && !item.IsValid && tries < 6 && item.InvalidReasonDebug == "Invalid start location(s)"; tries++)
-                RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, ws, null, null);
+            // The Set pass above runs with no building navmesh, so its "Invalid start location(s)" test samples the runtime navmesh, which
+            // lags behind an item lifted and dropped in the same frame. The game itself ignores that pass: CursorRoomItem.PlaceItem calls
+            // SetValid(true) right after it, and the cursor's own check (with a RoomBuildingNavMesh) is the real gate. PC runs 226-230: a
+            // client's bench put back exactly where it was refused with "it can't go there" (retrying the same check did not help).
+            // Recheck such a refusal the way the cursor does.
+            if (host && !item.IsValid && item.InvalidReasonDebug == "Invalid start location(s)" && CursorCheckPasses(item, fp, level, ws))
+                Log.Write("BRIDGE " + (move ? "MoveItem" : "PlaceItem") + ": start locations valid by the cursor's navmesh check; accepted");
 
             if (host && !item.IsValid)
             {
@@ -787,6 +788,26 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>Take a placed item off its floor plan: the non-blueprint branch of BuildEvents.StartItemEdit.</summary>
+        /// <summary>The cursor's validation of an item where it now stands: a RoomBuildingNavMesh of its hospital map (shared with the
+        /// host's own cursor, so only when none is in use for another map), item validation in Set mode. True if the item is valid.</summary>
+        static bool CursorCheckPasses(RoomItem item, FloorPlan fp, Level level, WorldState ws)
+        {
+            if (fp.HospitalMap == null) return false;
+            var bl = level.BuildingLogic;
+            var current = Refl.Get(bl, "_roomBuildingNavMesh") as RoomBuildingNavMesh;
+            if (current != null && !ReferenceEquals(current.HospitalMap, fp.HospitalMap)) return false;   // the host's cursor holds another map's
+            RoomBuildingNavMesh nm = bl.GetRoomBuildingNavMesh(fp.HospitalMap);
+            try
+            {
+                if (current == null) nm.Reset();
+                nm.UpdateFrom(fp, bl.CurrentBlueprintFloorPlan, ws.Anchor);
+                RoomItemAlgorithms.Validate(ItemValidateMode.Set, false, item, ws, null, nm, null);
+                return item.IsValid;
+            }
+            catch (Exception ex) { Log.Error("CursorCheckPasses", ex); return false; }
+            finally { bl.ReleaseRoomBuildingNavMesh(); }
+        }
+
         static void LiftItem(RoomItem item, WorldState ws)
         {
             FloorPlan from = item.FloorPlan;
