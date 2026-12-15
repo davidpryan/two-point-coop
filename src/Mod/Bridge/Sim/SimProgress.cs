@@ -56,6 +56,12 @@ namespace TwoPointCoop.Mod.Bridge
                 if (em != null) ck = ObjectiveKey.WithInstance(ck, EmergencySuffix(em));
                 Sim.ChallengeKeys[c] = ck; return ck;
             }
+            // A resignation threat (StaffChallengeResignation) is a plain LevelObjective with a Staff, not a StaffChallenge, so it was
+            // keyed by its definition alone ("dStaffChallenge_Resignation"): with two staff members threatening to quit, the host's
+            // "Failed" for one finished the other's threat on the client, which then resigned the wrong staff member (PC run 232,
+            // -Net bad-link: doctor 168 resigned on the client only, "people.staff: host=28 here=27", a resync). Key it by its staff.
+            var rs = o as StaffChallengeResignation;
+            if (rs != null && rs.Staff != null) { int rid = Ids.IdOf(rs.Staff); if (rid > 0) return "r" + Inv.S(rid) + ":" + Defs.Name(o.Definition); }
             // IdOf, not Nid: a staff challenge also ends when its staff member was fired or resigned (Abandon on OnCharacterDestroyed),
             // and Nid would give that gone character a brand-new NetId the clients never heard of (and keep it numbered for good)
             return ObjectiveKey.Make(sc != null, sc == null || sc.Staff == null ? 0 : Ids.IdOf(sc.Staff), c != null, cfg, o.UniqueReference, Defs.Name(o.Definition));

@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.59
+
+- With two staff members threatening to quit at once, a client no longer lets the wrong one resign. Resignation threats were identified by their type alone, so the host's "failed" for one threat ended the other on the client (PC run: a doctor resigned on the client only, then a resync).
+- An item put back exactly where it stood is always accepted. On a slow link the host still refused some of these as "it can't go there", even with 0.14.58's recheck. Failed rechecks are now logged with their reason.
+
 ## Hospital 0.14.58
 
 - The "it can't go there" refusal for an item put back on a valid spot is fixed properly. 0.14.57's retries didn't help, because the cause isn't random: the host's check after placing uses the game's runtime navmesh, which lags behind an item lifted and dropped in the same frame. The game itself ignores that check when you place an item. The host now rechecks such a refusal the way the placement cursor does.

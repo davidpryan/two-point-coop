@@ -275,8 +275,15 @@ namespace TwoPointCoop.Mod.Bridge
             // SetValid(true) right after it, and the cursor's own check (with a RoomBuildingNavMesh) is the real gate. PC runs 226-230: a
             // client's bench put back exactly where it was refused with "it can't go there" (retrying the same check did not help).
             // Recheck such a refusal the way the cursor does.
-            if (host && !item.IsValid && item.InvalidReasonDebug == "Invalid start location(s)" && CursorCheckPasses(item, fp, level, ws))
-                Log.Write("BRIDGE " + (move ? "MoveItem" : "PlaceItem") + ": start locations valid by the cursor's navmesh check; accepted");
+            if (host && !item.IsValid && item.InvalidReasonDebug == "Invalid start location(s)")
+            {
+                // put back exactly where it stood (the bot's "no free spot nearby", or a player who picks an item up and drops it again):
+                // it stood there validly a moment ago, and the runtime navmesh just has not caught up (PC run 232, -Net bad-link: 6 of 9
+                // such moves refused even with the navmesh recheck below)
+                bool samePlace = move && ReferenceEquals(fromFp, fp) && (fromPos - pos).sqrMagnitude < 0.0001f && Mathf.Abs(fromRot - rot) < 0.01f;
+                string how = samePlace ? "put back where it stood" : CursorCheckPasses(item, fp, level, ws) ? "valid by the cursor's navmesh check" : null;
+                if (how != null) { item.SetValid(true, item.InvalidReasonDebug, item.InvalidReasonDisplay); Log.Write("BRIDGE " + (move ? "MoveItem" : "PlaceItem") + ": start locations " + how + "; accepted"); }
+            }
 
             if (host && !item.IsValid)
             {
@@ -795,13 +802,14 @@ namespace TwoPointCoop.Mod.Bridge
             if (fp.HospitalMap == null) return false;
             var bl = level.BuildingLogic;
             var current = Refl.Get(bl, "_roomBuildingNavMesh") as RoomBuildingNavMesh;
-            if (current != null && !ReferenceEquals(current.HospitalMap, fp.HospitalMap)) return false;   // the host's cursor holds another map's
+            if (current != null && !ReferenceEquals(current.HospitalMap, fp.HospitalMap)) { Log.Write("BRIDGE start-location recheck skipped: the host's cursor holds another map's navmesh"); return false; }
             RoomBuildingNavMesh nm = bl.GetRoomBuildingNavMesh(fp.HospitalMap);
             try
             {
                 if (current == null) nm.Reset();
                 nm.UpdateFrom(fp, bl.CurrentBlueprintFloorPlan, ws.Anchor);
                 RoomItemAlgorithms.Validate(ItemValidateMode.Set, false, item, ws, null, nm, null);
+                if (!item.IsValid) Log.Write("BRIDGE start-location recheck with the building navmesh also failed: " + item.InvalidReasonDebug + " at " + Inv.V(item.WorldPosition));
                 return item.IsValid;
             }
             catch (Exception ex) { Log.Error("CursorCheckPasses", ex); return false; }
