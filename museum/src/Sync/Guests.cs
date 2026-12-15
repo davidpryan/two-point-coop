@@ -244,9 +244,23 @@ namespace TpmCoop
                 if (dir == null) return 0;
                 var guests = new List<GuestInstance>();
                 var groups = new List<GuestGroup>();
+                // Live 2026-12-15 (L2, M1): host-range guests the level teardown does not reach (not in CharacterManager.GuestInstances)
+                // were left too, and dropping them from the directory at VerifyOnLevelExit did not save the client: destroy them here.
+                var listed = new HashSet<IntPtr>();
+                var cm = CharacterManager.Instance;
+                var gl = cm != null ? cm.GuestInstances : null;
+                if (gl != null) for (int i = 0; i < gl.Count; i++) if (gl[i] != null) listed.Add(gl[i].Pointer);
+                int hostRange = 0;
                 foreach (var kv in dir)
                 {
-                    if (kv.Key < GameIds.ClientLocalBase || kv.Value == null) continue;
+                    if (kv.Value == null) continue;
+                    if (kv.Key < GameIds.ClientLocalBase)
+                    {
+                        if (gl == null) continue;
+                        var hg = kv.Value.TryCast<GuestInstance>();
+                        if (hg != null && !listed.Contains(hg.Pointer)) { guests.Add(hg); hostRange++; }
+                        continue;
+                    }
                     var g = kv.Value.TryCast<GuestInstance>();
                     if (g != null) { guests.Add(g); continue; }
                     var gr = kv.Value.TryCast<GuestGroup>();
@@ -263,7 +277,7 @@ namespace TpmCoop
                     foreach (var gr in groups) { try { gr.Destroy(); done++; try { if (gset != null) gset.Remove(gr); } catch (Exception) { } } catch (Exception ex) { if (failed++ < 3) CoopPlugin.Say("[coop] guests: group destroy failed: " + ex.Message); } }
                 }
                 finally { Factory--; }
-                CoopPlugin.Say("[coop] guests: destroyed " + guests.Count + " client guest(s) and " + groups.Count + " client group(s) directly, " + failed + " failed; "
+                CoopPlugin.Say("[coop] guests: destroyed " + guests.Count + " guest(s) (" + hostRange + " unlisted in the host's range) and " + groups.Count + " client group(s) directly, " + failed + " failed; "
                     + ClientGuestsInDirectory() + " client guest(s) left in the id directory");
             }
             catch (Exception ex) { CoopPlugin.Error("guests: direct destroy", ex); }
@@ -293,7 +307,7 @@ namespace TpmCoop
                 {
                     _puppets.Clear(); _fallback.Clear();
                     CoopPlugin.Say("[coop] guests: leaving the level (" + why + "): " + unfrozen + " puppet(s) unfrozen");
-                    if (ClientGuestsInDirectory() > 0) ForceDestroyLeftovers();
+                    ForceDestroyLeftovers();
                     return;
                 }
                 if (cm != null && dir != null)

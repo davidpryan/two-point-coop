@@ -208,12 +208,34 @@ namespace TpmCoop
         }
 
         /// <summary>One applicant as the host wrote it (WriteApplicant), read before anything is added.</summary>
+        sealed class QRaw { public long Def; public int Level; public long Fc; }
+
+        /// <summary>One applicant as the host wrote it (WriteApplicant): read as plain values; game objects are only made
+        /// (<see cref="Resolve"/>) for an applicant that is actually added. Live 2026-12-15 (K1, M1): making them while reading
+        /// took over 60 s for 9 applicants on a client soon after joining (not definition scans: none were logged).</summary>
         sealed class Rec
         {
             public long DefId; public double T; public int Salary, Sex; public string First, Last, User;
-            public Il2Gen.List<CharacterTraitDefinition> Traits; public Qualification Spec; public Il2Gen.List<Qualification> Quals;
-            public Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>> Attrs;
+            public List<long> TraitIds = new List<long>(); public QRaw Spec; public List<QRaw> Quals = new List<QRaw>();
+            public List<long> AttrIds = new List<long>(); public List<float> AttrVals = new List<float>();
             public string Key { get { return !string.IsNullOrEmpty(User) ? "u:" + User : First + "|" + Last; } }
+            // resolved
+            public Il2Gen.List<CharacterTraitDefinition> Traits; public Qualification RSpec; public Il2Gen.List<Qualification> RQuals;
+            public Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>> Attrs;
+        }
+
+        static QRaw ReadQRaw(Sys.R r)
+        {
+            if (!r.B()) return null;
+            return new QRaw { Def = r.L(), Level = r.I(), Fc = r.L() };
+        }
+
+        static Qualification MakeQual(QRaw q)
+        {
+            if (q == null) return null;
+            var d = GameIds.Def<QualificationDefinition>(q.Def);
+            if (d == null) { CoopPlugin.Say("[coop] applicant: unknown qualification " + q.Def); return null; }
+            return new Qualification(d, q.Level, new StaffFantasyClassDefinitionID(q.Fc));
         }
 
         static Rec ReadRec(Sys.R r)
@@ -221,18 +243,34 @@ namespace TpmCoop
             var x = new Rec();
             x.DefId = r.L(); x.T = r.D(); x.Salary = r.I(); x.Sex = r.I();
             x.First = r.S(); x.Last = r.S(); x.User = r.S();
-            int nt = r.I(); x.Traits = new Il2Gen.List<CharacterTraitDefinition>();
-            for (int i = 0; i < nt; i++) { var td = GameIds.Def<CharacterTraitDefinition>(r.L()); if (td != null) x.Traits.Add(td); }
-            x.Spec = ReadQual(r);
-            int nq = r.I(); x.Quals = new Il2Gen.List<Qualification>();
-            for (int i = 0; i < nq; i++) { var q = ReadQual(r); if (q != null) x.Quals.Add(q); }
-            int na = r.I(); x.Attrs = new Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>>();
-            for (int i = 0; i < na; i++)
-            {
-                long id = r.L(); float v = r.F();
-                try { x.Attrs.Add(new Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>(new GenericAttributeDefinitionID(id), v)); } catch (Exception) { }
-            }
+            int nt = r.I();
+            for (int i = 0; i < nt; i++) x.TraitIds.Add(r.L());
+            x.Spec = ReadQRaw(r);
+            int nq = r.I();
+            for (int i = 0; i < nq; i++) { var q = ReadQRaw(r); if (q != null) x.Quals.Add(q); }
+            int na = r.I();
+            for (int i = 0; i < na; i++) { x.AttrIds.Add(r.L()); x.AttrVals.Add(r.F()); }
             return x;
+        }
+
+        static void Resolve(Rec x)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            x.Traits = new Il2Gen.List<CharacterTraitDefinition>();
+            foreach (var id in x.TraitIds) { var td = GameIds.Def<CharacterTraitDefinition>(id); if (td != null) x.Traits.Add(td); }
+            double tTraits = sw.Elapsed.TotalMilliseconds;
+            x.RSpec = MakeQual(x.Spec);
+            x.RQuals = new Il2Gen.List<Qualification>();
+            foreach (var q in x.Quals) { var rq = MakeQual(q); if (rq != null) x.RQuals.Add(rq); }
+            double tQuals = sw.Elapsed.TotalMilliseconds;
+            x.Attrs = new Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>>();
+            for (int i = 0; i < x.AttrIds.Count; i++)
+            {
+                try { x.Attrs.Add(new Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>(new GenericAttributeDefinitionID(x.AttrIds[i]), x.AttrVals[i])); } catch (Exception) { }
+            }
+            double all = sw.Elapsed.TotalMilliseconds;
+            if (all > 200) CoopPlugin.Say("[coop] applicant " + x.Key + ": making its game objects took " + all.ToString("0") + " ms (traits " + tTraits.ToString("0")
+                + ", qualifications " + (tQuals - tTraits).ToString("0") + ", attributes " + (all - tQuals).ToString("0") + ")");
         }
 
         static void AddFrom(JobApplicantPool pool, int list, bool advert, Sys.R r) { AddRec(pool, list, advert, ReadRec(r)); }
@@ -256,12 +294,16 @@ namespace TpmCoop
 
         static void AddRec(JobApplicantPool pool, int list, bool advert, Rec x)
         {
+            if (pool == null) return;   // the payload was read; nothing to add it to
+            Resolve(x);
             long defId = x.DefId; double t = x.T; int salary = x.Salary; int sex = x.Sex;
             string first = x.First, last = x.Last, user = x.User;
-            var traits = x.Traits; var spec = x.Spec; var quals = x.Quals; var attrs = x.Attrs;
-            if (pool == null) return;   // the payload was read; nothing to add it to
+            var traits = x.Traits; var spec = x.RSpec; var quals = x.RQuals; var attrs = x.Attrs;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var def = GameIds.Def<StaffDefinition>(defId) ?? pool.StaffDefinition;
+            double tDef = sw.Elapsed.TotalMilliseconds;
             pool.AddApplicant(def, spec, quals.Cast<Il2Gen.IReadOnlyList<Qualification>>(), advert, attrs);
+            double tAdd = sw.Elapsed.TotalMilliseconds;
             var ls = List(pool, list);
             if (ls == null || ls.Count == 0) { CoopPlugin.Say("[coop] applicant.add: nothing was added"); return; }
             var a = ls[ls.Count - 1];
@@ -273,7 +315,11 @@ namespace TpmCoop
                 a.ApplicationTime = t;
                 a.Qualifications = new Qualifications(spec, quals.Cast<Il2Gen.IReadOnlyList<Qualification>>());
                 a.Traits = new CharacterTraits(traits.Cast<Il2Gen.IEnumerable<CharacterTraitDefinition>>());
+                double tId = sw.Elapsed.TotalMilliseconds;
                 a.SetAppearance();   // [guess] regenerates the look for the host's sex; the look itself stays random per copy
+                double all = sw.Elapsed.TotalMilliseconds;
+                if (all > 200) CoopPlugin.Say("[coop] applicant " + x.Key + ": adding took " + all.ToString("0") + " ms (definition " + tDef.ToString("0")
+                    + ", AddApplicant " + (tAdd - tDef).ToString("0") + ", identity " + (tId - tAdd).ToString("0") + ", SetAppearance " + (all - tId).ToString("0") + ")");
             }
             catch (Exception ex) { CoopPlugin.Error("applicant.add identity", ex); }
         }

@@ -584,3 +584,14 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Change: every copy keeps a hire reserved for the hiring player until that player's drop (the hiring copy too), and the
   digest's n.staff adds hires in flight. The `hire` test step counts StaffManager.Staff itself. hire.place carries the
   applicant's full record ("app"), so a copy missing it re-creates it before replaying the hire.
+
+### Round 19m (2026-12-15 10:53-11:00): M1 museum-all: the 60 s applicant read is back early on; host-range leftovers still kill B
+- B froze 135.6 s and then 99.9 s at its first two applicant-pool resyncs, a few minutes after joining ("read 63479 ms",
+  "read 69875 ms"; adding one applicant took 1073 ms). There were no "ids: scanning" lines, so the PR 259 scan throttle was not
+  the cause: making the game objects while reading is slow early (and fast later, as in L2).
+- B rejoined twice. On the second (an in-place reload) the level-exit clean dropped 2 host-range guests (e.g. 1631), and B
+  still died right after. Dropping them from the directory at VerifyOnLevelExit is too late.
+- Change: an applicant record is read as plain values; its game objects are only made for applicants actually added,
+  with per-phase timings logged over 200 ms (traits, qualifications, attributes; definition, AddApplicant, identity,
+  SetAppearance). The direct purge before an in-place reload also destroys host-range guests that CharacterManager does
+  not list (the teardown would not reach them), and it runs even when no client-range guests remain.
