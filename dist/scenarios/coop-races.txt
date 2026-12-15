@@ -1,0 +1,78 @@
+# coop-races: A=host, B=client (run-autotest.ps1 -Scenario coop-races -Names A,B -Port 7787 -TimeoutMinutes 20; best over -Net bad-link).
+# Races between a client's request in flight and a host action that removes its target. Each cycle starts both at once after a barrier.
+#  (1) the client moves a bench while the host sells it (0.14.54: the client's in-flight move kept counting the sold bench,
+#      "world.hospital-items: host=15 here=16", a resync)
+#  (2) the client changes who may use a Staff Room while the host sells that room (0.14.54: "RoomWhoCanUse: unknown room 326"
+#      made the client reload the whole game)
+# The client's steps take either outcome (expect=either): the point is that the copies stay in step and nothing reloads.
+[host] new-sandbox balance=5000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=600
+[client] wait-session timeout=600
+[client] wait-until in-level timeout=300
+barrier joined timeout=600
+section body
+
+[host] build-room GPOffice auto 5 5
+[host] place-item Reception auto 0
+[host] place-item Bench auto 0 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] place-item Bench auto 0 critical=0
+[host] build-room StaffRoom auto 5 5 critical=0
+[host] build-room StaffRoom auto 5 5 critical=0
+barrier setup timeout=180
+expect-same-digest keys=rooms,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+
+# ---------------- bench race 1
+barrier bench1 timeout=180
+[client] move-item Bench expect=either timeout=30 critical=0
+[host] wait-seconds 0.2
+[host] sell-item Bench critical=0
+[host] wait-seconds 4
+barrier bench1-done timeout=180
+expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
+
+# ---------------- bench race 2
+barrier bench2 timeout=180
+[client] move-item Bench expect=either timeout=30 critical=0
+[host] wait-seconds 0.2
+[host] sell-item Bench critical=0
+[host] wait-seconds 4
+barrier bench2-done timeout=180
+expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
+
+# ---------------- bench race 3
+barrier bench3 timeout=180
+[client] move-item Bench expect=either timeout=30 critical=0
+[host] wait-seconds 0.2
+[host] sell-item Bench critical=0
+[host] wait-seconds 4
+barrier bench3-done timeout=180
+expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
+
+# ---------------- room race 1
+barrier room1 timeout=180
+[client] room-who StaffRoom 0 0 expect=either critical=0
+[host] wait-seconds 0.2
+[host] delete-room StaffRoom critical=0
+[host] wait-seconds 4
+barrier room1-done timeout=180
+expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0
+
+# ---------------- room race 2
+barrier room2 timeout=180
+[client] room-who StaffRoom 0 0 expect=either critical=0
+[host] wait-seconds 0.2
+[host] delete-room StaffRoom critical=0
+[host] wait-seconds 4
+barrier room2-done timeout=180
+expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0
+
+barrier end timeout=180
+expect-no-resync critical=0
+section end
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit
