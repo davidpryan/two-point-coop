@@ -625,3 +625,17 @@ copy protection. Possible causes, each with a check that needs no change to it:
   placement check (dx=12), in a session that was desynced (rooms 24 vs 22). Change: run-autotest -Deploy sets BepInEx
   `[Logging.Disk] InstantFlushing = true` in each test copy (the host's LogOutput lost its last 12 s), and the host logs
   before and after building another player's room.
+
+### Round 19p (2026-12-15 12:41-12:58): P1 museum-all: B dies 0.3 s into a resync load; host-range ids taken during loads
+- B exited with -36863 0.3 s after "step join save" for a resync, with the last trace hit at MarketingCampaignManager.RemoveCampaign
+  (the teardown). Its LogOutput stops 4 lines earlier than its autotest log even with InstantFlushing set, so the purge lines
+  (if any) are lost. Cause not known yet. The host was fine. TakeLoan FAIL 123 did not recur.
+- The resync came from "replay of GameSpecific #32 from player 0 failed: no such plot", after "ids: host counter 1854 is
+  taken here; not pinned". Items drift had the same cause (newest.id host=1756 here=2807): the client's counter moves to
+  the client range only once the level is up (JoinFlow), so objects made during the load take host ids from the save's next id on.
+- n.staff still one apart from #115 (62 desync lines vs 329 in O1); no "hires: dropped" lines, so the stale reservation is
+  not the (only) cause.
+- Change: while the host's save loads, JoinFlow checks the level id counter every frame and moves it to the client range as soon
+  as it is in the host's range (EnterClientRange accepts a counter that was already moved).
+- Also: a replayed hire whose applicant is missing on the client ("waiting for its hire.place") now reserves it there too, as
+  the host does. Without that the host counted a hire in flight that the client did not, one likely source of the n.staff gap.

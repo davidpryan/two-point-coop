@@ -154,7 +154,7 @@ namespace TpmCoop
                 _plan = p; _done = done;   // same step, same waits; the new file is what the coming load reads
                 return;
             }
-            _plan = p; _done = done; _savedOwn = false; _sawLoading = false; _rangeSet = false;
+            _plan = p; _done = done; _savedOwn = false; _sawLoading = false; _rangeSet = false; _earlyMoves = 0;
             SetStep(Step.Decide, "checking what this copy has loaded");
         }
 
@@ -373,11 +373,34 @@ namespace TpmCoop
             app.StartCoroutine(app.QuickLoadRoutine(RedirectHeader, cfg));
         }
 
+        static int _earlyMoves;
+
+        /// <summary>While the host's save loads, keep the level id counter out of the host's range. Live 2026-12-15 (O1, P1): the
+        /// counter moved to the client range only once the level was up, so objects the load made took host ids from the save's next
+        /// id on ("ids: host counter 1854 is taken here; not pinned"), the host's next replay could not take its id, and the
+        /// client's newest items had ids far past the host's (newest.id host=1756 here=2807). The save sets the counter while it
+        /// loads, so this looks every frame and moves it as soon as it is in the host's range.</summary>
+        static void EarlyClientRange()
+        {
+            try
+            {
+                if (_plan == null || _plan.NextId <= 0) return;
+                long n = GameIds.Next;
+                if (n < _plan.NextId || n >= GameIds.ClientLocalBase) return;
+                long target = GameIds.ClientLocalBase + n;
+                if (TPS.Core.Entities.ManagedEntityDirectory.IsMetagameID(target)) return;
+                GameIds.Next = target;
+                if (_earlyMoves++ < 3) CoopPlugin.Say("[coop] ids: moved the counter from " + n + " to the client range while the host's save loads");
+            }
+            catch (Exception) { }
+        }
+
         static void WaitLoaded()
         {
             var app = GameApp.Instance;
             var lm = LevelManager.Instance;
             if (app.IsLoading || (lm != null && lm.LoadingLevel)) _sawLoading = true;
+            if (!_rangeSet) EarlyClientRange();
             if (lm != null && lm.State == LevelLoadState.Failed) { Finish(false, "the game could not load the host's save (LevelManager state Failed)"); return; }
             bool up = lm != null && lm.Level != null && !lm.LoadingLevel && !app.IsLoading && MuseumBridge.Time != null
                       && (lm.State == LevelLoadState.Loaded || lm.State == LevelLoadState.AutoSavePending)
