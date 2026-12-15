@@ -183,7 +183,10 @@ namespace TpmCoop.Testing
                 Record(line, r, _ctx.Elapsed);
                 _ctx = null;
                 if ((line.Verb == "quit" || (line.Verb == "hold" && r.Message == "quit")) && r.Outcome != Outcome.Fail) { Finish(); Unattended.Quit(); return; }
-                if (r.Outcome == Outcome.Fail && ((Steps.IsCritical(line.Verb) && line.Opt("critical") != "0") || line.Opt("critical") == "1"))
+                // Live 2026-12-15 (M2): after one barrier timed out the copies stayed a barrier apart and every later barrier timed
+                // out too (300 s each, 35 minutes in all), so a timed-out barrier now ends the run (critical=0 keeps the old way).
+                bool barrierTimeout = line.Verb == "barrier" && r.Message != null && r.Message.StartsWith("timed out", StringComparison.Ordinal);
+                if (r.Outcome == Outcome.Fail && (((Steps.IsCritical(line.Verb) || barrierTimeout) && line.Opt("critical") != "0") || line.Opt("critical") == "1"))
                 {
                     _abort = true;
                     // in a queued batch the copies stay up for the next one, so this must not read as ABORT to run-autotest.ps1's fail fast

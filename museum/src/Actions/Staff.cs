@@ -181,16 +181,47 @@ namespace TpmCoop
             w.B(q != null);
             if (q == null) return;
             int level = 1;
-            try { if (q.XP != null) level = q.XP.Level; } catch (Exception) { }
+            level = QualLevel(q, 1);
             long fc = 0;
             try { fc = q.FantasyClass.ID; } catch (Exception) { }
             w.L(GameIds.DefId(q.Definition)).I(level).L(fc);
         }
 
+        const int MaxQualLevel = 20;
+        static int _badLevels;
+
+        /// <summary>A qualification's level, read through the struct (SpecialisationXPLevel) where possible. Live 2026-12-15 (M2):
+        /// making each applicant's qualifications on a client took about 20 s; the game's XP setup loops once per level
+        /// (SpecialisationXPLevel.CalculateTotalXPFromLevel [disasm]), so the level read through the IXPLevelReadonly
+        /// interface wrapper was likely garbage [guess]. Values outside 0..20 are logged and replaced by <paramref name="fallback"/>.</summary>
+        internal static int QualLevel(Qualification q, int fallback)
+        {
+            int lv = int.MinValue;
+            try
+            {
+                var xp = q != null ? q.XP : null;
+                if (xp != null)
+                {
+                    SpecialisationXPLevel sx = null;
+                    try { sx = xp.TryCast<SpecialisationXPLevel>(); } catch (Exception) { }
+                    lv = sx != null ? sx.Level : xp.Level;
+                }
+            }
+            catch (Exception) { }
+            return SaneLevel(lv, fallback, "read");
+        }
+
+        internal static int SaneLevel(int lv, int fallback, string where)
+        {
+            if (lv >= 0 && lv <= MaxQualLevel) return lv;
+            if (lv != int.MinValue && _badLevels++ < 5) CoopPlugin.Say("[coop] applicant: qualification level " + lv + " (" + where + ") is out of range; using " + fallback);
+            return fallback;
+        }
+
         static Qualification ReadQual(Sys.R r)
         {
             if (!r.B()) return null;
-            long def = r.L(); int level = r.I(); long fc = r.L();
+            long def = r.L(); int level = SaneLevel(r.I(), 1, "received"); long fc = r.L();
             var d = GameIds.Def<QualificationDefinition>(def);
             if (d == null) { CoopPlugin.Say("[coop] applicant: unknown qualification " + def); return null; }
             return new Qualification(d, level, new StaffFantasyClassDefinitionID(fc));
@@ -227,7 +258,8 @@ namespace TpmCoop
         static QRaw ReadQRaw(Sys.R r)
         {
             if (!r.B()) return null;
-            return new QRaw { Def = r.L(), Level = r.I(), Fc = r.L() };
+            long def = r.L(); int lv = SaneLevel(r.I(), 1, "received"); long fc = r.L();
+            return new QRaw { Def = def, Level = lv, Fc = fc };
         }
 
         static Qualification MakeQual(QRaw q)
