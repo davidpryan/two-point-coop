@@ -641,10 +641,16 @@ namespace TpmCoop.Testing
                 s.RequestResync("autotest resync step");
                 return StepResult.Pending;
             }
-            if (c.Elapsed - c.Get<double>("rsAt", 0) < 5) return StepResult.Pending;
+            if (JoinFlow.InProgress) c.State["reloading"] = true;
+            if (!c.State.ContainsKey("reloading"))
+            {
+                // round 19: the first resync step "passed" in 5 s with no reload at all; only a reload counts now
+                c.Note = "waiting for the host's save (no reload started yet)";
+                return StepResult.Pending;
+            }
             var b = MuseumBridge.Instance;
             bool back = s != null && !JoinFlow.InProgress && b != null && b.InLevel;
-            return back ? StepResult.Pass("back in the host's museum") : StepResult.Pending;
+            return back ? StepResult.Pass("back in the host's museum after a reload") : StepResult.Pending;
         }
 
         static StepResult Force(StepCtx c)

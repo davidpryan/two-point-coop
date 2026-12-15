@@ -257,15 +257,17 @@ namespace TpmCoop
             if (lm != null && lm.Level != null)
             {
                 if (!HostDataLoaded && !_savedOwn) { SaveOwn(lm); return; }
-                if (HostDataLoaded || _tainted)
+                if ((HostDataLoaded || _tainted) && GuestSync.Cfg.ReloadMenu)
                 {
-                    // A resync or rejoin while the host's museum is already up: an in-place QuickLoadRoutine of the host's
-                    // level over itself made the client quit (0xFFFF7001, AUTOTEST round 15/16). Go through the main menu
-                    // and the career map instead, the path the game itself uses to switch levels.
+                    // reload=menu: leave for the main menu and come back through the career map. Round 19h: the career reload
+                    // after that never finished (App.IsLoading stuck), so this is no longer the default.
                     app.SwitchGameModeToFrontEnd();
                     SetStep(Step.LeavingMode, "reloading the host's museum: leaving it for the main menu first");
                     return;
                 }
+                // A resync or rejoin in place. Rounds 15-19: the client died leaving a level that held the client's own guests
+                // (fallbacks, duplicate replayed groups); they are destroyed first, at once, as the in-place load gives no frame.
+                if (HostDataLoaded || _tainted) GuestSync.PurgeForLevelExit("in-place reload", true);
                 StartInLevel(app, lm);
                 return;
             }

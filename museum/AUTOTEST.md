@@ -518,3 +518,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Fixes: a replayed guest group whose pin is refused is skipped (it already exists here); after the hold, whatever client
   guests and client groups are still registered are destroyed directly (GuestInstance/GuestGroup.Destroy) before the switch,
   logging how many remain.
+
+### Round 19h (2026-12-15 02:13-02:23): the level-exit death is fixed; the career reload after it hangs
+
+- level-exit-leave (20261215-021259): PASS 16/16 on B, normal shutdown. The duplicate replayed groups were skipped ("host id
+  1617/1619 already exists here"), the two fallbacks were destroyed directly after the hold, 0 left, no "level exit:
+  dropped" line. level-exit-coop (-021712): B survived the resync's exit too, but the career reload from the main menu then
+  hung: "mode GameModeCareer, map True, app loading True" for 180 s. App.IsLoading is set and cleared only by
+  App.TransitionToNextGameMode / LoadlessTransitionToNextGameMode (coroutines), so the career's mode transition never ended
+  (the first career load at the join, right after boot, always ends).
+- Change: an in-level resync/rejoin is in place again (QuickLoadRoutine), now after destroying the client's guests directly
+  (`PurgeForLevelExit(why, direct: true)`); `reload=menu` in coop.cfg keeps the main-menu route for comparison. The `resync`
+  test step now needs a reload to have started (the first one used to "pass" without any).
