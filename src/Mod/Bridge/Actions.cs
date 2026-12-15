@@ -280,7 +280,14 @@ namespace TwoPointCoop.Mod.Bridge
                 // put back exactly where it stood (the bot's "no free spot nearby", or a player who picks an item up and drops it again):
                 // it stood there validly a moment ago, and the runtime navmesh just has not caught up (PC run 232, -Net bad-link: 6 of 9
                 // such moves refused even with the navmesh recheck below)
-                bool samePlace = move && ReferenceEquals(fromFp, fp) && (fromPos - pos).sqrMagnitude < 0.0001f && Mathf.Abs(fromRot - rot) < 0.01f;
+                // Rotation is stored "% 360", which keeps a negative angle negative, so the same facing can arrive as -90 and stand as 270
+                // (PC run 236: an in-place bench move after 2 pickups missed this check). Compare angles modulo 360.
+                float dPos = (fromPos - pos).sqrMagnitude, dRot = Mathf.Abs(Mathf.DeltaAngle(fromRot, rot));
+                bool samePlace = move && ReferenceEquals(fromFp, fp) && dPos < 0.0025f && dRot < 0.5f;
+                if (move && !samePlace)
+                    Log.Write("BRIDGE MoveItem: not put back where it stood (same floor plan " + ReferenceEquals(fromFp, fp) + ", moved "
+                        + Mathf.Sqrt(dPos).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ", turned "
+                        + dRot.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " degrees from " + fromRot + " to " + rot + ")");
                 string how = samePlace ? "put back where it stood" : CursorCheckPasses(item, fp, level, ws) ? "valid by the cursor's navmesh check" : null;
                 if (how != null) { item.SetValid(true, item.InvalidReasonDebug, item.InvalidReasonDisplay); Log.Write("BRIDGE " + (move ? "MoveItem" : "PlaceItem") + ": start locations " + how + "; accepted"); }
             }

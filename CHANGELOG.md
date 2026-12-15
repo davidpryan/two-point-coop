@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.60
+
+- A client's bench put back where it stood is no longer refused when the same facing arrives as a negative angle (for example -90 for 270). Positions within 5 cm count as the same spot.
+- When a move isn't treated as putting the item back, the host logs why (the floor plan, the distance moved and the angle turned).
+
 ## Hospital 0.14.59
 
 - With two staff members threatening to quit at once, a client no longer lets the wrong one resign. Resignation threats were identified by their type alone, so the host's "failed" for one threat ended the other on the client (PC run: a doctor resigned on the client only, then a resync).
