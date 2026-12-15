@@ -593,26 +593,31 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>The game's own way to the main menu (Quit to Menu, the client's leave, JoinFlow's reload): purge first, and hold the
-    /// switch until the destroys have gone through. Round 19c: DestroyCharacter is deferred, and with the switch right behind it
-    /// every destroyed guest was still in the id directory at VerifyOnLevelExit and the client still died. So the first call is
-    /// skipped while client guests remain; a tick re-issues it once the directory has none (or after HoldSeconds).</summary>
-    [HarmonyPatch(typeof(GameApp), nameof(GameApp.SwitchGameModeToFrontEnd))]
-    static class Guests_PurgeOnFrontEnd
+    /// <summary>Every switch out of a level goes through App.SetNextGameMode (GameApp.SwitchGameModeToFrontEnd, the client's
+    /// leave via Debug_QuitToMenuDontSave, Quit to Menu): purge first, and hold the switch until the destroys have gone through.
+    /// Round 19c: DestroyCharacter is deferred, and with the switch right behind it every destroyed guest was still in the id
+    /// directory at VerifyOnLevelExit and the client still died. Round 19d: the leave path never reached a SwitchGameModeToFrontEnd
+    /// hook. So the first call is skipped while client guests remain; a tick re-issues it with the same config once the directory
+    /// has none (or after HoldSeconds).</summary>
+    [HarmonyPatch(typeof(TPS.Core.App), nameof(TPS.Core.App.SetNextGameMode))]
+    static class Guests_PurgeOnModeSwitch
     {
         const float HoldSeconds = 5f;
         static bool _pass, _ticking;
         static float _heldAt = -1;
+        static TPS.Core.App _app;
+        static TPS.Core.GameModeConfig _cfg;
 
-        static bool Prefix()
+        static bool Prefix(TPS.Core.App __instance, TPS.Core.GameModeConfig config)
         {
             if (_pass) return true;
-            if (_heldAt >= 0) return false;   // already holding: the tick will switch
-            if (GuestSync.ClientGuestsInDirectory() == 0) { GuestSync.PurgeForLevelExit("to the main menu"); return true; }
-            GuestSync.PurgeForLevelExit("to the main menu");
+            if (_heldAt >= 0) { _app = __instance; _cfg = config; return false; }   // holding: the latest request wins
+            if (GuestSync.ClientGuestsInDirectory() == 0) { GuestSync.PurgeForLevelExit("game mode switch"); return true; }
+            GuestSync.PurgeForLevelExit("game mode switch");
+            _app = __instance; _cfg = config;
             _heldAt = Sys.Now;
             if (!_ticking) { _ticking = true; Sys.OnTick(Tick); }
-            CoopPlugin.Say("[coop] guests: holding the switch to the main menu until the client guests are gone");
+            CoopPlugin.Say("[coop] guests: holding the game mode switch until the client guests are gone");
             return false;
         }
 
@@ -622,13 +627,13 @@ namespace TpmCoop
             int left = GuestSync.ClientGuestsInDirectory();
             float waited = Sys.Now - _heldAt;
             if (left > 0 && waited < HoldSeconds && waited >= 0) return;
-            CoopPlugin.Say("[coop] guests: switching to the main menu after " + waited.ToString("0.00") + " s; " + left + " client guest(s) still in the id directory");
+            CoopPlugin.Say("[coop] guests: switching game mode after " + waited.ToString("0.00") + " s; " + left + " client guest(s) still in the id directory");
             _heldAt = -1;
-            var app = GameApp.Instance;
+            var app = _app; var cfg = _cfg; _app = null; _cfg = null;
             if (app == null) return;
             _pass = true;
-            try { app.SwitchGameModeToFrontEnd(); }
-            catch (Exception ex) { CoopPlugin.Error("guests: SwitchGameModeToFrontEnd after the purge", ex); }
+            try { app.SetNextGameMode(cfg); }
+            catch (Exception ex) { CoopPlugin.Error("guests: SetNextGameMode after the purge", ex); }
             finally { _pass = false; }
         }
     }
