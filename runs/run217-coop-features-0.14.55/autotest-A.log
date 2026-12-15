@@ -1,0 +1,460 @@
+﻿[16:05:13.837] AUTOTEST START scenario=coop-features role=Host game=1.30.0 time=2026-12-14T16:05:13
+[16:05:13.845] SCENARIO coop-features from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-features.txt, 223 steps
+[16:05:13.845] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[16:05:16.850] STEP 1 (line 10): log coop-features starting as %role
+[16:05:16.853] LOG coop-features starting as Host
+[16:05:16.854] PASS 1 log coop-features starting as %role
+[16:05:16.854] STEP 2 (line 11): [host] new-sandbox balance=5000000 timeout=300
+[16:05:43.460] sandbox: started GameMode.LoadAsync
+[16:05:46.401] sandbox: LaunchHospital level=915 save=Autotest_199
+[16:05:52.891] UI toast: Good Hosting on port 7787
+[16:05:53.896] UI toast: Good B joined
+[16:05:54.062] PASS 2 [host] new-sandbox balance=5000000 timeout=300 [37.2 s] :: level 915 loaded, balance 5000000
+[16:05:54.095] STEP 3 (line 12): [host] wait-until in-level timeout=60
+[16:05:54.097] PASS 3 [host] wait-until in-level timeout=60
+[16:05:54.129] STEP 4 (line 13): [host] wait-session timeout=600
+[16:05:57.850] PASS 4 [host] wait-session timeout=600 [3.7 s] :: 1 client(s) active: players 1
+[16:05:57.857] SKIP 5 [client] wait-session timeout=600 :: role filter [client] does not match Host
+[16:05:57.857] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[16:05:57.857] STEP 7 (line 16): barrier joined timeout=600
+[16:05:58.022] PASS 7 barrier joined timeout=600 [0.2 s] :: barrier 'joined' reached by 2 copies after 0.2 s
+[16:05:58.055] STEP 8 (line 20): [host] build-room GPOffice auto 5 5
+[16:05:58.278] UI feed: A built a GP's Office
+[16:05:58.280] PASS 8 [host] build-room GPOffice auto 5 5 :: GPOffice at -10,-6 5x5, balance 5000000 -> 4994200
+[16:05:58.294] STEP 9 (line 21): [host] build-room Pharmacy auto 6 6 critical=0
+[16:05:58.522] UI feed: A built a Pharmacy
+[16:05:58.523] PASS 9 [host] build-room Pharmacy auto 6 6 critical=0 :: Pharmacy at -10,-1 6x6, balance 4994200 -> 4986600
+[16:05:58.545] STEP 10 (line 22): [host] build-room Training auto 7 7 critical=0
+[16:05:58.907] UI feed: A built a Training
+[16:05:58.907] PASS 10 [host] build-room Training auto 7 7 critical=0 :: Training at -5,-10 7x7, balance 4986600 -> 4979600
+[16:05:58.919] STEP 11 (line 23): [host] build-room Research auto 7 7 critical=0
+[16:05:59.188] UI feed: A built a Research
+[16:05:59.189] PASS 11 [host] build-room Research auto 7 7 critical=0 :: Research at -4,-2 7x7, balance 4979600 -> 4944500
+[16:05:59.203] STEP 12 (line 24): [host] build-room StaffRoom auto 6 6 critical=0
+[16:06:00.512] build-room: (unnamed required item) at 3,-6; trying another spot
+[16:06:00.631] UI feed: A built a Staff Room
+[16:06:00.632] PASS 12 [host] build-room StaffRoom auto 6 6 critical=0 :: StaffRoom at 3,-5 6x6, balance 4944500 -> 4939400
+[16:06:00.646] STEP 13 (line 25): [host] build-room Marketing auto 6 6 critical=0
+[16:06:00.816] UI feed: A built a Marketing
+[16:06:00.817] PASS 13 [host] build-room Marketing auto 6 6 critical=0 :: Marketing at -24,5 6x6, balance 4939400 -> 4932300
+[16:06:00.829] STEP 14 (line 27): [host] build-room Ward auto 8 8 critical=0
+[16:06:01.016] UI feed: A built a Ward
+[16:06:01.017] PASS 14 [host] build-room Ward auto 8 8 critical=0 :: Ward at -23,11 8x8, balance 4932300 -> 4924800
+[16:06:01.029] STEP 15 (line 28): [host] build-room XRay auto 7 7 critical=0
+[16:06:02.326] build-room: (unnamed required item) at -15,14; trying another spot
+[16:06:02.475] UI feed: A built an X-Ray
+[16:06:02.475] PASS 15 [host] build-room XRay auto 7 7 critical=0 :: XRay at -15,15 7x7, balance 4924800 -> 4893700
+[16:06:02.487] STEP 16 (line 29): [host] place-item Reception auto 0
+[16:06:05.753] UI feed: A placed a Reception
+[16:06:05.754] PASS 16 [host] place-item Reception auto 0 :: Reception in corridor at -5,6 rot 0 (109 tries), balance 4893700 -> 4892700
+[16:06:05.769] STEP 17 (line 30): [host] hire Doctor room=GPOffice
+[16:06:05.833] UI feed: A hired a Doctor
+[16:06:05.846] PASS 17 [host] hire Doctor room=GPOffice :: Doctor into GPOffice, staff 0 -> 1, balance 4892700 -> 4888205
+[16:06:05.865] STEP 18 (line 31): [host] hire Doctor
+[16:06:05.869] UI feed: A hired a Doctor
+[16:06:05.881] PASS 18 [host] hire Doctor :: Doctor into Hospital, staff 1 -> 2, balance 4888205 -> 4885311
+[16:06:05.899] STEP 19 (line 32): [host] hire Doctor
+[16:06:05.903] UI feed: A hired a Doctor
+[16:06:05.916] PASS 19 [host] hire Doctor :: Doctor into Hospital, staff 2 -> 3, balance 4885311 -> 4881313
+[16:06:05.937] STEP 20 (line 33): [host] hire Nurse critical=0
+[16:06:05.942] UI feed: A hired a Nurse
+[16:06:05.954] PASS 20 [host] hire Nurse critical=0 :: Nurse into Hospital, staff 3 -> 4, balance 4881313 -> 4879873
+[16:06:05.970] STEP 21 (line 34): [host] hire Nurse critical=0
+[16:06:05.975] UI feed: A hired a Nurse
+[16:06:05.989] PASS 21 [host] hire Nurse critical=0 :: Nurse into Hospital, staff 4 -> 5, balance 4879873 -> 4876327
+[16:06:06.004] STEP 22 (line 35): [host] hire Assistant
+[16:06:06.009] UI feed: A hired an Assistant
+[16:06:06.021] PASS 22 [host] hire Assistant :: Assistant into Hospital, staff 5 -> 6, balance 4876327 -> 4875889
+[16:06:06.038] STEP 23 (line 36): [host] hire Janitor critical=0
+[16:06:06.042] UI feed: A hired a Janitor
+[16:06:06.057] PASS 23 [host] hire Janitor critical=0 :: Janitor into Hospital, staff 6 -> 7, balance 4875889 -> 4874488
+[16:06:06.071] STEP 24 (line 37): [host] open-hospital
+[16:06:06.072] PASS 24 [host] open-hospital :: OnHospitalOpened raised
+[16:06:06.104] STEP 25 (line 38): [host] speed 2
+[16:06:06.105] PASS 25 [host] speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[16:06:06.137] STEP 26 (line 39): [host] wait-days 1 timeout=300
+[16:06:08.138] PASS 26 [host] wait-days 1 timeout=300 [2.0 s] :: game hours 36.1 -> 60.1 (day 2, 2.0 real s)
+[16:06:08.171] STEP 27 (line 40): barrier setup timeout=600
+[16:06:08.171] PASS 27 barrier setup timeout=600 :: barrier 'setup' reached by 2 copies after 0.0 s
+[16:06:08.204] STEP 28 (line 41): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0
+[16:06:08.206] SKIP 28 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 :: checked on the client
+[16:06:08.240] SKIP 29 [client] expect rooms >= 1 critical=0 :: role filter [client] does not match Host
+[16:06:08.240] SKIP 30 [client] expect staff >= 4 critical=0 :: role filter [client] does not match Host
+[16:06:08.241] SKIP 31 [client] room-setting GPOffice high critical=0 :: role filter [client] does not match Host
+[16:06:08.241] STEP 32 (line 48): barrier a1 timeout=120
+[16:06:08.307] UI feed: B changed a setting of the GP's Office
+[16:06:08.371] PASS 32 barrier a1 timeout=120 [0.1 s] :: barrier 'a1' reached by 2 copies after 0.1 s
+[16:06:08.405] STEP 33 (line 49): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:08.405] SKIP 33 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:08.438] SKIP 34 [client] room-setting Ward extra critical=0 :: role filter [client] does not match Host
+[16:06:08.438] STEP 35 (line 51): barrier a2 timeout=120
+[16:06:08.505] UI feed: B changed a setting of the Ward
+[16:06:08.571] PASS 35 barrier a2 timeout=120 [0.1 s] :: barrier 'a2' reached by 2 copies after 0.1 s
+[16:06:08.604] STEP 36 (line 52): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:08.604] SKIP 36 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:08.638] SKIP 37 [client] room-setting Ward diag critical=0 :: role filter [client] does not match Host
+[16:06:08.639] STEP 38 (line 54): barrier a3 timeout=120
+[16:06:08.705] UI feed: B changed a setting of the Ward
+[16:06:08.771] PASS 38 barrier a3 timeout=120 [0.1 s] :: barrier 'a3' reached by 2 copies after 0.1 s
+[16:06:08.804] STEP 39 (line 55): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:08.805] SKIP 39 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:08.838] SKIP 40 [client] room-setting Ward diag critical=0 :: role filter [client] does not match Host
+[16:06:08.839] STEP 41 (line 57): barrier a4 timeout=120
+[16:06:08.904] UI feed: B changed a setting of the Ward
+[16:06:08.971] PASS 41 barrier a4 timeout=120 [0.1 s] :: barrier 'a4' reached by 2 copies after 0.1 s
+[16:06:09.004] STEP 42 (line 58): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:09.005] SKIP 42 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:09.037] SKIP 43 [client] room-setting Ward treat critical=0 :: role filter [client] does not match Host
+[16:06:09.039] STEP 44 (line 60): barrier a5 timeout=120
+[16:06:09.105] UI feed: B changed a setting of the Ward
+[16:06:09.171] PASS 44 barrier a5 timeout=120 [0.1 s] :: barrier 'a5' reached by 2 copies after 0.1 s
+[16:06:09.204] STEP 45 (line 61): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:09.204] SKIP 45 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:09.237] SKIP 46 [client] room-setting Ward treat critical=0 :: role filter [client] does not match Host
+[16:06:09.237] STEP 47 (line 63): barrier a6 timeout=120
+[16:06:09.304] UI feed: B changed a setting of the Ward
+[16:06:09.370] PASS 47 barrier a6 timeout=120 [0.1 s] :: barrier 'a6' reached by 2 copies after 0.1 s
+[16:06:09.404] STEP 48 (line 64): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:09.404] SKIP 48 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:09.438] SKIP 49 [client] room-setting Pharmacy high critical=0 :: role filter [client] does not match Host
+[16:06:09.439] STEP 50 (line 66): barrier a7 timeout=120
+[16:06:09.504] UI feed: B changed a setting of the Pharmacy
+[16:06:09.571] PASS 50 barrier a7 timeout=120 [0.1 s] :: barrier 'a7' reached by 2 copies after 0.1 s
+[16:06:09.604] STEP 51 (line 67): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:09.605] SKIP 51 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:09.638] SKIP 52 [client] room-setting GPOffice high 0 critical=0 :: role filter [client] does not match Host
+[16:06:09.638] STEP 53 (line 69): barrier a8 timeout=120
+[16:06:09.705] UI feed: B changed a setting of the GP's Office
+[16:06:09.772] PASS 53 barrier a8 timeout=120 [0.1 s] :: barrier 'a8' reached by 2 copies after 0.1 s
+[16:06:09.804] STEP 54 (line 70): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:09.804] SKIP 54 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:09.837] SKIP 55 [client] room-open GPOffice close critical=0 :: role filter [client] does not match Host
+[16:06:09.839] STEP 56 (line 74): barrier a9 timeout=120
+[16:06:09.907] UI feed: B closed the GP's Office
+[16:06:09.971] PASS 56 barrier a9 timeout=120 [0.1 s] :: barrier 'a9' reached by 2 copies after 0.1 s
+[16:06:10.004] STEP 57 (line 75): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:10.004] SKIP 57 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:10.038] SKIP 58 [client] room-open GPOffice open critical=0 :: role filter [client] does not match Host
+[16:06:10.039] STEP 59 (line 77): barrier a10 timeout=120
+[16:06:10.105] UI feed: B opened the GP's Office
+[16:06:10.171] PASS 59 barrier a10 timeout=120 [0.1 s] :: barrier 'a10' reached by 2 copies after 0.1 s
+[16:06:10.205] STEP 60 (line 78): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:10.205] SKIP 60 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:10.238] SKIP 61 [client] item-maint any repair critical=0 :: role filter [client] does not match Host
+[16:06:10.238] STEP 62 (line 82): barrier a11 timeout=120
+[16:06:10.371] PASS 62 barrier a11 timeout=120 [0.1 s] :: barrier 'a11' reached by 2 copies after 0.1 s
+[16:06:10.404] STEP 63 (line 83): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:10.405] SKIP 63 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:10.438] SKIP 64 [client] item-maint any cancelRepair critical=0 :: role filter [client] does not match Host
+[16:06:10.439] STEP 65 (line 85): barrier a12 timeout=120
+[16:06:10.571] PASS 65 barrier a12 timeout=120 [0.1 s] :: barrier 'a12' reached by 2 copies after 0.1 s
+[16:06:10.604] STEP 66 (line 86): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:10.604] SKIP 66 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:10.638] SKIP 67 [client] item-maint any upgrade critical=0 :: role filter [client] does not match Host
+[16:06:10.638] STEP 68 (line 88): barrier a13 timeout=120
+[16:06:10.771] PASS 68 barrier a13 timeout=120 [0.1 s] :: barrier 'a13' reached by 2 copies after 0.1 s
+[16:06:10.804] STEP 69 (line 89): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:10.804] SKIP 69 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:10.839] SKIP 70 [client] item-maint any cancelUpgrade critical=0 :: role filter [client] does not match Host
+[16:06:10.839] STEP 71 (line 91): barrier a14 timeout=120
+[16:06:10.970] PASS 71 barrier a14 timeout=120 [0.1 s] :: barrier 'a14' reached by 2 copies after 0.1 s
+[16:06:11.005] STEP 72 (line 92): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:11.005] SKIP 72 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:11.038] SKIP 73 [client] staff-jobs Doctor critical=0 :: role filter [client] does not match Host
+[16:06:11.038] STEP 74 (line 96): barrier a15 timeout=120
+[16:06:11.107] UI feed: B changed the jobs of Bosworth Husky
+[16:06:11.171] PASS 74 barrier a15 timeout=120 [0.1 s] :: barrier 'a15' reached by 2 copies after 0.1 s
+[16:06:11.205] STEP 75 (line 97): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:11.205] SKIP 75 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:11.238] SKIP 76 [client] staff-jobs Doctor critical=0 :: role filter [client] does not match Host
+[16:06:11.238] STEP 77 (line 99): barrier a16 timeout=120
+[16:06:11.306] UI feed: B changed the jobs of Bosworth Husky
+[16:06:11.371] PASS 77 barrier a16 timeout=120 [0.1 s] :: barrier 'a16' reached by 2 copies after 0.1 s
+[16:06:11.405] STEP 78 (line 100): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:11.405] SKIP 78 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:11.438] SKIP 79 [client] staff-jobs Nurse critical=0 :: role filter [client] does not match Host
+[16:06:11.439] STEP 80 (line 102): barrier a17 timeout=120
+[16:06:11.506] UI feed: B changed the jobs of Holly Dump
+[16:06:11.571] PASS 80 barrier a17 timeout=120 [0.1 s] :: barrier 'a17' reached by 2 copies after 0.1 s
+[16:06:11.605] STEP 81 (line 103): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:11.605] SKIP 81 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:11.638] SKIP 82 [client] work-life Doctor 0 0.8 critical=0 :: role filter [client] does not match Host
+[16:06:11.638] STEP 83 (line 105): barrier a18 timeout=120
+[16:06:11.771] PASS 83 barrier a18 timeout=120 [0.1 s] :: barrier 'a18' reached by 2 copies after 0.1 s
+[16:06:11.806] STEP 84 (line 106): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:11.806] SKIP 84 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:11.838] SKIP 85 [client] work-life Nurse 0 0.3 critical=0 :: role filter [client] does not match Host
+[16:06:11.838] STEP 86 (line 108): barrier a19 timeout=120
+[16:06:11.971] PASS 86 barrier a19 timeout=120 [0.1 s] :: barrier 'a19' reached by 2 copies after 0.1 s
+[16:06:12.004] STEP 87 (line 109): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:12.004] SKIP 87 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:12.037] SKIP 88 [client] reject-applicant Janitor critical=0 :: role filter [client] does not match Host
+[16:06:12.039] STEP 89 (line 111): barrier a20 timeout=120
+[16:06:12.171] PASS 89 barrier a20 timeout=120 [0.1 s] :: barrier 'a20' reached by 2 copies after 0.1 s
+[16:06:12.204] STEP 90 (line 112): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:12.204] SKIP 90 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:12.238] STEP 91 (line 114): [host] speed 3
+[16:06:12.239] PASS 91 [host] speed 3 :: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[16:06:12.271] STEP 92 (line 115): [host] fill-applicants Doctor 1
+[16:06:12.338] PASS 92 [host] fill-applicants Doctor 1 [0.1 s] :: Doctor pool holds 1
+[16:06:12.371] SKIP 93 [client] reject-applicant Doctor critical=0 :: role filter [client] does not match Host
+[16:06:12.371] STEP 94 (line 117): barrier a21 timeout=120
+[16:06:12.371] PASS 94 barrier a21 timeout=120 :: barrier 'a21' reached by 2 copies after 0.0 s
+[16:06:12.404] STEP 95 (line 118): [host] speed 2
+[16:06:12.404] PASS 95 [host] speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[16:06:12.438] STEP 96 (line 120): expect-same-digest keys=applicants critical=0 timeout=40
+[16:06:12.439] SKIP 96 expect-same-digest keys=applicants critical=0 timeout=40 :: checked on the client
+[16:06:12.471] STEP 97 (line 121): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:12.472] SKIP 97 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:12.504] SKIP 98 [client] staff-break Doctor critical=0 :: role filter [client] does not match Host
+[16:06:12.505] STEP 99 (line 123): barrier a22 timeout=120
+[16:06:12.637] PASS 99 barrier a22 timeout=120 [0.1 s] :: barrier 'a22' reached by 2 copies after 0.1 s
+[16:06:12.670] STEP 100 (line 124): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:12.671] SKIP 100 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:12.705] SKIP 101 [client] staff-break Doctor critical=0 :: role filter [client] does not match Host
+[16:06:12.706] STEP 102 (line 126): barrier a23 timeout=120
+[16:06:12.838] PASS 102 barrier a23 timeout=120 [0.1 s] :: barrier 'a23' reached by 2 copies after 0.1 s
+[16:06:12.871] STEP 103 (line 127): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:12.871] SKIP 103 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:12.904] SKIP 104 [client] staff-outfit Doctor critical=0 :: role filter [client] does not match Host
+[16:06:12.905] STEP 105 (line 129): barrier a24 timeout=120
+[16:06:12.985] UI feed: B changed the outfit of Bosworth Husky
+[16:06:13.071] PASS 105 barrier a24 timeout=120 [0.2 s] :: barrier 'a24' reached by 2 copies after 0.2 s
+[16:06:13.105] STEP 106 (line 130): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:13.105] SKIP 106 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:13.138] SKIP 107 [client] staff-outfit Nurse critical=0 :: role filter [client] does not match Host
+[16:06:13.139] STEP 108 (line 132): barrier a25 timeout=120
+[16:06:13.216] UI feed: B changed the outfit of Holly Dump
+[16:06:13.304] PASS 108 barrier a25 timeout=120 [0.2 s] :: barrier 'a25' reached by 2 copies after 0.2 s
+[16:06:13.337] STEP 109 (line 133): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:13.338] SKIP 109 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:13.371] SKIP 110 [client] rename staff Doctor Dr_Coop critical=0 :: role filter [client] does not match Host
+[16:06:13.372] STEP 111 (line 137): barrier a26 timeout=120
+[16:06:13.504] PASS 111 barrier a26 timeout=120 [0.1 s] :: barrier 'a26' reached by 2 copies after 0.1 s
+[16:06:13.537] STEP 112 (line 138): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:13.537] SKIP 112 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:13.572] SKIP 113 [client] rename room GPOffice Coop_Clinic critical=0 :: role filter [client] does not match Host
+[16:06:13.572] STEP 114 (line 140): barrier a27 timeout=120
+[16:06:13.704] PASS 114 barrier a27 timeout=120 [0.1 s] :: barrier 'a27' reached by 2 copies after 0.1 s
+[16:06:13.737] STEP 115 (line 141): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:13.739] SKIP 115 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:13.771] SKIP 116 [client] wait-until patients > 0 timeout=180 critical=0 :: role filter [client] does not match Host
+[16:06:13.771] SKIP 117 [client] rename patient Pat_Coop critical=0 :: role filter [client] does not match Host
+[16:06:13.772] STEP 118 (line 145): barrier a28 timeout=120
+[16:06:14.738] PASS 118 barrier a28 timeout=120 [1.0 s] :: barrier 'a28' reached by 2 copies after 1.0 s
+[16:06:14.771] STEP 119 (line 146): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:14.772] SKIP 119 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:14.805] SKIP 120 [client] promote critical=0 :: role filter [client] does not match Host
+[16:06:14.806] STEP 121 (line 148): barrier a29 timeout=120
+[16:06:14.904] PASS 121 barrier a29 timeout=120 [0.1 s] :: barrier 'a29' reached by 2 copies after 0.1 s
+[16:06:14.938] STEP 122 (line 149): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:14.938] SKIP 122 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:14.972] SKIP 123 [client] train-staff critical=0 :: role filter [client] does not match Host
+[16:06:14.972] STEP 124 (line 151): barrier a30 timeout=120
+[16:06:15.041] UI feed: B sent staff to train
+[16:06:15.105] PASS 124 barrier a30 timeout=120 [0.1 s] :: barrier 'a30' reached by 2 copies after 0.1 s
+[16:06:15.138] STEP 125 (line 152): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:15.138] SKIP 125 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:15.172] SKIP 126 [client] assign-staff Doctor Pharmacy critical=0 :: role filter [client] does not match Host
+[16:06:15.172] STEP 127 (line 154): barrier a31 timeout=120
+[16:06:15.240] UI feed: B put Dr_Coop to work in the Pharmacy
+[16:06:15.305] PASS 127 barrier a31 timeout=120 [0.1 s] :: barrier 'a31' reached by 2 copies after 0.1 s
+[16:06:15.338] STEP 128 (line 155): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:15.339] SKIP 128 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:15.371] SKIP 129 [client] assign-staff Doctor GPOffice critical=0 :: role filter [client] does not match Host
+[16:06:15.372] STEP 130 (line 157): barrier a32 timeout=120
+[16:06:15.438] UI feed: B put Dr_Coop to work in the GP's Office
+[16:06:15.504] PASS 130 barrier a32 timeout=120 [0.1 s] :: barrier 'a32' reached by 2 copies after 0.1 s
+[16:06:15.537] STEP 131 (line 158): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:15.538] SKIP 131 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:15.571] STEP 132 (line 160): expect-same-digest keys=names,training critical=0 timeout=40
+[16:06:15.572] SKIP 132 expect-same-digest keys=names,training critical=0 timeout=40 :: checked on the client
+[16:06:15.605] SKIP 133 [client] research select critical=0 :: role filter [client] does not match Host
+[16:06:15.605] STEP 134 (line 164): barrier a33 timeout=120
+[16:06:15.740] UI feed: B queued research
+[16:06:15.805] PASS 134 barrier a33 timeout=120 [0.2 s] :: barrier 'a33' reached by 2 copies after 0.2 s
+[16:06:15.839] STEP 135 (line 165): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:15.839] SKIP 135 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:15.871] SKIP 136 [client] research shelve critical=0 :: role filter [client] does not match Host
+[16:06:15.872] STEP 137 (line 167): barrier a34 timeout=120
+[16:06:16.238] UI feed: B removed a research project
+[16:06:16.304] PASS 137 barrier a34 timeout=120 [0.4 s] :: barrier 'a34' reached by 2 copies after 0.4 s
+[16:06:16.337] STEP 138 (line 168): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:16.337] SKIP 138 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:16.372] SKIP 139 [client] research select critical=0 :: role filter [client] does not match Host
+[16:06:16.372] STEP 140 (line 170): barrier a35 timeout=120
+[16:06:16.438] UI feed: B queued research
+[16:06:16.505] PASS 140 barrier a35 timeout=120 [0.1 s] :: barrier 'a35' reached by 2 copies after 0.1 s
+[16:06:16.537] STEP 141 (line 171): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:16.537] SKIP 141 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:16.572] SKIP 142 [client] marketing start critical=0 :: role filter [client] does not match Host
+[16:06:16.572] STEP 143 (line 173): barrier a36 timeout=120
+[16:06:16.654] UI feed: B started a campaign
+[16:06:16.737] PASS 143 barrier a36 timeout=120 [0.2 s] :: barrier 'a36' reached by 2 copies after 0.2 s
+[16:06:16.771] STEP 144 (line 174): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:16.772] SKIP 144 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:16.805] SKIP 145 [client] marketing cancel critical=0 :: role filter [client] does not match Host
+[16:06:16.805] STEP 146 (line 176): barrier a37 timeout=120
+[16:06:16.872] UI feed: B cancelled a campaign
+[16:06:16.938] PASS 146 barrier a37 timeout=120 [0.1 s] :: barrier 'a37' reached by 2 copies after 0.1 s
+[16:06:16.971] STEP 147 (line 177): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:16.972] SKIP 147 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:17.005] STEP 148 (line 179): expect-same-digest keys=marketing critical=0 timeout=40
+[16:06:17.005] SKIP 148 expect-same-digest keys=marketing critical=0 timeout=40 :: checked on the client
+[16:06:17.038] SKIP 149 [client] loan take critical=0 :: role filter [client] does not match Host
+[16:06:17.038] STEP 150 (line 183): barrier a38 timeout=120
+[16:06:17.139] UI feed: B took a loan of 25000
+[16:06:17.205] PASS 150 barrier a38 timeout=120 [0.2 s] :: barrier 'a38' reached by 2 copies after 0.2 s
+[16:06:17.238] STEP 151 (line 184): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:17.238] SKIP 151 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:17.271] SKIP 152 [client] loan repay critical=0 :: role filter [client] does not match Host
+[16:06:17.271] STEP 153 (line 186): barrier a39 timeout=120
+[16:06:17.339] UI feed: B repaid a loan
+[16:06:17.404] PASS 153 barrier a39 timeout=120 [0.1 s] :: barrier 'a39' reached by 2 copies after 0.1 s
+[16:06:17.438] STEP 154 (line 187): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:17.438] SKIP 154 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:17.472] SKIP 155 [client] policy StaffLeaveRooms critical=0 :: role filter [client] does not match Host
+[16:06:17.472] STEP 156 (line 189): barrier a40 timeout=120
+[16:06:17.904] PASS 156 barrier a40 timeout=120 [0.4 s] :: barrier 'a40' reached by 2 copies after 0.4 s
+[16:06:17.938] STEP 157 (line 190): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:17.938] SKIP 157 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:17.972] SKIP 158 [client] policy StaffLeaveRooms critical=0 :: role filter [client] does not match Host
+[16:06:17.972] STEP 159 (line 192): barrier a41 timeout=120
+[16:06:18.104] PASS 159 barrier a41 timeout=120 [0.1 s] :: barrier 'a41' reached by 2 copies after 0.1 s
+[16:06:18.137] STEP 160 (line 193): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:18.138] SKIP 160 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:18.172] SKIP 161 [client] policy QueueWarningLength 7 critical=0 :: role filter [client] does not match Host
+[16:06:18.172] STEP 162 (line 195): barrier a42 timeout=120
+[16:06:18.304] PASS 162 barrier a42 timeout=120 [0.1 s] :: barrier 'a42' reached by 2 copies after 0.1 s
+[16:06:18.338] STEP 163 (line 196): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:18.338] SKIP 163 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:18.371] SKIP 164 [client] policy DiagnosisCertainty 0.6 critical=0 :: role filter [client] does not match Host
+[16:06:18.372] STEP 165 (line 198): barrier a43 timeout=120
+[16:06:18.504] PASS 165 barrier a43 timeout=120 [0.1 s] :: barrier 'a43' reached by 2 copies after 0.1 s
+[16:06:18.538] STEP 166 (line 199): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:18.538] SKIP 166 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:18.571] SKIP 167 [client] policy AutoSendForTreatment critical=0 :: role filter [client] does not match Host
+[16:06:18.571] STEP 168 (line 201): barrier a44 timeout=120
+[16:06:18.705] PASS 168 barrier a44 timeout=120 [0.1 s] :: barrier 'a44' reached by 2 copies after 0.1 s
+[16:06:18.738] STEP 169 (line 202): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:18.738] SKIP 169 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:18.772] STEP 170 (line 204): expect-same-digest keys=policy critical=0 timeout=40
+[16:06:18.772] SKIP 170 expect-same-digest keys=policy critical=0 timeout=40 :: checked on the client
+[16:06:18.805] SKIP 171 [client] cosmetic GPOffice floor critical=0 :: role filter [client] does not match Host
+[16:06:18.805] STEP 172 (line 208): barrier a45 timeout=120
+[16:06:18.916] UI feed: B redecorated the GP's Office
+[16:06:19.004] PASS 172 barrier a45 timeout=120 [0.2 s] :: barrier 'a45' reached by 2 copies after 0.2 s
+[16:06:19.037] STEP 173 (line 209): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:19.037] SKIP 173 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:19.072] SKIP 174 [client] cosmetic GPOffice wall critical=0 :: role filter [client] does not match Host
+[16:06:19.072] STEP 175 (line 211): barrier a46 timeout=120
+[16:06:19.149] UI feed: B redecorated the GP's Office
+[16:06:19.238] PASS 175 barrier a46 timeout=120 [0.2 s] :: barrier 'a46' reached by 2 copies after 0.2 s
+[16:06:19.271] STEP 176 (line 212): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:19.272] SKIP 176 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:19.305] SKIP 177 [client] accept-objective critical=0 :: role filter [client] does not match Host
+[16:06:19.306] STEP 178 (line 214): barrier a47 timeout=120
+[16:06:19.404] PASS 178 barrier a47 timeout=120 [0.1 s] :: barrier 'a47' reached by 2 copies after 0.1 s
+[16:06:19.437] STEP 179 (line 215): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:19.437] SKIP 179 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:19.472] STEP 180 (line 218): [host] room-setting Pharmacy high critical=0
+[16:06:19.473] UI feed: A changed a setting of the Pharmacy
+[16:06:19.473] PASS 180 [host] room-setting Pharmacy high critical=0 :: Pharmacy high priority False
+[16:06:19.505] STEP 181 (line 219): [host] loan take critical=0
+[16:06:19.506] UI feed: A took a loan of 25000
+[16:06:19.507] PASS 181 [host] loan take critical=0 :: loan 0 amount 25000
+[16:06:19.538] STEP 182 (line 220): [host] policy StaffPromotion critical=0
+[16:06:19.539] PASS 182 [host] policy StaffPromotion critical=0 :: StaffPromotion False -> True
+[16:06:19.571] STEP 183 (line 221): [host] staff-jobs Nurse critical=0
+[16:06:19.575] UI feed: A changed the jobs of Holly Dump
+[16:06:19.576] PASS 183 [host] staff-jobs Nurse critical=0 :: Nurse job room:Room_T_Pharmacy:Staff_Nurse+ allowed again
+[16:06:19.604] STEP 184 (line 222): [host] research shelve critical=0
+[16:06:19.607] UI feed: A removed a research project
+[16:06:19.607] PASS 184 [host] research shelve critical=0 :: shelved Research_General_Money_Sandbox
+[16:06:19.637] STEP 185 (line 223): [host] research select critical=0
+[16:06:19.639] UI feed: A queued research
+[16:06:19.641] PASS 185 [host] research select critical=0 :: selected Research_General_Money_Sandbox
+[16:06:19.671] STEP 186 (line 224): [host] rename staff Nurse Nurse_Host critical=0
+[16:06:19.674] PASS 186 [host] rename staff Nurse Nurse_Host critical=0 :: staff Nurse renamed Nurse_Host
+[16:06:19.704] STEP 187 (line 225): [host] hire Doctor critical=0
+[16:06:19.708] UI feed: A hired a Doctor
+[16:06:19.722] PASS 187 [host] hire Doctor critical=0 :: Doctor into Hospital, staff 7 -> 8, balance 4886488 -> 4883846
+[16:06:19.738] STEP 188 (line 226): [host] reject-applicant Nurse critical=0
+[16:06:19.739] PASS 188 [host] reject-applicant Nurse critical=0 :: Nurse applicant rejected, pool 1 -> 0
+[16:06:19.772] STEP 189 (line 227): barrier hostside timeout=120
+[16:06:20.138] PASS 189 barrier hostside timeout=120 [0.4 s] :: barrier 'hostside' reached by 2 copies after 0.4 s
+[16:06:20.171] STEP 190 (line 228): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[16:06:20.171] SKIP 190 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[16:06:20.206] SKIP 191 [client] set-price first +10 critical=0 :: role filter [client] does not match Host
+[16:06:20.207] STEP 192 (line 232): barrier econ-price timeout=120
+[16:06:20.273] UI feed: B changed the price of Menace Elbow
+[16:06:20.338] PASS 192 barrier econ-price timeout=120 [0.1 s] :: barrier 'econ-price' reached by 2 copies after 0.1 s
+[16:06:20.371] STEP 193 (line 233): expect-same-digest keys=prices,balance critical=0 timeout=40
+[16:06:20.371] SKIP 193 expect-same-digest keys=prices,balance critical=0 timeout=40 :: checked on the client
+[16:06:20.405] SKIP 194 [client] set-salary Nurse +100 critical=0 :: role filter [client] does not match Host
+[16:06:20.406] STEP 195 (line 235): barrier econ-salary timeout=120
+[16:06:20.472] UI feed: B changed a salary
+[16:06:20.538] PASS 195 barrier econ-salary timeout=120 [0.1 s] :: barrier 'econ-salary' reached by 2 copies after 0.1 s
+[16:06:20.571] STEP 196 (line 236): expect-same-digest keys=people.salaries,balance,staff critical=0 timeout=40
+[16:06:20.571] SKIP 196 expect-same-digest keys=people.salaries,balance,staff critical=0 timeout=40 :: checked on the client
+[16:06:20.604] SKIP 197 [client] build-room Toilets auto 4 4 critical=0 :: role filter [client] does not match Host
+[16:06:20.605] STEP 198 (line 238): barrier econ-build timeout=120
+[16:06:21.638] UI feed: B changed the queue warning length policy
+[16:06:21.638] UI feed: B changed the diagnosis certainty policy
+[16:06:21.638] UI feed: B changed the auto send for treatment policy
+[16:06:22.454] UI feed: B built Toilets
+[16:06:22.564] UI feed: A changed the staff promotion policy
+[16:06:22.631] PASS 198 barrier econ-build timeout=120 [2.0 s] :: barrier 'econ-build' reached by 2 copies after 2.0 s
+[16:06:22.664] STEP 199 (line 239): expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40
+[16:06:22.664] SKIP 199 expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40 :: checked on the client
+[16:06:22.698] SKIP 200 [client] delete-room Toilets critical=0 :: role filter [client] does not match Host
+[16:06:22.698] STEP 201 (line 241): barrier econ-delroom timeout=120
+[16:06:22.852] UI feed: B sold Toilets
+[16:06:22.959] PASS 201 barrier econ-delroom timeout=120 [0.3 s] :: barrier 'econ-delroom' reached by 2 copies after 0.3 s
+[16:06:22.992] STEP 202 (line 242): expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40
+[16:06:22.992] SKIP 202 expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40 :: checked on the client
+[16:06:23.025] SKIP 203 [client] sell-plot empty critical=0 :: role filter [client] does not match Host
+[16:06:23.027] STEP 204 (line 244): barrier econ-sellplot timeout=120
+[16:06:23.211] UI feed: B sold a plot
+[16:06:23.321] PASS 204 barrier econ-sellplot timeout=120 [0.3 s] :: barrier 'econ-sellplot' reached by 2 copies after 0.3 s
+[16:06:23.355] STEP 205 (line 245): expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40
+[16:06:23.355] SKIP 205 expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40 :: checked on the client
+[16:06:23.389] SKIP 206 [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[16:06:23.389] STEP 207 (line 247): barrier econ-buyplot timeout=120
+[16:06:23.546] UI feed: B bought a plot
+[16:06:23.664] PASS 207 barrier econ-buyplot timeout=120 [0.3 s] :: barrier 'econ-buyplot' reached by 2 copies after 0.3 s
+[16:06:23.697] STEP 208 (line 248): expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40
+[16:06:23.697] SKIP 208 expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40 :: checked on the client
+[16:06:23.730] SKIP 209 [client] patient-order treat critical=0 :: role filter [client] does not match Host
+[16:06:23.730] STEP 210 (line 250): barrier econ-order timeout=120
+[16:06:23.864] PASS 210 barrier econ-order timeout=120 [0.1 s] :: barrier 'econ-order' reached by 2 copies after 0.1 s
+[16:06:23.897] STEP 211 (line 251): expect-same-digest keys=people.patients,balance,staff critical=0 timeout=40
+[16:06:23.898] SKIP 211 expect-same-digest keys=people.patients,balance,staff critical=0 timeout=40 :: checked on the client
+[16:06:23.931] STEP 212 (line 254): [host] speed 3
+[16:06:23.932] PASS 212 [host] speed 3 :: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[16:06:23.965] STEP 213 (line 255): [host] wait-days 2 timeout=600
+[16:06:25.965] PASS 213 [host] wait-days 2 timeout=600 [2.0 s] :: game hours 252 -> 300 (day 12, 2.0 real s)
+[16:06:25.997] STEP 214 (line 256): barrier days timeout=600
+[16:06:25.998] PASS 214 barrier days timeout=600 :: barrier 'days' reached by 2 copies after 0.0 s
+[16:06:26.031] STEP 215 (line 259): expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40
+[16:06:26.031] SKIP 215 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40 :: checked on the client
+[16:06:26.064] STEP 216 (line 261): expect-same-digest keys=objectives critical=0 timeout=40
+[16:06:26.065] SKIP 216 expect-same-digest keys=objectives critical=0 timeout=40 :: checked on the client
+[16:06:26.097] STEP 217 (line 263): expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40
+[16:06:26.097] SKIP 217 expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40 :: checked on the client
+[16:06:26.130] STEP 218 (line 264): expect-no-resync critical=0
+[16:06:26.132] PASS 218 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[16:06:26.165] STEP 219 (line 265): digest
+[16:06:26.165] DIGEST balance=4779846 day=12 rooms=8 items=24 hospital-items=0 staff=8 patients=1 speed=3 paused=0 gamehours=304.78 outcomes=0 cured=0 died=0
+[16:06:26.166] PASS 219 digest
+[16:06:26.166] STEP 220 (line 269): barrier done timeout=300
+[16:06:26.297] PASS 220 barrier done timeout=300 [0.1 s] :: barrier 'done' reached by 2 copies after 0.1 s
+[16:06:26.331] SKIP 221 [client] quit :: role filter [client] does not match Host
+[16:06:26.331] STEP 222 (line 271): [host] wait-seconds 2
+[16:06:26.398] UI toast: Warn B left
+[16:06:28.364] PASS 222 [host] wait-seconds 2 [2.0 s]
+[16:06:28.398] STEP 223 (line 272): [host] quit
+[16:06:28.398] PASS 223 [host] quit :: quitting the game (every client is past barrier 'done')
+[16:06:28.399] TIMING load=0.9 first-step=3.9 level=38.5 session=45.4 join=- end=75.5 steps=71.5
+[16:06:28.401] TIMING slowest 37.2 s: 2 [host] new-sandbox balance=5000000 timeout=300 | 3.7 s: 4 [host] wait-session timeout=600 | 2.0 s: 222 [host] wait-seconds 2 | 2.0 s: 198 barrier econ-build timeout=120 | 2.0 s: 213 [host] wait-days 2 timeout=600
+[16:06:28.401] AUTOTEST DONE pass=100 fail=0 skip=123
