@@ -1,0 +1,21 @@
+# Leaving a museum for the main menu, with the whole plugin loaded (AUTOTEST round 17). The client quit (0xFFFF7001) right after
+# "scene changed from Level_City_Optimised to Main" on every in-place reload or resync. One copy first: does a plain solo exit
+# survive? Run with -Names A (solo). If it quits, bisect hooks with -Only/-Skip on this scenario; if not, run level-exit-coop.
+log level-exit starting as %role (%name)
+new-sandbox map=0 mode=0
+wait-until in-level timeout=60
+speed 2
+wait-seconds 20
+digest
+to-menu
+wait-until main-menu timeout=120
+log level-exit: reached the main menu
+wait-seconds 10
+new-sandbox map=0 mode=0
+wait-until in-level timeout=90
+wait-seconds 10
+digest
+to-menu
+wait-until main-menu timeout=120
+wait-seconds 5
+quit

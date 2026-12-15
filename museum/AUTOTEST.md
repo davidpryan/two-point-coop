@@ -404,3 +404,20 @@ copy protection. Possible causes, each with a check that needs no change to it:
   hire.place makes is not echoed back; the applicant resync cap is rolling (3 asks per 10 min); TintColors guarded; a resync or
   rejoin while the host's museum is already loaded now leaves to the main menu and comes back through the career map instead of
   QuickLoadRoutine in place.
+
+### Round 17 (2026-12-14 21:28): hires work; the client still quits leaving the level for the main menu
+
+- museum-all (PR 237, results 20261214-212845). Every hire step passed (client, host and both at once; n.staff reached 5), and
+  hire.place carries real coordinates. FAIL 111 (one n.staff notice, cleared) and FAIL 123 (TakeLoan "already taken", as in
+  round 16).
+- At 21:34 host and client hired at the same moment: B's replay of the host's HireStaff #24/#25 failed ("that applicant is no
+  longer available"; the applicant pools had drifted), B asked for a resync, A resynced it after 3 n.staff mismatches. B took
+  the new path ("leaving it for the main menu first"), GameTime.Destroy ran, the level-exit cleanup dropped 44 client guests,
+  the game logged that 2 host-range guests remained (Guest_1615), "scene changed from Level_City_Optimised to Main", and B
+  quit (-36863 = 0xFFFF7001, no dump). So it is any level exit on the client, not the in-place reload.
+- VerifyOnLevelExit only logs (checked in GameAssembly: three Verify* calls and Logger.LogMessageNoLevelCheck), so the leftover
+  guests are a symptom. -36863 is the same native death as the load crashes of rounds 2 and 9, which were hook trampolines.
+- New: `to-menu` step (GameApp.SwitchGameModeToFrontEnd) and a client `resync` step. `level-exit` (one copy, solo: museum ->
+  main menu -> museum -> main menu) tells whether a plain level exit survives with all hooks; if it dies, bisect with -Only/-Skip
+  on it (a few minutes a run). `level-exit-coop` does a join and two client resyncs.
+- Open: when the pools have drifted, the client's replay of a host hire fails and forces a resync; it should not.
