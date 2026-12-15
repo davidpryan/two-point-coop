@@ -530,3 +530,12 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Change: an in-level resync/rejoin is in place again (QuickLoadRoutine), now after destroying the client's guests directly
   (`PurgeForLevelExit(why, direct: true)`); `reload=menu` in coop.cfg keeps the main-menu route for comparison. The `resync`
   test step now needs a reload to have started (the first one used to "pass" without any).
+
+### Round 19i (2026-12-15 02:39-02:57): the host never answered a client's resync request
+- Run I1 (level-exit-coop, PR 254): FAIL 10, `[client] resync ... waiting for the host's save (no reload started yet)`.
+  B asked for a resync twice; the host log has no resync line at all.
+- Cause (Core): `MsgType.Resync` called `StartLoad(p, false)` once. Museum's snapshot is two-step (the first
+  `SaveSnapshot` only starts the save and returns null), so StartLoad returned false and nothing retried. Level changes
+  already retried through SaveWaitTick; resyncs did not. This is also why the first resync "passed" earlier with no reload.
+- Fix: the host remembers the request (`Peer.ResyncAsked`) and `ResyncRetryTick` retries every second until the save is
+  ready, giving up after SaveWaitSeconds. Test: `[lifecycle] ResyncWhileSaveNotReady` (fails without the fix).
