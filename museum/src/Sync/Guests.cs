@@ -230,6 +230,41 @@ namespace TpmCoop
             return n;
         }
 
+        /// <summary>Round 19g: DestroyCharacter only queues (CharacterManager processes the queue later) and did nothing for these
+        /// guests in 5 s: fallbacks (spawned, no group) and guests of replayed groups whose id pin failed (client-range group,
+        /// never spawned, not in CharacterManager). So whatever is still registered after the hold is destroyed directly
+        /// (ManagedEntity.Destroy through GuestInstance/GuestGroup.Destroy), groups after their guests.</summary>
+        public static int ForceDestroyLeftovers()
+        {
+            int done = 0, failed = 0;
+            try
+            {
+                var dir = ManagedEntityDirectory._lookupLevel;
+                if (dir == null) return 0;
+                var guests = new List<GuestInstance>();
+                var groups = new List<GuestGroup>();
+                foreach (var kv in dir)
+                {
+                    if (kv.Key < GameIds.ClientLocalBase || kv.Value == null) continue;
+                    var g = kv.Value.TryCast<GuestInstance>();
+                    if (g != null) { guests.Add(g); continue; }
+                    var gr = kv.Value.TryCast<GuestGroup>();
+                    if (gr != null) groups.Add(gr);
+                }
+                Factory++;
+                try
+                {
+                    foreach (var g in guests) { try { _puppets.Remove(g.ID); g.Destroy(); done++; } catch (Exception ex) { if (failed++ < 3) CoopPlugin.Say("[coop] guests: direct destroy failed: " + ex.Message); } }
+                    foreach (var gr in groups) { try { gr.Destroy(); done++; } catch (Exception ex) { if (failed++ < 3) CoopPlugin.Say("[coop] guests: group destroy failed: " + ex.Message); } }
+                }
+                finally { Factory--; }
+                CoopPlugin.Say("[coop] guests: destroyed " + guests.Count + " client guest(s) and " + groups.Count + " client group(s) directly, " + failed + " failed; "
+                    + ClientGuestsInDirectory() + " client guest(s) left in the id directory");
+            }
+            catch (Exception ex) { CoopPlugin.Error("guests: direct destroy", ex); }
+            return done;
+        }
+
         public static void PurgeForLevelExit(string why)
         {
             IntPtr lv = IntPtr.Zero;
@@ -642,6 +677,7 @@ namespace TpmCoop
             float waited = Sys.Now - _heldAt;
             if (left > 0 && waited < HoldSeconds && waited >= 0) return;
             CoopPlugin.Say("[coop] guests: switching game mode after " + waited.ToString("0.00") + " s; " + left + " client guest(s) still in the id directory");
+            if (left > 0) GuestSync.ForceDestroyLeftovers();
             _heldAt = -1;
             var app = _app; var cfg = _cfg; _app = null; _cfg = null;
             if (app == null) return;
