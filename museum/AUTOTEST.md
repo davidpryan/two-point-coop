@@ -439,3 +439,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
   Sys_TourPerm, Sim_AwardsProcess, Lvl_Up, Twitch_TriggeredSingle, Ui_SpiritGate, Ui_HabitatGate, Ui_TerrariumGate,
   Ui_VisitorRequest. Check -Trace for a `hit` line from any of them followed by a clean run; if one ever precedes a -36863,
   refuse STRUCTARG in PatchGuard as for Nullable.
+
+### Round 19 (2026-12-14 23:01): the client still dies leaving the museum, without the LevelID hooks
+
+- level-exit-coop at PR 242 (results 20261214-230101): join OK; the first `resync` step passed in 5 s without a reload (the
+  host did not resync: the step only waits for "in the level, no join running"; to fix); the second did reload, B logged
+  "leaving it for the main menu first", GameToast_Release, GameTime.Destroy, VerifyOnLevelExit ("dropped 3 leftover client
+  guests"), "scene changed from Level_City_Optimised to Main", and died (-36863, no dump, no Application:quitting). So removing
+  the LevelID hooks was not enough (or not the cause). Hs2_ThemeClaim (a by-value struct hook) was hit on A twice with no
+  harm, so STRUCTARG hooks are not always fatal.
+- Next, to split it: `-Cfg` (extra coop.cfg lines) and `level-exit-leave` (the client leaves the session, then the museum).
+  Runs: level-exit-coop -Cfg guest_sync=0 (no puppets or fallback guests), level-exit-leave, and level-exit-leave with
+  guest_sync=0 if needed.

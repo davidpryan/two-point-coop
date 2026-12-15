@@ -1,0 +1,25 @@
+# The client leaves the session first, then leaves the host's museum for the main menu (AUTOTEST round 19). If this survives
+# while level-exit-coop dies, the quit needs a live session at the exit; if it dies too, something the session left in the
+# level (puppets, fallback guests, hires) is the cause. Run also with -Cfg guest_sync=0 to take guest puppets out.
+log level-exit-leave starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+[host] speed 1
+wait-seconds 20
+[client] digest
+barrier before-leave
+[client] leave
+[client] wait-until no-session timeout=30
+[client] wait-seconds 5
+[client] to-menu
+[client] wait-until main-menu timeout=120
+[client] log level-exit-leave: client reached the main menu
+[client] wait-seconds 10
+[client] quit
+# the host has no session partner after the leave: it just waits long enough for the client's exit
+[host] wait-seconds 90
+[host] quit
