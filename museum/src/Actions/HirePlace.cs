@@ -73,10 +73,17 @@ namespace TpmCoop
         internal static bool ApplyHire(PlayerAction a, bool replay, out string refuse)
         {
             var ap = StaffSync.FindApplicant(a, out refuse);
-            if (ap == null) return false;
-            string key = StaffSync.ApplicantKey(ap);
             var b = MuseumBridge.Instance;
             bool mine = b != null && a.Player == b.LocalPlayer;
+            if (ap == null)
+            {
+                // Another player's hire replayed here only reserves the applicant. If it is already gone on this copy (pools
+                // drifted, round 17), the reservation does not matter: the hire.place that follows decides, and only a real
+                // staff difference should cost a resync.
+                if (replay && !mine) { CoopPlugin.Say("[coop] hire by player " + (a.Player + 1) + ": " + refuse + " here; waiting for its hire.place"); refuse = null; return true; }
+                return false;
+            }
+            string key = StaffSync.ApplicantKey(ap);
             if (!replay)
             {
                 var jm = JobApplicantManager.Instance;
