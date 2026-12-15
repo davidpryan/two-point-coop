@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.57
+
+- Putting an item back where it was, or anywhere the cursor shows as valid, is no longer sometimes refused with "it can't go there" ("Invalid start location(s)"). The game checks that the spot can be reached from one door picked at random, so the host's check could disagree with the player's cursor. The host now tries a few more doors before refusing.
+- Test tooling: a refusal only reads "lost the race" when another player got there first.
+
 ## Hospital 0.14.56
 
 - Test tooling: move-item on a client waits for the host's verdict, so a refused move is reported as refused instead of "moved". move-item, sell-item, room-who and delete-room accept pick=lowest, which targets the item or room with the lowest id, the same one on every copy. coop-races uses it so both sides race for the same bench and room.

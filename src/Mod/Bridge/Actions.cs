@@ -270,6 +270,13 @@ namespace TwoPointCoop.Mod.Bridge
             }
             DropItem(item, fp, ws, be);
 
+            // InteractionAlgorithms.ValidateInteractionStartLocations checks reachability from ONE door picked at random
+            // (floorPlan.Doors.RandomItem()), so the same spot can pass on the requester's cursor and fail here, or fail once and pass
+            // the next time. PC runs 226 and 227: a client's bench put back exactly where it was refused with "Invalid start location(s)"
+            // and the toast "it can't go there". Try a few more random doors before refusing, as the cursor re-checks every frame.
+            for (int tries = 0; host && !item.IsValid && tries < 6 && item.InvalidReasonDebug == "Invalid start location(s)"; tries++)
+                RoomAlgorithms.ValidateRoomItems(ItemValidateMode.Set, item.MapTileBound, fp, ws, null, null);
+
             if (host && !item.IsValid)
             {
                 // the host rejects an invalid spot: roll back (a new item is destroyed, a moved one goes back where it was)

@@ -11,6 +11,15 @@ namespace TwoPointCoop.Mod.Bot
     /// "refused" and report it. Matching is by the PlayerAction object, which the session carries unchanged.</summary>
     public static class Requests
     {
+        /// <summary>A refusal that means another player got there first (the target is gone, taken, edited or leaving), as opposed to
+        /// one about the request itself (an invalid spot, no money): the latter is not a lost race (PC run 226: "Invalid start location(s)").</summary>
+        static bool RaceLost(string why)
+        {
+            string w = why ?? "";
+            return w.StartsWith("unknown ", StringComparison.Ordinal) || w.Contains("leaving") || w.Contains("is editing") || w.Contains("is moving")
+                || w.Contains("already") || w.Contains("no longer") || w.Contains("lost") || w.Contains("in use");
+        }
+
         sealed class Rec { public PlayerAction A; public string State = "pending"; public string Why = ""; }
 
         static readonly List<Rec> _recs = new List<Rec>();
@@ -77,7 +86,7 @@ namespace TwoPointCoop.Mod.Bot
             {
                 // a refusal that carries an exception is a host bug, never a lost race (PC run: StaffOutfit NREs counted as passes)
                 if (why != null && why.IndexOf("Exception", StringComparison.Ordinal) >= 0) return StepResult.Fail(what + ": the host threw: " + why);
-                return wantRefusal || either ? StepResult.Pass(what + ": refused by the host" + (either ? " (lost the race)" : " as expected") + " (" + why + ")") : StepResult.Fail(what + ": the host refused: " + why);
+                return wantRefusal || either ? StepResult.Pass(what + ": refused by the host" + (either ? (RaceLost(why) ? " (lost the race)" : " (refused for another reason)") : " as expected") + " (" + why + ")") : StepResult.Fail(what + ": the host refused: " + why);
             }
             if (applied + refused < n) return StepResult.Pending;
             if (wantRefusal) return StepResult.Fail(what + ": expected a refusal but the host applied it");
