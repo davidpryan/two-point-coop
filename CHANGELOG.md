@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.62
+
+- Rebuilt on the shared Core from PR 255 (the host retries a client's resync while its save is not ready). No Hospital code changes.
+
 ## Hospital 0.14.61
 
 - Test harness: expect-same-digest accepts a client one day ahead while that client is holding its calendar for the host (the designed wait after it crosses a midnight first). Before, a host that paused just short of midnight left the two copies showing different days for as long as the pause lasted, and coop-lifecycle timed out (PC run 241).
