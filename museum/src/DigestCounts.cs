@@ -38,6 +38,14 @@ namespace TpmCoop
             try { now = unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { }
             if (_dirty || now - _at >= 1f || now < _at) { Compute(); _at = now; _dirty = false; }
             foreach (var kv in _cache) d[kv.Key] = kv.Value;
+            // n.staff counts hires in flight too (not cached: reservations change between applied actions as copies drop)
+            string sv; int staff;
+            if (d.TryGetValue("n.staff", out sv) && int.TryParse(sv, NumberStyles.Integer, Inv, out staff))
+            {
+                int fl = 0;
+                try { fl = HirePlace.InFlight(); } catch (Exception) { }
+                if (fl > 0) d["n.staff"] = (staff + fl).ToString(Inv);
+            }
         }
 
         static void Compute()

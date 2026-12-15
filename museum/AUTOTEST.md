@@ -577,3 +577,10 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Change: on a co-op client, the VerifyOnLevelExit clean drops every guest still registered, whatever its range, and logs
   how many were in the host's range.
 - Open: staff-count desync in museum-all; the ~5 s first applicant read after a reload; TakeLoan FAIL 123.
+- Staff desyncs in L2 (from the logs): #1 is conflicts.txt's same-applicant race. The host's hire counted at once, and B
+  counted it only at the hire.place a second later, so there was one desync notice (A's FAIL 111). #2/#3 (staff-ops.txt
+  13-15): the host's hire.place named an applicant B's pool no longer had ("replay of GameSpecific #26 ... that applicant
+  is no longer available"), so B was resynced, and that resync is the one where B died.
+- Change: every copy keeps a hire reserved for the hiring player until that player's drop (the hiring copy too), and the
+  digest's n.staff adds hires in flight. The `hire` test step counts StaffManager.Staff itself. hire.place carries the
+  applicant's full record ("app"), so a copy missing it re-creates it before replaying the hire.

@@ -59,6 +59,22 @@ namespace TpmCoop
 
         internal static void Unreserve(string key) { if (key != null) _reserved.Remove(key); }
 
+        /// <summary>Hires in flight: applicants reserved for some player who has not dropped them yet (expired ones are dropped).
+        /// Live 2026-12-15 (L2): during a hire the host counted the new staff member a second before the client got its
+        /// hire.place, which raised a desync notice.</summary>
+        internal static int InFlight()
+        {
+            int n = 0;
+            var gone = new List<string>();
+            foreach (var kv in _reserved)
+            {
+                var r = kv.Value;
+                if (Sys.Now - r.At > ReserveSeconds || Sys.Now < r.At) gone.Add(kv.Key); else n++;
+            }
+            foreach (var k in gone) _reserved.Remove(k);
+            return n;
+        }
+
         /// <summary>The player who has this applicant on their cursor, or -1.</summary>
         internal static int ReservedBy(string key)
         {
@@ -91,8 +107,10 @@ namespace TpmCoop
                 int by = ReservedBy(key);
                 if (by >= 0 && by != a.Player) { refuse = "another player is placing that applicant"; return false; }
             }
-            if (mine) { Unreserve(key); StaffSync.RaiseHire(ap); }
-            else Reserve(key, a.Player);
+            // Every copy keeps the applicant reserved for the hiring player until its hire.place (the hiring copy until its own drop),
+            // so the digest's n.staff (staff + hires in flight, DigestCounts) reads the same on every copy during a hire.
+            Reserve(key, a.Player);
+            if (mine) StaffSync.RaiseHire(ap);
             return true;
         }
 
@@ -114,6 +132,7 @@ namespace TpmCoop
             try { zone = m._dropStaffZoneID; } catch (Exception) { }
             var all = new List<string>(args);
             all.AddRange(new[] { "x", Sys.S(p.x), "y", Sys.S(p.y), "z", Sys.S(p.z), "zone", Sys.S(zone) });
+            all.AddRange(new[] { "app", StaffSync.Pack(ap) });
             Sys.Op("hire.place", all.ToArray());
         }
 
@@ -125,6 +144,12 @@ namespace TpmCoop
             string key = ap != null ? StaffSync.ApplicantKey(ap) : a.Get("name");
             Unreserve(key);
             if (b != null && a.Player == b.LocalPlayer) { refuse = null; return true; }   // our own drop already happened here
+            if (ap == null && StaffSync.Unpack(Sys.I(a.Get("pool"), -1), Sys.I(a.Get("list"), 0), a.Get("app")))
+            {
+                ap = StaffSync.FindApplicant(a, out refuse);
+                CoopPlugin.Say("[coop] hire.place " + key + ": the applicant was missing here; " + (ap != null ? "re-created it from the host's record" : "re-creating it failed (" + refuse + ")"));
+                if (ap != null) refuse = null;
+            }
             if (ap == null) return false;
             var cm = CursorManager.Instance;
             if (cm == null) { refuse = "no cursor manager"; return false; }
