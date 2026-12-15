@@ -1,0 +1,1 @@
+run230-coop-random-long-0.14.57: probe c5ed167 (0.14.57), results dir 20261214-215512-AB. PASS (A 110/0/27, B 69/0/68), no resync. 2 MoveItem 0,0 refusals 'Invalid start location(s)' (items 197, 604) remain.

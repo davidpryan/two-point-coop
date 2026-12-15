@@ -1,0 +1,1 @@
+run228-coop-races-badlink-0.14.57: probe c5ed167 (0.14.57), results dir 20261214-215215-AB. PASS (A 41/0/14, B 29/0/24), no resync. Race 2: host sell blocked by B's edit lock but the step reports 'sold' (items 23 -> 23).

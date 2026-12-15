@@ -1,0 +1,133 @@
+﻿[21:53:56.955] AUTOTEST START scenario=coop-races role=Host game=1.30.0 time=2026-12-14T21:53:56
+[21:53:56.958] SCENARIO coop-races from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-races.txt, 55 steps
+[21:53:56.959] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[21:53:59.960] STEP 1 (line 10): [host] new-sandbox balance=5000000 timeout=300
+[21:54:25.234] sandbox: started GameMode.LoadAsync
+[21:54:28.279] sandbox: LaunchHospital level=915 save=Autotest_209
+[21:54:34.793] UI toast: Good Hosting on port 7787
+[21:54:35.778] UI toast: Good B joined
+[21:54:36.003] PASS 1 [host] new-sandbox balance=5000000 timeout=300 [36.0 s] :: level 915 loaded, balance 5000000
+[21:54:36.010] STEP 2 (line 11): [host] wait-until in-level timeout=60
+[21:54:36.012] PASS 2 [host] wait-until in-level timeout=60
+[21:54:36.019] STEP 3 (line 12): [host] wait-session timeout=600
+[21:54:40.347] PASS 3 [host] wait-session timeout=600 [4.3 s] :: 1 client(s) active: players 1
+[21:54:40.353] SKIP 4 [client] wait-session timeout=600 :: role filter [client] does not match Host
+[21:54:40.353] SKIP 5 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[21:54:40.354] STEP 6 (line 15): barrier joined timeout=600
+[21:54:40.516] PASS 6 barrier joined timeout=600 [0.2 s] :: barrier 'joined' reached by 2 copies after 0.2 s
+[21:54:40.521] STEP 7 (line 18): [host] build-room GPOffice auto 5 5
+[21:54:40.792] UI feed: A built a GP's Office
+[21:54:40.796] PASS 7 [host] build-room GPOffice auto 5 5 :: GPOffice at -10,-6 5x5, balance 5000000 -> 4994200
+[21:54:40.815] STEP 8 (line 19): [host] place-item Reception auto 0
+[21:54:42.333] UI feed: A placed a Reception
+[21:54:42.333] PASS 8 [host] place-item Reception auto 0 :: Reception in corridor at -10,2 rot 0 (45 tries), balance 4994200 -> 4993200
+[21:54:42.353] STEP 9 (line 20): [host] place-item Bench auto 0 critical=0
+[21:54:42.634] UI feed: A placed a Bench
+[21:54:42.634] PASS 9 [host] place-item Bench auto 0 critical=0 :: Bench in corridor at -11,-4 rot 0 (9 tries), balance 4993200 -> 4993100
+[21:54:42.643] STEP 10 (line 21): [host] place-item Bench auto 0 critical=0
+[21:54:42.674] UI feed: A placed a Bench
+[21:54:42.675] PASS 10 [host] place-item Bench auto 0 critical=0 :: Bench in corridor at -11,-3 rot 0 (1 tries), balance 4993100 -> 4993000
+[21:54:42.685] STEP 11 (line 22): [host] place-item Bench auto 0 critical=0
+[21:54:42.713] UI feed: A placed a Bench
+[21:54:42.714] PASS 11 [host] place-item Bench auto 0 critical=0 :: Bench in corridor at -11,4 rot 0 (1 tries), balance 4993000 -> 4992900
+[21:54:42.723] STEP 12 (line 23): [host] place-item Bench auto 0 critical=0
+[21:54:42.754] UI feed: A placed a Bench
+[21:54:42.754] PASS 12 [host] place-item Bench auto 0 critical=0 :: Bench in corridor at -11,5 rot 0 (1 tries), balance 4992900 -> 4992800
+[21:54:42.762] STEP 13 (line 24): [host] build-room StaffRoom auto 5 5 critical=0
+[21:54:42.994] UI feed: A built a Staff Room
+[21:54:42.994] build-room: answered the open message NotificationDynamicMessage 'Sell Invalid Items?': 'Do you want to sell 1 invalid items for $1,000?' (choice 0); accepting again
+[21:54:42.994] PASS 13 [host] build-room StaffRoom auto 5 5 critical=0 :: StaffRoom at -10,-1 5x5, balance 4992800 -> 4988700
+[21:54:43.005] STEP 14 (line 25): [host] build-room StaffRoom auto 5 5 critical=0
+[21:54:43.512] build-room: (unnamed required item) at -6,4; trying another spot
+[21:54:43.661] UI feed: A built a Staff Room
+[21:54:43.662] PASS 14 [host] build-room StaffRoom auto 5 5 critical=0 :: StaffRoom at -6,5 5x5, balance 4988700 -> 4983600
+[21:54:43.672] STEP 15 (line 26): barrier setup timeout=180
+[21:54:43.672] PASS 15 barrier setup timeout=180 :: barrier 'setup' reached by 2 copies after 0.0 s
+[21:54:43.680] STEP 16 (line 27): expect-same-digest keys=rooms,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
+[21:54:43.682] SKIP 16 expect-same-digest keys=rooms,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[21:54:43.690] STEP 17 (line 30): barrier bench1 timeout=180
+[21:54:43.821] PASS 17 barrier bench1 timeout=180 [0.1 s] :: barrier 'bench1' reached by 2 copies after 0.1 s
+[21:54:43.829] SKIP 18 [client] move-item Bench pick=lowest expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[21:54:43.829] STEP 19 (line 32): [host] sell-item Bench pick=lowest critical=0
+[21:54:43.835] UI feed: A sold a Bench
+[21:54:43.860] PASS 19 [host] sell-item Bench pick=lowest critical=0 :: Bench sold from Hospital, items 24 -> 23, balance 4983600 -> 4983700
+[21:54:43.866] STEP 20 (line 33): [host] wait-seconds 4
+[21:54:43.991] UI feed: B moved the Bench
+[21:54:47.872] PASS 20 [host] wait-seconds 4 [4.0 s]
+[21:54:47.880] STEP 21 (line 34): barrier bench1-done timeout=180
+[21:54:47.881] PASS 21 barrier bench1-done timeout=180 :: barrier 'bench1-done' reached by 2 copies after 0.0 s
+[21:54:47.888] STEP 22 (line 35): expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
+[21:54:47.888] SKIP 22 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0 :: checked on the client
+[21:54:47.897] STEP 23 (line 38): barrier bench2 timeout=180
+[21:54:47.930] PASS 23 barrier bench2 timeout=180 :: barrier 'bench2' reached by 2 copies after 0.0 s
+[21:54:47.938] SKIP 24 [client] move-item Bench pick=lowest expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[21:54:47.938] STEP 25 (line 40): [host] wait-seconds 0.5
+[21:54:48.039] UI feed: B moved the Bench
+[21:54:48.447] PASS 25 [host] wait-seconds 0.5 [0.5 s]
+[21:54:48.455] STEP 26 (line 41): [host] sell-item Bench pick=lowest critical=0
+[21:54:48.457] UI feed: A sold a Bench
+[21:54:48.483] PASS 26 [host] sell-item Bench pick=lowest critical=0 :: Bench sold from Hospital, items 23 -> 22, balance 4983700 -> 4983800
+[21:54:48.488] STEP 27 (line 42): [host] wait-seconds 4
+[21:54:52.489] PASS 27 [host] wait-seconds 4 [4.0 s]
+[21:54:52.498] STEP 28 (line 43): barrier bench2-done timeout=180
+[21:54:52.498] PASS 28 barrier bench2-done timeout=180 :: barrier 'bench2-done' reached by 2 copies after 0.0 s
+[21:54:52.507] STEP 29 (line 44): expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
+[21:54:52.507] SKIP 29 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0 :: checked on the client
+[21:54:52.515] STEP 30 (line 47): barrier bench3 timeout=180
+[21:54:52.548] PASS 30 barrier bench3 timeout=180 :: barrier 'bench3' reached by 2 copies after 0.0 s
+[21:54:52.556] SKIP 31 [client] move-item Bench pick=lowest expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[21:54:52.557] STEP 32 (line 49): [host] wait-seconds 1.0
+[21:54:52.657] UI feed: B moved the Bench
+[21:54:53.564] PASS 32 [host] wait-seconds 1.0 [1.0 s]
+[21:54:53.573] STEP 33 (line 50): [host] sell-item Bench pick=lowest critical=0
+[21:54:53.575] UI feed: A sold a Bench
+[21:54:53.599] PASS 33 [host] sell-item Bench pick=lowest critical=0 :: Bench sold from Hospital, items 22 -> 21, balance 4983800 -> 4983900
+[21:54:53.605] STEP 34 (line 51): [host] wait-seconds 4
+[21:54:57.608] PASS 34 [host] wait-seconds 4 [4.0 s]
+[21:54:57.616] STEP 35 (line 52): barrier bench3-done timeout=180
+[21:54:57.617] PASS 35 barrier bench3-done timeout=180 :: barrier 'bench3-done' reached by 2 copies after 0.0 s
+[21:54:57.624] STEP 36 (line 53): expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
+[21:54:57.624] SKIP 36 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0 :: checked on the client
+[21:54:57.632] STEP 37 (line 56): barrier room1 timeout=180
+[21:54:57.666] PASS 37 barrier room1 timeout=180 :: barrier 'room1' reached by 2 copies after 0.0 s
+[21:54:57.674] SKIP 38 [client] room-who StaffRoom 0 0 pick=lowest expect=either critical=0 :: role filter [client] does not match Host
+[21:54:57.675] STEP 39 (line 58): [host] delete-room StaffRoom pick=lowest critical=0
+[21:54:57.677] UI feed: A sold the Staff Room
+[21:54:57.816] PASS 39 [host] delete-room StaffRoom pick=lowest critical=0 :: delete StaffRoom
+[21:54:57.823] STEP 40 (line 59): [host] wait-seconds 4
+[21:54:57.831] UI feed: B changed who may use a room
+[21:55:01.826] PASS 40 [host] wait-seconds 4 [4.0 s]
+[21:55:01.834] STEP 41 (line 60): barrier room1-done timeout=180
+[21:55:01.834] PASS 41 barrier room1-done timeout=180 :: barrier 'room1-done' reached by 2 copies after 0.0 s
+[21:55:01.841] STEP 42 (line 61): expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0
+[21:55:01.843] SKIP 42 expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0 :: checked on the client
+[21:55:01.850] STEP 43 (line 64): barrier room2 timeout=180
+[21:55:01.884] PASS 43 barrier room2 timeout=180 :: barrier 'room2' reached by 2 copies after 0.0 s
+[21:55:01.892] SKIP 44 [client] room-who StaffRoom 0 0 pick=lowest expect=either critical=0 :: role filter [client] does not match Host
+[21:55:01.893] STEP 45 (line 66): [host] wait-seconds 0.6
+[21:55:01.912] UI feed: B changed who may use a room
+[21:55:02.500] PASS 45 [host] wait-seconds 0.6 [0.6 s]
+[21:55:02.508] STEP 46 (line 67): [host] delete-room StaffRoom pick=lowest critical=0
+[21:55:02.510] UI feed: A sold the Staff Room
+[21:55:02.641] PASS 46 [host] delete-room StaffRoom pick=lowest critical=0 :: delete StaffRoom
+[21:55:02.649] STEP 47 (line 68): [host] wait-seconds 4
+[21:55:06.651] PASS 47 [host] wait-seconds 4 [4.0 s]
+[21:55:06.660] STEP 48 (line 69): barrier room2-done timeout=180
+[21:55:06.660] PASS 48 barrier room2-done timeout=180 :: barrier 'room2-done' reached by 2 copies after 0.0 s
+[21:55:06.669] STEP 49 (line 70): expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0
+[21:55:06.669] SKIP 49 expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0 :: checked on the client
+[21:55:06.677] STEP 50 (line 72): barrier end timeout=180
+[21:55:06.709] PASS 50 barrier end timeout=180 :: barrier 'end' reached by 2 copies after 0.0 s
+[21:55:06.718] STEP 51 (line 73): expect-no-resync critical=0
+[21:55:06.719] PASS 51 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[21:55:06.726] STEP 52 (line 75): barrier done timeout=300
+[21:55:06.743] PASS 52 barrier done timeout=300 :: barrier 'done' reached by 2 copies after 0.0 s
+[21:55:06.751] SKIP 53 [client] quit :: role filter [client] does not match Host
+[21:55:06.752] STEP 54 (line 77): [host] wait-seconds 2
+[21:55:07.185] UI toast: Warn B left
+[21:55:08.752] PASS 54 [host] wait-seconds 2 [2.0 s]
+[21:55:08.761] STEP 55 (line 78): [host] quit
+[21:55:08.763] PASS 55 [host] quit :: quitting the game (every client is past barrier 'done')
+[21:55:08.764] TIMING load=0.9 first-step=3.9 level=37.2 session=44.3 join=- end=72.7 steps=68.8
+[21:55:08.765] TIMING slowest 36.0 s: 1 [host] new-sandbox balance=5000000 timeout=300 | 4.3 s: 3 [host] wait-session timeout=600 | 4.0 s: 20 [host] wait-seconds 4 | 4.0 s: 47 [host] wait-seconds 4 | 4.0 s: 40 [host] wait-seconds 4
+[21:55:08.766] AUTOTEST DONE pass=41 fail=0 skip=14
