@@ -48,6 +48,7 @@ param(
     [string] $PatcherDll = '',     # default: newest TpmCoopPreloadFix.dll under museum\hello\Patcher\bin\Release
     [string] $Skip = '',           # coop.cfg skip_patches=  (patch classes to leave out, comma list)
     [string] $Only = '',           # coop.cfg only_patches=  (apply only these, for bisecting a crash)
+    [string] $Cfg = '',            # extra coop.cfg lines for every copy, ';'-separated key=value (e.g. 'guest_sync=0;staff_snap=0')
     [switch] $Trace,               # coop.cfg trace_hits=1   (log the first call of every hook)
     [switch] $NoSteam,             # coop.cfg steam=0        (the mod never touches Steam: two copies on one account)
     [switch] $AllSolo,             # every copy role=solo (no co-op): does a second game on the same Steam account upset the first?
@@ -155,6 +156,12 @@ function Get-CfgText($c) {
     if ($Only) { $t += 'only_patches=' + $Only + "`r`n" }
     if ($Trace) { $t += "trace_hits=1`r`n" }
     if ($NoSteam) { $t += "steam=0`r`n" }
+    foreach ($kv in @($Cfg -split ';')) {
+        $kv = $kv.Trim()
+        if (-not $kv) { continue }
+        if ($kv -notmatch '^[a-z_]+=[A-Za-z0-9_.,-]*$') { Fail ('-Cfg entry must look like key=value: ' + $kv) }
+        $t += $kv + "`r`n"
+    }
     return $t
 }
 $gameArgs = @('-screen-width', "$Width", '-screen-height', "$Height", '-screen-fullscreen', '0', '-screen-quality', 'Fastest')
