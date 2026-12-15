@@ -477,3 +477,13 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Change: the SwitchGameModeToFrontEnd prefix now holds the switch (skips it) while client guests remain, and a tick re-issues
   it once the directory has none or after 5 s, logging how many were left. If B still dies, try -Cfg guest_fallback=0 and
   -Cfg guest_ai=1 to tell fallback guests from frozen puppets.
+
+### Round 19d (2026-12-15 00:57-01:07): the hold never ran on the leave path
+
+- level-exit-leave at PR 247 (20261215-005751), with guest_fallback=0 (-010102) and guest_ai=1 (-010400): B died every time;
+  no purge or hold line at all. The client's leave is JoinFlow.LeaveHostGame -> GameApp.Debug_QuitToMenuDontSave, which goes
+  straight to App.SetNextGameMode, not through SwitchGameModeToFrontEnd. 1, 1 and 6 client guests were left at
+  VerifyOnLevelExit. Neither variant changed the outcome (so fallback guests alone and frozen puppets alone are not it).
+- Change: the purge-and-hold moved to App.SetNextGameMode (callers: SwitchGameModeToFrontEnd, Debug_QuitToMenuDontSave and
+  the frontend's own starts), re-issued with the same GameModeConfig. patchcheck ok. If B dies with 0 client guests left, the
+  guests are innocent and the next suspect is the rest of guest sync (TryCreateGroup / SpawnGuest prefixes).
