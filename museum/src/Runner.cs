@@ -108,7 +108,7 @@ namespace TpmCoop
                     _nextTry = Now + 2;
                     bool host = Ctl.Mode == CoopMode.Host;
                     if (host && !bridge.InLevel) { SetStatus("host: waiting for a museum (load a save)"); return; }
-                    if (!host && GameBusy()) return;
+                    if (!host && GameBusy()) { SetStatus("client: waiting for the game to finish loading before connecting"); return; }
                     Begin(bridge, host);
                 }
                 if (Session != null) { Session.Update(); WatchRoster(); }

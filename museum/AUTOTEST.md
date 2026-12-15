@@ -451,3 +451,17 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Next, to split it: `-Cfg` (extra coop.cfg lines) and `level-exit-leave` (the client leaves the session, then the museum).
   Runs: level-exit-coop -Cfg guest_sync=0 (no puppets or fallback guests), level-exit-leave, and level-exit-leave with
   guest_sync=0 if needed.
+
+### Round 19b (2026-12-14 23:08-23:28): guest sync is the trigger
+
+- R1 level-exit-coop -Cfg guest_sync=0 (20261214-230858): B survived leaving the level, but the career reload from the main menu
+  never finished ("the career did not load in 180 s", scene LevelSelect was up) and the reconnect never fired for 7 min
+  (Runner waits while GameApp.IsLoading: probably stuck). Diagnostics added: JoinFlow logs the career wait state every 20 s,
+  Runner logs "waiting for the game to finish loading before connecting".
+- R2 level-exit-leave (20261214-232230): B left the session, then the level, and died (-36863) after "level exit: dropped 2
+  leftover client guests". R3 the same with guest_sync=0 (20261214-232551): PASS, normal shutdown.
+- So the client's guest handling (puppets with actions off, fallback guests, refused local spawns with client-range ids) leaves
+  the level in a state its teardown cannot survive. Fix: `GuestSync.PurgeForLevelExit` on GameApp.SwitchGameModeToFrontEnd
+  (prefix) and GameTime.Destroy (catch-all): puppets get their actions back, every client-range guest in the directory is
+  destroyed with CharacterManager.DestroyCharacter. Logs "guests: leaving the level (...)". Confirm with level-exit-leave and
+  level-exit-coop.

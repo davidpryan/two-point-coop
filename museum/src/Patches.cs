@@ -32,6 +32,7 @@ namespace TpmCoop
     {
         static void Prefix(GameTime __instance)
         {
+            GuestSync.PurgeForLevelExit("level unload");   // catch-all for exits that skip SwitchGameModeToFrontEnd (in-place loads)
             if (MuseumBridge.Time != null && MuseumBridge.Time.Pointer == __instance.Pointer) MuseumBridge.Time = null;
         }
     }
