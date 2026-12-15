@@ -94,6 +94,9 @@ namespace TwoPointCoop.Mod.Bot
                 if (r.Outcome == Outcome.Pending && sub.Elapsed > stepTimeout) r = StepResult.Skip("timed out after " + stepTimeout.ToString("0") + " s" + (string.IsNullOrEmpty(sub.Note) ? "" : " at " + sub.Note));
                 if (r.Outcome == Outcome.Pending) { c.Note = "random " + (idx + 1) + "/" + list.Count + ": " + list[idx]; return StepResult.Pending; }
                 string kind = r.Outcome == Outcome.Fail && (r.Message ?? "").IndexOf("threw", StringComparison.Ordinal) >= 0 ? "threw" : r.Outcome.ToString().ToLowerInvariant();
+                // a host refusal is a pass under expect=either, but say so: a pass that hides a refusal hid real bugs (the host refusing
+                // every client promote went unnoticed). Counted as "refused" so the summary separates them.
+                if (r.Outcome == Outcome.Pass && (r.Message ?? "").IndexOf("refused by the host", StringComparison.Ordinal) >= 0) kind = "refused";
                 Count(tally, kind);
                 TestBot.Out("RANDOM " + (idx + 1) + "/" + list.Count + ": " + list[idx] + " -> " + kind + ": " + r.Message);
                 c.State["sub"] = null; idx++; c.State["i"] = idx;
