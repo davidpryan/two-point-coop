@@ -205,6 +205,13 @@ namespace TwoPointCoop.Mod.Bot
                     // midnight holds rather than rewinds (ClockSync.Plan: the daily logic would run twice), also while the host is paused.
                     if (k.ToLowerInvariant() == "day" && dayTol > 0 && double.TryParse(hv, NumberStyles.Float, CultureInfo.InvariantCulture, out hd)
                         && double.TryParse(mine, NumberStyles.Float, CultureInfo.InvariantCulture, out md) && Math.Abs(md - hd) <= dayTol) continue;
+                    // This client is holding its calendar one midnight ahead of the host (ClockSync.Plan Hold): by design it waits there
+                    // for the host, which can take as long as the host stays paused (PC run 241: the host paused 2.1 s short of its
+                    // midnight right after a rejoin, and coop-lifecycle read day 159 vs 160 for the whole 90 s). That is the agreed
+                    // state, not a divergence, so a one-day lead counts as a match while the hold lasts.
+                    if (k.ToLowerInvariant() == "day" && TwoPointCoop.Mod.Bridge.GameBridge.ClockLead > 0f
+                        && double.TryParse(hv, NumberStyles.Float, CultureInfo.InvariantCulture, out hd)
+                        && double.TryParse(mine, NumberStyles.Float, CultureInfo.InvariantCulture, out md) && md - hd == 1) continue;
                     diffs.Add(k + ": host=" + hv + " here=" + mine);
                 }
                 if (diffs.Count == 0) return StepResult.Pass("matches host at #" + ReplySeq + " (" + string.Join(",", keys) + ") after " + c.Get<int>("tries") + " ask(s), " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " s");
