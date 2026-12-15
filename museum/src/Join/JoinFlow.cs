@@ -417,11 +417,14 @@ namespace TpmCoop
                     GameIds.Reset();
                     GameIds.HostCounter = _plan.NextId;
                     GameIds.EnterClientRange();
+                    // nothing of the host's save can have an id at or past the host's counter: anything there clashes with the host's
+                    // next ids (round 19q: "host counter N is taken here", every other id, from the first minute after joining)
+                    CoopPlugin.Say("[coop] ids: objects here in the host's free range (" + _plan.NextId + " up) when the level came up: " + GameIds.Census(_plan.NextId, GameIds.ClientLocalBase));
                 }
                 if (StepAge > SettleSeconds)
                 {
                     if (id != _plan.LevelId) { Finish(false, "a different level came up (" + id + ", wanted " + _plan.LevelId + ")"); return; }
-                    CoopPlugin.Say("[coop] join: the host's museum is up");
+                    CoopPlugin.Say("[coop] join: the host's museum is up; objects in the host's free range now: " + GameIds.Census(Math.Max(_plan.NextId, GameIds.HostCounter), GameIds.ClientLocalBase));
                     Finish(true, null);
                     return;
                 }

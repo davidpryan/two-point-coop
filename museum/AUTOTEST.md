@@ -639,3 +639,25 @@ copy protection. Possible causes, each with a check that needs no change to it:
   as it is in the host's range (EnterClientRange accepts a counter that was already moved).
 - Also: a replayed hire whose applicant is missing on the client ("waiting for its hire.place") now reserves it there too, as
   the host does. Without that the host counted a hire in flight that the client did not, one likely source of the n.staff gap.
+
+### Round 19q (2026-12-15 13:15-13:56): Q coop-two hiccup, Q2 coop-two PASS, R museum-all to step 311 on a5c5985
+- Q: the host never started hosting at wait-session; the rerun Q2 passed (A 17/0, B 24/0) with hosting on time. One-off.
+- R (results 20261215-132347): reached pairs step 311 (~31 min, the furthest clean stretch since O1). No slow applicants and no
+  level-exit deaths, so the PR 262/263 fixes hold.
+- The early counter move fired (43 "moved the counter" lines) yet 141 "host counter N is taken here" lines remain, every
+  other id (1617, 1619, ...). So some ids are still taken on the client in the host range after the move.
+- n.staff host=5 here=6 from #218 (later 6/7), n.items 813/867, rooms 24/22 late, sum.salary host=21679 here=43361
+  (doubled on B, step 138), newest.id host=1756 here=2807. ev.auction 1/0; ev.sponsors and ev.adoptads "host has no value";
+  n.loans FAIL 123 is back. The host's `hire` step stalled "waiting for the staff member on the cursor" at 218 and 303.
+- B loaded the epoch 43 resync and was out of step again within 1 s (n.staff 6/7, n.items 813/867): the save or the first
+  ticks after it leave B ahead. The host asked again at 13:56:06 (B logged no resync start) and at 13:56:09; B quit with
+  -36863 about 1 s after that save arrived (LogOutput lost its last ~5 s again).
+- Log digging (read-only): the clashes start in coop-two right after joining: every guest group the host makes (host ids
+  1617, 1619, ... one group plus one guest each) finds its id already taken on B, so B skips the group and makes the host's
+  guest as a fallback 3 s later. Nothing should hold ids at or past the host's counter after the load, so something on B does.
+  At the first digest n.items matched (814) but B's newest item was 2661 against the host's 1606. Neither copy logs a staff or
+  item roster on a desync, so the extra staff member and items cannot be named from these logs.
+- Changes: (1) core: a resync that did not help (the same keys out of step within 20 s of the load) holds the next automatic one
+  back 30 s after the load, doubling to 300 s; "resyncing" is only logged when a load really starts. (2) Museum: the join logs
+  a census of objects in the host's free range (host counter up to the client range) when the level comes up and when it is
+  declared up, and each "is taken here" line names the type that holds the id.

@@ -301,6 +301,39 @@ namespace TpmCoop
         /// (for deferred game paths whose counter the host reports in a decision, e.g. staff hires).</summary>
         public static IDisposable PinCounter(long hostNext) { return new PinToken(hostNext); }
 
+        static int _takenLogs;
+
+        /// <summary>The game type of a level entity, for logs.</summary>
+        public static string KindOf(ManagedEntity e)
+        {
+            try { return e == null ? "null" : e.GetIl2CppType().Name; }
+            catch (Exception) { return "?"; }
+        }
+
+        /// <summary>Level entities whose id lies in [from, to): count per type, with the lowest and highest id. For logs.</summary>
+        public static string Census(long from, long to)
+        {
+            var per = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            long lo = long.MaxValue, hi = 0; int n = 0;
+            try
+            {
+                var d = ManagedEntityDirectory._lookupLevel;
+                if (d == null) return "no directory";
+                foreach (var kv in d)
+                {
+                    var e = kv.Value; if (e == null) continue;
+                    long id = Id(e);
+                    if (id < from || id >= to) continue;
+                    n++; if (id < lo) lo = id; if (id > hi) hi = id;
+                    string k = KindOf(e); int c; per.TryGetValue(k, out c); per[k] = c + 1;
+                }
+            }
+            catch (Exception ex) { return "scan failed: " + ex.Message; }
+            if (n == 0) return "none";
+            var parts = new List<string>(); foreach (var kv in per) parts.Add(kv.Value + " " + kv.Key);
+            return n + " (ids " + lo + "-" + hi + "): " + string.Join(", ", parts.ToArray());
+        }
+
         /// <summary>True while a pin is active (the counter is the host's).</summary>
         public static bool Pinned { get { return _pins > 0; } }
         static int _pins;
@@ -321,7 +354,14 @@ namespace TpmCoop
                     _pins++;
                     return;
                 }
-                if (Find(hostNext) != null) { CoopPlugin.Say("[coop] ids: host counter " + hostNext + " is taken here; not pinned"); return; }
+                var holder = Find(hostNext);
+                if (holder != null)
+                {
+                    // which object holds it (round 19q: 141 clashes, every other host id, cause unknown)
+                    if (_takenLogs++ < 40 || _takenLogs % 50 == 0)
+                        CoopPlugin.Say("[coop] ids: host counter " + hostNext + " is taken here by a " + KindOf(holder) + " (host counter seen " + HostCounter + ", next " + Next + "); not pinned");
+                    return;
+                }
                 _saved = Next; _on = true; _outer = true;
                 _pins++;
                 Next = hostNext;

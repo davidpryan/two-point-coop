@@ -18,7 +18,7 @@ static class CoopSessionTest
         try
         {
             Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); DecisionOrder(); DecisionsWaitForLoad();
-            Entities(); Desync(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
+            Entities(); Desync(); ResyncThatDoesNotHelp(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "COOP PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "COOP: " + failed + " FAILED");
@@ -337,6 +337,31 @@ static class CoopSessionTest
         a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
         w.Run(2);
         Check(a.Game.Rooms.Count == 5 && w.Settled() == "", "actions work after the resync");
+    }
+
+    /// <summary>Live 2026-12-15 (Museum run R): a client out of step again right after its resync was resynced again 6 s later and
+    /// died in that load. A resync that did not help holds the next automatic one back, doubling.</summary>
+    static void ResyncThatDoesNotHelp()
+    {
+        var w = new SimWorld("good-wifi", 17);
+        w.Host.Game.SpawnPatients = false; w.Host.Game.Frozen = true;
+        var a = Join(w, "A");
+        for (int i = 0; i < 3; i++) a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        w.Run(4);
+        Check(w.Settled() == "" && w.Host.Session.Resyncs == 0, "repeat: in step before the damage");
+        a.Game.Loaded = () => a.Game.Rooms.Remove(a.Game.Rooms.Keys.First());   // every load leaves this copy one room short
+        a.Game.Rooms.Remove(a.Game.Rooms.Keys.First());
+        w.Run(8);
+        Check(w.Host.Session.Resyncs == 1, "repeat: the first resync happens (" + w.Host.Session.Resyncs + ")");
+        w.Run(15);
+        Check(w.Host.Session.Resyncs == 1 && w.Host.Log.Any(l => l.Contains("did not help")), "repeat: the same difference right after the resync holds the next one back (" + w.Host.Session.Resyncs + " resyncs)");
+        w.Run(20);
+        Check(w.Host.Session.Resyncs == 2, "repeat: after the wait it tries again (" + w.Host.Session.Resyncs + ")");
+        w.Run(45);
+        Check(w.Host.Session.Resyncs == 2, "repeat: the next wait is longer (" + w.Host.Session.Resyncs + ")");
+        a.Game.Loaded = null;
+        w.Run(30);
+        Check(w.Settled() == "" && w.Host.Session.Resyncs == 3, "repeat: then it tries again, and once a resync helps the copies agree (" + w.Host.Session.Resyncs + " resyncs): " + w.Settled());
     }
 
     static void DropAndRejoin()
