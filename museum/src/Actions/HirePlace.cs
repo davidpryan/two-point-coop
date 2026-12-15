@@ -59,6 +59,17 @@ namespace TpmCoop
 
         internal static void Unreserve(string key) { if (key != null) _reserved.Remove(key); }
 
+        /// <summary>Host: a player (re)loaded the museum or left, so nothing of theirs is on a cursor any more. Live 2026-12-15 (O1):
+        /// a reservation kept for a client that had reloaded counted as a hire in flight on the host only (n.staff host=N+1 for the
+        /// rest of the run) and blocked the host's own hire of that applicant for 180 s.</summary>
+        internal static void DropPlayer(int player)
+        {
+            var gone = new List<string>();
+            foreach (var kv in _reserved) if (kv.Value.Player == player) gone.Add(kv.Key);
+            foreach (var k in gone) _reserved.Remove(k);
+            if (gone.Count > 0) { DigestCounts.Invalidate(); CoopPlugin.Say("[coop] hires: dropped " + gone.Count + " reservation(s) of player " + player + " (reloaded or left)"); }
+        }
+
         /// <summary>Hires in flight: applicants reserved for some player who has not dropped them yet (expired ones are dropped).
         /// Live 2026-12-15 (L2): during a hire the host counted the new staff member a second before the client got its
         /// hire.place, which raised a desync notice.</summary>
