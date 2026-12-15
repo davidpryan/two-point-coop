@@ -429,3 +429,13 @@ copy protection. Possible causes, each with a check that needs no change to it:
   15 to 17 is co-op (client) specific: next is level-exit-coop.
 - The first try failed with "scenario 'level-exit' not found": -Deploy copied a DLL built before the pull. run-autotest now stops
   when the DLL is older than any museum source or scenario file (-Force overrides), and `-Build` builds before deploying.
+- Cause found in the cloud (xref): the three on-demand "join" hooks on SaveSystem.GetSaveForLevel(LevelID, ..) and
+  GetSaveHeaderForLevelID(LevelID) take a LevelID by value, the same targets whose first call killed run 3 (-36863). They were
+  applied at the join, the join never called them (Join_LoadSaveData answers first), and the first callers afterwards are
+  GameApp.PromptSaveProgress, LevelManager.GetLatestSaveConfig (QuickLoadRoutine) and FrontendV2UI.RefreshCareerAndSandboxPanels
+  (main menu, right after "scene changed to Main"): exactly where the client died in rounds 15-17, and why solo never did.
+  Removed; the join needs only DoesLevelSaveFileExist (int) and LoadSaveData.
+- Still applied and the same shape (STRUCTARG in patchcheck, 11 hooks): Wallpaper_Fill, Hs2_ThemeClaim, Sys_VisitorStart,
+  Sys_TourPerm, Sim_AwardsProcess, Lvl_Up, Twitch_TriggeredSingle, Ui_SpiritGate, Ui_HabitatGate, Ui_TerrariumGate,
+  Ui_VisitorRequest. Check -Trace for a `hit` line from any of them followed by a clean run; if one ever precedes a -36863,
+  refuse STRUCTARG in PatchGuard as for Nullable.

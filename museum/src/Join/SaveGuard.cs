@@ -58,30 +58,13 @@ namespace TpmCoop
         }
     }
 
-    // On demand ("join"): applied when a client starts loading the host's save, never on a host or solo copy. These three take a
-    // LevelID struct by value, and live run 3 (2026-12-11) died natively right after Join_GetSaveForLevel's first call while a
-    // sandbox loaded, three times [guess: Il2CppInterop's detour mishandles small by-value structs; museum/tools/patchcheck lists
-    // them as STRUCTARG]. If a joining client dies at the same point, replace these with a hook further up.
-    [OnDemandPatch("join")]
-    [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetSaveForLevel), new Type[] { typeof(LevelID), typeof(bool) })]
-    static class Join_GetSaveForLevel
-    {
-        static bool Prefix(LevelID levelID, ref SaveFileHeader __result) { return !JoinHeader.Answer(levelID.ID, ref __result); }
-    }
-
-    [OnDemandPatch("join")]
-    [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetSaveForLevel), new Type[] { typeof(int), typeof(LevelID), typeof(bool) })]
-    static class Join_GetSaveForLevelSlot
-    {
-        static bool Prefix(LevelID levelID, ref SaveFileHeader __result) { return !JoinHeader.Answer(levelID.ID, ref __result); }
-    }
-
-    [OnDemandPatch("join")]
-    [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.GetSaveHeaderForLevelID))]
-    static class Join_GetSaveHeaderForLevelID
-    {
-        static bool Prefix(LevelID levelID, ref SaveFileHeader __result) { return !JoinHeader.Answer(levelID.ID, ref __result); }
-    }
+    // No hooks on SaveSystem.GetSaveForLevel(LevelID, bool), GetSaveForLevel(int, LevelID, bool) or GetSaveHeaderForLevelID(LevelID).
+    // They take a LevelID struct by value; live run 3 (2026-12-11) died natively (-36863) right after the first call of one, and
+    // rounds 15 to 17 the client died the same way each time it left the host's museum: they were applied on demand at the
+    // join, the join itself never reached them (Join_LoadSaveData answers first), and the first callers after that were
+    // GameApp.PromptSaveProgress and the main menu's FrontendV2UI.RefreshCareerAndSandboxPanels, right after "scene changed to
+    // Main". The join needs none of them: the career-map load asks DoesLevelSaveFileExist (int, below) and LoadSaveData (above),
+    // and the in-place load is handed the host's header directly (QuickLoadRoutine).
 
     [HarmonyPatch(typeof(SaveSystem), nameof(SaveSystem.DoesLevelSaveFileExist))]
     static class Join_DoesLevelSaveFileExist
@@ -91,16 +74,6 @@ namespace TpmCoop
             if (JoinFlow.RedirectFile == null || levelID != JoinFlow.RedirectLevel) return true;
             __result = true;
             return false;
-        }
-    }
-
-    static class JoinHeader
-    {
-        public static bool Answer(int levelId, ref SaveFileHeader result)
-        {
-            if (JoinFlow.RedirectFile == null || JoinFlow.RedirectHeader == null || levelId != JoinFlow.RedirectLevel) return false;
-            result = JoinFlow.RedirectHeader;
-            return true;
         }
     }
 
