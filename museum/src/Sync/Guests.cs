@@ -58,7 +58,7 @@ namespace TpmCoop
 
         public static class Cfg
         {
-            public static bool Sync = true, Ai, Lerp = true, Fallback = true, StaffSnap = true, Refuse = true, Block = true;
+            public static bool Sync = true, Ai, Lerp = true, Fallback = true, StaffSnap = true, Refuse = true, Block = true, ReloadMenu;
             static bool _read;
 
             public static void Load()
@@ -83,11 +83,12 @@ namespace TpmCoop
                             case "guest_move": Lerp = v != "snap"; break;
                             case "guest_fallback": Fallback = v != "0"; break;
                             case "staff_snap": StaffSnap = v != "0"; break;
+                            case "reload": ReloadMenu = v == "menu"; break;   // menu: a resync leaves via the main menu (JoinFlow)
                             case "guest_block": Block = v != "0"; break;     // 0: the client generates its own guests too (strays go)
                             case "guest_refuse": Refuse = v != "0"; break;   // 0: local guests spawn, then go as strays (round 19e)
                         }
                     }
-                    CoopPlugin.Say("[coop] guests: sync=" + Sync + " ai=" + Ai + " move=" + (Lerp ? "lerp" : "snap") + " fallback=" + Fallback + " staff_snap=" + StaffSnap + " refuse=" + Refuse + " block=" + Block);
+                    CoopPlugin.Say("[coop] guests: sync=" + Sync + " ai=" + Ai + " move=" + (Lerp ? "lerp" : "snap") + " fallback=" + Fallback + " staff_snap=" + StaffSnap + " refuse=" + Refuse + " block=" + Block + " reload=" + (ReloadMenu ? "menu" : "inplace"));
                 }
                 catch (Exception ex) { CoopPlugin.Error("guest cfg", ex); }
             }
@@ -265,7 +266,11 @@ namespace TpmCoop
             return done;
         }
 
-        public static void PurgeForLevelExit(string why)
+        public static void PurgeForLevelExit(string why) { PurgeForLevelExit(why, false); }
+
+        /// <param name="direct">Destroy client guests at once (ManagedEntity.Destroy) instead of queueing them on CharacterManager:
+        /// for an in-place reload, which gives no frame for a queue and no hold.</param>
+        public static void PurgeForLevelExit(string why, bool direct)
         {
             IntPtr lv = IntPtr.Zero;
             try { var lm = LevelManager.Instance; if (lm != null && lm.Level != null) lv = lm.Level.Pointer; } catch (Exception) { }
@@ -280,6 +285,13 @@ namespace TpmCoop
                 }
                 var cm = CharacterManager.Instance;
                 var dir = ManagedEntityDirectory._lookupLevel;
+                if (direct)
+                {
+                    _puppets.Clear(); _fallback.Clear();
+                    CoopPlugin.Say("[coop] guests: leaving the level (" + why + "): " + unfrozen + " puppet(s) unfrozen");
+                    if (ClientGuestsInDirectory() > 0) ForceDestroyLeftovers();
+                    return;
+                }
                 if (cm != null && dir != null)
                 {
                     var listed = new HashSet<IntPtr>();
