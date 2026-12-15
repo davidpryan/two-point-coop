@@ -343,6 +343,12 @@ namespace TpmCoop
             try
             {
                 long cur = Next;
+                if (cur >= ClientLocalBase)   // already moved while the save loaded (JoinFlow.EarlyClientRange)
+                {
+                    InClientRange = true;
+                    CoopPlugin.Say("[coop] ids: host counter " + HostCounter + ", client-local spawns from " + cur + " (moved while loading)");
+                    return;
+                }
                 HostCounter = Math.Max(HostCounter, cur);
                 long target = ClientLocalBase + cur;
                 if (ManagedEntityDirectory.IsMetagameID(target)) { CoopPlugin.Say("[coop] ids: " + target + " is in the metagame range; client-local ids stay in the host range"); return; }
