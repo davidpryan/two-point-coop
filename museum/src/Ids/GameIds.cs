@@ -187,10 +187,12 @@ namespace TpmCoop
 
         static readonly Dictionary<Type, Dictionary<long, ScriptableObjectWithID>> _defs = new Dictionary<Type, Dictionary<long, ScriptableObjectWithID>>();
         static readonly Dictionary<Type, float> _defScanAt = new Dictionary<Type, float>();
+        static readonly Dictionary<Type, float> _defScanLen = new Dictionary<Type, float>();
+        static readonly Dictionary<Type, HashSet<long>> _defMissed = new Dictionary<Type, HashSet<long>>();
 
         public static long DefId(ScriptableObjectWithID d) { try { return d == null ? 0 : d.ID; } catch (Exception) { return 0; } }
 
-        public static void ClearDefs() { _defs.Clear(); _defScanAt.Clear(); }
+        public static void ClearDefs() { _defs.Clear(); _defScanAt.Clear(); _defScanLen.Clear(); _defMissed.Clear(); }
 
         /// <summary>A loaded definition asset by id: game items, rooms and floor areas through the level's DefinitionsDatabase [IL],
         /// anything else by scanning the loaded assets of type T (Resources.FindObjectsOfTypeAll, cached per type; a miss rescans
@@ -223,14 +225,34 @@ namespace TpmCoop
                         FloorAreaDefinition f;
                         if (db.FloorAreaDefinitionDatabase.TryGetValue(id, out f) && f != null) { map[id] = f; return f.TryCast<T>(); }
                     }
+                    // live 2026-12-15 (K1): reading 9 applicants took 62 s, each trait or qualification miss rescanning every asset
+                    ScriptableObjectWithID d = null;
+                    if (key == typeof(StaffDefinition) && db.StaffDefinitionDatabase != null) { StaffDefinition x; if (db.StaffDefinitionDatabase.TryGetValue(id, out x)) d = x; }
+                    else if (key == typeof(QualificationDefinition) && db.QualificationDefinitionDatabase != null) { QualificationDefinition x; if (db.QualificationDefinitionDatabase.TryGetValue(id, out x)) d = x; }
+                    else if (key == typeof(CharacterDefinition) && db.CharacterDefinitionDatabase != null) { CharacterDefinition x; if (db.CharacterDefinitionDatabase.TryGetValue(id, out x)) d = x; }
+                    else if (key == typeof(GameItemUpgradeDefinition) && db.GameItemUpgradeDefinitionDatabase != null) { GameItemUpgradeDefinition x; if (db.GameItemUpgradeDefinitionDatabase.TryGetValue(id, out x)) d = x; }
+                    else if (key == typeof(CharacterTraitDefinition) && db.CharacterTraitDefinitionDatabase != null) d = db.CharacterTraitDefinitionDatabase.GetDefinitionFromID(id, TPS.Game.Save.PermissiveMode.AllowMissingAssets);
+                    else if (key == typeof(GuestGroupDefinition) && db.GuestGroupDefinitionDatabase != null) d = db.GuestGroupDefinitionDatabase.GetDefinitionFromID(id, TPS.Game.Save.PermissiveMode.AllowMissingAssets);
+                    if (d != null) { map[id] = d; var td = d.TryCast<T>(); if (td != null) return td; }
                 }
             }
             catch (Exception ex) { CoopPlugin.Error("definitions database", ex); }
-            float now = unitycore::UnityEngine.Time.realtimeSinceStartup, last;
-            if (_defScanAt.TryGetValue(key, out last) && now - last < 2f && now >= last) return null;
-            _defScanAt[key] = now;
+            // A miss rescans all loaded assets of T, at most every 2 s, or 20 times the last scan's length if that is longer,
+            // counted from the end of the last scan, and never twice for an id that was missing at the last scan of T
+            // (the scan can take seconds: J1/K1 froze a client for over a minute when every miss rescanned).
+            float now = unitycore::UnityEngine.Time.realtimeSinceStartup, last, len;
+            HashSet<long> missed;
+            if (!_defMissed.TryGetValue(key, out missed)) { missed = new HashSet<long>(); _defMissed[key] = missed; }
+            if (_defScanAt.TryGetValue(key, out last) && now >= last)
+            {
+                if (missed.Contains(id) && now - last < 30f) return null;
+                _defScanLen.TryGetValue(key, out len);
+                if (now - last < Math.Max(2f, 20f * len)) return null;
+            }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
+                missed.Clear();
                 var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<T>());
                 if (all != null)
                     foreach (var o in all)
@@ -239,8 +261,16 @@ namespace TpmCoop
                         if (s != null) map[s.ID] = s;
                     }
                 if (map.TryGetValue(id, out hit) && hit != null) return hit.TryCast<T>();
+                missed.Add(id);
             }
             catch (Exception ex) { CoopPlugin.Error("find definition " + key.Name + " " + id, ex); }
+            finally
+            {
+                float took = (float)sw.Elapsed.TotalSeconds;
+                _defScanLen[key] = took;
+                _defScanAt[key] = unitycore::UnityEngine.Time.realtimeSinceStartup;
+                if (took > 0.5f) CoopPlugin.Say("[coop] ids: scanning loaded " + key.Name + " assets took " + took.ToString("0.0", Inv) + " s (id " + id + (map.ContainsKey(id) ? " found" : " missing") + ")");
+            }
             return null;
         }
 
