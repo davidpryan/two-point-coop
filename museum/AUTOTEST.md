@@ -620,3 +620,8 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Other open items: items digest drift late in the run (newest.id host=1815 here=2868; n.items 815/869); ev.auction
   host=1 here=0; n.campaigns / ev.sponsors / ev.adoptads "host has no value"; TakeLoan FAIL 123.
 - Change: when a player finishes (re)loading or leaves, the host drops that player's hire reservations (PlayerJoined/PlayerLeft).
+- Host crash follow-up: the PC has no debugger (no cdb/WinDbg/dotnet-dump), so the dump is unread. B's log shows the host
+  accepted the copy and streamed back 61 new ids (host 1885-2015) before it died; the room-plan step places with no
+  placement check (dx=12), in a session that was desynced (rooms 24 vs 22). Change: run-autotest -Deploy sets BepInEx
+  `[Logging.Disk] InstantFlushing = true` in each test copy (the host's LogOutput lost its last 12 s), and the host logs
+  before and after building another player's room.

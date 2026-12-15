@@ -194,6 +194,23 @@ foreach ($c in $copies) {
         Copy-Private $PatcherDll (Join-Path $c.Dir 'BepInEx\patchers\TpmCoopPreloadFix.dll') $Root
         Say ($c.Name + ': deployed TpmCoop.dll and TpmCoopPreloadFix.dll')
     }
+    # LogOutput.log must survive a native crash: run O1's host lost its last 12 s of log lines (BepInEx buffers disk writes).
+    $bcfg = Join-Path $c.Dir 'BepInEx\config\BepInEx.cfg'
+    if (Test-Path -LiteralPath $bcfg) {
+        $lines = [System.Collections.Generic.List[string]](Get-Content -LiteralPath $bcfg)
+        $sec = -1; $key = -1; $end = $lines.Count
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            $t = $lines[$i].Trim()
+            if ($t -eq '[Logging.Disk]') { $sec = $i; continue }
+            if ($sec -ge 0 -and $t.StartsWith('[') -and $i -gt $sec) { $end = $i; break }
+            if ($sec -ge 0 -and $t -match '^InstantFlushing\s*=') { $key = $i }
+        }
+        $changed = $false
+        if ($key -ge 0) { if ($lines[$key].Trim() -ne 'InstantFlushing = true') { $lines[$key] = 'InstantFlushing = true'; $changed = $true } }
+        elseif ($sec -ge 0) { $lines.Insert($end, 'InstantFlushing = true'); $changed = $true }
+        else { $lines.Add(''); $lines.Add('[Logging.Disk]'); $lines.Add('InstantFlushing = true'); $changed = $true }
+        if ($changed) { Write-PrivateText $bcfg (($lines -join "`r`n") + "`r`n") $Root; Say ($c.Name + ': BepInEx.cfg Logging.Disk InstantFlushing = true') }
+    }
     # a stale DONE line from an earlier run must not count
     if (Test-Path -LiteralPath $c.Log) { Assert-Writable $c.Log $Root; Remove-Item -LiteralPath $c.Log -Force }
     if (-not $NoLowPrefs) {

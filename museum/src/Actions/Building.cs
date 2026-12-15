@@ -134,7 +134,13 @@ namespace TpmCoop
             if (replay && BuildNet.Area(p.AreaId) != null) return Reconcile(a, p, true, out refuse);   // a repeat
             if (!replay && !Funds.Check(Math.Max(p.Cost, BuildNet.I(a.Get("cost"))), "the room", out refuse)) return false;
             FloorAreaInstance fa;
+            // live 2026-12-15 (O1): the host died natively ~12 s after a client's room-plan copy; mark where it gets to
+            var br = MuseumBridge.Instance;
+            bool theirs = !replay && br != null && a.Player != br.LocalPlayer;
+            if (theirs) CoopPlugin.Say("[coop] building player " + (a.Player + 1) + "'s room: floor area def " + p.FaDef + ", room def " + p.RoomDef + ", parent " + p.ParentId
+                + ", at " + p.Lp.x.ToString("0.0") + "," + p.Lp.z.ToString("0.0") + ", " + p.Items.Count + " item(s)");
             var room = Create(p, replay, out fa, out refuse);
+            if (theirs) CoopPlugin.Say("[coop] building player " + (a.Player + 1) + "'s room: " + (fa == null ? "refused (" + refuse + ")" : "created area " + fa.ID));
             if (fa == null) return false;
             if (!replay)
             {
