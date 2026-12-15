@@ -286,7 +286,7 @@ namespace TpmCoop
                 int slot = app.SaveSystem.MostRecentMetagameSaveSlotIndex;
                 if (slot < 0) { Finish(false, "this copy has no career save: start a career once (any slot), then join"); return; }
                 gm.Cast<GameModeFrontend>().OnContinueSaveSlot(slot);
-                SetStep(Step.StartingCareer, "continuing this copy's career (slot " + (slot + 1) + ") from the main menu");
+                _careerSaid = 0; SetStep(Step.StartingCareer, "continuing this copy's career (slot " + (slot + 1) + ") from the main menu");
                 return;
             }
             if (gm != null)
@@ -328,8 +328,19 @@ namespace TpmCoop
                 SetStep(Step.Decide, "career map is up");
                 return;
             }
+            if (StepAge - _careerSaid >= 20)
+            {
+                // round 19 R1: after leaving a level this wait never ended and the reconnect never fired (GameApp.IsLoading stuck?)
+                _careerSaid = StepAge;
+                var lm = LevelManager.Instance;
+                string st = "mode " + (gm == null ? "none" : gm.GetIl2CppType().Name) + ", map " + (MetagameMapManager.Instance != null)
+                    + ", app loading " + app.IsLoading + ", quitting " + app.IsQuitting + ", level loading " + (lm != null && lm.LoadingLevel)
+                    + ", level " + (lm != null && lm.Level != null);
+                CoopPlugin.Say("[coop] join: still waiting for the career map after " + (int)StepAge + " s: " + st);
+            }
             if (StepAge > ModeSeconds) Finish(false, "the career did not load in " + ModeSeconds + " s");
         }
+        static double _careerSaid;
 
         static LevelConfig Config(LevelManager lm)
         {

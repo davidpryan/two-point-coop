@@ -206,6 +206,63 @@ namespace TpmCoop
         static int _fallbackFailures, _warpFailures, _rotateFailures, _freezeFailures;
         static bool _loggedFirst;
 
+        static IntPtr _purgedLevel;
+
+        /// <summary>Before this copy leaves a museum (main menu, reload): undo what the client did to guests while the level is still
+        /// whole. Live rounds 15-19: a client died (-36863) at "scene changed to Main" on every exit with guest sync on, and never
+        /// with guest_sync=0 (round 19, R2 vs R3), and every dying exit left client-range guests in the id directory. So: puppets get
+        /// their actions back, and every client-range guest (fallbacks, refused local spawns) is destroyed the game's own way
+        /// (CharacterManager.DestroyCharacter). Once per level; a no-op on hosts and solo copies (no client-range ids).</summary>
+        public static void PurgeForLevelExit(string why)
+        {
+            IntPtr lv = IntPtr.Zero;
+            try { var lm = LevelManager.Instance; if (lm != null && lm.Level != null) lv = lm.Level.Pointer; } catch (Exception) { }
+            if (lv == IntPtr.Zero || lv == _purgedLevel) return;
+            _purgedLevel = lv;
+            int unfrozen = 0, destroyed = 0, failed = 0, unlisted = 0;
+            try
+            {
+                foreach (var p in _puppets.Values)
+                {
+                    try { if (p.G != null && !p.G.IsDestroying) { p.G.SetActionsEnabled(true); unfrozen++; } } catch (Exception) { }
+                }
+                var cm = CharacterManager.Instance;
+                var dir = ManagedEntityDirectory._lookupLevel;
+                if (cm != null && dir != null)
+                {
+                    var listed = new HashSet<IntPtr>();
+                    var gl = cm.GuestInstances;
+                    if (gl != null) for (int i = 0; i < gl.Count; i++) if (gl[i] != null) listed.Add(gl[i].Pointer);
+                    var victims = new List<GuestInstance>();
+                    foreach (var kv in dir)
+                    {
+                        if (kv.Key < GameIds.ClientLocalBase || kv.Value == null) continue;
+                        var g = kv.Value.TryCast<GuestInstance>();
+                        if (g == null) continue;
+                        victims.Add(g);
+                        if (!listed.Contains(g.Pointer)) unlisted++;
+                    }
+                    foreach (var g in victims)
+                    {
+                        try
+                        {
+                            if (g.IsDestroying) continue;
+                            _puppets.Remove(g.ID);
+                            Factory++;
+                            try { cm.DestroyCharacter(g); } finally { Factory--; }
+                            destroyed++;
+                        }
+                        catch (Exception ex) { if (failed++ < 3) CoopPlugin.Say("[coop] guests: purge destroy failed: " + ex.Message); }
+                    }
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("guests: purge for level exit", ex); }
+            _puppets.Clear(); _fallback.Clear();
+            if (unfrozen + destroyed + failed > 0)
+                CoopPlugin.Say("[coop] guests: leaving the level (" + why + "): " + unfrozen + " puppet(s) unfrozen, " + destroyed
+                    + " client guest(s) destroyed (" + unlisted + " not in CharacterManager), " + failed + " failed");
+        }
+
         public static void Reset()
         {
             _puppets.Clear(); _fallback.Clear(); _missingSince.Clear(); _straySince.Clear(); _unspawnedSince.Clear(); _staffSnapped.Clear();
@@ -519,5 +576,12 @@ namespace TpmCoop
         {
             try { GuestSync.Frame(); } catch (Exception ex) { CoopPlugin.Error("guests: frame", ex); }
         }
+    }
+
+    /// <summary>The game's own way to the main menu (Quit to Menu, the client's leave, JoinFlow's reload): purge first.</summary>
+    [HarmonyPatch(typeof(GameApp), nameof(GameApp.SwitchGameModeToFrontEnd))]
+    static class Guests_PurgeOnFrontEnd
+    {
+        static void Prefix() { GuestSync.PurgeForLevelExit("to the main menu"); }
     }
 }
