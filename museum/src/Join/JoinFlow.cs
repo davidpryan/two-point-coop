@@ -17,6 +17,7 @@ namespace TpmCoop
     ///          -> (StartingCareer: main menu -> GameModeFrontend.OnContinueSaveSlot(most recent slot), the menu's own Continue)
     ///          -> Loading: career map  -> MetagameMapManager.ExecuteLoadLevel(host level, StartOrContinue)
     ///                      in a level  -> GameApp.QuickLoadRoutine(header of the host's file, host level)
+///                      (a resync/rejoin while the host's museum is already loaded goes via LeavingMode and the career map)
     ///             with LevelManager.LoadSaveData / SaveSystem.GetSaveForLevel / DoesLevelSaveFileExist answering with the host's
     ///             file (SaveGuard.cs), so the game restores the HOST's museum, not this copy's save of that level.
     ///          -> done(true) once LevelManager has the level up (State Loaded, GameTime ready).
@@ -257,6 +258,15 @@ namespace TpmCoop
             if (lm != null && lm.Level != null)
             {
                 if (!HostDataLoaded && !_savedOwn) { SaveOwn(lm); return; }
+                if (HostDataLoaded || _tainted)
+                {
+                    // A resync or rejoin while the host's museum is already up: an in-place QuickLoadRoutine of the host's
+                    // level over itself made the client quit (0xFFFF7001, AUTOTEST round 15/16). Go through the main menu
+                    // and the career map instead, the path the game itself uses to switch levels.
+                    app.SwitchGameModeToFrontEnd();
+                    SetStep(Step.LeavingMode, "reloading the host's museum: leaving it for the main menu first");
+                    return;
+                }
                 StartInLevel(app, lm);
                 return;
             }

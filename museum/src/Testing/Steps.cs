@@ -386,17 +386,12 @@ namespace TpmCoop.Testing
             {
                 long before = c.Get<long>("before");
                 // The hire puts the new staff member on this copy's cursor (on a client once the host has answered); drop it where
-                // the game spawned it, as a player's click would. The drop is what adds it to the museum (and goes out as hire.place).
+                // a guest is standing, as a player's click would (RequestExit). The drop is what adds it to the museum (and goes out as hire.place).
                 if (!c.State.ContainsKey("dropped"))
                 {
                     var cm = CursorManager.Instance;
                     var pm = cm != null ? HirePlace.FindMode(cm, null, true) : null;
-                    if (pm != null)
-                    {
-                        pm.SetPosition(pm.OriginalPosition);
-                        pm.PlaceInWorld(false);
-                        c.State["dropped"] = true;
-                    }
+                    if (pm != null && (pm._exiting || HirePlace.Drop(pm, HirePlace.DropSpot(pm)))) c.State["dropped"] = true;   // retried each frame until accepted
                 }
                 c.Note = "n.staff " + staff + ", was " + before + (c.State.ContainsKey("dropped") ? ", dropped" : ", waiting for the staff member on the cursor");
                 return staff > before ? StepResult.Pass("n.staff " + before + " -> " + staff) : StepResult.Pending;

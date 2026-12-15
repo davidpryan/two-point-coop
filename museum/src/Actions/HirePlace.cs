@@ -34,7 +34,20 @@ namespace TpmCoop
             ActionRegistry.OnOp("hire.place", Sys.H(ApplyPlace));
         }
 
-        internal static void Reset() { _reserved.Clear(); _pending.Clear(); }
+        internal static void Reset() { _reserved.Clear(); _pending.Clear(); _remoteDrops.Clear(); }
+
+        /// <summary>A spot a person can stand on for the bot's drop: where a guest is now, else where the game spawned the character.</summary>
+        internal static unitycore::UnityEngine.Vector3 DropSpot(CursorModePlaceCharacter m)
+        {
+            try
+            {
+                var cm = CharacterManager.Instance;
+                var sg = cm != null ? cm.SpawnedGuestInstances : null;
+                if (sg != null) for (int i = 0; i < sg.Count; i++) { var g = sg[i]; if (g != null && !g.IsDestroying) return g.Position; }
+            }
+            catch (Exception) { }
+            return m.OriginalPosition;
+        }
 
         // ---- reservations: an applicant on some player's cursor cannot be hired by anyone else
 
@@ -84,7 +97,9 @@ namespace TpmCoop
             var ap = m.JobApplicant;
             var c = m.Character;
             if (ap == null || c == null) return;
-            Unreserve(StaffSync.ApplicantKey(ap));
+            string key = StaffSync.ApplicantKey(ap);
+            Unreserve(key);
+            if (_remoteDrops.Remove(key)) return;   // another player's hire landing here: they already sent it
             var args = Staff_Hire.StaffSync_Args(ap);
             if (args == null) return;   // an applicant in no shared pool (Twitch): local only
             var p = c.Position;
@@ -153,18 +168,33 @@ namespace TpmCoop
             if (cm == null) return false;
             var m = FindMode(cm, p.Key, true);
             if (m == null) return false;
+            if (m._exiting) return true;
             bool was = MuseumBridge.Applying;
-            MuseumBridge.Applying = true;   // no second hire.place from our own PlaceInWorld postfix
-            try
-            {
-                m.SetPosition(p.Pos);
-                m.PlaceInWorld(false);
-                var s = m.Character != null ? m.Character.TryCast<StaffInstance>() : null;
-                if (s != null && p.Zone > 0) s.AssignZoneID(p.Zone, true);
-            }
+            MuseumBridge.Applying = true;
+            bool ok;
+            try { ok = Drop(m, p.Pos); }
             finally { MuseumBridge.Applying = was; }
-            CoopPlugin.Say("[coop] hire.place " + p.Key + ": placed");
+            if (!ok) return false;   // not accepted here yet: tried again next frame until PlaceSeconds
+            _remoteDrops.Add(p.Key);   // its PlaceInWorld (frames later, when it lands) must not send hire.place again
+            CoopPlugin.Say("[coop] hire.place " + p.Key + ": dropping");
             return true;
+        }
+
+        static readonly HashSet<string> _remoteDrops = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>A player's click on the drop spot: CursorUpdate calls RequestExit when the button is pressed [asm]. RequestExit
+        /// refuses while the mode shows a drop warning (an invalid spot) and otherwise sets _exiting and the target; the mode then
+        /// lowers the character over the next frames and PlaceInWorld runs when it lands; StaffManager adds the staff member on
+        /// Character/Arrived. (Round 16: calling PlaceInWorld directly placed nothing; nobody was ever added.) True once accepted.</summary>
+        internal static bool Drop(CursorModePlaceCharacter m, unitycore::UnityEngine.Vector3 pos)
+        {
+            m.SetPosition(pos);
+            m.RequestExit();
+            if (m._exiting) return true;
+            try { m._dropMessageWarning = false; } catch (Exception) { }   // the warning came from this copy's own mouse position
+            m.SetPosition(pos);
+            m.RequestExit();
+            return m._exiting;
         }
 
         /// <summary>The CursorModePlaceCharacter holding this applicant: the active mode only, or anywhere on the stack.</summary>

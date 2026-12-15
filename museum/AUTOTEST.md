@@ -391,3 +391,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
   the resync). Changes: a client stops asking after 2 resyncs that did not fix the mismatch and logs both fingerprints and pool
   sizes; applicant.full logs a pool-count difference; a `STALL main thread did not tick for N s` line (over 5 s) goes to
   LogOutput and coop-autotest.log, so the next freeze shows its length and what ran just before (level loads also show up).
+
+### Round 16 (2026-12-14 19:48): hires placed but never added; client quit again on an in-place reload
+
+- museum-all (PR 235). The hire step reached PlaceInWorld on both sides but `n.staff` stayed 0 everywhere: the client's hire.place
+  carried 0,0,0 (sent before the character had a position), and the host's later hires waited for "the staff member on the
+  cursor". The game only adds staff in StaffManager.OnCharacterArrived, which follows CursorModePlaceCharacter.RequestExit, not a
+  direct PlaceInWorld. applicant.resync ran 26 times (the in-a-row cap reset on brief matches). DescribeLook threw on a null
+  TintColors. After an n.items difference (814 vs 812) B resynced, the level-exit cleanup dropped 71 guests, and B quit with
+  0xFFFF7001 anyway, so the leftover guests were not the cause.
+- Changes: placement drops via RequestExit (clearing the drop warning once) at a guest's spot, and the drop that a remote
+  hire.place makes is not echoed back; the applicant resync cap is rolling (3 asks per 10 min); TintColors guarded; a resync or
+  rejoin while the host's museum is already loaded now leaves to the main menu and comes back through the career map instead of
+  QuickLoadRoutine in place.
