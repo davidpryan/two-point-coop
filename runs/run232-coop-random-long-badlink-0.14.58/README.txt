@@ -1,0 +1,1 @@
+run232-coop-random-long-badlink-0.14.58: probe a19c610 (0.14.58), results dir 20261214-223429-AB. FAIL (A 109/1/27, B 68/1/68): 1 resync of B after 3 people mismatches (host staff 28, client 27; doctor 168 Resigned:leaving on client only, during dStaffChallenge_Resignation). 6 MoveItem in-place refusals 'Invalid start location(s)'; no navmesh-check lines.
