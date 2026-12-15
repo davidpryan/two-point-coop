@@ -237,6 +237,23 @@ namespace TpmCoop
 
         static void AddFrom(JobApplicantPool pool, int list, bool advert, Sys.R r) { AddRec(pool, list, advert, ReadRec(r)); }
 
+        /// <summary>The applicant's full record (WriteApplicant), base64, for a hire.place that may reach a copy whose pool lost it.</summary>
+        internal static string Pack(JobApplicant a)
+        {
+            try { var w = new Sys.W(); WriteApplicant(w, a); return Convert.ToBase64String(w.ToArray()); } catch (Exception) { return ""; }
+        }
+
+        /// <summary>Adds a packed applicant to pool p, list l on this copy. Live 2026-12-15 (L2): the host's hire.place named an
+        /// applicant this client's pool no longer had (pools drift), the replay failed and the client was resynced.</summary>
+        internal static bool Unpack(int p, int l, string packed)
+        {
+            if (string.IsNullOrEmpty(packed)) return false;
+            var pool = Pool(p);
+            if (pool == null) return false;
+            try { AddRec(pool, l, l == 1, ReadRec(new Sys.R(Convert.FromBase64String(packed)))); return true; }
+            catch (Exception ex) { CoopPlugin.Error("applicant unpack", ex); return false; }
+        }
+
         static void AddRec(JobApplicantPool pool, int list, bool advert, Rec x)
         {
             long defId = x.DefId; double t = x.T; int salary = x.Salary; int sex = x.Sex;

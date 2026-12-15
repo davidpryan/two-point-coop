@@ -385,7 +385,10 @@ namespace TpmCoop.Testing
         {
             if (!Settled(c)) return StepResult.Pending;
             string v; long n;
-            long staff = TryGet("n.staff", out v) && long.TryParse(v, NumberStyles.Integer, Inv, out n) ? n : -1;
+            // the staff members themselves: the digest's n.staff also counts hires still on someone's cursor (DigestCounts)
+            long staff = -1;
+            try { var smi = StaffManager.Instance; if (smi != null && smi.Staff != null) staff = smi.Staff.Count; } catch (Exception) { }
+            if (staff < 0) staff = TryGet("n.staff", out v) && long.TryParse(v, NumberStyles.Integer, Inv, out n) ? n : -1;
             if (c.State.ContainsKey("before"))
             {
                 long before = c.Get<long>("before");
