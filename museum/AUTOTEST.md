@@ -552,3 +552,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
   each phase in its log line (SLOW over 1 s), and restarts the ask timer after applying. The pool fingerprint ignores
   list order. Also seen: at the rejoin, the game said client GuestGroup_1099511630657 was "destroyed twice" (the direct
   purge and the level teardown both destroy it), followed by 9 CharacterAppearance "Destroy hasn't been called" warnings.
+
+### Round 19k (2026-12-15 10:22-10:28): the freeze is in reading the host's applicants (definition lookups)
+- Run K1 (level-exit-coop, PRs 257/258): same single FAIL 14 as J1. PR 257's timing line found it: "kept 8, removed 0 in
+  0 ms, added 1 in 0 ms, read 62185 ms". Applying is instant; reading 9 applicants took 62 s (STALL 77.7 s, host
+  dropped B). A smaller STALL of 23.1 s came during the first in-place reload (PASS 10 took 39.4 s).
+- Cause: reading an applicant looks up its traits and qualifications with GameIds.Def, whose miss path rescans every
+  loaded asset of the type (Resources.FindObjectsOfTypeAll) at most every 2 s by real time. A scan takes seconds, so
+  during a long read every miss rescanned again.
+- Change: GameIds.Def asks the level's DefinitionsDatabase for staff, qualification, character, upgrade, trait and guest
+  group definitions; a miss rescans at most every 2 s or 20x the last scan's length (from the scan's end), never twice
+  for an id missing at the last scan (30 s); scans over 0.5 s are logged ("ids: scanning loaded X assets took N s").
+- Still open: "GuestGroup_<client id> ... destroyed twice" at the rejoin's level exit even with PR 258 (6 CharacterAppearance
+  warnings after it); the teardown must reach the group some other way than GuestsManager._groups.
