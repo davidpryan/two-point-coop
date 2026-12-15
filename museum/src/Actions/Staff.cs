@@ -125,6 +125,17 @@ namespace TpmCoop
             if (ls != null && i >= 0 && i < ls.Count && NameKey(ls[i].Name) == a.Get("name")) return ls[i];
             if (ls != null)   // the index moved (an earlier removal): match by name in that list
                 for (int k = 0; k < ls.Count; k++) if (NameKey(ls[k].Name) == a.Get("name")) return ls[k];
+            // the pools drifted (live round 17: the applicant sat in another list or pool here): match by name anywhere
+            var m = JobApplicantManager.Instance;
+            string want = a.Get("name");
+            if (m != null && m.Pools != null && !string.IsNullOrEmpty(want))
+                for (int p = 0; p < m.Pools.Count; p++)
+                    for (int l = 0; l < 2; l++)
+                    {
+                        var other = List(m.Pools[p], l);
+                        if (other == null) continue;
+                        for (int k = 0; k < other.Count; k++) if (NameKey(other[k].Name) == want) return other[k];
+                    }
             refuse = "that applicant is no longer available";
             return null;
         }
