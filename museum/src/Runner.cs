@@ -198,8 +198,8 @@ namespace TpmCoop
             s.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
             s.LoadProgress += (got, total) => { _got = got; _total = total; };
             _roster.Reset(); _nextRoster = 0;
-            s.PlayerJoined += (i, n) => CoopPlugin.Say("[coop] player " + i + " joined: " + n);
-            s.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; CoopPlugin.Say("[coop] player " + i + " left: " + n); };
+            s.PlayerJoined += (i, n) => { CoopPlugin.Say("[coop] player " + i + " joined: " + n); try { HirePlace.DropPlayer(i); } catch (Exception) { } };
+            s.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; CoopPlugin.Say("[coop] player " + i + " left: " + n); try { HirePlace.DropPlayer(i); } catch (Exception) { } };
             s.ActionRefused += (a, r) => { CoopPlugin.Say("[coop] action " + a.Kind + " refused: " + r); Ui.CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
             if (host && steam)
             {

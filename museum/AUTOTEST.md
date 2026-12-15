@@ -607,3 +607,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Change: the qualification level is read through SpecialisationXPLevel (TryCast) and kept to 0..20 on write and on read,
   logging out-of-range values (5 at most). The same reader is used for the training and XP hooks. A timed-out barrier
   now aborts the run (critical=0 keeps the old way), so run-autotest fails fast.
+
+### Round 19o (2026-12-15 11:54-12:32): O1 museum-all reaches step 355; host-only hire reservation; host native crash
+- PR 263 worked: no slow applicants, no STALL, no barrier lockstep. The level clamp fired on the host 5 times
+  ("qualification level -1051617008 (read)"), confirming the garbage level. 56 in-place reloads on B, none fatal.
+- From #72 on the host's n.staff was the client's +1 for the rest of the run (329 desync lines, 56 resyncs). The host's
+  `hire` steps also stalled twice ("waiting for the staff member on the cursor"). Cause [inferred]: since PR 261 a
+  reservation counts as a hire in flight. A reservation the host kept for B after B reloaded (B's own reservations clear on
+  its level load) counted on the host only, and it lasted 180 s per hire.
+- The host (A) crashed natively at 12:32:29 (0xC0000005 in coreclr.dll +0x1d1fdd; dump TPM.exe.33128.dmp in the results)
+  while B ran rooms `room-plan copy dx=12`. Not analysed yet.
+- Other open items: items digest drift late in the run (newest.id host=1815 here=2868; n.items 815/869); ev.auction
+  host=1 here=0; n.campaigns / ev.sponsors / ev.adoptads "host has no value"; TakeLoan FAIL 123.
+- Change: when a player finishes (re)loading or leaves, the host drops that player's hire reservations (PlayerJoined/PlayerLeft).
