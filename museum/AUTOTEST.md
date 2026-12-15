@@ -375,3 +375,14 @@ copy protection. Possible causes, each with a check that needs no change to it:
   drops it there at once through the same cursor mode (SetPosition + PlaceInWorld). Reserved applicants cannot be hired by
   anyone else (toast). The bot's `hire` step now drops the new staff member at its spawn point. The host logs every client
   request it applies or refuses ("host applied request ...").
+
+### Round 15 (2026-12-14 17:03): client froze, rejoined, and quit during the reload
+
+- museum-all (PR 225): no hire step reached. B froze about 2 min 45 s in coop-two's wait (cause unknown; last lines were guest sync
+  and three applicant.resync requests), A dropped it after 30 s of silence, B rejoined, and while unloading its museum for the
+  reload B's game logged "ManagedEntityDirectory._lookupLevel isn't empty. 27 remain, including Guest_1099511630643" and quit
+  0.3 s later (0xFFFF7001, no crash dump). No FAIL lines before that; A's first join and B's rejoin were each refused once with
+  "The host could not save the game" and then retried.
+- The 27 are client-range ids: guests the client made whose spawn GuestSpawn refused, so the unload never destroys them. Fix:
+  `Ids_LevelExitClean` (VerifyOnLevelExit prefix) drops client-range guests from both directory lookups first (patchcheck ok).
+  The freeze itself is not explained yet.
