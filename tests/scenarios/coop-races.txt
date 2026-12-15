@@ -4,6 +4,7 @@
 #      "world.hospital-items: host=15 here=16", a resync)
 #  (2) the client changes who may use a Staff Room while the host sells that room (0.14.54: "RoomWhoCanUse: unknown room 326"
 #      made the client reload the whole game)
+# Both sides pick the same target (pick=lowest: the lowest NetId of that type).
 # The client's steps take either outcome (expect=either): the point is that the copies stay in step and nothing reloads.
 [host] new-sandbox balance=5000000 timeout=300
 [host] wait-until in-level timeout=60
@@ -26,45 +27,45 @@ expect-same-digest keys=rooms,world.rooms,world.items,world.hospital-items,balan
 
 # ---------------- bench race 1
 barrier bench1 timeout=180
-[client] move-item Bench expect=either timeout=30 critical=0
+[client] move-item Bench pick=lowest expect=either timeout=30 critical=0
 [host] wait-seconds 0.2
-[host] sell-item Bench critical=0
+[host] sell-item Bench pick=lowest critical=0
 [host] wait-seconds 4
 barrier bench1-done timeout=180
 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
 
 # ---------------- bench race 2
 barrier bench2 timeout=180
-[client] move-item Bench expect=either timeout=30 critical=0
+[client] move-item Bench pick=lowest expect=either timeout=30 critical=0
 [host] wait-seconds 0.2
-[host] sell-item Bench critical=0
+[host] sell-item Bench pick=lowest critical=0
 [host] wait-seconds 4
 barrier bench2-done timeout=180
 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
 
 # ---------------- bench race 3
 barrier bench3 timeout=180
-[client] move-item Bench expect=either timeout=30 critical=0
+[client] move-item Bench pick=lowest expect=either timeout=30 critical=0
 [host] wait-seconds 0.2
-[host] sell-item Bench critical=0
+[host] sell-item Bench pick=lowest critical=0
 [host] wait-seconds 4
 barrier bench3-done timeout=180
 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0
 
 # ---------------- room race 1
 barrier room1 timeout=180
-[client] room-who StaffRoom 0 0 expect=either critical=0
+[client] room-who StaffRoom 0 0 pick=lowest expect=either critical=0
 [host] wait-seconds 0.2
-[host] delete-room StaffRoom critical=0
+[host] delete-room StaffRoom pick=lowest critical=0
 [host] wait-seconds 4
 barrier room1-done timeout=180
 expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0
 
 # ---------------- room race 2
 barrier room2 timeout=180
-[client] room-who StaffRoom 0 0 expect=either critical=0
+[client] room-who StaffRoom 0 0 pick=lowest expect=either critical=0
 [host] wait-seconds 0.2
-[host] delete-room StaffRoom critical=0
+[host] delete-room StaffRoom pick=lowest critical=0
 [host] wait-seconds 4
 barrier room2-done timeout=180
 expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0

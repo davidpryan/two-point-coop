@@ -164,7 +164,7 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult RoomWho(StepLine s)
         {
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
-            Room r = ActionOps.FindBuiltRoom(l, s.Arg(0), (int)s.OptNum("room-n", 0));
+            Room r = ActionOps.FindBuiltRoom(l, s.Arg(0), (int)s.OptNum("room-n", 0), s.Opt("pick") == "lowest");
             if (r == null) return StepResult.Fail("no built room of type '" + s.Arg(0) + "'");
             if (r.WhoCanUse == null) return StepResult.Fail(s.Arg(0) + " has no who-can-use settings");
             int g, m;

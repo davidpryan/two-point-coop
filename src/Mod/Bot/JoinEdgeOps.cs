@@ -174,7 +174,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (c.Elapsed < c.Get<float>("next")) return StepResult.Pending;
                 c.State["next"] = c.Elapsed + 2f;
                 string why;
-                RoomItem item = FindPlaced(l, c.Line.Arg(0), (int)c.Line.OptNum("n", 0), out why);
+                RoomItem item = c.Line.Opt("pick") == "lowest" ? Ops.FindPlacedLowest(l, c.Line.Arg(0), out why) : FindPlaced(l, c.Line.Arg(0), (int)c.Line.OptNum("n", 0), out why);
                 if (item == null) return StepResult.Fail(why);
                 c.State["tries"] = c.Get<int>("tries") + 1;
                 l.BuildEvents.StartItemEdit(item, item.OwningRoom);

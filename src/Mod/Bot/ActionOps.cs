@@ -29,6 +29,22 @@ namespace TwoPointCoop.Mod.Bot
             return s ?? "";
         }
 
+        /// <summary>The built room of a type with the lowest NetId (pick=lowest): the same room on every copy, whatever each copy's
+        /// list order (coop-races: the client changed one Staff Room while the host sold another).</summary>
+        public static Room FindBuiltRoom(Level l, string type, int nth, bool lowest)
+        {
+            if (!lowest) return FindBuiltRoom(l, type, nth);
+            Room best = null; int bestId = int.MaxValue; var b = GameBridge.Instance;
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r.Definition == null || r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) continue;
+                if (type.Length > 0 && !string.Equals(r.Definition._type.ToString(), type, StringComparison.OrdinalIgnoreCase)) continue;
+                int id = b == null ? 0 : b.Ids.IdOf(r);
+                if (id > 0 && id < bestId) { best = r; bestId = id; }
+            }
+            return best;
+        }
+
         public static Room FindBuiltRoom(Level l, string type, int nth)
         {
             int n = 0;

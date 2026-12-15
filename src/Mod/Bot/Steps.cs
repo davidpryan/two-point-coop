@@ -139,7 +139,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "award-kudosh": return NeedLevel(s, EventOps.AwardKudosh);
                 case "kudosh-unlock": return Requested(c, () => NeedLevel(s, EventOps.KudoshUnlock), null, 0, false);
                 case "room-who": return Requested(c, () => NeedLevel(s, ExtraOps.RoomWho), null, 0, false);
-                case "move-item": return JoinEdgeOps.MoveItem(c);
+                // on a client the place is a MoveItem request: wait for the host's verdict, so a refused move no longer reads "moved"
+                case "move-item": return c.Line.Opt("expect").ToLowerInvariant() == "refused" ? JoinEdgeOps.MoveItem(c) : Requested(c, () => JoinEdgeOps.MoveItem(c), null, 0, false);
                 case "room-open": return Requested(c, () => ActionOps.RoomOpen(s), null, 0, false);
                 case "item-maint": return Requested(c, () => ActionOps.ItemMaint(s), null, 0, false);
                 case "staff-jobs": return Requested(c, () => ActionOps.StaffJobs(s), null, 0, false);

@@ -65,7 +65,7 @@ namespace TwoPointCoop.Mod.Bot
         public static StepResult DeleteRoom(StepLine s)
         {
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
-            Room r = ActionOps.FindBuiltRoom(l, s.Arg(0), 0);
+            Room r = ActionOps.FindBuiltRoom(l, s.Arg(0), 0, s.Opt("pick") == "lowest");
             if (r == null) return StepResult.Fail("no built room of type '" + s.Arg(0) + "'");
             Refl.Call(l.BuildEvents, "DeleteRoomInternal", r);   // private, runs after the confirmation popup; Bridge_DeleteRoomInternal
             return StepResult.Pass(ActionOps.Sent("delete " + r.Definition._type));

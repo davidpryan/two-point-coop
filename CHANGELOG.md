@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.56
+
+- Test tooling: move-item on a client waits for the host's verdict, so a refused move is reported as refused instead of "moved". move-item, sell-item, room-who and delete-room accept pick=lowest, which targets the item or room with the lowest id, the same one on every copy. coop-races uses it so both sides race for the same bench and room.
+
 ## Hospital 0.14.55
 
 - Test tooling: random-actions counts host refusals as "refused" instead of "pass", in each RANDOM line and in the summary.

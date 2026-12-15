@@ -26,7 +26,7 @@ barrier sold1 timeout=120
 barrier bought1 timeout=120
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
-[client] move-item Bench timeout=30 critical=0
+[client] move-item Bench expect=either timeout=30 critical=0
 [host] move-item Bench timeout=30 critical=0
 barrier cycle1 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
@@ -38,7 +38,7 @@ expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,worl
 [host] build-room Toilets auto 4 4 plot=last critical=0
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
-[client] move-item Bench timeout=30 critical=0
+[client] move-item Bench expect=either timeout=30 critical=0
 barrier cycle2 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
 
@@ -50,7 +50,7 @@ barrier sold3 timeout=120
 barrier bought3 timeout=120
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
-[client] move-item Bench timeout=30 critical=0
+[client] move-item Bench expect=either timeout=30 critical=0
 [host] move-item Bench timeout=30 critical=0
 barrier cycle3 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
@@ -62,7 +62,7 @@ expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,worl
 [host] build-room Toilets auto 4 4 plot=last critical=0
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
-[client] move-item Bench timeout=30 critical=0
+[client] move-item Bench expect=either timeout=30 critical=0
 barrier cycle4 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
 
@@ -74,7 +74,7 @@ barrier sold5 timeout=120
 barrier bought5 timeout=120
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
-[client] move-item Bench timeout=30 critical=0
+[client] move-item Bench expect=either timeout=30 critical=0
 [host] move-item Bench timeout=30 critical=0
 barrier cycle5 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
@@ -86,7 +86,7 @@ expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,worl
 [host] build-room Toilets auto 4 4 plot=last critical=0
 [host] place-item Bench auto 0 critical=0
 [host] move-item Bench timeout=30 critical=0
-[client] move-item Bench timeout=30 critical=0
+[client] move-item Bench expect=either timeout=30 critical=0
 barrier cycle6 timeout=180
 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0
 
