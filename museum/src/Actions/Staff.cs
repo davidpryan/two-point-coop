@@ -269,6 +269,9 @@ namespace TpmCoop
         {
             var r = new Sys.R(payload);
             int pools = r.I();
+            var jm = JobApplicantManager.Instance;
+            int here = jm != null && jm.Pools != null ? jm.Pools.Count : -1;
+            if (here != pools) CoopPlugin.Say("[coop] applicant.full: the host has " + pools + " pool(s), this copy " + here + " (missing pools stay different)");
             for (int p = 0; p < pools; p++)
             {
                 var pool = Pool(p);
@@ -283,19 +286,37 @@ namespace TpmCoop
                     }
                 }
             }
-            CoopPlugin.Say("[coop] applicant pools resynced from the host (" + Fingerprint() + ")");
+            CoopPlugin.Say("[coop] applicant pools resynced from the host (" + Fingerprint() + "; " + PoolSizes() + ")");
+        }
+
+        static string PoolSizes()
+        {
+            var m = JobApplicantManager.Instance;
+            if (m == null || m.Pools == null) return "no pools";
+            var parts = new List<string>();
+            for (int p = 0; p < m.Pools.Count; p++) { var a = List(m.Pools[p], 0); var b = List(m.Pools[p], 1); parts.Add((a != null ? a.Count : 0) + "+" + (b != null ? b.Count : 0)); }
+            return "pools " + string.Join(" ", parts);
         }
 
         static double _lastResyncAsk = -1e9, _mismatchSince = -1;
+        static int _failedResyncs;
+        const int MaxFailedResyncs = 2;   // live 2026-12-14: three resyncs in a row did not fix it, and the client froze for minutes after
 
         /// <summary>Client, from ApplyHostState: ask for a full pool resync after a lasting fingerprint mismatch (at most every 20 s).</summary>
         public static void CheckFingerprint(string host)
         {
             if (!Runner.IsClient || string.IsNullOrEmpty(host)) return;
             double now = UnityTime();
-            if (Fingerprint() == host) { _mismatchSince = -1; return; }
+            if (Fingerprint() == host) { _mismatchSince = -1; _failedResyncs = 0; return; }
             if (_mismatchSince < 0) { _mismatchSince = now; return; }
             if (now - _mismatchSince < 3 || now - _lastResyncAsk < 20) return;
+            if (_failedResyncs >= MaxFailedResyncs)
+            {
+                if (_failedResyncs++ == MaxFailedResyncs)
+                    CoopPlugin.Say("[coop] applicant pools still differ after " + MaxFailedResyncs + " full resyncs (host " + host + ", here " + Fingerprint() + "; " + PoolSizes() + "); not asking again until they match");
+                return;
+            }
+            _failedResyncs++;
             _lastResyncAsk = now;
             bool was = MuseumBridge.Applying;
             MuseumBridge.Applying = false;   // ApplyHostState runs with Applying set; this request is ours, not a replay
@@ -513,7 +534,7 @@ namespace TpmCoop
             if (_expect.Count > 64) _expect.Clear();
         }
 
-        internal static void ResetHires() { _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; HirePlace.Reset(); }
+        internal static void ResetHires() { _failedResyncs = 0; _mismatchSince = -1; _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; HirePlace.Reset(); }
 
         /// <summary>The host's id counter for this applicant's hire (decision staff.hire), once; 0 if it has not arrived.</summary>
         internal static long TakeHostCounter(string key)

@@ -386,3 +386,8 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - The 27 are client-range ids: guests the client made whose spawn GuestSpawn refused, so the unload never destroys them. Fix:
   `Ids_LevelExitClean` (VerifyOnLevelExit prefix) drops client-range guests from both directory lookups first (patchcheck ok).
   The freeze itself is not explained yet.
+- Freeze leads: the last lines before it were three applicant.resync requests in a row (the pool fingerprint never matched after a
+  full resync) plus 49 "Destroy hasn't been called on CharacterAppearance" errors in one frame (applicant appearances dropped by
+  the resync). Changes: a client stops asking after 2 resyncs that did not fix the mismatch and logs both fingerprints and pool
+  sizes; applicant.full logs a pool-count difference; a `STALL main thread did not tick for N s` line (over 5 s) goes to
+  LogOutput and coop-autotest.log, so the next freeze shows its length and what ran just before (level loads also show up).

@@ -124,8 +124,20 @@ namespace TpmCoop
         static readonly List<Action> _ticks = new List<Action>();
         static int _tickErrors;
         public static void OnTick(Action a) { if (a != null) _ticks.Add(a); }
+        static float _lastTickAt;
+
         internal static void Tick()
         {
+            // A frame gap this long is a stall of the main thread (live 2026-12-14: a client went silent for about 3 minutes with
+            // nothing in its logs). The line goes to coop-autotest.log, which is flushed at once, with what ran just before.
+            float now = Now;
+            if (_lastTickAt > 0 && now - _lastTickAt > 5f)
+            {
+                string line = "STALL main thread did not tick for " + (now - _lastTickAt).ToString("0.0") + " s";
+                CoopPlugin.Say("[coop] " + line);
+                try { if (Testing.Bot.Running) Testing.Bot.Out(line); } catch (Exception) { }
+            }
+            _lastTickAt = now;
             for (int i = 0; i < _ticks.Count; i++)
             {
                 try { _ticks[i](); }
