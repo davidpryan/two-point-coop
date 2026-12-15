@@ -12,7 +12,7 @@ static class LifecycleTest
 
     public static int Run()
     {
-        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); }
+        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); ResyncWhileSaveNotReady(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "LIFECYCLE PASSED" : "LIFECYCLE: " + failed + " FAILED");
         return failed;
@@ -311,5 +311,18 @@ static class LifecycleTest
         w.Run(5);
         Check(w.Host.Log.Any(l => l.Contains("could not save its new level in 5 s")), "it is dropped once SaveWaitSeconds pass");
         w.Host.Game.PendingSaves = 0;
+    }
+
+    // Two Point Museum: a client's resync request must not be lost when the host's first save call only starts the save
+    static void ResyncWhileSaveNotReady()
+    {
+        var w = new SimWorld("good-wifi", 27);
+        var a = Join(w, "A");
+        int loads = a.Game.Loads;
+        w.Host.Game.PendingSaves = 3;
+        a.Session.RequestResync("test");
+        bool ok = w.RunUntil(() => a.Game.Loads == loads + 1 && w.Host.Session.ActivePlayers.Contains(a.Session.LocalIndex), 30);
+        Check(ok, "a resync asked while the host's save is not ready still reloads the client");
+        Check(w.Host.Log.Any(l => l.Contains("resync started after")), "the host says the resync started once the save was ready");
     }
 }

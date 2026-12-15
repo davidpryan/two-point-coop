@@ -33,6 +33,7 @@ namespace TwoPointCoop.Core.Coop
             // SaveWait: host clock since this peer waits for a save of the host's new level that the game could not give at once
             // (-1: not waiting); it is neither Active nor Loading meanwhile and still sees the host as away. SaveRetryAt: next ask.
             public double SaveWait = -1, SaveRetryAt;
+            public double ResyncAsked = -1, ResyncRetryAt;   // a client asked for a resync that could not start yet (save not ready)
         }
 
         readonly List<Peer> _peers = new List<Peer>();
@@ -246,7 +247,12 @@ namespace TwoPointCoop.Core.Coop
                 case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
                 case MsgType.Resync:
                     if (m.Text == ManualResyncText) HostManualResync(p);
-                    else if (p.Active && !_levelAway) StartLoad(p, false);
+                    else if (p.Active && !_levelAway)
+                    {
+                        // a game whose save takes more than one call (Museum: the first call starts it, a later one returns it) answered
+                        // "not yet": without a retry the client's request was lost and it waited forever (Museum round 19i)
+                        if (!StartLoad(p, false) && p.ResyncAsked < 0) { p.ResyncAsked = _now; p.ResyncRetryAt = _now + 1; Say(p.Name + " asked for a resync; the host's save is not ready yet: trying again every second"); }
+                    }
                     else if (p.Loading && LoadDrained(p))
                     {
                         // it got a broken save: send it again (whole, when the broken one was deflated)
@@ -408,6 +414,19 @@ namespace TwoPointCoop.Core.Coop
                 Say("player " + p.Index + " (" + p.Name + ") waits for the host's save of its new level");
             }
             BroadcastPlayers();
+        }
+
+        void ResyncRetryTick()
+        {
+            foreach (var p in _peers)
+            {
+                if (p.ResyncAsked < 0) continue;
+                if (p.Dropped || !p.Active || p.Loading) { p.ResyncAsked = -1; continue; }
+                if (_now - p.ResyncAsked > _o.SaveWaitSeconds) { p.ResyncAsked = -1; Say(p.Name + "'s resync gave up: the host's save was not ready in " + (int)_o.SaveWaitSeconds + " s"); continue; }
+                if (_levelAway || _now < p.ResyncRetryAt) continue;
+                p.ResyncRetryAt = _now + 1;
+                if (StartLoad(p, false)) { Say(p.Name + "'s resync started after " + (_now - p.ResyncAsked).ToString("0.0") + " s"); p.ResyncAsked = -1; }
+            }
         }
 
         void SaveWaitTick()
@@ -668,6 +687,7 @@ namespace TwoPointCoop.Core.Coop
             }
 
             SaveWaitTick();
+            ResyncRetryTick();
             if (_levelAway) return;   // nothing of the old level goes out while the host loads another
             if (!_peers.Any(p => p.Active) && !_peers.Any(p => p.Loading)) { if (_now >= _nextCur) _nextCur = _now + 1.0 / _o.CursorHz; return; }
 
