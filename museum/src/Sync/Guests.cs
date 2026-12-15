@@ -256,7 +256,11 @@ namespace TpmCoop
                 try
                 {
                     foreach (var g in guests) { try { _puppets.Remove(g.ID); g.Destroy(); done++; } catch (Exception ex) { if (failed++ < 3) CoopPlugin.Say("[coop] guests: direct destroy failed: " + ex.Message); } }
-                    foreach (var gr in groups) { try { gr.Destroy(); done++; } catch (Exception ex) { if (failed++ < 3) CoopPlugin.Say("[coop] guests: group destroy failed: " + ex.Message); } }
+                    var gmgr = GuestsManager.Instance;
+                    var gset = gmgr != null ? gmgr._groups : null;
+                    // live 2026-12-15 (J1): the level teardown (GuestsManager.Destroy) destroyed the group again ("being destroyed
+                    // twice"), since a group stays in GuestsManager._groups after its own Destroy
+                    foreach (var gr in groups) { try { gr.Destroy(); done++; try { if (gset != null) gset.Remove(gr); } catch (Exception) { } } catch (Exception ex) { if (failed++ < 3) CoopPlugin.Say("[coop] guests: group destroy failed: " + ex.Message); } }
                 }
                 finally { Factory--; }
                 CoopPlugin.Say("[coop] guests: destroyed " + guests.Count + " client guest(s) and " + groups.Count + " client group(s) directly, " + failed + " failed; "
