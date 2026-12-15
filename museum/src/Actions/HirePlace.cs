@@ -107,7 +107,13 @@ namespace TpmCoop
                 // Another player's hire replayed here only reserves the applicant. If it is already gone on this copy (pools
                 // drifted, round 17), the reservation does not matter: the hire.place that follows decides, and only a real
                 // staff difference should cost a resync.
-                if (replay && !mine) { CoopPlugin.Say("[coop] hire by player " + (a.Player + 1) + ": " + refuse + " here; waiting for its hire.place"); refuse = null; return true; }
+                if (replay && !mine)
+                {
+                    // reserved here too, so the digest's hires in flight match the host's (live 2026-12-15 P1: n.staff host=N+1)
+                    Reserve(a.Get("name"), a.Player);
+                    CoopPlugin.Say("[coop] hire by player " + (a.Player + 1) + ": " + refuse + " here; waiting for its hire.place");
+                    refuse = null; return true;
+                }
                 return false;
             }
             string key = StaffSync.ApplicantKey(ap);

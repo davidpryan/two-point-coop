@@ -637,3 +637,5 @@ copy protection. Possible causes, each with a check that needs no change to it:
   not the (only) cause.
 - Change: while the host's save loads, JoinFlow checks the level id counter every frame and moves it to the client range as soon
   as it is in the host's range (EnterClientRange accepts a counter that was already moved).
+- Also: a replayed hire whose applicant is missing on the client ("waiting for its hire.place") now reserves it there too, as
+  the host does. Without that the host counted a hire in flight that the client did not, one likely source of the n.staff gap.
