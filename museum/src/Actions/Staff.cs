@@ -207,21 +207,41 @@ namespace TpmCoop
             AddFrom(pool, list, advert, r);
         }
 
-        static void AddFrom(JobApplicantPool pool, int list, bool advert, Sys.R r)
+        /// <summary>One applicant as the host wrote it (WriteApplicant), read before anything is added.</summary>
+        sealed class Rec
         {
-            long defId = r.L(); double t = r.D(); int salary = r.I(); int sex = r.I();
-            string first = r.S(), last = r.S(), user = r.S();
-            int nt = r.I(); var traits = new Il2Gen.List<CharacterTraitDefinition>();
-            for (int i = 0; i < nt; i++) { var td = GameIds.Def<CharacterTraitDefinition>(r.L()); if (td != null) traits.Add(td); }
-            var spec = ReadQual(r);
-            int nq = r.I(); var quals = new Il2Gen.List<Qualification>();
-            for (int i = 0; i < nq; i++) { var q = ReadQual(r); if (q != null) quals.Add(q); }
-            int na = r.I(); var attrs = new Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>>();
+            public long DefId; public double T; public int Salary, Sex; public string First, Last, User;
+            public Il2Gen.List<CharacterTraitDefinition> Traits; public Qualification Spec; public Il2Gen.List<Qualification> Quals;
+            public Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>> Attrs;
+            public string Key { get { return !string.IsNullOrEmpty(User) ? "u:" + User : First + "|" + Last; } }
+        }
+
+        static Rec ReadRec(Sys.R r)
+        {
+            var x = new Rec();
+            x.DefId = r.L(); x.T = r.D(); x.Salary = r.I(); x.Sex = r.I();
+            x.First = r.S(); x.Last = r.S(); x.User = r.S();
+            int nt = r.I(); x.Traits = new Il2Gen.List<CharacterTraitDefinition>();
+            for (int i = 0; i < nt; i++) { var td = GameIds.Def<CharacterTraitDefinition>(r.L()); if (td != null) x.Traits.Add(td); }
+            x.Spec = ReadQual(r);
+            int nq = r.I(); x.Quals = new Il2Gen.List<Qualification>();
+            for (int i = 0; i < nq; i++) { var q = ReadQual(r); if (q != null) x.Quals.Add(q); }
+            int na = r.I(); x.Attrs = new Il2Gen.List<Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>>();
             for (int i = 0; i < na; i++)
             {
                 long id = r.L(); float v = r.F();
-                try { attrs.Add(new Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>(new GenericAttributeDefinitionID(id), v)); } catch (Exception) { }
+                try { x.Attrs.Add(new Il2CppSystem.ValueTuple<GenericAttributeDefinitionID, float>(new GenericAttributeDefinitionID(id), v)); } catch (Exception) { }
             }
+            return x;
+        }
+
+        static void AddFrom(JobApplicantPool pool, int list, bool advert, Sys.R r) { AddRec(pool, list, advert, ReadRec(r)); }
+
+        static void AddRec(JobApplicantPool pool, int list, bool advert, Rec x)
+        {
+            long defId = x.DefId; double t = x.T; int salary = x.Salary; int sex = x.Sex;
+            string first = x.First, last = x.Last, user = x.User;
+            var traits = x.Traits; var spec = x.Spec; var quals = x.Quals; var attrs = x.Attrs;
             if (pool == null) return;   // the payload was read; nothing to add it to
             var def = GameIds.Def<StaffDefinition>(defId) ?? pool.StaffDefinition;
             pool.AddApplicant(def, spec, quals.Cast<Il2Gen.IReadOnlyList<Qualification>>(), advert, attrs);
@@ -253,8 +273,11 @@ namespace TpmCoop
                 for (int l = 0; l < 2; l++)
                 {
                     var ls = List(m.Pools[p], l);
-                    string part = p + "/" + l + ":";
-                    if (ls != null) for (int i = 0; i < ls.Count; i++) part += NameKey(ls[i].Name) + ";";
+                    // sorted: the order of a list is not compared (a diff-applied resync adds at the end)
+                    var keys = new List<string>();
+                    if (ls != null) for (int i = 0; i < ls.Count; i++) keys.Add(NameKey(ls[i].Name));
+                    keys.Sort(StringComparer.Ordinal);
+                    string part = p + "/" + l + ":" + string.Join(";", keys.ToArray()) + ";";
                     foreach (char c in part) { h ^= c; h *= 16777619; }
                 }
             return h.ToString("x8");
@@ -276,28 +299,63 @@ namespace TpmCoop
             DecisionHub.Emit("applicant.full", "all", w.ToArray());
         }
 
+        /// <summary>Client: make every pool hold what the host's do. Live 2026-12-15 (J1): wiping and re-adding every applicant
+        /// froze the client's main thread for 91 s (RemoveAllApplicants alone took 25 s), so only the differences are applied now,
+        /// and each phase is timed.</summary>
         static void OnApplicantFull(string subject, int occ, byte[] payload)
         {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             var r = new Sys.R(payload);
             int pools = r.I();
             var jm = JobApplicantManager.Instance;
             int here = jm != null && jm.Pools != null ? jm.Pools.Count : -1;
             if (here != pools) CoopPlugin.Say("[coop] applicant.full: the host has " + pools + " pool(s), this copy " + here + " (missing pools stay different)");
+            var host = new List<Rec>[pools, 2];
+            for (int p = 0; p < pools; p++)
+                for (int l = 0; l < 2; l++)
+                {
+                    int n = r.I(); host[p, l] = new List<Rec>(n);
+                    for (int i = 0; i < n; i++) host[p, l].Add(ReadRec(r));
+                }
+            double readMs = sw.Elapsed.TotalMilliseconds;
+            int removed = 0, added = 0, kept = 0;
+            double removeMs = 0, addMs = 0;
             for (int p = 0; p < pools; p++)
             {
                 var pool = Pool(p);
-                if (pool != null) { pool.RemoveAllApplicants(); if (pool._jobAdvertApplicants != null) pool._jobAdvertApplicants.Clear(); }
+                if (pool == null) continue;
                 for (int l = 0; l < 2; l++)
                 {
-                    int n = r.I();
-                    for (int i = 0; i < n; i++)
+                    var ls = List(pool, l);
+                    if (ls == null) continue;
+                    var want = new Dictionary<string, int>(StringComparer.Ordinal);
+                    foreach (var x in host[p, l]) { int c; want.TryGetValue(x.Key, out c); want[x.Key] = c + 1; }
+                    var t0 = sw.Elapsed.TotalMilliseconds;
+                    for (int i = ls.Count - 1; i >= 0; i--)
                     {
-                        if (pool == null) { AddFrom(null, l, l == 1, r); continue; }
-                        AddFrom(pool, l, l == 1, r);
+                        var a = ls[i]; string k = NameKey(a.Name); int c;
+                        if (want.TryGetValue(k, out c) && c > 0) { want[k] = c - 1; kept++; continue; }
+                        if (l == 1) ls.RemoveAt(i);   // the advert list was cleared directly before too (no game events)
+                        else pool.RemoveApplicant(a);
+                        removed++;
                     }
+                    var t1 = sw.Elapsed.TotalMilliseconds; removeMs += t1 - t0;
+                    foreach (var x in host[p, l])
+                    {
+                        int c;
+                        if (!want.TryGetValue(x.Key, out c) || c <= 0) continue;
+                        want[x.Key] = c - 1;
+                        AddRec(pool, l, l == 1, x);
+                        added++;
+                    }
+                    addMs += sw.Elapsed.TotalMilliseconds - t1;
                 }
             }
-            CoopPlugin.Say("[coop] applicant pools resynced from the host (" + Fingerprint() + "; " + PoolSizes() + ")");
+            _lastResyncAsk = UnityTime();   // a slow apply must not count as time waited for the next ask
+            _mismatchSince = -1;
+            CoopPlugin.Say("[coop] applicant pools resynced from the host (" + Fingerprint() + "; " + PoolSizes() + "): kept " + kept + ", removed " + removed
+                           + " in " + removeMs.ToString("0") + " ms, added " + added + " in " + addMs.ToString("0") + " ms, read " + readMs.ToString("0") + " ms"
+                           + (sw.ElapsedMilliseconds > 1000 ? " (SLOW: " + sw.ElapsedMilliseconds + " ms in all)" : ""));
         }
 
         static string PoolSizes()
