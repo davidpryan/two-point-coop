@@ -465,3 +465,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
   (prefix) and GameTime.Destroy (catch-all): puppets get their actions back, every client-range guest in the directory is
   destroyed with CharacterManager.DestroyCharacter. Logs "guests: leaving the level (...)". Confirm with level-exit-leave and
   level-exit-coop.
+
+### Round 19c (2026-12-15 00:20): the purge ran, the client still died
+
+- level-exit-leave (20261215-002010) and level-exit-coop (20261215-002606) at PR 245: the purge logged "5/9 puppets unfrozen,
+  7/13 client guests destroyed, 0 failed", then the very same 7/13 were still in the id directory at VerifyOnLevelExit and B
+  died. DestroyCharacter is deferred and the switch to the main menu followed at once. Breadcrumbs: two "Destroy hasn't been
+  called on TPS.Game.CharacterAppearance" right before "scene changed to Main".
+- Also seen: B stalled 125.8 s right after a join (STALL line; the host dropped it after 30 s and it rejoined), and Tiles_Flood
+  refuses itself every start (ref struct target; known).
+- Change: the SwitchGameModeToFrontEnd prefix now holds the switch (skips it) while client guests remain, and a tick re-issues
+  it once the directory has none or after 5 s, logging how many were left. If B still dies, try -Cfg guest_fallback=0 and
+  -Cfg guest_ai=1 to tell fallback guests from frozen puppets.

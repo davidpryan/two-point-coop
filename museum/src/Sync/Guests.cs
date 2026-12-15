@@ -213,6 +213,21 @@ namespace TpmCoop
         /// with guest_sync=0 (round 19, R2 vs R3), and every dying exit left client-range guests in the id directory. So: puppets get
         /// their actions back, and every client-range guest (fallbacks, refused local spawns) is destroyed the game's own way
         /// (CharacterManager.DestroyCharacter). Once per level; a no-op on hosts and solo copies (no client-range ids).</summary>
+        /// <summary>Client-range guests still registered in the level's id directory (0 on hosts and solo copies).</summary>
+        public static int ClientGuestsInDirectory()
+        {
+            int n = 0;
+            try
+            {
+                var dir = ManagedEntityDirectory._lookupLevel;
+                if (dir == null) return 0;
+                foreach (var kv in dir)
+                    if (kv.Key >= GameIds.ClientLocalBase && kv.Value != null && kv.Value.TryCast<GuestInstance>() != null) n++;
+            }
+            catch (Exception) { }
+            return n;
+        }
+
         public static void PurgeForLevelExit(string why)
         {
             IntPtr lv = IntPtr.Zero;
@@ -578,10 +593,43 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>The game's own way to the main menu (Quit to Menu, the client's leave, JoinFlow's reload): purge first.</summary>
+    /// <summary>The game's own way to the main menu (Quit to Menu, the client's leave, JoinFlow's reload): purge first, and hold the
+    /// switch until the destroys have gone through. Round 19c: DestroyCharacter is deferred, and with the switch right behind it
+    /// every destroyed guest was still in the id directory at VerifyOnLevelExit and the client still died. So the first call is
+    /// skipped while client guests remain; a tick re-issues it once the directory has none (or after HoldSeconds).</summary>
     [HarmonyPatch(typeof(GameApp), nameof(GameApp.SwitchGameModeToFrontEnd))]
     static class Guests_PurgeOnFrontEnd
     {
-        static void Prefix() { GuestSync.PurgeForLevelExit("to the main menu"); }
+        const float HoldSeconds = 5f;
+        static bool _pass, _ticking;
+        static float _heldAt = -1;
+
+        static bool Prefix()
+        {
+            if (_pass) return true;
+            if (_heldAt >= 0) return false;   // already holding: the tick will switch
+            if (GuestSync.ClientGuestsInDirectory() == 0) { GuestSync.PurgeForLevelExit("to the main menu"); return true; }
+            GuestSync.PurgeForLevelExit("to the main menu");
+            _heldAt = Sys.Now;
+            if (!_ticking) { _ticking = true; Sys.OnTick(Tick); }
+            CoopPlugin.Say("[coop] guests: holding the switch to the main menu until the client guests are gone");
+            return false;
+        }
+
+        static void Tick()
+        {
+            if (_heldAt < 0) return;
+            int left = GuestSync.ClientGuestsInDirectory();
+            float waited = Sys.Now - _heldAt;
+            if (left > 0 && waited < HoldSeconds && waited >= 0) return;
+            CoopPlugin.Say("[coop] guests: switching to the main menu after " + waited.ToString("0.00") + " s; " + left + " client guest(s) still in the id directory");
+            _heldAt = -1;
+            var app = GameApp.Instance;
+            if (app == null) return;
+            _pass = true;
+            try { app.SwitchGameModeToFrontEnd(); }
+            catch (Exception ex) { CoopPlugin.Error("guests: SwitchGameModeToFrontEnd after the purge", ex); }
+            finally { _pass = false; }
+        }
     }
 }
