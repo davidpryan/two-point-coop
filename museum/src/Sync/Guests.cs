@@ -259,6 +259,18 @@ namespace TpmCoop
                         victims.Add(g);
                         if (!listed.Contains(g.Pointer)) unlisted++;
                     }
+                    var spawned = new HashSet<IntPtr>();
+                    var sl = cm.SpawnedGuestInstances;
+                    if (sl != null) for (int i = 0; i < sl.Count; i++) if (sl[i] != null) spawned.Add(sl[i].Pointer);
+                    int shown = 0;
+                    foreach (var g in victims)
+                    {
+                        if (shown++ >= 15) break;
+                        string grp = "?";
+                        try { grp = g.Group == null ? "none" : g.Group.ID.ToString(); } catch (Exception) { }
+                        CoopPlugin.Say("[coop] guests: client guest " + g.ID + " listed " + listed.Contains(g.Pointer) + ", spawned " + spawned.Contains(g.Pointer)
+                            + ", destroying " + g.IsDestroying + ", group " + grp);
+                    }
                     foreach (var g in victims)
                     {
                         try

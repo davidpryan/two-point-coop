@@ -49,4 +49,29 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("level exit clean", ex); }
         }
     }
+
+    /// <summary>Diagnostics (round 19f): where the client's client-range guests come from. Logs the first 15 with the managed stack
+    /// (our replays and fallbacks show up by name; a bare stack means native game code made it) and the replay/factory flags.</summary>
+    [HarmonyPatch(typeof(ManagedEntityDirectory), nameof(ManagedEntityDirectory.AddReference))]
+    static class Ids_ClientGuestOrigin
+    {
+        static int _n;
+        static void Postfix(ManagedEntity reference)
+        {
+            if (_n >= 15 || reference == null) return;
+            try
+            {
+                long id = reference.ID;
+                if (id < GameIds.ClientLocalBase) return;
+                if (reference.TryCast<GuestInstance>() == null) return;
+                _n++;
+                var st = new System.Diagnostics.StackTrace(1, false).ToString().Replace("\r", "").Split('\n');
+                var keep = new List<string>();
+                foreach (var f in st) { var t = f.Trim(); if (t.Length == 0) continue; keep.Add(t.Replace("at ", "")); if (keep.Count >= 10) break; }
+                CoopPlugin.Say("[coop] ids: client guest " + id + " registered (applying " + MuseumBridge.Applying + ", factory " + GuestSync.Factory
+                    + ", block " + GuestSync.BlockClientSpawns + "): " + string.Join(" < ", keep.ToArray()));
+            }
+            catch (Exception) { }
+        }
+    }
 }
