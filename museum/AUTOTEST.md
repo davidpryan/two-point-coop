@@ -421,3 +421,11 @@ copy protection. Possible causes, each with a check that needs no change to it:
   main menu -> museum -> main menu) tells whether a plain level exit survives with all hooks; if it dies, bisect with -Only/-Skip
   on it (a few minutes a run). `level-exit-coop` does a join and two client resyncs.
 - Open: when the pools have drifted, the client's replay of a host hire fails and forces a resync; it should not.
+
+### Round 18 (2026-12-14 22:11): a plain level exit survives on one copy
+
+- level-exit on copy A alone (solo, all hooks, -Trace): 18/18 passed, museum -> main menu -> museum -> main menu, exit code 0,
+  no dump. The exit hit GameToast_Release, Track_GameTimeDestroy and Ids_LevelExitClean and nothing else. So the quit of rounds
+  15 to 17 is co-op (client) specific: next is level-exit-coop.
+- The first try failed with "scenario 'level-exit' not found": -Deploy copied a DLL built before the pull. run-autotest now stops
+  when the DLL is older than any museum source or scenario file (-Force overrides), and `-Build` builds before deploying.
