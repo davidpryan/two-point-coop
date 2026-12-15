@@ -497,3 +497,13 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - New coop.cfg switches to split it: `guest_refuse=0` (client-range guests spawn normally and are removed as strays after
   1.5 s, so they live a normal life) and `guest_block=0` (the client also generates its own guests; strays go). Runs:
   level-exit-leave -Cfg guest_refuse=0, then -Cfg guest_block=0.
+
+### Round 19f (2026-12-15 01:54-02:00): neither switch helps; no local spawns were refused at all
+
+- level-exit-leave with guest_refuse=0 (20261215-015420) and guest_block=0 (-015734): B died both times. No "local guest ...
+  not spawned" line in either run, so the client-range guests are not refused local spawns. 2 and 9 left after the hold
+  (1 and 7 not in CharacterManager).
+- Lead: replays whose id pin failed ("ids: host counter N is taken here; not pinned") create guests with client-range ids;
+  a replayed group with a scheduled arrival never spawns on a client (the arrival timer is blocked). Diagnostics added:
+  `Ids_ClientGuestOrigin` (AddReference postfix) logs the first 15 client-range guests with the managed stack and the
+  replay/factory flags, and the purge lists each victim (listed, spawned, destroying, group).
