@@ -24,6 +24,7 @@
   .\run-autotest.ps1 -Scenario smoke-solo -Names A -DryRun
   .\run-autotest.ps1 -Scenario smoke-solo -Names A -Deploy -Trace
   .\run-autotest.ps1 -Scenario coop-two -Names A,B -Deploy
+  .\run-autotest.ps1 -Scenario museum-all -Names A,B -Deploy -Build -Trace   (build after a git pull, then deploy)
   .\run-autotest.ps1 -Scenario smoke-solo -Names A -Skip Track_StartEdit,Track_EndEdit -Trace
 #>
 param(
@@ -42,6 +43,7 @@ param(
     [string] $Template = 'D:\tpm-coop-test\prefs-low\localpreferences.json',
     [switch] $NoLowPrefs,
     [switch] $Deploy,
+    [switch] $Build,               # with -Deploy: dotnet build the plugin and patcher first (against the first copy's folder)
     [string] $PluginDll = '',      # default: newest TpmCoop.dll under museum\src\bin\Release
     [string] $PatcherDll = '',     # default: newest TpmCoopPreloadFix.dll under museum\hello\Patcher\bin\Release
     [string] $Skip = '',           # coop.cfg skip_patches=  (patch classes to leave out, comma list)
@@ -118,11 +120,26 @@ function Find-Newest([string] $Dir, [string] $File) {
     if ($all.Count -eq 0) { return $null }
     return $all[0].FullName
 }
+if ($Deploy -and $Build -and -not $DryRun -and -not $PluginDll) {
+    $gameDir = Join-Path $Root $Names[0]
+    Say ('build: TpmCoop against ' + $gameDir)
+    & dotnet build (Join-Path $museum 'src\TpmCoop.csproj') -c Release ('-p:GameDir=' + $gameDir) -v q -nologo | Out-Host
+    if ($LASTEXITCODE -ne 0) { Fail 'dotnet build of TpmCoop failed' }
+    & dotnet build (Join-Path $museum 'hello\Patcher') -c Release -v q -nologo | Out-Host
+    if ($LASTEXITCODE -ne 0) { Fail 'dotnet build of the patcher failed' }
+}
 if ($Deploy) {
     if (-not $PluginDll) { $PluginDll = Find-Newest (Join-Path $museum 'src\bin\Release') 'TpmCoop.dll' }
     if (-not $PatcherDll) { $PatcherDll = Find-Newest (Join-Path $museum 'hello\Patcher\bin\Release') 'TpmCoopPreloadFix.dll' }
     Check ([bool]$PluginDll -and (Test-Path -LiteralPath ([string]$PluginDll))) ('TpmCoop.dll not found under ' + (Join-Path $museum 'src\bin\Release') + '. Build: dotnet build museum\src\TpmCoop.csproj -c Release -p:GameDir=D:\tpm-coop-test\A') $false
     Check ([bool]$PatcherDll -and (Test-Path -LiteralPath ([string]$PatcherDll))) ('TpmCoopPreloadFix.dll not found under ' + (Join-Path $museum 'hello\Patcher\bin\Release') + '. Build: dotnet build museum\hello\Patcher -c Release') $false
+    # A git pull leaves sources newer than the last build, and -Deploy alone copies that old build (round 18: "scenario not found").
+    if ($PluginDll -and (Test-Path -LiteralPath $PluginDll)) {
+        $built = (Get-Item -LiteralPath $PluginDll).LastWriteTimeUtc
+        $newer = @(Get-ChildItem -LiteralPath (Join-Path $museum 'src'), (Join-Path $museum 'tests\scenarios') -Recurse -File -Include *.cs, *.txt -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' -and $_.LastWriteTimeUtc -gt $built })
+        Check ($newer.Count -eq 0) ('TpmCoop.dll is older than ' + $newer.Count + ' source/scenario file(s) (e.g. ' + $(if ($newer.Count) { $newer[0].Name } else { '' }) + '). Add -Build, or build first.') $true
+    }
     foreach ($f in @($PluginDll, $PatcherDll)) { if ($f -and (Test-Path -LiteralPath $f)) { Say ('deploy: ' + $f + '  (built ' + (Get-Item -LiteralPath $f).LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss') + ')') } }
 }
 
