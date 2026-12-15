@@ -743,6 +743,7 @@ namespace TwoPointCoop.Mod.Bot
                     // (host: raises SellItem done=1 so the clients remove it too; the old direct OnRoomItemSold calls never reached them)
                     l.BuildEvents.OnCursorDeleteObject.InvokeSafe(it);
                     if (TwoPointCoop.Mod.Bridge.GameBridge.ClientLive) return StepResult.Pass("request sent: sell " + SafeName(def) + " from " + r.Definition._type);
+                    if (r.FloorPlan != null && r.FloorPlan.Items.Contains(it)) return StepResult.Skip(SafeName(def) + " not sold: the sale was blocked (another player is moving or editing it)");
                     return StepResult.Pass(SafeName(def) + " sold from " + r.Definition._type + ", items " + n0 + " -> " + r.FloorPlan.Items.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
                 }
             }
