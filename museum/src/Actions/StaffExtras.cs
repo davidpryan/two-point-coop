@@ -137,7 +137,7 @@ namespace TpmCoop
                 return;
             }
             int mine = 0;
-            try { mine = q.XP != null ? q.XP.Level : 0; } catch (Exception) { }
+            mine = StaffSync.QualLevel(q, 0);
             if (mine >= level) return;
             using (Sys.Scope())
             {
@@ -346,7 +346,7 @@ namespace TpmCoop
         {
             __state = -1;
             if (!DecisionHub.HostLive) return;
-            try { Qualification q; if (__instance.TryGet(qualificationDefinition, out q) && q != null && q.XP != null) __state = q.XP.Level; }
+            try { Qualification q; if (__instance.TryGet(qualificationDefinition, out q) && q != null && q.XP != null) __state = StaffSync.QualLevel(q, 0); }
             catch (Exception) { }
         }
         static void Postfix(Qualifications __instance, StaffInstance staff, QualificationDefinitionID qualificationDefinition, int __state)
@@ -356,7 +356,7 @@ namespace TpmCoop
             {
                 Qualification q;
                 if (!__instance.TryGet(qualificationDefinition, out q) || q == null || q.XP == null) return;
-                int now = q.XP.Level;
+                int now = StaffSync.QualLevel(q, 0);
                 if (now > __state) StaffExtras.EmitLevel(staff, q.Definition, now);
             }
             catch (Exception ex) { CoopPlugin.Error("level up", ex); }

@@ -595,3 +595,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
   with per-phase timings logged over 200 ms (traits, qualifications, attributes; definition, AddApplicant, identity,
   SetAppearance). The direct purge before an in-place reload also destroys host-range guests that CharacterManager does
   not list (the teardown would not reach them), and it runs even when no client-range guests remain.
+
+### Round 19n (2026-12-15 11:05-11:45): M2 museum-all: making applicant qualifications takes ~20 s each; then barrier lockstep
+- TIMEOUT at 40 min, no crash. B froze 665 s right after joining: 31 lines "applicant X: making its game objects took
+  17.5-23.9 s (traits 0, qualifications ~21000, attributes 0)". Adding took ~3 s each (AddApplicant ~1.5 s, identity ~1.5 s).
+  The PR 262 purge worked: "destroyed 50 guest(s) (1 unlisted in the host's range)", with no level-exit death.
+- Native: `new Qualification(def, level, fc)` calls QualificationDefinition.CreateXPLevel(level), whose
+  SpecialisationXPLevel.CalculateTotalXPFromLevel loops once per level. The level comes from WriteQual's
+  `q.XP.Level`, read through the IXPLevelReadonly interface wrapper of a boxed struct, so it was likely garbage (huge) [guess].
+- After B's freeze, every barrier timed out (300 s each) with the copies a barrier apart.
+- Change: the qualification level is read through SpecialisationXPLevel (TryCast) and kept to 0..20 on write and on read,
+  logging out-of-range values (5 at most). The same reader is used for the training and XP hooks. A timed-out barrier
+  now aborts the run (critical=0 keeps the old way), so run-autotest fails fast.
