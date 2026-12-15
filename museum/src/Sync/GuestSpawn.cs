@@ -50,7 +50,7 @@ namespace TpmCoop
         /// <summary>A client must not put this guest into the world (see the class summary).</summary>
         public static bool RefuseSpawn(GuestInstance g)
         {
-            if (GuestSync.Factory > 0 || !GuestSync.BlockClientSpawns || !GameIds.InClientRange) return false;
+            if (GuestSync.Factory > 0 || !GuestSync.BlockClientSpawns || !GameIds.InClientRange || !GuestSync.Cfg.Refuse) return false;
             if (MuseumBridge.Applying) return false;
             long id = GameIds.Id(g);
             if (id < GameIds.ClientLocalBase) return false;
