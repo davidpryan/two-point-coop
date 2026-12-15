@@ -58,7 +58,7 @@ namespace TpmCoop
 
         public static class Cfg
         {
-            public static bool Sync = true, Ai, Lerp = true, Fallback = true, StaffSnap = true;
+            public static bool Sync = true, Ai, Lerp = true, Fallback = true, StaffSnap = true, Refuse = true, Block = true;
             static bool _read;
 
             public static void Load()
@@ -83,9 +83,11 @@ namespace TpmCoop
                             case "guest_move": Lerp = v != "snap"; break;
                             case "guest_fallback": Fallback = v != "0"; break;
                             case "staff_snap": StaffSnap = v != "0"; break;
+                            case "guest_block": Block = v != "0"; break;     // 0: the client generates its own guests too (strays go)
+                            case "guest_refuse": Refuse = v != "0"; break;   // 0: local guests spawn, then go as strays (round 19e)
                         }
                     }
-                    CoopPlugin.Say("[coop] guests: sync=" + Sync + " ai=" + Ai + " move=" + (Lerp ? "lerp" : "snap") + " fallback=" + Fallback + " staff_snap=" + StaffSnap);
+                    CoopPlugin.Say("[coop] guests: sync=" + Sync + " ai=" + Ai + " move=" + (Lerp ? "lerp" : "snap") + " fallback=" + Fallback + " staff_snap=" + StaffSnap + " refuse=" + Refuse + " block=" + Block);
                 }
                 catch (Exception ex) { CoopPlugin.Error("guest cfg", ex); }
             }
@@ -97,7 +99,7 @@ namespace TpmCoop
         /// <summary>True on a client while the host owns guests: local guest generation is blocked (GuestSpawn.cs).</summary>
         public static bool BlockClientSpawns
         {
-            get { return Cfg.Sync && HostSyncs != false && DecisionHub.BlockLocal; }
+            get { return Cfg.Sync && Cfg.Block && HostSyncs != false && DecisionHub.BlockLocal; }
         }
 
         /// <summary>>0 while this client itself spawns a host guest (fallback / forced spawn): the spawn intercepts let it through.</summary>

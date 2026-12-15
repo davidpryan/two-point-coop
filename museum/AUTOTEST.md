@@ -487,3 +487,13 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Change: the purge-and-hold moved to App.SetNextGameMode (callers: SwitchGameModeToFrontEnd, Debug_QuitToMenuDontSave and
   the frontend's own starts), re-issued with the same GameModeConfig. patchcheck ok. If B dies with 0 client guests left, the
   guests are innocent and the next suspect is the rest of guest sync (TryCreateGroup / SpawnGuest prefixes).
+
+### Round 19e (2026-12-15 01:36-01:45): the hold works, the guests never leave
+
+- level-exit-leave (20261215-013603) and level-exit-coop (-013924) at PR 248: the purge ran on both paths (8 and 12 client
+  guests "destroyed", 5 and 7 of them not in CharacterManager), the switch was held 5 s, and every one of them was still in
+  the id directory; B died as before. So DestroyCharacter does nothing for these guests (never spawned: GuestSpawn refused
+  them). Whether they are the cause is still open.
+- New coop.cfg switches to split it: `guest_refuse=0` (client-range guests spawn normally and are removed as strays after
+  1.5 s, so they live a normal life) and `guest_block=0` (the client also generates its own guests; strays go). Runs:
+  level-exit-leave -Cfg guest_refuse=0, then -Cfg guest_block=0.
