@@ -539,3 +539,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
   already retried through SaveWaitTick; resyncs did not. This is also why the first resync "passed" earlier with no reload.
 - Fix: the host remembers the request (`Peer.ResyncAsked`) and `ResyncRetryTick` retries every second until the save is
   ready, giving up after SaveWaitSeconds. Test: `[lifecycle] ResyncWhileSaveNotReady` (fails without the fix).
+
+### Round 19j (2026-12-15 03:05-03:11): resyncs work; an applicant-pool resync froze the client for 91 s
+- Run J1 (level-exit-coop, PR 255): the host retried B's resync until its save was ready ("B's resync started after 1.0 s");
+  the in-place reload passed in 17.3 s and the digest matched. FAIL 14 only: B's main thread did not tick for 91.4 s, the
+  host dropped it after 30 s, and its next resync step found no session. B rejoined by itself and the rest passed.
+- The freeze began 3 s after the reload, at B's op applicant.resync: `Staff_PoolClear` (RemoveAllApplicants) hit at
+  03:08:21.4, the first `Staff_PoolAdd` 25.6 s later, the "pools resynced" line after that, and B asked again at once
+  (the freeze counted as time waited). Matches 2026-12-14 ("the client froze for minutes after" resyncs) and maybe C1's
+  125 s stall after a join. Why the game's RemoveApplicant/AddApplicant are this slow here is not known yet.
+- Change: applicant.full applies only the differences (keeps matching applicants, removes and adds the rest), times
+  each phase in its log line (SLOW over 1 s), and restarts the ask timer after applying. The pool fingerprint ignores
+  list order. Also seen: at the rejoin, the game said client GuestGroup_1099511630657 was "destroyed twice" (the direct
+  purge and the level teardown both destroy it), followed by 9 CharacterAppearance "Destroy hasn't been called" warnings.
