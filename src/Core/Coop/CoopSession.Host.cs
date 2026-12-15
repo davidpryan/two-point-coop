@@ -33,6 +33,7 @@ namespace TwoPointCoop.Core.Coop
             // SaveWait: host clock since this peer waits for a save of the host's new level that the game could not give at once
             // (-1: not waiting); it is neither Active nor Loading meanwhile and still sees the host as away. SaveRetryAt: next ask.
             public double SaveWait = -1, SaveRetryAt;
+            public double InStepAt = -1000, FirstDiffAt = -1000, HeldUntil = -1; public int Repeats; public string ResyncKeys;   // repeat-resync hold
             public double ResyncAsked = -1, ResyncRetryAt;   // a client asked for a resync that could not start yet (save not ready)
         }
 
@@ -526,7 +527,7 @@ namespace TwoPointCoop.Core.Coop
                 if (!StartLoad(p, false, true, true)) WaitForSave(p);
                 return;
             }
-            p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0;
+            p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0; p.InStepAt = _now;
             Say("player " + p.Index + " (" + p.Name + ") loaded and in step");
             _snap.ForceKey(p.Conn);
             SendHostState(p);
@@ -810,8 +811,9 @@ namespace TwoPointCoop.Core.Coop
         {
             if (!p.Active) return;
             string st = Wire.Get(v, "st");
-            if (st == "ok") { p.Mismatch = 0; return; }
+            if (st == "ok") { p.Mismatch = 0; p.HeldUntil = -1; return; }
             if (st != "diff") return;   // "skip": not comparable right now
+            if (p.Mismatch == 0 && p.HeldUntil < 0) p.FirstDiffAt = _now;
             p.Mismatch++;
             _mismatchKeys = v.Keys.Where(k => k.StartsWith("d.", StringComparison.Ordinal)).Select(k => k.Substring(2)).OrderBy(k => k, StringComparer.Ordinal).ToList();
             var lines = v.Where(kv => kv.Key.StartsWith("d.", StringComparison.Ordinal)).Select(kv => kv.Key.Substring(2) + ": " + kv.Value).OrderBy(x => x, StringComparer.Ordinal).ToList();
@@ -820,10 +822,37 @@ namespace TwoPointCoop.Core.Coop
             Say("desync with player " + p.Index + " (" + p.Name + ") #" + p.Mismatch + " at #" + Wire.Get(v, "seq") + ": " + Digestbuckets.Summary(lines) + " | " + string.Join("; ", lines.Take(6).ToArray()));
             if (p.Mismatch >= _o.DesyncLimit)
             {
-                Say("resyncing player " + p.Index + " after " + p.Mismatch + " mismatches");
-                RaiseNotice("Resyncing " + p.Name);
+                int n = p.Mismatch;
                 p.Mismatch = 0;
-                StartLoad(p, false);
+                string keys = string.Join(",", _mismatchKeys.ToArray());
+                if (p.HeldUntil >= 0)
+                {
+                    if (_now < p.HeldUntil && keys == p.ResyncKeys) return;   // still held: said so when the hold began
+                }
+                else
+                {
+                    bool repeat = keys == p.ResyncKeys && p.FirstDiffAt - p.InStepAt < _o.RepeatResyncWindow && p.InStepAt >= p.LastLoad;
+                    p.Repeats = repeat ? p.Repeats + 1 : 0;
+                    if (repeat)
+                    {
+                        double wait = Math.Min(_o.RepeatResyncMaxWait, _o.RepeatResyncWait * Math.Pow(2, p.Repeats - 1));
+                        p.HeldUntil = p.LastLoad + wait;
+                        if (_now < p.HeldUntil)
+                        {
+                            Say("player " + p.Index + " (" + p.Name + ") is out of step again " + (p.FirstDiffAt - p.InStepAt).ToString("0.0") + " s after its resync (" + keys
+                                + "): resync " + p.Repeats + " in a row did not help; the next automatic one waits " + (p.HeldUntil - _now).ToString("0") + " s");
+                            return;
+                        }
+                    }
+                }
+                p.HeldUntil = -1;
+                p.ResyncKeys = keys;
+                if (StartLoad(p, false))
+                {
+                    Say("resyncing player " + p.Index + " after " + n + " mismatches");
+                    RaiseNotice("Resyncing " + p.Name);
+                }
+                else Say("player " + p.Index + " (" + p.Name + ") needs a resync after " + n + " mismatches; it waits (last load " + (_now - p.LastLoad).ToString("0.0") + " s ago)");
             }
         }
 

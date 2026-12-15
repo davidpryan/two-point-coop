@@ -409,6 +409,8 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public int Saves;
     /// <summary>Called as a save starts (InternetTest: the host's game freezes for the save of a big hospital).</summary>
     public Action Saving;
+    /// <summary>Runs after each load (a test drifts the copy again).</summary>
+    public Action Loaded;
     /// <summary>The next this many SaveSnapshot calls answer null ("not ready yet", as Two Point Museum's asynchronous save does).</summary>
     public int PendingSaves;
     public byte[] SaveSnapshot()
@@ -471,6 +473,7 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
         }
         Locks.Clear();
         InLevelFlag = true; Loads++;
+        var loaded = Loaded; if (loaded != null) loaded();
         DecisionLog.Clear();
         Book.Clear(); Departures.Clear();
     }

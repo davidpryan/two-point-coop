@@ -21,6 +21,11 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Consecutive digest mismatches of one client before the host sends it a fresh snapshot.</summary>
         public int DesyncLimit = 3;
         public double MinResyncSeconds = 5;
+        /// <summary>A client out of step again with the same keys within this many seconds of finishing a resync load counts as a
+        /// resync that did not help. Live 2026-12-15 (Museum run R): the host resynced a client twice within 6 s for the same n.staff
+        /// difference and the client died in the second load. Each repeat holds the next automatic resync back: RepeatResyncWait
+        /// seconds after the last load, doubling up to RepeatResyncMaxWait. A client's own resync request is not held.</summary>
+        public double RepeatResyncWindow = 20, RepeatResyncWait = 30, RepeatResyncMaxWait = 300;
         /// <summary>How often the host looks for a change of its metagame progress (career/sandbox unlocks, kudosh, stars) to send to clients.</summary>
         public double MetaSeconds = 2;
         public double ActionSeconds = 10, LoadTimeoutSeconds = 120;
