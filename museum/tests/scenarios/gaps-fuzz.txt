@@ -1,0 +1,18 @@
+# Bisect for runs AG-AI: both copies exited silently (-36863, no dump) during or just after gaps-sweep, the last time at the
+# first hire of fuzz. This runs only those two suites on a fresh sandbox. A = host, B = client.
+log gaps-fuzz starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+
+include gaps-sweep
+include fuzz
+expect-no-resync allow=3
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
