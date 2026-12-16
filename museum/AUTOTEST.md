@@ -720,3 +720,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
   steps 301-303 time out waiting for the staff member on the cursor, the "conflicts" hire gives +2 staff on both copies, a
   fire (step 159) does not reach the client, and the client reloaded once around step 235.
 - Tip: an.py now takes the exception's thread; for a FailFast dump, read the CONTEXT record on the stack, not the stream's.
+
+### Round 19v (2026-12-15 19:00-19:25): X museum-all on bba0d94 (PR 274); the room copy works, the room move crashes
+- The copied room is built on both copies now (rooms 40702 and 40836, 61 items each, "initialised, has a visual").
+- The host died (0xC0000005, no dump) applying the client's room.move on the copied room (last line "host applied request
+  GameSpecific room.move from player 1", step 361). Reconcile set LocalPosition / SetParent on an area still registered in
+  its parent's tile data. Fix: Building.MoveArea follows the game's room cursor (pick up: DeregisterChildren, Deregister,
+  RebuildWalls(false), SetParent(null); place: SetParent(target), target.RefreshTileData, OnTilesChanged,
+  RefreshTileDataChildren, Register, RegisterChildren, InvalidateAllItemBounds), with trace notes "room move 1-5".
+- A 220 pass / 14 fail, B 290 / 24. Open: n.staff host 2 / client 1 right after both hired at once (first desync, then
+  resyncs all run); n.items off by one both ways (97 desync lines); +2 instead of +1 at conflicts 91, items 173, pairs 311;
+  host hire at 303 times out on the cursor; client n.loans no -1 at economy 123; client stuck Loading at 138/245/263/290;
+  n.campaigns, ev.sponsors, ev.adoptads "host has no value"; ev.auction 1/0. staff.sal never compared (client Loading).
+- Harness note: the Museum repo on the PC is D:\tpm-coop-test\repo; pass -Build after a pull.

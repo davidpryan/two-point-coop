@@ -305,23 +305,26 @@ namespace TpmCoop
             if (fa == null) { refuse = "no such room or area"; return false; }
 
             var tiles = BuildNet.Tiles(p.Tiles);
-            bool moved = false;
             var parent = BuildNet.Area(p.ParentId);
-            if (parent != null && (fa.ParentFloorArea == null || fa.ParentFloorArea.Pointer != parent.Pointer)) { fa.SetParent(parent, false); moved = true; }
-            if ((fa.LocalPosition - p.Lp).sqrMagnitude > 1e-6f) { fa.LocalPosition = p.Lp; moved = true; }
-            if (fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y) { fa.SetAnchor(p.Anchor); moved = true; }
+            bool reparent = parent != null && (fa.ParentFloorArea == null || fa.ParentFloorArea.Pointer != parent.Pointer);
+            bool moved = reparent || (fa.LocalPosition - p.Lp).sqrMagnitude > 1e-6f
+                || fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y;
             bool reshaped = tiles != null && !BuildNet.SameTiles(fa.TilesSelf, tiles);
-            if (reshaped) fa.TilesSelf = tiles;
-            try
+            if (moved)
             {
-                if (moved) fa.OnMoved();
-                if (moved || reshaped)
+                PatchTrace.Rearm("room move, area " + fa.ID);
+                MoveArea(fa, reparent ? parent : fa.ParentFloorArea, p, reshaped ? tiles : null);
+            }
+            else if (reshaped)
+            {
+                fa.TilesSelf = tiles;
+                try
                 {
                     fa.RefreshTileData(true, true, true, false, true, false);
                     fa.RebuildVisual(true, true, false, true, false);
                 }
+                catch (Exception ex) { CoopPlugin.Error("reshape area " + fa.ID, ex); }
             }
-            catch (Exception ex) { CoopPlugin.Error("reshape area " + fa.ID, ex); }
 
             ReconcileItems(fa, p, replay, true);
             if (moved) { try { fa.SyncItemsPositionWithGameObject(); } catch (Exception) { } }
@@ -333,6 +336,50 @@ namespace TpmCoop
                 a.Blob = final.ToBytes();
             }
             return true;
+        }
+
+        /// <summary>Moves a registered floor area the way the game's room cursor does. Run X: the host died (0xC0000005, no
+        /// dump) applying a client's room.move on a copied room; we had set LocalPosition/SetParent on an area that was still
+        /// registered in its parent's tile data. CursorModeRoomMove.OnBecomeActive (pick up): DeregisterChildren, Deregister,
+        /// RebuildWalls(false), SetParent(null, true). Place: SetParent(target, true), target.RefreshTileData(true, rest false),
+        /// OnTilesChanged(all false), RefreshTileDataChildren(true, false, false), Register, RegisterChildren,
+        /// InvalidateAllItemBounds (read from GameAssembly).</summary>
+        static void MoveArea(FloorAreaInstance fa, FloorAreaInstance target, RoomPlan p, GridArray<bool> tiles)
+        {
+            bool reg = false;
+            try
+            {
+                PatchTrace.Note("room move 1 pick up");
+                reg = fa.IsRegistered;
+                var old = fa.ParentFloorArea;
+                if (reg) { fa.DeregisterChildren(); fa.Deregister(); }
+                fa.RebuildWalls(false);
+                fa.SetParent(null, true);
+                if (old != null && (target == null || old.Pointer != target.Pointer)) old.RefreshTileData(true, false, false, false, false, false);
+
+                PatchTrace.Note("room move 2 place");
+                if (target != null) fa.SetParent(target, true);
+                fa.LocalPosition = p.Lp;
+                if (fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y) fa.SetAnchor(p.Anchor);
+                if (tiles != null) fa.TilesSelf = tiles;
+                fa.OnMoved();
+                if (target != null) target.RefreshTileData(true, false, false, false, false, false);
+                fa.OnTilesChanged(false, false, false, false);
+                fa.RefreshTileDataChildren(true, false, false);
+
+                PatchTrace.Note("room move 3 register");
+                if (reg) { fa.Register(); fa.RegisterChildren(); reg = false; }
+                fa.InvalidateAllItemBounds();
+                PatchTrace.Note("room move 4 visual");
+                fa.RefreshTileData(true, true, true, false, true, false);
+                fa.RebuildVisual(true, true, false, true, false);
+                PatchTrace.Note("room move 5 done");
+            }
+            catch (Exception ex)
+            {
+                CoopPlugin.Error("move area " + fa.ID, ex);
+                if (reg) { try { fa.Register(); fa.RegisterChildren(); } catch (Exception) { } }
+            }
         }
 
         /// <summary>Items: add the missing, move the misplaced, remove what the plan drops (Full) or lists (Removed).
