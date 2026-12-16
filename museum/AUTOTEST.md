@@ -706,3 +706,17 @@ copy protection. Possible causes, each with a check that needs no change to it:
   twice at the same spot and the client once ("short ... 1/2"). Where the host's second copies come from is still open.
 - Also seen: sum.salary about double on the client (25884/50473), n.staff off by one around staff-ops, ev.auction 1/0, and
   n.campaigns / ev.adoptads "host has no value".
+
+### Round 19u (2026-12-15 18:00-18:50): V and W museum-all on PRs 270-271
+- V: the host quit by itself (exit -36863, no dump, no log line) about 34 s after a host hire at defs-sweep step 240. Open.
+- W (3da2518): reached the room copy; the host died (coreclr+0x1d1fdd, 0xC0000005) right after "room plan 1 area". The dump's
+  saved fault context (CONTEXT record on the stack, found by its ContextFlags) puts the fault at
+  FloorAreaVisualWallOccluders.Rebuild+0x24d reading OwnerRoomInstance (FloorAreaInstance field 0xd8) as null, called from
+  RefreshTileData -> OnTilesChanged -> RebuildVisual -> FloorAreaVisualBuilding.RebuildWalls -> RebuildCorners ->
+  WallCorners.Build. With PR 270 the area had a visual, so the wall pass now ran before the RoomInstance existed.
+- Fix: Building.Create makes the RoomInstance first, then EnsureVisual / RefreshTileData / RebuildVisual (trace note
+  "room plan 1b visual").
+- Also seen: sum.salary about double on the client from the first staff check (staff.sal now lists each salary), hires at
+  steps 301-303 time out waiting for the staff member on the cursor, the "conflicts" hire gives +2 staff on both copies, a
+  fire (step 159) does not reach the client, and the client reloaded once around step 235.
+- Tip: an.py now takes the exception's thread; for a FailFast dump, read the CONTEXT record on the stack, not the stream's.
