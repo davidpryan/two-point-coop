@@ -110,6 +110,10 @@ namespace TpmCoop
             refuse = null;
             var r = GameIds.Room(Sys.L(a.Get("room")));
             if (r == null) { refuse = "no such room"; return false; }
+            // run AB: the host died a few seconds after a delete, in the delayed Room/Close of the same room: a close for a room
+            // that is being sold (or whose entity is gone) is refused
+            bool live = false; try { live = r.IsRegistered && TPS.Core.Entities.EntityManager.Exists(r.Entity); } catch (Exception) { }
+            if (!live) { refuse = "that room is being removed"; return false; }
             if (Sys.B(a.Get("open"))) r.Open(); else r.Close();
             return true;
         }
