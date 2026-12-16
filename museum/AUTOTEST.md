@@ -678,3 +678,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
   (format 2) carries a table of the host's items, rooms and plots by definition and place, and the client maps every object
   whose id differs once the level is up. Client requests and room plans now carry host ids (BuildNet.Id = HostId; item,
   area, room, plot, support, station, main and reno args use GameIds.Str).
+
+### Round 19s (2026-12-15 16:50-17:20): T museum-all on d36beca (PR 268): ids align; both copies die after the room copy
+- Id alignment works: each load maps 599 objects (261-266 same id), the host's counter jumps ~2150 per snapshot, nothing
+  sits in the host's free range any more, "is taken here" fell from 42 to 14 (staff, guest groups, items made at the edges).
+- 116 host objects are never found on the client after the 5th load (host n.items 934, client 818). The log gave no names;
+  it now lists up to 8 missing or short keys with the item definition's name.
+- Once (step 235) the client's reload brought up its OWN museum of the same level (30 rooms, 1276 items, 1 staff): the table
+  matched 0 of 979. Now the client asks for the host's save again when under a quarter of the host's objects match.
+- Both copies died in the same second (coreclr+0x1d1fdd, FailFast, 4th time) right after the host built the client's copied
+  room (61 items) and the client built it from the host's broadcast. No exception text, LogOutput lost the end, and the
+  first-call trace had long gone quiet. Building a room from a plan now re-arms the trace and notes each stage (area, items,
+  events, done), so the next run shows the last hook that ran.
+- Both copies also logged "Trying to place destroyed item ... Item_Door_Building_Museum_NH_Side_V1 Entity.Null" at 17:17:15.
