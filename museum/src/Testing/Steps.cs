@@ -162,6 +162,22 @@ namespace TpmCoop.Testing
                         d["rooms.open"] = open.ToString(Inv);
                         // one guard per key: run AM2 had ev.sponsors, ev.adoptads and n.campaigns missing on the host only (one
                         // throw skipped the rest); a failing key now reads "err:<type>" so the copies' reasons show in the log
+                        // which kinds of placed item differ when n.items drifts (run AN: the host resynced the client 5 times,
+                        // "out of step again after its resync (n.items)"): placed items by class, compared in the digest step logs
+                        Key(d, "items.kinds", () =>
+                        {
+                            var byKind = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                            var dir = TPS.Core.Entities.ManagedEntityDirectory._lookupLevel;
+                            if (dir == null) return null;
+                            foreach (var kv in dir)
+                            {
+                                var it = kv.Value != null ? kv.Value.TryCast<GameItemInstance>() : null;
+                                if (it == null || it.FloorArea == null) continue;
+                                string k = it.GetIl2CppType().Name;
+                                int cnt; byKind.TryGetValue(k, out cnt); byKind[k] = cnt + 1;
+                            }
+                            return string.Join(",", byKind.Select(kv => kv.Key + ":" + kv.Value).ToArray());
+                        });
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
