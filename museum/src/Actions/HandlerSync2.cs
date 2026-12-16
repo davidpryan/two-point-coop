@@ -240,20 +240,33 @@ namespace TpmCoop
                 def = Sys.Def<StaffJobDefinition>(Sys.L(a.Get("def")));
                 if (def == null) { refuse = "no such job definition"; return false; }
             }
-            var buf = EM.GetBuffer<EDBStaffJob>(e);
-            if (buf == null) { refuse = "no job buffer"; return false; }
-            return StaffCountRaw(buf, e, d, def, sched, out refuse);
+            // run AF: the host died in BufferHeader.SetCapacity (garbage header) from this op on gaps-sweep's $room: GetBuffer on
+            // an entity that is gone or has no EDBStaffJob buffer gives a bad header; and AddEntityJob may itself add to the
+            // buffer, so the header is fetched again after it
+            bool ok = false; try { ok = EM.Exists(e) && EM.HasComponent<EDBStaffJob>(e); } catch (Exception) { }
+            if (!ok) { refuse = "that has no staff jobs"; return false; }
+            return StaffCountRaw(e, d, def, sched, out refuse);
         }
 
         const int JobSize = 0x18, JobAlign = 8;
 
-        static unsafe bool StaffCountRaw(Unity.Entities.DynamicBuffer<EDBStaffJob> buf, Entity e, int d, StaffJobDefinition def, StaffWorkSchedule sched, out string refuse)
+        static unsafe bool Header(Entity e, out IntPtr hp, out int len, out int cap)
+        {
+            hp = IntPtr.Zero; len = cap = 0;
+            var buf = EM.GetBuffer<EDBStaffJob>(e);
+            Unity.Entities.BufferHeader* h = buf.m_Buffer;
+            if (h == null) return false;
+            hp = (IntPtr)h;
+            len = System.Runtime.InteropServices.Marshal.ReadInt32(hp, 8);
+            cap = System.Runtime.InteropServices.Marshal.ReadInt32(hp, 0xC);
+            return len >= 0 && cap >= 0 && len <= cap && cap < 4096;
+        }
+
+        static unsafe bool StaffCountRaw(Entity e, int d, StaffJobDefinition def, StaffWorkSchedule sched, out string refuse)
         {
             refuse = null;
-            Unity.Entities.BufferHeader* h = buf.m_Buffer;
-            if (h == null) { refuse = "no job buffer"; return false; }
-            IntPtr hp = (IntPtr)h;
-            int len = System.Runtime.InteropServices.Marshal.ReadInt32(hp, 8);
+            IntPtr hp; int len, cap;
+            if (!Header(e, out hp, out len, out cap)) { refuse = "bad job buffer"; CoopPlugin.Say("[coop] staff.count: bad job buffer (len " + len + ", cap " + cap + ")"); return false; }
             if (d < 0)
             {
                 if (len <= 0) { refuse = "no jobs to remove"; return false; }
@@ -265,9 +278,9 @@ namespace TpmCoop
             }
             var job = EDBStaffJob.Create(def, 0);
             sched.AddEntityJob(e, ref job);
-            int cap = System.Runtime.InteropServices.Marshal.ReadInt32(hp, 0xC);
+            if (!Header(e, out hp, out len, out cap)) { refuse = "bad job buffer after adding the job"; return false; }
             if (len + 1 > cap)
-                Unity.Entities.BufferHeader.EnsureCapacity(h, Math.Max(Math.Max(cap * 2, len + 1), 8), JobSize, JobAlign, Unity.Entities.BufferHeader.TrashMode.RetainOldData, false, 0);
+                Unity.Entities.BufferHeader.EnsureCapacity((Unity.Entities.BufferHeader*)hp, Math.Max(Math.Max(cap * 2, len + 1), 8), JobSize, JobAlign, Unity.Entities.BufferHeader.TrashMode.RetainOldData, false, 0);
             System.Runtime.InteropServices.Marshal.WriteInt32(hp, 8, len + 1);
             IntPtr p = Elements(hp) + len * JobSize;
             for (int i = 0; i < JobSize; i += 4) System.Runtime.InteropServices.Marshal.WriteInt32(p, i, 0);
