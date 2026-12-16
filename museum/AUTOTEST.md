@@ -873,3 +873,11 @@ copy protection. Possible causes, each with a check that needs no change to it:
   (EndProject with no project). PR 290 guards them: cafe needs EDBCafeFoodOptionSlot, spirit needs ECSpiritRoom, workshop
   cancel needs an active project, research end needs a running project. Every applied op is now traced to the flushed
   autotest log ("[coop] apply ...") so the last op before a silent death is visible.
+
+### Round 19ai (2026-12-16 02:40-02:44): AK1 gaps-fuzz on 4044e14 (PR 290)
+- B exited silently (-36863) 0.3 s after replaying gear.equip (staff 3477 onto plain exhibit 9) and gear.unequip
+  (ExhibitUtils.UnequipExhibitGear); the new apply trace named them. A lost B and ended too. PR 291: gear.equip/unequip need
+  ECExhibitGear on the item. The g-items refusals all showed as intended (dice, temple, analysis, ride, track ride, habitat,
+  tour, price, upgrade, temperature, enhancer).
+- Early in the run the first join was dropped ("the host could not save", retried and rejoined), then n.staff host 2 /
+  client 1 from the opening hires, with resyncs every 3 mismatches.
