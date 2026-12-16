@@ -153,6 +153,9 @@ namespace TpmCoop
                     refuse = (a.Kind == ActionKind.GameSpecific ? "op '" + a.Get("op") + "'" : a.Kind.ToString()) + " is not supported in Two Point Museum co-op yet";
                     return false;
                 }
+                // runs AG-AJ2: copies died silently (no dump, LogOutput's buffered tail lost); the flushed autotest log names
+                // each op before it runs, so the last line shows what was being applied
+                Testing.Bot.Trace("[coop] apply " + (replay ? "replay " : "") + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " from player " + a.Player);
                 bool ok = h(a, replay, out refuse);
                 if (!replay && Runner.IsHost && a.Player != LocalPlayer)   // a client's request: the logs showed nothing of it before
                     CoopPlugin.Say("[coop] host applied request " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " from player " + a.Player

@@ -861,3 +861,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Non-fatal on both at ~02:21: IndexOutOfRangeException in FinanceMenu_Sponsorship.RefreshData from Eco_SponsorAnswer.
 - n.items desync (host 813 / client 814) starts during pairs' simultaneous hires at max speed (between digests #440 and #447).
 - Still: hire stalls at n.staff 8 (303, 385/386), pairs 311 -2, resyncs, sum.salary, ev.* "host has no value", n.loans.
+
+### Round 19ah (2026-12-16 02:28-02:36): bisect AJ1 (fuzz alone) and AJ2 (gaps-fuzz) on 5d8d8bb
+- AJ1: fuzz alone ran to AUTOTEST DONE on both (A 18/1, B 18/0; 120 s fuzz, 71 + 60 actions). One FAIL: n.staff notices
+  from the host's second hire: B's replay of GameSpecific #14 failed "no such staff member" (the host's staff.jobs for the
+  new hire arrived before its hire.place, we think). PR 290: a staff.jobs replay for a staff member not here yet is retried
+  for ~300 frames instead of failing.
+- AJ2: A died silently (-36863) 0-2 s after gaps-sweep's g-rooms barrier, B lost the connection and quit 2 s later. The
+  g-rooms ops on plain room 4 that reached the game: room.spirit (SetThemeForRoom), cafe.menu/cafe.slot
+  (SetFoodOptionDefinitionInSlot on a non-cafe), workshop.cancel (RemoveProject with no project), AssignResearch end
+  (EndProject with no project). PR 290 guards them: cafe needs EDBCafeFoodOptionSlot, spirit needs ECSpiritRoom, workshop
+  cancel needs an active project, research end needs a running project. Every applied op is now traced to the flushed
+  autotest log ("[coop] apply ...") so the last op before a silent death is visible.

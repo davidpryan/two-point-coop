@@ -106,7 +106,7 @@ namespace TpmCoop
         {
             refuse = null;
             Entity room;
-            if (!Ent(a, "room", out room)) { refuse = "unknown cafe"; return false; }
+            if (!Ent(a, "room", out room) || !Has<EDBCafeFoodOptionSlot>(room)) { refuse = "not a cafe"; return false; }
             int slot = Sys.I(a.Get("slot"));
             var food = Sys.Def<CafeFoodOptionDefinition>(Sys.L(a.Get("food")));   // null = the slot was emptied
             CafeUtils.SetFoodOptionDefinitionInSlot(room, slot, food);
@@ -181,7 +181,7 @@ namespace TpmCoop
             refuse = null;
             var r = GameIds.Room(Sys.L(a.Get("room")));
             var t = SpiritRoomThemesUnlockTracker.Instance;
-            if (r == null || t == null) { refuse = "no such spirit room"; return false; }
+            if (r == null || t == null || !Has<ECSpiritRoom>(r.Entity)) { refuse = "not a spirit room"; return false; }
             t.SetThemeForRoom(r, new SpiritRoomThemeDefinitionID(Sys.L(a.Get("theme"))));
             return true;
         }
