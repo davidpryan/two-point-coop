@@ -162,6 +162,22 @@ namespace TpmCoop.Testing
                         d["rooms.open"] = open.ToString(Inv);
                         // one guard per key: run AM2 had ev.sponsors, ev.adoptads and n.campaigns missing on the host only (one
                         // throw skipped the rest); a failing key now reads "err:<type>" so the copies' reasons show in the log
+                        // which kinds of placed item differ when n.items drifts (run AN: the host resynced the client 5 times,
+                        // "out of step again after its resync (n.items)"): placed items by class, compared in the digest step logs
+                        Key(d, "items.kinds", () =>
+                        {
+                            var byKind = new SortedDictionary<string, int>(StringComparer.Ordinal);
+                            var dir = TPS.Core.Entities.ManagedEntityDirectory._lookupLevel;
+                            if (dir == null) return null;
+                            foreach (var kv in dir)
+                            {
+                                var it = kv.Value != null ? kv.Value.TryCast<GameItemInstance>() : null;
+                                if (it == null || it.FloorArea == null) continue;
+                                string k = it.GetIl2CppType().Name;
+                                int cnt; byKind.TryGetValue(k, out cnt); byKind[k] = cnt + 1;
+                            }
+                            return string.Join(",", byKind.Select(kv => kv.Key + ":" + kv.Value).ToArray());
+                        });
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
@@ -406,9 +422,12 @@ namespace TpmCoop.Testing
                 if (!c.State.ContainsKey("dropped"))
                 {
                     var cm = CursorManager.Instance;
-                    var pm = cm != null ? HirePlace.FindMode(cm, null, true) : null;
+                    var pm = cm != null ? HirePlace.FindMode(cm, c.Get<string>("key"), true) : null;
                     if (pm != null && (pm._exiting || HirePlace.Drop(pm, HirePlace.DropSpot(pm)))) c.State["dropped"] = true;   // retried each frame until accepted
                 }
+                // Our own staff member, by name: run AN, the host's first of two back-to-back hire steps passed when the client's
+                // hire landed (n.staff rose), with its own still on the cursor; the next press then lost that one (failed at 303/492).
+                if (c.State.ContainsKey("key") && HasStaff(c.Get<string>("key"))) return StepResult.Pass("hired " + c.Get<string>("key") + " (n.staff " + before + " -> " + staff + ")");
                 c.Note = "n.staff " + staff + ", was " + before + (c.State.ContainsKey("dropped") ? ", dropped" : ", waiting for the staff member on the cursor");
                 // Lost a race: another player is placing the applicant we pressed (run AM2, both copies pressed pool 0 idx 0 at
                 // once and the host refused ours). Pick another applicant instead of waiting out the timeout.
@@ -432,7 +451,7 @@ namespace TpmCoop.Testing
                     bool full = false; try { var jm0 = JobApplicantManager.Instance; full = jm0 != null && !jm0.CanSpawnMoreStaff; } catch (Exception) { }
                     return StepResult.Fail("the hire never reached the cursor in 20 s (n.staff " + staff + (full ? ", the museum cannot take more staff" : "") + "; " + HirePlace.CursorReport() + ")");
                 }
-                return staff > before ? StepResult.Pass("n.staff " + before + " -> " + staff) : StepResult.Pending;
+                return !c.State.ContainsKey("key") && staff > before ? StepResult.Pass("n.staff " + before + " -> " + staff) : StepResult.Pending;
             }
             var m = JobApplicantManager.Instance;
             if (m == null || m.Pools == null) { c.Note = "no JobApplicantManager"; return StepResult.Pending; }
@@ -452,6 +471,20 @@ namespace TpmCoop.Testing
             if (cap) return StepResult.Fail("the museum cannot take more staff (n.staff " + staff + ")");
             var cv = StaffExtras.FindUi<TPS.Game.UI.HireMenuCVUI>();
             if (cv == null) return StepResult.Fail("no HireMenuCVUI loaded");
+            {
+                // a hire left on the cursor by an earlier step goes down first (a new press would replace it), and a press waits
+                // up to 5 s for another cursor mode (room build in run AN) to finish
+                var cm = CursorManager.Instance;
+                var left = cm != null ? HirePlace.FindMode(cm, null, true) : null;
+                if (left != null) { if (!left._exiting) HirePlace.Drop(left, HirePlace.DropSpot(left)); c.Note = "dropping a hire left on the cursor"; return StepResult.Pending; }
+                string top = cm != null && cm._mode != null ? cm._mode.GetIl2CppType().Name : "";
+                if (top.Length > 0 && top != "CursorModeSelect")
+                {
+                    if (!c.State.ContainsKey("modeWait")) c.State["modeWait"] = c.Elapsed;
+                    if (c.Elapsed - c.Get<double>("modeWait") < 5) { c.Note = "waiting for the cursor to leave " + top; return StepResult.Pending; }
+                    Bot.Trace("[coop] hire step: pressing with the cursor in " + top);
+                }
+            }
             cv.OpenMenu(a);
             cv.OnHire();
             try { cv.CloseMenu(null); } catch (Exception) { }
@@ -460,6 +493,14 @@ namespace TpmCoop.Testing
             c.State["key"] = StaffSync.ApplicantKey(a);
             c.Note = "pressed Hire; n.staff " + staff;
             return StepResult.Pending;
+        }
+
+        static bool HasStaff(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return false;
+            try { var sm = StaffManager.Instance; if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null && StaffSync.StaffKey(st) == key) return true; }
+            catch (Exception) { }
+            return false;
         }
 
         /// <summary>"sell-item": sells the placed, sellable item with the lowest entity id (the same item on every copy, ids are

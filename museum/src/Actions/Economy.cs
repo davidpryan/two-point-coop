@@ -43,7 +43,16 @@ namespace TpmCoop
             HostOnly.On("sponsor.random", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateRandomOffer(r.F()); });
             HostOnly.On("sponsor.initial", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateInitialOffers(); });
             HostOnly.On("sponsor.bankrupt", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateBankruptcyOffer(r.F()); });
-            HostOnly.On("auction.start", (sub, r) => { var m = AuctionsManager.Instance; if (m != null) m.StartAuction(r.B()); });
+            HostOnly.On("auction.start", (sub, r) =>
+            {
+                var m = AuctionsManager.Instance;
+                if (m == null) { Testing.Bot.Trace("[coop] auction.start from the host: no AuctionsManager here"); return; }
+                bool first = r.B();
+                bool ok = m.StartAuction(first);
+                // run AN: the host had an auction running and this copy none (ev.auction host=1 here=0, then "no auction is
+                // running" on the accept): say whether the replayed start took
+                Testing.Bot.Trace("[coop] auction.start from the host (first=" + first + "): " + (ok && m.HasActiveAuction ? "running here" : "did NOT start here (returned " + ok + ", active " + m.HasActiveAuction + ")"));
+            });
         }
 
         // ---- loans

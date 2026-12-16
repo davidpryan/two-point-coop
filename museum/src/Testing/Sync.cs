@@ -113,6 +113,29 @@ namespace TpmCoop.Testing
         /// stream number. Others (balance, speed, paused) are host-mirrored and retried until they match.</summary>
         static bool StreamKey(string k) { return k.StartsWith("n.", StringComparison.Ordinal) || k == "ticket"; }
 
+        /// <summary>"Kind host/here" for each placed-item class whose count differs (items.kinds is "Class:n,...").</summary>
+        static string KindsDiff(string host, string here)
+        {
+            Func<string, Dictionary<string, int>> parse = t =>
+            {
+                var m = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var part in (t ?? "").Split(','))
+                {
+                    int c = part.LastIndexOf(':'); int n;
+                    if (c > 0 && int.TryParse(part.Substring(c + 1), out n)) m[part.Substring(0, c)] = n;
+                }
+                return m;
+            };
+            var h = parse(host); var m2 = parse(here);
+            var outp = new List<string>();
+            foreach (var k in new SortedSet<string>(h.Keys.Concat(m2.Keys), StringComparer.Ordinal))
+            {
+                int a, b; h.TryGetValue(k, out a); m2.TryGetValue(k, out b);
+                if (a != b) outp.Add(k + " " + a + "/" + b);
+            }
+            return outp.Count == 0 ? "same kinds" : string.Join(", ", outp.ToArray());
+        }
+
         public static StepResult SameDigest(StepCtx c)
         {
             var s = _session;
@@ -136,7 +159,10 @@ namespace TpmCoop.Testing
                     if (!mine.TryGetValue(k, out mv)) { diffs.Add(k + ": no value here"); continue; }
                     if (hv == mv) continue;
                     if (k == "balance" && tol > 0 && Math.Abs(Steps.Num(hv, 0) - Steps.Num(mv, 0)) <= tol) continue;
-                    diffs.Add(k + ": host=" + hv + " here=" + mv);
+                    string more = "";
+                    string hk, mk;
+                    if (k == "n.items" && _reply.TryGetValue("items.kinds", out hk) && mine.TryGetValue("items.kinds", out mk)) more = " (" + KindsDiff(hk, mk) + ")";
+                    diffs.Add(k + ": host=" + hv + " here=" + mv + more);
                 }
                 if (diffs.Count == 0) return StepResult.Pass("matches the host at #" + _replySeq + " (" + string.Join(",", keys) + ")");
                 c.Note = "differs: " + string.Join("; ", diffs.ToArray());
@@ -146,7 +172,7 @@ namespace TpmCoop.Testing
             if (c.Elapsed >= c.Get<double>("next") && !c.Get<bool>("asked"))
             {
                 c.State["asked"] = true; c.State["tries"] = c.Get<int>("tries") + 1;
-                s.SendScenario(new Dictionary<string, string> { { "k", "digreq" }, { "id", Wire.S(id) }, { "keys", string.Join(",", keys) } });
+                s.SendScenario(new Dictionary<string, string> { { "k", "digreq" }, { "id", Wire.S(id) }, { "keys", string.Join(",", keys) + (Array.IndexOf(keys, "n.items") >= 0 ? ",items.kinds" : "") } });
                 c.State["retry"] = c.Elapsed + 2;
             }
             else if (c.Get<bool>("asked") && _replyId != id && c.Elapsed >= c.Get<double>("retry")) c.State["asked"] = false;
