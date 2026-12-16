@@ -28,7 +28,7 @@ namespace TpmCoop
     public static class Snapshot
     {
         const int Magic = 0x314D5054;   // "TPM1"
-        const int Format = 2;   // 2: + the save's counter and the id table (IdAlign)
+        const int Format = 3;   // 2: + the save's counter and the id table (IdAlign); 3: + the sandbox settings (SandboxSync)
         public const string HostName = "coopsnap-host";
         public const string ClientName = "coopsnap";
 
@@ -128,6 +128,7 @@ namespace TpmCoop
             public long NextId;
             public long SaveNext;      // the counter in the save data (the joiner's load numbers new objects from here)
             public byte[] IdTable;     // IdAlign: the host's items, rooms and plots by place
+            public string SandboxSettings = "";
             public byte[] File;
         }
 
@@ -208,6 +209,7 @@ namespace TpmCoop
             w.Write(GameIds.Next);
             w.Write(_saveNext);
             var t = _table ?? new byte[0]; w.Write(t.Length); w.Write(t);
+            w.Write(SandboxSync.HostCapture() ?? "");
             w.Write(file.Length); w.Write(file);
             w.Flush();
             CoopPlugin.Say("[coop] snapshot: level " + levelId + " (" + levelName + "), save " + file.Length + " bytes, next id " + GameIds.Next);
@@ -270,6 +272,7 @@ namespace TpmCoop
                 p.NextId = r.ReadInt64();
                 p.SaveNext = r.ReadInt64();
                 int tn = r.ReadInt32(); p.IdTable = r.ReadBytes(tn);
+                p.SandboxSettings = r.ReadString();
                 int n = r.ReadInt32(); p.File = r.ReadBytes(n);
                 if (p.File.Length < MinSaveBytes) { why = "the host's save is empty or cut off (" + p.File.Length + " bytes); not loading it"; return null; }
                 if (p.File.Length != n) { why = "snapshot truncated"; return null; }
