@@ -691,3 +691,18 @@ copy protection. Possible causes, each with a check that needs no change to it:
   first-call trace had long gone quiet. Building a room from a plan now re-arms the trace and notes each stage (area, items,
   events, done), so the next run shows the last hook that ran.
 - Both copies also logged "Trying to place destroyed item ... Item_Door_Building_Museum_NH_Side_V1 Entity.Null" at 17:17:15.
+
+### Round 19t (2026-12-15 17:29-17:58): U museum-all on d477f1a (PR 269); the room-copy crash found in the dump
+- Both copies died ~6 s after the copied room was built, with no hook in between (trace: room plan 1-4 done, then only
+  per-frame hooks). Run T's host dump (58 MB, staged and read with python minidump): faulting thread stack
+  GameApp.Update -> GameModeSandbox.OnUpdate -> GameSystems.Update -> NavMesh.OnUpdate -> NavMeshInstanceData.OnUpdate ->
+  Level.AddToNavSources -> NavMeshUtils.AddToNavSources/AddFloorArea/AddFloor -> AddWallsUsingNavSourceMesh+0x29, which reads
+  FloorAreaInstance field 0xa8 (get_Visual) with no null check. Our Building.Create made the floor area with its
+  constructor and never ran Initialise/CreateVisual, so the next nav mesh rebuild (a few seconds later) hit a null Visual.
+  The access violation in game code ended in coreclr's FailFast because GameApp.Update runs under our patch.
+- Fix: Building.EnsureVisual runs Initialise (when Wallpaper is null) and CreateVisual (when Visual is null) on a floor area
+  we create, and logs what it had to do.
+- The 116 missing items are named now: landscape scenery (Item_Editor_Scenery_* trees, bins, block piles) that the host has
+  twice at the same spot and the client once ("short ... 1/2"). Where the host's second copies come from is still open.
+- Also seen: sum.salary about double on the client (25884/50473), n.staff off by one around staff-ops, ev.auction 1/0, and
+  n.campaigns / ev.adoptads "host has no value".
