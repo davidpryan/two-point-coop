@@ -291,6 +291,23 @@ namespace TpmCoop
             return null;
         }
 
+        /// <summary>For a hire step that timed out: the cursor's active mode, the stack, and whether a hire sits under another mode.</summary>
+        internal static string CursorReport()
+        {
+            try
+            {
+                var cm = CursorManager.Instance;
+                if (cm == null) return "no cursor manager";
+                string top = cm._mode != null ? cm._mode.GetIl2CppType().Name : "none";
+                var parts = new List<string>();
+                if (cm._modeStack != null) foreach (var mode in cm._modeStack) parts.Add(mode != null ? mode.GetIl2CppType().Name : "null");
+                var under = FindMode(cm, null, false);
+                return "cursor " + top + ", stack [" + string.Join(",", parts) + "]" + (under != null && under != FindMode(cm, null, true) ? ", a hire is under another mode" : "")
+                    + ", reserved " + _reserved.Count;
+            }
+            catch (Exception ex) { return "cursor report failed: " + ex.GetType().Name; }
+        }
+
         static bool Holds(CursorModePlaceCharacter m, string key)
         {
             if (m == null) return false;

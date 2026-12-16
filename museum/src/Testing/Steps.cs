@@ -406,12 +406,27 @@ namespace TpmCoop.Testing
                     if (pm != null && (pm._exiting || HirePlace.Drop(pm, HirePlace.DropSpot(pm)))) c.State["dropped"] = true;   // retried each frame until accepted
                 }
                 c.Note = "n.staff " + staff + ", was " + before + (c.State.ContainsKey("dropped") ? ", dropped" : ", waiting for the staff member on the cursor");
+                // Lost a race: another player is placing the applicant we pressed (run AM2, both copies pressed pool 0 idx 0 at
+                // once and the host refused ours). Pick another applicant instead of waiting out the timeout.
+                if (!c.State.ContainsKey("dropped") && staff <= before && c.State.ContainsKey("key"))
+                {
+                    var br = MuseumBridge.Instance;
+                    int by = HirePlace.ReservedBy(c.Get<string>("key"));
+                    int tries = c.Get<int>("tries", 0);
+                    if (br != null && by >= 0 && by != br.LocalPlayer && tries < 3 && c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 2)
+                    {
+                        Bot.Trace("[coop] hire step: player " + (by + 1) + " is placing " + c.Get<string>("key") + ", choosing another applicant");
+                        c.State.Remove("before"); c.State.Remove("pressedAt"); c.State.Remove("key");
+                        c.State["tries"] = tries + 1;
+                        return StepResult.Pending;
+                    }
+                }
                 // run AM2: 8 hires sat 120 s each waiting for a cursor that never came (about 16 minutes of the run); a hire
                 // reaches the cursor within a few seconds (a client's after the host's answer), so give up after 20 s
                 if (!c.State.ContainsKey("dropped") && staff <= before && c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 20)
                 {
                     bool full = false; try { var jm0 = JobApplicantManager.Instance; full = jm0 != null && !jm0.CanSpawnMoreStaff; } catch (Exception) { }
-                    return StepResult.Fail("the hire never reached the cursor in 20 s (n.staff " + staff + (full ? ", the museum cannot take more staff" : "") + ")");
+                    return StepResult.Fail("the hire never reached the cursor in 20 s (n.staff " + staff + (full ? ", the museum cannot take more staff" : "") + "; " + HirePlace.CursorReport() + ")");
                 }
                 return staff > before ? StepResult.Pass("n.staff " + before + " -> " + staff) : StepResult.Pending;
             }
@@ -438,6 +453,7 @@ namespace TpmCoop.Testing
             try { cv.CloseMenu(null); } catch (Exception) { }
             c.State["before"] = staff;
             c.State["pressedAt"] = c.Elapsed;
+            c.State["key"] = StaffSync.ApplicantKey(a);
             c.Note = "pressed Hire; n.staff " + staff;
             return StepResult.Pending;
         }
