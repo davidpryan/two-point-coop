@@ -117,8 +117,19 @@ namespace TpmCoop
         static readonly List<Action> _later = new List<Action>();
         public static void Later(Action a) { lock (_later) _later.Add(a); }
 
+        /// <summary>Frames seen by our GameApp.Update postfix (after the game's GameSystems.Update ran its delayed events).</summary>
+        public static int Frame;
+
+        /// <summary>Run after the game's delayed events of the next <paramref name="frames"/> frames have been processed.</summary>
+        public static void LaterFrames(int frames, Action a)
+        {
+            if (frames <= 1) { Later(a); return; }
+            Later(() => LaterFrames(frames - 1, a));
+        }
+
         internal static void RunLater()
         {
+            Frame++;
             Action[] todo;
             lock (_later) { if (_later.Count == 0) return; todo = _later.ToArray(); _later.Clear(); }
             Suppress++;
