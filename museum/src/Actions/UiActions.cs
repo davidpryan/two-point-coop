@@ -62,6 +62,15 @@ namespace TpmCoop
 
         internal static bool Ent(PlayerAction a, string key, out Entity e) { return GameIds.TryEntity(Sys.L(a.Get(key)), out e); }
 
+        /// <summary>The entity exists and has component T. Run AG/AH: the client exited silently (-36863, no dump) a second
+        /// after gaps-sweep sent ride/habitat/analysis ops for a plain exhibit: the game's static helpers (ECExhibitRide.
+        /// CloseRide, HabitatUtils.SetHabitatTheme, AnalysisRoomManager.RemoveExhibit, ...) assume the component is there.</summary>
+        internal static bool Has<T>(Entity e) where T : new()
+        {
+            try { return EntityManager.Exists(e) && EntityManager.HasComponent<T>(e); }
+            catch (Exception) { return false; }
+        }
+
         internal static string IdOf(Entity e) { return Sys.S(GameIds.HostIdOfEntity(e)); }
 
         /// <summary>Prefix body for a gated game method: true = let the game run. Only gates inside a player's menu handler.</summary>
@@ -134,7 +143,7 @@ namespace TpmCoop
         {
             refuse = null;
             Entity e;
-            if (!Ent(a, "item", out e)) { refuse = "no such ride"; return false; }
+            if (!Ent(a, "item", out e) || !Has<ECExhibitRide>(e)) { refuse = "not a ride"; return false; }
             bool force = Sys.B(a.Get("force"));
             if (Sys.B(a.Get("open"))) ECExhibitRide.OpenRide(e, force); else ECExhibitRide.CloseRide(e, force);
             return true;
@@ -144,7 +153,7 @@ namespace TpmCoop
         {
             refuse = null;
             Entity e;
-            if (!Ent(a, "item", out e)) { refuse = "no such ride"; return false; }
+            if (!Ent(a, "item", out e) || !Has<ECTrackRide>(e)) { refuse = "not a track ride"; return false; }
             TrackRideUtils.ResetTrackRide(e, Sys.B(a.Get("edit")));
             return true;
         }
@@ -162,7 +171,7 @@ namespace TpmCoop
         {
             refuse = null;
             Entity e;
-            if (!Ent(a, "item", out e)) { refuse = "no such exhibit"; return false; }
+            if (!Ent(a, "item", out e) || !Has<ECExhibitTemperatureControl>(e)) { refuse = "no temperature control"; return false; }
             ECExhibitTemperatureControl.Set(e, (EExhibitTemperature)Sys.I(a.Get("t")));
             return true;
         }
@@ -182,8 +191,10 @@ namespace TpmCoop
             refuse = null;
             Entity e;
             if (!Ent(a, "item", out e)) { refuse = "no such habitat"; return false; }
+            bool terr = Sys.B(a.Get("terr"));
+            if (terr ? !Has<ECTerrarium>(e) : !Has<ECHabitat>(e)) { refuse = terr ? "not a terrarium" : "not a habitat"; return false; }
             var id = new WildlifeThemeDefinitionID(Sys.L(a.Get("theme")));
-            if (Sys.B(a.Get("terr"))) TerrariumUtils.SetTerrariumTheme(e, id); else HabitatUtils.SetHabitatTheme(e, id);
+            if (terr) TerrariumUtils.SetTerrariumTheme(e, id); else HabitatUtils.SetHabitatTheme(e, id);
             return true;
         }
 
@@ -225,6 +236,7 @@ namespace TpmCoop
             Entity e;
             var m = AnalysisRoomManager.Instance;
             if (m == null || !Ent(a, "item", out e)) { refuse = "no such exhibit"; return false; }
+            if (!Has<ECExhibitAnalysis>(e)) { refuse = "that exhibit is not being analysed"; return false; }
             m.RemoveExhibit(e, true, false);
             return true;
         }
