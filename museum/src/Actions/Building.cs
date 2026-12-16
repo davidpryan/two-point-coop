@@ -158,6 +158,7 @@ namespace TpmCoop
         static bool ApplyEdit(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
+            if (a.Get("op") == "room.move") Testing.Bot.Trace("[coop] room.move " + (replay ? "replay" : "request") + " from player " + (a.Player + 1) + " area " + a.Get("area") + " done=" + a.Get("done"));
             if (BuildNet.AlreadyDone(a, replay)) return true;
             if (!replay && a.Get("reno") == "1") return Renovations.ApplyRequest(a, out refuse);   // Renovations.cs
             var p = RoomPlan.Read(a.Blob);
@@ -360,6 +361,12 @@ namespace TpmCoop
             try
             {
                 PatchTrace.Note("room move 1 pick up");
+                // run AD: deleting a room moved here crashed (BuildLogic.OnRoomClose read a bad buffer of the room's entity);
+                // the same room unmoved closed and sold fine. The room cursor raises FloorArea.BeingMoved at pick up and
+                // FloorArea.Moved after the drop, which let the game's systems rebuild what the move invalidates.
+                var oldParent = fa.ParentFloorArea;
+                try { var bm = new GameEvent.FloorArea.BeingMoved(); bm.FloorArea = fa; bm.OldParentFloorArea = oldParent; bm.NewParentFloorArea = target; GameEv.RaiseImmediate(bm); }
+                catch (Exception ex) { CoopPlugin.Error("room move: BeingMoved", ex); }
                 var ownRoom = fa.OwnerRoomInstance;
                 Testing.Bot.Trace("[coop] room move: area " + fa.ID + " entity " + fa.Entity.Index + ":" + fa.Entity.Version
                     + (ownRoom != null ? ", room " + ownRoom.ID + " entity " + ownRoom.Entity.Index + ":" + ownRoom.Entity.Version : ", no room"));
@@ -386,6 +393,8 @@ namespace TpmCoop
                 PatchTrace.Note("room move 4 visual");
                 fa.RefreshTileData(true, true, true, false, true, false);
                 fa.RebuildVisual(true, true, false, true, false);
+                try { var mv = new GameEvent.FloorArea.Moved(); mv.FloorArea = fa; mv.OldParentFloorArea = oldParent; mv.NewParentFloorArea = target; GameEv.RaiseImmediate(mv); }
+                catch (Exception ex) { CoopPlugin.Error("room move: Moved", ex); }
                 PatchTrace.Note("room move 5 done");
                 var r2 = fa.OwnerRoomInstance;
                 bool ex2 = false; try { ex2 = r2 != null && TPS.Core.Entities.EntityManager.Exists(r2.Entity); } catch (Exception) { }
