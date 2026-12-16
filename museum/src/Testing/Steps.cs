@@ -648,7 +648,15 @@ namespace TpmCoop.Testing
                 {
                     var ids = new List<long>();
                     var sm = StaffManager.Instance;
-                    if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) ids.Add(GameIds.HostId(st));
+                    // not someone already fired (run AT: staff-ops 157 fired 3510, which 151 had fired and was still walking out,
+                    // so both fires were refused as already leaving and n.staff -1 never came) nor a copy-only id
+                    if (sm != null && sm.Staff != null) foreach (var st in sm.Staff)
+                    {
+                        if (st == null) continue;
+                        long hid = GameIds.HostId(st);
+                        if (hid >= GameIds.ClientLocalBase || StaffSync.IsFired(hid)) continue;
+                        ids.Add(hid);
+                    }
                     ids.Sort();
                     int n = v == "$staff" ? 0 : 1;
                     return ids.Count > n ? ids[n].ToString(Inv) : null;
