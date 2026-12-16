@@ -739,7 +739,12 @@ copy protection. Possible causes, each with a check that needs no change to it:
   14,82 (want 26,88): the host applied the request only after the step had given up.
 - Both copies died (0xC0000005, no dump) at the delete step 365: the host in RoomInstance.Close -> SellBuilding ->
   ExecuteSellItem -> OnBalanceUpdated, the client in RoomInstance.Close for its own room.open open=0 on the same (copied,
-  moved) room. Run X died at the same step: its last LogOutput line (room.move) only lagged. Open; needs a dump.
+  moved) room. Run X died at the same step: its last LogOutput line (room.move) only lagged.
+- The dumps were in C:\Users\Admin\AppData\Local\CrashDumps (Windows' default; no LocalDumps key for TPM.exe). Host:
+  SellBuilding -> RoomInstance.Destroy -> DeregisterInternal -> EvictOccupants+0xee; client: delayed Room/Close ->
+  BuildLogic.OnRoomClose+0x12b. Both read a DynamicBuffer of the room's ECS entity (GetBuffer on Entity.Null: a garbage
+  pointer). Building.Create never called RoomInstance.CreateEntity, which CursorModeRoomBuild.CompleteBuildInternal calls
+  right after the constructor. Fixed; Create also logs a floor area or room left with no entity.
 - Salary: every client staff salary is exactly double (5427 / 10855, 5000 / 10000, 2520 / 5040). StaffUtils.CalculateSalary
   reads SandboxManager (IsSandboxGame), and the sandbox rules (SandboxSettings.SalaryMultiplier and the rest) live in the
   sandbox slot's settings file, not in the level save, so the joiner kept its own. Fix: snapshot format 3 carries the host's

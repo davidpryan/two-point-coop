@@ -228,6 +228,7 @@ namespace TpmCoop
                 if (fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y) fa.SetAnchor(p.Anchor);
                 fa.HasBeenPurchased = true;
                 fa.Register();
+                if (fa.Entity.Index == 0) { CoopPlugin.Say("[coop] floor area " + fa.ID + ": no ECS entity after Register; creating it"); fa.CreateEntity(); }
                 if (parent != null && !Contains(parent.OwnedFloorAreas, fa)) parent.AddOwnedFloorArea(fa);
             }
             catch (Exception ex) { CoopPlugin.Error("create floor area", ex); }
@@ -242,9 +243,15 @@ namespace TpmCoop
                     BuildNet.Bind(replay ? p.RoomId : 0, room);
                     try
                     {
+                        // run Y: both copies died deleting/closing a room made here: RoomInstance.EvictOccupants (sell) and
+                        // BuildLogic.OnRoomClose read a DynamicBuffer of the room's ECS entity, which was Entity.Null because
+                        // only CreateEntity (EntityFactory.CreateRoom + FloorAreaInstance.SetRoomInstance) makes it; the game's
+                        // CursorModeRoomBuild.CompleteBuildInternal calls it right after the constructor
+                        room.CreateEntity();
                         fa.OwnerRoomDefinition = rdef;
-                        fa.OwnerRoomInstance = room;
+                        if (fa.OwnerRoomInstance == null || fa.OwnerRoomInstance.Pointer != room.Pointer) fa.OwnerRoomInstance = room;
                         room.Register();
+                        if (room.Entity.Index == 0) CoopPlugin.Say("[coop] room " + room.ID + ": STILL NO ECS ENTITY after CreateEntity");
                     }
                     catch (Exception ex) { CoopPlugin.Error("create room", ex); }
                 }
