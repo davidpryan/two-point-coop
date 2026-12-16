@@ -68,6 +68,7 @@ namespace TpmCoop
             _latePatched = true;
             ActionRegistry.RegisterAll();   // also late: feature classes' static state may touch game types
             DigestCounts.Hook();   // item lists on an n.items mismatch
+            ItemRepair.Register();   // items.list: targeted item repair
             int ok = 0, failed = 0, skipped = 0, onDemand = 0;
             var cfg = CoopCfg.Current;
             foreach (var t in AccessTools.GetTypesFromAssembly(typeof(CoopPlugin).Assembly))

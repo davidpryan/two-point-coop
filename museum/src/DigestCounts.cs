@@ -59,6 +59,7 @@ namespace TpmCoop
             TwoPointCoop.Core.Coop.DigestDiffHook.OnDiff = (who, keys) =>
             {
                 if (keys == null || !keys.Contains("n.items")) return;
+                if (who == "host") ItemRepair.HostSend();   // targeted repair before the resync limit is reached (throttled)
                 float now = 0f;
                 try { now = unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { }
                 if (now - _dumpAt < 30f && now >= _dumpAt) return;
