@@ -31,6 +31,65 @@ namespace TpmCoop
 
         public static void Invalidate() { _dirty = true; }
 
+        static float _dumpAt = -100f;
+
+        /// <summary>Creatures counted at the last Compute (not in the session digest; the autotest digest shows it as n.creatures).</summary>
+        public static int Creatures;
+
+        /// <summary>Animals, fish, ghosts and birds are items whose numbers the simulation changes on each copy by itself (breeding,
+        /// deaths, escapes), so n.items leaves them out: a resync cannot fix a count the simulation moves again right after the
+        /// load (run AN: 5 resyncs for n.items, "out of step again after its resync"). [guess: creature items carry one of these
+        /// components; the n.items item dump marks them "~" to check]</summary>
+        internal static bool Creature(GameItemInstance it)
+        {
+            try
+            {
+                var e = it.Entity;
+                return UiActions.Has<ECWildlifeAnimal>(e) || UiActions.Has<ECFish>(e) || UiActions.Has<ECGhost>(e)
+                    || UiActions.Has<ECHabitatAnimal>(e) || UiActions.Has<ECTerrariumAnimal>(e) || UiActions.Has<ECAngryBird>(e);
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Run AN: the host resynced the client 5 times for n.items ("out of step again after its resync"). On an n.items
+        /// mismatch each copy writes its placed items (host id, class, definition; "*" = not added to the world yet) to the trace,
+        /// at most every 30 s, so the two lists name the exact extra items.</summary>
+        public static void Hook()
+        {
+            TwoPointCoop.Core.Coop.DigestDiffHook.OnDiff = (who, keys) =>
+            {
+                if (keys == null || !keys.Contains("n.items")) return;
+                float now = 0f;
+                try { now = unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { }
+                if (now - _dumpAt < 30f && now >= _dumpAt) return;
+                _dumpAt = now;
+                Testing.Bot.Trace("[coop] n.items differs (" + who + "): items here: " + ItemList());
+            };
+        }
+
+        internal static string ItemList()
+        {
+            var all = new List<string>();
+            try
+            {
+                var dir = ManagedEntityDirectory._lookupLevel;
+                if (dir != null)
+                    foreach (var kv in dir)
+                    {
+                        var it = kv.Value != null ? kv.Value.TryCast<GameItemInstance>() : null;
+                        if (it == null || it.FloorArea == null) continue;
+                        string def = "?";
+                        try { def = it.Definition != null ? it.Definition.name : "?"; } catch (Exception) { }
+                        bool inWorld = true;
+                        try { inWorld = it.AddedToWorld; } catch (Exception) { }
+                        all.Add(GameIds.HostId(it) + ":" + it.GetIl2CppType().Name + ":" + def + (inWorld ? "" : "*") + (Creature(it) ? "~" : ""));
+                    }
+            }
+            catch (Exception ex) { all.Add("error " + ex.GetType().Name); }
+            all.Sort(StringComparer.Ordinal);
+            return all.Count + " [" + string.Join(" ", all.ToArray()) + "]";
+        }
+
         public static void Write(IDictionary<string, string> d)
         {
             if (!Enabled || d == null) return;
@@ -53,7 +112,7 @@ namespace TpmCoop
             _cache.Clear();
             try
             {
-                int rooms = 0, items = 0;
+                int rooms = 0, items = 0, creatures = 0;
                 var dir = ManagedEntityDirectory._lookupLevel;
                 if (dir != null)
                     foreach (var kv in dir)
@@ -62,10 +121,11 @@ namespace TpmCoop
                         if (e == null) continue;
                         if (e.TryCast<RoomInstance>() != null) { rooms++; continue; }
                         var it = e.TryCast<GameItemInstance>();
-                        if (it != null && it.FloorArea != null) items++;
+                        if (it != null && it.FloorArea != null) { if (Creature(it)) creatures++; else items++; }
                     }
                 _cache["n.rooms"] = rooms.ToString(Inv);
                 _cache["n.items"] = items.ToString(Inv);
+                Creatures = creatures;
             }
             catch (Exception ex) { if (_errors++ < 3) CoopPlugin.Error("digest rooms/items", ex); }
             try
