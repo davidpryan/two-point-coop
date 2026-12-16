@@ -751,7 +751,21 @@ namespace TpmCoop
             var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (s == null) { refuse = "no such staff member"; return false; }
             s.GivePayrise();
+            if (!replay && Runner.IsHost) HostSalarySoon(s);   // a client's payrise: the host's result is the one every copy keeps
             return true;
+        }
+
+        /// <summary>Host: after a payrise, send the salary it produced as a silent SetSalary. Run AM2: a replayed payrise on the
+        /// client added 2205 more than the host's (the client runs career-mode salary rules, see HirePlace.HostSalary), so
+        /// sum.salary drifted by thousands after a few payrises.</summary>
+        internal static void HostSalarySoon(StaffInstance s)
+        {
+            if (s == null || !Runner.IsHost) return;
+            BuildNet.Later(() =>
+            {
+                try { if (GameIds.Staff(GameIds.HostId(s)) != null) Sys.Capture(ActionKind.SetSalary, "staff", Sys.S(GameIds.HostId(s)), "salary", Sys.S(s.Salary), "silent", "1"); }
+                catch (Exception ex) { CoopPlugin.Error("payrise: host salary", ex); }
+            });
         }
 
         // ================================================================ training
@@ -943,6 +957,7 @@ namespace TpmCoop
                 if (by >= 0 && br != null && by != br.LocalPlayer)
                 {
                     Ui.CoopUi.Toast("Another player is placing that applicant", ToastKind.Warn);
+                    Testing.Bot.Trace("[coop] hire of " + StaffSync.ApplicantKey(a) + " blocked here: player " + (by + 1) + " is placing it");
                     return false;
                 }
                 if (args == null)
@@ -957,6 +972,7 @@ namespace TpmCoop
                     return true;
                 }
                 bool skip = Sys.Capture(ActionKind.HireStaff, args);
+                Testing.Bot.Trace("[coop] hire press " + string.Join(",", args) + (skip ? ": request sent to the host" : ": hiring here"));
                 if (!skip && Runner.IsHost && br != null) HirePlace.Reserve(StaffSync.ApplicantKey(a), br.LocalPlayer);   // on our cursor until dropped
                 return !skip;
             }
@@ -1002,6 +1018,7 @@ namespace TpmCoop
             {
                 var ev = EventStash.TakeLast(__state, "Staff+Hire", "HireCompleted");
                 if (ev != null) StaffSync.HireQueued(__instance.JobApplicant, ev);
+                else if (Runner.IsHost && Sys.Active) Testing.Bot.Trace("[coop] hire: OnHire queued no Staff/Hire event here (applicant " + StaffSync.ApplicantKey(__instance.JobApplicant) + ")");
             }
             catch (Exception ex) { CoopPlugin.Error("hire create", ex); }
         }
@@ -1063,7 +1080,12 @@ namespace TpmCoop
             if (Runner.IsHost && Sys.Active) { Sys.SimDepth++; __state = true; }   // the nested SetSalary is part of this action
             return true;
         }
-        static void Finalizer(bool __state) { if (__state && Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer(StaffInstance __instance, bool __state)
+        {
+            if (!__state) return;
+            if (Sys.SimDepth > 0) Sys.SimDepth--;
+            StaffSync.HostSalarySoon(__instance);   // the host's own payrise: its resulting salary follows the broadcast
+        }
     }
 
     /// <summary>Rank recalculation and save restore set salaries as part of the simulation, not as a player action.</summary>
