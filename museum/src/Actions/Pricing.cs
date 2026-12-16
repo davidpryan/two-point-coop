@@ -31,7 +31,12 @@ namespace TpmCoop
                 refuse = null;
                 var cfg = Sys.Def<GeneralPricingConfig>(Sys.L(a.Get("cfg")));
                 Unity.Entities.Entity e;
-                if (cfg == null || !ManagedEntityDirectory.TryGetEntity(Sys.L(a.Get("item")), out e, false)) { refuse = "unknown item price"; return false; }
+                if (cfg == null || !GameIds.TryEntity(Sys.L(a.Get("item")), out e)) { refuse = "unknown item price"; return false; }
+                // run AG: the client exited silently (-36863) right after this op from gaps-sweep: the ids here were local
+                // ManagedEntityDirectory ids, so the client's replay could price some other entity; SetPrice on an entity
+                // without the component writes native memory unchecked
+                bool has = false; try { has = TPS.Core.Entities.EntityManager.Exists(e) && TPS.Core.Entities.EntityManager.HasComponent<ECIndividualPricing>(e); } catch (Exception) { }
+                if (!has) { refuse = "that has no price of its own"; return false; }
                 ECIndividualPricing.SetPrice(cfg, e, Sys.I(a.Get("price")));
                 return true;
             }));
@@ -40,7 +45,7 @@ namespace TpmCoop
                 refuse = null;
                 var food = Sys.Def<CafeFoodOptionDefinition>(Sys.L(a.Get("food")));
                 Unity.Entities.Entity e;
-                if (!ManagedEntityDirectory.TryGetEntity(Sys.L(a.Get("room")), out e, false)) { refuse = "unknown cafe"; return false; }
+                if (!GameIds.TryEntity(Sys.L(a.Get("room")), out e)) { refuse = "unknown cafe"; return false; }
                 CafeUtils.SetFoodOptionDefinitionInSlot(e, Sys.I(a.Get("slot")), food);
                 return true;
             }));
@@ -48,7 +53,8 @@ namespace TpmCoop
 
         internal static long IdOfEntity(Unity.Entities.Entity e)
         {
-            try { ManagedEntity me; return ManagedEntityDirectory.TryGetReference(e, out me) && me != null ? me.ID : 0; }
+            // host ids, as every other op (the handlers look them up with GameIds.TryEntity)
+            try { return GameIds.HostIdOfEntity(e); }
             catch (Exception) { return 0; }
         }
     }

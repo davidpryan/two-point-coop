@@ -20,7 +20,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit", "to-menu", "resync",
-            "hire", "sell-item", "act", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
+            "hire", "sell-item", "act", "pin", "unpin", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
