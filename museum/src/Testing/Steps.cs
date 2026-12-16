@@ -406,6 +406,13 @@ namespace TpmCoop.Testing
                     if (pm != null && (pm._exiting || HirePlace.Drop(pm, HirePlace.DropSpot(pm)))) c.State["dropped"] = true;   // retried each frame until accepted
                 }
                 c.Note = "n.staff " + staff + ", was " + before + (c.State.ContainsKey("dropped") ? ", dropped" : ", waiting for the staff member on the cursor");
+                // run AM2: 8 hires sat 120 s each waiting for a cursor that never came (about 16 minutes of the run); a hire
+                // reaches the cursor within a few seconds (a client's after the host's answer), so give up after 20 s
+                if (!c.State.ContainsKey("dropped") && staff <= before && c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 20)
+                {
+                    bool full = false; try { var jm0 = JobApplicantManager.Instance; full = jm0 != null && !jm0.CanSpawnMoreStaff; } catch (Exception) { }
+                    return StepResult.Fail("the hire never reached the cursor in 20 s (n.staff " + staff + (full ? ", the museum cannot take more staff" : "") + ")");
+                }
                 return staff > before ? StepResult.Pass("n.staff " + before + " -> " + staff) : StepResult.Pending;
             }
             var m = JobApplicantManager.Instance;
@@ -422,12 +429,15 @@ namespace TpmCoop.Testing
             }
             if (a == null) { c.Note = "no applicants yet in " + (want >= 0 ? "pool " + want : m.Pools.Count + " pool(s)"); return StepResult.Pending; }
             if (staff < 0) { c.Note = "no n.staff in the digest yet"; return StepResult.Pending; }
+            bool cap = false; try { cap = !m.CanSpawnMoreStaff; } catch (Exception) { }
+            if (cap) return StepResult.Fail("the museum cannot take more staff (n.staff " + staff + ")");
             var cv = StaffExtras.FindUi<TPS.Game.UI.HireMenuCVUI>();
             if (cv == null) return StepResult.Fail("no HireMenuCVUI loaded");
             cv.OpenMenu(a);
             cv.OnHire();
             try { cv.CloseMenu(null); } catch (Exception) { }
             c.State["before"] = staff;
+            c.State["pressedAt"] = c.Elapsed;
             c.Note = "pressed Hire; n.staff " + staff;
             return StepResult.Pending;
         }
