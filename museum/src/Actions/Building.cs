@@ -228,7 +228,6 @@ namespace TpmCoop
                 if (fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y) fa.SetAnchor(p.Anchor);
                 fa.HasBeenPurchased = true;
                 fa.Register();
-                if (fa.Entity.Index == 0) { CoopPlugin.Say("[coop] floor area " + fa.ID + ": no ECS entity after Register; creating it"); fa.CreateEntity(); }
                 if (parent != null && !Contains(parent.OwnedFloorAreas, fa)) parent.AddOwnedFloorArea(fa);
             }
             catch (Exception ex) { CoopPlugin.Error("create floor area", ex); }
@@ -266,6 +265,9 @@ namespace TpmCoop
                 EnsureVisual(fa);
                 fa.RefreshTileData(true, true, true, false, true, false);
                 fa.RebuildVisual(true, true, false, true, false);
+                // run Z: creating the area's entity right after Register died in FloorAreaECSUtils.RebuildTileBuffer (no tile
+                // grid yet); only once the tile data exists, and only if the game has not made it by then
+                if (fa.Entity.Index == 0) { CoopPlugin.Say("[coop] floor area " + fa.ID + ": no ECS entity after its tile data; creating it"); fa.CreateEntity(); }
             }
             catch (Exception ex) { CoopPlugin.Error("floor area visual", ex); }
 

@@ -141,6 +141,7 @@ namespace TpmCoop
             if (ap == null || c == null) return;
             string key = StaffSync.ApplicantKey(ap);
             Unreserve(key);
+            HostSalary(c.TryCast<StaffInstance>());
             if (_remoteDrops.Remove(key)) return;   // another player's hire landing here: they already sent it
             var args = Staff_Hire.StaffSync_Args(ap);
             if (args == null) return;   // an applicant in no shared pool (Twitch): local only
@@ -151,6 +152,21 @@ namespace TpmCoop
             all.AddRange(new[] { "x", Sys.S(p.x), "y", Sys.S(p.y), "z", Sys.S(p.z), "zone", Sys.S(zone) });
             all.AddRange(new[] { "app", StaffSync.Pack(ap) });
             Sys.Op("hire.place", all.ToArray());
+        }
+
+        /// <summary>A new hire's salary is the host's. The client joins in career mode (its game mode is GameModeCareer), so
+        /// StaffUtils.CalculateSalary there never reads the host's sandbox rules (SandboxManager does not exist on it): runs
+        /// R to Z, every client salary was double (exactly 2x, rounded from the same base). The host sends the salary it got
+        /// as a SetSalary (silent) right after the drop, so every copy ends with its value.</summary>
+        static void HostSalary(StaffInstance st)
+        {
+            if (st == null || !Runner.IsHost) return;
+            BuildNet.Later(() =>
+            {
+                // straight to the capture: the SetSalary intercept skips an unchanged salary
+                try { Sys.Capture(ActionKind.SetSalary, "staff", Sys.S(GameIds.HostId(st)), "salary", Sys.S(st.Salary), "silent", "1"); }
+                catch (Exception ex) { CoopPlugin.Error("hire: host salary", ex); }
+            });
         }
 
         static bool ApplyPlace(PlayerAction a, bool replay, out string refuse)

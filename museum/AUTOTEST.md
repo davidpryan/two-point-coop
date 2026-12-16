@@ -752,3 +752,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Also: the conflicts hire gives +2 on both copies with no refusal logged (maybe two different applicants: pools drift);
   hires 301/303 (host) and 239 (client) time out on the cursor; client n.staff -2 at 153 and 0 at 159; n.loans no -1 at 123;
   newest.id differs at 326 (host 19105, client 5568).
+
+### Round 19x (2026-12-15 20:14-20:39): Z museum-all on 5a42f28 (PRs 276, 277)
+- The host died at "room plan 1 area" building the client's copy: dump (CrashDumps) shows FloorAreaInstance.CreateEntity ->
+  AddECCursorSelectable -> FloorAreaECSUtils.RebuildTileBuffer -> GridArray.get_Item on a null grid. PR 277's fallback created
+  the area's entity right after Register, before any tile data. Now it runs after RefreshTileData/RebuildVisual, only if
+  the area still has no entity.
+- "sandbox settings (level up): no SandboxManager here yet" x13 on the client: the client plays the host's save in career
+  mode (GameModeCareer), so there is no SandboxManager and CalculateSalary never reads sandbox rules there. sum.salary still
+  off (host 29135 / client 39941). Fix: after every hire's drop the host sends the salary it got (SetSalary, silent), so
+  every copy ends with the host's value (HirePlace.HostSalary).
+- Same open list as Y: n.items off by one (382 desync lines), n.staff +1 after the conflicts hire, hire cursor stalls (239,
+  303), n.loans no -1 (123), ev.* "host has no value", ev.auction 1/0, client Loading during resyncs, and "room-plan needs a
+  co-op session" right after a resync (354).
