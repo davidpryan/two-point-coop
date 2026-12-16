@@ -705,7 +705,9 @@ namespace TpmCoop.Testing
             {
                 if (it == null || it.FloorArea == null || !it.AddedToWorld) continue;
                 long id = GameIds.HostId(it);
-                if (id <= 0) continue;
+                // run AQ: the client's own litter (local ids, 2^40 and up) was always its "newest" item (newest.id 169/174/190);
+                // simulation items and items only this copy has are not what the steps place
+                if (id <= 0 || id >= GameIds.ClientLocalBase || DigestCounts.Creature(it)) continue;
                 if (best == null || (newest ? id > bestId : id < bestId)) { best = it; bestId = id; }
             }
             return best;
