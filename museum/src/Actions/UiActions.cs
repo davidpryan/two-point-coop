@@ -204,6 +204,8 @@ namespace TpmCoop
             var item = GameIds.Item(Sys.L(a.Get("item")));
             var s = GameIds.Staff(Sys.L(a.Get("staff")));
             if (item == null || s == null) { refuse = "no such exhibit or staff member"; return false; }
+            // run AK1: the client exited silently (-36863) right after replaying gear.equip/gear.unequip for a plain exhibit
+            if (!Has<ECExhibitGear>(item.Entity)) { refuse = "that exhibit has no gear"; return false; }
             ExhibitUtils.EquipExhibitGear(item, s);
             return true;
         }
@@ -213,6 +215,7 @@ namespace TpmCoop
             refuse = null;
             var item = GameIds.Item(Sys.L(a.Get("item")));
             if (item == null) { refuse = "no such exhibit"; return false; }
+            if (!Has<ECExhibitGear>(item.Entity)) { refuse = "that exhibit has no gear"; return false; }
             ExhibitUtils.UnequipExhibitGear(item);
             return true;
         }
