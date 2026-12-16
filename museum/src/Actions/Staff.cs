@@ -711,7 +711,11 @@ namespace TpmCoop
             var sm = StaffManager.Instance;
             if (sm != null && sm.Staff != null)
                 foreach (var st in sm.Staff)
-                    if (st != null && StaffKey(st) == key && GameIds.HostOf(GameIds.Id(st)) == GameIds.Id(st) && GameIds.Find(hostId) == null) { Pair(hostId, st); return; }
+                    // runs AQ/AR: the host's hires come out one id above the host's here, so the host id is often taken by the
+                    // previous new staff member; requiring it free left the staff member unpaired when it was added before this
+                    // decision arrived (a local id at 2x salary, 3519 missing, firing it refused). An unmapped staff member with
+                    // this name is ours to pair whatever holds the id here: the map redirects the host id to it.
+                    if (st != null && StaffKey(st) == key && GameIds.HostOf(GameIds.Id(st)) == GameIds.Id(st) && (same == null || StaffKey(same) != key)) { Pair(hostId, st); return; }
             _expect[key] = hostId;
             if (_expect.Count > 64) _expect.Clear();
         }
