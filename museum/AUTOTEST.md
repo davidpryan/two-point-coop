@@ -941,3 +941,14 @@ copy protection. Possible causes, each with a check that needs no change to it:
   then swaps 3514/3515's salaries; sum.salary off at 138/245/305); n.staff -1 timeouts at 159/311; n.loans -1 at 123.
 - Fix: no room build push while anything is applied for the session; litter is left out of n.items like creatures;
   "hire same=1" (conflicts) presses the first applicant even if reserved.
+
+### Round 19ao (2026-12-16 11:09-11:28 PT): AQ museum-all on 5a30b5b (PR 300): host crash
+- The host died (0xC0000005, dump TPM.exe.28744-runAQ.dmp on the PC) at pairs 301: it had pressed its own hire (on its
+  cursor) and 48 ms later applied the client's hire.place, whose staff member's cursor mode went on top of the host's; the
+  drop landed, the host sent its SetSalary, then the crash. The two earlier "never reached the cursor" hires (218, 238)
+  had the same overlap.
+- Hire ids on the client: its own hires get local ids and pair on staff.hired (fine); the host's hires come out one id
+  above the host's (3514 -> 3515 ...), so staff.hired finds another staff member under that id until the pairing maps it.
+- Items: the client's newest item kept a local id at 169/174/190 and n.items +1/-1 never landed (173, 189).
+- Fix: another player's hire.place waits until this copy's cursor is free (select mode, no staff member being placed),
+  up to 120 s, then raises the hire and drops it as before.

@@ -24,7 +24,12 @@ namespace TpmCoop
     {
         const float ReserveSeconds = 180f, PlaceSeconds = 5f;
         sealed class Res { public int Player; public float At; }
-        sealed class Pending { public string Key; public unitycore::UnityEngine.Vector3 Pos; public int Zone; public float At; }
+        sealed class Pending
+        {
+            public string Key; public unitycore::UnityEngine.Vector3 Pos; public int Zone; public float At;
+            public bool Raised = true; public JobApplicant Ap; public long Nid; public PlayerAction A;   // deferred raise (busy cursor)
+        }
+        const float DeferSeconds = 120f;
         static readonly Dictionary<string, Res> _reserved = new Dictionary<string, Res>(StringComparer.Ordinal);
         static readonly List<Pending> _pending = new List<Pending>();
         static bool _tick;
@@ -207,12 +212,21 @@ namespace TpmCoop
                 Key = key, At = Sys.Now, Zone = Sys.I(a.Get("zone"), -1),
                 Pos = new unitycore::UnityEngine.Vector3(Sys.F(a.Get("x")), Sys.F(a.Get("y")), Sys.F(a.Get("z"))),
             };
-            long nid = replay ? StaffSync.TakeHostCounter(key) : 0;
-            using (nid > 0 ? GameIds.PinCounter(nid) : GameIds.Pin(a))
+            pend.Nid = replay ? StaffSync.TakeHostCounter(key) : 0;
+            pend.Ap = ap; pend.A = a;
+            // Run AQ: the host died (access violation) applying a client's hire.place while its own hire was on its cursor: the
+            // remote staff member's cursor mode went on top of ours, was dropped, and the stack under it broke. Another player's
+            // hire waits until this copy's cursor is free (back in select mode, no staff member being placed).
+            string busy = CursorBusy(cm);
+            if (busy != null)
             {
-                var e = new GameEvent.Staff.Hire(); e.JobApplicant = ap;
-                GameEv.RaiseImmediate(e);   // CharacterLogic.OnStaffHire: the StaffInstance (host's id) and its cursor mode
+                pend.Raised = false;
+                _pending.Add(pend);
+                if (!_tick) { _tick = true; Sys.OnTick(Tick); }
+                Testing.Bot.Trace("[coop] hire.place " + key + " from player " + (a.Player + 1) + ": waiting, this copy's cursor is busy (" + busy + ")");
+                return true;
             }
+            Raise(pend);
             if (!TryDrop(pend))
             {
                 _pending.Add(pend);
@@ -222,12 +236,56 @@ namespace TpmCoop
             return true;
         }
 
+        /// <summary>Why another player's new staff member cannot go onto this copy's cursor now, or null if it can.</summary>
+        static string CursorBusy(CursorManager cm)
+        {
+            try
+            {
+                string top = cm._mode != null ? cm._mode.GetIl2CppType().Name : "";
+                if (top.Length > 0 && top != "CursorModeSelect") return top;
+                if (FindMode(cm, null, false) != null) return "a staff member being placed";
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        static void Raise(Pending p)
+        {
+            p.Raised = true;
+            using (p.Nid > 0 ? GameIds.PinCounter(p.Nid) : GameIds.Pin(p.A))
+            {
+                var e = new GameEvent.Staff.Hire(); e.JobApplicant = p.Ap;
+                GameEv.RaiseImmediate(e);   // CharacterLogic.OnStaffHire: the StaffInstance (host's id) and its cursor mode
+            }
+            p.At = Sys.Now;   // PlaceSeconds for the drop counts from here
+        }
+
         static void Tick()
         {
             if (_pending.Count == 0) return;
             for (int i = _pending.Count - 1; i >= 0; i--)
             {
                 var p = _pending[i];
+                if (!p.Raised)
+                {
+                    var cm = CursorManager.Instance;
+                    if (cm == null || !(MuseumBridge.Instance != null && MuseumBridge.Instance.InLevel)) { _pending.RemoveAt(i); continue; }
+                    if (CursorBusy(cm) != null)
+                    {
+                        if (Sys.Now - p.At > DeferSeconds || Sys.Now < p.At)
+                        {
+                            _pending.RemoveAt(i);
+                            CoopPlugin.Say("[coop] hire.place " + p.Key + ": this copy's cursor stayed busy for " + DeferSeconds + " s; the staff member is not placed here");
+                        }
+                        continue;
+                    }
+                    string why;
+                    var ap = p.A != null ? StaffSync.FindApplicant(p.A, out why) : null;
+                    if (ap != null) p.Ap = ap;
+                    try { Raise(p); }
+                    catch (Exception ex) { CoopPlugin.Error("hire.place deferred raise", ex); _pending.RemoveAt(i); continue; }
+                    Testing.Bot.Trace("[coop] hire.place " + p.Key + ": cursor free, placing it now");
+                }
                 bool done = false;
                 try { done = TryDrop(p); } catch (Exception ex) { CoopPlugin.Error("hire.place drop", ex); done = true; }
                 if (done) { _pending.RemoveAt(i); continue; }
