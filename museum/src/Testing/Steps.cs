@@ -160,16 +160,14 @@ namespace TpmCoop.Testing
                         d["plots.building"] = building.ToString(Inv);
                         d["plots.owned"] = owned.ToString(Inv);
                         d["rooms.open"] = open.ToString(Inv);
-                        try
-                        {
-                            var tx = TemporaryExhibitManager.Instance; if (tx != null) d["ev.tempexhibit"] = tx.Offer != null ? "1" : "0";
-                            var au = AuctionsManager.Instance; if (au != null) d["ev.auction"] = au.HasActiveAuction ? "1" : "0";
-                            var vm = VisitorManager.Instance; if (vm != null && vm._schedules != null) d["ev.visits"] = vm._schedules.Count.ToString(Inv);
-                            var sp = SponsorshipManager.Instance; if (sp != null && sp.Offers != null) d["ev.sponsors"] = BuildNet.Enumerate(sp.Offers).Count().ToString(Inv);
-                            var mc = MarketingCampaignManager.Instance; if (mc != null && mc._campaigns != null) d["n.campaigns"] = mc._campaigns.Count.ToString(Inv);
-                            var ad = AnimalAdoptionManager.Instance; if (ad != null) d["ev.adoptads"] = ad.AdvertCount.ToString(Inv);
-                        }
-                        catch (Exception) { }
+                        // one guard per key: run AM2 had ev.sponsors, ev.adoptads and n.campaigns missing on the host only (one
+                        // throw skipped the rest); a failing key now reads "err:<type>" so the copies' reasons show in the log
+                        Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
+                        Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
+                        Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
+                        Key(d, "ev.sponsors", () => { var sp = SponsorshipManager.Instance; return sp == null ? null : sp.Offers == null ? "0" : BuildNet.Enumerate(sp.Offers).Count().ToString(Inv); });
+                        Key(d, "n.campaigns", () => { var mc = MarketingCampaignManager.Instance; return mc == null ? null : mc._campaigns == null ? "0" : mc._campaigns.Count.ToString(Inv); });
+                        Key(d, "ev.adoptads", () => { var ad = AnimalAdoptionManager.Instance; return ad == null ? null : ad.AdvertCount.ToString(Inv); });
                         var nw = PlacedItem(true);
                         if (nw != null)
                         {
@@ -184,6 +182,12 @@ namespace TpmCoop.Testing
                 return d;
             }
             catch (Exception ex) { return new Dictionary<string, string> { { "error", ex.Message } }; }
+        }
+
+        static void Key(Dictionary<string, string> d, string key, Func<string> get)
+        {
+            try { var v = get(); if (v != null) d[key] = v; }
+            catch (Exception ex) { d[key] = "err:" + ex.GetType().Name; }
         }
 
         public static string DigestLine()
