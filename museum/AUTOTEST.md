@@ -817,3 +817,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
   replay the client refuses.
 - Other FAILs as in AD: resyncs (161, 281, 350), sum.salary (141, 144, 245), "host has no value" for campaigns/adoptads/
   sponsors, hire stall at 301-303 (n.staff 6), n.staff +2 at conflicts 91, n.loans at 123.
+
+### Round 19ad (2026-12-15 23:36-23:59): AF museum-all on c82fea7 (PR 284); rooms suite passes its deletes
+- PR 284 held: both room deletes ran without a crash. A crashed later, at gaps-sweep's g-staff barrier: dump
+  TPM.exe.38076.runAF shows our managed code (coreclr frames under MonoBehaviourCallbackHooks.Update) calling
+  BufferHeader.EnsureCapacity -> SetCapacity on a garbage header: staff.count (HandlerSync2.StaffCountRaw) wrote the room's
+  EDBStaffJob buffer through a header it read before StaffWorkSchedule.AddEntityJob, and never checked the entity has the
+  buffer. Fix (PR 286): Exists + HasComponent<EDBStaffJob>, header re-read and sanity-checked after AddEntityJob.
+- room.move: the host's reconcile saw moved=True, but its final plan (sent to B) had the old spot: the game places a floor
+  area by its LocalAnchorGrid and the test only shifted LocalPosition. PR 285: the test shifts the anchor too.
+- rooms "both delete": B resolved $newroom after the host's delete arrived and deleted a second room (n.rooms -2).
+  PR 285: new pin/unpin steps; rooms.txt pins $newroom before the barrier.
+- Still open: resyncs (13 on A), doubled counts (n.staff +2 at 91, n.items +2 at 168, n.staff -2 at 311), sum.salary at
+  141, campaigns/adoptads/sponsors/auction digests, n.loans at 123, hire stall at 303.
