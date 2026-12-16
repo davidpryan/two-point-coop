@@ -157,6 +157,8 @@ namespace TpmCoop
                 if (!replay && Runner.IsHost && a.Player != LocalPlayer)   // a client's request: the logs showed nothing of it before
                     CoopPlugin.Say("[coop] host applied request " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " from player " + a.Player
                                    + (ok ? "" : ": refused (" + refuse + ")"));
+                if (replay && !ok)   // run AE: a replay the client could not apply left no trace at all
+                    Testing.Bot.Trace("[coop] replay " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " from player " + a.Player + " NOT applied: " + refuse);
                 return ok;
             }
             catch (Exception ex) { refuse = "threw: " + ex.Message; CoopPlugin.Error("apply " + a.Kind, ex); return false; }
