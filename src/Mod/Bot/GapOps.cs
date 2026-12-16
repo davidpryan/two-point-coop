@@ -1,0 +1,243 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using TH20;
+using TwoPointCoop.Mod.Bridge;
+
+namespace TwoPointCoop.Mod.Bot
+{
+    /// <summary>Steps for the paths no PC run had exercised (docs/GAPS-REVIEW.md, Sweep 16, T1-T9): the yearly review and its awards,
+    /// bankruptcy, tutorials, machine explosions and fires, course completion, research completion, career stars, patient deaths and
+    /// auto-promotion. Host-side steps run the game's own method, so the mod's chokepoint hooks send the decision exactly as a natural
+    /// outcome would; a client's copy of the step skips. [IL]: built from the 1.30.0 decompile, not yet run in the game.</summary>
+    internal static class GapOps
+    {
+        static Level Lv { get { return Game.Level; } }
+        static bool Host { get { return !GameBridge.ClientLive; } }
+        static bool On(string opt, bool cur)
+        {
+            string v = opt.ToLowerInvariant();
+            if (v.Length == 0) return cur;
+            return v == "on" || v == "1" || v == "true";
+        }
+
+        /// <summary>unattended [review=on|off] [bankrupt=on|off] [tutorials=on|off] (every copy): undo parts of
+        /// Ops.PrepareForUnattended, which turns the yearly review, bankruptcy and tutorials off for every run (T1, T2, T7).</summary>
+        public static StepResult Unattended(StepCtx c)
+        {
+            StepLine s = c.Line;
+            DebugVars.AllowYearlyReview.Value = On(s.Opt("review"), DebugVars.AllowYearlyReview.Value);
+            DebugVars.DisableBankruptcyFailure.Value = !On(s.Opt("bankrupt"), !DebugVars.DisableBankruptcyFailure.Value);
+            DebugVars.DisableTutorialMessages.Value = !On(s.Opt("tutorials"), !DebugVars.DisableTutorialMessages.Value);
+            return StepResult.Pass("yearly review " + (DebugVars.AllowYearlyReview.Value ? "on" : "off") + ", bankruptcy " +
+                (DebugVars.DisableBankruptcyFailure.Value ? "off" : "on") + ", tutorials " + (DebugVars.DisableTutorialMessages.Value ? "off" : "on"));
+        }
+
+        /// <summary>set-date month=&lt;0-11&gt; day=&lt;0-based, or negative from the month's end&gt; (every copy, while paused at a barrier): moves the calendar inside the
+        /// year (TimelineManager._month/_day, as the console's SetMonthOfYear/SetDayOfMonth do) so the year end comes within a few game days.
+        /// Day and month totals stay as they are, so the clock sync (which compares total days) sees no jump; every copy must run it.</summary>
+        public static StepResult SetDate(StepCtx c)
+        {
+            Level l = Lv; if (l == null || l.TimelineManager == null) return StepResult.Fail("not in a level");
+            var tm = l.TimelineManager;
+            int month = (int)c.Line.OptNum("month", tm.Month), day = (int)c.Line.OptNum("day", tm.Day);
+            if (month < 0 || month > 11) return StepResult.Fail("month must be 0-11");
+            int dim = GameDate.GetDaysInMonth(month);
+            if (day < 0) day += dim;   // day=-3: three days before the month ends
+            if (day < 0 || day >= dim) return StepResult.Fail("day must be 0-" + (dim - 1) + " for month " + month);
+            string before = tm.Day + "/" + tm.Month + "/" + tm.Year;
+            Refl.Set(tm, "_month", month); Refl.Set(tm, "_day", day);
+            return StepResult.Pass("calendar " + before + " -> " + tm.Day + "/" + tm.Month + "/" + tm.Year + " (day/month/year, 0-based; " +
+                tm.TotalGameDaysPassed + " days, " + tm.TotalGameYearsPassed + " years passed)" + (l.GameTime.IsPausedByUser ? "" : "; not paused: run it at a paused barrier"));
+        }
+
+        /// <summary>close-yearly-review [years=1] (every copy, needs unattended review=on): waits until this copy's yearly review popup
+        /// is up, then presses its close button (ViewYearlyReviewMenu.OnCloseMenuClicked: HospitalAwardsManager.ProcessEndOfYearAwardsSilently,
+        /// which calls DidWinAward and pays the awards). On a client the mod holds the popup until the host's award results arrive (AwardsHold),
+        /// so the wait covers the hold. Passes once TotalGameYearsPassed reached years= and the popup was closed; a popup that already moved
+        /// on to the overview's awards ceremony (its countdown ran out) is closed and logged.</summary>
+        public static StepResult CloseYearlyReview(StepCtx c)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!DebugVars.AllowYearlyReview.Value) return StepResult.Fail("the yearly review is off: run 'unattended review=on' first");
+            int years = (int)c.Line.OptNum("years", 1), now = l.TimelineManager.TotalGameYearsPassed;
+            var menu = l.HUD.FindMenu<ViewYearlyReviewMenu>();
+            if (menu != null && !menu.IsClosed() && !menu.IsClosing())
+            {
+                Refl.Call(menu, "OnCloseMenuClicked");
+                return StepResult.Pass("closed the yearly review of year " + now + " (awards processed silently)" + AwardsNote());
+            }
+            if (now >= years)
+            {
+                var overview = l.HUD.FindMenu<TH20.UI.OverviewMenu>();
+                if (overview != null && !overview.IsClosed() && !overview.IsClosing())
+                {
+                    string closed = Steps.ClosePauseTimeMenus();
+                    if (!overview.IsClosed()) overview.CloseMenuImmediately();
+                    return StepResult.Pass("the review had moved on to the overview (awards ceremony); closed " + (closed.Length > 0 ? closed : "OverviewMenu") + AwardsNote());
+                }
+            }
+            c.Note = "waiting for the yearly review popup (years passed " + now + ", want " + years + ")" + AwardsNote();
+            return StepResult.Pending;
+        }
+
+        static string AwardsNote()
+        {
+            var b = GameBridge.Instance;
+            if (b == null || b.Role != TwoPointCoop.Core.Coop.Role.Client) return "";
+            return "; host award results for year " + b.HostAwardsYear;
+        }
+
+        /// <summary>answer-message [choice] [like=text] (host or solo): waits for the message dialogue that holds the game superPaused
+        /// (a letter such as the foreclosure notice) and answers it with choice (default: its definition's default choice).</summary>
+        public static StepResult AnswerMessage(StepCtx c)
+        {
+            if (Lv == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (a client's dialogue follows the host's answer)");
+            string title = Steps.OpenMessageTitle(), like = c.Line.Opt("like");
+            if (title.Length == 0 || (like.Length > 0 && title.IndexOf(like, StringComparison.OrdinalIgnoreCase) < 0))
+            {
+                c.Note = "waiting for a message dialogue" + (like.Length > 0 ? " like '" + like + "'" : "") + (title.Length > 0 ? " (open: '" + title + "')" : "");
+                return StepResult.Pending;
+            }
+            int choice; if (!int.TryParse(c.Line.Arg(0), out choice)) choice = -1;
+            return StepResult.Pass("answered " + Steps.AnswerOpenMessage(choice));
+        }
+
+        /// <summary>break-item [ItemDefName|any] [level=100] (host): wears a machine down (RoomItem.MaintenanceLevel.SetValue with
+        /// callbacks). Past ItemSetOnFireThreshold it catches fire ("ifire"); at 100 it explodes ("iexpl") and becomes a wreck ("iwreck"),
+        /// all through RoomItemFlammableComponent's own callbacks, which the mod's hooks report (T3).</summary>
+        public static StepResult BreakItem(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (breakdowns are the host's decision)");
+            string want = s.Arg(0, "any");
+            float level = (float)s.OptNum("level", 100);
+            RoomItem pick = null;
+            foreach (Room r in GameBridge.SyncedRooms(l.WorldState, l))
+            {
+                foreach (RoomItem it in r.FloorPlan == null ? new List<RoomItem>() : r.FloorPlan.Items.ToList())
+                {
+                    if (it == null || it.MaintenanceLevel == null || it.GetComponent<RoomItemFlammableComponent>() == null) continue;
+                    if (want != "any" && Defs.Name(it.Definition).IndexOf(want, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                    pick = it; break;
+                }
+                if (pick != null) break;
+            }
+            if (pick == null) return Steps.Waiting(s, "no flammable machine" + (want != "any" ? " like '" + want + "'" : "") + " in a built room");
+            float before = pick.MaintenanceLevel.Value();
+            int id = GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(pick);
+            pick.MaintenanceLevel.SetValue(level, true);
+            var fl = pick.GetComponent<RoomItemFlammableComponent>();
+            return StepResult.Pass(Defs.Name(pick.Definition) + " net=" + id + " wear " + before.ToString("0", CultureInfo.InvariantCulture) + " -> " +
+                level.ToString("0", CultureInfo.InvariantCulture) + (fl != null && fl.IsOnFire ? ", on fire" : ""));
+        }
+
+        /// <summary>kill-patient (host): Patient.Death on the first live patient (the game's own death; the mod's "pdeath" decision tells
+        /// the clients, T8).</summary>
+        public static StepResult KillPatient(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (deaths are the host's decision)");
+            Patient p = l.CharacterManager.Patients.FirstOrDefault(x => x != null && x.CurrentMode != Patient.Mode.Dead && x.CurrentMode != Patient.Mode.RageQuit);
+            if (p == null) return Steps.Waiting(s, "no live patient");
+            int id = GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(p);
+            Refl.Call(p, "Death");
+            return StepResult.Pass("patient net=" + id + " " + p.Name + ": mode now " + p.CurrentMode);
+        }
+
+        /// <summary>finish-training (host): the first pupil of a running course gains the course's qualification at once
+        /// (Staff.IncreaseLearning with the full points, what the training room does each frame); the mod's "squal" completes it on the
+        /// clients, who hold their copy just under the total until then (T4).</summary>
+        public static StepResult FinishTraining(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (course completion is the host's decision)");
+            foreach (Room r in GameBridge.SyncedRooms(l.WorldState, l))
+            {
+                var logic = r.GetComponent<RoomLogicTrainingRoom>();
+                if (logic == null || logic.Qualification == null || logic.Pupils == null) continue;
+                foreach (Staff p in logic.Pupils.ToList())
+                {
+                    QualificationSlot slot = GameBridge.QualSlot(p, logic.Qualification);
+                    if (slot == null || slot.IsComplete()) continue;
+                    bool done = p.IncreaseLearning(logic.Qualification, logic.Qualification.TrainingPoints);
+                    return StepResult.Pass("pupil net=" + (GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(p)) + " " + Defs.Name(logic.Qualification) + ": complete " + done);
+                }
+            }
+            return Steps.Waiting(s, "no pupil in a running course (train-staff first; the pupil may still be walking to the desk)");
+        }
+
+        /// <summary>finish-research (host): ResearchManager.CompleteResearchProject on the first assigned, unfinished project (what the
+        /// research room calls when the points are in); the mod's "research" decision completes it on the clients (T5).</summary>
+        public static StepResult FinishResearch(StepLine s)
+        {
+            Level l = Lv; if (l == null || l.ResearchManager == null) return StepResult.Fail("not in a level with research");
+            if (!Host) return StepResult.Skip("host-side step (research completion is the host's decision)");
+            ResearchProject pick = l.ResearchManager.GetAllProjectsForLevel(l).FirstOrDefault(p => p != null && !p.IsComplete() && p.Assigned != null && p.Assigned.Count > 0);
+            if (pick == null) return Steps.Waiting(s, "no assigned research project (research select first)");
+            string name = Defs.Name(pick.Definition);
+            l.ResearchManager.CompleteResearchProject(pick);
+            return StepResult.Pass("completed research " + name + " (complete " + pick.IsComplete() + ")");
+        }
+
+        /// <summary>award-star [index=0] (host, career levels): Metagame.AwardStar as the level script's goals do; the mod's "star" decision
+        /// awards it on the clients (T6). Skips in a sandbox, which has no hospital record.</summary>
+        public static StepResult AwardStar(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (stars are the host's decision)");
+            if (l.App.GameMode is GameModeSandbox || l.Metagame == null) return StepResult.Skip("not a career level (no star record)");
+            int idx = (int)s.OptNum("index", 0);
+            var rec = l.Metagame.GetHospitalRecord(l.Config, true);
+            if (rec == null) return StepResult.Skip("this metagame has no record of the level");
+            if (rec.HasStarBeenAwarded(idx)) return StepResult.Pass("star " + idx + " was already awarded");
+            l.Metagame.AwardStar((MetagameHospitalRecord.StarIndex)idx, l.Config, false);
+            return StepResult.Pass("awarded star " + idx + " for " + l.Config.UniqueId);
+        }
+
+        /// <summary>auto-promote [StaffType] (host): a fully trained staff member reaches the rank's maximum XP and Staff.AutoPromote runs
+        /// (what ReadyForPromotion does under the StaffPromotion policy); the mod's "autopromote" decision promotes it on the clients (T9).</summary>
+        public static StepResult AutoPromote(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (auto-promotion is the host's decision)");
+            string type = s.Arg(0, "any");
+            Staff st = l.CharacterManager.StaffMembers.FirstOrDefault(x => x != null && x.IsFullyTrained && x.Rank < 4 && x.RankDefinition != null &&
+                (type == "any" || x.Definition._type.ToString().Equals(type, StringComparison.OrdinalIgnoreCase)));
+            if (st == null) return StepResult.Skip("no fully trained staff member below the top rank" + (type != "any" ? " of type " + type : "") + " (every qualification slot full and complete)");
+            int before = st.Rank;
+            if (!st.HasMaxXP && st.XP != null) st.XP.SetValue(st.RankDefinition.MaximumXP, true);
+            if (st.Rank == before) st.AutoPromote();
+            return StepResult.Pass(st.Definition._type + " net=" + (GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(st)) + " rank " + before + " -> " + st.Rank);
+        }
+        /// <summary>Text digest keys for the gap paths: "stars" (the star indexes this copy's metagame awarded for the running level;
+        /// career only) and "research-done" (the completed research projects of the level, by definition name).</summary>
+        public static bool TryDigest(string key, out string text)
+        {
+            text = null;
+            Level l = Lv; if (l == null) return false;
+            switch (key.ToLowerInvariant())
+            {
+                case "stars":
+                {
+                    var rec = l.Metagame == null || l.App.GameMode is GameModeSandbox ? null : l.Metagame.GetHospitalRecord(l.Config, true);
+                    if (rec == null) { text = "none"; return true; }
+                    var won = new List<string>();
+                    for (int i = 0; i < 3; i++) if (rec.HasStarBeenAwarded(i)) won.Add(i.ToString(CultureInfo.InvariantCulture));
+                    text = string.Join(",", won.ToArray());
+                    return true;
+                }
+                case "research-done":
+                {
+                    if (l.ResearchManager == null) { text = "none"; return true; }
+                    var done = l.ResearchManager.GetAllProjectsForLevel(l).Where(p => p != null && p.IsComplete()).Select(p => Defs.Name(p.Definition)).OrderBy(x => x, StringComparer.Ordinal).ToArray();
+                    text = string.Join(",", done);
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+}

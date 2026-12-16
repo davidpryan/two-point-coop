@@ -87,6 +87,9 @@ FORCE_STEP = {
     "seed-letter": ["letter"], "hire": ["applicant", "applicant.remove"], "fill-applicants": ["applicant"], "reject-applicant": ["applicant.remove"],
     "build-room": ["roomid"], "edit-room": ["rlimbo"], "close-level-message": ["lsmsg"], "challenge-answer": ["staffch"],
     "start-challenge": ["challenge", "chstate", "chend"],
+    # gap steps (src/Mod/Bot/GapOps.cs, docs/GAPS-REVIEW.md Sweep 16)
+    "finish-training": ["squal"], "finish-research": ["research"], "auto-promote": ["autopromote"], "kill-patient": ["pdeath"],
+    "break-item": ["ifire", "iexpl", "iwreck"], "close-yearly-review": ["awards"], "award-star": ["star"],
 }
 # start-challenge argument -> the extra domain that challenge type decides
 FORCE_CHALLENGE = {"VIP": "vip", "Horde": "horde", "Epidemic": "infect", "RacoonAttack": "racoon", "Ghosts": "ghost",
@@ -95,10 +98,9 @@ FORCE_CHALLENGE = {"VIP": "vip", "Horde": "horde", "Epidemic": "infect", "Racoon
 UNCOUNTED = {"patient", "despawn", "applicant", "applicant.remove", "challenge", "letter", "letter.rm", "lsmsg", "roomid"}
 DOM_NOTES = {
     "alienfx": "aliens (DLC; the PC test copies have no DLC)", "ttunnel": "time tunnel rooms (DLC)", "ambpat": "player ambulances (DLC)",
-    "qualify": "dead: nothing emits it (training completion is 'squal'); remove or wire up",
-    "star": "career levels only (a star awarded)", "awards": "yearly review; the bot turns the yearly review screen off (Ops.PrepareForUnattended)",
+    "star": "career levels only (a star awarded)", "awards": "yearly review; off in every run unless a scenario runs 'unattended review=on' (coop-gaps)",
     "iexpl": "a broken machine left unrepaired explodes", "iwreck": "the wreck an explosion leaves", "ifire": "item fires",
-    "tdrop": "a trainee dropped from a course", "squal": "a course completes", "autopromote": "auto-promotion policy",
+    "tdrop": "a trainee dropped when a training room loses a desk (no bot step yet)", "squal": "a course completes", "autopromote": "auto-promotion policy",
     "research": "a research project completes", "rpick": "a random research reward (objective/challenge reward without a project)",
     "pdeath": "a patient dies", "ptreat": "treatment outcome",
 }

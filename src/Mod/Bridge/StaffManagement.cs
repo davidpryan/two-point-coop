@@ -18,8 +18,8 @@ namespace TwoPointCoop.Mod.Bridge
     //   RejectApplicant  a client's reject in the hire menu; the host removes the applicant and emits applicant.remove itself
     //   StaffBreak       the inspector's break button (work / cancel / break), a request like fire
     //   StaffOutfit      customisation option of one staff member or of a whole type, optimistic
-    // Host decisions (sim pattern, src/Mod/Bridge/Sim): "autopromote" (Staff.AutoPromote) and "qualify" (training completion,
-    // Staff.IncreaseLearning). Clients block the local outcome and apply the host's.
+    // Host decisions (sim pattern, src/Mod/Bridge/Sim): "autopromote" (Staff.AutoPromote); training completion is
+    // "squal" (Objectives.cs). Clients block the local outcome and apply the host's.
 
     public sealed partial class GameBridge
     {
@@ -289,7 +289,7 @@ namespace TwoPointCoop.Mod.Bridge
 
         // ---- host decisions: auto-promote and training completion -----------------------------------------------------------------
 
-        internal const string DomAutoPromote = "autopromote", DomQualify = "qualify";
+        internal const string DomAutoPromote = "autopromote";
 
         /// <summary>Client: a staff decision of the host. False for a domain that is not ours.</summary>
         internal bool ApplyStaffDecision(string domain, byte[] payload)
@@ -297,7 +297,6 @@ namespace TwoPointCoop.Mod.Bridge
             switch (domain)
             {
                 case DomAutoPromote: ApplyAutoPromoteDecision(payload); return true;
-                case DomQualify: ApplyQualifyDecision(payload); return true;
                 default: return false;
             }
         }
@@ -313,31 +312,6 @@ namespace TwoPointCoop.Mod.Bridge
             s.Promote(salary);   // runs under Nested (Bridge_PromoteScope): its SetSalary is not sent back
             Sim.Counters.Applied(DomAutoPromote);
             Log.Write("BRIDGE sim: staff net=" + id + " auto-promoted to rank " + s.Rank + " (host)");
-        }
-
-        // qualify: staff NetId, qualification definition name
-        void ApplyQualifyDecision(byte[] payload)
-        {
-            var r = new R(payload);
-            int id = r.I(); string defName = r.S();
-            Staff s = Find<Staff>(id);
-            var def = Defs.Find<QualificationDefinition>(defName);
-            if (s == null || def == null) { Sim.Counters.Skipped(DomQualify); return; }
-            QualificationSlot slot = s.Qualifications.FirstOrDefault(q => q.Definition == def);
-            if (slot == null || slot.IsComplete()) { Sim.Counters.Skipped(DomQualify); return; }
-            if (!s.IncreaseLearning(def, def.TrainingPoints)) { Sim.Counters.Skipped(DomQualify); return; }   // the apply flag keeps our block off
-            Staff teacher = null;
-            foreach (Room room in SyncedRooms(Game.WorldState, Game.Level))
-            {
-                var logic = room.GetComponent<RoomLogicTrainingRoom>();
-                if (logic == null || logic.Pupils == null || !logic.Pupils.Contains(s)) continue;
-                teacher = logic.Teacher;
-                Refl.Call((RoomLogicTrainingRoom)logic, "RemovePupil", s);
-                room.OnUnitProcessed();
-                break;
-            }
-            Game.Level.CharacterEvents.OnStaffQualificationComplete.InvokeSafe(s, def, teacher);
-            Sim.Counters.Applied(DomQualify);
         }
     }
 
@@ -512,8 +486,8 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
-    // Training completion is host-decided by Bridge_SimQualification in Objectives.cs ("squal" decision); the "qualify"
-    // domain here is kept for compatibility but nothing emits it.
+    // Training completion is host-decided by Bridge_SimQualification in Objectives.cs ("squal" decision). The old "qualify"
+    // domain (nothing emitted it) was removed in sweep 16 (T11).
 
     [HarmonyPatch] static class Bridge_StaffBreak
     {
