@@ -8,6 +8,9 @@ Sources:
   - --logs <files>                      PC run logs: "COVER <Kind>[.<sub>] p<player> ok|refused" lines (the mod writes one per
                                         kind, sub-op, player and outcome per session), i.e. what really went through the host
 
+  - src/Mod/**/*.cs                     host decision domains (constants named *Domain*/Dom* or in a *Domains class, Decide("x"))
+  - --logs (again)                      "BRIDGE sim summary" lines: "<domain> sent N" (host) and "<domain> blocked a/applied b" (client)
+
 Writes docs/COVERAGE-MAP.md (or prints with --stdout). Exit 0 always; the "Gaps" list is the to-do list for new tests.
 Usage: python3 tools/coverage-map.py [--logs run1.log run2.log ...] [--stdout]
 """
@@ -76,6 +79,76 @@ def scen_lines(path):
         verb = toks[0]; args = [x.strip('"') for x in toks[1:] if "=" not in x]
         opts = dict(x.split("=", 1) for x in toks[1:] if "=" in x and not x.startswith('"'))
         yield role, verb, args, opts
+
+# ---- host decisions (sim outcomes the host decides and clients replay) ----
+# step verb -> domains a scenario step makes the host decide (forced on purpose, not left to chance)
+FORCE_STEP = {
+    "spawn-pest": ["pest"], "shoot-pest": ["pest"], "resign": ["resign"], "seed-objective": ["objective"], "accept-objective": ["objective"],
+    "seed-letter": ["letter"], "hire": ["applicant", "applicant.remove"], "fill-applicants": ["applicant"], "reject-applicant": ["applicant.remove"],
+    "build-room": ["roomid"], "edit-room": ["rlimbo"], "close-level-message": ["lsmsg"], "challenge-answer": ["staffch"],
+    "start-challenge": ["challenge", "chstate", "chend"],
+}
+# start-challenge argument -> the extra domain that challenge type decides
+FORCE_CHALLENGE = {"VIP": "vip", "Horde": "horde", "Epidemic": "infect", "RacoonAttack": "racoon", "Ghosts": "ghost",
+                   "EarthquakePatients": "pspawn", "SpecialPatient": "pspawn", "AmbulanceEmergency": "ambpat"}
+# domains the mod decides without the sim counters, so a "BRIDGE sim summary" never names them (seen in game = n/a)
+UNCOUNTED = {"patient", "despawn", "applicant", "applicant.remove", "challenge", "letter", "letter.rm", "lsmsg", "roomid"}
+DOM_NOTES = {
+    "alienfx": "aliens (DLC; the PC test copies have no DLC)", "ttunnel": "time tunnel rooms (DLC)", "ambpat": "player ambulances (DLC)",
+    "qualify": "dead: nothing emits it (training completion is 'squal'); remove or wire up",
+    "star": "career levels only (a star awarded)", "awards": "yearly review; the bot turns the yearly review screen off (Ops.PrepareForUnattended)",
+    "iexpl": "a broken machine left unrepaired explodes", "iwreck": "the wreck an explosion leaves", "ifire": "item fires",
+    "tdrop": "a trainee dropped from a course", "squal": "a course completes", "autopromote": "auto-promotion policy",
+    "research": "a research project completes", "rpick": "a random research reward (objective/challenge reward without a project)",
+    "pdeath": "a patient dies", "ptreat": "treatment outcome",
+}
+
+def domains():
+    d = {}
+    for p in glob.glob(os.path.join(ROOT, "src/Mod/**/*.cs"), recursive=True):
+        t = open(p, encoding="utf-8", errors="replace").read(); rel = os.path.relpath(p, ROOT); cls = ""
+        for m in re.finditer(r"\bclass (\w+)|const string ([^;]*);", t):
+            if m.group(1): cls = m.group(1); continue
+            for n, v in re.findall(r'(\w+) = "([a-z][a-z0-9.]*)"', m.group(2)):
+                if cls.endswith("Domains") or "Domain" in n or n.startswith("Dom"): d.setdefault(v, rel)
+        for v in re.findall(r'\bDecide\("([a-z][a-z0-9.]*)"', t): d.setdefault(v, rel)
+    return d
+
+def decision_section(scen, logs):
+    doms = domains()
+    forced = {k: set() for k in doms}
+    for path, name, lines in scen:
+        tag = name[:-4] + ("*" if name in SIM_ONLY_SCEN else "")
+        for role, verb, args, opts in lines:
+            ds = list(FORCE_STEP.get(verb, []))
+            if verb == "start-challenge":
+                for a in list(args) + list(opts.values()):
+                    for key, dom in FORCE_CHALLENGE.items():
+                        if key.lower() in a.lower(): ds.append(dom)
+            for dm in ds:
+                if dm in forced: forced[dm].add(tag)
+    host, client = {}, {}
+    for lp in logs:
+        for line in open(lp, encoding="utf-8", errors="replace"):
+            if "BRIDGE sim summary:" not in line: continue
+            body = line.split("BRIDGE sim summary:", 1)[1].split(";")[0]
+            for m in re.finditer(r"([a-z][a-z0-9.]*) sent (\d+)", body): host[m.group(1)] = max(host.get(m.group(1), 0), int(m.group(2)))
+            for m in re.finditer(r"([a-z][a-z0-9.]*) blocked \d+/applied (\d+)", body): client[m.group(1)] = max(client.get(m.group(1), 0), int(m.group(2)))
+    out = ["", "## Host decisions", "",
+           "Sim outcomes the host decides and clients replay (`SimGate.HostEmit` / `GameBridge.Decide`). **forced by** = scenarios with a step that makes "
+           "the host decide it on purpose; **seen in game** = the largest count in a `BRIDGE sim summary` line of the given logs (host sent / client applied; "
+           "the summary is written every 120 s, so a short run can miss one). A domain with neither runs only by chance in long play.", "",
+           "| Domain | file | forced by | seen in game | note |", "|---|---|---|---|---|"]
+    gaps = []
+    for k in sorted(doms):
+        f = ", ".join(sorted(forced[k])) or "-"
+        if k in UNCOUNTED: seen = "n/a"
+        elif not logs: seen = "-"
+        else: seen = ("host %d / client %d" % (host.get(k, 0), client.get(k, 0))) if (host.get(k) or client.get(k)) else "never"
+        out.append("| %s | %s | %s | %s | %s |" % (k, doms[k], f, seen, DOM_NOTES.get(k, "")))
+        if not forced[k] and seen in ("never", "-"): gaps.append(k)
+    out += ["", "Never forced and never seen in the given logs: " + (", ".join(gaps) if gaps else "none") + "."]
+    return out, len(doms), gaps
 
 def main():
     argv = sys.argv[1:]
@@ -150,10 +223,12 @@ def main():
             "Partly covered: " + (", ".join(half) if half else "none") + ".", "",
             ("In a scenario but not yet seen applied by the host in the given logs: " + (", ".join(k for k in sorted(rows) if (rows[k]["host"] or rows[k]["client"]) and not rows[k]["game"] and k.split(".")[0] not in MUSEUM_ONLY and k != "StaffResign") or "none") + "." if logs else "Run with --logs to list what the PC runs never applied."), "",
             "Museum-only kinds (" + ", ".join(sorted(MUSEUM_ONLY)) + ") are tracked in the Museum thread."]
+    dsec, ndom, dgaps = decision_section(scen, logs)
+    out += dsec
     text = "\n".join(out) + "\n"
     if "--stdout" in argv: sys.stdout.write(text)
     else:
         open(os.path.join(ROOT, "docs/COVERAGE-MAP.md"), "w").write(text)
-        print("coverage-map: %d actions, %d not in any scenario, %d partly covered -> docs/COVERAGE-MAP.md" % (len(rows), len(gaps), len(half)))
+        print("coverage-map: %d actions, %d not in any scenario, %d partly covered; %d host decision domains, %d never forced or seen -> docs/COVERAGE-MAP.md" % (len(rows), len(gaps), len(half), ndom, len(dgaps)))
 
 main()
