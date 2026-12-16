@@ -404,7 +404,7 @@ namespace TpmCoop.Testing
             return StepResult.Pending;
         }
     
-        /// <summary>"hire [pool=N] [race=ok]": opens the CV of the first applicant (any pool, or pool N of JobApplicantManager.Pools) and
+        /// <summary>"hire [pool=N] [race=ok] [same=1]": opens the CV of the first applicant (any pool, or pool N of JobApplicantManager.Pools) and
         /// presses Hire (HireMenuCVUI.OpenMenu + OnHire, what the button calls), then waits until n.staff goes up. On a client
         /// the press is a request the host carries out. Covers Staff_HireCreate (the held hire event, PR 129).</summary>
         static StepResult Hire(StepCtx c)
@@ -463,6 +463,9 @@ namespace TpmCoop.Testing
             var m = JobApplicantManager.Instance;
             if (m == null || m.Pools == null) { c.Note = "no JobApplicantManager"; return StepResult.Pending; }
             int want = (int)c.Line.OptNum("pool", -1);
+            // same=1 (conflicts): the first applicant even if another player is placing it, so both copies press the same one
+            // (run AP: the second press skipped the reserved applicant and hired another, n.staff +2)
+            bool same = c.Line.Opt("same", "0") == "1";
             JobApplicant a = null;
             for (int i = 0; i < m.Pools.Count && a == null; i++)
             {
@@ -470,7 +473,7 @@ namespace TpmCoop.Testing
                 var l = m.Pools[i].Applicants;
                 if (l == null) continue;
                 foreach (var x in l)   // not one that a player is still placing (it is still in the pool until dropped)
-                    if (x != null && HirePlace.ReservedBy(StaffSync.ApplicantKey(x)) < 0) { a = x; break; }
+                    if (x != null && (same || HirePlace.ReservedBy(StaffSync.ApplicantKey(x)) < 0)) { a = x; break; }
             }
             if (a == null) { c.Note = "no applicants yet in " + (want >= 0 ? "pool " + want : m.Pools.Count + " pool(s)"); return StepResult.Pending; }
             if (staff < 0) { c.Note = "no n.staff in the digest yet"; return StepResult.Pending; }

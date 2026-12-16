@@ -331,9 +331,11 @@ namespace TpmCoop
             try
             {
                 if (newMode == null || newMode.TryCast<TPS.Game.CursorModeRoomBuild>() == null) return true;
-                bool foreign = MuseumBridge.Applying && MuseumBridge.ApplyingForeign;
+                // run AP: BuildLogic.SellItem pushed it in replays of either player's sell (and the item repair sells too);
+                // nothing applied for the session should change this player's cursor mode
+                bool foreign = MuseumBridge.Applying;
                 Testing.Bot.Trace("[coop] cursor: room build mode pushed" + (MuseumBridge.Applying ? " while applying " + MuseumBridge.ApplyingWhat : "")
-                    + (foreign ? ": skipped (another player's action)" : ""));
+                    + (foreign ? ": skipped (applied for the session, not this player's click)" : ""));
                 return !foreign;
             }
             catch (System.Exception) { return true; }

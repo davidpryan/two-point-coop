@@ -929,3 +929,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
   with the action being applied; the hire step leaves room build mode (PopMode) after 5 s, fails at 20 s whatever n.staff
   does, and passes once its own drop is counted; "hire race=ok" (conflicts) passes when it loses. Salaries ride the host
   state ("sal") and the client sets any that differ. ev.sponsors counts SponsorshipManager._offers.
+
+### Round 19an (2026-12-16 10:41-11:04 PT): AP museum-all on 904e869 (PR 299)
+- AUTOTEST DONE on both in 22 min (was 32; A 316/10, B 462/11), no crash. Resyncs 2 (was 8), no "out of step again",
+  session-life n.items passes, no 120 s hire waits, ev.sponsors has a value.
+- items.list repair worked 4 times: the client had a litter puddle of its own, and twice 5 extra scenery items (hedges,
+  tree, barrier, potted cypress) after a reload; all removed, none missing.
+- Room build mode: BuildLogic.SellItem pushes it, in replays of both players' sells; the hire step left it twice.
+- Open: conflicts 91 +2 (the second press skipped the reserved applicant); host hires 385/490/492 still never reach the
+  cursor (cursor in Select, 1-3 reservations); concurrent hires get swapped or client-local staff ids (the salary sync
+  then swaps 3514/3515's salaries; sum.salary off at 138/245/305); n.staff -1 timeouts at 159/311; n.loans -1 at 123.
+- Fix: no room build push while anything is applied for the session; litter is left out of n.items like creatures;
+  "hire same=1" (conflicts) presses the first applicant even if reserved.

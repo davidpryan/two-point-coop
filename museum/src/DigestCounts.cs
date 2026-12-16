@@ -44,6 +44,10 @@ namespace TpmCoop
         {
             try
             {
+                // litter (run AP: the client had an Item_Litter_Puddle_Water of its own) comes from guests, whom clients
+                // only show as puppets: simulation output like the creatures
+                var d = it.Definition;
+                if (d != null && d.name != null && d.name.StartsWith("Item_Litter", StringComparison.Ordinal)) return true;
                 var e = it.Entity;
                 return UiActions.Has<ECWildlifeAnimal>(e) || UiActions.Has<ECFish>(e) || UiActions.Has<ECGhost>(e)
                     || UiActions.Has<ECHabitatAnimal>(e) || UiActions.Has<ECTerrariumAnimal>(e) || UiActions.Has<ECAngryBird>(e);
