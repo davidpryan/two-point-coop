@@ -778,3 +778,12 @@ copy protection. Possible causes, each with a check that needs no change to it:
   a prefix drops Room/Close for a room that is no longer registered (logged).
 - Still open: n.items off by one (555 desync lines), n.staff after conflicts (91) and fire (311: -2), host hire cursor stall
   (303), client move step (360) times out before the host applies the move, ev.* host-has-no-value, ev.auction 1/0.
+
+### Round 19z (2026-12-15 21:24-21:44): AB museum-all on a4ee3bc (PR 279)
+- Hire salaries line up (the client logs "salary 10540 here, the host's 5270" and takes the host's); no "no such staff
+  member". sum.salary differs only at 141/144 after the client's own SetSalary on a staff member whose id drifted on the
+  client (host 3511 = local 1099511631287): the host applied it, the client's sum did not change. Open.
+- The host died ~7 s after DeleteRoom (365) in the same BuildLogic.OnRoomClose+0x12b, and the PR 279 guard never logged, so
+  the room still read as registered. Now the guard also needs the room's entity to exist, and room.open refuses a room that
+  is not registered or has no entity ("that room is being removed").
+- Reached suite 13 of 15 (rooms). museum-all needs -TimeoutMinutes 120 once it gets past the rooms suite.
