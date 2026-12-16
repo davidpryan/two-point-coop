@@ -888,3 +888,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
   EM.SetComponentData<ECSelectGuestArchetype> on an entity that may not have it, and upgrade.cancel raised CancelUpgrade for
   an item not being upgraded. PR 292: both need their component (ECSelectGuestArchetype / ECItemUpgrade). Audit: every other
   SetComponentData in the plugin is behind a TryGetComponentData on the same type.
+
+### Round 19ak (2026-12-16 02:54-03:43): AM1 gaps-fuzz and AM2 museum-all on 53d1f11 (PR 292); first full museum-all
+- AM1: AUTOTEST DONE on both (A 52/6, B 106/5), no silent exit; item.archetype and upgrade.cancel apply on the host.
+  FAILs: resync loop through gaps-sweep (142 notices, 3 resyncs), first join refused once ("host could not save") then
+  Loading, ev.sponsors/ev.adoptads host has no value, sum.salary host 12048 / client 17048 (exactly 5000) after fuzz.
+- AM2: museum-all to AUTOTEST DONE on both copies for the first time (~38 min; A 312 PASS / 14 FAIL, B 446 / 27; no crash).
+  FAILs: hire never reaches the cursor (8 x 120 s timeouts, ~16 min: A 134/301/303/490/492, B 135/302/491); resyncs (107
+  notices, 11 resyncs, 1 replay failure); client stuck Loading after resyncs (123, 260, 290); host lacks ev.sponsors/
+  ev.adoptads/n.campaigns; ev.auction host 1 / client 0; n.staff +2 at conflicts 91 and -2/0 at 153/159; sum.salary 318;
+  after session-life's bad join and rejoin the client has one extra item and staff member (525, 539).
+- PR 293: the hire step fails at once when JobApplicantManager.CanSpawnMoreStaff is false and gives up after 20 s when the
+  hire never reaches the cursor (was 120 s), naming the staff cap if that is the reason.
