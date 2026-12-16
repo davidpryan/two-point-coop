@@ -229,6 +229,7 @@ namespace TpmCoop
                 fa.HasBeenPurchased = true;
                 fa.Register();
                 if (parent != null && !Contains(parent.OwnedFloorAreas, fa)) parent.AddOwnedFloorArea(fa);
+                EnsureVisual(fa);
                 fa.RefreshTileData(true, true, true, false, true, false);
                 fa.RebuildVisual(true, true, false, true, false);
             }
@@ -267,6 +268,23 @@ namespace TpmCoop
             PatchTrace.Note("room plan 4 done");
             CoopPlugin.Say("[coop] built room " + BuildNet.Id(room) + " area " + fa.ID + " (" + p.Items.Count + " items)");
             return room;
+        }
+
+        /// <summary>A floor area made with its constructor has no FloorAreaVisual until Initialise/CreateVisual run (the level load
+        /// and the game's own build do that). Runs O1, S, T, U: both copies died a few seconds after a client's copied room was
+        /// built: the dump of run T shows NavMesh.OnUpdate -> Level.AddToNavSources -> NavMeshUtils.AddFloorArea -> AddFloor ->
+        /// AddWallsUsingNavSourceMesh reading FloorAreaInstance.Visual (field 0xa8) as null; the access violation in game code
+        /// ended in coreclr's FailFast because GameApp.Update runs under our patch.</summary>
+        internal static void EnsureVisual(FloorAreaInstance fa)
+        {
+            if (fa == null) return;
+            bool init = false, vis = false;
+            try { if (fa.Wallpaper == null) { fa.Initialise(); init = true; } }
+            catch (Exception ex) { CoopPlugin.Error("floor area initialise", ex); }
+            try { if (fa.Visual == null) { fa.CreateVisual(); vis = true; } }
+            catch (Exception ex) { CoopPlugin.Error("floor area visual", ex); }
+            bool has = false; try { has = fa.Visual != null; } catch (Exception) { }
+            if (init || vis || !has) CoopPlugin.Say("[coop] floor area " + fa.ID + ": " + (init ? "initialised, " : "") + (vis ? "visual created, " : "") + (has ? "has a visual" : "STILL NO VISUAL"));
         }
 
         /// <summary>Make an existing room match a plan: footprint, position/parent (moves), items.</summary>
