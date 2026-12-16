@@ -229,9 +229,6 @@ namespace TpmCoop
                 fa.HasBeenPurchased = true;
                 fa.Register();
                 if (parent != null && !Contains(parent.OwnedFloorAreas, fa)) parent.AddOwnedFloorArea(fa);
-                EnsureVisual(fa);
-                fa.RefreshTileData(true, true, true, false, true, false);
-                fa.RebuildVisual(true, true, false, true, false);
             }
             catch (Exception ex) { CoopPlugin.Error("create floor area", ex); }
 
@@ -252,6 +249,18 @@ namespace TpmCoop
                     catch (Exception ex) { CoopPlugin.Error("create room", ex); }
                 }
             }
+
+            // run W: with the visual made (PR 270) the host died in RefreshTileData -> RebuildVisual -> FloorAreaVisualBuilding.
+            // RebuildWalls -> WallCorners.Build -> FloorAreaVisualWallOccluders.Rebuild+0x24d reading OwnerRoomInstance (field
+            // 0xd8) as null: the walls of a room's area assume its RoomInstance exists, so the visual is built after the room
+            PatchTrace.Note("room plan 1b visual");
+            try
+            {
+                EnsureVisual(fa);
+                fa.RefreshTileData(true, true, true, false, true, false);
+                fa.RebuildVisual(true, true, false, true, false);
+            }
+            catch (Exception ex) { CoopPlugin.Error("floor area visual", ex); }
 
             PatchTrace.Note("room plan 2 items");
             ReconcileItems(fa, p, replay, false);
