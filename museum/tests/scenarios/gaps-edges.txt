@@ -1,0 +1,41 @@
+# Untested edges from museum/GAPS.md, run on their own (not in museum-all: a failure here can end the session).
+# U1: a non-Creative sandbox on a second map. U8: the host saves and loads its quicksave with a client connected.
+# A = host, B = client. Run: museum\scripts\run-autotest.ps1 -Scenario gaps-edges -Names A,B -Deploy -Trace
+log gaps-edges starting as %role (%name)
+[host] new-sandbox map=1 mode=1
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+[client] expect-same-digest keys=balance,n.rooms,n.items timeout=60
+
+# U1: play a little on this map and mode (money is limited here): hires, a speed change, an item from each side.
+[host] speed max
+[host] hire
+[client] hire
+barrier ge-staff
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+mark n.items
+[client] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+2 rot=0 var=-1
+barrier ge-placed
+[client] expect-same-digest keys=n.items timeout=60
+wait-seconds 60
+[client] expect-same-digest keys=n.staff,n.items,n.rooms timeout=60
+expect-no-resync
+
+# U8: the host quicksaves, the client changes something, the host loads the quicksave: both must end on the loaded museum.
+[host] quicksave
+barrier ge-saved
+[client] hire
+barrier ge-changed
+[host] quickload
+barrier ge-loaded timeout=600
+wait-seconds 20
+[client] expect-same-digest keys=n.staff,n.items,n.rooms timeout=180
+expect-no-resync allow=2
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

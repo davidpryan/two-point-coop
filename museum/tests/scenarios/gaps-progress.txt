@@ -1,0 +1,52 @@
+# Untested areas from museum/GAPS.md that need game time or luck: expeditions (U3), level-ups and research (U4),
+# awards and repossession (U6). A = host, B = client. Steps skip (not fail) when the museum lacks what they need.
+log gaps-progress starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include gaps-progress" takes
+[host] speed max
+[host] hire
+[client] hire
+barrier gp-staff
+[client] expect-same-digest keys=n.staff timeout=60
+
+# U3: an expedition launched by the client, moved on, any dilemma answered, the reward claimed by the client.
+[client] exped start
+barrier gp-exped-started
+[client] expect-same-digest keys=exped,n.exped timeout=60
+exped skip
+barrier gp-exped-skipped
+[client] exped answer within=90
+barrier gp-exped-answered
+[client] exped claim timeout=400
+barrier gp-exped-claimed
+wait-seconds 5
+[client] expect-same-digest keys=exped,n.exped,n.items timeout=90
+
+# U4: a level-up and finished research, decided on the host.
+[host] force staff-xp $staff
+barrier gp-levelled
+[client] expect-same-digest keys=staff.lv timeout=30
+[host] force research
+barrier gp-research
+[client] expect-same-digest keys=n.research timeout=30
+
+# U6: an award and a repossession on the host's lowest-id exhibit.
+[host] force award
+barrier gp-award
+expect-no-resync
+[host] force repossess
+barrier gp-repo
+wait-seconds 30
+[client] expect-same-digest keys=n.items timeout=180
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
