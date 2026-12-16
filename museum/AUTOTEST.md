@@ -842,3 +842,13 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Still open: resyncs (14 on A, replayFailures=2 on B), sum.salary (141/144, 235/245), campaigns/auction/visits/sponsors/
   adoptads digests, pairs newest.id/pos (326), client stuck Loading in resyncs (272, 302, 333), n.staff +2 at conflicts 91,
   hire stall at 301/303, n.loans at 123.
+
+### Round 19af (2026-12-16 01:30-01:52): AH museum-all on 5a8eeb9 (PR 287)
+- A 249 PASS / 9 FAIL, B 351 / 15. B exited again (-36863, no dump, no exception in any log) 0-3 s after gaps-sweep's
+  g-items barrier. price.item was refused as PR 287 intended. Of the item-page ops sent for the plain exhibit $item, only
+  analysis.cancel, ride.open and wild.theme reached the game: their handlers called ECExhibitRide.CloseRide /
+  HabitatUtils.SetHabitatTheme / AnalysisRoomManager.RemoveExhibit on an entity without the component.
+  PR 288: UiActions.Has<T> guards (ride.open, ride.reset, exhibit.temp, wild.theme, analysis.cancel).
+- Desyncs: n.items host 813 / client 814 from pairs/rooms on (resyncs don't clear it: the client gains it back), n.staff
+  off by one (conflicts 91 +2, pairs 311 -2, hire stall 303), applicant pools drift (7 pool resyncs), sum.salary 141/144/245,
+  host has no value for n.campaigns/ev.adoptads/ev.sponsors, n.loans at 123.
