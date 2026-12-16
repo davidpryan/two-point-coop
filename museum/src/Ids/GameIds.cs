@@ -111,14 +111,16 @@ namespace TpmCoop
         static readonly Dictionary<long, long> _toLocal = new Dictionary<long, long>();
         static readonly Dictionary<long, long> _toHost = new Dictionary<long, long>();
 
-        public static void Map(long hostId, long localId)
+        public static void Map(long hostId, long localId) { Map(hostId, localId, true); }
+
+        public static void Map(long hostId, long localId, bool say)
         {
             if (hostId == 0 || localId == 0) return;
             long old;
             if (_toLocal.TryGetValue(hostId, out old)) _toHost.Remove(old);
             if (hostId == localId) { _toLocal.Remove(hostId); _toHost.Remove(localId); return; }
             _toLocal[hostId] = localId; _toHost[localId] = hostId;
-            CoopPlugin.Say("[coop] ids: host " + hostId + " = local " + localId);
+            if (say) CoopPlugin.Say("[coop] ids: host " + hostId + " = local " + localId);
         }
 
         public static long Local(long hostId) { long v; return _toLocal.TryGetValue(hostId, out v) ? v : hostId; }

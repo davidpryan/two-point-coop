@@ -419,7 +419,9 @@ namespace TpmCoop
                     GameIds.EnterClientRange();
                     // nothing of the host's save can have an id at or past the host's counter: anything there clashes with the host's
                     // next ids (round 19q: "host counter N is taken here", every other id, from the first minute after joining)
-                    CoopPlugin.Say("[coop] ids: objects here in the host's free range (" + _plan.NextId + " up) when the level came up: " + GameIds.Census(_plan.NextId, GameIds.ClientLocalBase));
+                    CoopPlugin.Say("[coop] ids: objects here in the host's free range (" + _plan.NextId + " up) when the level came up: " + GameIds.Census(_plan.NextId, GameIds.ClientLocalBase)
+                        + (_plan.SaveNext > 0 && _plan.SaveNext < _plan.NextId ? "; numbered by this load (" + _plan.SaveNext + " up): " + GameIds.Census(_plan.SaveNext, _plan.NextId) : ""));
+                    IdAlign.ClientApply(_plan.IdTable);
                 }
                 if (StepAge > SettleSeconds)
                 {

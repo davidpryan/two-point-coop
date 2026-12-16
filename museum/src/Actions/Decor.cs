@@ -259,7 +259,7 @@ namespace TpmCoop
                 var fa = Decor.TilesOwner(__instance);
                 if (fa == null) return null;
                 var a = BuildNet.Op("tiles");
-                a.Args["kind"] = "rect"; a.Args["area"] = BuildNet.S(fa.ID); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
+                a.Args["kind"] = "rect"; a.Args["area"] = GameIds.Str(fa); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
                 a.Args["a"] = BuildNet.G(min); a.Args["b"] = BuildNet.G(max);
                 return a;
             }, out __state);
@@ -278,7 +278,7 @@ namespace TpmCoop
                 var fa = Decor.TilesOwner(__instance);
                 if (fa == null) return null;
                 var a = BuildNet.Op("tiles");
-                a.Args["kind"] = "diag"; a.Args["area"] = BuildNet.S(fa.ID); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
+                a.Args["kind"] = "diag"; a.Args["area"] = GameIds.Str(fa); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
                 a.Args["a"] = BuildNet.G(point1); a.Args["b"] = BuildNet.G(point2); a.Args["anchor"] = BuildNet.G(gridAnchor);
                 a.Args["mask"] = BuildNet.Tiles(area);
                 return a;
@@ -298,7 +298,7 @@ namespace TpmCoop
                 var fa = Decor.TilesOwner(__instance);
                 if (fa == null) return null;
                 var a = BuildNet.Op("tiles");
-                a.Args["kind"] = "tri"; a.Args["area"] = BuildNet.S(fa.ID); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
+                a.Args["kind"] = "tri"; a.Args["area"] = GameIds.Str(fa); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
                 a.Args["shift"] = BuildNet.S(triangleShift); a.Args["anchor"] = BuildNet.G(gridAnchor);
                 return a;
             }, out __state);
@@ -319,7 +319,7 @@ namespace TpmCoop
             {
                 if (area == null) return null;
                 var a = BuildNet.Op("tiles");
-                a.Args["kind"] = "flood"; a.Args["area"] = BuildNet.S(area.ID); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
+                a.Args["kind"] = "flood"; a.Args["area"] = GameIds.Str(area); a.Args["mat"] = BuildNet.S(BuildNet.DefId(tileMaterial));
                 a.Args["shift"] = BuildNet.S(hitShift); a.Args["anchor"] = BuildNet.G(tile); a.Args["same"] = allowSameMaterial ? "1" : "0";
                 return a;
             }, out __state);
@@ -337,7 +337,7 @@ namespace TpmCoop
         {
             if (fa == null) return null;
             var a = BuildNet.Op("wallpaper");
-            a.Args["kind"] = kind; a.Args["area"] = BuildNet.S(fa.ID); a.Args["wc"] = Decor.Wc(wc);
+            a.Args["kind"] = kind; a.Args["area"] = GameIds.Str(fa); a.Args["wc"] = Decor.Wc(wc);
             if (def != null) a.Args["def"] = BuildNet.S(BuildNet.DefId(def));
             a.Args["side"] = BuildNet.S((int)side); a.Args["int"] = isInternal ? "1" : "0";
             return a;
@@ -450,7 +450,7 @@ namespace TpmCoop
             var fa = Decor.LandscapeOwner(l, out main);
             if (fa == null) return null;
             var a = BuildNet.Op("landscape");
-            a.Args["kind"] = kind; a.Args["area"] = BuildNet.S(fa.ID); a.Args["main"] = main == 1 ? "1" : "0";
+            a.Args["kind"] = kind; a.Args["area"] = GameIds.Str(fa); a.Args["main"] = main == 1 ? "1" : "0";
             if (cells != null) a.Args["cells"] = Decor.Cells(cells);
             if (s.HasValue) a.Args["a"] = BuildNet.G(s.Value);
             if (e.HasValue) a.Args["b"] = BuildNet.G(e.Value);

@@ -32,7 +32,7 @@ namespace TpmCoop
 
         public static void Describe(GameItemInstance it, FloorAreaInstance area, PlayerAction a)
         {
-            a.Args["item"] = BuildNet.S(it.ID);
+            a.Args["item"] = GameIds.Str(it);
             a.Args["def"] = BuildNet.S(BuildNet.DefId(it.Definition));
             a.Args["area"] = BuildNet.S(BuildNet.Id(area ?? it.FloorArea));
             a.Args["lp"] = BuildNet.V(it.LocalPosition);
@@ -288,7 +288,7 @@ namespace TpmCoop
                 if (BuildNet.HostCapture) { st.Item = item; st.Id = item.ID; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.New(ActionKind.SellItem);
-                a.Args["item"] = BuildNet.S(item.ID);
+                a.Args["item"] = GameIds.Str(item);
                 if (mode != null) a.Args["mode"] = mode;
                 if (!BuildNet.Request(a)) return true;
                 // sold from the cursor (picked up, then delete): put it back; the host's replay sells it
