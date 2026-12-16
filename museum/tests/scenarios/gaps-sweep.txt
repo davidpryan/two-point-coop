@@ -128,6 +128,15 @@ barrier g-gen2
 wait-seconds 5
 [client] expect-same-digest keys=n.staff,n.items,n.rooms timeout=60
 expect-no-resync allow=2
+# U7 (GAPS.md): less common player actions. A staff member dropped where they stand, and stage settings sent to the
+# lowest-id item (a refusal when it is no stage; the refusal path must not desync either).
+[client] act char.drop who=$staff x=$staffpos.x y=$staffpos.y z=$staffpos.z zone=-1
+[client] act stage.emotion item=$item emo=$def:EmotionDefinition on=1
+[client] act stage.perf item=$item def=$def:PerformanceTypeDefinition
+barrier g-u7
+wait-seconds 5
+[client] expect-same-digest keys=n.staff,n.items timeout=60
+expect-no-resync allow=1
 status
 section end
 digest

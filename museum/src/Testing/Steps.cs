@@ -13,12 +13,12 @@ namespace TpmCoop.Testing
     /// <summary>Step vocabulary of the Museum bot (museum/AUTOTEST.md has the table). Player actions go through the same game
     /// methods a button press reaches (GameTime.IncreaseTimeScale / TogglePause, ...), so on a client the co-op patches turn them
     /// into requests exactly as for a human.</summary>
-    public static class Steps
+    public static partial class Steps
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly HashSet<string> Verbs = new HashSet<string>
         {
-            "log", "quicksave", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
+            "log", "quicksave", "quickload", "exped", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit", "to-menu", "resync",
             "hire", "sell-item", "act", "pin", "unpin", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
         };
@@ -44,6 +44,8 @@ namespace TpmCoop.Testing
                 case "expect-same-digest": return 30;
                 case "speed": case "pause": case "ticket": return 30;
                 case "quicksave": return 120;
+                case "quickload": return 300;
+                case "exped": return 120;
                 case "to-menu": return 180;
                 case "resync": return 300;
                 case "wait-seconds": return 100000;
@@ -64,6 +66,8 @@ namespace TpmCoop.Testing
             {
                 case "log": Bot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Bot.Role).Replace("%name", Bot.Name)); return StepResult.Pass();
                 case "quicksave": return QuickSave(c);
+                case "quickload": return QuickLoad(c);
+                case "exped": return Exped(c);
                 case "focus": return Focus(c);
                 case "wait-seconds":
                     // a co-op wait is pointless once the other side is gone (its outcome is already known): end it early
@@ -202,6 +206,8 @@ namespace TpmCoop.Testing
                             names.Sort(StringComparer.Ordinal);
                             return string.Join(",", names.ToArray());
                         });
+                        Key(d, "exped", ExpedDigest);
+                        Key(d, "staff.lv", StaffLevels);
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
@@ -697,6 +703,14 @@ namespace TpmCoop.Testing
                     lp.x += (float)dx;
                     return BuildNet.V(lp);
                 }
+                if (v.StartsWith("$staffpos.", StringComparison.Ordinal))   // $staffpos.x|y|z: where $staff stands (char.drop in place)
+                {
+                    var st = GameIds.Staff(Sys.L(Resolve("$staff") ?? "0"));
+                    if (st == null) return null;
+                    var wp = st.Position;
+                    char ax = v[v.Length - 1];
+                    return (ax == 'x' ? wp.x : ax == 'y' ? wp.y : wp.z).ToString("R", Inv);
+                }
                 if (v.StartsWith("$def:", StringComparison.Ordinal))
                 {
                     // $def:TypeName[:n] = the n-th (from 0) loaded TPS.Game definition of that type by id: the same one on every copy
@@ -883,7 +897,8 @@ namespace TpmCoop.Testing
                         if (what == "event") m.Start(def); else m.Stop(def);
                         break;
                     }
-                    default: return StepResult.Fail("usage: force vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
+                    case "staff-xp": case "research": case "award": case "repossess": return ForceGap(c, what);
+                    default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
                 }
             }
             catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }

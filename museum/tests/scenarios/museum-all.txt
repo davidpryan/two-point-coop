@@ -23,6 +23,7 @@ include plots-rooms
 include act-sweep
 include defs-sweep
 include events
+include gaps-progress
 include pairs
 include rooms
 include gaps-sweep
