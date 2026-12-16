@@ -164,6 +164,7 @@ namespace TpmCoop.Testing
                         // throw skipped the rest); a failing key now reads "err:<type>" so the copies' reasons show in the log
                         // which kinds of placed item differ when n.items drifts (run AN: the host resynced the client 5 times,
                         // "out of step again after its resync (n.items)"): placed items by class, compared in the digest step logs
+                        Key(d, "n.creatures", () => DigestCounts.Creatures.ToString(Inv));
                         Key(d, "items.kinds", () =>
                         {
                             var byKind = new SortedDictionary<string, int>(StringComparer.Ordinal);
