@@ -67,7 +67,7 @@ namespace TpmCoop
             {
                 var h = kv.Value; h.Sort(); hostN += h.Count;
                 List<long> l;
-                if (!mine.TryGetValue(kv.Key, out l)) { missing += h.Count; if (samples.Count < 4) samples.Add("missing " + kv.Key); continue; }
+                if (!mine.TryGetValue(kv.Key, out l)) { missing += h.Count; if (samples.Count < 8) samples.Add("missing " + Named(kv.Key) + " x" + h.Count + " (host " + h[0] + ")"); continue; }
                 l.Sort();
                 int n = Math.Min(h.Count, l.Count);
                 for (int i = 0; i < n; i++)
@@ -75,12 +75,47 @@ namespace TpmCoop
                     if (h[i] == l[i]) { same++; continue; }
                     GameIds.Map(h[i], l[i], false); mapped++;
                 }
-                if (h.Count > n) missing += h.Count - n;
+                if (h.Count > n) { missing += h.Count - n; if (samples.Count < 8) samples.Add("short " + Named(kv.Key) + " " + l.Count + "/" + h.Count); }
                 if (l.Count > n) extra += l.Count - n;
             }
-            foreach (var kv in mine) if (!host.ContainsKey(kv.Key)) { extra += kv.Value.Count; if (samples.Count < 8) samples.Add("extra " + kv.Key); }
+            foreach (var kv in mine) if (!host.ContainsKey(kv.Key)) { extra += kv.Value.Count; if (samples.Count < 10) samples.Add("extra " + Named(kv.Key)); }
+            // run T: once the client's reload brought up its OWN museum (same level id, 30 rooms and 1276 items against the host's 24
+            // and 933): nothing matched. That is not the host's save: ask for it again as soon as this load is declared done.
+            if (hostN >= 50 && same + mapped < hostN / 4)
+            {
+                CoopPlugin.Say("[coop] ids: only " + (same + mapped) + " of the host's " + hostN + " objects are here: this is not the host's museum; asking for the host's save again");
+                _askAgain = true;
+                if (!_tick) { _tick = true; Sys.OnTick(AskTick); }
+            }
             CoopPlugin.Say("[coop] ids: aligned with the host's table: " + hostN + " host objects, " + same + " same id, " + mapped + " mapped, "
                 + missing + " not found here, " + extra + " only here" + (samples.Count > 0 ? " (" + string.Join("; ", samples.ToArray()) + ")" : ""));
+        }
+
+        static bool _askAgain, _tick;
+
+        static void AskTick()
+        {
+            if (!_askAgain) return;
+            var s = Runner.Session;
+            if (s == null) { _askAgain = false; return; }
+            if (!s.InStep) return;
+            _askAgain = false;
+            s.RequestResync("the reload brought up a museum that is not the host's");
+        }
+
+        /// <summary>A key with the definition's name, for logs.</summary>
+        static string Named(string key)
+        {
+            try
+            {
+                var parts = key.Split('|');
+                if (parts.Length < 2) return key;
+                long def; if (!long.TryParse(parts[1], NumberStyles.Integer, Inv, out def)) return key;
+                string name = null;
+                if (parts[0] == "i") { var d = BuildNet.Def<GameItemDefinition>(def); if (d != null) name = d.name; }
+                return name != null ? key + " " + name : key;
+            }
+            catch (Exception) { return key; }
         }
 
         // ---- keys: kind | definition | place (positions in tenths, grid bounds as they are)

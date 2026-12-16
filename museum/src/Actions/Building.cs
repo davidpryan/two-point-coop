@@ -217,6 +217,10 @@ namespace TpmCoop
             var tiles = BuildNet.Tiles(p.Tiles);
             if (tiles == null) { refuse = "no tiles"; return null; }
 
+            // runs O1, S and T: the copies died natively (coreclr FailFast) within a second of building a client's copied room, with
+            // the last log lines lost; first calls of every hook are logged again from here so the trace shows what ran last
+            PatchTrace.Rearm("room from a plan, " + p.Items.Count + " items");
+            PatchTrace.Note("room plan 1 area");
             fa = new FloorAreaInstance(fdef, p.Lp, tiles, parent, p.Construction, BuildNet.SavedId(replay ? p.AreaId : 0));
             BuildNet.Bind(replay ? p.AreaId : 0, fa);
             try
@@ -248,7 +252,9 @@ namespace TpmCoop
                 }
             }
 
+            PatchTrace.Note("room plan 2 items");
             ReconcileItems(fa, p, replay, false);
+            PatchTrace.Note("room plan 3 events");
 
             try
             {
@@ -258,6 +264,7 @@ namespace TpmCoop
                 GameEv.Raise(done);
             }
             catch (Exception ex) { CoopPlugin.Error("room built events", ex); }
+            PatchTrace.Note("room plan 4 done");
             CoopPlugin.Say("[coop] built room " + BuildNet.Id(room) + " area " + fa.ID + " (" + p.Items.Count + " items)");
             return room;
         }
