@@ -963,3 +963,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Open: host hires 385/490/492 and client hires 219/239 never reach the cursor (cursor Select); n.staff -1 after a fire
   at 159/311 on both; n.loans -1 at 123; conflicts 91 +2.
 - Fix: staff.hired pairs an unmapped staff member of that name even when another object holds the host id here.
+
+### Round 19aq (2026-12-16 11:58-12:18 PT): AS museum-all on 9df04fc (PR 302)
+- No crash; AUTOTEST DONE on both in 20 min (A 317/9, B 466/7); salary (138/141/144) and conflicts 91 pass; 1 resync.
+- Client hires 219/239/302: the client pressed the same stale applicant three times; the host refused it each time ("no
+  longer available") and the client kept it at idx 0.
+- Host hires 385/490/492: HireStaff went out (the client replayed it) but the applicant never reached the host's cursor
+  and the reservations piled up (1, 2, 3); no client activity at all around 492.
+- staff-ops 157: both players fired 3520 20 ms apart, both applied, and the staff member never left (n.staff -1 at 159).
+- Fix: a "no longer available" refusal removes the applicant on the client; the hire step picks another when its applicant
+  is gone; the host checks its own hire 5 frames later and, if it is not on the cursor, traces balance / staff cap / pool /
+  cursor and frees the reservation; a second fire of a staff member already fired is refused ("already leaving", silent)
+  or skipped in replays.

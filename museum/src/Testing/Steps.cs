@@ -430,6 +430,17 @@ namespace TpmCoop.Testing
                 // hire landed (n.staff rose), with its own still on the cursor; the next press then lost that one (failed at 303/492).
                 if (c.State.ContainsKey("key") && HasStaff(c.Get<string>("key"))) return StepResult.Pass("hired " + c.Get<string>("key") + " (n.staff " + before + " -> " + staff + ")");
                 c.Note = "n.staff " + staff + ", was " + before + (c.State.ContainsKey("dropped") ? ", dropped" : ", waiting for the staff member on the cursor");
+                // The applicant is gone here without becoming our staff member (run AS: the host refused a stale applicant and
+                // the client removed it): pick another, up to 3 times
+                if (!c.State.ContainsKey("dropped") && c.State.ContainsKey("key") && c.Get<int>("tries", 0) < 3
+                    && c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 1 && !HasStaff(c.Get<string>("key")) && !ApplicantThere(c.Get<string>("key"))
+                    && HirePlace.ReservedBy(c.Get<string>("key")) < 0)
+                {
+                    Bot.Trace("[coop] hire step: " + c.Get<string>("key") + " is no longer an applicant here, choosing another");
+                    c.State.Remove("before"); c.State.Remove("pressedAt"); c.State.Remove("key");
+                    c.State["tries"] = c.Get<int>("tries", 0) + 1;
+                    return StepResult.Pending;
+                }
                 // Lost a race: another player is placing the applicant we pressed (run AM2, both copies pressed pool 0 idx 0 at
                 // once and the host refused ours). Pick another applicant instead of waiting out the timeout.
                 if (!c.State.ContainsKey("dropped") && staff <= before && c.State.ContainsKey("key"))
@@ -513,6 +524,23 @@ namespace TpmCoop.Testing
             c.State["key"] = StaffSync.ApplicantKey(a);
             c.Note = "pressed Hire; n.staff " + staff;
             return StepResult.Pending;
+        }
+
+        static bool ApplicantThere(string key)
+        {
+            try
+            {
+                var m = JobApplicantManager.Instance;
+                if (m == null || m.Pools == null) return false;
+                for (int i = 0; i < m.Pools.Count; i++)
+                {
+                    var l = m.Pools[i].Applicants;
+                    if (l == null) continue;
+                    foreach (var x in l) if (x != null && StaffSync.ApplicantKey(x) == key) return true;
+                }
+            }
+            catch (Exception) { }
+            return false;
         }
 
         static bool HasStaff(string key)
