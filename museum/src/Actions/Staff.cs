@@ -524,6 +524,29 @@ namespace TpmCoop
             pool.RemoveApplicant(hit);
         }
 
+        /// <summary>Client: the host refused our hire because the applicant is gone there (run AS: the client pressed the same
+        /// stale applicant three times, 219/239/302, refused each time). The applicant is removed here too, and the pools are
+        /// compared again through the throttled resync check.</summary>
+        internal static void OnRefused(PlayerAction a, string reason)
+        {
+            if (a == null || a.Kind != ActionKind.HireStaff || reason == null || reason.IndexOf("no longer available", StringComparison.Ordinal) < 0) return;
+            try
+            {
+                string why;
+                var ap = FindApplicant(a, out why);
+                if (ap == null) return;
+                var pool = Pool(Sys.I(a.Get("pool"), -1));
+                if (pool == null) return;
+                bool was = MuseumBridge.Applying;
+                MuseumBridge.Applying = true;
+                try { pool.RemoveApplicant(ap); }
+                finally { MuseumBridge.Applying = was; }
+                HirePlace.Unreserve(ApplicantKey(ap));
+                Testing.Bot.Trace("[coop] hire refused: " + a.Get("name") + " is gone on the host; removed here too");
+            }
+            catch (Exception ex) { CoopPlugin.Error("hire refused", ex); }
+        }
+
         static void OnApplicantClear(string subject, int occ, byte[] payload)
         {
             var pool = Pool(new Sys.R(payload).I());
@@ -720,7 +743,7 @@ namespace TpmCoop
             if (_expect.Count > 64) _expect.Clear();
         }
 
-        internal static void ResetHires() { _asks.Clear(); _failedResyncs = 0; _mismatchSince = -1; _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; HirePlace.Reset(); }
+        internal static void ResetHires() { _fired.Clear(); _asks.Clear(); _failedResyncs = 0; _mismatchSince = -1; _hireNid.Clear(); _expect.Clear(); _held.Clear(); _rerun = false; HirePlace.Reset(); }
 
         /// <summary>The host's id counter for this applicant's hire (decision staff.hire), once; 0 if it has not arrived.</summary>
         internal static long TakeHostCounter(string key)
@@ -733,11 +756,27 @@ namespace TpmCoop
 
         // ================================================================ fire
 
+        /// <summary>Staff members already fired this session (host ids). Run AS: both players fired the same staff member 20 ms
+        /// apart (staff-ops 157), both fires were applied, and the staff member never left (n.staff -1 never came, every run
+        /// since AM2): a second Staff/Fire on someone already leaving seems to undo the first [guess]. The second is refused as
+        /// "already leaving" (CoopText.IsSilentRefusal: no toast) and skipped in replays.</summary>
+        static readonly HashSet<long> _fired = new HashSet<long>();
+
+        internal static void MarkFired(long hostId) { if (hostId != 0) _fired.Add(hostId); }
+
         static bool ApplyFire(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = GameIds.Staff(Sys.L(a.Get("staff")));
+            long hid = Sys.L(a.Get("staff"));
+            var s = GameIds.Staff(hid);
             if (s == null) { refuse = "no such staff member"; return false; }
+            if (_fired.Contains(hid))
+            {
+                Testing.Bot.Trace("[coop] fire of staff " + hid + " from player " + (a.Player + 1) + ": already leaving, " + (replay ? "skipped" : "refused"));
+                if (replay) return true;
+                refuse = "that staff member is already leaving"; return false;
+            }
+            _fired.Add(hid);
             var e = new TPS.Game.GameEvent.Staff.Fire(); e.Staff = s;
             GameEv.Raise(e);
             return true;
@@ -1027,6 +1066,7 @@ namespace TpmCoop
             {
                 var ev = EventStash.TakeLast(__state, "Staff+Hire", "HireCompleted");
                 if (ev != null) StaffSync.HireQueued(__instance.JobApplicant, ev);
+                if (ev != null && Runner.IsHost) HirePlace.CheckOwnHire(__instance.JobApplicant);
                 else if (Runner.IsHost && Sys.Active) Testing.Bot.Trace("[coop] hire: OnHire queued no Staff/Hire event here (applicant " + StaffSync.ApplicantKey(__instance.JobApplicant) + ")");
             }
             catch (Exception ex) { CoopPlugin.Error("hire create", ex); }
@@ -1062,6 +1102,7 @@ namespace TpmCoop
                 if (Runner.IsClient) { if (Sys.DropSince(__state) == 0) return; }
                 else if (Sys.Mark().Deferred == __state.Deferred && Sys.Mark().Immediate == __state.Immediate) return;
                 Sys.Capture(ActionKind.FireStaff, "staff", Sys.S(GameIds.HostId(s)));
+                if (Runner.IsHost) StaffSync.MarkFired(GameIds.HostId(s));   // the host's own fire ran natively: a later one is a repeat
             }
             catch (Exception ex) { CoopPlugin.Error("fire intercept", ex); }
         }

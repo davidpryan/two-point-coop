@@ -200,7 +200,7 @@ namespace TpmCoop
             _roster.Reset(); _nextRoster = 0;
             s.PlayerJoined += (i, n) => { CoopPlugin.Say("[coop] player " + i + " joined: " + n); try { HirePlace.DropPlayer(i); } catch (Exception) { } };
             s.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; CoopPlugin.Say("[coop] player " + i + " left: " + n); try { HirePlace.DropPlayer(i); } catch (Exception) { } };
-            s.ActionRefused += (a, r) => { CoopPlugin.Say("[coop] action " + a.Kind + " refused: " + r); Ui.CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
+            s.ActionRefused += (a, r) => { CoopPlugin.Say("[coop] action " + a.Kind + " refused: " + r); Ui.CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); StaffSync.OnRefused(a, r); };
             if (host && steam)
             {
                 SetStatus("host: opening a Steam lobby as " + name);

@@ -236,6 +236,34 @@ namespace TpmCoop
             return true;
         }
 
+        /// <summary>Host: a few frames after its own hire press, the applicant must be on its cursor. Run AS: three host hires
+        /// (385, 490, 492) went out as HireStaff but never reached the host's cursor and left their reservations behind
+        /// (reserved 1, 2, 3). If it is not there, say why it might be and free the reservation.</summary>
+        internal static void CheckOwnHire(JobApplicant ap)
+        {
+            if (ap == null) return;
+            string key = StaffSync.ApplicantKey(ap);
+            BuildNet.LaterFrames(5, () =>
+            {
+                try
+                {
+                    var cm = CursorManager.Instance;
+                    if (cm != null && FindMode(cm, key, false) != null) return;
+                    if (_remoteDrops.Contains(key)) return;
+                    var sm = StaffManager.Instance;
+                    if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null && StaffSync.StaffKey(st) == key) return;   // already placed
+                    long bal = 0; bool can = true; bool inPool = false; string why;
+                    try { var fm = FinanceManager.Instance; if (fm != null) bal = fm.Balance; } catch (Exception) { }
+                    try { var jm = JobApplicantManager.Instance; if (jm != null) can = jm.CanSpawnMoreStaff; } catch (Exception) { }
+                    int p, l, i; inPool = StaffSync.Locate(ap, out p, out l, out i);
+                    Testing.Bot.Trace("[coop] host hire of " + key + " did not reach the cursor: balance " + bal + ", can take more staff " + can
+                        + ", still in pool " + inPool + ", cursor " + (cm != null && cm._mode != null ? cm._mode.GetIl2CppType().Name : "?") + "; reservation freed");
+                    if (ReservedBy(key) == (MuseumBridge.Instance != null ? MuseumBridge.Instance.LocalPlayer : 0)) { Unreserve(key); DigestCounts.Invalidate(); }
+                }
+                catch (Exception ex) { CoopPlugin.Error("own hire check", ex); }
+            });
+        }
+
         /// <summary>Why another player's new staff member cannot go onto this copy's cursor now, or null if it can.</summary>
         static string CursorBusy(CursorManager cm)
         {
