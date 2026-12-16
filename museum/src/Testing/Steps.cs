@@ -81,6 +81,8 @@ namespace TpmCoop.Testing
                 case "ticket": return Ticket(c);
                 case "hire": return Hire(c);
                 case "act": return Act(c);
+                case "pin": return Pin(c, true);
+                case "unpin": return Pin(c, false);
                 case "room-plan": return RoomPlanStep(c);
                 case "force": return Force(c);
                 case "fuzz": return Fuzz.Run(c);
@@ -495,11 +497,34 @@ namespace TpmCoop.Testing
             return StepResult.Pass("submitted " + a.Kind + " " + string.Join(",", a.Args.Select(x => x.Key + "=" + x.Value).ToArray()));
         }
 
+        /// <summary>"pin $var" / "unpin [$var]": hold what a $var resolves to now, so a later step on this copy uses the same
+        /// object even after another copy's action changed what it would resolve to (run AF: "both delete $newroom at once"
+        /// had the client resolve it after the host's delete had already arrived, so it deleted a second room).</summary>
+        static readonly Dictionary<string, string> Pinned = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        static StepResult Pin(StepCtx c, bool pin)
+        {
+            string v = c.Line.Arg(0);
+            if (!pin)
+            {
+                if (v.Length == 0) Pinned.Clear(); else Pinned.Remove(v);
+                return StepResult.Pass("unpinned " + (v.Length == 0 ? "all" : v));
+            }
+            if (!v.StartsWith("$", StringComparison.Ordinal)) return StepResult.Fail("usage: pin $var");
+            Pinned.Remove(v);
+            string r = Resolve(v);
+            if (r == null) return StepResult.Fail("nothing for " + v);
+            Pinned[v] = r;
+            return StepResult.Pass(v + " = " + r);
+        }
+
         internal static string Resolve(string v)
         {
             if (!v.StartsWith("$", StringComparison.Ordinal)) return v;
             try
             {
+                string pinned;
+                if (Pinned.TryGetValue(v, out pinned)) return pinned;
                 if (v == "$staff" || v == "$staff2")
                 {
                     var ids = new List<long>();
@@ -727,6 +752,15 @@ namespace TpmCoop.Testing
             var plan = RoomPlan.Capture(fa, room);
             float dx = (float)c.Line.OptNum("dx", 12), dz = (float)c.Line.OptNum("dz", 0);
             plan.Lp = new unitycore::UnityEngine.Vector3(plan.Lp.x + dx, plan.Lp.y, plan.Lp.z + dz);
+            // run AF: the host moved the area (room move 1-5) but the game puts a floor area where its LocalAnchorGrid says, so
+            // with the anchor unchanged it went back to the old spot and the host's final plan (sent to the client) had it
+            // there. The room cursor moves both; move the anchor by the same distance in tiles (2 world units a tile here).
+            float tile = fa.LocalAnchorGrid.X != 0 ? fa.LocalPosition.x / fa.LocalAnchorGrid.X : 2f;
+            if (tile <= 0.01f || float.IsNaN(tile) || float.IsInfinity(tile)) tile = 2f;
+            var anc = plan.Anchor;
+            anc.X += (int)Math.Round(dx / tile);
+            anc.Y += (int)Math.Round(dz / tile);
+            plan.Anchor = anc;
             plan.Full = false;
             PlayerAction a;
             if (mode == "copy")
