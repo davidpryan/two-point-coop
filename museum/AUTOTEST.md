@@ -852,3 +852,12 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Desyncs: n.items host 813 / client 814 from pairs/rooms on (resyncs don't clear it: the client gains it back), n.staff
   off by one (conflicts 91 +2, pairs 311 -2, hire stall 303), applicant pools drift (7 pool resyncs), sum.salary 141/144/245,
   host has no value for n.campaigns/ev.adoptads/ev.sponsors, n.loans at 123.
+
+### Round 19ag (2026-12-16 01:57-02:24): AI museum-all on dac530b (PR 288); gaps-sweep passes, then both copies exit
+- A 281 PASS / 7 FAIL, B 402 / 20. gaps-sweep passed end to end on both (item-page ops, rooms, generic groups; n.items
+  digests matched at 424/445/486). Then both copies exited by themselves at the same moment (-36863, no dump, no exception) at
+  fuzz's first hires (A step 490 [host] hire, B 491 [client] hire); B's last trace: Staff_RankScope, Inv_NoCursor ->
+  CursorManager.PushMode. Next: bisect with the new gaps-fuzz scenario (gaps-sweep + fuzz only) and fuzz alone.
+- Non-fatal on both at ~02:21: IndexOutOfRangeException in FinanceMenu_Sponsorship.RefreshData from Eco_SponsorAnswer.
+- n.items desync (host 813 / client 814) starts during pairs' simultaneous hires at max speed (between digests #440 and #447).
+- Still: hire stalls at n.staff 8 (303, 385/386), pairs 311 -2, resyncs, sum.salary, ev.* "host has no value", n.loans.
