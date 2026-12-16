@@ -53,15 +53,38 @@ namespace TpmCoop
             refuse = null;
             var lm = LoanManager.Instance;
             int i = Sys.I(a.Get("offer"), -1);
-            if (lm == null || lm.Offers == null || i < 0 || i >= lm.Offers.Count) { refuse = "no such loan offer"; return null; }
+            if (lm == null || lm.Offers == null) { refuse = "no such loan offer"; return null; }
+            // runs U, V: the client's offer list is not in the host's order, so a replayed RepayLoan by index hit another (inactive)
+            // offer and the loan stayed on the client (n.loans FAIL 123). The host stamps the offer's definition; replays find it by that.
+            string def = a.Get("def");
+            if (!string.IsNullOrEmpty(def))
+            {
+                if (i >= 0 && i < lm.Offers.Count && LoanKey(lm.Offers[i]) == def) return lm.Offers[i];
+                for (int k = 0; k < lm.Offers.Count; k++) { var o = lm.Offers[k]; if (LoanKey(o) == def) return o; }
+                refuse = "no loan offer " + def + " here"; return null;
+            }
+            if (i < 0 || i >= lm.Offers.Count) { refuse = "no such loan offer"; return null; }
             return lm.Offers[i];
         }
+
+        internal static string LoanKey(Loan o)
+        {
+            try
+            {
+                var d = o == null ? null : o.Definition;
+                return d == null ? "" : d.Amount + "/" + d.AmountMin + "/" + d.AmountMax + "/" + d.InterestRate + "/" + d.RepaymentPeriod;
+            }
+            catch (Exception) { return ""; }
+        }
+
+        static void Stamp(PlayerAction a, Loan o) { string k = LoanKey(o); if (k.Length > 0) a.Args["def"] = k; }
 
         static bool ApplyTakeLoan(PlayerAction a, bool replay, out string refuse)
         {
             var o = Offer(a, out refuse);
             if (o == null) return false;
             if (!replay && o.Active) { refuse = "that loan is already taken"; return false; }
+            if (!replay) Stamp(a, o);
             int amount = Sys.I(a.Get("amount"), o.Amount);
             if (amount > 0) o.Amount = Math.Max(o.AmountMin, Math.Min(o.AmountMax, amount));
             LoanManager.Instance.TakeOutLoan(o);
@@ -73,6 +96,8 @@ namespace TpmCoop
             var o = Offer(a, out refuse);
             if (o == null) return false;
             if (!replay && !o.Active) { refuse = "that loan is not active"; return false; }
+            if (!replay) Stamp(a, o);
+            if (replay && !o.Active) { CoopPlugin.Say("[coop] loan " + a.Get("def") + " is not active here; repay skipped"); return true; }
             LoanManager.Instance.RepayLoan(o);
             return true;
         }
@@ -153,7 +178,7 @@ namespace TpmCoop
         {
             int i = __instance.Offers != null ? __instance.Offers.IndexOf(offer) : -1;
             if (i < 0) return true;
-            return !Sys.Capture(ActionKind.TakeLoan, "offer", Sys.S(i), "amount", Sys.S(offer.Amount));
+            return !Sys.Capture(ActionKind.TakeLoan, "offer", Sys.S(i), "amount", Sys.S(offer.Amount), "def", Economy.LoanKey(offer));
         }
     }
 
@@ -164,7 +189,7 @@ namespace TpmCoop
         {
             int i = __instance.Offers != null ? __instance.Offers.IndexOf(offer) : -1;
             if (i < 0) return true;
-            return !Sys.Capture(ActionKind.RepayLoan, "offer", Sys.S(i));
+            return !Sys.Capture(ActionKind.RepayLoan, "offer", Sys.S(i), "def", Economy.LoanKey(offer));
         }
     }
 

@@ -147,8 +147,11 @@ namespace TpmCoop.Testing
                     try
                     {
                         long sal = 0; var sm = StaffManager.Instance;
-                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) sal += st.Salary;
+                        var each = new List<string>();
+                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) { sal += st.Salary; each.Add(GameIds.HostId(st) + ":" + st.Salary); }
                         d["sum.salary"] = sal.ToString(Inv);
+                        each.Sort(StringComparer.Ordinal);
+                        d["staff.sal"] = string.Join(" ", each.ToArray());   // which staff member's salary differs (runs R-V: the client's sum is double)
                         int building = 0, owned = 0, open = 0;
                         foreach (var pl in GameIds.All<FloorAreaPlotInstance>()) { if (pl == null) continue; if (pl.IsBeingBuilt) building++; if (pl.IsBuildableUpon) owned++; }
                         foreach (var r in GameIds.All<RoomInstance>()) if (r != null && r.IsOpen) open++;
