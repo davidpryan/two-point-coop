@@ -45,7 +45,7 @@ namespace TpmCoop
                 refuse = null;
                 var food = Sys.Def<CafeFoodOptionDefinition>(Sys.L(a.Get("food")));
                 Unity.Entities.Entity e;
-                if (!GameIds.TryEntity(Sys.L(a.Get("room")), out e)) { refuse = "unknown cafe"; return false; }
+                if (!GameIds.TryEntity(Sys.L(a.Get("room")), out e) || !UiActions.Has<EDBCafeFoodOptionSlot>(e)) { refuse = "not a cafe"; return false; }
                 CafeUtils.SetFoodOptionDefinitionInSlot(e, Sys.I(a.Get("slot")), food);
                 return true;
             }));

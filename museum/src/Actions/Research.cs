@@ -44,6 +44,9 @@ namespace TpmCoop
                 var wm = WorkshopManager.Instance;
                 var room = GameIds.Room(Sys.L(a.Get("room")));
                 if (wm == null || room == null) { refuse = "no such workshop"; return false; }
+                // run AJ2: the host died silently (-36863) a second after gaps-sweep's room ops on a plain room; only cancel a
+                // project that exists
+                if (!wm.HasActiveProjectInRoom(room)) { if (replay) return true; refuse = "no workshop project there"; return false; }
                 wm.RemoveProject(room, true);
                 return true;
             }));
@@ -80,7 +83,15 @@ namespace TpmCoop
             var room = GameIds.Room(roomId);
             if (rm == null || room == null) { refuse = "no such research room"; return false; }
             Foreign.Remove(roomId);
-            if (a.Get("end") == "1") { rm.EndProject(room); return true; }
+            if (a.Get("end") == "1")
+            {
+                // run AJ2: see workshop.cancel; end only a project that runs in that room
+                ResearchProjectDefinition cur; ResearchProject running = null;
+                try { running = rm.GetActiveProject(room, out cur); } catch (Exception) { }
+                if (running == null) { if (replay) return true; refuse = "no research there"; return false; }
+                rm.EndProject(room);
+                return true;
+            }
             long defId = Sys.L(a.Get("project"));
             var p = Project(defId, out refuse);
             if (p == null && replay)

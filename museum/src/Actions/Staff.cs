@@ -799,7 +799,37 @@ namespace TpmCoop
         {
             refuse = null;
             var s = GameIds.Staff(Sys.L(a.Get("staff")));
+            if (s == null && replay)
+            {
+                // run AJ1: the host's hire sets the new staff member's jobs (StaffUtils.ModifyStaffJobAssignment) before its
+                // hire.place reaches the client, so the replay found no such staff member and forced a resync. Try again a
+                // few times over the next frames; hire.place makes the staff member meanwhile.
+                RetryJobs(a, 1);
+                return true;
+            }
             if (s == null) { refuse = "no such staff member"; return false; }
+            SetJobs(s, a, replay);
+            return true;
+        }
+
+        static void RetryJobs(PlayerAction a, int attempt)
+        {
+            BuildNet.LaterFrames(15, () =>
+            {
+                var s = GameIds.Staff(Sys.L(a.Get("staff")));
+                if (s != null)
+                {
+                    try { SetJobs(s, a, true); CoopPlugin.Say("[coop] staff.jobs for " + a.Get("staff") + " applied late (try " + attempt + ")"); }
+                    catch (Exception ex) { CoopPlugin.Error("staff.jobs late", ex); }
+                    return;
+                }
+                if (attempt < 20) RetryJobs(a, attempt + 1);
+                else CoopPlugin.Say("[coop] staff.jobs: staff member " + a.Get("staff") + " never arrived; dropped");
+            });
+        }
+
+        static void SetJobs(StaffInstance s, PlayerAction a, bool replay)
+        {
             var set = s.JobExclusions;
             if (set == null) { set = new Il2Gen.HashSet<long>(); s.JobExclusions = set; }
             set.Clear();
@@ -811,7 +841,6 @@ namespace TpmCoop
                 // which this does not call, so the event cannot loop back as a request
                 GameEv.Raise(e);
             }
-            return true;
         }
 
         internal static string JobsEchoKey(StaffInstance s) { return "staff.jobs:" + Sys.S(GameIds.Id(s)); }
