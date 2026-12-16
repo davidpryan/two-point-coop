@@ -661,3 +661,20 @@ copy protection. Possible causes, each with a check that needs no change to it:
   back 30 s after the load, doubling to 300 s; "resyncing" is only logged when a load really starts. (2) Museum: the join logs
   a census of objects in the host's free range (host counter up to the client range) when the level comes up and when it is
   declared up, and each "is taken here" line names the type that holds the id.
+
+### Round 19r (2026-12-15 15:48-16:25): S museum-all on 7b7c88e (PR 267): the client's ids of the host's museum differ
+- Ran 37 min to step 355; the host died natively in coreclr+0x1d1fdd (0xc0000005, .NET Runtime 1023) 0.3 s after the client
+  sent a room-plan copy right after a resync, the same as O1. Dump: results\20261215-154806\A\TPM.exe.28528.dmp.
+- The repeat-resync hold works: 48 "did not help" lines, 21 resyncs (about 56 in R over a similar span), no client death at a
+  resync. Resyncs never fixed n.items/n.rooms: the load itself recreates the difference.
+- The id census found the cause of the clashes: after every load the client holds ~1046 objects in ids from the host's
+  counter up (567 GameItemInstance, 412 ProceduralConnectionPoint, 16 RoomInstance, 16 FloorAreaPlotInstance, 22
+  InteractionInstance, 14 InteractionLocator). Loading a save gives these objects fresh ids from the save's counter, so the
+  client's ids for the museum's items, rooms and plots are not the host's. The 42 "is taken here" lines name GameItemInstance
+  (33), ProceduralConnectionPoint (8), FloorAreaPlotInstance (1).
+- Likely crash cause: RoomPlan.Capture (and many client requests) sent the client's own ids. After a resync those ids are
+  ones the host has since given to its own new objects, so the host built the room under the wrong parent area.
+- Changes (IdAlign): the host's counter jumps past the joiner's load range when the snapshot's save data is made; the snapshot
+  (format 2) carries a table of the host's items, rooms and plots by definition and place, and the client maps every object
+  whose id differs once the level is up. Client requests and room plans now carry host ids (BuildNet.Id = HostId; item,
+  area, room, plot, support, station, main and reno args use GameIds.Str).

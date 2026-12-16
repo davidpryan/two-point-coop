@@ -134,7 +134,9 @@ namespace TpmCoop
         /// <summary>Forget the id map and definition caches (a new level or a resync from the host's save makes all ids equal again).</summary>
         public static void ResetIds() { GameIds.ResetMap(); GameIds.ClearDefs(); }
 
-        public static long Id(ManagedEntity e) { return GameIds.Id(e); }
+        /// <summary>The host's id of an object (what goes on the wire; on the host the same as its own id). Live 2026-12-15 (run S):
+        /// the client's ids of museum objects from the host's save differ from the host's (IdAlign), so a client must send host ids.</summary>
+        public static long Id(ManagedEntity e) { return GameIds.HostId(e); }
         public static string S(long v) { return v.ToString(Inv); }
         public static string S(int v) { return v.ToString(Inv); }
         public static string F(float v) { return v.ToString("R", Inv); }

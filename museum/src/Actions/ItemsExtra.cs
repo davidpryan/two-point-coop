@@ -255,7 +255,7 @@ namespace TpmCoop
             ApplyLook(it, a);
             if (!replay)
             {
-                a.Args["item"] = BuildNet.S(it.ID);
+                a.Args["item"] = GameIds.Str(it);
                 a.Args[GameIds.ArgKey] = BuildNet.S(it.ID);
                 DescribeProc(it, a);
             }
@@ -282,7 +282,7 @@ namespace TpmCoop
                 if (BuildNet.HostCapture) { report = true; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op("tint");
-                a.Args["item"] = BuildNet.S(it.ID);
+                a.Args["item"] = GameIds.Str(it);
                 ItemsExtra.DescribeTint(new Il2CppSystem.Nullable<ECItemTintColors>(c), a);
                 return !BuildNet.Request(a);
             }
@@ -295,7 +295,7 @@ namespace TpmCoop
             try
             {
                 var a = BuildNet.Op("tint");
-                a.Args["item"] = BuildNet.S(it.ID);
+                a.Args["item"] = GameIds.Str(it);
                 ItemsExtra.DescribeTint(new Il2CppSystem.Nullable<ECItemTintColors>(c), a);
                 BuildNet.Report(a);
             }
@@ -371,7 +371,7 @@ namespace TpmCoop
                 if (BuildNet.HostCapture) { __state = true; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op("cust");
-                a.Args["item"] = BuildNet.S(__instance.ID);
+                a.Args["item"] = GameIds.Str(__instance);
                 a.Args["cust"] = BuildNet.S(customisation == null ? 0 : customisation.ID);
                 return !BuildNet.Request(a);
             }
@@ -382,7 +382,7 @@ namespace TpmCoop
         {
             if (!__state) return;
             var a = BuildNet.Op("cust");
-            a.Args["item"] = BuildNet.S(__instance.ID);
+            a.Args["item"] = GameIds.Str(__instance);
             a.Args["cust"] = BuildNet.S(customisation == null ? 0 : customisation.ID);
             BuildNet.Report(a);
         }
@@ -405,7 +405,7 @@ namespace TpmCoop
                 if (BuildNet.HostCapture) { state = cancel ? -it.ID : it.ID; return true; }
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op(cancel ? "upgrade.cancel" : "upgrade");
-                a.Args["item"] = BuildNet.S(it.ID);
+                a.Args["item"] = GameIds.Str(it);
                 return !BuildNet.Request(a);
             }
             catch (Exception ex) { CoopPlugin.Error("upgrade toggle", ex); return true; }
@@ -509,7 +509,7 @@ namespace TpmCoop
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op("proc");
                 bool existing = itemInstance.HasBeenPurchased;
-                if (existing) a.Args["item"] = BuildNet.S(itemInstance.ID);
+                if (existing) a.Args["item"] = GameIds.Str(itemInstance);
                 ItemsExtra.DescribeProc(itemInstance, a);
                 if (!BuildNet.Request(a)) return true;
                 if (ItemsExtra.ProcCancelPending++ == 0)
@@ -525,7 +525,7 @@ namespace TpmCoop
             try
             {
                 var a = BuildNet.Op("proc");
-                a.Args["item"] = BuildNet.S(__state.ID);
+                a.Args["item"] = GameIds.Str(__state);
                 a.Args[GameIds.ArgKey] = BuildNet.S(__state.ID);
                 ItemsExtra.DescribeProc(__state, a);
                 BuildNet.Report(a);

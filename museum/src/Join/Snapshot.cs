@@ -28,7 +28,7 @@ namespace TpmCoop
     public static class Snapshot
     {
         const int Magic = 0x314D5054;   // "TPM1"
-        const int Format = 1;
+        const int Format = 2;   // 2: + the save's counter and the id table (IdAlign)
         public const string HostName = "coopsnap-host";
         public const string ClientName = "coopsnap";
 
@@ -126,6 +126,8 @@ namespace TpmCoop
             public string LevelName = "";
             public bool Sandbox;
             public long NextId;
+            public long SaveNext;      // the counter in the save data (the joiner's load numbers new objects from here)
+            public byte[] IdTable;     // IdAlign: the host's items, rooms and plots by place
             public byte[] File;
         }
 
@@ -171,6 +173,7 @@ namespace TpmCoop
             var data = new LevelSaveData();
             PatchTrace.Note("snapshot 3 CreateSaveData");
             LevelSaveDataCreator.CreateSaveData(level, ref data);
+            _table = IdAlign.HostCapture(out _saveNext);   // same moment as the save data
             PatchTrace.Note("snapshot 4 SaveFileHeader");
             var header = new SaveFileHeader(ref data);
             try { header.SetFilePath(fi, HostName); } catch (Exception ex) { CoopPlugin.Say("[coop] snapshot: SetFilePath: " + ex.Message); }
@@ -193,6 +196,8 @@ namespace TpmCoop
             return null;
         }
 
+        static byte[] _table; static long _saveNext;
+
         static byte[] Pack(byte[] file, int levelId, string levelName, bool sandbox)
         {
             var ms = new MemoryStream();
@@ -201,6 +206,8 @@ namespace TpmCoop
             w.Write(MuseumBridge.Instance != null ? MuseumBridge.Instance.GameVersion : "");
             w.Write(levelId); w.Write(levelName ?? ""); w.Write(sandbox);
             w.Write(GameIds.Next);
+            w.Write(_saveNext);
+            var t = _table ?? new byte[0]; w.Write(t.Length); w.Write(t);
             w.Write(file.Length); w.Write(file);
             w.Flush();
             CoopPlugin.Say("[coop] snapshot: level " + levelId + " (" + levelName + "), save " + file.Length + " bytes, next id " + GameIds.Next);
@@ -261,6 +268,8 @@ namespace TpmCoop
                 p.GameVersion = r.ReadString();
                 p.LevelId = r.ReadInt32(); p.LevelName = r.ReadString(); p.Sandbox = r.ReadBoolean();
                 p.NextId = r.ReadInt64();
+                p.SaveNext = r.ReadInt64();
+                int tn = r.ReadInt32(); p.IdTable = r.ReadBytes(tn);
                 int n = r.ReadInt32(); p.File = r.ReadBytes(n);
                 if (p.File.Length < MinSaveBytes) { why = "the host's save is empty or cut off (" + p.File.Length + " bytes); not loading it"; return null; }
                 if (p.File.Length != n) { why = "snapshot truncated"; return null; }

@@ -58,7 +58,7 @@ namespace TpmCoop
             foreach (var it in list)
             {
                 if (it == null || it.ParentItem != null || !seen.Add(it.ID)) continue;   // children come with their parent
-                p.Items.Add(new It { Id = it.ID, Def = BuildNet.DefId(it.Definition), Lp = it.LocalPosition, Rot = it.LocalRotation, Var = it.VariationID });
+                p.Items.Add(new It { Id = GameIds.HostId(it), Def = BuildNet.DefId(it.Definition), Lp = it.LocalPosition, Rot = it.LocalRotation, Var = it.VariationID });
             }
         }
 
@@ -412,8 +412,8 @@ namespace TpmCoop
                 var a = BuildNet.New(edit ? ActionKind.EditRoom : ActionKind.BuildRoom);
                 if (orig != null)
                 {
-                    a.Args["room"] = BuildNet.S(orig.ID);
-                    plan.RoomId = orig.ID;
+                    a.Args["room"] = GameIds.Str(orig);
+                    plan.RoomId = GameIds.HostId(orig);
                     plan.AreaId = BuildNet.Id(orig.FloorArea);
                     // items sold in build mode are only marked; the game sells them on completion (SellAllSellItems) [guess]
                     try
@@ -422,7 +422,7 @@ namespace TpmCoop
                         foreach (var o in BuildNet.Enumerate(typeof(CursorModeRoomBuild).GetProperty("_sellItems").GetValue(__instance)))
                         {
                             var it = o as GameItemInstance;
-                            if (it != null) plan.Removed.Add(it.ID);
+                            if (it != null) plan.Removed.Add(GameIds.HostId(it));
                         }
                     }
                     catch (Exception ex) { CoopPlugin.Error("room edit: sell list", ex); }
@@ -456,8 +456,8 @@ namespace TpmCoop
                 var plan = RoomPlan.Capture(room.FloorArea, room);
                 plan.Full = true;
                 var a = BuildNet.New(st.Edited != null ? ActionKind.EditRoom : ActionKind.BuildRoom);
-                a.Args["room"] = BuildNet.S(room.ID);
-                a.Args["area"] = BuildNet.S(room.FloorArea.ID);
+                a.Args["room"] = GameIds.Str(room);
+                a.Args["area"] = GameIds.Str(room.FloorArea);
                 if (replaced != null) a.Args["old"] = BuildNet.S(st.EditedId);
                 a.Blob = plan.ToBytes();
                 BuildNet.Report(a);
@@ -484,7 +484,7 @@ namespace TpmCoop
                 if (!BuildNet.ClientGate) return true;
                 var a = BuildNet.Op("room.move");
                 var plan = RoomPlan.Capture(fa, fa.OwnerRoomInstance);
-                a.Args["area"] = BuildNet.S(fa.ID);
+                a.Args["area"] = GameIds.Str(fa);
                 a.Blob = plan.ToBytes();
                 if (!BuildNet.Request(a)) return true;
                 BuildNet.Later(() => __instance.Cancel());
@@ -501,7 +501,7 @@ namespace TpmCoop
                 var plan = RoomPlan.Capture(__state, __state.OwnerRoomInstance);
                 plan.Full = true;
                 var a = BuildNet.Op("room.move");
-                a.Args["area"] = BuildNet.S(__state.ID);
+                a.Args["area"] = GameIds.Str(__state);
                 a.Blob = plan.ToBytes();
                 BuildNet.Report(a);
             }
@@ -523,7 +523,7 @@ namespace TpmCoop
                 if (BuildNet.ClientGate)
                 {
                     var a = BuildNet.New(ActionKind.DeleteRoom);
-                    a.Args["room"] = BuildNet.S(room.ID);
+                    a.Args["room"] = GameIds.Str(room);
                     if (BuildNet.Request(a)) return false;
                 }
                 return true;
@@ -559,7 +559,7 @@ namespace TpmCoop
                 if (BuildNet.ClientGate)
                 {
                     var a = BuildNet.New(ActionKind.BuyPlot);
-                    a.Args["plot"] = BuildNet.S(plotRoom.ID);
+                    a.Args["plot"] = GameIds.Str(plotRoom);
                     a.Args["up"] = builtUp ? "1" : "0";
                     if (BuildNet.Request(a)) return false;
                 }

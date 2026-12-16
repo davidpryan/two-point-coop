@@ -738,8 +738,8 @@ namespace TpmCoop.Testing
             {
                 a = new PlayerAction { Kind = ActionKind.GameSpecific };
                 a.Args["op"] = "room.move";
-                a.Args["area"] = fa.ID.ToString(Inv);
-                c.State["area"] = fa.ID;
+                a.Args["area"] = GameIds.HostId(fa).ToString(Inv);
+                c.State["area"] = GameIds.HostId(fa);
                 c.State["want"] = new V3w { X = plan.Lp.x, Z = plan.Lp.z };
             }
             else return StepResult.Fail("usage: room-plan copy|move [src=$room] [dx=12] [dz=0]");

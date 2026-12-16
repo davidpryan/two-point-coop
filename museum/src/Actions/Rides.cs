@@ -260,7 +260,7 @@ namespace TpmCoop
                 if (Echo.Take(EchoKey(start, station.ID))) return;   // the event our own replay raised: not a new session
                 if (!BuildNet.HostCapture && !BuildNet.ClientGate) return;
                 var a = Op(start ? "start" : "end");
-                a.Args["station"] = BuildNet.S(station.ID);
+                a.Args["station"] = GameIds.Str(station);
                 if (start) a.Args["snap"] = snap ? "1" : "0";
                 else a.Args["revert"] = revert ? "1" : "0";
                 if (BuildNet.HostCapture) BuildNet.Report(a); else BuildNet.Request(a);
@@ -295,7 +295,7 @@ namespace TpmCoop
             __state = null;
             if (trackSupportItem == null) { Rides.Depth++; return true; }
             var a = Rides.Op("height");
-            a.Args["sup"] = BuildNet.S(trackSupportItem.ID);
+            a.Args["sup"] = GameIds.Str(trackSupportItem);
             a.Args["h"] = BuildNet.S(newHeight);
             return Rides.Gate(a, out __state);
         }
@@ -310,7 +310,7 @@ namespace TpmCoop
             __state = null;
             if (trackSupportItem == null) { Rides.Depth++; return true; }
             var a = Rides.Op("height");
-            a.Args["sup"] = BuildNet.S(trackSupportItem.ID);
+            a.Args["sup"] = GameIds.Str(trackSupportItem);
             a.Args["h"] = BuildNet.S(newHeight);
             a.Args["trk"] = "1";
             return Rides.Gate(a, out __state);
@@ -328,7 +328,7 @@ namespace TpmCoop
             var sup = Rides.ItemOf(trackSupportEntity);
             if (sup == null) { Rides.Depth++; return true; }
             var a = Rides.Op("bank");
-            a.Args["sup"] = BuildNet.S(sup.ID);
+            a.Args["sup"] = GameIds.Str(sup);
             a.Args["b"] = BuildNet.S(banking);
             return Rides.Gate(a, out __state);
         }
@@ -345,7 +345,7 @@ namespace TpmCoop
             var sup = Rides.SupportOfPiece(trackPieceEntity);
             if (sup == null) { Rides.Depth++; return true; }
             var a = Rides.Op("piece");
-            a.Args["sup"] = BuildNet.S(sup.ID);
+            a.Args["sup"] = GameIds.Str(sup);
             a.Args["def"] = BuildNet.S(trackPieceDefinition.ID);
             return Rides.Gate(a, out __state);
         }
@@ -362,7 +362,7 @@ namespace TpmCoop
             var sup = Rides.SupportOfPiece(trackPieceEntity);
             if (sup == null) { Rides.Depth++; return true; }
             var a = Rides.Op("decor");
-            a.Args["sup"] = BuildNet.S(sup.ID);
+            a.Args["sup"] = GameIds.Str(sup);
             a.Args["def"] = BuildNet.S(BuildNet.DefId(selectedDecoration));
             a.Args["setpos"] = setPosition ? "1" : "0";
             a.Args["pos"] = BuildNet.F(position);
@@ -381,7 +381,7 @@ namespace TpmCoop
             var sup = Rides.SupportOfPiece(trackPieceEntity);
             if (sup == null) { Rides.Depth++; return true; }
             var a = Rides.Op("decorpos");
-            a.Args["sup"] = BuildNet.S(sup.ID);
+            a.Args["sup"] = GameIds.Str(sup);
             a.Args["pos"] = BuildNet.F(normalisedPosition);
             return Rides.Gate(a, out __state);
         }
@@ -397,7 +397,7 @@ namespace TpmCoop
             var station = Rides.ItemOf(ride);
             if (station == null) { Rides.Depth++; return true; }
             var a = Rides.Op(kind);
-            a.Args["station"] = BuildNet.S(station.ID);
+            a.Args["station"] = GameIds.Str(station);
             return Rides.Gate(a, out state);
         }
     }

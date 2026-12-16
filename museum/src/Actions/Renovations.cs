@@ -52,7 +52,7 @@ namespace TpmCoop
                 try { main = c.RenovationMainFloorArea; } catch (Exception) { }
                 if (main == null && orig != null) main = orig.FloorArea;
                 if (main == null) return;
-                plan.AreaId = main.ID;
+                plan.AreaId = GameIds.HostId(main);
                 plan.ParentId = BuildNet.Id(main.ParentFloorArea);
                 plan.FaDef = BuildNet.DefId(main.Definition);
                 if (orig != null) { plan.RoomId = orig.ID; plan.RoomDef = BuildNet.DefId(orig.Definition); }
@@ -104,7 +104,7 @@ namespace TpmCoop
         static void AddRemoved(RoomPlan p, Il2CppSystem.Collections.Generic.HashSet<GameItemInstance> set)
         {
             if (set == null) return;
-            foreach (var it in set) if (it != null && !p.Removed.Contains(it.ID)) p.Removed.Add(it.ID);
+            foreach (var it in set) { if (it == null) continue; long hid = GameIds.HostId(it); if (!p.Removed.Contains(hid)) p.Removed.Add(hid); }
         }
 
         /// <summary>Host: perform a client's renovation as an instant resize (see class summary).</summary>
@@ -125,7 +125,7 @@ namespace TpmCoop
             var keep = new Dictionary<long, V3>();
             if (fa.Items != null)
                 foreach (var it in fa.Items)
-                    if (it != null && it.ParentItem == null && !p.Removed.Contains(it.ID)) keep[it.ID] = it.WorldPosition;
+                    if (it != null && it.ParentItem == null && !p.Removed.Contains(GameIds.HostId(it))) keep[it.ID] = it.WorldPosition;
 
             p.Full = false;
             p.Items.Clear();
@@ -294,8 +294,8 @@ namespace TpmCoop
                 if (!BuildNet.HostCapture || renovationArea == null) return;
                 if (bAdd) { Renovations.ReportArea(__instance, renovationArea); return; }
                 var a = BuildNet.Op("reno.drop");
-                a.Args["main"] = BuildNet.S(__instance.ID);
-                a.Args["reno"] = BuildNet.S(renovationArea.ID);
+                a.Args["main"] = GameIds.Str(__instance);
+                a.Args["reno"] = GameIds.Str(renovationArea);
                 BuildNet.Report(a);
             }
             catch (Exception ex) { CoopPlugin.Error("Reno_AddArea", ex); }
@@ -325,7 +325,7 @@ namespace TpmCoop
                 a.Args["main"] = BuildNet.S(mainId);
                 a.Args["reno"] = BuildNet.S(renoId);
                 var room = m.OwnerRoomInstance;
-                if (room != null) a.Args["room"] = BuildNet.S(room.ID);
+                if (room != null) a.Args["room"] = GameIds.Str(room);
                 var p = RoomPlan.Capture(m, room);
                 p.Full = true;
                 a.Blob = p.ToBytes();
