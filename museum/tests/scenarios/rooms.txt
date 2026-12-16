@@ -46,9 +46,11 @@ expect-change n.rooms -1 settle=5
 
 # Both delete the (other) copy at once: it goes once.
 mark n.rooms
+pin $newroom
 barrier both-del-go
 act DeleteRoom room=$newroom
 barrier both-deleted
+unpin $newroom
 expect-change n.rooms -1 settle=10
 [client] expect-same-digest keys=n.rooms,n.items timeout=60
 expect-no-resync
