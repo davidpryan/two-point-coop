@@ -185,10 +185,35 @@ namespace TpmCoop
             var room = BuildNet.Room(BuildNet.L(a.Get("room")));
             if (room == null) { if (replay) return true; refuse = "no room " + a.Get("room"); return false; }
             Testing.Bot.Trace("[coop] delete room " + room.ID + " (entity " + room.Entity.Index + ":" + room.Entity.Version + ", registered " + room.IsRegistered + ")");
+            // runs AB, AA, AD, AE (dump): the host died in BuildLogic.OnRoomClose, run from GameEvents.ProcessEvents as a
+            // DelayedGameEvent, reading a freed buffer of the room's entity: the client closed the room (room.open 0) and
+            // deleted it a few ms later, so the delayed Room.Close ran a frame after SellBuilding had destroyed the entity.
+            // Sell only once that delayed event has been handled.
+            if (UiActions.CloseMayBePending(room.ID))
+            {
+                long id = BuildNet.Id(room);   // host id: SellNow looks the room up again
+                Testing.Bot.Trace("[coop] delete room " + room.ID + ": a close is still pending, selling in 3 frames");
+                BuildNet.LaterFrames(3, () => SellNow(id));
+                return true;
+            }
+            SellRoom(room);
+            return true;
+        }
+
+        static void SellNow(long id)
+        {
+            var room = BuildNet.Room(id);
+            if (room == null) { Testing.Bot.Trace("[coop] delete room " + id + ": already gone"); return; }
+            Testing.Bot.Trace("[coop] delete room " + id + " now");
+            SellRoom(room);
+        }
+
+        static void SellRoom(RoomInstance room)
+        {
+            UiActions.ClosedAt.Remove(room.ID);
             Items.InRoomOp++;
             try { BuildLogic.SellBuilding(room, true, true); }
             finally { Items.InRoomOp--; }
-            return true;
         }
 
         static bool ApplyPlot(PlayerAction a, bool replay, out string refuse)

@@ -806,3 +806,14 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Fix attempt: MoveArea raises GameEvent.FloorArea.BeingMoved at pick up and FloorArea.Moved after the drop, as the room
   cursor does (ProcessRaisePendingBeingMovedEvent / Place). ApplyEdit now logs each room.move it applies (request or
   replay), to find why the client never applies the host's move.
+
+### Round 19ac (2026-12-15 22:55-23:19): AE museum-all on 3e8fc41 (PR 282); the crash is a delayed close, not the move
+- A 233 PASS / 6 FAIL, crashed after step 371 (DeleteRoom); B 302 / 16, stopped by fail-fast. Dump TPM.exe.40916-runAE-A.
+- The dump's stack: GameEvents.ProcessEvents -> DelayedGameEvent.Raise -> GameEvents.Invoke -> BuildLogic.OnRoomClose+0x12b.
+  The client's step 372 closed the room (room.open 0) 6 ms before the delete: Room.Close raises a DELAYED Room.Close that
+  ran on the next frame, after SellBuilding had destroyed the room's entity and its buffers. Run AD's "the move breaks it"
+  was the same timing. Fix (PR 284): a delete within 3 frames of a close we applied is sold 3 frames later.
+- The client logged the host's room.move replay but never moved (no trace); PR 283 logs what Reconcile compares and any
+  replay the client refuses.
+- Other FAILs as in AD: resyncs (161, 281, 350), sum.salary (141, 144, 245), "host has no value" for campaigns/adoptads/
+  sponsors, hire stall at 301-303 (n.staff 6), n.staff +2 at conflicts 91, n.loans at 123.

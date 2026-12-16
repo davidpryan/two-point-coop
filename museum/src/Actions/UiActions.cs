@@ -115,8 +115,19 @@ namespace TpmCoop
             bool live = false; try { live = r.IsRegistered && TPS.Core.Entities.EntityManager.Exists(r.Entity); } catch (Exception) { }
             if (!live) { refuse = "that room is being removed"; return false; }
             Testing.Bot.Trace("[coop] room.open " + r.ID + " open=" + a.Get("open") + " (entity " + r.Entity.Index + ":" + r.Entity.Version + ")");
-            if (Sys.B(a.Get("open"))) r.Open(); else r.Close();
+            if (Sys.B(a.Get("open"))) r.Open(); else { r.Close(); ClosedAt[r.ID] = BuildNet.Frame; }
             return true;
+        }
+
+        /// <summary>Room id -> BuildNet.Frame of our last Close. Room.Close raises a delayed GameEvent.Room.Close that
+        /// BuildLogic.OnRoomClose handles on the next GameSystems.Update.</summary>
+        internal static readonly System.Collections.Generic.Dictionary<long, int> ClosedAt = new System.Collections.Generic.Dictionary<long, int>();
+
+        /// <summary>True while a Close we applied to this room may still have its delayed event pending.</summary>
+        internal static bool CloseMayBePending(long roomId)
+        {
+            int f;
+            return ClosedAt.TryGetValue(roomId, out f) && BuildNet.Frame - f < 3;
         }
 
         static bool ApplyRideOpen(PlayerAction a, bool replay, out string refuse)
