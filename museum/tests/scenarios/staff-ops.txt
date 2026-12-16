@@ -14,7 +14,7 @@ barrier ops-start
 [client] hire
 [host] hire
 barrier hired
-[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+[client] expect-same-digest keys=n.staff,sum.salary,staff.sal timeout=60
 
 # Salary from the client, pay rise from the host.
 [client] act SetSalary staff=$staff salary=2000 silent=1
