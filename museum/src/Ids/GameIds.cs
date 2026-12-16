@@ -336,6 +336,30 @@ namespace TpmCoop
             return n + " (ids " + lo + "-" + hi + "): " + string.Join(", ", parts.ToArray());
         }
 
+        static long _outerSaved;
+
+        /// <summary>Inside a pin, run client-only object creation on the client's own counter (run V: re-creating a missing applicant
+        /// inside a hire.place replay took the host's next id, so the staff member it hired got the id after it ("drift on staff:
+        /// host 5766, here 5767") and the host's next guest group found its id taken).</summary>
+        public static IDisposable Unpinned() { return new UnpinToken(); }
+
+        sealed class UnpinToken : IDisposable
+        {
+            readonly long _keep; readonly bool _on;
+            public UnpinToken()
+            {
+                if (_pins <= 0 || !InClientRange) return;
+                _on = true; _keep = Next;
+                Next = Math.Max(_outerSaved, ClientLocalBase);
+            }
+            public void Dispose()
+            {
+                if (!_on) return;
+                _outerSaved = Math.Max(_outerSaved, Next);
+                Next = _keep;
+            }
+        }
+
         /// <summary>True while a pin is active (the counter is the host's).</summary>
         public static bool Pinned { get { return _pins > 0; } }
         static int _pins;
@@ -366,6 +390,7 @@ namespace TpmCoop
                 }
                 _saved = Next; _on = true; _outer = true;
                 _pins++;
+                _outerSaved = _saved;
                 Next = hostNext;
             }
             public void Dispose()
@@ -375,7 +400,8 @@ namespace TpmCoop
                 if (!_outer) return;
                 long after = Next;
                 if (after > HostCounter) HostCounter = after;
-                Next = InClientRange ? Math.Max(_saved, ClientLocalBase + after) : Math.Max(_saved, after);
+                long saved = Math.Max(_saved, _outerSaved);   // Unpinned work inside this pin advanced the client counter
+                Next = InClientRange ? Math.Max(saved, ClientLocalBase + after) : Math.Max(saved, after);
             }
         }
 

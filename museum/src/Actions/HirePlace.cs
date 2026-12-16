@@ -161,7 +161,9 @@ namespace TpmCoop
             string key = ap != null ? StaffSync.ApplicantKey(ap) : a.Get("name");
             Unreserve(key);
             if (b != null && a.Player == b.LocalPlayer) { refuse = null; return true; }   // our own drop already happened here
-            if (ap == null && StaffSync.Unpack(Sys.I(a.Get("pool"), -1), Sys.I(a.Get("list"), 0), a.Get("app")))
+            bool unpacked = false;
+            if (ap == null) using (GameIds.Unpinned()) unpacked = StaffSync.Unpack(Sys.I(a.Get("pool"), -1), Sys.I(a.Get("list"), 0), a.Get("app"));
+            if (unpacked)
             {
                 ap = StaffSync.FindApplicant(a, out refuse);
                 CoopPlugin.Say("[coop] hire.place " + key + ": the applicant was missing here; " + (ap != null ? "re-created it from the host's record" : "re-creating it failed (" + refuse + ")"));
