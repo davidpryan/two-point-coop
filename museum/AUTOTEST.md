@@ -900,3 +900,17 @@ copy protection. Possible causes, each with a check that needs no change to it:
   after session-life's bad join and rejoin the client has one extra item and staff member (525, 539).
 - PR 293: the hire step fails at once when JobApplicantManager.CanSpawnMoreStaff is false and gives up after 20 s when the
   hire never reaches the cursor (was 120 s), naming the staff cap if that is the reason.
+- PR 294: the host sends its salary after a payrise (silent SetSalary); a hire step that lost a race picks another
+  applicant; hire traces and a cursor report on a timed-out hire. PR 295: one guard per event digest key (err:<type>).
+
+### Round 19al (2026-12-16 09:23-09:56 PT): AN museum-all on 199f5f3 (PR 294)
+- AUTOTEST DONE on both (33 min, was 38; A 315/11, B 451/22), no crash or dump; the hire timeouts went from 8 x 120 s to 2 x 20 s.
+- Hire: both timeouts were the host's second of two back-to-back hire steps. The first had passed on n.staff rising from the
+  client's hire while its own was still on the cursor; the next press lost it (cursor CursorModeRoomBuild at 303, Select at
+  492, 2 reservations left). The race retry worked once on B. Salary: 318 passes now; 245 is off by 230.
+- Still open: n.items resync loop on the host ("out of step again after its resync", 5 resyncs, 68 notices); ev.auction
+  host 1 / client 0 then "no auction is running" on the accept replay; ev.* keys missing on the host (run predates PR 295);
+  n.staff -1 timeouts at 159 and 311; n.loans -1 at 123; client Loading during a resync at 311; session-life n.items +3.
+- Fix: the hire step passes only when its own applicant (by name) is on the staff list, drops our own mode by key, drops a
+  hire left on the cursor before pressing, and waits up to 5 s for another cursor mode to end. auction.start replays trace
+  whether the auction started on the client.
