@@ -57,6 +57,10 @@ namespace TpmCoop
         /// <summary>True while the bridge itself calls game methods, so the intercepts let those calls through.</summary>
         public static bool Applying;
 
+        /// <summary>The action being applied (for traces): "Kind op from player N", and whether it is another player's.</summary>
+        public static string ApplyingWhat = "";
+        public static bool ApplyingForeign;
+
         readonly string _version;
         public int LocalPlayer = -1;
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -156,7 +160,11 @@ namespace TpmCoop
                 // runs AG-AJ2: copies died silently (no dump, LogOutput's buffered tail lost); the flushed autotest log names
                 // each op before it runs, so the last line shows what was being applied
                 Testing.Bot.Trace("[coop] apply " + (replay ? "replay " : "") + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " from player " + a.Player);
-                bool ok = h(a, replay, out refuse);
+                ApplyingWhat = a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " from player " + a.Player;
+                ApplyingForeign = a.Player != LocalPlayer;
+                bool ok;
+                try { ok = h(a, replay, out refuse); }
+                finally { ApplyingForeign = false; ApplyingWhat = ""; }
                 if (!replay && Runner.IsHost && a.Player != LocalPlayer)   // a client's request: the logs showed nothing of it before
                     CoopPlugin.Say("[coop] host applied request " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " from player " + a.Player
                                    + (ok ? "" : ": refused (" + refuse + ")"));

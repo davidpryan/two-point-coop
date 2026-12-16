@@ -155,11 +155,50 @@ namespace TpmCoop
                 var ad = AnimalAdoptionManager.Instance;
                 if (ad != null) x["care"] = ad.TotalCarePoints.ToString(Inv);
                 x["pools"] = StaffSync.Fingerprint();
+                x["sal"] = StaffSalaries();
                 x["rsch"] = Research.ReadProgress();
                 var attr = AttrSync.Read();
                 if (attr != null) x[AttrSync.Key] = attr;
             }
             catch (Exception ex) { CoopPlugin.Error("host extras read", ex); }
+        }
+
+        /// <summary>Salaries are the host's: rank rises (CalculateRank) and the client's career-mode salary rules change them on
+        /// each copy by itself (run AO: staff 3526 at 5648 on the host and 2250 on the client, sum.salary 23203 / 22055). The host
+        /// state carries "hostId:salary" for every staff member; the client sets any that differ (silently).</summary>
+        static string StaffSalaries()
+        {
+            var sm = StaffManager.Instance;
+            if (sm == null || sm.Staff == null) return "";
+            var sb = new System.Text.StringBuilder();
+            foreach (var st in sm.Staff)
+            {
+                if (st == null) continue;
+                long id = GameIds.HostId(st);
+                if (id == 0) continue;
+                if (sb.Length > 0) sb.Append(' ');
+                sb.Append(id.ToString(Inv)).Append(':').Append(st.Salary.ToString(Inv));
+            }
+            return sb.ToString();
+        }
+
+        static int _salFixes;
+
+        static void ApplySalaries(string v)
+        {
+            if (string.IsNullOrEmpty(v)) return;
+            foreach (var part in v.Split(' '))
+            {
+                int c = part.IndexOf(':');
+                if (c <= 0) continue;
+                long id; int sal;
+                if (!long.TryParse(part.Substring(0, c), System.Globalization.NumberStyles.Integer, Inv, out id)) continue;
+                if (!int.TryParse(part.Substring(c + 1), System.Globalization.NumberStyles.Integer, Inv, out sal)) continue;
+                var st = GameIds.Staff(id);
+                if (st == null || st.Salary == sal) continue;
+                if (_salFixes++ < 50) CoopPlugin.Say("[coop] salary of staff " + id + ": " + st.Salary + " here, the host's " + sal);
+                st.SetSalary(sal, true);
+            }
         }
 
         public static void ApplyExtra(Dictionary<string, string> x)
@@ -179,6 +218,7 @@ namespace TpmCoop
                 var ad = AnimalAdoptionManager.Instance;
                 if (ad != null && x.TryGetValue("care", out v)) { int c = Sys.I(v, ad.TotalCarePoints); if (c != ad.TotalCarePoints) ad.TotalCarePoints = c; }
                 if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v);
+                if (x.TryGetValue("sal", out v)) ApplySalaries(v);
                 if (x.TryGetValue("rsch", out v)) Research.ApplyProgress(v);
                 if (x.TryGetValue(AttrSync.Key, out v)) AttrSync.Apply(v);
             }

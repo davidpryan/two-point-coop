@@ -182,7 +182,7 @@ namespace TpmCoop.Testing
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
-                        Key(d, "ev.sponsors", () => { var sp = SponsorshipManager.Instance; return sp == null ? null : sp.Offers == null ? "0" : BuildNet.Enumerate(sp.Offers).Count().ToString(Inv); });
+                        Key(d, "ev.sponsors", () => { var sp = SponsorshipManager.Instance; return sp == null ? null : sp._offers == null ? "0" : sp._offers.Count.ToString(Inv); });
                         Key(d, "n.campaigns", () => { var mc = MarketingCampaignManager.Instance; return mc == null ? null : mc._campaigns == null ? "0" : mc._campaigns.Count.ToString(Inv); });
                         Key(d, "ev.adoptads", () => { var ad = AnimalAdoptionManager.Instance; return ad == null ? null : ad.AdvertCount.ToString(Inv); });
                         var nw = PlacedItem(true);
@@ -404,7 +404,7 @@ namespace TpmCoop.Testing
             return StepResult.Pending;
         }
     
-        /// <summary>"hire [pool=N]": opens the CV of the first applicant (any pool, or pool N of JobApplicantManager.Pools) and
+        /// <summary>"hire [pool=N] [race=ok]": opens the CV of the first applicant (any pool, or pool N of JobApplicantManager.Pools) and
         /// presses Hire (HireMenuCVUI.OpenMenu + OnHire, what the button calls), then waits until n.staff goes up. On a client
         /// the press is a request the host carries out. Covers Staff_HireCreate (the held hire event, PR 129).</summary>
         static StepResult Hire(StepCtx c)
@@ -437,6 +437,8 @@ namespace TpmCoop.Testing
                     var br = MuseumBridge.Instance;
                     int by = HirePlace.ReservedBy(c.Get<string>("key"));
                     int tries = c.Get<int>("tries", 0);
+                    if (br != null && by >= 0 && by != br.LocalPlayer && c.Line.Opt("race", "retry") == "ok")
+                        return StepResult.Pass("lost the race for " + c.Get<string>("key") + " to player " + (by + 1) + " (race=ok)");
                     if (br != null && by >= 0 && by != br.LocalPlayer && tries < 3 && c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 2)
                     {
                         Bot.Trace("[coop] hire step: player " + (by + 1) + " is placing " + c.Get<string>("key") + ", choosing another applicant");
@@ -447,11 +449,15 @@ namespace TpmCoop.Testing
                 }
                 // run AM2: 8 hires sat 120 s each waiting for a cursor that never came (about 16 minutes of the run); a hire
                 // reaches the cursor within a few seconds (a client's after the host's answer), so give up after 20 s
-                if (!c.State.ContainsKey("dropped") && staff <= before && c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 20)
+                // run AO: the other copy's hire raised n.staff meanwhile, so "staff <= before" kept this from firing (120 s waits)
+                if (!c.State.ContainsKey("dropped") && c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 20)
                 {
+                    if (c.Line.Opt("race", "retry") == "ok" && staff > before) return StepResult.Pass("the other player's hire won (n.staff " + before + " -> " + staff + ", race=ok)");
                     bool full = false; try { var jm0 = JobApplicantManager.Instance; full = jm0 != null && !jm0.CanSpawnMoreStaff; } catch (Exception) { }
                     return StepResult.Fail("the hire never reached the cursor in 20 s (n.staff " + staff + (full ? ", the museum cannot take more staff" : "") + "; " + HirePlace.CursorReport() + ")");
                 }
+                // dropped by us and counted (the name check above can miss if the staff member's name record differs)
+                if (c.State.ContainsKey("dropped") && staff > before) return StepResult.Pass("dropped; n.staff " + before + " -> " + staff);
                 return !c.State.ContainsKey("key") && staff > before ? StepResult.Pass("n.staff " + before + " -> " + staff) : StepResult.Pending;
             }
             var m = JobApplicantManager.Instance;
@@ -483,6 +489,16 @@ namespace TpmCoop.Testing
                 {
                     if (!c.State.ContainsKey("modeWait")) c.State["modeWait"] = c.Elapsed;
                     if (c.Elapsed - c.Get<double>("modeWait") < 5) { c.Note = "waiting for the cursor to leave " + top; return StepResult.Pending; }
+                    if (!c.State.ContainsKey("popped") && top == "CursorModeRoomBuild")
+                    {
+                        // a hire pressed in room build mode never reached the cursor (run AO, 238/301/303): leave that mode, as
+                        // a player would before hiring
+                        c.State["popped"] = true;
+                        try { cm.PopMode<CursorModeRoomBuild>(); } catch (Exception ex) { Bot.Trace("[coop] hire step: leaving " + top + " threw " + ex.GetType().Name); }
+                        Bot.Trace("[coop] hire step: left " + top + " (cursor now " + (cm._mode != null ? cm._mode.GetIl2CppType().Name : "none") + ")");
+                        c.State["modeWait"] = c.Elapsed - 3;   // 2 s more for the mode to go
+                        return StepResult.Pending;
+                    }
                     Bot.Trace("[coop] hire step: pressing with the cursor in " + top);
                 }
             }
