@@ -313,7 +313,12 @@ namespace TpmCoop
             refuse = null;
             var room = BuildNet.Room(p.RoomId != 0 ? p.RoomId : BuildNet.L(a.Get("room")));
             var fa = room != null ? room.FloorArea : BuildNet.Area(p.AreaId != 0 ? p.AreaId : BuildNet.L(a.Get("area")));
-            if (fa == null) { refuse = "no such room or area"; return false; }
+            if (fa == null)
+            {
+                refuse = "no such room or area";
+                Testing.Bot.Trace("[coop] reconcile " + (replay ? "replay" : "request") + ": no room " + p.RoomId + " / area " + p.AreaId + " (room found " + (room != null) + ")");
+                return false;
+            }
 
             var tiles = BuildNet.Tiles(p.Tiles);
             var parent = BuildNet.Area(p.ParentId);
@@ -321,6 +326,11 @@ namespace TpmCoop
             bool moved = reparent || (fa.LocalPosition - p.Lp).sqrMagnitude > 1e-6f
                 || fa.LocalAnchorGrid.X != p.Anchor.X || fa.LocalAnchorGrid.Y != p.Anchor.Y;
             bool reshaped = tiles != null && !BuildNet.SameTiles(fa.TilesSelf, tiles);
+            // run AE: the client logged the host's room.move replay but never moved the room; show what it compared
+            if (a.Get("op") == "room.move")
+                Testing.Bot.Trace("[coop] reconcile " + (replay ? "replay" : "request") + " area " + fa.ID + " at " + fa.LocalPosition.x.ToString("0.0", BuildNet.Inv) + "," + fa.LocalPosition.z.ToString("0.0", BuildNet.Inv)
+                    + " plan " + p.Lp.x.ToString("0.0", BuildNet.Inv) + "," + p.Lp.z.ToString("0.0", BuildNet.Inv) + " anchor " + fa.LocalAnchorGrid.X + "," + fa.LocalAnchorGrid.Y + "/" + p.Anchor.X + "," + p.Anchor.Y
+                    + " parent " + p.ParentId + (parent == null ? " (not found)" : "") + " moved=" + moved + " reparent=" + reparent + " reshaped=" + reshaped);
             if (moved)
             {
                 PatchTrace.Rearm("room move, area " + fa.ID);
