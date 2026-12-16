@@ -21,6 +21,15 @@ barrier client-copy
 barrier host-copy
 [client] expect-same-digest keys=n.rooms,n.items timeout=60
 
+# Close and reopen the newest (copied, not yet moved) room: runs AA-AC died in the delayed Room/Close of the copied room
+# after it was moved; this tells a copied room's close apart from a moved room's.
+[host] act room.open room=$newroom open=0
+barrier copy-closed
+[client] expect-same-digest keys=n.rooms,rooms.open timeout=60
+[host] act room.open room=$newroom open=1
+barrier copy-reopened
+[client] expect-same-digest keys=n.rooms,rooms.open timeout=60
+
 # The client moves the newest room 6 m along z.
 [client] room-plan move src=$newroom dz=6
 barrier client-move

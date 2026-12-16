@@ -114,6 +114,7 @@ namespace TpmCoop
             // that is being sold (or whose entity is gone) is refused
             bool live = false; try { live = r.IsRegistered && TPS.Core.Entities.EntityManager.Exists(r.Entity); } catch (Exception) { }
             if (!live) { refuse = "that room is being removed"; return false; }
+            Testing.Bot.Trace("[coop] room.open " + r.ID + " open=" + a.Get("open") + " (entity " + r.Entity.Index + ":" + r.Entity.Version + ")");
             if (Sys.B(a.Get("open"))) r.Open(); else r.Close();
             return true;
         }
