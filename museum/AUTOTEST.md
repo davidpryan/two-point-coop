@@ -797,3 +797,12 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Next run bisects: the host closes and reopens the copied room BEFORE the move (rooms.txt), and the autotest log now gets
   room.open / room move (entity before and after) / delete lines with each room's entity index:version.
 - Also: n.staff host 2 / client 1 from step 90 (staff-actions), fire at 159 had no effect on both, sum.salary off by 40 at 245.
+
+### Round 19ab (2026-12-15 22:21-22:46): AD museum-all on 1800a28 (PR 281); the move is what breaks the room
+- The host closed and reopened the copied room before the move: both passed on both copies (room entity 2682:1 on A).
+- The client's move request ran on the host only (room move 1-5, room entity 2682:1 still there and registered); the
+  client never logged a move (its step 366 timed out at 14,82). Then the host's delete of the MOVED room crashed (OnRoomClose,
+  as before), while the client deleted the same, unmoved room with no trouble.
+- Fix attempt: MoveArea raises GameEvent.FloorArea.BeingMoved at pick up and FloorArea.Moved after the drop, as the room
+  cursor does (ProcessRaisePendingBeingMovedEvent / Place). ApplyEdit now logs each room.move it applies (request or
+  replay), to find why the client never applies the host's move.
