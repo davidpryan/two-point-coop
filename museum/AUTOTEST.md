@@ -830,3 +830,15 @@ copy protection. Possible causes, each with a check that needs no change to it:
   PR 285: new pin/unpin steps; rooms.txt pins $newroom before the barrier.
 - Still open: resyncs (13 on A), doubled counts (n.staff +2 at 91, n.items +2 at 168, n.staff -2 at 311), sum.salary at
   141, campaigns/adoptads/sponsors/auction digests, n.loans at 123, hire stall at 303.
+
+### Round 19ae (2026-12-16 00:56-01:23): AG museum-all on b6130eb (PR 286); rooms suite and staff.count clean
+- A 249 PASS / 11 FAIL, B 343 / 25. B exited by itself (-36863, no dump) in gaps-sweep's wait after price.item.
+- Fixed by 285/286, confirmed: the client applies the room move (reconcile replay moved=True, room move done on both); the
+  just-closed room is sold 3 frames later on both; the pinned double delete removes one room (host toast "no room" for the
+  loser); staff.count on a room without jobs is refused ("that has no staff jobs") instead of crashing.
+- PR 287: price.item / cafe.slot used local ManagedEntityDirectory ids on both sides (the client's replay could price some
+  other entity; SetPrice writes the component unchecked): now host ids via GameIds, and price.item is refused for an
+  entity without ECIndividualPricing. Steps.Verbs gains pin/unpin (load-time "unknown step" FAIL).
+- Still open: resyncs (14 on A, replayFailures=2 on B), sum.salary (141/144, 235/245), campaigns/auction/visits/sponsors/
+  adoptads digests, pairs newest.id/pos (326), client stuck Loading in resyncs (272, 302, 333), n.staff +2 at conflicts 91,
+  hire stall at 301/303, n.loans at 123.
