@@ -763,6 +763,7 @@ namespace TpmCoop
         static readonly HashSet<long> _fired = new HashSet<long>();
 
         internal static void MarkFired(long hostId) { if (hostId != 0) _fired.Add(hostId); }
+        internal static bool IsFired(long hostId) { return _fired.Contains(hostId); }
 
         static bool ApplyFire(PlayerAction a, bool replay, out string refuse)
         {

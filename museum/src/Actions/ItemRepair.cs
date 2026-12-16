@@ -29,12 +29,23 @@ namespace TpmCoop
 
         static float Now() { try { return unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { return 0f; } }
 
+        /// <summary>Host: a player finished loading the museum (join or resync). Run AT: after each reload the client had the same
+        /// two procedural hedges the host does not count, and session-life's digest check (525) caught it before the first
+        /// mismatch asked for a repair. The list goes out about 3 s after the load instead.</summary>
+        public static void HostSendAfterLoad()
+        {
+            if (!DecisionHub.HostLive) return;
+            BuildNet.LaterFrames(180, () => HostSend(true));
+        }
+
         /// <summary>Host: called from the digest diff hook when a client's n.items differs.</summary>
-        public static void HostSend()
+        public static void HostSend() { HostSend(false); }
+
+        static void HostSend(bool force)
         {
             if (!DecisionHub.HostLive) return;
             float now = Now();
-            if (now - _sentAt < MinGap && now >= _sentAt) return;
+            if (!force && now - _sentAt < MinGap && now >= _sentAt) return;
             _sentAt = now;
             try
             {

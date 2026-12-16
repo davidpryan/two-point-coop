@@ -975,3 +975,12 @@ copy protection. Possible causes, each with a check that needs no change to it:
   is gone; the host checks its own hire 5 frames later and, if it is not on the cursor, traces balance / staff cap / pool /
   cursor and frees the reservation; a second fire of a staff member already fired is refused ("already leaving", silent)
   or skipped in replays.
+
+### Round 19ar (2026-12-16 12:24-12:43 PT): AT museum-all on b60c5d1 (PR 303)
+- No crash; AUTOTEST DONE on both in 19 min; A 322 PASS / 4 FAIL, B 467 / 6 (best so far). No lost hires at all.
+- staff-ops 157 fired $staff = 3510, which 151 had fired and was still walking out: both refused as already leaving,
+  n.staff -1 never came (159). economy 123 and items 173: the client marked after the host's act had landed (change 0).
+  session-life 525: the client had the two procedural hedges it gets after every reload (repaired 2 s later) and one
+  extra staff member.
+- Fix: $staff/$staff2 skip fired staff and copy-only ids; barriers before the client's mark where the host acts next; the
+  host sends items.list about 3 s after any player finishes loading.

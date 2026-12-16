@@ -19,6 +19,8 @@ mark n.items
 barrier client-placed
 expect-change n.items 1 settle=3
 [client] expect-same-digest keys=n.items,newest.id,newest.pos timeout=60
+# both copies mark before the host acts (run AT: the client marked after the place had landed, change 0 at 173)
+barrier host-place-ready
 mark n.items
 [host] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+4 rot=0 var=-1
 barrier host-placed
