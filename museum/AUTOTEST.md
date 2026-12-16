@@ -952,3 +952,14 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Items: the client's newest item kept a local id at 169/174/190 and n.items +1/-1 never landed (173, 189).
 - Fix: another player's hire.place waits until this copy's cursor is free (select mode, no staff member being placed),
   up to 120 s, then raises the hire and drops it as before.
+
+### Round 19ap (2026-12-16 11:33-11:54 PT): AR museum-all on 809de33 (PR 301)
+- No crash; AUTOTEST DONE on both in 21 min (A 316/10, B 463/10); 1 resync, no "out of step again". Pairs 301 (the AQ
+  crash) passes; one client hire.place waited 5 s for the host's room build cursor, then landed.
+- items.list: once 50 missing (after the nuke, left to the resync), then twice 2 scenery extras after a reload (Victorian
+  lamppost, giant hedge), removed.
+- Staff ids: host 3519 exists on the client only under a local id (4500, career 2x) and 3518 holds 3519's salary: the
+  pairing required the host id to be free, and the host's hires come out one id above it on the client.
+- Open: host hires 385/490/492 and client hires 219/239 never reach the cursor (cursor Select); n.staff -1 after a fire
+  at 159/311 on both; n.loans -1 at 123; conflicts 91 +2.
+- Fix: staff.hired pairs an unmapped staff member of that name even when another object holds the host id here.
