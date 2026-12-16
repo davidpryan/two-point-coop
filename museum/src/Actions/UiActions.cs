@@ -79,6 +79,16 @@ namespace TpmCoop
             refuse = null;
             var plot = GameIds.Get<FloorAreaPlotInstance>(Sys.L(a.Get("area")));
             if (plot == null) { refuse = "no such plot"; return false; }
+            // run U: both players started the same plot ("both-plot"); the second StartBuilding on a plot already being built put a
+            // second set of its construction scenery (block piles, bins, trees) into the host's museum: 116 items the client
+            // never had ("short ... Item_Editor_Scenery_A_LS_Item_Construction_Blocks_Pile_V1 1/2")
+            bool started = false;
+            try { started = plot.IsBeingBuilt || plot.IsBuilt || !plot.IsUnbuilt; } catch (Exception) { }
+            if (started)
+            {
+                if (replay) { CoopPlugin.Say("[coop] plot " + a.Get("area") + " is already being built here; start skipped"); return true; }
+                refuse = "that plot is already being built"; return false;
+            }
             using (GameIds.Pin(a)) plot.StartBuilding(Sys.B(a.Get("up")), Sys.B(a.Get("chk")));
             return true;
         }
