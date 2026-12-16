@@ -183,6 +183,7 @@ namespace TpmCoop
             if (BuildNet.AlreadyDone(a, replay)) return true;
             var room = BuildNet.Room(BuildNet.L(a.Get("room")));
             if (room == null) { if (replay) return true; refuse = "no room " + a.Get("room"); return false; }
+            Testing.Bot.Trace("[coop] delete room " + room.ID + " (entity " + room.Entity.Index + ":" + room.Entity.Version + ", registered " + room.IsRegistered + ")");
             Items.InRoomOp++;
             try { BuildLogic.SellBuilding(room, true, true); }
             finally { Items.InRoomOp--; }
@@ -359,6 +360,9 @@ namespace TpmCoop
             try
             {
                 PatchTrace.Note("room move 1 pick up");
+                var ownRoom = fa.OwnerRoomInstance;
+                Testing.Bot.Trace("[coop] room move: area " + fa.ID + " entity " + fa.Entity.Index + ":" + fa.Entity.Version
+                    + (ownRoom != null ? ", room " + ownRoom.ID + " entity " + ownRoom.Entity.Index + ":" + ownRoom.Entity.Version : ", no room"));
                 reg = fa.IsRegistered;
                 var old = fa.ParentFloorArea;
                 if (reg) { fa.DeregisterChildren(); fa.Deregister(); }
@@ -383,6 +387,10 @@ namespace TpmCoop
                 fa.RefreshTileData(true, true, true, false, true, false);
                 fa.RebuildVisual(true, true, false, true, false);
                 PatchTrace.Note("room move 5 done");
+                var r2 = fa.OwnerRoomInstance;
+                bool ex2 = false; try { ex2 = r2 != null && TPS.Core.Entities.EntityManager.Exists(r2.Entity); } catch (Exception) { }
+                Testing.Bot.Trace("[coop] room move done: area entity " + fa.Entity.Index + ":" + fa.Entity.Version
+                    + (r2 != null ? ", room entity " + r2.Entity.Index + ":" + r2.Entity.Version + (ex2 ? " exists" : " GONE") + ", registered " + r2.IsRegistered : ", no room"));
             }
             catch (Exception ex)
             {
@@ -675,7 +683,9 @@ namespace TpmCoop
     /// ECS entity. Run AA (and the client in run Y): a player's close and another player's delete of the same room landed in
     /// one frame, so the listener ran on a sold room whose entity was gone and died reading a garbage buffer. One player alone
     /// can't close and sell a room in the same frame; in co-op the close of a room that no longer exists is dropped. Run AB:
-    /// the room still read as registered when the event ran, so the entity itself is checked too.</summary>
+    /// the room still read as registered when the event ran, so the entity itself is checked too. Run AC: this prefix never
+    /// runs for the event: GameEvents calls listeners through delegates made with the method pointer before our patch (an
+    /// Il2CppInterop detour swaps the MethodInfo pointer, not the code), so it is kept only for a later direct call.</summary>
     [HarmonyLib.HarmonyPatch(typeof(TPS.Game.BuildLogic), nameof(TPS.Game.BuildLogic.OnRoomClose))]
     static class Room_CloseGone
     {

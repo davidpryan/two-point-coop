@@ -787,3 +787,13 @@ copy protection. Possible causes, each with a check that needs no change to it:
   the room still read as registered. Now the guard also needs the room's entity to exist, and room.open refuses a room that
   is not registered or has no entity ("that room is being removed").
 - Reached suite 13 of 15 (rooms). museum-all needs -TimeoutMinutes 120 once it gets past the rooms suite.
+
+### Round 19aa (2026-12-15 21:52-22:12): AC museum-all on 8f28d06 (PR 280)
+- Same crash: host, BuildLogic.OnRoomClose+0x12b, delayed Room/Close of the copied+moved room, right after the client's
+  close and the host's delete. Neither PR 280 guard logged: room.open found the room registered with an existing entity,
+  and the OnRoomClose prefix never runs (GameEvents calls listeners through delegates holding the original method pointer;
+  an Il2CppInterop detour swaps the MethodInfo pointer). The buffer header read is garbage on a live entity, so the room's
+  entity lacks the buffer OnRoomClose expects.
+- Next run bisects: the host closes and reopens the copied room BEFORE the move (rooms.txt), and the autotest log now gets
+  room.open / room move (entity before and after) / delete lines with each room's entity index:version.
+- Also: n.staff host 2 / client 1 from step 90 (staff-actions), fire at 159 had no effect on both, sum.salary off by 40 at 245.
