@@ -148,6 +148,8 @@ namespace TpmCoop
             bool cancel = a.Get("op") == "upgrade.cancel";
             if (cancel)
             {
+                // run AL1: only an item that is being upgraded (its handlers read the upgrade's state)
+                if (!UiActions.Has<ECItemUpgrade>(it.Entity)) { if (replay) return true; refuse = "that item is not being upgraded"; return false; }
                 var e = new GameEvent.Item.CancelUpgrade();
                 e.Item = it;
                 GameEv.Raise(e);

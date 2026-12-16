@@ -135,6 +135,9 @@ namespace TpmCoop
             refuse = null;
             var item = GameIds.Item(Sys.L(a.Get("item")));
             if (item == null || item.Definition == null) { refuse = "no such item"; return false; }
+            // run AL1: the host died silently (-36863) seconds after gaps-sweep's item ops on a plain exhibit; this wrote the
+            // component whether the item has it or not
+            if (!UiActions.Has<ECSelectGuestArchetype>(item.Entity)) { refuse = "that item has no guest type to pick"; return false; }
             var s = new ECSelectGuestArchetype();   // one field; only SetComponentData of this type is in the game's code
             s.Archetype = new GuestArchetypeDefinitionID(Sys.L(a.Get("arch")));
             EM.SetComponentData<ECSelectGuestArchetype>(item.Entity, s);
