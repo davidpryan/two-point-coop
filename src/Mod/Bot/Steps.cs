@@ -159,6 +159,17 @@ namespace TwoPointCoop.Mod.Bot
                 case "cosmetic": return Requested(c, () => ActionOps.Cosmetic(s), null, 0, false);
                 case "accept-objective": return Requested(c, () => ActionOps.AcceptObjective(s), null, 0, false);
                 case "open-hospital": return NeedLevel(s, Ops.OpenHospital);
+                // gap steps (docs/GAPS-REVIEW.md Sweep 16): GapOps.cs
+                case "unattended": return GapOps.Unattended(c);
+                case "set-date": return GapOps.SetDate(c);
+                case "close-yearly-review": return GapOps.CloseYearlyReview(c);
+                case "answer-message": return GapOps.AnswerMessage(c);
+                case "break-item": return NeedLevel(s, GapOps.BreakItem);
+                case "kill-patient": return NeedLevel(s, GapOps.KillPatient);
+                case "finish-training": return NeedLevel(s, GapOps.FinishTraining);
+                case "finish-research": return NeedLevel(s, GapOps.FinishResearch);
+                case "award-star": return NeedLevel(s, GapOps.AwardStar);
+                case "auto-promote": return NeedLevel(s, GapOps.AutoPromote);
                 default: return StepResult.Fail("unknown step '" + s.Verb + "'");
             }
         }
@@ -268,7 +279,7 @@ namespace TwoPointCoop.Mod.Bot
             return string.Join(",", names.ToArray());
         }
 
-        static string ClosePauseTimeMenus()
+        internal static string ClosePauseTimeMenus()
         {
             var names = new System.Collections.Generic.List<string>();
             try

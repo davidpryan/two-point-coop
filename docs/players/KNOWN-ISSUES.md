@@ -23,6 +23,9 @@ changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not list
   load, which every player then shares), and a few rare DLC details. Full list: [FEATURES.md](../FEATURES.md).
 - Copies resync now and then (a few seconds, with a notice): a few per long session are normal; many in a row are a bug.
 - Long sessions: item drift was fixed in 0.11.1 but not yet confirmed in a full marathon in the real game.
+- **DLC content is untested in co-op.** Our test copies have no DLC, so aliens (Close Encounters), time tunnels and era rooms,
+  player ambulances, electricity and the robo-janitor have only been checked against the game code. Expect desyncs there and
+  send your logs.
 
 ## Two Point Museum (experimental)
 

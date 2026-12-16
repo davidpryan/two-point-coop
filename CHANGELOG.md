@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.63
+
+- Test build: new bot steps and the coop-gaps scenario for the paths no test run had covered (yearly review and awards,
+  bankruptcy, machine explosions, course and research completion, patient deaths, auto-promotion, stars). The unused
+  "qualify" decision was removed. No change to how a co-op game plays.
+
 ## Hospital 0.14.62
 
 - Rebuilt on the shared Core from PR 255 (the host retries a client's resync while its save is not ready). No Hospital code changes.
