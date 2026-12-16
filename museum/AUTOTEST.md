@@ -765,3 +765,16 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Same open list as Y: n.items off by one (382 desync lines), n.staff +1 after the conflicts hire, hire cursor stalls (239,
   303), n.loans no -1 (123), ev.* "host has no value", ev.auction 1/0, client Loading during resyncs, and "room-plan needs a
   co-op session" right after a resync (354).
+
+### Round 19y (2026-12-15 20:48-21:10): AA museum-all on af53647 (PR 278)
+- Copied rooms built on both copies; "no ECS entity after its tile data; creating it" fired for both areas (no crash); the
+  host's room move ran; no salary mismatch all run (the host sent 9 SetSalary).
+- New: the client failed to replay the host's SetSalary for the host's own hires ("no such staff member", 5 times, each a
+  resync): it arrived while the client was still dropping the hire (up to PlaceSeconds). Fix: the host's own hire carries its
+  salary in hire.place ("sal"), set when the hire lands on the other copy; only a client's hire gets a SetSalary, after the
+  host's replayed drop lands (the client already has that staff member).
+- The host died at the delete (step 365) in BuildLogic.OnRoomClose+0x12b: the client's room.open open=0 and the host's
+  DeleteRoom landed in one frame; Room/Close is a delayed event, so its listener ran on the sold room with no entity. Fix:
+  a prefix drops Room/Close for a room that is no longer registered (logged).
+- Still open: n.items off by one (555 desync lines), n.staff after conflicts (91) and fire (311: -2), host hire cursor stall
+  (303), client move step (360) times out before the host applies the move, ev.* host-has-no-value, ev.auction 1/0.

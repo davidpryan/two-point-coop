@@ -34,7 +34,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("hire.place", Sys.H(ApplyPlace));
         }
 
-        internal static void Reset() { _reserved.Clear(); _pending.Clear(); _remoteDrops.Clear(); }
+        internal static void Reset() { _reserved.Clear(); _pending.Clear(); _remoteDrops.Clear(); _hostSal.Clear(); }
 
         /// <summary>A spot a person can stand on for the bot's drop: where a guest is now, else where the game spawned the character.</summary>
         internal static unitycore::UnityEngine.Vector3 DropSpot(CursorModePlaceCharacter m)
@@ -141,8 +141,15 @@ namespace TpmCoop
             if (ap == null || c == null) return;
             string key = StaffSync.ApplicantKey(ap);
             Unreserve(key);
-            HostSalary(c.TryCast<StaffInstance>());
-            if (_remoteDrops.Remove(key)) return;   // another player's hire landing here: they already sent it
+            var st = c.TryCast<StaffInstance>();
+            if (_remoteDrops.Remove(key))
+            {
+                // another player's hire landing here: they already sent it
+                int sal;
+                if (_hostSal.TryGetValue(key, out sal)) { _hostSal.Remove(key); if (st != null && st.Salary != sal) { CoopPlugin.Say("[coop] hire.place " + key + ": salary " + st.Salary + " here, the host's " + sal); st.Salary = sal; } }
+                else HostSalary(st);   // host: a client's hire, which that client already has
+                return;
+            }
             var args = Staff_Hire.StaffSync_Args(ap);
             if (args == null) return;   // an applicant in no shared pool (Twitch): local only
             var p = c.Position;
@@ -151,13 +158,16 @@ namespace TpmCoop
             var all = new List<string>(args);
             all.AddRange(new[] { "x", Sys.S(p.x), "y", Sys.S(p.y), "z", Sys.S(p.z), "zone", Sys.S(zone) });
             all.AddRange(new[] { "app", StaffSync.Pack(ap) });
+            if (Runner.IsHost && st != null) all.AddRange(new[] { "sal", Sys.S(st.Salary) });   // the host's own hire: its salary rides along
             Sys.Op("hire.place", all.ToArray());
         }
 
         /// <summary>A new hire's salary is the host's. The client joins in career mode (its game mode is GameModeCareer), so
         /// StaffUtils.CalculateSalary there never reads the host's sandbox rules (SandboxManager does not exist on it): runs
-        /// R to Z, every client salary was double (exactly 2x, rounded from the same base). The host sends the salary it got
-        /// as a SetSalary (silent) right after the drop, so every copy ends with its value.</summary>
+        /// R to Z, every client salary was double (exactly 2x, rounded from the same base). The host's own hire carries its
+        /// salary in hire.place ("sal", set when it lands on the other copies); for a client's hire the host sends the salary it
+        /// got as a SetSalary (silent) once its replayed drop lands (run AA: a SetSalary for the host's own hire arrived before
+        /// the client had the staff member: "no such staff member", then a resync).</summary>
         static void HostSalary(StaffInstance st)
         {
             if (st == null || !Runner.IsHost) return;
@@ -190,6 +200,8 @@ namespace TpmCoop
             if (cm == null) { refuse = "no cursor manager"; return false; }
             if (FindMode(cm, key, false) != null) { refuse = "that applicant is already on this copy's cursor"; return false; }
 
+            int hsal = Sys.I(a.Get("sal"), -1);
+            if (hsal >= 0) _hostSal[key] = hsal;
             var pend = new Pending
             {
                 Key = key, At = Sys.Now, Zone = Sys.I(a.Get("zone"), -1),
@@ -248,6 +260,7 @@ namespace TpmCoop
         }
 
         static readonly HashSet<string> _remoteDrops = new HashSet<string>(StringComparer.Ordinal);
+        static readonly Dictionary<string, int> _hostSal = new Dictionary<string, int>(StringComparer.Ordinal);   // key -> the host's salary for a host hire landing here
 
         /// <summary>A player's click on the drop spot: CursorUpdate calls RequestExit when the button is pressed [asm]. RequestExit
         /// refuses while the mode shows a drop warning (an invalid spot) and otherwise sets _exiting and the target; the mode then

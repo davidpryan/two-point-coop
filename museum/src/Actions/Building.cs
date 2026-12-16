@@ -668,3 +668,26 @@ namespace TpmCoop
         }
     }
 }
+
+namespace TpmCoop
+{
+    /// <summary>Room/Close is a delayed event: BuildLogic.OnRoomClose runs a frame later and reads a DynamicBuffer of the room's
+    /// ECS entity. Run AA (and the client in run Y): a player's close and another player's delete of the same room landed in
+    /// one frame, so the listener ran on a sold room whose entity was gone and died reading a garbage buffer. One player alone
+    /// can't close and sell a room in the same frame; in co-op the close of a room that no longer exists is dropped.</summary>
+    [HarmonyLib.HarmonyPatch(typeof(TPS.Game.BuildLogic), nameof(TPS.Game.BuildLogic.OnRoomClose))]
+    static class Room_CloseGone
+    {
+        static bool Prefix(ref TPS.Game.GameEvent.Room.Close e)
+        {
+            try
+            {
+                var r = e.Room;
+                if (r != null && r.IsRegistered) return true;
+                CoopPlugin.Say("[coop] room close event for a room that is gone (" + (r == null ? "null" : r.ID.ToString()) + "): skipped");
+                return false;
+            }
+            catch (System.Exception ex) { CoopPlugin.Error("room close guard", ex); return true; }
+        }
+    }
+}
