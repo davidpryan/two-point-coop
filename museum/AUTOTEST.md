@@ -881,3 +881,10 @@ copy protection. Possible causes, each with a check that needs no change to it:
   tour, price, upgrade, temperature, enhancer).
 - Early in the run the first join was dropped ("the host could not save", retried and rejoined), then n.staff host 2 /
   client 1 from the opening hires, with resyncs every 3 mismatches.
+
+### Round 19aj (2026-12-16 02:47-02:50): AL1 gaps-fuzz on a843446 (PR 291)
+- gear ops were refused as intended. A (host) then died silently (-36863) ~3 s after the g-items barrier; B lost it and quit.
+  Of the item ops only upgrade.cancel, cust, tint and item.archetype changed anything on plain exhibit 6. item.archetype did
+  EM.SetComponentData<ECSelectGuestArchetype> on an entity that may not have it, and upgrade.cancel raised CancelUpgrade for
+  an item not being upgraded. PR 292: both need their component (ECSelectGuestArchetype / ECItemUpgrade). Audit: every other
+  SetComponentData in the plugin is behind a TryGetComponentData on the same type.
