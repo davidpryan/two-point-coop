@@ -422,6 +422,7 @@ namespace TpmCoop
                     CoopPlugin.Say("[coop] ids: objects here in the host's free range (" + _plan.NextId + " up) when the level came up: " + GameIds.Census(_plan.NextId, GameIds.ClientLocalBase)
                         + (_plan.SaveNext > 0 && _plan.SaveNext < _plan.NextId ? "; numbered by this load (" + _plan.SaveNext + " up): " + GameIds.Census(_plan.SaveNext, _plan.NextId) : ""));
                     IdAlign.ClientApply(_plan.IdTable);
+                    SandboxSync.ClientApply(_plan.SandboxSettings, "level up");
                 }
                 if (StepAge > SettleSeconds)
                 {

@@ -733,3 +733,17 @@ copy protection. Possible causes, each with a check that needs no change to it:
   host hire at 303 times out on the cursor; client n.loans no -1 at economy 123; client stuck Loading at 138/245/263/290;
   n.campaigns, ev.sponsors, ev.adoptads "host has no value"; ev.auction 1/0. staff.sal never compared (client Loading).
 - Harness note: the Museum repo on the PC is D:\tpm-coop-test\repo; pass -Build after a pull.
+
+### Round 19w (2026-12-15 19:31-20:01): Y museum-all on 17d02ca (PR 275); the room move works, the delete crashes
+- The host's room move ran all five stages ("room move 1-5 done"). The client's own move step (360) still timed out at
+  14,82 (want 26,88): the host applied the request only after the step had given up.
+- Both copies died (0xC0000005, no dump) at the delete step 365: the host in RoomInstance.Close -> SellBuilding ->
+  ExecuteSellItem -> OnBalanceUpdated, the client in RoomInstance.Close for its own room.open open=0 on the same (copied,
+  moved) room. Run X died at the same step: its last LogOutput line (room.move) only lagged. Open; needs a dump.
+- Salary: every client staff salary is exactly double (5427 / 10855, 5000 / 10000, 2520 / 5040). StaffUtils.CalculateSalary
+  reads SandboxManager (IsSandboxGame), and the sandbox rules (SandboxSettings.SalaryMultiplier and the rest) live in the
+  sandbox slot's settings file, not in the level save, so the joiner kept its own. Fix: snapshot format 3 carries the host's
+  sandbox settings (SandboxSync); the client sets them when the level comes up.
+- Also: the conflicts hire gives +2 on both copies with no refusal logged (maybe two different applicants: pools drift);
+  hires 301/303 (host) and 239 (client) time out on the cursor; client n.staff -2 at 153 and 0 at 159; n.loans no -1 at 123;
+  newest.id differs at 326 (host 19105, client 5568).
