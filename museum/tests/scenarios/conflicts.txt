@@ -38,7 +38,7 @@ expect speed = 2
 barrier hire-ready
 mark n.staff
 barrier hire-go
-hire
+hire race=ok
 barrier both-hired
 expect-change n.staff 1 settle=10
 [client] expect-same-digest keys=n.staff timeout=60

@@ -316,3 +316,27 @@ namespace TpmCoop
         }
     }
 }
+
+namespace TpmCoop
+{
+    /// <summary>Run AO: the host's cursor sat in CursorModeRoomBuild for minutes during the run, and every hire pressed then never
+    /// reached the cursor (238, 301, 303). A room build mode pushed while another player's action is applied would take this
+    /// player's cursor away, so that push is skipped; every room build push and pop is traced with what was being applied, to
+    /// find the action that leaves it.</summary>
+    [HarmonyLib.HarmonyPatch(typeof(TPS.Game.CursorManager), nameof(TPS.Game.CursorManager.PushMode))]
+    static class Cursor_RoomBuildPush
+    {
+        static bool Prefix(TPS.Game.CursorMode newMode)
+        {
+            try
+            {
+                if (newMode == null || newMode.TryCast<TPS.Game.CursorModeRoomBuild>() == null) return true;
+                bool foreign = MuseumBridge.Applying && MuseumBridge.ApplyingForeign;
+                Testing.Bot.Trace("[coop] cursor: room build mode pushed" + (MuseumBridge.Applying ? " while applying " + MuseumBridge.ApplyingWhat : "")
+                    + (foreign ? ": skipped (another player's action)" : ""));
+                return !foreign;
+            }
+            catch (System.Exception) { return true; }
+        }
+    }
+}

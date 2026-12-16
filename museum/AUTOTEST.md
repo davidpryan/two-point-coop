@@ -914,3 +914,18 @@ copy protection. Possible causes, each with a check that needs no change to it:
 - Fix: the hire step passes only when its own applicant (by name) is on the staff list, drops our own mode by key, drops a
   hire left on the cursor before pressing, and waits up to 5 s for another cursor mode to end. auction.start replays trace
   whether the auction started on the client.
+- PR 297: n.items leaves out creatures (wildlife, fish, ghosts, birds; test digest n.creatures) and both copies trace their
+  item lists on an n.items mismatch. PR 298: targeted item repair (decision items.list) before a whole-museum resync.
+
+### Round 19am (2026-12-16 10:03-10:35 PT): AO museum-all on 6bc1047 (PR 296)
+- AUTOTEST DONE on both (32 min; A 309/17, B 460/13), no crash. 8 resyncs, 4 "out of step again" (all n.items, session-life
+  639/645). ev.sponsors err:NullReferenceException (Offers enumeration); n.campaigns and ev.adoptads have values now.
+- Host hires: still lost. The host's cursor sat in CursorModeRoomBuild from about the plots-rooms plot.start on (both
+  copies logged it at the same times), and every hire pressed in that mode never reached the cursor (238, 301, 303); four
+  more waited 120 s because the client's hire raised n.staff (134, 218, 385, 490).
+- Salary: 3526 at 5648 on the host and 2250 on the client (rank rise on the host only), and the host's hire 3527 exists on
+  the client only under a local id at 4500 (pairing failed). conflicts 91: the race retry made the loser hire someone else.
+- Fix: a room build mode pushed while another player's action is applied is skipped, and every room build push is traced
+  with the action being applied; the hire step leaves room build mode (PopMode) after 5 s, fails at 20 s whatever n.staff
+  does, and passes once its own drop is counted; "hire race=ok" (conflicts) passes when it loses. Salaries ride the host
+  state ("sal") and the client sets any that differ. ev.sponsors counts SponsorshipManager._offers.
