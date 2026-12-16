@@ -592,9 +592,9 @@ namespace TpmCoop
             string key = ApplicantKey(ap);
             long nid;
             if (!_tick) { _tick = true; Sys.OnTick(ReleaseHeld); }
-            if (_hireNid.TryGetValue(key, out nid)) { _hireNid.Remove(key); pin = _openPin = GameIds.PinCounter(nid); return true; }
+            if (_hireNid.TryGetValue(key, out nid)) { _hireNid.Remove(key); Testing.Bot.Trace("[coop] hire ids: " + key + " created under the host's counter " + nid); pin = _openPin = GameIds.PinCounter(nid); return true; }
             _held.Add(new Held { Key = key, Applicant = ap, At = Sys.Now });
-            CoopPlugin.Say("[coop] hire of " + key + " held until the host's staff id arrives");
+            Testing.Bot.Trace("[coop] hire ids: " + key + " held until the host's staff id arrives");
             return false;
         }
 
@@ -645,6 +645,7 @@ namespace TpmCoop
         {
             var r = new Sys.R(payload);
             long nid = r.L(); string key = r.S();
+            Testing.Bot.Trace("[coop] hire ids: staff.hire " + key + " counter " + nid + (_held.Exists(h => h.Key == key) ? " (releases the held hire)" : " (kept for the hire to come)"));
             for (int i = 0; i < _held.Count; i++)
                 if (_held[i].Key == key)
                 {
@@ -673,7 +674,7 @@ namespace TpmCoop
                 var h = _held[i];
                 if (now - h.At < HoldSeconds && now >= h.At) continue;
                 _held.RemoveAt(i);
-                CoopPlugin.Say("[coop] hire of " + h.Key + ": no id from the host, created with a local id");
+                Testing.Bot.Trace("[coop] hire ids: " + h.Key + ": no id from the host in " + HoldSeconds + " s, created with a local id");
                 RunHire(h, 0);
             }
         }
@@ -685,6 +686,7 @@ namespace TpmCoop
             string key = StaffKey(s);
             if (DecisionHub.HostLive) { DecisionHub.Emit("staff.hired", key, new Sys.W().L(id).S(key).L(GameIds.DefId(s.Definition)).ToArray()); return; }
             if (!Runner.IsClient) return;
+            Testing.Bot.Trace("[coop] hire ids: staff " + id + " added here (" + key + ")");
             long hostId;
             if (_expect.TryGetValue(key, out hostId)) { _expect.Remove(key); Pair(hostId, s); }
         }
@@ -693,6 +695,7 @@ namespace TpmCoop
         {
             long id = GameIds.Id(local);
             if (id == hostId) return;
+            Testing.Bot.Trace("[coop] hire ids: paired host staff " + hostId + " with local " + id + " (" + StaffKey(local) + ")");
             GameIds.Check("staff " + StaffKey(local), hostId, local);
             GameIds.Map(hostId, id);
         }
@@ -703,6 +706,8 @@ namespace TpmCoop
             long hostId = r.L(); string key = r.S();
             var same = GameIds.Staff(hostId);
             if (same != null && StaffKey(same) == key) return;   // same id here (the normal case)
+            Testing.Bot.Trace("[coop] hire ids: staff.hired " + hostId + " " + key + ": " + (same != null ? "that id here is " + StaffKey(same) : "no staff with that id here")
+                + (GameIds.Find(hostId) != null && same == null ? " (the id is taken by another object)" : ""));
             var sm = StaffManager.Instance;
             if (sm != null && sm.Staff != null)
                 foreach (var st in sm.Staff)
