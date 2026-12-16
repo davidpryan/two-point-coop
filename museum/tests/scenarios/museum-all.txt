@@ -17,6 +17,7 @@ include staff-actions
 include conflicts
 include economy
 include staff-ops
+include applicants
 include items
 include plots-rooms
 include act-sweep

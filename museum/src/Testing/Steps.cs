@@ -179,6 +179,29 @@ namespace TpmCoop.Testing
                             }
                             return string.Join(",", byKind.Select(kv => kv.Key + ":" + kv.Value).ToArray());
                         });
+                        // the applicant pools (gaps U2): per-pool counts, and every applicant's name key, so a pool
+                        // refresh or clear on the host that the client missed shows up before a client hire picks a ghost
+                        Key(d, "n.applicants", () =>
+                        {
+                            var jm = JobApplicantManager.Instance;
+                            if (jm == null || jm.Pools == null) return null;
+                            var parts = new List<string>();
+                            for (int p = 0; p < jm.Pools.Count; p++) { var pl = jm.Pools[p]; parts.Add(p + ":" + (pl == null || pl.Applicants == null ? 0 : pl.Applicants.Count) + "/" + (pl == null || pl._jobAdvertApplicants == null ? 0 : pl._jobAdvertApplicants.Count)); }
+                            return string.Join(" ", parts.ToArray());
+                        });
+                        Key(d, "applicants", () =>
+                        {
+                            var jm = JobApplicantManager.Instance;
+                            if (jm == null || jm.Pools == null) return null;
+                            var names = new List<string>();
+                            for (int p = 0; p < jm.Pools.Count; p++)
+                            {
+                                var pl = jm.Pools[p]; if (pl == null || pl.Applicants == null) continue;
+                                foreach (var ap in pl.Applicants) if (ap != null) names.Add(p + "=" + StaffSync.NameKey(ap.Name));
+                            }
+                            names.Sort(StringComparer.Ordinal);
+                            return string.Join(",", names.ToArray());
+                        });
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
@@ -833,6 +856,23 @@ namespace TpmCoop.Testing
                     case "bankrupt-offer": { var m = SponsorshipManager.Instance; if (m == null) return StepResult.Fail("no SponsorshipManager"); m.GenerateBankruptcyOffer(0f); break; }
                     case "tempexhibit-end": { var m = TemporaryExhibitManager.Instance; if (m == null) return StepResult.Fail("no TemporaryExhibitManager"); m.EndOffer(c.Line.Arg(1, "1") == "1"); break; }
                     case "adopt-pool": { var m = AnimalAdoptionManager.Instance; if (m == null) return StepResult.Fail("no AnimalAdoptionManager"); m.RegeneratePool(); break; }
+                    case "applicants-refill": { var m = JobApplicantManager.Instance; if (m == null) return StepResult.Fail("no JobApplicantManager"); m.RefillAllPools(); break; }
+                    case "applicants-clear":
+                    {
+                        var m = JobApplicantManager.Instance; if (m == null || m.Pools == null) return StepResult.Fail("no JobApplicantManager");
+                        string which = c.Line.Arg(1, "all"); int cleared = 0;
+                        for (int p = 0; p < m.Pools.Count; p++) if (which == "all" || which == p.ToString(Inv)) { m.Pools[p].RemoveAllApplicants(); cleared++; }
+                        if (cleared == 0) return StepResult.Fail("no applicant pool " + which + " (there are " + m.Pools.Count + ")");
+                        return StepResult.Pass("cleared " + cleared + " applicant pool(s)");
+                    }
+                    case "applicants-remove":   // the first applicant of a pool, as when one gives up waiting
+                    {
+                        var m = JobApplicantManager.Instance; if (m == null || m.Pools == null) return StepResult.Fail("no JobApplicantManager");
+                        int pi = Sys.I(c.Line.Arg(1, "0")); if (pi < 0 || pi >= m.Pools.Count) return StepResult.Fail("no applicant pool " + pi);
+                        var pl = m.Pools[pi]; if (pl.Applicants == null || pl.Applicants.Count == 0) return StepResult.Skip("pool " + pi + " is empty");
+                        string nk = StaffSync.NameKey(pl.Applicants[0].Name); pl.RemoveApplicant(pl.Applicants[0]);
+                        return StepResult.Pass("removed applicant " + nk + " from pool " + pi);
+                    }
                     case "raid-end": { var m = CrimeManager.Instance; if (m == null) return StepResult.Fail("no CrimeManager"); m.EndCurrentRaid(); break; }
                     case "event": case "event-stop":
                     {
@@ -843,7 +883,7 @@ namespace TpmCoop.Testing
                         if (what == "event") m.Start(def); else m.Stop(def);
                         break;
                     }
-                    default: return StepResult.Fail("usage: force vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]");
+                    default: return StepResult.Fail("usage: force vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
                 }
             }
             catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }

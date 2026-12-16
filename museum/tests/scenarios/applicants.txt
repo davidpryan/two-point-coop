@@ -1,0 +1,37 @@
+# Applicant pools changed by the host (gaps U2): remove one, clear all, refill; then the client hires from the new pool.
+# A = host, B = client. Hires fail if the client still offers applicants the host no longer has.
+log applicants starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+section body   # what "include applicants" takes
+barrier ap-start
+[client] expect-same-digest keys=n.applicants,applicants timeout=60
+
+# One applicant leaves pool 0 on the host.
+[host] force applicants-remove 0
+barrier ap-removed
+[client] expect-same-digest keys=n.applicants,applicants timeout=30
+
+# Every pool cleared, then refilled with new people.
+[host] force applicants-clear all
+barrier ap-cleared
+[client] expect-same-digest keys=n.applicants,applicants timeout=30
+[host] force applicants-refill
+barrier ap-refilled
+[client] expect-same-digest keys=n.applicants,applicants timeout=60
+
+# The client hires one of the new applicants; both must agree on the staff and the pools afterwards.
+[client] hire
+barrier ap-hired
+[client] expect-same-digest keys=n.staff,n.applicants,applicants timeout=60
+expect-no-resync
+section end
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
