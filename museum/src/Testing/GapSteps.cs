@@ -42,7 +42,10 @@ namespace TpmCoop.Testing
                             double t = e.Duration * 0.97;
                             if (e.Time < t) { e.Time = t; n++; }
                         }
-                        return n > 0 ? StepResult.Pass("moved " + n + " expedition(s) to 97% of their time") : StepResult.Skip("no running expedition to move on");
+                        if (n > 0) return StepResult.Pass("moved " + n + " expedition(s) to 97% of their time");
+                        // run AV: the expedition was still Loading (staff boarding) when skip ran; wait for it to take off
+                        c.Note = "no expedition in flight yet (" + ExpedReport(em) + ")";
+                        return c.Elapsed > c.Line.OptNum("within", 120) ? StepResult.Skip("no running expedition to move on (" + ExpedReport(em) + ")") : StepResult.Pending;
                     }
                     case "answer":
                     {
@@ -72,9 +75,16 @@ namespace TpmCoop.Testing
                             return StepResult.Pass("claimed the reward at " + PoiName(e));
                         }
                         c.Note = "no expedition waiting for a claim (" + ExpedReport(em) + ")";
-                        return StepResult.Pending;
+                        // run AV: a claim that never came outlasted the host's 300 s barrier and aborted the scenario
+                        return c.Elapsed > c.Line.OptNum("within", 200) ? StepResult.Skip("no reward to claim (" + ExpedReport(em) + ")") : StepResult.Pending;
                     }
-                    default: return StepResult.Fail("usage: exped start|skip|answer [choice] [within=s]|claim");
+                    case "cancel":   // whatever is still out (Expedition.Cancel, the inspector's cancel; Exp_Cancel sends it)
+                    {
+                        int n = 0;
+                        foreach (var e in Expeds(em)) if (e.CanCancel()) { e.Cancel(); n++; }
+                        return n > 0 ? StepResult.Pass("cancelled " + n + " expedition(s)") : StepResult.Skip("nothing to cancel (" + ExpedReport(em) + ")");
+                    }
+                    default: return StepResult.Fail("usage: exped start|skip [within=s]|answer [choice] [within=s]|claim [within=s]|cancel");
                 }
             }
             catch (Exception ex) { return StepResult.Fail("exped " + what + " threw: " + ex.Message); }

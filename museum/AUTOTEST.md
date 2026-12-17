@@ -984,3 +984,19 @@ copy protection. Possible causes, each with a check that needs no change to it:
   extra staff member.
 - Fix: $staff/$staff2 skip fired staff and copy-only ids; barriers before the client's mark where the host acts next; the
   host sends items.list about 3 s after any player finishes loading.
+
+### Round 19as (2026-12-17 04:45-05:05 PT): AV museum-all on 99abbcd (PR 311, first run with the gap tests)
+
+No crash. A (host) AUTOTEST DONE 202/7 (153 skips after a critical abort); B stopped at gaps-progress 329 by the runner's
+fail-fast. Resyncs A 2, B 0; items.list sent 3 times, B already had the same items each time (no repair needed).
+
+- gaps-progress 330 (critical): the host's barrier after `exped claim` timed out at 300 s while B's claim waited up to 400 s.
+  The expedition never left Loading 0% (staff boarding), so `exped skip` found nothing in flight. Fix: skip waits up to
+  120 s for one in flight, claim skips after 200 s, then `exped cancel` cleans up.
+- applicants 164-176 and conflicts 91 (n.staff +2 on both): the client's pool 0 differed from the start. Pool 0 is the expert
+  pool (JobApplicantPoolExpert), which overrides AddApplicant and GenerateApplicant natively: the base patches never saw it,
+  so the host's expert applicants were never sent and the client generated its own. Both copies' "same applicant" hire then
+  took different people. Fix: Staff_ExpertAdd (emit, deduped against a base call) and Staff_ExpertGenerate (blocked on
+  clients). The Twitch pool's overrides are 16-byte stubs shared with thousands of methods (patchcheck): not hooked.
+- Still open: staff-ops 150/162 expect-no-resync (notices 5 and 51, 2 resyncs on A), B 154 n.staff -3 after one fire
+  (B was reloading at 155), act-sweep 253 and events 298 one notice each, staff-actions 64.
