@@ -18,14 +18,17 @@ barrier gp-staff
 [client] exped start
 barrier gp-exped-started
 [client] expect-same-digest keys=exped,n.exped timeout=60
-exped skip
+exped skip within=120
 barrier gp-exped-skipped
 [client] exped answer within=90
 barrier gp-exped-answered
-[client] exped claim timeout=400
+[client] exped claim within=200 timeout=240
 barrier gp-exped-claimed
 wait-seconds 5
 [client] expect-same-digest keys=exped,n.exped,n.items timeout=90
+[client] exped cancel
+barrier gp-exped-done
+[client] expect-same-digest keys=exped,n.exped timeout=60
 
 # U4: a level-up and finished research, decided on the host.
 [host] force staff-xp $staff

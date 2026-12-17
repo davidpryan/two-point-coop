@@ -947,12 +947,33 @@ namespace TpmCoop
     [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.AddApplicant))]
     static class Staff_PoolAdd
     {
+        internal static int Emits;   // EmitAdd calls so far (Staff_ExpertAdd: a base call already emitted)
         static bool Prefix() { return !DecisionHub.BlockLocal; }
         static void Postfix(JobApplicantPool __instance, bool jobAdvertApplicant)
         {
+            Emits++;
             try { StaffSync.EmitAdd(__instance, jobAdvertApplicant); } catch (Exception ex) { CoopPlugin.Error("applicant add", ex); }
         }
     }
+
+    // The expert pool (expedition staff) overrides AddApplicant and GenerateApplicant with its own native code, which the base
+    // patches above do not cover (the Twitch pool's overrides are empty stubs shared with thousands of methods: not hooked). Run AV: the client's pool 0 (experts) generated its own applicants and missed the host's, so
+    // the applicants scenario found pool 0 different from the start and both copies' "same applicant" hire took different
+    // people (conflicts 91, n.staff +2).
+
+    [HarmonyPatch(typeof(JobApplicantPoolExpert), nameof(JobApplicantPoolExpert.AddApplicant))]
+    static class Staff_ExpertAdd
+    {
+        static bool Prefix(out int __state) { __state = Staff_PoolAdd.Emits; return !DecisionHub.BlockLocal; }
+        static void Postfix(JobApplicantPool __instance, bool jobAdvertApplicant, int __state)
+        {
+            if (Staff_PoolAdd.Emits != __state) return;   // its native code called the base AddApplicant, which emitted
+            try { StaffSync.EmitAdd(__instance, jobAdvertApplicant); } catch (Exception ex) { CoopPlugin.Error("expert applicant add", ex); }
+        }
+    }
+
+    [HarmonyPatch(typeof(JobApplicantPoolExpert), nameof(JobApplicantPoolExpert.GenerateApplicant))]
+    static class Staff_ExpertGenerate { static bool Prefix(ref bool __result) { if (!DecisionHub.BlockLocal) return true; __result = false; return false; } }
 
     [HarmonyPatch(typeof(JobApplicantPool), nameof(JobApplicantPool.RemoveApplicant))]
     static class Staff_PoolRemove
