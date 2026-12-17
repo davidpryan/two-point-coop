@@ -170,6 +170,12 @@ namespace TwoPointCoop.Mod.Bot
                 case "finish-research": return NeedLevel(s, GapOps.FinishResearch);
                 case "award-star": return NeedLevel(s, GapOps.AwardStar);
                 case "auto-promote": return NeedLevel(s, GapOps.AutoPromote);
+                case "racoon-raid": return NeedLevel(s, GapOps.RacoonRaid);
+                case "train-drop": return NeedLevel(s, GapOps.TrainDrop);
+                case "research-reward": return NeedLevel(s, GapOps.ResearchReward);
+                case "tunnel-switch": return NeedLevel(s, GapOps.TunnelSwitch);
+                case "alien-flash": return NeedLevel(s, GapOps.AlienFlash);
+                case "elec": return Requested(c, () => NeedLevel(s, GapOps.Elec), null, 0, false);
                 default: return StepResult.Fail("unknown step '" + s.Verb + "'");
             }
         }

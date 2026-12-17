@@ -1,0 +1,74 @@
+# coop-dlc: A=host, B=client. The DLC paths (docs/GAPS-REVIEW.md Sweep 16, T12). The PC test copies have no DLC, so every step that
+# needs DLC content SKIPs with the reason there; on copies with the DLC the same run exercises it. One path needs no DLC: the EcoCity
+# electricity challenge starts in a plain sandbox, so the electricity panel (DlcAction "elec") is tested everywhere.
+#   Off the Grid / EcoCity: electricity allocation from the client and the host (DlcAction elec, digest key world.electricity)
+#   A Stitch in Time: a time tunnel room switching era ("ttunnel"), era use settings on a room (RoomSetting era.*)
+#   Close Encounters: an alien's disguise slipping ("alienfx", text key aliens)
+#   ambulance emergencies with ambulance departments ("ambpat", DlcAction amb) need a level with departments: skipped in a sandbox
+# Run: .\run-autotest.ps1 -Scenario coop-dlc -Names A,B -Deploy -Port 7787 -TimeoutMinutes 30. Written against the decompile,
+# never run in the game.
+log coop-dlc starting as %role
+[host] new-sandbox balance=3000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+section body   # what "include coop-dlc" takes
+[host] build-room GPOffice auto 5 5
+[host] build-room Pharmacy auto 6 6 critical=0
+[host] place-item Reception auto 0
+[host] fill-applicants Doctor 2
+[host] hire Doctor room=GPOffice timeout=300
+[host] hire Doctor timeout=300 critical=0
+[host] hire Assistant timeout=300
+[host] open-hospital
+[host] speed 2
+[host] wait-days 1 timeout=300
+barrier dlc-setup timeout=600
+expect-same-digest keys=world.items,balance,staff,rooms critical=0 timeout=40
+
+# ---------------- electricity (no DLC needed: the EcoCity config): one unit up from the client, one from the host, one down
+[host] start-challenge type=Electricity critical=0
+[host] wait-seconds 3
+barrier dlc-elec timeout=120
+[client] elec Applicants up critical=0
+barrier dlc-elec1 timeout=120
+expect-same-digest keys=world.electricity,challenges critical=0 timeout=40
+[host] elec PatientFlow up critical=0
+barrier dlc-elec2 timeout=120
+expect-same-digest keys=world.electricity critical=0 timeout=40
+[client] elec Applicants down critical=0
+barrier dlc-elec3 timeout=120
+expect-same-digest keys=world.electricity critical=0 timeout=40
+
+# ---------------- A Stitch in Time: a time tunnel switching era, era use on a room
+[host] build-room TimeTunnel auto 7 7 critical=0
+[host] tunnel-switch critical=0
+[host] wait-seconds 8
+barrier dlc-tunnel timeout=120
+expect-same-digest keys=world.items,rooms critical=0 timeout=40
+[client] room-setting GPOffice era.pre critical=0
+barrier dlc-era timeout=120
+expect-same-digest keys=world.roomsettings critical=0 timeout=40
+
+# ---------------- Close Encounters: an alien patient's flash
+[host] alien-flash wait=120 critical=0
+[host] wait-seconds 3
+barrier dlc-alien timeout=300
+expect-same-digest keys=aliens,people.patients critical=0 timeout=40
+
+# ---------------- ambulance emergency (needs ambulance departments; skips in a sandbox without them)
+[host] start-challenge type=AmbulanceEmergency critical=0
+[host] wait-days 1 timeout=600
+barrier dlc-amb timeout=600
+expect-same-digest keys=challenges,people.patients critical=0 timeout=60
+expect-no-resync critical=0
+digest
+
+section end
+barrier done timeout=300
+[client] quit
+[host] wait-seconds 2
+[host] quit
