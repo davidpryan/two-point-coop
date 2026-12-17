@@ -1016,3 +1016,17 @@ refusal first, then in after 25 s). Host quickload with the client connected: ba
 No crash, 4.3 min, A 15/0, B 20/1, 0 resyncs. The host was in its career level (1003, Memento Mile) and the client joined
 it in 51 s; hire, place and the renovation all matched. The one FAIL was the bot: `room-plan grow` read the move-only
 target (null) while waiting and threw; the renovation itself applied (n.rooms/n.items matched at #12). Fixed.
+
+### Round 19av (2026-12-17 05:19-05:41 PT): AW museum-all on d7a3008 (PR 314): client crash
+
+B died with 0xC0000005 9 s into an in-place resync load (dump F:\TPH\dumps\TPM.exe.29404-runAW-B.dmp, not analysed: no
+debugger on the PC). Just before: the bot's `room-plan grow` (renovation request) on the lowest-id room never changed
+B's tiles (timed out), and n.items split 817/820. Likely trigger [guess]: the new column overlapped the neighbouring room;
+the host applied the renovation unchecked, and its save then broke the client's load. Changes:
+- Host: a renovation request whose new shape covers a sibling floor area is refused (Renovations.Overlap). A tile outside
+  the parent area is only logged (the grid frame is a guess).
+- Bot: `room-plan grow` without src= picks the lowest-id room that can grow without overlap or leaving its parent, or skips.
+- Expeditions split: the host's stayed Loading while B's flew to Reward (332/335). Stage changes are now the host's
+  (Exp_Stage blocks a client's own UpdateStage; the host emits exped.stage), and exped.start names the helipad by host id.
+- Good: every applicants check passed (expert pool fix); items.list created a missing building door twice (first repair
+  that created an item). Still open: staff-ops n.staff notices (60 at 162, 2 resyncs), B 154 fire not counted.

@@ -41,6 +41,51 @@ namespace TpmCoop
             ActionRegistry.OnOp("reno.done", ApplyDone);
         }
 
+        /// <summary>The first sibling floor area (same parent) that the plan's new shape would cover, or null. Run AW: the bot's
+        /// renovation widened the lowest-id room into its neighbour; the host applied it unchecked, and the client crashed loading
+        /// the host's save at its next resync. The room cursor never offers such a shape; a request is checked here.</summary>
+        internal static string Overlap(FloorAreaInstance fa, RoomPlan p, bool edges = false)
+        {
+            try
+            {
+                var tiles = BuildNet.Tiles(p.Tiles);
+                var parent = fa.ParentFloorArea;
+                if (tiles == null || parent == null) return null;
+                var mine = new HashSet<long>();
+                for (int y = 0; y < tiles.Height; y++)
+                    for (int x = 0; x < tiles.Width; x++)
+                        if (tiles[x, y]) mine.Add(((long)(p.Anchor.X + x) << 32) ^ (uint)(p.Anchor.Y + y));
+                var pt = parent.TilesSelf;   // [guess] a child's anchor counts in its parent's tile grid
+                if (pt != null)
+                    for (int y = 0; y < tiles.Height; y++)
+                        for (int x = 0; x < tiles.Width; x++)
+                        {
+                            if (!tiles[x, y]) continue;
+                            int px = p.Anchor.X + x, py = p.Anchor.Y + y;
+                            if (px < 0 || py < 0 || px >= pt.Width || py >= pt.Height || !pt[px, py])
+                            {
+                                // only the bot's own choice uses this (edges=true): the grid frame is a guess, so a player's
+                                // request is not refused on it, only noted
+                                if (edges) return "the edge of its building or plot";
+                                CoopPlugin.Say("[coop] renovation: a new tile looks outside the parent area (" + px + "," + py + ") [unchecked guess]");
+                                goto siblings;
+                            }
+                        }
+            siblings:
+                foreach (var sib in GameIds.All<FloorAreaInstance>())
+                {
+                    if (sib == null || sib.Pointer == fa.Pointer || sib.ParentFloorArea == null || sib.ParentFloorArea.Pointer != parent.Pointer) continue;
+                    var st = sib.TilesSelf; var an = sib.LocalAnchorGrid;
+                    if (st == null) continue;
+                    for (int y = 0; y < st.Height; y++)
+                        for (int x = 0; x < st.Width; x++)
+                            if (st[x, y] && mine.Contains(((long)(an.X + x) << 32) ^ (uint)(an.Y + y))) return "floor area " + GameIds.HostId(sib);
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("renovation overlap check", ex); }
+            return null;
+        }
+
         // ---- a client's renovation
 
         /// <summary>Client, from Room_Complete's prefix: turn the blueprint plan into "main room after the renovation".</summary>
@@ -116,6 +161,8 @@ namespace TpmCoop
             var room = BuildNet.Room(p.RoomId);
             var fa = room != null ? room.FloorArea : BuildNet.Area(p.AreaId);
             if (fa == null) { refuse = "that room no longer exists"; return false; }
+            string other = Overlap(fa, p);
+            if (other != null) { refuse = "the room would overlap " + other; return false; }
             var news = ParseNew(a.Get("rnew"));
             long cost = BuildNet.I(a.Get("tilecost"));
             foreach (var n in news) { var d = BuildNet.Def<GameItemDefinition>(n.Def); if (d != null) cost += d.Cost; }

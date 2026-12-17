@@ -46,6 +46,7 @@ namespace TpmCoop
                 return true;
             }));
             ActionRegistry.OnOp("exped.claim", Sys.H(ApplyClaim));
+            DecisionHub.On("exped.stage", OnStageDecision);
             DecisionHub.On("exped.dilemma", OnDilemmaDecision);
             DecisionHub.On("exped.reward", OnRewardDecision);
             DecisionHub.On("exped.complete", (subject, occ, payload) => HostOnly.Replay(payload, r => OnCompleteDecision(r)));
@@ -178,7 +179,11 @@ namespace TpmCoop
             { refuse = "unknown expedition location"; return false; }
             Expedition existing;
             if (!replay && em.TryGetExpeditionForLocation(poi, out existing) && existing != null) { refuse = "an expedition is already there"; return false; }
-            var s = new ExpeditionSettings(loc, poi, new GameItemInstanceID(Sys.L(a.Get("item"))));
+            // the helipad by host id (run AW: the client sent its own id; the host's staff never boarded a helicopter that was
+            // not there, so the host's expedition stayed Loading while the client's flew)
+            var pad = GameIds.Item(Sys.L(a.Get("item")));
+            if (pad == null) { refuse = "that helipad is not here"; if (!replay) return false; }
+            var s = new ExpeditionSettings(loc, poi, new GameItemInstanceID(pad != null ? GameIds.Id(pad) : Sys.L(a.Get("item"))));
             s.Approach = (EExpeditionApproach)Sys.I(a.Get("approach"));
             s.CargoModule = new ExpeditionBonusModuleID(Sys.L(a.Get("cargo")));
             s.ChosenExhibit = new ExhibitDefinitionID(Sys.L(a.Get("exhibit")));
@@ -254,6 +259,21 @@ namespace TpmCoop
         internal static readonly HashSet<long> RanLocally = new HashSet<long>();
         internal static readonly Dictionary<long, long> LastDilemma = new Dictionary<long, long>();
 
+        /// <summary>Client: the host's expedition moved to a new stage (Exp_Stage). Run AW: each copy moved its own expedition on
+        /// (staff boarding, travel) and they split: the host's stayed Loading while the client's flew and came back. Clients now
+        /// only move an expedition when the host does.</summary>
+        static void OnStageDecision(string subject, int occ, byte[] payload)
+        {
+            var r = new Sys.R(payload);
+            long poi = r.L(); var stage = (EExpeditionStage)r.I();
+            string refuse;
+            var e = Find(poi, out refuse);
+            if (e == null) { CoopPlugin.Say("[coop] exped.stage: " + refuse + " (" + poi + " -> " + stage + ")"); return; }
+            if (e.Stage == stage) return;
+            Testing.Bot.Trace("[coop] exped.stage " + poi + ": " + e.Stage + " -> " + stage);
+            try { e.UpdateStage(stage); } catch (Exception ex) { CoopPlugin.Error("exped.stage " + poi, ex); }
+        }
+
         static void OnDilemmaDecision(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
@@ -308,13 +328,35 @@ namespace TpmCoop
                 var slots = settings.AssignedStaff;
                 if (slots != null) for (int i = 0; i < slots.Length; i++) staff.Add(slots[i] != null ? Sys.S(GameIds.HostOf(slots[i].Staff.ID)) : "0");
                 return Sys.RunOp(out __state, "exped.start",
-                    "loc", Sys.S(GameIds.DefId(settings.Location)), "poi", Sys.S(poi != null ? GameIds.DefId(poi.Definition) : 0), "item", Sys.S(settings.ItemID.ID),
+                    "loc", Sys.S(GameIds.DefId(settings.Location)), "poi", Sys.S(poi != null ? GameIds.DefId(poi.Definition) : 0), "item", Sys.S(GameIds.HostOf(settings.ItemID.ID)),
                     "approach", Sys.S((int)settings.Approach), "cargo", Sys.S(settings.CargoModule.ID), "exhibit", Sys.S(settings.ChosenExhibit.ID),
                     "type", Sys.S((int)settings.ExpeditionType), "staff", string.Join(",", staff));
             }
             catch (Exception ex) { CoopPlugin.Error("expedition start intercept", ex); return true; }
         }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
+    }
+
+    /// <summary>Stage changes are the host's (Expeditions.OnStageDecision): the host sends each one, a client's own are blocked.</summary>
+    [HarmonyPatch(typeof(Expedition), nameof(Expedition.UpdateStage))]
+    static class Exp_Stage
+    {
+        static bool Prefix(Expedition __instance, EExpeditionStage newStage, out EExpeditionStage __state)
+        {
+            __state = EExpeditionStage.Idle;
+            try { __state = __instance.Stage; } catch (Exception) { }
+            return !DecisionHub.BlockLocal;
+        }
+        static void Postfix(Expedition __instance, EExpeditionStage newStage, EExpeditionStage __state)
+        {
+            if (!DecisionHub.HostLive || newStage == __state) return;
+            try
+            {
+                long poi = __instance.POI != null ? GameIds.DefId(__instance.POI) : 0;
+                if (poi != 0) DecisionHub.Emit("exped.stage", Sys.S(poi), new Sys.W().L(poi).I((int)newStage).ToArray());
+            }
+            catch (Exception ex) { CoopPlugin.Error("expedition stage", ex); }
+        }
     }
 
     [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.RemoveExpedition))]
