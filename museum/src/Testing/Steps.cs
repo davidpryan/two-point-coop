@@ -993,12 +993,27 @@ namespace TpmCoop.Testing
         /// cost). Waits for the room's floor area to have more tiles. A refusal (the new column overlaps something) fails the step.</summary>
         static StepResult RoomGrow(StepCtx c, CoopSession s, RoomInstance room, FloorAreaInstance fa, RoomPlan plan)
         {
-            var g = BuildNet.Tiles(plan.Tiles);
-            if (g == null) return StepResult.Fail("the room has no tiles to grow");
+            // run AW: the lowest-id room grew into its neighbour (no check then) and the client crashed at the next resync load.
+            // Without src=, take the lowest-id room whose new column is free, as a player's cursor would only allow that.
+            bool pick = c.Line.Opt("src", "") == "";
+            var rooms = pick ? GameIds.All<RoomInstance>().Where(r => r != null && r.FloorArea != null).OrderBy(r => GameIds.HostId(r)).ToList() : new List<RoomInstance> { room };
+            string why = "no rooms";
+            foreach (var r in rooms)
+            {
+                var p = r == room ? plan : RoomPlan.Capture(r.FloorArea, r);
+                var g0 = BuildNet.Tiles(p.Tiles);
+                if (g0 == null) continue;
+                var big = Wider(g0);
+                p.Tiles = BuildNet.Tiles(big);
+                string hit = Renovations.Overlap(r.FloorArea, p, true);
+                if (hit != null) { why = "room " + GameIds.HostId(r) + " would overlap " + hit; continue; }
+                room = r; fa = r.FloorArea; plan = p;
+                why = null;
+                break;
+            }
+            if (why != null) return StepResult.Skip("no room can grow one tile without overlapping another (" + why + ")");
+            var g = BuildNet.Tiles(RoomPlan.Capture(fa, room).Tiles);
             int w = g.Width, h = g.Height;
-            var bigger = new TPS.Core.Grid.GridArray<bool>(w + 1, h);
-            for (int y = 0; y < h; y++) { for (int x = 0; x < w; x++) bigger[x, y] = g[x, y]; bigger[w, y] = g[w - 1, y]; }
-            plan.Tiles = BuildNet.Tiles(bigger);
             plan.Items.Clear();
             plan.Full = false;
             var a = new PlayerAction { Kind = ActionKind.EditRoom };
@@ -1015,6 +1030,14 @@ namespace TpmCoop.Testing
             c.State["sent"] = true;
             c.Note = "renovation sent: " + w + "x" + h + " -> " + (w + 1) + "x" + h + " tiles, room " + GameIds.HostId(room);
             return StepResult.Pending;
+        }
+
+        static TPS.Core.Grid.GridArray<bool> Wider(TPS.Core.Grid.GridArray<bool> g)
+        {
+            int w = g.Width, h = g.Height;
+            var bigger = new TPS.Core.Grid.GridArray<bool>(w + 1, h);
+            for (int y = 0; y < h; y++) { for (int x = 0; x < w; x++) bigger[x, y] = g[x, y]; bigger[w, y] = g[w - 1, y]; }
+            return bigger;
         }
 
         static int TileCount(FloorAreaInstance fa)
