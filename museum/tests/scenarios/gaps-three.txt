@@ -1,0 +1,56 @@
+# Two clients at once (GAPS.md U8). A = host, B and C = clients. Needs a third test copy C on the PC, which does not
+# exist yet (only A and B): ask before making one. Run: museum\scripts\run-autotest.ps1 -Scenario gaps-three -Names A,B,C -Deploy -Trace
+log gaps-three starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client:b] join
+[client:c] wait-seconds 90   # B joins first; C joins into a session that already has a client
+[client:c] join
+[host] wait-clients 2 timeout=600
+wait-session timeout=600
+barrier joined timeout=900
+[client] expect-same-digest keys=balance,n.rooms,n.items,n.staff timeout=60
+
+# Each client acts; the other client must see it too (the host relays every applied action to all clients).
+[host] speed max
+[client:b] hire
+barrier t-hire-b
+[client:c] hire
+barrier t-hire-c
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+[client:b] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+2 rot=0 var=-1
+barrier t-place-b
+[client:c] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+4 rot=0 var=-1
+barrier t-place-c
+[client] expect-same-digest keys=n.items timeout=60
+
+# Both clients and the host hire at once: the applicant pool must stay the same on all three.
+barrier t-race
+hire race=ok same=1
+barrier t-raced
+[client] expect-same-digest keys=n.staff,n.applicants,applicants timeout=90
+
+# Both clients fire the same staff member at once: one leaves.
+mark n.staff
+barrier t-fire
+[client] act FireStaff staff=$staff
+barrier t-fired
+expect-change n.staff -1 settle=10
+[client] expect-same-digest keys=n.staff timeout=60
+
+# C leaves and comes back while B stays.
+[client:c] leave
+[host] wait-clients 1 timeout=60
+[client:b] act staff.break staff=$staff on=1
+wait-seconds 10
+[client:c] join
+[host] wait-clients 2 timeout=600
+barrier t-rejoined timeout=900
+[client] expect-same-digest keys=n.staff,n.items,n.rooms timeout=90
+expect-no-resync allow=2
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit

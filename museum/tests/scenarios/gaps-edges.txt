@@ -5,6 +5,13 @@ log gaps-edges starting as %role (%name)
 [host] new-sandbox map=1 mode=1
 [host] wait-until in-level timeout=60
 [client] ensure-career slot=0
+# U8: a client with another mod version is turned away with a clear reason (the step's note logs it), then joins for real.
+[client] fake-version 0.0.1-test
+[client] join
+[client] wait-seconds 10
+[client] wait-until no-session timeout=180
+[client] fake-version off
+[client] wait-seconds 5
 [client] join
 wait-session timeout=600
 barrier joined

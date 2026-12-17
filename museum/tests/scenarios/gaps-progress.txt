@@ -44,6 +44,14 @@ barrier gp-repo
 wait-seconds 30
 [client] expect-same-digest keys=n.items timeout=180
 expect-no-resync
+# U5: a renovation from the client (the lowest-id room one tile wider), then an item upgrade left to finish.
+[client] room-plan grow
+barrier gp-grow
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+[client] act upgrade item=$item
+wait-seconds 60
+[client] expect-same-digest keys=n.items timeout=60
+expect-no-resync
 section end
 digest
 barrier done

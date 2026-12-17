@@ -66,6 +66,8 @@ namespace TpmCoop
 
         public static double Now { get { return Instance == null ? 0 : Instance._clock.Elapsed.TotalSeconds; } }
         public static string Status { get { return Instance == null ? "off" : Instance._status; } }
+        /// <summary>Test only (step fake-version): the mod version this copy claims at its next session start.</summary>
+        public static string FakeVersion;
         public static string FatalError { get { return Instance == null ? null : Instance._fatal; } }
 
         /// <summary>A client session that is getting or has the host's game (local actions become requests).</summary>
@@ -173,7 +175,7 @@ namespace TpmCoop
             var opt = new SessionOptions
             {
                 PlayerKey = steam ? Steam.MyKey() : "",
-                Name = name, ModVersion = CoopPlugin.Version, Log = l => { CoopPlugin.Say(l); if (_cfg.TraceHits) Testing.Bot.Trace(l); }, Os = "Windows",
+                Name = name, ModVersion = FakeVersion ?? CoopPlugin.Version, Log = l => { CoopPlugin.Say(l); if (_cfg.TraceHits) Testing.Bot.Trace(l); }, Os = "Windows",
                 MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
             };
             var s = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Now);

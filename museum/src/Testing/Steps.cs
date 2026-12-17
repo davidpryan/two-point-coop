@@ -18,7 +18,7 @@ namespace TpmCoop.Testing
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly HashSet<string> Verbs = new HashSet<string>
         {
-            "log", "quicksave", "quickload", "exped", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
+            "log", "quicksave", "quickload", "exped", "career-level", "fake-version", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit", "to-menu", "resync",
             "hire", "sell-item", "act", "pin", "unpin", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
         };
@@ -46,6 +46,7 @@ namespace TpmCoop.Testing
                 case "quicksave": return 120;
                 case "quickload": return 300;
                 case "exped": return 120;
+                case "career-level": return 300;
                 case "to-menu": return 180;
                 case "resync": return 300;
                 case "wait-seconds": return 100000;
@@ -68,6 +69,8 @@ namespace TpmCoop.Testing
                 case "quicksave": return QuickSave(c);
                 case "quickload": return QuickLoad(c);
                 case "exped": return Exped(c);
+                case "career-level": return CareerLevel(c);
+                case "fake-version": return FakeVersion(c);
                 case "focus": return Focus(c);
                 case "wait-seconds":
                     // a co-op wait is pointless once the other side is gone (its outcome is already known): end it early
@@ -926,6 +929,12 @@ namespace TpmCoop.Testing
                 var want = c.Get<V3w>("want");
                 var lp = fa0.LocalPosition;
                 c.Note = "at " + lp.x.ToString("0.0", Inv) + "," + lp.z.ToString("0.0", Inv) + ", want " + want.X.ToString("0.0", Inv) + "," + want.Z.ToString("0.0", Inv);
+                if (mode == "grow")
+                {
+                    int now = TileCount(fa0);
+                    c.Note = "room tiles " + now + ", was " + c.Get<int>("tiles");
+                    return now > c.Get<int>("tiles") ? StepResult.Pass(c.Note) : StepResult.Pending;
+                }
                 return Math.Abs(lp.x - want.X) < 0.05 && Math.Abs(lp.z - want.Z) < 0.05 ? StepResult.Pass(c.Note) : StepResult.Pending;
             }
             string srcId = Resolve(c.Line.Opt("src", "$room"));
@@ -934,6 +943,7 @@ namespace TpmCoop.Testing
             var fa = room.FloorArea;
             if (fa == null) return StepResult.Fail("the source room has no floor area");
             var plan = RoomPlan.Capture(fa, room);
+            if (mode == "grow") return RoomGrow(c, s, room, fa, plan);
             float dx = (float)c.Line.OptNum("dx", 12), dz = (float)c.Line.OptNum("dz", 0);
             plan.Lp = new unitycore::UnityEngine.Vector3(plan.Lp.x + dx, plan.Lp.y, plan.Lp.z + dz);
             // run AF: the host moved the area (room move 1-5) but the game puts a floor area where its LocalAnchorGrid says, so
@@ -963,7 +973,7 @@ namespace TpmCoop.Testing
                 c.State["area"] = GameIds.HostId(fa);
                 c.State["want"] = new V3w { X = plan.Lp.x, Z = plan.Lp.z };
             }
-            else return StepResult.Fail("usage: room-plan copy|move [src=$room] [dx=12] [dz=0]");
+            else return StepResult.Fail("usage: room-plan copy|move|grow [src=$room] [dx=12] [dz=0]");
             a.Blob = plan.ToBytes();
             if (Bot.Role == "client") { var b = MuseumBridge.Instance; if (b != null) a.Player = b.LocalPlayer; }
             s.Submit(a);
@@ -973,5 +983,43 @@ namespace TpmCoop.Testing
         }
 
         sealed class V3w { public float X, Z; }
+
+        /// <summary>room-plan grow (gaps U5): a renovation request that widens the room by one tile column on its +x side, as the
+        /// room cursor's renovation mode sends it (EditRoom reno=1, Renovations.ApplyRequest on the host; no new items, no tile
+        /// cost). Waits for the room's floor area to have more tiles. A refusal (the new column overlaps something) fails the step.</summary>
+        static StepResult RoomGrow(StepCtx c, CoopSession s, RoomInstance room, FloorAreaInstance fa, RoomPlan plan)
+        {
+            var g = BuildNet.Tiles(plan.Tiles);
+            if (g == null) return StepResult.Fail("the room has no tiles to grow");
+            int w = g.Width, h = g.Height;
+            var bigger = new TPS.Core.Grid.GridArray<bool>(w + 1, h);
+            for (int y = 0; y < h; y++) { for (int x = 0; x < w; x++) bigger[x, y] = g[x, y]; bigger[w, y] = g[w - 1, y]; }
+            plan.Tiles = BuildNet.Tiles(bigger);
+            plan.Items.Clear();
+            plan.Full = false;
+            var a = new PlayerAction { Kind = ActionKind.EditRoom };
+            a.Args["room"] = GameIds.HostId(room).ToString(Inv);
+            a.Args["reno"] = "1";
+            a.Args["rnew"] = "";
+            a.Args["tilecost"] = "0";
+            a.Args["cost"] = "0";
+            a.Blob = plan.ToBytes();
+            if (Bot.Role == "client") { var b = MuseumBridge.Instance; if (b != null) a.Player = b.LocalPlayer; }
+            c.State["area"] = GameIds.HostId(fa);
+            c.State["tiles"] = TileCount(fa);
+            s.Submit(a);
+            c.State["sent"] = true;
+            c.Note = "renovation sent: " + w + "x" + h + " -> " + (w + 1) + "x" + h + " tiles, room " + GameIds.HostId(room);
+            return StepResult.Pending;
+        }
+
+        static int TileCount(FloorAreaInstance fa)
+        {
+            var g = fa == null ? null : fa.TilesSelf;
+            if (g == null) return -1;
+            int n = 0;
+            for (int y = 0; y < g.Height; y++) for (int x = 0; x < g.Width; x++) if (g[x, y]) n++;
+            return n;
+        }
 }
 }
