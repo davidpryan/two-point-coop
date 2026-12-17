@@ -930,15 +930,15 @@ namespace TpmCoop.Testing
                 if (mode == "copy") { c.Note = "n.rooms " + rooms + ", was " + c.Get<long>("before"); return rooms > c.Get<long>("before") ? StepResult.Pass(c.Note) : StepResult.Pending; }
                 var fa0 = GameIds.FloorArea(c.Get<long>("area"));
                 if (fa0 == null) return StepResult.Fail("the room's floor area is gone");
-                var want = c.Get<V3w>("want");
-                var lp = fa0.LocalPosition;
-                c.Note = "at " + lp.x.ToString("0.0", Inv) + "," + lp.z.ToString("0.0", Inv) + ", want " + want.X.ToString("0.0", Inv) + "," + want.Z.ToString("0.0", Inv);
-                if (mode == "grow")
+                if (mode == "grow")   // gaps-career: this check sat after the move-only "want" below (null for grow) and threw
                 {
                     int now = TileCount(fa0);
                     c.Note = "room tiles " + now + ", was " + c.Get<int>("tiles");
                     return now > c.Get<int>("tiles") ? StepResult.Pass(c.Note) : StepResult.Pending;
                 }
+                var want = c.Get<V3w>("want");
+                var lp = fa0.LocalPosition;
+                c.Note = "at " + lp.x.ToString("0.0", Inv) + "," + lp.z.ToString("0.0", Inv) + ", want " + want.X.ToString("0.0", Inv) + "," + want.Z.ToString("0.0", Inv);
                 return Math.Abs(lp.x - want.X) < 0.05 && Math.Abs(lp.z - want.Z) < 0.05 ? StepResult.Pass(c.Note) : StepResult.Pending;
             }
             string srcId = Resolve(c.Line.Opt("src", "$room"));
