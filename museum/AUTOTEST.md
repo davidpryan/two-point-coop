@@ -1010,3 +1010,9 @@ refusal first, then in after 25 s). Host quickload with the client connected: ba
   host=32 here=31"). Each copy now traces its room list on an n.rooms mismatch (DigestCounts.RoomDump) to name the room.
 - Run AV's applicant lines: the client's pools lose applicants on their own (the host's removals find them "already gone")
   and pool 0 (experts) never got the host's adds; the expert half is fixed in PR 312.
+
+### Round 19au (2026-12-17 05:11-05:16 PT): gaps-career on 99abbcd
+
+No crash, 4.3 min, A 15/0, B 20/1, 0 resyncs. The host was in its career level (1003, Memento Mile) and the client joined
+it in 51 s; hire, place and the renovation all matched. The one FAIL was the bot: `room-plan grow` read the move-only
+target (null) while waiting and threw; the renovation itself applied (n.rooms/n.items matched at #12). Fixed.
