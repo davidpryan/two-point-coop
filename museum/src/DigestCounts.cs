@@ -62,7 +62,9 @@ namespace TpmCoop
         {
             TwoPointCoop.Core.Coop.DigestDiffHook.OnDiff = (who, keys) =>
             {
-                if (keys == null || !keys.Contains("n.items")) return;
+                if (keys == null) return;
+                if (keys.Contains("n.rooms")) RoomDump(who);
+                if (!keys.Contains("n.items")) return;
                 if (who == "host") ItemRepair.HostSend();   // targeted repair before the resync limit is reached (throttled)
                 float now = 0f;
                 try { now = unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { }
@@ -70,6 +72,38 @@ namespace TpmCoop
                 _dumpAt = now;
                 Testing.Bot.Trace("[coop] n.items differs (" + who + "): items here: " + ItemList());
             };
+        }
+
+        static float _roomDumpAt = -100f;
+
+        /// <summary>Run gaps-edges (map 1, mode 1): the client lacked one of the host's 32 rooms after its join and after both
+        /// resyncs (141 notices). On an n.rooms mismatch each copy writes its rooms (host id, definition, floor area id, flags)
+        /// to the trace, at most every 30 s, so the two lists name the missing room.</summary>
+        static void RoomDump(string who)
+        {
+            float now = 0f;
+            try { now = unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { }
+            if (now - _roomDumpAt < 30f && now >= _roomDumpAt) return;
+            _roomDumpAt = now;
+            var all = new List<string>();
+            try
+            {
+                var dir = ManagedEntityDirectory._lookupLevel;
+                if (dir != null)
+                    foreach (var kv in dir)
+                    {
+                        var r = kv.Value != null ? kv.Value.TryCast<RoomInstance>() : null;
+                        if (r == null) continue;
+                        string def = "?", fa = "?", flags = "";
+                        try { def = r.Definition != null ? r.Definition.name : "?"; } catch (Exception) { }
+                        try { fa = r.FloorArea != null ? GameIds.HostId(r.FloorArea).ToString(Inv) : "none"; } catch (Exception) { }
+                        try { if (!r.IsOpen) flags += "c"; } catch (Exception) { }
+                        all.Add(GameIds.HostId(r) + ":" + def + "@" + fa + (flags.Length > 0 ? "/" + flags : ""));
+                    }
+            }
+            catch (Exception ex) { all.Add("error " + ex.GetType().Name); }
+            all.Sort(StringComparer.Ordinal);
+            Testing.Bot.Trace("[coop] n.rooms differs (" + who + "): rooms here: " + all.Count + " [" + string.Join(" ", all.ToArray()) + "]");
         }
 
         internal static string ItemList()
