@@ -245,6 +245,66 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass("raid due now: " + bins.Count + " bin(s) left, " + (racoons == null ? 0 : racoons.Count) + " raccoon(s) out");
         }
 
+        static bool IsTraineeDesk(RoomItem it) { try { return it != null && it.HasInterationWithName("Trainee"); } catch (Exception) { return false; } }
+
+        /// <summary>The trainee desk of a built training room, for place-item trainee-desk (a second desk lets train-drop take one away
+        /// without leaving the room invalid, which would cancel the course instead).</summary>
+        internal static RoomItemDefinition TraineeDeskDef()
+        {
+            Level l = Lv; if (l == null) return null;
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r == null || r.FloorPlan == null || r.GetComponent<RoomLogicTrainingRoom>() == null) continue;
+                RoomItem d = r.FloorPlan.Items.FirstOrDefault(IsTraineeDesk);
+                if (d != null && d.Definition is RoomItemDefinition) return (RoomItemDefinition)d.Definition;
+            }
+            return null;
+        }
+
+        /// <summary>train-drop (host): a running course whose room is full loses one trainee desk (sold through the cursor's delete event,
+        /// as a player's sale), so RoomLogicTrainingRoom.RemoveExtraPupils drops a pupil at random; the mod sends that drop as "tdrop" and
+        /// the client removes the same pupil (T4). Needs two desks or more and as many pupils as the room holds (train-staff trainees=2).</summary>
+        public static StepResult TrainDrop(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (a dropped pupil is the host's decision)");
+            string why = "no running course";
+            foreach (Room r in GameBridge.SyncedRooms(l.WorldState, l))
+            {
+                var logic = r.GetComponent<RoomLogicTrainingRoom>();
+                if (logic == null || logic.Qualification == null || logic.Pupils == null || logic.Pupils.Count == 0 || r.FloorPlan == null) continue;
+                var desks = r.FloorPlan.Items.Where(IsTraineeDesk).ToList();
+                int pupils = logic.Pupils.Count, cap = r.FloorPlan.MaxCapacity;
+                if (desks.Count < 2) { why = "the training room has " + desks.Count + " trainee desk(s); place-item trainee-desk in=Training first"; continue; }
+                if (pupils < cap) { why = "the course has " + pupils + " pupil(s) for " + cap + " places; a drop needs a full room (train-staff trainees=" + cap + ")"; continue; }
+                RoomItem desk = desks[desks.Count - 1];
+                l.BuildEvents.OnCursorDeleteObject.InvokeSafe(desk);
+                return StepResult.Pass("sold a trainee desk in " + r.Definition._type + ": places " + cap + " -> " + r.FloorPlan.MaxCapacity + ", pupils " + pupils + " -> " + logic.Pupils.Count);
+            }
+            return Steps.Waiting(s, why);
+        }
+
+        /// <summary>research-reward [points=50] (every copy, before finish-research): the assigned project's definition gains a reward of
+        /// research points for no particular project (RewardResearchPoints with no project), as some objective and challenge rewards have.
+        /// Giving it picks a project at random, which the host decides ("rpick", T5) inside the research completion's reward scope; the
+        /// client takes the host's pick when it replays the completion. Every copy must add the same reward to the same definition.</summary>
+        public static StepResult ResearchReward(StepLine s)
+        {
+            Level l = Lv; if (l == null || l.ResearchManager == null) return StepResult.Fail("not in a level with research");
+            ResearchProject p = l.ResearchManager.GetAllProjectsForLevel(l).FirstOrDefault(x => x != null && !x.IsComplete() && x.Assigned != null && x.Assigned.Count > 0);
+            if (p == null) return Steps.Waiting(s, "no assigned research project (research select first)");
+            var def = p.Definition;
+            var have = def.Rewards ?? new IReward[0];
+            if (have.OfType<RewardResearchPoints>().Any(rw => !((FullInspector.SharedInstance<ResearchProjectDefinition>)Refl.Get(rw, "_project")).NotNull()))
+                return StepResult.Pass(Defs.Name(def) + " already gives random research points");
+            var reward = new RewardResearchPoints();
+            Refl.Set(reward, "_points", (float)s.OptNum("points", 50));
+            // _project stays null: RewardResearchPoints.Apply reads it with the null-safe NotNull() and passes no project
+            var list = new List<IReward>(have) { reward };
+            def.Rewards = list.ToArray();
+            return StepResult.Pass(Defs.Name(def) + ": added a reward of " + s.OptNum("points", 50) + " research points to a random project (" + list.Count + " rewards)");
+        }
+
         // ---------------------------------------------------------------- DLC paths (T12): each skips when this copy lacks the content
         // (the PC test copies have no DLC), so coop-dlc is ready for copies or players that have it.
 

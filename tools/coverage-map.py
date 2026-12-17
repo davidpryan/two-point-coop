@@ -90,7 +90,7 @@ FORCE_STEP = {
     # gap steps (src/Mod/Bot/GapOps.cs, docs/GAPS-REVIEW.md Sweep 16)
     "finish-training": ["squal"], "finish-research": ["research"], "auto-promote": ["autopromote"], "kill-patient": ["pdeath"],
     "break-item": ["ifire", "iexpl", "iwreck"], "close-yearly-review": ["awards"], "award-star": ["star"],
-    "racoon-raid": ["racoon"], "tunnel-switch": ["ttunnel"], "alien-flash": ["alienfx"],
+    "racoon-raid": ["racoon"], "tunnel-switch": ["ttunnel"], "alien-flash": ["alienfx"], "train-drop": ["tdrop"], "research-reward": ["rpick"],
 }
 # start-challenge argument -> the extra domain that challenge type decides
 FORCE_CHALLENGE = {"VIP": "vip", "Horde": "horde", "Epidemic": "infect", "RacoonAttack": "racoon", "Ghosts": "ghost",
@@ -102,7 +102,7 @@ DOM_NOTES = {
     "ambpat": "player ambulances (DLC) and a level with ambulance departments", "racoon": "needs bins placed first (racoon-bin), coop-events",
     "star": "career levels only (a star awarded)", "awards": "yearly review; off in every run unless a scenario runs 'unattended review=on' (coop-gaps)",
     "iexpl": "a broken machine left unrepaired explodes", "iwreck": "the wreck an explosion leaves", "ifire": "item fires",
-    "tdrop": "a trainee dropped when a training room loses a desk (no bot step yet)", "squal": "a course completes", "autopromote": "auto-promotion policy",
+    "tdrop": "a trainee dropped when a full training room loses a desk (train-drop)", "squal": "a course completes", "autopromote": "auto-promotion policy",
     "research": "a research project completes", "rpick": "a random research reward (objective/challenge reward without a project)",
     "pdeath": "a patient dies", "ptreat": "treatment outcome",
 }

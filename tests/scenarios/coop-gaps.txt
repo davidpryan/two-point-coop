@@ -1,6 +1,7 @@
 # coop-gaps: A=host, B=client. Forces the paths no PC run had exercised (docs/GAPS-REVIEW.md, Sweep 16, T1-T9), each followed by a
 # digest compare so a desync points at the path that caused it:
-#   T7 tutorials left on, T4 a course completing ("squal"), T5 a research project completing ("research"), T9 auto-promotion
+#   T7 tutorials left on, T4 a pupil dropped when a desk goes ("tdrop") and a course completing ("squal"), T5 a research project
+#   completing ("research") with a random research-points reward ("rpick"), T9 auto-promotion
 #   ("autopromote"), T8 a patient dying on the host ("pdeath"), T3 a machine catching fire, exploding and leaving a wreck
 #   ("ifire", "iexpl", "iwreck"), T1 the yearly review with its awards held on the client until the host's results arrive
 #   ("awards", AwardsHold), and last T2 bankruptcy: the host's foreclosure letter ends the level and the client must follow.
@@ -41,13 +42,25 @@ barrier setup timeout=600
 expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
 
 # ---------------- T4: a course completes on the host; the client's pupil (held just under the total) completes from "squal"
-[host] train-staff critical=0 timeout=120
+# first "tdrop": a full course loses a trainee desk, the host drops a pupil at random and the client drops the same one. A second
+# desk keeps the room valid when one goes (with one desk the course would be cancelled instead).
+[host] place-item trainee-desk in=Training auto critical=0
+[host] train-staff trainees=2 wait=60 critical=0 timeout=120
+[host] wait-seconds 10
+[host] train-drop wait=60 critical=0
+[host] wait-seconds 3
+barrier g-tdrop timeout=300
+expect-same-digest keys=training,staff,people.staffjobs,world.items critical=0 timeout=40
 [host] finish-training wait=120 critical=0
 barrier g-train timeout=300
 expect-same-digest keys=training,staff,people.staffjobs critical=0 timeout=40
 
 # ---------------- T5: a research project completes on the host ("research"); the client must not complete it itself
 [host] research select critical=0
+barrier g-research-select timeout=120
+# every copy gives the project a reward of research points for a random project ("rpick": the host picks, the client takes it)
+research-reward points=50 wait=30 critical=0
+barrier g-research-reward timeout=120
 [host] finish-research wait=60 critical=0
 barrier g-research timeout=300
 expect-same-digest keys=research-done,world.research,world.items,balance critical=0 timeout=40

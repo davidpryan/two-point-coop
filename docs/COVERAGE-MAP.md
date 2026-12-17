@@ -116,13 +116,13 @@ Sim outcomes the host decides and clients replay (`SimGate.HostEmit` / `GameBrid
 | resign | src/Mod/Bridge/Sim/SimCore.cs | coop-events | host 1 / client 1 |  |
 | rlimbo | src/Mod/Bridge/Sim/SimChallenges.cs | coop-career, coop-contest, coop-four*, coop-joinedge, coop-pairs, coop-random, coop-random-long | host 2 / client 2 |  |
 | roomid | src/Mod/Bridge/RoomIds.cs | coop-career, coop-client-actions, coop-contest, coop-dlc, coop-events, coop-features, coop-four*, coop-gaps, coop-joinedge, coop-lifecycle, coop-marathon, coop-pairs, coop-plots, coop-races, coop-random, coop-random-long, coop-soak, coop-systems, coop-three, coop-two, coop-ux, smoke-solo | n/a |  |
-| rpick | src/Mod/Bridge/Sim/SimSpawnFollowups.cs | - | never | a random research reward (objective/challenge reward without a project) |
+| rpick | src/Mod/Bridge/Sim/SimSpawnFollowups.cs | coop-gaps | never | a random research reward (objective/challenge reward without a project) |
 | sgoal | src/Mod/Bridge/Sim/SimSubGoals.cs | - | host 3 / client 0 |  |
 | squal | src/Mod/Bridge/Objectives.cs | coop-gaps | never | a course completes |
 | staffch | src/Mod/Bridge/Sim/SimCore.cs | coop-events | host 2 / client 2 |  |
 | star | src/Mod/Bridge/Sim/SimCore.cs | coop-career | never | career levels only (a star awarded) |
-| tdrop | src/Mod/Bridge/Training.cs | - | never | a trainee dropped when a training room loses a desk (no bot step yet) |
+| tdrop | src/Mod/Bridge/Training.cs | coop-gaps | never | a trainee dropped when a full training room loses a desk (train-drop) |
 | ttunnel | src/Mod/Bridge/Sim/SimSpawnFollowups.cs | coop-dlc | never | time tunnel rooms (A Stitch in Time DLC; coop-dlc skips without it) |
 | vip | src/Mod/Bridge/Sim/SimChallenges.cs | coop-events, coop-systems | host 2 / client 2 |  |
 
-Never forced and never seen in the given logs: rpick, tdrop.
+Never forced and never seen in the given logs: none.

@@ -9,7 +9,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 ## Hospital 0.14.64
 
 - Test build: raccoon attacks in the events test now get bins to raid, and a new coop-dlc test covers the electricity panel
-  and, on copies that have the DLC, time tunnels, era rooms, aliens and ambulance emergencies. No change to how a co-op game plays.
+  and, on copies that have the DLC, time tunnels, era rooms, aliens and ambulance emergencies. coop-gaps also covers a
+  trainee dropped when a desk is sold and a random research-points reward. No change to how a co-op game plays.
 
 ## Hospital 0.14.63
 
