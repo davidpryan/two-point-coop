@@ -252,5 +252,54 @@ namespace TpmCoop.Testing
             c.Note = "loading the quicksave";
             return InLevel ? StepResult.Pass("back in the museum after " + (c.Elapsed - c.Get<double>("asked")).ToString("0", Inv) + " s; co-op: " + Runner.Status) : StepResult.Pending;
         }
+
+        // ---- U1: the host plays a career level
+
+        /// <summary>career-level [level=n|id=N] (after ensure-career): from the career map, loads a career level as the map's
+        /// own level select does (MetagameMapManager.ExecuteLoadLevel, StartOrContinue). n = index (from 0) into the game's levels
+        /// sorted by id, sandbox levels left out (default 0); id = a LevelID. Passes at once if the career already went into a
+        /// level. Logs every level it could pick, so a PC run shows the choice.</summary>
+        static StepResult CareerLevel(StepCtx c)
+        {
+            if (c.State.ContainsKey("asked"))
+            {
+                c.Note = "loading " + c.Get<string>("asked");
+                return InLevel ? StepResult.Pass("in the career level " + c.Get<string>("asked") + " after " + c.Elapsed.ToString("0", Inv) + " s") : StepResult.Pending;
+            }
+            if (InLevel) return StepResult.Pass("already in a level (the new career went straight in)");
+            var app = GameApp.Instance; var lm = LevelManager.Instance; var mm = MetagameMapManager.Instance;
+            var gm = app == null ? null : app.GameMode;
+            if (gm != null && gm.TryCast<GameModeFrontend>() != null && !c.State.ContainsKey("continued") && app.SaveSystem.MostRecentMetagameSaveSlotIndex >= 0 && c.Elapsed > 3)
+            {
+                c.State["continued"] = true;
+                gm.Cast<GameModeFrontend>().OnContinueSaveSlot(app.SaveSystem.MostRecentMetagameSaveSlotIndex);
+                c.Note = "continuing the career from the main menu";
+                return StepResult.Pending;
+            }
+            if (gm == null || gm.TryCast<GameModeCareer>() == null || mm == null || lm == null || app.IsLoading) { c.Note = "waiting for the career map"; return StepResult.Pending; }
+            if (c.Elapsed < 5) { c.Note = "career map up; settling"; return StepResult.Pending; }
+            var all = new List<LevelConfig>();
+            if (lm._allLevels != null) foreach (var l in lm._allLevels) if (l != null && l.name.IndexOf("andbox", StringComparison.OrdinalIgnoreCase) < 0) all.Add(l);
+            all.Sort((a, b) => a.LevelID.ID.CompareTo(b.LevelID.ID));
+            Bot.Out("career-level: levels " + string.Join(", ", all.Select(l => l.LevelID.ID + "=" + l.name).ToArray()));
+            LevelConfig cfg = null;
+            long want = (long)c.Line.OptNum("id", -1);
+            if (want >= 0) cfg = all.FirstOrDefault(l => l.LevelID.ID == want);
+            else { int n = (int)c.Line.OptNum("level", 0); if (n >= 0 && n < all.Count) cfg = all[n]; }
+            if (cfg == null) return StepResult.Fail("no such career level (" + all.Count + " levels)");
+            c.State["asked"] = cfg.LevelID.ID + "=" + cfg.name;
+            mm.ExecuteLoadLevel(cfg, LevelLoadMode.StartOrContinue);
+            return StepResult.Pending;
+        }
+
+        // ---- U8: a join with another mod version
+
+        /// <summary>fake-version &lt;v&gt;|off: the version this copy claims at its next join or host (Runner.FakeVersion).</summary>
+        static StepResult FakeVersion(StepCtx c)
+        {
+            string v = c.Line.Arg(0, "off");
+            Runner.FakeVersion = v == "off" ? null : v;
+            return StepResult.Pass(v == "off" ? "real version " + CoopPlugin.Version + " again" : "claiming version " + v + " from the next session on");
+        }
     }
 }

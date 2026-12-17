@@ -1,0 +1,30 @@
+# The host plays a career level and the client joins it (GAPS.md U1): career money, objectives and level rules instead of
+# the Creative sandbox. A = host, B = client. Run on its own: museum\scripts\run-autotest.ps1 -Scenario gaps-career -Names A,B -Deploy -Trace
+log gaps-career starting as %role (%name)
+[host] ensure-career slot=0
+[host] career-level level=0
+[host] wait-until in-level timeout=120
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+[client] expect-same-digest keys=balance,n.rooms,n.items,n.staff timeout=90
+
+[host] speed max
+[client] hire
+barrier gc-hire
+[client] expect-same-digest keys=n.staff,sum.salary timeout=60
+[client] act PlaceItem def=$itemdef area=$itemarea lp=$itemlp+2 rot=0 var=-1
+barrier gc-place
+[client] expect-same-digest keys=n.items timeout=60
+[client] room-plan grow
+barrier gc-grow
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
+wait-seconds 120
+[client] expect-same-digest keys=n.staff,n.items,n.rooms timeout=60
+expect-no-resync allow=1
+digest
+barrier done
+[client] quit
+[host] wait-seconds 3
+[host] quit
