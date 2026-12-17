@@ -1000,3 +1000,13 @@ fail-fast. Resyncs A 2, B 0; items.list sent 3 times, B already had the same ite
   clients). The Twitch pool's overrides are 16-byte stubs shared with thousands of methods (patchcheck): not hooked.
 - Still open: staff-ops 150/162 expect-no-resync (notices 5 and 51, 2 resyncs on A), B 154 n.staff -3 after one fire
   (B was reloading at 155), act-sweep 253 and events 298 one notice each, staff-actions 64.
+
+### Round 19at (2026-12-17 05:05-05:11 PT): gaps-edges on 99abbcd
+
+No crash, 5.8 min. A 20/2, B 27/3. The version refusal works: B claiming 0.0.1-test was turned away at once with "the co-op
+mod: B runs 0.0.1-test, the host 0.1.0 ...", then joined with its real version (one "could not save the game to send it"
+refusal first, then in after 25 s). Host quickload with the client connected: back in the museum after 12 s.
+- Map 1, mode 1: the client had 31 rooms to the host's 32 from its join on, through 2 resyncs (141 notices "n.rooms:
+  host=32 here=31"). Each copy now traces its room list on an n.rooms mismatch (DigestCounts.RoomDump) to name the room.
+- Run AV's applicant lines: the client's pools lose applicants on their own (the host's removals find them "already gone")
+  and pool 0 (experts) never got the host's adds; the expert half is fixed in PR 312.
