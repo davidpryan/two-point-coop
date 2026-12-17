@@ -1030,3 +1030,15 @@ the host applied the renovation unchecked, and its save then broke the client's 
   (Exp_Stage blocks a client's own UpdateStage; the host emits exped.stage), and exped.start names the helipad by host id.
 - Good: every applicants check passed (expert pool fix); items.list created a missing building door twice (first repair
   that created an item). Still open: staff-ops n.staff notices (60 at 162, 2 resyncs), B 154 fire not counted.
+
+### Round 19aw (2026-12-17 11:20-11:43 PT): AX museum-all on a345b19 (PR 315): host crash
+
+A died (0xC0000005, dump F:\TPH\dumps\TPM.exe.32748-runAX-A.dmp) applying the client's `draw wall`: "apply proc from player
+1", "hit ItemX_ProcCommit -> CursorModePlaceProceduralItem.ProcessAndBroadcastItemPlacement", then nothing. The cursor's
+commit needs its own mode's state, which a remote apply lacks, and the source "drawn item 9" was not a procedural definition
+at all. Fix: ApplyProc refuses a non-procedural definition and always uses add + Item/Place; the bot copies only items whose
+definition IsProcedural.
+- Expedition: both copies now agree (exped matched 3 times), but it stays Loading 0% for 7 min on both (no exped.stage). Open:
+  the staff never board.
+- Open: host hires in pairs/gaps-sweep never reach the cursor ("reserved 1/2" left over), pairs 368 fire not counted, the
+  staff-ops n.staff notices, room-plan grow not reached (B mid-resync).

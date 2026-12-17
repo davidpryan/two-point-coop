@@ -408,7 +408,7 @@ namespace TpmCoop.Testing
             if (s == null) return StepResult.Fail("draw wall needs a co-op session");
             GameItemInstance src = null;
             foreach (var it in GameIds.All<GameItemInstance>())
-                if (it != null && it.FloorArea != null && it.HasBeenPurchased && it.ProceduralBuilder != null && GameIds.HostId(it) < GameIds.ClientLocalBase && (src == null || GameIds.HostId(it) < GameIds.HostId(src))) src = it;
+                if (it != null && it.FloorArea != null && it.HasBeenPurchased && it.ProceduralBuilder != null && IsDrawn(it) && GameIds.HostId(it) < GameIds.ClientLocalBase && (src == null || GameIds.HostId(it) < GameIds.HostId(src))) src = it;
             var a = BuildNet.Op("proc");
             float off = (float)c.Line.OptNum("dx", 4);
             string how;
@@ -445,6 +445,9 @@ namespace TpmCoop.Testing
             s.Submit(a);
             return StepResult.Pass("drew " + how + " (op proc sent)");
         }
+
+        // run AX: "drawn item 9" had a ProceduralBuilder but was no drawn wall or fence (stage.perf called it no stage either)
+        static bool IsDrawn(GameItemInstance it) { try { return it.Definition != null && it.Definition.IsProcedural; } catch (Exception) { return false; } }
 
         /// <summary>Digest values for U7: zones (id:tiles), queues (item/locator:nodes), track (support:height).</summary>
         static string ZonesDigest()

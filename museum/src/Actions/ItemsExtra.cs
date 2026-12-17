@@ -222,6 +222,8 @@ namespace TpmCoop
                 if (!replay && hostId != 0) { refuse = "no item " + hostId; return false; }
                 var def = BuildNet.Def<GameItemDefinition>(BuildNet.L(a.Get("def")));
                 if (def == null) { refuse = "unknown item definition " + a.Get("def"); return false; }
+                bool procDef = false; try { procDef = def.IsProcedural; } catch (Exception) { }
+                if (!procDef) { refuse = def.name + " is not a drawn item"; return false; }
                 if (!replay && !Funds.Check(def.Cost, "that item", out refuse)) return false;
                 using (GameIds.Pin(a)) it = CursorModePlaceProceduralItem.CreateGameItem(def, pa, false);
                 if (it == null) { refuse = "the game could not create the item"; return false; }
@@ -236,18 +238,11 @@ namespace TpmCoop
                 if (b != null) { b.SetEndPoints(pa, pb); b.Regenerate(); }
             }
             catch (Exception ex) { CoopPlugin.Error("proc: end points", ex); }
-            try
-            {
-                var nav = new Il2CppReferenceArray<Il2CppSystem.Collections.Generic.List<unitycore::UnityEngine.GameObject>>(1);
-                nav[0] = new Il2CppSystem.Collections.Generic.List<unitycore::UnityEngine.GameObject>();
-                CursorModePlaceProceduralItem.ProcessAndBroadcastItemPlacement(it, nav, 0);
-            }
-            catch (Exception ex)
-            {
-                CoopPlugin.Error("proc: commit (falling back to add + Item/Place)", ex);
-                try { if (!it.AddedToWorld) it.AddToWorld(); if (!it.IsRegistered) it.Register(); Items.RaisePlace(it, null, new V3(0, 0, 0), 0f); }
-                catch (Exception ex2) { CoopPlugin.Error("proc: fallback", ex2); }
-            }
+            // Run AX: the host died natively (0xC0000005) in the cursor's ProcessAndBroadcastItemPlacement for a client's drawn
+            // item: that commit expects its own cursor mode's state, which a remote apply does not have. Use the plain add +
+            // Item/Place path (what the commit's exception fallback did) for every apply.
+            try { if (!it.AddedToWorld) it.AddToWorld(); if (!it.IsRegistered) it.Register(); Items.RaisePlace(it, null, new V3(0, 0, 0), 0f); }
+            catch (Exception ex2) { CoopPlugin.Error("proc: place", ex2); }
             try { var pbf = it.ProceduralBuilder; if (pbf != null) pbf.FinalizeProceduralMesh(); } catch (Exception) { }
             if (!it.HasBeenPurchased)
             {
