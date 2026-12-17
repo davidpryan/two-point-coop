@@ -46,7 +46,7 @@ SUBS = {
     "DlcAction": (["amb", "pest", "elec"], None),
 }
 STEP_SUBKIND = {"patient-order": "PatientOrder", "room-setting": "RoomSetting", "item-maint": "ItemMaintenance"}
-SUBSTEP_FIXED = {"shoot-pest": ("DlcAction", "pest"), "ambulance": ("DlcAction", "amb")}
+SUBSTEP_FIXED = {"shoot-pest": ("DlcAction", "pest"), "ambulance": ("DlcAction", "amb"), "elec": ("DlcAction", "elec")}
 LOAN = {"take": "TakeLoan", "repay": "RepayLoan"}
 MUSEUM_ONLY = {"GameSpecific"}
 # why a kind cannot run in the sandbox the scenarios use (shown in the map; still listed as gaps until a scenario covers them)
@@ -54,7 +54,7 @@ NOTES = {
     "PlotChallenge": "career levels only (a plot's challenge button)",
     "RoboJanitor": "needs the robo-janitor kit item (DLC)",
     "RoomSetting.era.pre": "era rooms (DLC)", "RoomSetting.era.med": "era rooms (DLC)", "RoomSetting.era.pres": "era rooms (DLC)",
-    "DlcAction.amb": "player ambulances (DLC) and an ambulance emergency", "DlcAction.elec": "electricity (DLC)",
+    "DlcAction.amb": "player ambulances (DLC) and an ambulance emergency", "DlcAction.elec": "electricity panel (the EcoCity challenge starts without DLC; coop-dlc)",
     "StaffResign": "retired: nothing raises it; resignations are the host's 'resign' decision (resign step)",
     "PatientOrder.requeue": "drag a patient to another room's queue (no bot step yet)",
 }
@@ -90,6 +90,7 @@ FORCE_STEP = {
     # gap steps (src/Mod/Bot/GapOps.cs, docs/GAPS-REVIEW.md Sweep 16)
     "finish-training": ["squal"], "finish-research": ["research"], "auto-promote": ["autopromote"], "kill-patient": ["pdeath"],
     "break-item": ["ifire", "iexpl", "iwreck"], "close-yearly-review": ["awards"], "award-star": ["star"],
+    "racoon-raid": ["racoon"], "tunnel-switch": ["ttunnel"], "alien-flash": ["alienfx"],
 }
 # start-challenge argument -> the extra domain that challenge type decides
 FORCE_CHALLENGE = {"VIP": "vip", "Horde": "horde", "Epidemic": "infect", "RacoonAttack": "racoon", "Ghosts": "ghost",
@@ -97,7 +98,8 @@ FORCE_CHALLENGE = {"VIP": "vip", "Horde": "horde", "Epidemic": "infect", "Racoon
 # domains the mod decides without the sim counters, so a "BRIDGE sim summary" never names them (seen in game = n/a)
 UNCOUNTED = {"patient", "despawn", "applicant", "applicant.remove", "challenge", "letter", "letter.rm", "lsmsg", "roomid"}
 DOM_NOTES = {
-    "alienfx": "aliens (DLC; the PC test copies have no DLC)", "ttunnel": "time tunnel rooms (DLC)", "ambpat": "player ambulances (DLC)",
+    "alienfx": "aliens (Close Encounters DLC; coop-dlc skips without it, the PC copies have none)", "ttunnel": "time tunnel rooms (A Stitch in Time DLC; coop-dlc skips without it)",
+    "ambpat": "player ambulances (DLC) and a level with ambulance departments", "racoon": "needs bins placed first (racoon-bin), coop-events",
     "star": "career levels only (a star awarded)", "awards": "yearly review; off in every run unless a scenario runs 'unattended review=on' (coop-gaps)",
     "iexpl": "a broken machine left unrepaired explodes", "iwreck": "the wreck an explosion leaves", "ifire": "item fires",
     "tdrop": "a trainee dropped when a training room loses a desk (no bot step yet)", "squal": "a course completes", "autopromote": "auto-promotion policy",

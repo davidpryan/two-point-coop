@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.64
+
+- Test build: raccoon attacks in the events test now get bins to raid, and a new coop-dlc test covers the electricity panel
+  and, on copies that have the DLC, time tunnels, era rooms, aliens and ambulance emergencies. No change to how a co-op game plays.
+
 ## Hospital 0.14.63
 
 - Test build: new bot steps and the coop-gaps scenario for the paths no test run had covered (yearly review and awards,

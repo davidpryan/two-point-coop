@@ -131,7 +131,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "era.pre": case "era.med": case "era.pres":
                 {
                     var c = r.GetComponent<RoomUseEraComponent>();
-                    if (c == null) return StepResult.Fail(r.Definition._type + " has no era use");
+                    if (c == null) return StepResult.Skip(r.Definition._type + " has no era use (era rooms come with the A Stitch in Time DLC)");
                     bool cur = what == "era.pre" ? c.EraPrehistory : what == "era.med" ? c.EraMedieval : c.EraPresent;
                     bool want = val.Length > 0 ? val != "0" : !cur;
                     if (want == cur) return StepResult.Skip("already " + want);

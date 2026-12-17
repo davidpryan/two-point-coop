@@ -499,7 +499,8 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Game.Level;
             if (l == null) return StepResult.Fail("not in a level");
-            RoomItemDefinition def = s.Arg(0) == "any" ? null : FindItem(s.Arg(0));
+            // "racoon-bin": the bin a raccoon attack raids (its config's BinItems), so a forced attack has something to raid
+            RoomItemDefinition def = s.Arg(0) == "any" ? null : s.Arg(0) == "racoon-bin" ? GapOps.RacoonBinDef() : FindItem(s.Arg(0));
             string inRoom = s.Opt("in", "");
             string swapped = "";
             if (inRoom.Length > 0)

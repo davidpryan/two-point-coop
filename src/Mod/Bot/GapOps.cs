@@ -212,6 +212,94 @@ namespace TwoPointCoop.Mod.Bot
             if (st.Rank == before) st.AutoPromote();
             return StepResult.Pass(st.Definition._type + " net=" + (GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(st)) + " rank " + before + " -> " + st.Rank);
         }
+        /// <summary>The first bin definition a raccoon attack raids (ChallengeRacoonAttackConfig.BinItems), for place-item racoon-bin.</summary>
+        internal static RoomItemDefinition RacoonBinDef()
+        {
+            foreach (object o in Defs.All(typeof(ChallengeRacoonAttackConfig)))
+            {
+                var cfg = o as ChallengeRacoonAttackConfig;
+                if (cfg == null || cfg.BinItems == null) continue;
+                foreach (var si in cfg.BinItems) if (si != null && si.Instance != null && !Defs.DlcMissing(si.Instance)) return si.Instance;
+            }
+            return null;
+        }
+
+        /// <summary>racoon-raid (host, after start-challenge type=RacoonAttack): makes the running raccoon attack raid its next bin now
+        /// (ChallengeRacoonAttack._timeUntilNextAttack = 0, so its own UpdateChallenge calls AttackNextBin, which the mod reports as
+        /// "racoon"; T10). The challenge picks bins only when it is created, so place bins first (place-item racoon-bin); with none it
+        /// finishes at once and this step fails with the bin names it wanted.</summary>
+        public static StepResult RacoonRaid(StepLine s)
+        {
+            Level l = Lv; if (l == null || l.ChallengeManager == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (raids are the host's decision)");
+            ChallengeRacoonAttack ch = ExtraOps.ActiveChallenges(l).OfType<ChallengeRacoonAttack>().FirstOrDefault();
+            if (ch == null)
+            {
+                var bin = RacoonBinDef();
+                return Steps.Waiting(s, "no running raccoon attack (start-challenge type=RacoonAttack; it ends at once without bins of type " + (bin == null ? "?" : Defs.Name(bin)) + ")");
+            }
+            var bins = Refl.Get(ch, "_binsToAttack") as System.Collections.IList;
+            var racoons = Refl.Get(ch, "_racoons") as System.Collections.IList;
+            if (bins == null || bins.Count == 0) return StepResult.Fail("the raccoon attack has no bins left to raid (" + (racoons == null ? 0 : racoons.Count) + " raccoons out)");
+            Refl.Set(ch, "_timeUntilNextAttack", 0f);
+            return StepResult.Pass("raid due now: " + bins.Count + " bin(s) left, " + (racoons == null ? 0 : racoons.Count) + " raccoon(s) out");
+        }
+
+        // ---------------------------------------------------------------- DLC paths (T12): each skips when this copy lacks the content
+        // (the PC test copies have no DLC), so coop-dlc is ready for copies or players that have it.
+
+        /// <summary>tunnel-switch [era=Prehistory|Medieval|Present|Future] [time=5] (host, A Stitch in Time): the first time tunnel room
+        /// switches era (RoomTimeTunnelComponent.SwitchEra, what a patient's preparation does); the host's once-a-second tunnel check
+        /// sends "ttunnel" and the client's copy follows (TunnelMirror).</summary>
+        public static StepResult TunnelSwitch(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (the tunnel era is the host's)");
+            RoomTimeTunnelComponent tc = null; Room room = null;
+            foreach (Room r in GameBridge.SyncedRooms(l.WorldState, l)) { tc = r.GetComponent<RoomTimeTunnelComponent>(); if (tc != null) { room = r; break; } }
+            if (tc == null) return StepResult.Skip("no time tunnel room here (A Stitch in Time DLC; build-room TimeTunnel first)");
+            if (tc.IsSwitchingEra()) return Steps.Waiting(s, "the tunnel is switching already");
+            IllnessEraType cur = (IllnessEraType)Refl.Get(tc, "_eraType"), want;
+            string w = s.Opt("era");
+            if (w.Length > 0) { try { want = (IllnessEraType)Enum.Parse(typeof(IllnessEraType), w, true); } catch (Exception) { return StepResult.Fail("unknown era '" + w + "'"); } }
+            else want = cur == IllnessEraType.Future ? IllnessEraType.Prehistory : (IllnessEraType)((int)cur + 1);
+            bool ok = tc.SwitchEra(want, (float)s.OptNum("time", 5));
+            return StepResult.Pass("tunnel room net=" + (GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(room)) + " era " + cur + " -> " + want + " (switch started " + ok + ")");
+        }
+
+        /// <summary>alien-flash (host, Close Encounters): the first alien patient's disguise slips now (AlienComponent.SetAlienAppearancePending,
+        /// what its daily countdown does); the mod sends "alienfx" and the client's alien flashes too. Waits (wait=, default 20 s) for an
+        /// alien to arrive.</summary>
+        public static StepResult AlienFlash(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (!Host) return StepResult.Skip("host-side step (alien flashes are the host's roll)");
+            Patient p = l.CharacterManager.Patients.FirstOrDefault(x => x != null && x.GetComponent<AlienComponent>() != null);
+            if (p == null) return Steps.Waiting(s, "no alien patient here yet (Close Encounters DLC; aliens arrive on their own)");
+            Refl.Call(p.GetComponent<AlienComponent>(), "SetAlienAppearancePending", true);
+            return StepResult.Pass("alien patient net=" + (GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(p)) + " " + p.Name + ": flash pending");
+        }
+
+        /// <summary>elec &lt;Applicants|PatientFlow&gt; up|down: one unit more or less electricity for that use, through the game's own
+        /// ChallengeElectricity.IncrementAllocation / DecrementAllocation (the panel's buttons). A client's click is a DlcAction "elec" request.
+        /// Needs a running electricity challenge (start-challenge type=Electricity: its EcoCity config starts in a sandbox without DLC).</summary>
+        public static StepResult Elec(StepLine s)
+        {
+            Level l = Lv; if (l == null || l.ChallengeManager == null) return StepResult.Fail("not in a level");
+            var ch = l.ChallengeManager.GetActiveChallengesOfType<ChallengeElectricity>().FirstOrDefault();
+            if (ch == null) return Steps.Waiting(s, "no running electricity challenge (start-challenge type=Electricity first)");
+            ChallengeElectricity.ElectricityType type;
+            try { type = (ChallengeElectricity.ElectricityType)Enum.Parse(typeof(ChallengeElectricity.ElectricityType), s.Arg(0, "Applicants"), true); }
+            catch (Exception) { return StepResult.Fail("usage: elec Applicants|PatientFlow up|down"); }
+            if (type == ChallengeElectricity.ElectricityType.Rooms) return StepResult.Fail("room electricity follows open/close; use Applicants or PatientFlow");
+            bool up = s.Arg(1, "up").ToLowerInvariant() != "down";
+            int before = ch.GetElectricityAllocation(type);
+            if (up && ch.TotalElectricity - ch.AllocatedElectricity <= 0) return StepResult.Skip("no spare electricity to assign (" + ch.AllocatedElectricity + "/" + ch.TotalElectricity + ")");
+            if (!up && before <= 0) return StepResult.Skip("nothing assigned to " + type + " to take back");
+            bool r = up ? ch.IncrementAllocation(type) : ch.DecrementAllocation(type);
+            return StepResult.Pass(type + " " + (up ? "up" : "down") + ": " + before + " -> " + ch.GetElectricityAllocation(type) + (GameBridge.ClientLive ? " (asked the host)" : "") + " (game returned " + r + ")");
+        }
+
         /// <summary>Text digest keys for the gap paths: "stars" (the star indexes this copy's metagame awarded for the running level;
         /// career only) and "research-done" (the completed research projects of the level, by definition name).</summary>
         public static bool TryDigest(string key, out string text)

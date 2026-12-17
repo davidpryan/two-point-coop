@@ -53,10 +53,18 @@ expect-same-digest keys=challenges,people.patients timeout=90 critical=0
 [host] wait-days 1 timeout=600
 barrier ev-horde timeout=600
 expect-same-digest keys=challenges,people.patients timeout=90 critical=0
+# raccoons pick the bins to raid when the attack starts and end at once without any (gap T10): place the bins they raid first,
+# then make the next raid due now (racoon-raid), so the host's "racoon" decision is sent at least once
+[host] place-item racoon-bin auto 0 critical=0
+[host] place-item racoon-bin auto 0 critical=0
+[host] place-item racoon-bin auto 0 critical=0
 [host] start-challenge type=RacoonAttack critical=0
+[host] racoon-raid wait=30 critical=0
+[host] wait-seconds 5
+[host] racoon-raid wait=30 critical=0
 [host] wait-days 1 timeout=600
 barrier ev-racoon timeout=600
-expect-same-digest keys=challenges,racoons timeout=90 critical=0
+expect-same-digest keys=challenges,racoons,world.items timeout=90 critical=0
 [host] start-challenge type=Electricity critical=0
 [host] wait-days 1 timeout=600
 barrier ev-elec timeout=600
