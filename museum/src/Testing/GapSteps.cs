@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -300,6 +301,186 @@ namespace TpmCoop.Testing
             string v = c.Line.Arg(0, "off");
             Runner.FakeVersion = v == "off" ? null : v;
             return StepResult.Pass(v == "off" ? "real version " + CoopPlugin.Version + " again" : "claiming version " + v + " from the next session on");
+        }
+
+        // ---- U7: player actions with geometry (staff zones, queue lanes, ride track, drawn walls/fences)
+
+        /// <summary>draw zone|queue|track|wall: one edit of each kind, made the way the game's own cursor ends it, so the
+        /// co-op intercept sends it (client: a request; host: a report).
+        ///  zone:  a new staff zone over the lowest-id room's tiles (StaffZonesManager.CreateZone, then what Zone_DragEnd sends).
+        ///  queue: the lowest-id queue lane with 2+ nodes loses its last node (the before/after snapshot of Queues.cs).
+        ///  track: the lowest-id track support one step higher (TrackRideUtils.SetTrackSupportHeight, Track_Height).
+        ///  wall:  a copy of the lowest-id drawn (procedural) item 4 units along x, or else the first procedural definition drawn
+        ///         4 units long beside the lowest-id item (op proc, as ItemX_ProcCommit sends it).
+        /// Skips when the museum has nothing of that kind.</summary>
+        static StepResult Draw(StepCtx c)
+        {
+            if (!Settled(c)) return StepResult.Pending;
+            string what = c.Line.Arg(0).ToLowerInvariant();
+            try
+            {
+                switch (what)
+                {
+                    case "zone": return DrawZone();
+                    case "queue": return DrawQueue();
+                    case "track": return DrawTrack();
+                    case "wall": return DrawWall(c);
+                    default: return StepResult.Fail("usage: draw zone|queue|track|wall");
+                }
+            }
+            catch (Exception ex) { return StepResult.Fail("draw " + what + " threw: " + ex.Message); }
+        }
+
+        static StepResult DrawZone()
+        {
+            var zm = StaffZonesManager.Instance; if (zm == null) return StepResult.Fail("no StaffZonesManager");
+            string rid = Resolve("$room");
+            var room = rid == null ? null : GameIds.Room(Sys.L(rid));
+            var fa = room == null ? null : room.FloorArea;
+            if (fa == null || fa.TilesSelf == null) return StepResult.Skip("no room to put a zone on");
+            var z = zm.CreateZone();
+            if (z == null) return StepResult.Fail("CreateZone returned nothing");
+            var td = z.ZoneTileData;
+            td.SetTilesAndAnchor(fa.TilesSelf, fa.LocalAnchorGrid);
+            td.SetPositionY(fa.LocalPosition.y);
+            td.UpdateTileCachedData(true);
+            td.UpdateFocusWorldPosition();
+            z.DestroyZoneVisual();
+            z.CreateZoneVisual();
+            Sys.Capture(ActionKind.GameSpecific, StaffExtras.ZoneArgs(z));
+            return StepResult.Pass("zone " + z.ZoneID + " over room " + rid + " (" + TileCount(fa) + " tiles) sent");
+        }
+
+        static StepResult DrawQueue()
+        {
+            InteractionLocator best = null; Queues.State bestSt = null; long bestKey = long.MaxValue; string bestName = null;
+            foreach (var loc in BuildNet.All<InteractionLocator>())
+            {
+                try
+                {
+                    var b = loc == null ? null : loc.AuthoredQueueBuilder;
+                    var st = b == null ? null : Queues.Read(b);
+                    if (st == null || st.Count < 2 || loc._item == null) continue;
+                    long key = GameIds.HostId(loc._item);
+                    string nm = loc.TransformName ?? "";
+                    if (key < bestKey || (key == bestKey && string.CompareOrdinal(nm, bestName) < 0)) { best = loc; bestSt = st; bestKey = key; bestName = nm; }
+                }
+                catch (Exception) { }
+            }
+            if (best == null) return StepResult.Skip("no queue lane with 2+ nodes");
+            var parts = bestSt.Nodes.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+            var cut = new Queues.State { Nodes = string.Join(";", parts.Take(parts.Length - 1).ToArray()), Count = parts.Length - 1, Fence = bestSt.Fence, Lane = bestSt.Lane };
+            var snap = Queues.Before(best);
+            if (snap == null) return StepResult.Fail("no queue snapshot (not in a live session?)");
+            Queues.Write(best.AuthoredQueueBuilder, cut);
+            Queues.After(snap);
+            return StepResult.Pass("queue of item " + bestKey + " (" + bestName + "): " + parts.Length + " -> " + cut.Count + " nodes");
+        }
+
+        static StepResult DrawTrack()
+        {
+            GameItemInstance best = null; int h = 0;
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null) continue;
+                ECTrackSupport d;
+                if (!TPS.Core.Entities.EntityManager.TryGetComponentData<ECTrackSupport>(it.Entity, out d)) continue;
+                if (best == null || GameIds.HostId(it) < GameIds.HostId(best)) { best = it; h = d.Height; }
+            }
+            if (best == null) return StepResult.Skip("no ride track support in this museum");
+            TrackRideUtils.SetTrackSupportHeight(best, h + 1, false);
+            return StepResult.Pass("track support " + GameIds.HostId(best) + " height " + h + " -> " + (h + 1));
+        }
+
+        static StepResult DrawWall(StepCtx c)
+        {
+            var s = Runner.Session;
+            if (s == null) return StepResult.Fail("draw wall needs a co-op session");
+            GameItemInstance src = null;
+            foreach (var it in GameIds.All<GameItemInstance>())
+                if (it != null && it.FloorArea != null && it.HasBeenPurchased && it.ProceduralBuilder != null && GameIds.HostId(it) < GameIds.ClientLocalBase && (src == null || GameIds.HostId(it) < GameIds.HostId(src))) src = it;
+            var a = BuildNet.Op("proc");
+            float off = (float)c.Line.OptNum("dx", 4);
+            string how;
+            if (src != null)
+            {
+                ItemsExtra.DescribeProc(src, a);
+                var pa = BuildNet.V(a.Get("a")); var pb = BuildNet.V(a.Get("b"));
+                pa.x += off; pb.x += off;
+                a.Args["a"] = BuildNet.V(pa); a.Args["b"] = BuildNet.V(pb);
+                how = "a copy of drawn item " + GameIds.HostId(src);
+            }
+            else
+            {
+                GameItemDefinition def = null;
+                var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<GameItemDefinition>());
+                if (all != null) foreach (var o in all)
+                {
+                    var d = o == null ? null : o.TryCast<GameItemDefinition>();
+                    if (d != null && d.IsProcedural && d.ID != 0 && (def == null || d.ID < def.ID)) def = d;
+                }
+                var near = PlacedItem(false);
+                if (def == null || near == null) return StepResult.Skip("no drawn item and " + (def == null ? "no procedural definition" : "no item to draw beside"));
+                var p0 = near.WorldPosition; p0.x += off;
+                var p1 = p0; p1.x += 4f;
+                a.Args["def"] = BuildNet.S(def.ID);
+                a.Args["area"] = BuildNet.S(BuildNet.Id(near.FloorArea));
+                a.Args["rot"] = "0";
+                a.Args["wp"] = BuildNet.V(p0);
+                a.Args["a"] = BuildNet.V(p0); a.Args["b"] = BuildNet.V(p1);
+                how = def.name + " (" + (def.IsProceduralWall ? "wall" : "fence") + ") beside item " + GameIds.HostId(near);
+            }
+            a.Args.Remove("item");
+            if (Bot.Role == "client") { var b = MuseumBridge.Instance; if (b != null) a.Player = b.LocalPlayer; }
+            s.Submit(a);
+            return StepResult.Pass("drew " + how + " (op proc sent)");
+        }
+
+        /// <summary>Digest values for U7: zones (id:tiles), queues (item/locator:nodes), track (support:height).</summary>
+        static string ZonesDigest()
+        {
+            var zm = StaffZonesManager.Instance;
+            if (zm == null || zm._zones == null) return null;
+            var parts = new List<string>();
+            foreach (var kv in zm._zones)
+            {
+                var z = kv.Value; if (z == null) continue;
+                var t = z.Tiles; int n = 0;
+                if (t != null) for (int y = 0; y < t.Height; y++) for (int x = 0; x < t.Width; x++) if (t[x, y]) n++;
+                parts.Add(z.ZoneID + ":" + n);
+            }
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(",", parts.ToArray());
+        }
+
+        static string QueuesDigest()
+        {
+            var parts = new List<string>();
+            foreach (var loc in BuildNet.All<InteractionLocator>())
+            {
+                try
+                {
+                    var st = loc == null || loc.AuthoredQueueBuilder == null ? null : Queues.Read(loc.AuthoredQueueBuilder);
+                    if (st == null || loc._item == null) continue;
+                    parts.Add(GameIds.HostId(loc._item) + "/" + (loc.TransformName ?? "") + ":" + st.Count);
+                }
+                catch (Exception) { }
+            }
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(",", parts.ToArray());
+        }
+
+        static string TrackDigest()
+        {
+            var parts = new List<string>();
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null) continue;
+                ECTrackSupport d;
+                if (TPS.Core.Entities.EntityManager.TryGetComponentData<ECTrackSupport>(it.Entity, out d)) parts.Add(GameIds.HostId(it) + ":" + d.Height);
+            }
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(",", parts.ToArray());
         }
     }
 }
