@@ -133,9 +133,14 @@ expect-no-resync allow=2
 [client] act char.drop who=$staff x=$staffpos.x y=$staffpos.y z=$staffpos.z zone=-1
 [client] act stage.emotion item=$item emo=$def:EmotionDefinition on=1
 [client] act stage.perf item=$item def=$def:PerformanceTypeDefinition
+# U7 geometry: a staff zone over a room, a queue lane one node shorter, a ride support one step higher, a drawn wall.
+[client] draw zone
+[client] draw queue
+[client] draw track
+[client] draw wall
 barrier g-u7
 wait-seconds 5
-[client] expect-same-digest keys=n.staff,n.items timeout=60
+[client] expect-same-digest keys=n.staff,n.items,zones,queues,track.h timeout=60
 expect-no-resync allow=1
 status
 section end

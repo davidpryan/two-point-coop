@@ -18,7 +18,7 @@ namespace TpmCoop.Testing
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly HashSet<string> Verbs = new HashSet<string>
         {
-            "log", "quicksave", "quickload", "exped", "career-level", "fake-version", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
+            "log", "quicksave", "quickload", "exped", "career-level", "fake-version", "draw", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit", "to-menu", "resync",
             "hire", "sell-item", "act", "pin", "unpin", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
         };
@@ -71,6 +71,7 @@ namespace TpmCoop.Testing
                 case "exped": return Exped(c);
                 case "career-level": return CareerLevel(c);
                 case "fake-version": return FakeVersion(c);
+                case "draw": return Draw(c);
                 case "focus": return Focus(c);
                 case "wait-seconds":
                     // a co-op wait is pointless once the other side is gone (its outcome is already known): end it early
@@ -211,6 +212,9 @@ namespace TpmCoop.Testing
                         });
                         Key(d, "exped", ExpedDigest);
                         Key(d, "staff.lv", StaffLevels);
+                        Key(d, "zones", ZonesDigest);
+                        Key(d, "queues", QueuesDigest);
+                        Key(d, "track.h", TrackDigest);
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
