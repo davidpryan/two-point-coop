@@ -1087,6 +1087,7 @@ namespace TpmCoop
             try
             {
                 var ev = EventStash.TakeLast(__state, "Staff+Hire", "HireCompleted");
+                if (Runner.IsHost) Testing.Bot.Trace("[coop] hire create: OnHire on the host " + (ev != null ? "queued its Staff/Hire" : "queued nothing") + " (applicant " + StaffSync.ApplicantKey(__instance.JobApplicant) + ", applying " + MuseumBridge.Applying + ", cursor " + HirePlace.CursorReport() + ")");
                 if (ev != null) StaffSync.HireQueued(__instance.JobApplicant, ev);
                 if (ev != null && Runner.IsHost) HirePlace.CheckOwnHire(__instance.JobApplicant);
                 else if (Runner.IsHost && Sys.Active) Testing.Bot.Trace("[coop] hire: OnHire queued no Staff/Hire event here (applicant " + StaffSync.ApplicantKey(__instance.JobApplicant) + ")");

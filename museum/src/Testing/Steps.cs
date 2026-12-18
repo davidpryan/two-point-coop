@@ -501,6 +501,8 @@ namespace TpmCoop.Testing
                 {
                     if (c.Line.Opt("race", "retry") == "ok" && staff > before) return StepResult.Pass("the other player's hire won (n.staff " + before + " -> " + staff + ", race=ok)");
                     bool full = false; try { var jm0 = JobApplicantManager.Instance; full = jm0 != null && !jm0.CanSpawnMoreStaff; } catch (Exception) { }
+                    // free our own reservation: run AY's failed host hires left "reserved 1, 2, 3", each counted as a hire in flight
+                    if (c.State.ContainsKey("key") && Bot.Role == "host") { HirePlace.Unreserve(c.Get<string>("key")); DigestCounts.Invalidate(); }
                     return StepResult.Fail("the hire never reached the cursor in 20 s (n.staff " + staff + (full ? ", the museum cannot take more staff" : "") + "; " + HirePlace.CursorReport() + ")");
                 }
                 // dropped by us and counted (the name check above can miss if the staff member's name record differs)
