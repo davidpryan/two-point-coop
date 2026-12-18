@@ -20,6 +20,9 @@ namespace TwoPointCoop.Core.Coop
         public double HostStateHz = 4, EntityHz = 2, CursorHz = 10, DigestSeconds = 1;
         /// <summary>Consecutive digest mismatches of one client before the host sends it a fresh snapshot.</summary>
         public int DesyncLimit = 3;
+        /// <summary>A difference in a "slow.*" digest key (state each copy changes on its own clock, SlowKeys.cs) counts only after it has
+        /// lasted this many seconds.</summary>
+        public double SlowKeySeconds = 30;
         public double MinResyncSeconds = 5;
         /// <summary>A client out of step again with the same keys within this many seconds of finishing a resync load counts as a
         /// resync that did not help. Live 2026-12-15 (Museum run R): the host resynced a client twice within 6 s for the same n.staff

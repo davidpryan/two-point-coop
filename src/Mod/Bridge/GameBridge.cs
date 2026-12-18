@@ -457,6 +457,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (cm != null) d["people.staffjobs"] = StaffJobsDigest();   // exclusions + rank per staff (StaffManagement.cs)
                 if (cm != null) d["people.patients"] = Inv.S(StreamPatientCount());
                 DigestHashes(d);   // item/research/plot/loan/salary hashes of request-first state (DigestHashes.cs)
+                SlowDigest(d);   // slow.objectives, slow.quals: compared only once a difference lasts (SlowDigest.cs, Core SlowKeys.cs)
             }
             catch (Exception ex) { Log.Error("Digest", ex); }
             return d;
