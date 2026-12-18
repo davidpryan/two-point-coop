@@ -15,7 +15,7 @@
      the last STEP/PASS/FAIL line per copy every -ProgressSeconds.
   6. Gives the copies -ExitGraceSeconds to quit by themselves, then stops only the recorded pids (stop-copies.ps1).
   7. Re-runs the baseline and compares it with the first one.
-  8. Collects coop-autotest.log, LogOutput.log, coop.cfg, Player.log (+ Player-prev.log) per copy into
+  8. Collects coop-autotest.log, LogOutput.log, coop.cfg, Player.log (+ Player-prev.log), the newest game tpm-log per copy into
      D:\tpm-coop-test\results\<timestamp>\<copy>\ and writes summary.txt (also run.txt: everything this script printed).
   Exit code: 0 = every copy logged AUTOTEST DONE with fail=0 and the baseline is unchanged; 1 = a test failed, a copy did not
   finish, or the baseline changed; 2 = refused before starting anything (nothing launched).
@@ -359,6 +359,12 @@ foreach ($c in $copies) {
     $dest = Join-Path $outDir $c.Name
     New-SafeDir $dest $Root
     $files = @($c.Log, (Join-Path $c.Dir 'BepInEx\LogOutput.log'), (Join-Path $c.Dir 'coop.cfg'), (Join-Path $c.SaveDir 'Player.log'), (Join-Path $c.SaveDir 'Player-prev.log'))
+    # run BB: the game's own log (SaveDir\Logs\tpm-log-*.txt) held the save/deserialise errors that LogOutput lacks
+    $glogs = Join-Path $c.SaveDir 'Logs'
+    if (Test-Path -LiteralPath $glogs) {
+        $glog = Get-ChildItem -LiteralPath $glogs -Filter 'tpm-log-*.txt' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($glog) { $files += $glog.FullName }
+    }
     foreach ($f in $files) {
         if (Test-Path -LiteralPath $f) {
             try { Write-PrivateBytes (Join-Path $dest ([System.IO.Path]::GetFileName($f))) (Read-SharedBytes $f) $Root }
