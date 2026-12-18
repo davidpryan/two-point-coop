@@ -3,7 +3,7 @@
 decision domain, with the scenarios that exercise it in-game. Run from the repo root: python3 museum/scripts/coverage_map.py
 Sources: museum/src/**/*.cs (ActionRegistry.On / OnOp, HostOnly.Post / DecisionHub.Emit) and museum/tests/scenarios/*.txt.
 A scenario covers an action when it has "act <name>", a step that drives that action's button path (STEP_COVERS), a
-"force <name>" for a decision domain (FORCE_COVERS), or a "fuzz" step whose action list includes it (FUZZ_COVERS)."""
+"force <name>" for a decision domain (FORCE_COVERS), or a "fuzz" step whose action list includes it (FUZZ_COVERS), or a sub-command step such as "exped start" or "draw zone" (SUB_COVERS)."""
 import os, re, glob, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,10 +14,21 @@ OUT = os.path.join(ROOT, "museum", "COVERAGE-MAP.md")
 # bot steps that drive a synced action through the game's own button path
 STEP_COVERS = {
     "speed": ["SetSpeed"], "pause": ["SetPause"], "ticket": ["SetPrice"],
-    "hire": ["HireStaff", "staff.hire", "staff.hired", "applicant.remove"], "sell-item": ["SellItem"],
+    "hire": ["HireStaff", "staff.hire", "staff.hired", "applicant.remove", "hire.place"], "sell-item": ["SellItem"],
 }
+# steps with a sub-command (Testing/GapSteps.cs): "<verb> <sub>" -> actions and decision domains it reaches
+SUB_COVERS = {
+    ("exped", "start"): ["exped.start", "exped.stage"],
+    ("exped", "skip"): ["exped.complete", "exped.reward"],   # the host finishes the expedition; the reward is picked inside
+    ("exped", "answer"): ["exped.dilemma"],                  # the host's dilemma decision, then the client's choice (same name)
+    ("exped", "claim"): ["exped.claim"],
+    ("exped", "cancel"): ["exped.cancel"],
+    ("draw", "zone"): ["zone.set"], ("draw", "queue"): ["queue"], ("draw", "track"): ["track"], ("draw", "wall"): ["proc"],
+}
+# "act <op>" that also reaches a later report when left to run (gaps-progress lets the upgrade finish)
+ACT_ALSO = {"upgrade": ["upgrade.done"], "applicant.resync": ["applicant.full"]}
 # "room-plan copy|move"
-ROOMPLAN_COVERS = {"copy": ["BuildRoom"], "move": ["room.move"]}
+ROOMPLAN_COVERS = {"copy": ["BuildRoom"], "move": ["room.move"], "grow": ["EditRoom"]}
 # "force <name>" -> decision domains it triggers on the host
 FORCE_COVERS = {
     "vip": ["visitor.vip"], "inspection": ["visitor.inspection"], "sponsor": ["sponsor.random"],
@@ -25,6 +36,10 @@ FORCE_COVERS = {
     "raid": ["crime.raid"], "sponsor-initial": ["sponsor.initial"], "bankrupt-offer": ["sponsor.bankrupt"],
     "tempexhibit-end": ["tempexhibit.end"], "adopt-pool": ["adopt.pool"], "raid-end": ["crime.raidend"],
     "event": ["event.start"], "event-stop": ["event.stop"],
+    "staff-xp": ["staff.level"], "research": ["research.done"], "award": ["award.give"], "repossess": ["bankrupt.repo"],
+    "steal": ["crime.steal"], "unsteal": ["crime.steal"], "visitor": ["visitor.start"],
+    "permanent-inspection": ["visitor.permanent"], "items-list": ["items.list"],
+    "applicants-refill": ["applicant.add"], "applicants-clear": ["applicant.clear"], "applicants-remove": ["applicant.remove"],
 }
 # what "fuzz" may pick (Testing/Fuzz.cs)
 FUZZ_COVERS = ["SetSpeed", "SetPause", "SetPrice", "HireStaff", "SellItem", "PlaceItem", "MoveItem", "TakeLoan",
@@ -58,7 +73,8 @@ def scenario_cover():
             if not toks: continue
             verb = toks[0].lower()
             hit = []
-            if verb == "act" and len(toks) > 1: hit = [toks[1]]
+            if verb == "act" and len(toks) > 1: hit = [toks[1]] + ACT_ALSO.get(toks[1], [])
+            elif len(toks) > 1 and (verb, toks[1].lower()) in SUB_COVERS: hit = SUB_COVERS[(verb, toks[1].lower())]
             elif verb in STEP_COVERS: hit = STEP_COVERS[verb]
             elif verb == "force" and len(toks) > 1: hit = FORCE_COVERS.get(toks[1].lower(), [])
             elif verb == "fuzz": hit = FUZZ_COVERS

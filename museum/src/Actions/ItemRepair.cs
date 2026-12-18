@@ -41,6 +41,9 @@ namespace TpmCoop
         /// <summary>Host: called from the digest diff hook when a client's n.items differs.</summary>
         public static void HostSend() { HostSend(false); }
 
+        /// <summary>Host, bot only (force items-list): send now, ignoring the minimum gap.</summary>
+        internal static void ForceSend() { HostSend(true); }
+
         static void HostSend(bool force)
         {
             if (!DecisionHub.HostLive) return;

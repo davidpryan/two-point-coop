@@ -38,6 +38,24 @@ barrier gp-levelled
 barrier gp-research
 [client] expect-same-digest keys=n.research timeout=30
 
+# U6: a theft and its return, a special visitor, a permanent inspection and the host's item list, all forced on the host.
+[host] force steal critical=0
+barrier gp-stolen
+[client] expect-same-digest keys=stolen timeout=30
+[host] force unsteal critical=0
+barrier gp-unstolen
+[client] expect-same-digest keys=stolen timeout=30
+[host] force visitor 0 critical=0
+barrier gp-visitor
+[client] expect-same-digest keys=ev.visits timeout=30
+[host] force permanent-inspection critical=0
+barrier gp-perm
+[host] force items-list
+barrier gp-list
+wait-seconds 5
+[client] expect-same-digest keys=n.items,ev.visits timeout=60
+expect-no-resync
+
 # U6: an award and a repossession on the host's lowest-id exhibit.
 [host] force award
 barrier gp-award

@@ -220,6 +220,18 @@ namespace TpmCoop.Testing
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
                         Key(d, "ev.sponsors", () => { var sp = SponsorshipManager.Instance; return sp == null ? null : sp._offers == null ? "0" : sp._offers.Count.ToString(Inv); });
                         Key(d, "n.campaigns", () => { var mc = MarketingCampaignManager.Instance; return mc == null ? null : mc._campaigns == null ? "0" : mc._campaigns.Count.ToString(Inv); });
+                        Key(d, "stolen", () =>   // placed exhibits marked stolen (crime.steal, force steal/unsteal)
+                        {
+                            var ids = new List<string>();
+                            foreach (var it in GameIds.All<GameItemInstance>())
+                            {
+                                ECExhibit ex;
+                                if (it != null && it.FloorArea != null && TPS.Core.Entities.EntityManager.TryGetComponentData<ECExhibit>(it.Entity, out ex) && ex.StolenOrFakeRevealed)
+                                    ids.Add(GameIds.HostId(it).ToString(Inv));
+                            }
+                            ids.Sort(StringComparer.Ordinal);
+                            return ids.Count == 0 ? "-" : string.Join(",", ids.ToArray());
+                        });
                         Key(d, "ev.adoptads", () => { var ad = AnimalAdoptionManager.Instance; return ad == null ? null : ad.AdvertCount.ToString(Inv); });
                         var nw = PlacedItem(true);
                         if (nw != null)
@@ -927,7 +939,7 @@ namespace TpmCoop.Testing
                         if (what == "event") m.Start(def); else m.Stop(def);
                         break;
                     }
-                    case "staff-xp": case "research": case "award": case "repossess": return ForceGap(c, what);
+                    case "staff-xp": case "research": case "award": case "repossess": case "steal": case "unsteal": case "visitor": case "permanent-inspection": case "items-list": return ForceGap(c, what);
                     default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
                 }
             }
