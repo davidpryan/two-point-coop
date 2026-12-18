@@ -1,0 +1,1 @@
+run253-coop-dlc-0.14.64: probe 20c25e9 (0.14.64), results dir 20261217-221509-AB. FAIL (A 34/2/17, B 25/0/26), no resync. Copies have no DLC: FAIL 32 build-room TimeTunnel (no unlocked item) and FAIL 40 alien-flash wait=120 timed out after 30s should SKIP instead. Runs 252 coop-gaps, 254 coop-pairs, 255 coop-client-actions passed; logs kept on the PC.

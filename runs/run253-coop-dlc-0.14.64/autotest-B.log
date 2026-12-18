@@ -1,0 +1,94 @@
+﻿[22:15:22.403] AUTOTEST START scenario=coop-dlc role=Client game=1.30.0 time=2026-12-17T22:15:22
+[22:15:22.406] SCENARIO coop-dlc from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-dlc.txt, 53 steps
+[22:15:22.406] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[22:15:25.414] STEP 1 (line 10): log coop-dlc starting as %role
+[22:15:25.417] LOG coop-dlc starting as Client
+[22:15:25.417] PASS 1 log coop-dlc starting as %role
+[22:15:25.418] SKIP 2 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[22:15:25.418] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[22:15:25.418] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[22:15:25.420] STEP 5 (line 14): [client] wait-session timeout=900
+[22:15:54.758] UI toast: Good Joined the host's game as player 2
+[22:15:54.921] PASS 5 [client] wait-session timeout=900 [29.5 s] :: joined as player 1, in level 915
+[22:15:54.929] STEP 6 (line 15): [client] wait-until in-level timeout=300
+[22:15:54.930] PASS 6 [client] wait-until in-level timeout=300
+[22:15:54.936] STEP 7 (line 16): barrier joined timeout=900
+[22:15:54.954] PASS 7 barrier joined timeout=900 :: barrier 'joined' released by the host after 0.0 s
+[22:15:54.962] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[22:15:54.962] SKIP 9 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[22:15:54.962] SKIP 10 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[22:15:54.962] SKIP 11 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[22:15:54.962] SKIP 12 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[22:15:54.963] SKIP 13 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[22:15:54.963] SKIP 14 [host] hire Assistant timeout=300 :: role filter [host] does not match Client
+[22:15:54.963] SKIP 15 [host] open-hospital :: role filter [host] does not match Client
+[22:15:54.964] SKIP 16 [host] speed 2 :: role filter [host] does not match Client
+[22:15:54.964] SKIP 17 [host] wait-days 1 timeout=300 :: role filter [host] does not match Client
+[22:15:54.965] STEP 18 (line 29): barrier dlc-setup timeout=600
+[22:15:55.354] UI feed: A built a GP's Office
+[22:15:55.572] UI feed: A built a Pharmacy
+[22:15:58.207] UI feed: A placed a Reception
+[22:15:58.301] UI feed: A hired a Doctor
+[22:15:58.307] UI feed: A hired a Doctor
+[22:15:58.330] UI feed: A hired an Assistant
+[22:16:00.421] PASS 18 barrier dlc-setup timeout=600 [5.5 s] :: barrier 'dlc-setup' released by the host after 5.5 s
+[22:16:00.430] STEP 19 (line 30): expect-same-digest keys=world.items,balance,staff,rooms critical=0 timeout=40
+[22:16:00.610] PASS 19 expect-same-digest keys=world.items,balance,staff,rooms critical=0 timeout=40 [0.2 s] :: matches host at #17 (world.items,balance,staff,rooms) after 1 ask(s), 0.2 s
+[22:16:00.616] SKIP 20 [host] start-challenge type=Electricity critical=0 :: role filter [host] does not match Client
+[22:16:00.616] SKIP 21 [host] wait-seconds 3 :: role filter [host] does not match Client
+[22:16:00.616] STEP 22 (line 35): barrier dlc-elec timeout=120
+[22:16:03.606] PASS 22 barrier dlc-elec timeout=120 [3.0 s] :: barrier 'dlc-elec' released by the host after 3.0 s
+[22:16:03.613] STEP 23 (line 36): [client] elec Applicants up critical=0
+[22:16:03.616] SKIP 23 [client] elec Applicants up critical=0 :: no spare electricity to assign (0/0)
+[22:16:03.623] STEP 24 (line 37): barrier dlc-elec1 timeout=120
+[22:16:03.639] PASS 24 barrier dlc-elec1 timeout=120 :: barrier 'dlc-elec1' released by the host after 0.0 s
+[22:16:03.647] STEP 25 (line 38): expect-same-digest keys=world.electricity,challenges critical=0 timeout=40
+[22:16:03.674] PASS 25 expect-same-digest keys=world.electricity,challenges critical=0 timeout=40 :: matches host at #17 (world.electricity,challenges) after 1 ask(s), 0.0 s
+[22:16:03.679] SKIP 26 [host] elec PatientFlow up critical=0 :: role filter [host] does not match Client
+[22:16:03.680] STEP 27 (line 40): barrier dlc-elec2 timeout=120
+[22:16:03.697] PASS 27 barrier dlc-elec2 timeout=120 :: barrier 'dlc-elec2' released by the host after 0.0 s
+[22:16:03.706] STEP 28 (line 41): expect-same-digest keys=world.electricity critical=0 timeout=40
+[22:16:03.722] PASS 28 expect-same-digest keys=world.electricity critical=0 timeout=40 :: matches host at #17 (world.electricity) after 1 ask(s), 0.0 s
+[22:16:03.730] STEP 29 (line 42): [client] elec Applicants down critical=0
+[22:16:03.731] SKIP 29 [client] elec Applicants down critical=0 :: nothing assigned to Applicants to take back
+[22:16:03.739] STEP 30 (line 43): barrier dlc-elec3 timeout=120
+[22:16:03.756] PASS 30 barrier dlc-elec3 timeout=120 :: barrier 'dlc-elec3' released by the host after 0.0 s
+[22:16:03.764] STEP 31 (line 44): expect-same-digest keys=world.electricity critical=0 timeout=40
+[22:16:03.839] PASS 31 expect-same-digest keys=world.electricity critical=0 timeout=40 [0.1 s] :: matches host at #17 (world.electricity) after 1 ask(s), 0.1 s
+[22:16:03.847] SKIP 32 [host] build-room TimeTunnel auto 7 7 critical=0 :: role filter [host] does not match Client
+[22:16:03.848] SKIP 33 [host] tunnel-switch critical=0 :: role filter [host] does not match Client
+[22:16:03.848] SKIP 34 [host] wait-seconds 8 :: role filter [host] does not match Client
+[22:16:03.848] STEP 35 (line 50): barrier dlc-tunnel timeout=120
+[22:16:11.857] PASS 35 barrier dlc-tunnel timeout=120 [8.0 s] :: barrier 'dlc-tunnel' released by the host after 8.0 s
+[22:16:11.866] STEP 36 (line 51): expect-same-digest keys=world.items,rooms critical=0 timeout=40
+[22:16:11.882] PASS 36 expect-same-digest keys=world.items,rooms critical=0 timeout=40 :: matches host at #20 (world.items,rooms) after 1 ask(s), 0.0 s
+[22:16:11.890] STEP 37 (line 52): [client] room-setting GPOffice era.pre critical=0
+[22:16:11.893] SKIP 37 [client] room-setting GPOffice era.pre critical=0 :: GPOffice has no era use (era rooms come with the A Stitch in Time DLC)
+[22:16:11.899] STEP 38 (line 53): barrier dlc-era timeout=120
+[22:16:11.916] PASS 38 barrier dlc-era timeout=120 :: barrier 'dlc-era' released by the host after 0.0 s
+[22:16:11.925] STEP 39 (line 54): expect-same-digest keys=world.roomsettings critical=0 timeout=40
+[22:16:11.941] PASS 39 expect-same-digest keys=world.roomsettings critical=0 timeout=40 :: matches host at #20 (world.roomsettings) after 1 ask(s), 0.0 s
+[22:16:11.950] SKIP 40 [host] alien-flash wait=120 critical=0 :: role filter [host] does not match Client
+[22:16:11.950] SKIP 41 [host] wait-seconds 3 :: role filter [host] does not match Client
+[22:16:11.950] STEP 42 (line 59): barrier dlc-alien timeout=300
+[22:16:44.958] PASS 42 barrier dlc-alien timeout=300 [33.0 s] :: barrier 'dlc-alien' released by the host after 33.0 s
+[22:16:44.966] STEP 43 (line 60): expect-same-digest keys=aliens,people.patients critical=0 timeout=40
+[22:16:44.984] PASS 43 expect-same-digest keys=aliens,people.patients critical=0 timeout=40 :: matches host at #25 (aliens,people.patients) after 1 ask(s), 0.0 s
+[22:16:44.991] SKIP 44 [host] start-challenge type=AmbulanceEmergency critical=0 :: role filter [host] does not match Client
+[22:16:44.991] SKIP 45 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[22:16:44.992] STEP 46 (line 65): barrier dlc-amb timeout=600
+[22:16:46.992] PASS 46 barrier dlc-amb timeout=600 [2.0 s] :: barrier 'dlc-amb' released by the host after 2.0 s
+[22:16:47.001] STEP 47 (line 66): expect-same-digest keys=challenges,people.patients critical=0 timeout=60
+[22:16:47.017] PASS 47 expect-same-digest keys=challenges,people.patients critical=0 timeout=60 :: matches host at #25 (challenges,people.patients) after 1 ask(s), 0.0 s
+[22:16:47.025] STEP 48 (line 67): expect-no-resync critical=0
+[22:16:47.026] PASS 48 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[22:16:47.033] STEP 49 (line 68): digest
+[22:16:47.034] DIGEST balance=2978832 day=25 rooms=2 items=6 hospital-items=1 staff=3 patients=3 speed=2 paused=0 gamehours=606.53 outcomes=0 cured=0 died=0
+[22:16:47.034] PASS 49 digest
+[22:16:47.035] STEP 50 (line 71): barrier done timeout=300
+[22:16:47.049] PASS 50 barrier done timeout=300 :: barrier 'done' released by the host after 0.0 s
+[22:16:47.059] STEP 51 (line 72): [client] quit
+[22:16:47.060] PASS 51 [client] quit :: quitting the game
+[22:16:47.060] TIMING load=0.9 first-step=3.9 level=33.8 session=33.8 join=- end=85.5 steps=81.6
+[22:16:47.062] TIMING slowest 33.0 s: 42 barrier dlc-alien timeout=300 | 29.5 s: 5 [client] wait-session timeout=900 | 8.0 s: 35 barrier dlc-tunnel timeout=120 | 5.5 s: 18 barrier dlc-setup timeout=600 | 3.0 s: 22 barrier dlc-elec timeout=120
+[22:16:47.062] AUTOTEST DONE pass=25 fail=0 skip=26
