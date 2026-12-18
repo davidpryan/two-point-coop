@@ -1059,3 +1059,12 @@ the client (its join and three resyncs load the host's save), and gone from the 
 looks like a plot room the save does not keep [guess]. The room dump now adds plot flags (b being built, u owned, t
 construction over time) to name the kind. Item repair could not create two items whose floor areas (6650, 6687) the client
 lacks; it removed 6 and created 4 Treetops benches.
+
+### Offline (2026-12-17 22:30 PT): why the expedition stays Loading 0%
+
+The call graph (museum/tools/xrefdump) shows the path: the Expedition ctor gives each staff member a leave-level behaviour
+to the helipad (SetupStaffBehaviour -> CharacterLogic.LeaveLevelInner), ESExecuteTaskOnExpedition boards each one on arrival
+(AddStaffToExpedition), and Expedition.Update reads the pad's ExpeditionItemVisualComponent animator state and the nav island
+before it moves the stage on. `exped skip` and `exped claim` now trace `[coop] exped loading ...` every 30 s while waiting:
+each staff member boarded or not with distance to the pad, and the pad's visual state and animator culling. One guess to test:
+the pad's animator is culled off camera in a muted, windowed copy, so the take-off state never comes.

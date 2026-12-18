@@ -45,6 +45,7 @@ namespace TpmCoop.Testing
                         if (n > 0) return StepResult.Pass("moved " + n + " expedition(s) to 97% of their time");
                         // run AV: the expedition was still Loading (staff boarding) when skip ran; wait for it to take off
                         c.Note = "no expedition in flight yet (" + ExpedReport(em) + ")";
+                        LoadingDiag(c, em);
                         return c.Elapsed > c.Line.OptNum("within", 120) ? StepResult.Skip("no running expedition to move on (" + ExpedReport(em) + ")") : StepResult.Pending;
                     }
                     case "answer":
@@ -75,6 +76,7 @@ namespace TpmCoop.Testing
                             return StepResult.Pass("claimed the reward at " + PoiName(e));
                         }
                         c.Note = "no expedition waiting for a claim (" + ExpedReport(em) + ")";
+                        LoadingDiag(c, em);
                         // run AV: a claim that never came outlasted the host's 300 s barrier and aborted the scenario
                         return c.Elapsed > c.Line.OptNum("within", 200) ? StepResult.Skip("no reward to claim (" + ExpedReport(em) + ")") : StepResult.Pending;
                     }
@@ -140,6 +142,58 @@ namespace TpmCoop.Testing
             em.AddExpedition(s);
             c.Note = "AddExpedition: " + desc;
             return StepResult.Pending;
+        }
+
+        /// <summary>Runs AX-AY: an expedition stayed Loading 0% on both copies for minutes. The Expedition ctor gives each staff
+        /// member a leave-level behaviour to the helipad (SetupStaffBehaviour); ESExecuteTaskOnExpedition boards them
+        /// (AddStaffToExpedition), and Expedition.Update reads the pad's ExpeditionItemVisualComponent animator state and the staff's
+        /// nav island. This traces, at most every 30 s, which of those is not moving: staff boarded or not and how far from the pad,
+        /// and the pad's visual state, so the next run says why.</summary>
+        static void LoadingDiag(StepCtx c, ExpeditionManager em)
+        {
+            if (c.Elapsed < c.Get<double>("diagAt", 0)) return;
+            c.State["diagAt"] = c.Elapsed + 30;
+            foreach (var e in Expeds(em))
+            {
+                if (e.Stage != EExpeditionStage.Loading) continue;
+                var sb = new System.Text.StringBuilder("[coop] exped loading " + PoiName(e) + " t=" + e.Time.ToString("0.0", Inv) + "/" + e.Duration.ToString("0", Inv) + ":");
+                try
+                {
+                    GameItemInstance pad = null;
+                    var pe = GameIds.Find(e.ItemID.ID);
+                    if (pe != null) pad = pe.TryCast<GameItemInstance>();
+                    if (pad == null) sb.Append(" pad " + e.ItemID.ID + " missing;");
+                    else
+                    {
+                        var pp = pad.Position;
+                        sb.Append(" pad " + e.ItemID.ID + " fa=" + (pad.FloorArea != null ? GameIds.HostId(pad.FloorArea).ToString(Inv) : "none"));
+                        var go = pad.GameObject;
+                        var vis = go == null ? null : go.GetComponentInChildren<ExpeditionItemVisualComponent>(true);
+                        if (vis == null) sb.Append(" no visual;");
+                        else
+                        {
+                            EExpeditionItemState st; float at;
+                            vis.GetState(out st, out at);
+                            var an = vis._animator;
+                            sb.Append(" visual " + st + "@" + at.ToString("0.00", Inv) + " active=" + vis.isActiveAndEnabled
+                                + " animator=" + (an == null ? "none" : an.isActiveAndEnabled + "/" + an.cullingMode) + ";");
+                        }
+                        if (e.Staff != null) foreach (var sid in e.Staff)
+                        {
+                            if (sid.ID == 0) continue;
+                            bool on = e._staffOnExpedition != null && e._staffOnExpedition.Contains(sid);
+                            var se = GameIds.Find(sid.ID);
+                            var s = se == null ? null : se.TryCast<StaffInstance>();
+                            if (s == null) { sb.Append(" staff " + sid.ID + " missing"); continue; }
+                            var sp = s.Position;
+                            float d = (float)Math.Sqrt((sp.x - pp.x) * (sp.x - pp.x) + (sp.z - pp.z) * (sp.z - pp.z));
+                            sb.Append(" staff " + GameIds.HostId(s) + (on ? " on" : " off") + " d=" + d.ToString("0.0", Inv) + " vis=" + s.IsVisible());
+                        }
+                    }
+                }
+                catch (Exception ex) { sb.Append(" diag threw: " + ex.Message); }
+                Bot.Trace(sb.ToString());
+            }
         }
 
         static List<Expedition> Expeds(ExpeditionManager em)
