@@ -104,6 +104,13 @@ expect-no-resync critical=0
 [host] wait-seconds 5
 barrier star timeout=300
 expect-same-digest keys=stars timeout=60 critical=0
+# (5) sweep 17: the client's level script leaves it an objective the host does not have (drift-objective, this copy only). The
+# "slow.objectives" digest key counts once the difference has lasted 30 s, and three counted digests later the host resyncs the
+# client, which then has the host's objectives again (src/Mod/Bridge/SlowDigest.cs). Last, as it resyncs on purpose.
+[client] drift-objective critical=0
+[host] wait-resync timeout=120 critical=0
+barrier drift timeout=300
+expect-same-digest keys=objectives timeout=120 critical=0
 # the client's last compare can take a while on a slow link: the host must not quit before it is done (PC run, -Net bad-link)
 barrier career-final timeout=300
 section end
