@@ -25,6 +25,7 @@
     <Reference Include="$(GameDir)\BepInEx\interop\Unity.Entities.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\Unity.Mathematics.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.AnimationModule.dll" Private="false" />
     <!-- Shared co-op core from the Hospital mod, compiled in as source (no game references). -->
     <Compile Include="..\..\src\Core\**\*.cs" Exclude="..\..\src\Core\Net\SteamTransport.cs" LinkBase="Core" />
     <!-- autotest scenarios (Testing/Bot.cs), resource scenario.<name>.txt -->
