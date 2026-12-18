@@ -32,6 +32,14 @@ expect-same-digest keys=world.items,balance,staff,rooms critical=0 timeout=40
 # ---------------- electricity (no DLC needed: the EcoCity config): one unit up from the client, one from the host, one down
 [host] start-challenge type=Electricity critical=0
 [host] wait-seconds 3
+# generators after the start: the challenge counts units as generating items are added (PC run 253: 0/0 with none placed, every
+# elec step skipped). Open rooms take units first, so place several.
+[host] place-item generator auto 0 critical=0
+[host] place-item generator auto 0 critical=0
+[host] place-item generator auto 0 critical=0
+[host] place-item generator auto 0 critical=0
+[host] place-item generator auto 0 critical=0
+[host] place-item generator auto 0 critical=0
 barrier dlc-elec timeout=120
 [client] elec Applicants up critical=0
 barrier dlc-elec1 timeout=120
@@ -54,7 +62,7 @@ barrier dlc-era timeout=120
 expect-same-digest keys=world.roomsettings critical=0 timeout=40
 
 # ---------------- Close Encounters: an alien patient's flash
-[host] alien-flash wait=120 critical=0
+[host] alien-flash wait=120 timeout=150 critical=0
 [host] wait-seconds 3
 barrier dlc-alien timeout=300
 expect-same-digest keys=aliens,people.patients critical=0 timeout=40
