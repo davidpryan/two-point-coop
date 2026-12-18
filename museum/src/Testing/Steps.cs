@@ -443,6 +443,8 @@ namespace TpmCoop.Testing
         /// <summary>"hire [pool=N] [race=ok] [same=1]": opens the CV of the first applicant (any pool, or pool N of JobApplicantManager.Pools) and
         /// presses Hire (HireMenuCVUI.OpenMenu + OnHire, what the button calls), then waits until n.staff goes up. On a client
         /// the press is a request the host carries out. Covers Staff_HireCreate (the held hire event, PR 129).</summary>
+        static readonly HashSet<string> _abortedApplicants = new HashSet<string>(StringComparer.Ordinal);
+
         static StepResult Hire(StepCtx c)
         {
             if (!Settled(c)) return StepResult.Pending;
@@ -476,6 +478,22 @@ namespace TpmCoop.Testing
                     c.State.Remove("before"); c.State.Remove("pressedAt"); c.State.Remove("key");
                     c.State["tries"] = c.Get<int>("tries", 0) + 1;
                     return StepResult.Pending;
+                }
+                // Run BD: the game aborted the pickup of one applicant (an expert) a few ms after every press (AbortPickup, not
+                // ours), five steps in a row. Leave that applicant for this run and pick another.
+                if (!c.State.ContainsKey("dropped") && c.State.ContainsKey("key") && c.Get<int>("tries", 0) < 3)
+                {
+                    string k = c.Get<string>("key");
+                    float ab;
+                    if (TpmCoop.Actions.HireCursorTrace.Aborted.TryGetValue(k, out ab) && ab >= c.Get<float>("pressedNow", float.MaxValue) && !HasStaff(k))
+                    {
+                        _abortedApplicants.Add(k);
+                        Bot.Trace("[coop] hire step: the game aborted the pickup of " + k + "; choosing another applicant");
+                        if (Bot.Role == "host") HirePlace.CancelOwn(k);
+                        c.State.Remove("before"); c.State.Remove("pressedAt"); c.State.Remove("key");
+                        c.State["tries"] = c.Get<int>("tries", 0) + 1;
+                        return StepResult.Pending;
+                    }
                 }
                 // Lost a race: another player is placing the applicant we pressed (run AM2, both copies pressed pool 0 idx 0 at
                 // once and the host refused ours). Pick another applicant instead of waiting out the timeout.
@@ -522,7 +540,7 @@ namespace TpmCoop.Testing
                 var l = m.Pools[i].Applicants;
                 if (l == null) continue;
                 foreach (var x in l)   // not one that a player is still placing (it is still in the pool until dropped)
-                    if (x != null && (same || HirePlace.ReservedBy(StaffSync.ApplicantKey(x)) < 0)) { a = x; break; }
+                    if (x != null && (same || HirePlace.ReservedBy(StaffSync.ApplicantKey(x)) < 0) && !_abortedApplicants.Contains(StaffSync.ApplicantKey(x))) { a = x; break; }
             }
             if (a == null) { c.Note = "no applicants yet in " + (want >= 0 ? "pool " + want : m.Pools.Count + " pool(s)"); return StepResult.Pending; }
             if (staff < 0) { c.Note = "no n.staff in the digest yet"; return StepResult.Pending; }
@@ -554,6 +572,7 @@ namespace TpmCoop.Testing
                     Bot.Trace("[coop] hire step: pressing with the cursor in " + top);
                 }
             }
+            c.State["pressedNow"] = Sys.Now;   // before OnHire: the game's AbortPickup came inside it (run BD)
             cv.OpenMenu(a);
             cv.OnHire();
             try { cv.CloseMenu(null); } catch (Exception) { }

@@ -472,6 +472,9 @@ namespace TpmCoop.Actions
 
     static class HireCursorTrace
     {
+        /// <summary>Applicant key -> when the game last aborted a new hire's pickup (AbortPickup before any drop of ours).</summary>
+        internal static readonly System.Collections.Generic.Dictionary<string, float> Aborted = new System.Collections.Generic.Dictionary<string, float>(System.StringComparer.Ordinal);
+
         internal static void Log(TPS.Game.CursorModePlaceCharacter m, string what)
         {
             try
@@ -479,6 +482,7 @@ namespace TpmCoop.Actions
                 if (m == null || Runner.Session == null) return;
                 var ap = m.JobApplicant;
                 if (ap == null) return;
+                if (what.StartsWith("AbortPickup", System.StringComparison.Ordinal) && !m._exiting) Aborted[StaffSync.ApplicantKey(ap)] = Sys.Now;
                 var st = new System.Diagnostics.StackTrace(2, false);
                 var frames = new System.Collections.Generic.List<string>();
                 for (int i = 0; i < st.FrameCount && frames.Count < 4; i++)
