@@ -1083,3 +1083,17 @@ No crash. museum-all 30.8 min: A 343/19, B 516/10. gaps-edges 6.0 min: A 20/2, B
   "host hire of" lines should say why.
 - n.rooms: the room dump's only flag is /u on plot 20 (both copies); the missing plot 652 has none, so it is an empty,
   unowned plot the client never gets (open).
+
+### Round 19bb (2026-12-17 23:23-23:53 PT): museum-all on 31602b7, CLIENT CRASH
+
+B died ~1 s into the solo main menu after session-life's leave (exit -36863, no dump, no exception in any log). The leave came
+while B was still loading the host's museum in place after level.nuke (session=Loading); the quit to the menu cut that load
+short (breadcrumbs: Level_City, Main, LevelSelect, Main within a second). Fix [guess at the cause]: LeaveHostGame now waits for
+a level load in flight (GameApp.IsLoading, LevelManager.LoadingLevel/Loading; at most 120 s) and quits to the menu after it.
+gaps-edges not run (paused after the crash). The harness now also collects the game's newest tpm-log per copy.
+- Host hires: "hire create" now names the applicant; 7 of 14 host hires went through, the 7 that failed stayed in the pool
+  ("did not reach the cursor ... still in pool True"). B is still one (later two) n.staff ahead; 14 resyncs, all n.staff.
+- exped start skipped: no free staff valid for the slots (experts needed). Scenario needs an expert hire first (open).
+- Every in-place client reload logs a save warning: a String field cannot hold WorldMapLocationPOI+ExpeditionExhibitFoundSaveData[]
+  (game side, the mod does not touch POI saves; open, may be benign).
+- Client sponsor.answer: IndexOutOfRange in FinanceMenu_Sponsorship.RefreshData (game UI, caught; open).

@@ -213,6 +213,7 @@ namespace TpmCoop
         {
             try
             {
+                PumpQuit();
                 if (_tainted && _plan == null && AtFrontend()) { _tainted = false; _hostLevel = IntPtr.Zero; CoopPlugin.Say("[coop] back at the main menu: saves allowed again"); }
                 if (_plan == null) return;
                 switch (_step)
@@ -443,6 +444,50 @@ namespace TpmCoop
             if (!_tainted && !HostDataLoaded) return;
             var app = GameApp.Instance;
             if (app == null || app.IsQuitting || AtFrontend()) return;
+            // Run BB: the client left while the host's museum was still loading in place (session-life leave after a nuke
+            // reload). The quit to the menu cut that load short (scenes Level_City, Main, LevelSelect, Main within a second) and the
+            // copy died natively in the menu with nothing logged. A load in flight now finishes first; Pump quits after it.
+            if (LoadInFlight())
+            {
+                if (!_quitAfterLoad) { _quitAfterLoad = true; _quitAsked = Now; CoopPlugin.Say("[coop] client: a level is still loading; leaving for the main menu once it is up"); }
+                return;
+            }
+            QuitToMenu(app);
+        }
+
+        static bool _quitAfterLoad;
+        static double _quitAsked;
+        const double QuitWaitSeconds = 120;
+
+        static bool LoadInFlight()
+        {
+            try
+            {
+                var app = GameApp.Instance; var lm = LevelManager.Instance;
+                if (app != null && app.IsLoading) return true;
+                if (lm != null && (lm.LoadingLevel || lm.State == LevelLoadState.Loading)) return true;
+            }
+            catch (Exception) { }
+            return false;
+        }
+
+        /// <summary>Per frame: the quit LeaveHostGame put off while a level loaded.</summary>
+        static void PumpQuit()
+        {
+            if (!_quitAfterLoad) return;
+            var app = GameApp.Instance;
+            if (app == null || app.IsQuitting || AtFrontend()) { _quitAfterLoad = false; return; }
+            bool waited = Now - _quitAsked > QuitWaitSeconds;
+            if (LoadInFlight() && !waited) return;
+            var lm = LevelManager.Instance;
+            if (!waited && lm != null && lm.Level != null && MuseumBridge.Time == null) return;   // level object up, simulation not yet
+            _quitAfterLoad = false;
+            CoopPlugin.Say("[coop] client: the load " + (waited ? "took over " + QuitWaitSeconds + " s" : "finished") + "; leaving for the main menu now");
+            QuitToMenu(app);
+        }
+
+        static void QuitToMenu(GameApp app)
+        {
             CoopPlugin.Say("[coop] client: leaving the host's museum for the main menu without saving");
             try { app.Debug_QuitToMenuDontSave(); return; }
             catch (Exception ex) { CoopPlugin.Say("[coop] Debug_QuitToMenuDontSave failed (" + ex.Message + "); using QuitToFrontend (saves stay blocked)"); }
