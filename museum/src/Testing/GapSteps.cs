@@ -134,8 +134,28 @@ namespace TpmCoop.Testing
             free.Sort((a, b) => GameIds.HostId(a).CompareTo(GameIds.HostId(b)));
             var slots = s.AssignedStaff;
             int filled = 0, need = slots == null ? 0 : slots.Length;
-            for (int i = 0; i < need && filled < free.Count; i++) if (slots[i] != null) { slots[i].Staff = new StaffInstanceID(GameIds.Id(free[filled])); filled++; }
-            if (filled < need) return StepResult.Skip("an expedition needs " + need + " staff, " + free.Count + " free");
+            // run BA: one crew member (the lowest free id, any job) never boarded on either copy, so the expedition stayed Loading.
+            // Fill each slot as the team UI does: only staff its RequiredStaff accepts (IsValidForExpedition), each used once.
+            var used = new HashSet<long>();
+            var why = new List<string>();
+            for (int i = 0; i < need; i++)
+            {
+                var slot = slots[i];
+                if (slot == null) continue;
+                StaffInstance pick = null;
+                foreach (var st in free)
+                {
+                    if (used.Contains(GameIds.Id(st))) continue;
+                    bool ok;
+                    try { ok = slot.RequiredStaff == null || slot.RequiredStaff.IsValidForExpedition(st); } catch (Exception) { ok = false; }
+                    if (ok) { pick = st; break; }
+                }
+                if (pick == null) { why.Add(slot.RequiredStaff != null ? slot.RequiredStaff.Type + "/rank" + slot.RequiredStaff.MinimumRank : "?"); continue; }
+                used.Add(GameIds.Id(pick));
+                slot.Staff = new StaffInstanceID(GameIds.Id(pick));
+                filled++;
+            }
+            if (filled < need) return StepResult.Skip("an expedition needs " + need + " staff, " + free.Count + " free, none valid for " + string.Join(", ", why.ToArray()));
             c.State["before"] = Expeds(em).Count;
             string desc = PoiName(poi.Definition) + " from helipad " + GameIds.HostId(pad) + " with " + filled + " staff, cost " + s.CalculateCost();
             c.State["started"] = desc;

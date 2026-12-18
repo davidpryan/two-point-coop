@@ -1068,3 +1068,18 @@ to the helipad (SetupStaffBehaviour -> CharacterLogic.LeaveLevelInner), ESExecut
 before it moves the stage on. `exped skip` and `exped claim` now trace `[coop] exped loading ...` every 30 s while waiting:
 each staff member boarded or not with distance to the pad, and the pad's visual state (animator details were dropped after run AZ: the AnimationModule reference broke the PC build with CS0656 IsUnmanagedAttribute). One guess to test:
 the pad's animator is culled off camera in a muted, windowed copy, so the take-off state never comes.
+
+### Round 19ba (2026-12-17 22:30-23:07 PT): museum-all and gaps-edges on 7fc0dcb
+
+(19az: the PC build failed on PR 319's AnimationModule reference, CS0656; PR 321 dropped it. gaps-edges then ran on the old DLL.)
+No crash. museum-all 30.8 min: A 343/19, B 516/10. gaps-edges 6.0 min: A 20/2, B 27/3 (the same as AY).
+- Expedition: three crew boarded on both copies, staff 9300 never did (walked near the pad on B, stood 29.5 m away on the
+  host), so it stayed Loading. `exped start` filled slots with the lowest free ids of any job; it now fills each slot only
+  with staff its RequiredStaff accepts (IsValidForExpedition), as the team UI does.
+- Host hires: "hire create" named no applicant on every hire, because OnHire clears HireMenuCVUI.JobApplicant before the
+  postfix. So the host sent no staff.hire (clients made the staff member under their own id after 10 s), and CheckOwnHire
+  returned at once. That fits B staying one n.staff ahead (294 desync lines, resyncs did not cure it). The applicant is now
+  taken in the prefix. Five host hires still never reached the cursor (same applicant at idx 0 each time); the next run's
+  "host hire of" lines should say why.
+- n.rooms: the room dump's only flag is /u on plot 20 (both copies); the missing plot 652 has none, so it is an empty,
+  unowned plot the client never gets (open).
