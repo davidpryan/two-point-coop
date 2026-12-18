@@ -174,9 +174,8 @@ namespace TpmCoop.Testing
                         {
                             EExpeditionItemState st; float at;
                             vis.GetState(out st, out at);
-                            var an = vis._animator;
-                            sb.Append(" visual " + st + "@" + at.ToString("0.00", Inv) + " active=" + vis.isActiveAndEnabled
-                                + " animator=" + (an == null ? "none" : an.isActiveAndEnabled + "/" + an.cullingMode) + ";");
+                            // no animator details: referencing UnityEngine.AnimationModule broke the PC build (run AZ, CS0656)
+                            sb.Append(" visual " + st + "@" + at.ToString("0.00", Inv) + " active=" + vis.isActiveAndEnabled + ";");
                         }
                         if (e.Staff != null) foreach (var sid in e.Staff)
                         {
