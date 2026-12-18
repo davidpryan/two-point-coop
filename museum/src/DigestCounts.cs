@@ -98,6 +98,10 @@ namespace TpmCoop
                         try { def = r.Definition != null ? r.Definition.name : "?"; } catch (Exception) { }
                         try { fa = r.FloorArea != null ? GameIds.HostId(r.FloorArea).ToString(Inv) : "none"; } catch (Exception) { }
                         try { if (!r.IsOpen) flags += "c"; } catch (Exception) { }
+                        // run AY gaps-edges: plot room 652 (area 651) was on the host only, and gone from the host too after its
+                        // quickload, so it may be a plot the save does not keep: b = being built, u = buildable upon (owned)
+                        try { var pl = r.FloorArea != null ? r.FloorArea.TryCast<FloorAreaPlotInstance>() : null; if (pl != null) { if (pl.IsBeingBuilt) flags += "b"; if (pl.IsBuildableUpon) flags += "u"; } } catch (Exception) { }
+                        try { if (r.FloorArea != null && r.FloorArea.UsesConstructionOverTime) flags += "t"; } catch (Exception) { }
                         all.Add(GameIds.HostId(r) + ":" + def + "@" + fa + (flags.Length > 0 ? "/" + flags : ""));
                     }
             }
