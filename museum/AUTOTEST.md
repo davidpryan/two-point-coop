@@ -1109,3 +1109,13 @@ put-off quit did not trigger (the leave came before the game started loading), s
 - 8 of 15 host hires still never happened (cursor back on Select, applicant still in the pool). OnStaffHire pushes the
   place-character cursor, so something ends it: AbortPickup and RequestExit on a new hire's cursor are now traced with callers.
 - The BB save warning (ExpeditionExhibitFoundSaveData[]) did not recur.
+
+### Round 19bd (2026-12-18 07:57-08:31 PT): museum-all and gaps-edges on eb1674e
+
+No crash. museum-all 28 min: A 347/15 (BC 21), B 515/10 (BC 12). gaps-edges as before (plot 652).
+- hire.cancel worked: n.staff diff lines 523 -> 69, session notices 537 -> 72, resyncs 13 -> 9.
+- All five host hire FAILs were one applicant (Experts_MarineLife_Male_0): the game aborted its pickup (AbortPickup(False),
+  from the game) 4 ms after each press, inside OnHire. Not a co-op path [guess: a rule of that expert]. The hire step now
+  leaves an applicant whose pickup the game aborts and picks another (up to 3 tries).
+- New in the game logs: B "SceneManager.SetActiveScene failed; invalid scene" (museum-all) and "GuestGroup destroyed twice"
+  (gaps-edges), once each (open).
