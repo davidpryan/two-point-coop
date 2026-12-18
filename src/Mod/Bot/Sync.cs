@@ -37,6 +37,20 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass(m);
         }
 
+        /// <summary>wait-resync (host): passes once the host has resynced a client since this step began (the session's resync count
+        /// went up). Pair with timeout=.</summary>
+        public static StepResult WaitResync(StepCtx c)
+        {
+            if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
+            var s = _session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            if (!c.State.ContainsKey("r0")) c.State["r0"] = s.Resyncs;
+            int r0 = c.Get<int>("r0");
+            if (s.Resyncs > r0) return StepResult.Pass("resyncs " + r0 + " -> " + s.Resyncs);
+            c.Note = "waiting for a resync (resyncs=" + s.Resyncs + ")";
+            return StepResult.Pending;
+        }
+
         public static void Attach(CoopSession s)
         {
             _session = s;

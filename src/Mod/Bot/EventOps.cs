@@ -139,6 +139,26 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass((GameBridge.IsClient ? "closed here and asked the host to close " : "closed ") + key);
         }
 
+        /// <summary>drift-objective: test sabotage. Creates a hidden objective on this copy only, as a level script that ran ahead or
+        /// behind for good would leave it; the "slow.objectives" digest key must then resync the client once the difference lasts
+        /// SlowKeySeconds (src/Mod/Bridge/SlowDigest.cs). Uses the first objective definition not already running here.</summary>
+        public static StepResult DriftObjective(StepLine s)
+        {
+            Level l = Game.Level; if (l == null || l.LevelScriptManager == null) return StepResult.Fail("not in a level");
+            ObjectiveDefinition pick = null;
+            foreach (object o in Defs.All(typeof(ObjectiveDefinition)))
+            {
+                var od = o as ObjectiveDefinition;
+                if (od != null && !l.LevelScriptManager.IsObjectiveActive(od)) { pick = od; break; }
+            }
+            if (pick == null) return StepResult.Skip("no objective definition to use");
+            string name = "BotDrift_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            GameBridge.ApplyDepth++;   // this copy only: nothing is sent
+            try { l.LevelScriptManager.CreateObjective(name, pick, false, true, false, true, false); }
+            finally { GameBridge.ApplyDepth--; }
+            return StepResult.Pass("created hidden objective " + name + " (" + Defs.Name(pick) + ") on this copy only");
+        }
+
         /// <summary>award-kudosh &lt;n&gt; (host): Metagame.AwardSilver; the host state carries kudosh to the clients.</summary>
         public static StepResult AwardKudosh(StepLine s)
         {

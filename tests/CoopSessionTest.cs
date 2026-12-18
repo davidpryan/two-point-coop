@@ -18,7 +18,7 @@ static class CoopSessionTest
         try
         {
             Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); DecisionOrder(); DecisionsWaitForLoad();
-            Entities(); Desync(); ResyncThatDoesNotHelp(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
+            Entities(); Desync(); ResyncThatDoesNotHelp(); SlowKeysInSession(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "COOP PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "COOP: " + failed + " FAILED");
@@ -362,6 +362,40 @@ static class CoopSessionTest
         a.Game.Loaded = null;
         w.Run(30);
         Check(w.Settled() == "" && w.Host.Session.Resyncs == 3, "repeat: then it tries again, and once a resync helps the copies agree (" + w.Host.Session.Resyncs + " resyncs): " + w.Settled());
+    }
+
+    /// <summary>Sweep 17 (S15-2): "slow.*" keys (a level script's objectives, finished courses) differ for seconds as each copy's clock
+    /// gets there; only a difference that lasts SlowKeySeconds counts. A load that does not end it mutes the key for the session.</summary>
+    static void SlowKeysInSession()
+    {
+        var w = new SimWorld("good-wifi", 19);
+        w.Host.Game.SpawnPatients = false; w.Host.Game.Frozen = true;
+        var a = Join(w, "A");
+        w.Host.Game.Slow = "obj1"; a.Game.Slow = "obj1";
+        w.Run(4);
+        Check(w.Host.Session.Resyncs == 0, "slow: in step");
+        w.Host.Game.Slow = "obj1,obj2";   // the host's script got there first
+        w.Run(10);
+        a.Game.Slow = "obj1,obj2";        // the client's 10 s later
+        w.Run(30);
+        Check(w.Host.Session.Resyncs == 0 && !w.Host.Log.Any(l => l.Contains("desync with player") && l.Contains("slow.")), "slow: a difference shorter than the grace is not a desync");
+        w.Host.Game.Slow = "obj1,obj2,obj3";   // the client stays behind for good
+        a.Game.Loaded = () => a.Game.Slow = w.Host.Game.Slow;   // a load carries the host's state
+        w.Run(25);
+        Check(w.Host.Session.Resyncs == 0, "slow: not yet within the grace (" + w.Host.Session.Resyncs + ")");
+        w.Run(15);
+        Check(w.Host.Session.Resyncs == 1 && a.Game.Slow == w.Host.Game.Slow, "slow: a lasting difference resyncs the client once (" + w.Host.Session.Resyncs + ")");
+        w.Run(40);
+        Check(w.Host.Session.Resyncs == 1, "slow: and the copies agree after it (" + w.Host.Session.Resyncs + ")");
+        // a difference a load does not carry (each player's own data): one resync, then the key is muted and reported
+        a.Game.Loaded = null;
+        a.Game.Slow = "mine";
+        w.Run(45);
+        Check(w.Host.Session.Resyncs == 2, "slow: a new lasting difference resyncs again (" + w.Host.Session.Resyncs + ")");
+        w.Run(120);
+        Check(w.Host.Session.Resyncs == 2, "slow: a load did not end it, so it does not resync again (" + w.Host.Session.Resyncs + ")");
+        Check(a.Log.Any(l => l.Contains("slow.test still differs after a resync")), "slow: the client says it once");
+        w.Host.Game.Slow = null; a.Game.Slow = null;
     }
 
     static void DropAndRejoin()

@@ -24,6 +24,8 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public long Money = 100000; public int Day = 1, Speed = 1, Rep = 50, Loans; public bool Paused;
     public readonly SortedDictionary<int, string> Rooms = new SortedDictionary<int, string>(), Items = new SortedDictionary<int, string>(), Staff = new SortedDictionary<int, string>();
     public readonly SortedDictionary<int, Patient> Patients = new SortedDictionary<int, Patient>();
+    /// <summary>A "slow.test" digest value, set by tests directly (not saved, so a load does not change it).</summary>
+    public string Slow;
     public readonly SortedDictionary<string, int> Prices = new SortedDictionary<string, int>(StringComparer.Ordinal);
     public int NextId = 1;
     /// <summary>The newer action kinds (docs/FEATURES.md): per-room settings, item repair/upgrade levels, staff job exclusions and names,
@@ -401,6 +403,7 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
         d["applicants.ids"] = string.Join(",", Applicants.Select(kv => kv.Key + kv.Value).ToArray());
         d["patients.ordered"] = string.Join(",", Ordered.Where(x => Patients.ContainsKey(x)).Select(x => x.ToString()).ToArray());
         d["prices.all"] = string.Join(",", Prices.Select(kv => kv.Key + "=" + kv.Value).ToArray());
+        if (Slow != null) d["slow.test"] = Slow;   // state on each copy's own clock (SlowKeys.cs); not in the save
         return d;
     }
 

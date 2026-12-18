@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using TH20;
+using TwoPointCoop.Core;
+using TwoPointCoop.Core.Coop;
+
+namespace TwoPointCoop.Mod.Bridge
+{
+    // Sweep 17 (S15-2): digest keys for state that each copy changes on its own clock but must end up the same ("slow.*", compared
+    // by the client only once a difference has lasted SessionOptions.SlowKeySeconds, src/Core/Coop/SlowKeys.cs).
+    //
+    //   slow.objectives  the live level objectives and staff challenges: type and sub-goal types, sorted, no progress. Each copy's level
+    //                    script creates them when it gets there (clock), the host ends them ("objective" decision). A copy left an
+    //                    objective behind for good (PC coop-career 906, 0.14.45) is now resynced instead of drifting unnoticed.
+    //   slow.quals       completed qualifications per staff member with a NetId (sorted definition names). Hires bring them (action),
+    //                    a finished course is the host's "squal" decision; a course in progress is left out (trainees reach the
+    //                    training room on each copy's own sim). Leaving staff and the host's held new hire are left out, as for salaries.
+    // [IL] only.
+
+    public sealed partial class GameBridge
+    {
+        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher();
+        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>();
+
+        void SlowDigest(IDictionary<string, string> d)
+        {
+            Level lv = Game.Level;
+            if (lv == null) return;
+            var lsm = lv.LevelScriptManager;
+            if (lsm != null)
+            {
+                _sdObj.Clear();
+                foreach (LevelObjective o in lsm.ActiveObjectives) AddObjectiveLine(o);
+                foreach (LevelObjective o in lsm.StaffChallenges) AddObjectiveLine(o);
+                d[SlowKeys.Prefix + "objectives"] = _sdObjHash.Hash(_sdObj);
+            }
+            var cm = lv.CharacterManager;
+            if (cm != null)
+            {
+                _sdQual.Clear();
+                Staff newHire = HeldNewHire();
+                foreach (Staff s in cm.StaffMembers)
+                {
+                    if (s == null || ReferenceEquals(s, newHire) || IsLeaving(s) || s.Qualifications == null) continue;
+                    int id = Ids.IdOf(s); if (id == 0) continue;
+                    var names = new List<string>();
+                    foreach (QualificationSlot q in s.Qualifications)
+                        if (q != null && q.Definition != null && q.IsComplete()) names.Add(Defs.Name(q.Definition));
+                    if (names.Count == 0) continue;
+                    names.Sort(StringComparer.Ordinal);
+                    _sdQual.Add(Inv.S(id) + ":" + string.Join(",", names.ToArray()));
+                }
+                d[SlowKeys.Prefix + "quals"] = _sdQualHash.Hash(_sdQual);
+            }
+        }
+
+        void AddObjectiveLine(LevelObjective o)
+        {
+            if (o == null || o.State != Objective.ObjectiveState.Active) return;
+            var sb = new System.Text.StringBuilder(o.GetType().Name).Append('[');
+            var subs = new List<string>();
+            if (o.SubGoals != null) foreach (ObjectiveSubGoal sg in o.SubGoals) if (sg != null) subs.Add(sg.GetType().Name);
+            subs.Sort(StringComparer.Ordinal);
+            sb.Append(string.Join(";", subs.ToArray())).Append(']');
+            _sdObj.Add(sb.ToString());
+        }
+    }
+}

@@ -317,7 +317,7 @@ Follow-up to the PC finding fixed in 0.14.45 (a client that never closed the wel
 | # | Finding | Status |
 |---|---|---|
 | S15-1 | The reverse of the 0.14.45 bug: a client whose player closed its copy first ran its level script ahead of the host (objectives created early), for good if the host's player never closed theirs. | Fixed: a client's close is a request (ChallengeResponse stage `lsmsg`, permission None) and its script stays held; the host closes its copy, or does so when its script reaches it, and its `lsmsg` decision releases the client. A host already-closed key is ignored (race). Bot step `close-level-message`; coop-career part (0). |
-| S15-2 | Nothing in the live digest compares level-script state, so an objective divergence is invisible outside a bot `expect-same-digest objectives`. | Open: objectives are created on each copy's own clock, so a plain key would flap; a key over objectives older than a few seconds, or a counter compared only at stream barriers, would catch lasting drift. |
+| S15-2 | Nothing in the live digest compares level-script state, so an objective divergence is invisible outside a bot `expect-same-digest objectives`. | Fixed in sweep 17 (S17-1). Was open: objectives are created on each copy's own clock, so a plain key would flap; a key over objectives older than a few seconds, or a counter compared only at stream barriers, would catch lasting drift. |
 
 
 ## Sweep 16 (2026-12-16, untested paths that could break a run)
@@ -346,3 +346,15 @@ Ranked by how likely each is to break a real session. Each row is a to-do: the f
 Coverage after the tests were added: every host decision domain in `docs/COVERAGE-MAP.md` is now forced by a scenario. alienfx and ttunnel are forced by coop-dlc, but only on copies that have the DLC.
 
 Already tracked elsewhere and not repeated here: Steam between two real accounts, the update check, `PatientOrder.requeue` (coverage map).
+
+## Sweep 17 (2026-12-18, state the live digest never compared, [IL] + Core tests)
+
+Question: what state must match on every copy but is in no live digest key, so a lasting difference is never resynced? Keys before:
+world.rooms/items/hospital-items/itemhash/research/plots/loans/roomsettings/electricity, people.staff/staffjobs/patients/salaries.
+
+| # | Finding | Status |
+|---|---|---|
+| S17-1 | Level objectives (S15-2): each copy's level script creates them on its own clock, so they were left out, and a client left an objective behind (PC coop-career 906, 0.14.45) drifted with no resync. | Fixed: new "slow.*" digest keys (Core `SlowKeys`, `SessionOptions.SlowKeySeconds` = 30): the client counts a difference only once it has lasted 30 s without a match; a key that differed that long before a load and again for 30 s after it is muted for the session and reported once ("still differs after a resync"). `slow.objectives` = live objectives and staff challenges by type and sub-goal types (sorted, no progress). Core test `SlowKeysInSession`; bot `drift-objective` + `wait-resync`, coop-career part (5). |
+| S17-2 | Finished qualifications per staff member were in no key (courses end by the host's `squal`, hires bring theirs). | Fixed: `slow.quals` (complete qualifications by staff NetId; courses in progress, leaving staff and the held hire left out). |
+| S17-3 | Left out on purpose, unchanged: policies, prices, cosmetics (optimistic), balance, day, stats, marketing campaigns (end on each copy's clock), kudosh (host state, compared by the bot). | No change. |
+

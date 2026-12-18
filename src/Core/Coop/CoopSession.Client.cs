@@ -222,7 +222,7 @@ namespace TwoPointCoop.Core.Coop
                     Send(_hostConn, new Message { Type = MsgType.Bye, Text = "load failed" });
                     CloseClient(why); return;
                 }
-                State = ClientState.Active;
+                State = ClientState.Active; _slow.Loaded(_now, _o.SlowKeySeconds);   // a fresh load: slow-key differences start over (SlowKeys.cs)
                 Send(_hostConn, Wire.Ready, new Dictionary<string, string> { { "ld", Wire.S(_loadNo) } });
                 Say("loaded the host's save; in step from #" + _applied);
                 DrainOrdered();
@@ -335,6 +335,9 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Client: true when every stream message the host sent so far is applied (nothing buffered).</summary>
         public bool InStep { get { return State == ClientState.Active && _buffer.Count == 0; } }
 
+        readonly SlowKeys _slow = new SlowKeys();
+        readonly HashSet<string> _slowSaid = new HashSet<string>(StringComparer.Ordinal);
+
         void OnDig(Dictionary<string, string> v)
         {
             if (State != ClientState.Active || !_bridge.InLevel || _hostAway) return;
@@ -350,10 +353,21 @@ namespace TwoPointCoop.Core.Coop
                 foreach (var kv in host)
                 {
                     string x;
+                    bool same = mine != null && mine.TryGetValue(kv.Key, out x) && x == kv.Value;
+                    if (SlowKeys.IsSlow(kv.Key))
+                    {
+                        // state each copy changes on its own clock: a difference counts only once it has lasted (SlowKeys.cs)
+                        if (same) { _slow.Matched(kv.Key); continue; }
+                        if (!_slow.Counts(kv.Key, _now, _o.SlowKeySeconds))
+                        {
+                            if (_slow.Muted(kv.Key) && _slowSaid.Add(kv.Key)) Say(kv.Key + " still differs after a resync (host=" + kv.Value + "): not resyncing for it again this session");
+                            continue;
+                        }
+                    }
                     if (mine == null || !mine.TryGetValue(kv.Key, out x)) diffs.Add(kv.Key + "|host=" + kv.Value + " here=(missing)");
                     else if (x != kv.Value) diffs.Add(kv.Key + "|host=" + kv.Value + " here=" + x);
                 }
-                if (mine != null) foreach (var kv in mine) if (!host.ContainsKey(kv.Key)) diffs.Add(kv.Key + "|host=(missing) here=" + kv.Value);
+                if (mine != null) foreach (var kv in mine) if (!host.ContainsKey(kv.Key) && !SlowKeys.IsSlow(kv.Key)) diffs.Add(kv.Key + "|host=(missing) here=" + kv.Value);
                 res["st"] = diffs.Count == 0 ? "ok" : "diff";
                 if (diffs.Count > 0) { _mismatchKeys = diffs.Select(d => d.Substring(0, d.IndexOf('|'))).ToList(); DigestDiffHook.Raise("client", _mismatchKeys); }
                 foreach (string d in diffs) { int bar = d.IndexOf('|'); res["d." + d.Substring(0, bar)] = d.Substring(bar + 1); }
