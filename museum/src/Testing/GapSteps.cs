@@ -288,6 +288,33 @@ namespace TpmCoop.Testing
                     bm.ReposessExhibit(ex.Entity);
                     return StepResult.Pass("ReposessExhibit(" + GameIds.HostId(ex) + ")");
                 }
+                case "steal": case "unsteal":   // the lowest-id exhibit stolen, then back (CrimeManager.ToggleSteal; Sim_Steal emits crime.steal)
+                {
+                    var cm = CrimeManager.Instance; if (cm == null) return StepResult.Fail("no CrimeManager");
+                    var ex = Exhibit(); if (ex == null) return StepResult.Skip("no exhibit placed");
+                    bool stolen = what == "steal";
+                    cm.ToggleSteal(default(Unity.Entities.Entity), ex, stolen, false, false);   // no criminal: the client's replay already takes Entity.Null
+                    return StepResult.Pass("ToggleSteal(" + GameIds.HostId(ex) + ", stolen=" + stolen + ")");
+                }
+                case "visitor":   // a special visitor starts (VisitorManager.Start; Sys_VisitorStart posts visitor.start)
+                {
+                    var vm = VisitorManager.Instance; if (vm == null) return StepResult.Fail("no VisitorManager");
+                    string id = Resolve("$def:VisitorDefinition:" + c.Line.Arg(1, "0"));
+                    if (id == null) return StepResult.Skip("no VisitorDefinition " + c.Line.Arg(1, "0"));
+                    var vid = new VisitorDefinitionID(Sys.L(id));
+                    if (vm.IsRunning(vid)) return StepResult.Skip("visitor " + id + " already running");
+                    vm.Start(vid);
+                    return StepResult.Pass("VisitorManager.Start(" + id + "), running=" + vm.IsRunning(vid));
+                }
+                case "permanent-inspection":   // VisitorManager.TryCreateParkPermanentInspection(months); posts visitor.permanent when it returns true
+                {
+                    var vm = VisitorManager.Instance; if (vm == null) return StepResult.Fail("no VisitorManager");
+                    int months = (int)c.Line.OptNum("months", 12);
+                    return StepResult.Pass("TryCreateParkPermanentInspection(" + months + ")=" + vm.TryCreateParkPermanentInspection(months));
+                }
+                case "items-list":   // the host's placed-item list, as sent when a client's n.items differs (ItemRepair; items.list)
+                    ItemRepair.ForceSend();
+                    return StepResult.Pass("items.list sent");
                 default: return StepResult.Fail("unknown gap force " + what);
             }
         }
