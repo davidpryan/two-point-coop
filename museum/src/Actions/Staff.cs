@@ -1080,17 +1080,27 @@ namespace TpmCoop
     [HarmonyPatch(typeof(TPS.Game.UI.HireMenuCVUI), nameof(TPS.Game.UI.HireMenuCVUI.OnHire))]
     static class Staff_HireCreate
     {
-        static void Prefix(out Sys.Tap __state) { __state = Runner.Session != null ? Sys.Mark() : default(Sys.Tap); }
+        // Run BA: "hire create" named no applicant, because OnHire clears the panel's JobApplicant before the postfix. With a null
+        // applicant the host sent no staff.hire (clients then created the staff member under their own id after 10 s: one extra
+        // n.staff on the client) and CheckOwnHire returned at once. The applicant is now taken in the prefix.
+        static JobApplicant _ap;
+        static void Prefix(TPS.Game.UI.HireMenuCVUI __instance, out Sys.Tap __state)
+        {
+            __state = Runner.Session != null ? Sys.Mark() : default(Sys.Tap);
+            try { _ap = __state.Valid ? __instance.JobApplicant : null; } catch (Exception) { _ap = null; }
+        }
         static void Postfix(TPS.Game.UI.HireMenuCVUI __instance, Sys.Tap __state)
         {
             if (!__state.Valid) return;
             try
             {
+                JobApplicant ap = _ap; _ap = null;
+                try { if (ap == null) ap = __instance.JobApplicant; } catch (Exception) { }
                 var ev = EventStash.TakeLast(__state, "Staff+Hire", "HireCompleted");
-                if (Runner.IsHost) Testing.Bot.Trace("[coop] hire create: OnHire on the host " + (ev != null ? "queued its Staff/Hire" : "queued nothing") + " (applicant " + StaffSync.ApplicantKey(__instance.JobApplicant) + ", applying " + MuseumBridge.Applying + ", cursor " + HirePlace.CursorReport() + ")");
-                if (ev != null) StaffSync.HireQueued(__instance.JobApplicant, ev);
-                if (ev != null && Runner.IsHost) HirePlace.CheckOwnHire(__instance.JobApplicant);
-                else if (Runner.IsHost && Sys.Active) Testing.Bot.Trace("[coop] hire: OnHire queued no Staff/Hire event here (applicant " + StaffSync.ApplicantKey(__instance.JobApplicant) + ")");
+                if (Runner.IsHost) Testing.Bot.Trace("[coop] hire create: OnHire on the host " + (ev != null ? "queued its Staff/Hire" : "queued nothing") + " (applicant " + StaffSync.ApplicantKey(ap) + ", applying " + MuseumBridge.Applying + ", cursor " + HirePlace.CursorReport() + ")");
+                if (ev != null) StaffSync.HireQueued(ap, ev);
+                if (ev != null && Runner.IsHost) HirePlace.CheckOwnHire(ap);
+                else if (Runner.IsHost && Sys.Active) Testing.Bot.Trace("[coop] hire: OnHire queued no Staff/Hire event here (applicant " + StaffSync.ApplicantKey(ap) + ")");
             }
             catch (Exception ex) { CoopPlugin.Error("hire create", ex); }
         }
