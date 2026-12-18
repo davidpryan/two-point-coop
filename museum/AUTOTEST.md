@@ -1042,3 +1042,12 @@ definition IsProcedural.
   the staff never board.
 - Open: host hires in pairs/gaps-sweep never reach the cursor ("reserved 1/2" left over), pairs 368 fire not counted, the
   staff-ops n.staff notices, room-plan grow not reached (B mid-resync).
+
+### Round 19ax (2026-12-17 21:39-22:06 PT): AY museum-all on 69503dc (PR 316)
+
+No crash, 26.6 min, both DONE: A 348/14, B 520/6. The client's drawn wall now applies on the host (AX crash fixed).
+- Host hires that never reach the cursor (pairs 358/360, gaps-sweep 442, fuzz 558/560), "reserved" climbing 1->2->3; four of
+  five came within 50 ms of a client HireStaff/hire.place. CheckOwnHire said nothing, so every outcome is now traced, and the
+  host's OnHire logs whether it queued Staff/Hire; the failing hire step frees its own reservation.
+- Expedition: copies agree, but it stays Loading 0% on both (open).
+- items.list removed the 4 post-reload extras twice (hedge, subway archetype, arrival) as designed.

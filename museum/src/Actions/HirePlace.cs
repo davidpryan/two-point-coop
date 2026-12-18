@@ -248,10 +248,11 @@ namespace TpmCoop
                 try
                 {
                     var cm = CursorManager.Instance;
-                    if (cm != null && FindMode(cm, key, false) != null) return;
-                    if (_remoteDrops.Contains(key)) return;
+                    // run AY: five host hires never reached the cursor and this check said nothing, so every outcome is traced
+                    if (cm != null && FindMode(cm, key, false) != null) { Testing.Bot.Trace("[coop] host hire of " + key + ": on the cursor"); return; }
+                    if (_remoteDrops.Contains(key)) { Testing.Bot.Trace("[coop] host hire of " + key + ": already dropped by a remote player"); return; }
                     var sm = StaffManager.Instance;
-                    if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null && StaffSync.StaffKey(st) == key) return;   // already placed
+                    if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null && StaffSync.StaffKey(st) == key) { Testing.Bot.Trace("[coop] host hire of " + key + ": already a staff member (" + GameIds.HostId(st) + ")"); return; }
                     long bal = 0; bool can = true; bool inPool = false; string why;
                     try { var fm = FinanceManager.Instance; if (fm != null) bal = fm.Balance; } catch (Exception) { }
                     try { var jm = JobApplicantManager.Instance; if (jm != null) can = jm.CanSpawnMoreStaff; } catch (Exception) { }
