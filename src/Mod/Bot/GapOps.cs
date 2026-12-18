@@ -249,6 +249,15 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>The trainee desk of a built training room, for place-item trainee-desk (a second desk lets train-drop take one away
         /// without leaving the room invalid, which would cancel the course instead).</summary>
+        /// <summary>"generator" for place-item: the cheapest item this copy can place that generates electricity (ChallengeElectricity counts
+        /// one unit per such item), so coop-dlc's electricity steps have spare units to assign (PC run 253: 0/0, every elec step skipped).</summary>
+        internal static RoomItemDefinition GeneratorDef()
+        {
+            return TwoPointCoop.Mod.Bridge.Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>()
+                .Where(d => d != null && d.GeneratesElectricity && !TwoPointCoop.Mod.Bridge.Defs.DlcMissing(d))
+                .OrderBy(d => d.GetCost()).FirstOrDefault();
+        }
+
         internal static RoomItemDefinition TraineeDeskDef()
         {
             Level l = Lv; if (l == null) return null;
@@ -335,7 +344,12 @@ namespace TwoPointCoop.Mod.Bot
             Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
             if (!Host) return StepResult.Skip("host-side step (alien flashes are the host's roll)");
             Patient p = l.CharacterManager.Patients.FirstOrDefault(x => x != null && x.GetComponent<AlienComponent>() != null);
-            if (p == null) return Steps.Waiting(s, "no alien patient here yet (Close Encounters DLC; aliens arrive on their own)");
+            if (p == null)
+            {
+                // aliens need Close Encounters and arrive on their own: none after the wait is "not here", not a co-op failure (PC run 253)
+                StepResult w = Steps.Waiting(s, "no alien patient arrived (Close Encounters DLC; aliens arrive on their own)");
+                return w.Outcome == Outcome.Fail ? StepResult.Skip(w.Message) : w;
+            }
             Refl.Call(p.GetComponent<AlienComponent>(), "SetAlienAppearancePending", true);
             return StepResult.Pass("alien patient net=" + (GameBridge.Instance == null ? 0 : GameBridge.Instance.Nid(p)) + " " + p.Name + ": flash pending");
         }

@@ -6,6 +6,13 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.65
+
+- Test bot fixes for coop-dlc (PC run 253):
+  - build-room skips a DLC room, or a room whose required items aren't unlocked on this copy, instead of failing.
+  - alien-flash skips when no alien arrives within its wait, and gets a timeout longer than that wait.
+  - The new `place-item generator` places the cheapest electricity-generating item, so the electricity steps have spare units to assign.
+
 ## Hospital 0.14.64
 
 - Test build: raccoon attacks in the events test now get bins to raid, and a new coop-dlc test covers the electricity panel

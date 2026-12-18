@@ -258,6 +258,8 @@ namespace TwoPointCoop.Mod.Bot
             if (l == null) return StepResult.Fail("not in a level");
             RoomDefinition def = FindRoom(s.Arg(0));
             if (def == null) return StepResult.Fail("unknown room type '" + s.Arg(0) + "'; see dump-defs");
+            // a DLC room on a copy without that DLC (PC run 253, coop-dlc: TimeTunnel failed with "no unlocked item"): nothing to test here
+            if (TwoPointCoop.Mod.Bridge.Defs.DlcMissing(def)) return StepResult.Skip(s.Arg(0) + " needs a DLC this copy does not have");
             bool overlap = s.Arg(1).ToLowerInvariant() == "overlap";   // anchor of the first built room: a deliberate bad request
             bool auto = s.Arg(1).ToLowerInvariant() == "auto";
             // plot=last: auto spots only inside the plot this bot bought last (a build on a just-bought plot: PC run, 0.14.49 resync)
@@ -315,6 +317,8 @@ namespace TwoPointCoop.Mod.Bot
                 if (!placed && missing == null) { Cancel(bl); return StepResult.Fail("no valid " + w + "x" + h + " tiles " + (auto ? "found" : "at " + x + "," + z) + " (ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + ")"); }
                 if (!placed) { Cancel(bl); return StepResult.Fail("could not place required item(s) at any of the first spots: " + missing); }
                 if (missing != null && force) { TestBot.Out("build-room: force=1, continuing without: " + missing); missing = null; }
+                // a required item locked on this copy (a DLC item the room definition itself does not flag): not something co-op can fix
+                if (missing != null && missing.Contains("(no unlocked item)")) { Cancel(bl); return StepResult.Skip("required item(s) not unlocked on this copy (DLC or research): " + missing); }
                 if (missing != null) { Cancel(bl); return StepResult.Fail("could not place required item(s): " + missing); }
                 bp.Validate();
                 if (!bp.CanBeBuilt && !force) { string why = "ValidFloorTiles=" + bp.ValidFloorTiles + " ValidRoomSize=" + bp.ValidRoomSize + " ValidRoomItems=" + bp.ValidRoomItems + " ValidRequiredItems=" + bp.ValidRequiredItems + " CanAfford=" + bp.CanAfford; Cancel(bl); return StepResult.Fail("blueprint cannot be built: " + why); }
@@ -500,7 +504,8 @@ namespace TwoPointCoop.Mod.Bot
             Level l = Game.Level;
             if (l == null) return StepResult.Fail("not in a level");
             // "racoon-bin": the bin a raccoon attack raids (its config's BinItems), so a forced attack has something to raid
-            RoomItemDefinition def = s.Arg(0) == "any" ? null : s.Arg(0) == "racoon-bin" ? GapOps.RacoonBinDef() : s.Arg(0) == "trainee-desk" ? GapOps.TraineeDeskDef() : FindItem(s.Arg(0));
+            RoomItemDefinition def = s.Arg(0) == "any" ? null : s.Arg(0) == "racoon-bin" ? GapOps.RacoonBinDef() : s.Arg(0) == "trainee-desk" ? GapOps.TraineeDeskDef() : s.Arg(0) == "generator" ? GapOps.GeneratorDef() : FindItem(s.Arg(0));
+            if (def == null && s.Arg(0) == "generator") return StepResult.Skip("no electricity-generating item available on this copy");
             string inRoom = s.Opt("in", "");
             string swapped = "";
             if (inRoom.Length > 0)
