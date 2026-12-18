@@ -486,8 +486,26 @@ namespace TpmCoop
             QuitToMenu(app);
         }
 
+        static double _quitIssued = -1;
+        const double QuitSettleSeconds = 90;
+
+        /// <summary>Why a new join must wait, or null. Run BE: the client left 0.6 s after a resync load and the next join
+        /// connected while the host's museum was still being torn down; the copy died in the level-exit teardown (access
+        /// violation after ManagedEntityDirectory.VerifyOnLevelExit). A join now waits until the quit has reached the main menu.</summary>
+        public static string JoinBlocked()
+        {
+            if (_quitAfterLoad) return "leaving the host's museum once its load finishes";
+            if (_quitIssued >= 0)
+            {
+                if (AtFrontend() || Now - _quitIssued > QuitSettleSeconds) _quitIssued = -1;
+                else return "the host's museum is still closing";
+            }
+            return null;
+        }
+
         static void QuitToMenu(GameApp app)
         {
+            _quitIssued = Now;
             CoopPlugin.Say("[coop] client: leaving the host's museum for the main menu without saving");
             try { app.Debug_QuitToMenuDontSave(); return; }
             catch (Exception ex) { CoopPlugin.Say("[coop] Debug_QuitToMenuDontSave failed (" + ex.Message + "); using QuitToFrontend (saves stay blocked)"); }

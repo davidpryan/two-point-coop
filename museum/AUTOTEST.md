@@ -1119,3 +1119,16 @@ No crash. museum-all 28 min: A 347/15 (BC 21), B 515/10 (BC 12). gaps-edges as b
   leaves an applicant whose pickup the game aborts and picks another (up to 3 tries).
 - New in the game logs: B "SceneManager.SetActiveScene failed; invalid scene" (museum-all) and "GuestGroup destroyed twice"
   (gaps-edges), once each (open).
+
+### Round 19be (2026-12-18 08:35-09:06 PT): museum-all on 2471fef, CLIENT CRASH
+
+B died with an access violation during the level-exit teardown (after ManagedEntityDirectory.VerifyOnLevelExit) in
+session-life: it left 0.6 s after a resync load finished, then the bad join to port 1 connected while the host's museum was
+still being torn down. Dump F:\TPH\dumps\TPM.exe.46836-runBE-B.dmp (not committed). gaps-edges not run (paused).
+Fix: JoinFlow.JoinBlocked() holds a new join (bot step, UI, hotkey) until the quit to the menu has reached the frontend
+(at most 90 s) or a put-off quit has run. [guess at the mechanism: with a client session already live, Ids_LevelExitClean
+treated the solo teardown as a client's and dropped every guest from the directory mid-teardown]
+- Host hires: the game aborted the host's pickup for every applicant tried (10), so skipping them drained the pools (558/560:
+  no applicants). The exclusion is gone. The bot closed the CV menu in the same frame as OnHire; it now closes once the staff
+  member is dropped or 3 s after the press [guess: the close ends the pickup]. B's client hire at 559 passed.
+- n.staff diff lines 51 (BD 69).

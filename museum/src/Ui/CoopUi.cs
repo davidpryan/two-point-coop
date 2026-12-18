@@ -177,7 +177,7 @@ namespace TpmCoop.Ui
             {
                 Commit();
                 var c = CoopCfg.Current;
-                if (!CoopCfg.Ctl.TryJoin(LinkKind.Tcp, _ipText, c == null ? 7787 : c.Port, out err)) Toast(err, ToastKind.Error);
+                if (JoinFlow.JoinBlocked() != null) Toast("Co-op: wait a moment, " + JoinFlow.JoinBlocked(), ToastKind.Warn); else if (!CoopCfg.Ctl.TryJoin(LinkKind.Tcp, _ipText, c == null ? 7787 : c.Port, out err)) Toast(err, ToastKind.Error);
             }
             y += Line + 4;
             GUI.Label(new Rect(lx, y, w, Line * 3), "Join works from the main menu or the career map: the host's museum is loaded for you and nothing is saved on your side while you play in it. Add :port if it is not " + (CoopCfg.Current == null ? 7787 : CoopCfg.Current.Port) + ".");
@@ -205,7 +205,7 @@ namespace TpmCoop.Ui
             if (Button(new Rect(lx + w - 95, y, 95, Line), "Join code"))
             {
                 Commit();
-                if (!CoopCfg.Ctl.TryJoin(LinkKind.Steam, _lobbyText, 7787, out err)) Toast(err, ToastKind.Error);
+                if (JoinFlow.JoinBlocked() != null) Toast("Co-op: wait a moment, " + JoinFlow.JoinBlocked(), ToastKind.Warn); else if (!CoopCfg.Ctl.TryJoin(LinkKind.Steam, _lobbyText, 7787, out err)) Toast(err, ToastKind.Error);
             }
             y += Line + 4;
             int n = 0;
@@ -215,7 +215,7 @@ namespace TpmCoop.Ui
                 n++;
                 if (Button(new Rect(lx, y, w, Line + 2), "Join " + f.Name + (f.InvitedMe ? " (invited you)" : "")))
                 {
-                    if (CoopCfg.Ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(f.Lobby), 7787, out err)) Toast("Co-op: joining a friend through Steam", ToastKind.Info);
+                    if (JoinFlow.JoinBlocked() != null) Toast("Co-op: wait a moment, " + JoinFlow.JoinBlocked(), ToastKind.Warn); else if (CoopCfg.Ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(f.Lobby), 7787, out err)) Toast("Co-op: joining a friend through Steam", ToastKind.Info);
                     else Toast(err, ToastKind.Error);
                 }
                 y += Line + 4;

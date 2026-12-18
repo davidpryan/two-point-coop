@@ -44,7 +44,7 @@ namespace TpmCoop.Ui
             }
             else if (shift)
             {
-                if (CoopCfg.Ctl.TryJoin(LinkKind.Tcp, cfg2.HostIp, cfg2.Port, out err)) CoopUi.Toast("Co-op: joining " + cfg2.HostIp + ":" + cfg2.Port, ToastKind.Info);
+                if (JoinFlow.JoinBlocked() != null) CoopUi.Toast("Co-op: wait a moment, " + JoinFlow.JoinBlocked(), ToastKind.Warn); else if (CoopCfg.Ctl.TryJoin(LinkKind.Tcp, cfg2.HostIp, cfg2.Port, out err)) CoopUi.Toast("Co-op: joining " + cfg2.HostIp + ":" + cfg2.Port, ToastKind.Info);
             }
             else CoopUi.ToggleWindow();
             if (err != null) CoopUi.Toast(err, ToastKind.Error);
