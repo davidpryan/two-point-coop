@@ -1066,5 +1066,5 @@ The call graph (museum/tools/xrefdump) shows the path: the Expedition ctor gives
 to the helipad (SetupStaffBehaviour -> CharacterLogic.LeaveLevelInner), ESExecuteTaskOnExpedition boards each one on arrival
 (AddStaffToExpedition), and Expedition.Update reads the pad's ExpeditionItemVisualComponent animator state and the nav island
 before it moves the stage on. `exped skip` and `exped claim` now trace `[coop] exped loading ...` every 30 s while waiting:
-each staff member boarded or not with distance to the pad, and the pad's visual state and animator culling. One guess to test:
+each staff member boarded or not with distance to the pad, and the pad's visual state (animator details were dropped after run AZ: the AnimationModule reference broke the PC build with CS0656 IsUnmanagedAttribute). One guess to test:
 the pad's animator is culled off camera in a muted, windowed copy, so the take-off state never comes.
