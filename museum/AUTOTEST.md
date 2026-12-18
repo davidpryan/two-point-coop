@@ -1097,3 +1097,15 @@ gaps-edges not run (paused after the crash). The harness now also collects the g
 - Every in-place client reload logs a save warning: a String field cannot hold WorldMapLocationPOI+ExpeditionExhibitFoundSaveData[]
   (game side, the mod does not touch POI saves; open, may be benign).
 - Client sponsor.answer: IndexOutOfRange in FinanceMenu_Sponsorship.RefreshData (game UI, caught; open).
+
+### Round 19bc (2026-12-18 07:14-07:51 PT): museum-all and gaps-edges on 9552d04
+
+No crash. museum-all 31 min: A 341/21, B 513/12. gaps-edges 6 min: A 20/2, B 27/3 (as before; plot 652 still missing on B).
+Session-life after level.nuke went through leave, solo, rejoin, bad join, rejoin and host end on B (BB died here). The
+put-off quit did not trigger (the leave came before the game started loading), so the crash fix is not proven.
+- n.staff: B exactly one ahead in every diff (523 lines, 12 resyncs). Cause: the host's failed own hires. The host freed its
+  reservation (CheckOwnHire), but each client kept the one its replayed HireStaff made for up to 180 s, and the digest's n.staff
+  counts hires in flight. New op hire.cancel: the host's failed hire (CheckOwnHire, or the hire step giving up) frees it everywhere.
+- 8 of 15 host hires still never happened (cursor back on Select, applicant still in the pool). OnStaffHire pushes the
+  place-character cursor, so something ends it: AbortPickup and RequestExit on a new hire's cursor are now traced with callers.
+- The BB save warning (ExpeditionExhibitFoundSaveData[]) did not recur.

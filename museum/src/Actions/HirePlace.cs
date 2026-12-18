@@ -37,6 +37,7 @@ namespace TpmCoop
         public static void Register()
         {
             ActionRegistry.OnOp("hire.place", Sys.H(ApplyPlace));
+            ActionRegistry.OnOp("hire.cancel", Sys.H(ApplyCancel));
         }
 
         internal static void Reset() { _reserved.Clear(); _pending.Clear(); _remoteDrops.Clear(); _hostSal.Clear(); }
@@ -63,6 +64,27 @@ namespace TpmCoop
         }
 
         internal static void Unreserve(string key) { if (key != null) _reserved.Remove(key); }
+
+        /// <summary>Host: its own hire did not happen (never reached the cursor, or the step gave up). Runs BA-BC: the host freed
+        /// its reservation, but every client kept the one its replayed HireStaff made for up to 180 s, so the client's n.staff
+        /// (staff + hires in flight) read one ahead and cost resyncs that could not cure it. hire.cancel frees it everywhere.</summary>
+        internal static void CancelOwn(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            Unreserve(key);
+            DigestCounts.Invalidate();
+            if (Runner.IsHost && Sys.Active) Sys.Op("hire.cancel", "name", key);
+        }
+
+        static bool ApplyCancel(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            string key = a.Get("name");
+            if (ReservedBy(key) >= 0) Testing.Bot.Trace("[coop] hire.cancel " + key + ": reservation of player " + (a.Player + 1) + " freed");
+            Unreserve(key);
+            DigestCounts.Invalidate();
+            return true;
+        }
 
         /// <summary>Host: a player (re)loaded the museum or left, so nothing of theirs is on a cursor any more. Live 2026-12-15 (O1):
         /// a reservation kept for a client that had reloaded counted as a hire in flight on the host only (n.staff host=N+1 for the
@@ -259,7 +281,8 @@ namespace TpmCoop
                     int p, l, i; inPool = StaffSync.Locate(ap, out p, out l, out i);
                     Testing.Bot.Trace("[coop] host hire of " + key + " did not reach the cursor: balance " + bal + ", can take more staff " + can
                         + ", still in pool " + inPool + ", cursor " + (cm != null && cm._mode != null ? cm._mode.GetIl2CppType().Name : "?") + "; reservation freed");
-                    if (ReservedBy(key) == (MuseumBridge.Instance != null ? MuseumBridge.Instance.LocalPlayer : 0)) { Unreserve(key); DigestCounts.Invalidate(); }
+                    int by = ReservedBy(key);
+                    if (by < 0 || by == (MuseumBridge.Instance != null ? MuseumBridge.Instance.LocalPlayer : 0)) CancelOwn(key);
                 }
                 catch (Exception ex) { CoopPlugin.Error("own hire check", ex); }
             });
@@ -426,6 +449,47 @@ namespace TpmCoop
                 return !foreign;
             }
             catch (System.Exception) { return true; }
+        }
+    }
+}
+
+namespace TpmCoop.Actions
+{
+    /// <summary>Runs AY-BC: some host hires queued Staff/Hire (OnStaffHire pushes a CursorModePlaceCharacter) yet five frames later
+    /// the cursor was back on Select with the applicant still in the pool. These trace who ends a new hire's cursor early, with the
+    /// managed callers (a co-op path shows there; a game path shows only the trampoline).</summary>
+    [HarmonyLib.HarmonyPatch(typeof(TPS.Game.CursorModePlaceCharacter), nameof(TPS.Game.CursorModePlaceCharacter.AbortPickup))]
+    static class Hire_AbortTrace
+    {
+        static void Prefix(TPS.Game.CursorModePlaceCharacter __instance, bool __0) { HireCursorTrace.Log(__instance, "AbortPickup(" + __0 + ")"); }
+    }
+
+    [HarmonyLib.HarmonyPatch(typeof(TPS.Game.CursorModePlaceCharacter), nameof(TPS.Game.CursorModePlaceCharacter.RequestExit))]
+    static class Hire_ExitTrace
+    {
+        static void Prefix(TPS.Game.CursorModePlaceCharacter __instance) { HireCursorTrace.Log(__instance, "RequestExit"); }
+    }
+
+    static class HireCursorTrace
+    {
+        internal static void Log(TPS.Game.CursorModePlaceCharacter m, string what)
+        {
+            try
+            {
+                if (m == null || Runner.Session == null) return;
+                var ap = m.JobApplicant;
+                if (ap == null) return;
+                var st = new System.Diagnostics.StackTrace(2, false);
+                var frames = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < st.FrameCount && frames.Count < 4; i++)
+                {
+                    var mb = st.GetFrame(i).GetMethod();
+                    if (mb != null && mb.DeclaringType != null) frames.Add(mb.DeclaringType.Name + "." + mb.Name);
+                }
+                Testing.Bot.Trace("[coop] hire cursor of " + StaffSync.ApplicantKey(ap) + ": " + what + " (applying " + MuseumBridge.Applying
+                    + ", from " + (frames.Count == 0 ? "the game" : string.Join(" < ", frames.ToArray())) + ")");
+            }
+            catch (System.Exception) { }
         }
     }
 }
