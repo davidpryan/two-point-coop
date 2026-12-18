@@ -1051,3 +1051,11 @@ No crash, 26.6 min, both DONE: A 348/14, B 520/6. The client's drawn wall now ap
   host's OnHire logs whether it queued Staff/Hire; the failing hire step frees its own reservation.
 - Expedition: copies agree, but it stays Loading 0% on both (open).
 - items.list removed the 4 post-reload extras twice (hedge, subway archetype, arrival) as designed.
+
+### Round 19ay (2026-12-17 22:05-22:12 PT): gaps-edges on 69503dc
+
+No crash, 6.9 min, A 20/2, B 27/3. The missing room is plot room 652 (floor area 651): on the host from the start, never on
+the client (its join and three resyncs load the host's save), and gone from the host too after the host's quickload. So it
+looks like a plot room the save does not keep [guess]. The room dump now adds plot flags (b being built, u owned, t
+construction over time) to name the kind. Item repair could not create two items whose floor areas (6650, 6687) the client
+lacks; it removed 6 and created 4 Treetops benches.
