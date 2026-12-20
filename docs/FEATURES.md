@@ -178,8 +178,8 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 |---|---|---|---|---|---|
 | Applicant pool refresh | `JobApplicantPool.AddApplicant/RemoveApplicant` | decision | `I.Bridge_AddApplicant/RemoveApplicant` | - | - |
 | Energy, breaks, happiness, needs | `Staff`, `WorkLifeBalanceManager.Update`, `CharacterHappinessComponent` | local | positions mirrored | By design (approximate); WLB settings must be synced (1.4). | P2 |
-| Pay demands, resignation warnings, quitting | `WorkLifeBalanceManager`, `StaffChallengeResignation` | **in progress (a)** | - | - | (a) |
-| XP, ready for promotion, auto-promote | `Staff.XP` (attribute), `Staff.AutoPromote` | **partial** | see 1.4 | Host broadcast of AutoPromote (1.4); readiness host-owned later. | P1 |
+| Pay demands, resignation warnings, quitting | `WorkLifeBalanceManager`, `StaffChallengeResignation` | **decision** | staff challenges (`ChallengeResponse` intro/outro), `StaffResign` | Resignation objective keyed by staff id (0.14.57). | - |
+| XP, ready for promotion, auto-promote | `Staff.XP` (attribute), `Staff.AutoPromote` | **mirror + decision** | `Sim/SimPromotion.cs` ("xp", "rdy"), `autopromote` | XP mirrored; readiness follows the host's "rdy" (R4); auto-promotion is the host's decision. Client promote passes on the PC (0.14.65). | - |
 | Training progress and qualification gained | `RoomLogicTrainingRoom` tick -> `Staff.IncreaseLearning` | **decision** (`squal`, W6) | `Bridge_SimQualification` (Objectives.cs) | Client points stop just under the total until the host's pupil gains it. | - |
 | Scripted staff (level start, scenario) | `Level.SpawnStaffMember`, `HospitalScenario` | **in progress (c)/(b)** (robo-janitor in c; level start in b) | - | - | - |
 
