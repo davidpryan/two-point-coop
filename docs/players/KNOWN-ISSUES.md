@@ -19,7 +19,8 @@ changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not list
 ## Two Point Hospital (game 1.30.0)
 
 - Only game version 1.30.0 is supported (Steam: Properties > Betas > None). Other versions refuse to start the mod.
-- Not synced or only partly: workshop (user-created) items, sandbox settings changed mid-game (they take effect at the next
+- Workshop (user-created) items can't be placed or moved during a co-op game (you get a message); workshop room templates with such items are not synced yet.
+- Not synced or only partly: sandbox settings changed mid-game (they take effect at the next
   load, which every player then shares), and a few rare DLC details. Full list: [FEATURES.md](../FEATURES.md).
 - Copies resync now and then (a few seconds, with a notice): a few per long session are normal; many in a row are a bug.
 - Long sessions: item drift was fixed in 0.11.1 but not yet confirmed in a full marathon in the real game.

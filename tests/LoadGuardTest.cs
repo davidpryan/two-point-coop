@@ -30,6 +30,9 @@ static class LoadGuardTest
         Check(LoadGuard.BlocksSandboxApply(true, true), "client (saves blocked) applying settings to the host's loaded sandbox: refused");
         Check(!LoadGuard.BlocksSandboxApply(true, false), "client editing another, not loaded, sandbox: passes (its own data)");
         Check(!LoadGuard.BlocksSandboxApply(false, true), "host or solo applying to its own loaded sandbox: passes (the host's change resyncs clients)");
+        Check(LoadGuard.BlocksWorkshopItem(true, true), "a workshop item placed or moved in a session: refused (no other copy can build it)");
+        Check(!LoadGuard.BlocksWorkshopItem(false, true), "a workshop item in solo play: passes");
+        Check(!LoadGuard.BlocksWorkshopItem(true, false), "a normal item in a session: passes");
     }
 
     static void MapLaunch()

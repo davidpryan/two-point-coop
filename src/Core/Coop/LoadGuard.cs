@@ -11,6 +11,16 @@ namespace TwoPointCoop.Core.Coop
         public const string LeaveFirst = "Leave the co-op game first (co-op window)";
         /// <summary>The toast a client gets when it applies changed sandbox settings to the host's sandbox (town map, sandbox menu).</summary>
         public const string HostOwnsSandbox = "Only the host can change this sandbox's settings";
+        /// <summary>The toast when a player places or moves a workshop (user-created) item in a session (sweep 18, S18-1).</summary>
+        public const string NoWorkshopItems = "Workshop items can't be placed or moved in co-op";
+
+        /// <summary>A workshop item has no definition name on the wire, so no other copy can build it: placed or moved in a session it
+        /// existed on one copy only (the host's resynced every client; a client's stayed local until a resync took it away). Refused
+        /// on every copy while a session runs; solo play is unchanged.</summary>
+        public static bool BlocksWorkshopItem(bool inSession, bool isWorkshopItem)
+        {
+            return inSession && isWorkshopItem;
+        }
 
         /// <summary>Applying sandbox settings is refused when they are the loaded (host's) sandbox's and this copy's saves are blocked:
         /// SandboxMenu.ApplyAndSaveSettings writes the settings file into this player's sandbox saves and SandboxSettings.Apply changes

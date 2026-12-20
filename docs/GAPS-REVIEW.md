@@ -358,3 +358,11 @@ world.rooms/items/hospital-items/itemhash/research/plots/loans/roomsettings/elec
 | S17-2 | Finished qualifications per staff member were in no key (courses end by the host's `squal`, hires bring theirs). | Fixed: `slow.quals` (complete qualifications by staff NetId; courses in progress, leaving staff and the held hire left out). |
 | S17-3 | Left out on purpose, unchanged: policies, prices, cosmetics (optimistic), balance, day, stats, marketing campaigns (end on each copy's clock), kudosh (host state, compared by the bot). | No change. |
 
+## Sweep 18 (2026-12-20, item and staff paths outside the definition registry, [IL] + Core tests)
+
+| # | Finding | Status |
+|---|---|---|
+| S18-1 | Workshop items (`RoomItemDefinitionUGC`, not a `RoomItemDefinition`) went straight past `Bridge_PlaceItem` (its `def == null` early return): placed or moved natively with no action on either role. A host's item existed only on the host until a resync; a client's only on that client until a resync removed it. | Fixed: refused in a session on every copy with the toast `LoadGuard.NoWorkshopItems` (rule `LoadGuard.BlocksWorkshopItem`, LoadGuardTest). Not PC-testable (test copies have no workshop items). |
+| S18-2 | `ApplyStaffDrop` refused only fired staff; a drop on a resigned staff member (the host's resignation decision arriving while the client carried them) teleported and interrupted the walk out. | Fixed: `IsLeaving` with the shared "already leaving" text (no restore on the optimistic client). |
+| S18-3 | Room blueprints from workshop room templates can carry workshop items; `RoomPlan.Capture` skips them, so the host's room has items the clients' does not. | Open: refusing the accept needs an in-game check of the blueprint state (PC testing is paused). Rare: workshop room templates only. |
+
