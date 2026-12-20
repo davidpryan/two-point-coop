@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital test bot: coop-races also races ward use-type settings (both players at once, and a change in flight while the host sells the ward).
 - Hospital test bot: `patient-order requeue` moves a queued patient to another room of the same type's queue, the last patient order with no test. It runs in coop-events after a second GP's office is built.
 - Hospital: workshop (user-created) items can no longer be placed or moved during a co-op game, and you get a message saying so. The other players' games can't build them, so such an item used to exist on one screen only and caused resyncs. Solo play is unchanged.
 - Hospital: dropping a staff member who has just resigned into a room is refused, as it already was for fired staff. It used to interrupt their walk out.

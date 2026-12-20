@@ -367,3 +367,25 @@ world.rooms/items/hospital-items/itemhash/research/plots/loans/roomsettings/elec
 | S18-3 | Room blueprints from workshop room templates can carry workshop items; `RoomPlan.Capture` skips them, so the host's room has items the clients' does not. | Open: refusing the accept needs an in-game check of the blueprint state (PC testing is paused). Rare: workshop room templates only. |
 | S18-4 | `PatientOrder.requeue` (drag a patient onto another room's queue) was the last patient order no scenario ran. | Test added: `patient-order requeue` (GameBridge.RequestPatientOrder, the UI's native move + `RaiseIfMoved`), coop-events after a second GP's office. Not yet run on the PC. |
 | S18-5 | FEATURES.md still listed XP/readiness as partial and resignations as in progress. | Fixed: both rows now say what the code does (`SimPromotion.cs` "rdy", `autopromote`; staff challenges, `StaffResign`). |
+
+## Sweep 19 (2026-12-20, menus outside sweep 14, hotkeys, level challenges, coverage gaps, [IL])
+
+Checked with no new finding: the 138 button/toggle handlers on the other `*Menu*` classes (StaffMenu pay-all and satisfy-pay go through
+the hooked `Staff.SetSalary`; prices through `PriceModifiers.SetModifier`; objective dismiss is `Bridge_ObjectiveDismiss`; foundation
+rename and collaborative research are the player's own metagame; collaborative and online challenge objectives live outside
+`ActiveObjectives`, so `slow.objectives` does not see them); every delete hotkey path ends in the hooked `BuildEvents.CursorDeleteObject`;
+earthquake damage is mirrored item condition and its debris is local clutter.
+
+| # | Finding | Status |
+|---|---|---|
+| S19-1 | Ward use-type settings (RoomSetting diag/treat) ran only without a race or refusal, and coop-races was not counted as a race scenario by the coverage map. | Test added: coop-races ward contest (client and host set diag at once) and race (client's treat change in flight while the host sells the ward). `tools/coverage-map.py` counts coop-races as a race scenario. Not yet run on the PC. |
+
+### What is left needs the PC
+
+Cloud review after sweeps 17 to 19 has nothing further to fix without a game. These wait for PC testing (all scenarios and steps exist):
+- Sweep 17: coop-career part (5) (`drift-objective`, one `slow.objectives` resync) and watching all runs for unplanned `slow.*` lines.
+- Sweep 18: `patient-order requeue` (coop-events), the resigned-staff drop refusal (raced only by chance in random runs).
+- Sweep 19: the coop-races ward contest and race.
+- S18-3: workshop room templates with workshop items (needs a workshop item on the test copies, and an in-game check of refusing the blueprint accept).
+- DLC-only paths (T12): need copies with the DLC.
+
