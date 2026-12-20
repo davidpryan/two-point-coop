@@ -149,6 +149,11 @@ barrier letters timeout=600
 barrier seeded timeout=300
 [client] patient-order diag choice=2 wait=30 timeout=60 critical=0
 [client] patient-order queue wait=60 timeout=90 critical=0
+# a second GP's office: the client moves a queued patient to its queue (PatientOrder requeue, a drag onto another room's queue)
+[host] build-room GPOffice auto 5 5 critical=0
+[host] wait-seconds 20
+barrier gp2 timeout=300
+[client] patient-order requeue wait=60 timeout=90 expect=either critical=0
 [host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0

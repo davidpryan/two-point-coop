@@ -249,7 +249,7 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>Test bot: a patient order the way the UI makes it (treat = the inspector button, queue = move to the front of its room
-        /// queue). Host: native + broadcast; client: request (queue: optimistic). False = nothing sent (solo, no NetId, nothing to move).</summary>
+        /// queue; requeue = move to another room of the same type's queue). Host: native + broadcast; client: request (queue: optimistic). False = nothing sent (solo, no NetId, nothing to move).</summary>
         public static bool RequestPatientOrder(Patient p, string order)
         {
             try
@@ -278,6 +278,23 @@ namespace TwoPointCoop.Mod.Bridge
                     if (room == null || room.PositionInQueue(p) <= 0) return false;
                     QueueSpot before = QueueSpot.Of(p);
                     room.AddToQueue(p, 0);
+                    QueueSpot.RaiseIfMoved(before);
+                    return true;
+                }
+                if (order == "requeue")
+                {
+                    // to another room of the same type, as dragging the patient onto that room's queue does (UI: native move, then
+                    // RaiseIfMoved sends "requeue"; optimistic on a client)
+                    Room from = p.QueuingAtRoom;
+                    if (from == null || from.Definition == null) return false;
+                    QueueSpot before = QueueSpot.Of(p);
+                    if (before.Recep != null) return false;
+                    Room to = null;
+                    foreach (Room r in Game.WorldState.AllRooms)
+                        if (!ReferenceEquals(r, from) && r.Definition != null && r.Definition._type == from.Definition._type && Instance.Nid(r) != 0) { to = r; break; }
+                    if (to == null) return false;
+                    from.RemoveFromQueue(p);
+                    to.AddToQueue(p);
                     QueueSpot.RaiseIfMoved(before);
                     return true;
                 }

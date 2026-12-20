@@ -56,7 +56,6 @@ NOTES = {
     "RoomSetting.era.pre": "era rooms (DLC)", "RoomSetting.era.med": "era rooms (DLC)", "RoomSetting.era.pres": "era rooms (DLC)",
     "DlcAction.amb": "player ambulances (DLC) and an ambulance emergency", "DlcAction.elec": "electricity panel (the EcoCity challenge starts without DLC; coop-dlc)",
     "StaffResign": "retired: nothing raises it; resignations are the host's 'resign' decision (resign step)",
-    "PatientOrder.requeue": "drag a patient to another room's queue (no bot step yet)",
 }
 SIM_ONLY_SCEN = {"coop-four.txt"}
 RACE_SCEN = {"coop-contest.txt", "coop-pairs.txt", "coop-random.txt"}   # both players act at once on the same or related objects   # runs in the simulator, not on the PC
