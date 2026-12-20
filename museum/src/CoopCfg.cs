@@ -115,6 +115,7 @@ namespace TpmCoop
             if (kv.TryGetValue("upnp", out v)) c.Upnp = Flag(v);
             if (kv.TryGetValue("steam", out v)) c.Steam = Flag(v);
             if (kv.TryGetValue("digest_counts", out v)) DigestCounts.Enabled = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
+            if (kv.TryGetValue("digest_slow", out v)) DigestCounts.Slow = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             if (kv.TryGetValue("autotest", out v)) c.Autotest = v;
             c.Mute = c.Autotest.Length > 0;
             if (kv.TryGetValue("mute", out v)) c.Mute = Flag(v);
