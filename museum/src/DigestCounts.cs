@@ -36,7 +36,9 @@ namespace TpmCoop
         /// (exped.stage/complete, objective.add), so a lost or refused decision left the copies apart for good with no digest key
         /// noticing (the bot-only key exped). Each copy applies these a little apart, so Core counts a difference only once it has
         /// lasted SessionOptions.SlowKeySeconds (30 s), and stops resyncing for a key a resync did not fix (each player's own
-        /// career data, say). Keys: slow.exped (POI id:stage per expedition), slow.objectives (active/ended objective counts).
+        /// career data, say). Keys: slow.exped (POI id:stage per expedition), slow.objectives (active/ended objective counts),
+        /// slow.sci (science material id:amount: ScienceMaterialManager.ModifyAmount runs from expedition rewards, workshop projects
+        /// and mulching on each copy; mulching is not a synced action, so a client's own mulch left its materials apart).
         /// Not staff levels: XP still accrues on every copy (Lvl_Up only reports the host's), so a client can level up on its own
         /// clock and a key would resync for it; the bot's staff.lv compare covers the decision instead.</summary>
         static void SlowKeys()
@@ -52,6 +54,14 @@ namespace TpmCoop
                 }
                 parts.Sort(StringComparer.Ordinal);
                 _cache["slow.exped"] = parts.Count == 0 ? "-" : string.Join(",", parts.ToArray());
+            }
+            var sci = ScienceMaterialManager.Instance;
+            if (sci != null && sci._materials != null)
+            {
+                var parts = new List<string>();
+                foreach (var kv in sci._materials) parts.Add(kv.Key._id.ToString(Inv) + ":" + kv.Value.Amount.ToString(Inv));
+                parts.Sort(StringComparer.Ordinal);
+                _cache["slow.sci"] = parts.Count == 0 ? "-" : string.Join(",", parts.ToArray());
             }
             var lo = LevelObjectivesManager.Instance;
             if (lo != null)
