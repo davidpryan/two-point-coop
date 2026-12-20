@@ -334,7 +334,7 @@ namespace TpmCoop
     {
         static void Postfix()
         {
-            try { Sys.ResetCounters(); Research.ResetForeign(); StaffSync.ResetHires(); DigestCounts.Invalidate(); }
+            try { Sys.ResetCounters(); Research.ResetForeign(); StaffSync.ResetHires(); Expeditions.Reset(); Rides.Reset(); DigestCounts.Invalidate(); }
             catch (Exception ex) { CoopPlugin.Error("level load reset", ex); }
         }
     }

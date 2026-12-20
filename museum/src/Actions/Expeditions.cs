@@ -259,6 +259,17 @@ namespace TpmCoop
         internal static readonly HashSet<long> RanLocally = new HashSet<long>();
         internal static readonly Dictionary<long, long> LastDilemma = new Dictionary<long, long>();
 
+        /// <summary>A level load (a new level, a join or a resync): everything above is keyed by POI definition id, which is the
+        /// same in every level and save, so without this a completion held for the old level (its Expedition object gone with
+        /// that level), a stashed Complete event, a host seed or a "ran locally" mark carried over and met the next expedition to
+        /// the same POI: the stale event would be raised, the next host dilemma or reward skipped as "picked locally", or an old
+        /// seed used for a new outcome. After a load the copy holds the host's own save, so nothing here is still owed.</summary>
+        internal static void Reset()
+        {
+            HeldComplete.Clear(); _completeSeed.Clear(); _queued.Clear(); ReplayingComplete = false;
+            _dilemmaSeed.Clear(); _rewardSeed.Clear(); _dilemmaId.Clear(); RanLocally.Clear(); LastDilemma.Clear();
+        }
+
         /// <summary>Client: the host's expedition moved to a new stage (Exp_Stage). Run AW: each copy moved its own expedition on
         /// (staff boarding, travel) and they split: the host's stayed Loading while the client's flew and came back. Clients now
         /// only move an expedition when the host does.</summary>

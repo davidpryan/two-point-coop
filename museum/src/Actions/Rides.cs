@@ -124,6 +124,8 @@ namespace TpmCoop
         // ---- money for a client's session
 
         static readonly Dictionary<long, int> _costAtStart = new Dictionary<long, int>();
+        /// <summary>A level load: track edits open in the old level never end here (their station ids may be reused).</summary>
+        internal static void Reset() { _costAtStart.Clear(); }
 
         static int Cost(GameItemInstance station)
         {
