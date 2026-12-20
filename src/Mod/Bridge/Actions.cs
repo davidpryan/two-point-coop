@@ -1117,7 +1117,10 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             Staff s = Find<Staff>(a.Get("staff"));
             if (s == null) { refuse = "unknown staff " + a.Get("staff"); return false; }
-            if (s.HasBeenFired()) { refuse = "staff member is gone"; return false; }
+            // fired or resigned: walking out (a resignation is the host's decision, so every copy agrees at this point in the stream).
+            // A drop teleported and interrupted a resigned staff member's walk out (sweep 18, S18-2); same text as the other leaving refusals,
+            // so the optimistic client puts nothing back (RestorePolicy)
+            if (IsLeaving(s)) { refuse = "that staff member is already leaving"; return false; }
             // the host's player is carrying that staff member: its own drop decides (a job given while on the cursor would be dropped again)
             if (Role == Core.Coop.Role.Host && s.GetComponent<StaffPickedUpState>() != null) { refuse = "the host is moving that staff member"; return false; }
             Vector3 pos = Inv.V(a.Get("pos"));

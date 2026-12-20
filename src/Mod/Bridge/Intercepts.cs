@@ -262,6 +262,13 @@ namespace TwoPointCoop.Mod.Bridge
                 var fp = Refl.Get(__instance, "_floorPlan") as FloorPlan;
                 var item = Refl.Get(__instance, "_roomItem") as RoomItem;
                 if (fp == null || item == null || fp is BlueprintFloorPlan || item is LandscapeRoomItem) return true;
+                // a workshop item (RoomItemDefinitionUGC) has no definition name: no other copy could build it (sweep 18, S18-1)
+                if (LoadGuard.BlocksWorkshopItem(true, item.Definition is RoomItemDefinitionUGC))
+                {
+                    Log.Write("BRIDGE place refused: workshop item");
+                    try { CoopUi.Toast(LoadGuard.NoWorkshopItems, ToastKind.Warn); } catch (Exception) { }
+                    __result = false; return false;
+                }
                 var def = item.Definition as RoomItemDefinition; if (def == null || def.ItemType == RoomItemDefinition.Type.Landscape) return true;
                 var b = GameBridge.Instance;
                 int rid = b.Nid(fp.OwningRoom);
