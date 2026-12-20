@@ -58,7 +58,7 @@ NOTES = {
     "StaffResign": "retired: nothing raises it; resignations are the host's 'resign' decision (resign step)",
 }
 SIM_ONLY_SCEN = {"coop-four.txt"}
-RACE_SCEN = {"coop-contest.txt", "coop-pairs.txt", "coop-random.txt"}   # both players act at once on the same or related objects   # runs in the simulator, not on the PC
+RACE_SCEN = {"coop-contest.txt", "coop-pairs.txt", "coop-random.txt", "coop-races.txt"}   # both players act at once on the same or related objects   # runs in the simulator, not on the PC
 
 def kinds():
     t = open(os.path.join(ROOT, "src/Core/Coop/Contract.cs")).read()
