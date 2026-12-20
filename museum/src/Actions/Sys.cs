@@ -102,6 +102,7 @@ namespace TpmCoop
             Rides.Depth = 0;
             Decor.Depth = 0;
             Echo.Clear();
+            _pending.Clear();   // a throttled slider value from the old level must not go out after the load (it names old ids)
             MuseumSystems.ObjectiveDispatch = false;
         }
 
