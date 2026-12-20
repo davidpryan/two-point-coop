@@ -29,6 +29,39 @@ namespace TpmCoop
         /// <summary>coop.cfg digest_counts (default on).</summary>
         public static bool Enabled = true;
 
+        /// <summary>coop.cfg digest_slow (default on): the slow.* keys below.</summary>
+        public static bool Slow = true;
+
+        /// <summary>"slow.*" keys (Core SlowKeys.cs): host-decided progress that only reaches a client through a decision
+        /// (exped.stage/complete, objective.add), so a lost or refused decision left the copies apart for good with no digest key
+        /// noticing (the bot-only key exped). Each copy applies these a little apart, so Core counts a difference only once it has
+        /// lasted SessionOptions.SlowKeySeconds (30 s), and stops resyncing for a key a resync did not fix (each player's own
+        /// career data, say). Keys: slow.exped (POI id:stage per expedition), slow.objectives (active/ended objective counts).
+        /// Not staff levels: XP still accrues on every copy (Lvl_Up only reports the host's), so a client can level up on its own
+        /// clock and a key would resync for it; the bot's staff.lv compare covers the decision instead.</summary>
+        static void SlowKeys()
+        {
+            var em = ExpeditionManager.Instance;
+            if (em != null && em._expeditions != null)
+            {
+                var parts = new List<string>();
+                foreach (var kv in em._expeditions)
+                {
+                    var e = kv.Value;
+                    if (e != null) parts.Add((e.POI != null ? e.POI.ID : 0).ToString(Inv) + ":" + e.Stage);
+                }
+                parts.Sort(StringComparer.Ordinal);
+                _cache["slow.exped"] = parts.Count == 0 ? "-" : string.Join(",", parts.ToArray());
+            }
+            var lo = LevelObjectivesManager.Instance;
+            if (lo != null)
+            {
+                int act = lo._objectives != null ? lo._objectives.Count : 0, ended = lo._savedEndedObjectives != null ? lo._savedEndedObjectives.Count : 0;
+                _cache["slow.objectives"] = act.ToString(Inv) + "/" + ended.ToString(Inv);
+            }
+        }
+
+
         public static void Invalidate() { _dirty = true; }
 
         static float _dumpAt = -100f;
@@ -187,6 +220,7 @@ namespace TpmCoop
                 _cache["n.research"] = Research.ActiveCount().ToString(Inv);
             }
             catch (Exception ex) { if (_errors++ < 3) CoopPlugin.Error("digest counts", ex); }
+            if (Slow) try { SlowKeys(); } catch (Exception ex) { if (_errors++ < 3) CoopPlugin.Error("digest slow keys", ex); }
         }
     }
 }

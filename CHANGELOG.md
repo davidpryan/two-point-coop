@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Museum: a player whose expeditions or level objectives end up different from the host's is now resynced automatically, once the difference has lasted 30 seconds. Before, nothing noticed.
+
 ## Hospital 0.14.66
 
 - Hospital: a player whose game ends up with different level objectives from the host's, or different finished staff courses, is now resynced automatically. Before, nothing noticed (seen in a test run on a career level, where the second player stayed an objective behind). Each player's game creates objectives in its own time, so a difference counts only once it has lasted 30 seconds. If a resync doesn't clear it, the game says so once and doesn't keep resyncing.
