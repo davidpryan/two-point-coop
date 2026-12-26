@@ -125,6 +125,17 @@ namespace TpmCoop
             {
                 var p = Path.Combine(root, "version.txt");
                 if (File.Exists(p)) return File.ReadAllText(p).Trim();
+                // Mac: the game's files are inside TPM.app [guess: version.txt is in one of these; the app's own version otherwise].
+                string data = Paths.GameDataPath;   // TPM.app/Contents/Resources/Data
+                if (data != null && data.Replace('\\', '/').EndsWith(".app/Contents/Resources/Data", StringComparison.Ordinal))
+                {
+                    string contents = Path.GetDirectoryName(Path.GetDirectoryName(data));
+                    foreach (string d in new[] { data, Path.GetDirectoryName(data), contents, Path.Combine(contents, "MacOS") })
+                        if (File.Exists(Path.Combine(d, "version.txt"))) return File.ReadAllText(Path.Combine(d, "version.txt")).Trim();
+                    var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(Path.Combine(contents, "Info.plist")),
+                        "<key>CFBundleShortVersionString</key>\\s*<string>([^<]+)</string>");
+                    if (m.Success) return m.Groups[1].Value.Trim();
+                }
             }
             catch (Exception) { }
             return "unknown";

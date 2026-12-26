@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds BepInEx 6 (IL2CPP, macOS x64) with the fix that lets it start inside a Mac app (mac/bepinex/macos-bundle-paths.patch).
+# Builds BepInEx 6 (IL2CPP, macOS x64) with the fix that lets it start inside a Mac app (mac/bepinex/*.patch).
 # Same sources as the be.793 that Museum uses on Windows. Needs git, the .NET 8 SDK, unzip, zip and nuget.bepinex.dev, so CI runs it.
 #
 #   tools/build-mac-bepinex.sh <new out dir>
@@ -7,7 +7,8 @@
 #       -> <out>/BepInEx-Museum-macos-x64-unpatched.zip   only with WITH_UNPATCHED=1: without the fix, for the test
 #       -> <out>/refs/                                    reference DLLs the loader test uses in place of the game's
 # It deletes nothing: the out dir must not exist yet, and its work stays in a new temporary folder.
-# Upstream: BepInEx pull request 1407 (issue 1373). Drop the patch once a BepInEx build has it.
+# macos-bundle-paths.patch is BepInEx pull request 1407 (issue 1373); macos-detect.patch is ours: .NET reports macOS as "Unix",
+# which BepInEx took for Linux. Drop each once a BepInEx build has it.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:?usage: build-mac-bepinex.sh <new out dir>}"
@@ -40,7 +41,7 @@ pack() {   # pack <source folder> <zip name>: compile it and lay it out as the o
   echo "$OUT/$2"
 }
 cp -R "$W/src" "$W/fixed"
-git -C "$W/fixed" apply "$ROOT/mac/bepinex/macos-bundle-paths.patch"
+git -C "$W/fixed" apply "$ROOT/mac/bepinex/"*.patch
 pack "$W/fixed" BepInEx-Museum-macos-x64.zip
 if [ "${WITH_UNPATCHED:-0}" = 1 ]; then pack "$W/src" BepInEx-Museum-macos-x64-unpatched.zip; fi
 

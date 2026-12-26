@@ -1,0 +1,23 @@
+diff --git a/BepInEx.Preloader.Core/PlatformUtils.cs b/BepInEx.Preloader.Core/PlatformUtils.cs
+index 917a7a8..7425d3a 100644
+--- a/BepInEx.Preloader.Core/PlatformUtils.cs
++++ b/BepInEx.Preloader.Core/PlatformUtils.cs
+@@ -54,14 +54,16 @@ internal static class PlatformUtils
+ 
+         if (platID.Contains("win"))
+             current = Platform.Windows;
+-        else if (platID.Contains("mac") || platID.Contains("osx"))
++        else if (platID.Contains("mac") || platID.Contains("osx")
++                 // .NET calls macOS "Unix", which would be taken for Linux below.
++                 || (platID.Contains("unix") && File.Exists("/System/Library/CoreServices/SystemVersion.plist")))
+             current = Platform.MacOS;
+         else if (platID.Contains("lin") || platID.Contains("unix"))
+             current = Platform.Linux;
+ 
+         if (current.Is(Platform.Linux) && Directory.Exists("/data") && File.Exists("/system/build.prop"))
+             current = Platform.Android;
+-        else if (current.Is(Platform.Unix) && Directory.Exists("/System/Library/AccessibilityBundles"))
++        else if (current.Is(Platform.Unix) && !current.Is(Platform.MacOS) && Directory.Exists("/System/Library/AccessibilityBundles"))
+             current = Platform.iOS;
+ 
+         if (current.Is(Platform.Windows))
