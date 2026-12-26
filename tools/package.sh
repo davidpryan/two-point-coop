@@ -113,7 +113,10 @@ src, out = sys.argv[1], sys.argv[2]
 files = sorted(os.path.relpath(os.path.join(d, f), src).replace(os.sep, "/") for d, _, fs in os.walk(src) for f in fs)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for f in files:
-        z.write(os.path.join(src, f), f)   # keeps the executable bit, which the Mac installer needs
+        i = zipfile.ZipInfo(f, (2020, 1, 1, 0, 0, 0)); i.compress_type = zipfile.ZIP_DEFLATED; i.create_system = 3
+        # The Mac installer needs the executable bit, which Windows does not keep on disk.
+        i.external_attr = (0o100755 if f.endswith((".command", ".sh")) else 0o100644) << 16
+        with open(os.path.join(src, f), "rb") as r: z.writestr(i, r.read())
 PY
 fi
 SUMS="$DIST/SHA256SUMS.txt"; touch "$SUMS"
