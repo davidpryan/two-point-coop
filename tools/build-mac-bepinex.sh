@@ -48,7 +48,7 @@ if [ "${WITH_UNPATCHED:-0}" = 1 ]; then pack "$W/src" BepInEx-Museum-macos-x64-u
 mkdir -p "$OUT/refs" "$W/gd/BepInEx/interop"
 cp "$W/fixed/Runtimes/Unity/BepInEx.Unity.IL2CPP/lib/"*.dll "$OUT/refs/"
 cp "$(find ~/.nuget/packages/il2cppinterop.referencelibs -name Il2Cppmscorlib.dll | head -1)" "$OUT/refs/"
-# The preload fix the Museum mod already ships, and a plugin that only reports that it was loaded.
+# The Museum mod's preload fix, and a plugin that only reports that it was loaded.
 cp -R "$W/fixed-dist/BepInEx/core" "$W/gd/BepInEx/core"; cp "$OUT/refs/"*.dll "$W/gd/BepInEx/interop/"
 dotnet build "$ROOT/museum/hello/Patcher" -c Release -nologo -v q -p:GameDir="$W/gd" -o "$OUT/refs/patcher"
 dotnet build "$ROOT/tests/mac/fake-il2cpp/Probe" -c Release -nologo -v q -p:GameDir="$W/gd" -o "$OUT/refs/probe"
