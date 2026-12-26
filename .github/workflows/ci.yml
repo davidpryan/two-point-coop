@@ -126,3 +126,17 @@ jobs:
         run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
       - name: Load a plugin in a pretend IL2CPP game
         run: tests/mac/museum-loader-test.sh out
+
+  hook-probe:
+    name: Hook probe (macOS)
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+          echo 'volatile int one = 1; __attribute__((noinline)) int target(void) { int s = 0; for (int i = 0; i < 10; i++) s += one; return s == 10 ? 1 : s; }' > t.c
+          clang -O1 -arch x86_64 -dynamiclib -o t.dylib t.c
+          clang -arch x86_64 -o probe tests/mac/hook-probe/probe.c
+          uname -a; sw_vers
+          for h in 0 1 2; do for w in 0 1; do ./probe $h $w ./t.dylib || echo "  exit $?"; done; done
