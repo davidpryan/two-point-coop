@@ -175,7 +175,7 @@ namespace TpmCoop
             var opt = new SessionOptions
             {
                 PlayerKey = steam ? Steam.MyKey() : "",
-                Name = name, ModVersion = FakeVersion ?? CoopPlugin.Version, Log = l => { CoopPlugin.Say(l); if (_cfg.TraceHits) Testing.Bot.Trace(l); }, Os = "Windows",
+                Name = name, ModVersion = FakeVersion ?? CoopPlugin.Version, Log = l => { CoopPlugin.Say(l); if (_cfg.TraceHits) Testing.Bot.Trace(l); }, Os = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? "mac" : "windows",
                 MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
             };
             var s = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Now);

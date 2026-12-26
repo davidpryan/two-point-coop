@@ -137,7 +137,7 @@ namespace TwoPointCoop.Shared
             var opt = new SessionOptions
             {
                 PlayerKey = steam ? Steam.MyKey() : "",
-                Name = name, ModVersion = _modVersion, Log = CoopLog.Say, Os = "Windows",
+                Name = name, ModVersion = _modVersion, Log = CoopLog.Say, Os = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? "mac" : "windows",
                 MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
             };
             var link = _startLink(host, t, opt, _clock);

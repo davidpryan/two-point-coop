@@ -1,0 +1,56 @@
+diff --git a/BepInEx.Core/Paths.cs b/BepInEx.Core/Paths.cs
+index 5fbbc98..f46c0fb 100644
+--- a/BepInEx.Core/Paths.cs
++++ b/BepInEx.Core/Paths.cs
+@@ -124,6 +124,9 @@ public static class Paths
+             GameDataPath = Path.Combine(GameRootPath, $"{ProcessName}_Data");
+             if (!Directory.Exists(GameDataPath))
+                 GameDataPath = Path.Combine(GameRootPath, "Data");
++            // macOS keeps data inside the app bundle.
++            if (!Directory.Exists(GameDataPath) && PlatformHelper.Is(Platform.MacOS))
++                GameDataPath = Utility.CombinePaths(Utility.ParentDirectory(executablePath, 2), "Resources", "Data");
+         }
+ 
+         if (string.IsNullOrEmpty(GameDataPath) || !Directory.Exists(GameDataPath))
+diff --git a/Runtimes/Unity/BepInEx.Unity.IL2CPP/IL2CPPChainloader.cs b/Runtimes/Unity/BepInEx.Unity.IL2CPP/IL2CPPChainloader.cs
+index 5fcdb35..0d938fb 100644
+--- a/Runtimes/Unity/BepInEx.Unity.IL2CPP/IL2CPPChainloader.cs
++++ b/Runtimes/Unity/BepInEx.Unity.IL2CPP/IL2CPPChainloader.cs
+@@ -58,7 +58,9 @@ public class IL2CPPChainloader : BaseChainloader<BasePlugin>
+         base.Initialize(gameExePath);
+         Instance = this;
+ 
+-        if (!NativeLibrary.TryLoad("GameAssembly", typeof(IL2CPPChainloader).Assembly, null, out var il2CppHandle))
++        // Fallback: macOS bundles are off the search path.
++        if (!NativeLibrary.TryLoad("GameAssembly", typeof(IL2CPPChainloader).Assembly, null, out var il2CppHandle)
++            && !NativeLibrary.TryLoad(Il2CppInteropManager.GameAssemblyPath, out il2CppHandle))
+         {
+             Logger.Log(LogLevel.Fatal,
+                        "Could not locate Il2Cpp game assembly (GameAssembly.dll, UserAssembly.dll or libil2cpp.so). The game might be obfuscated or use a yet unsupported build of Unity.");
+diff --git a/Runtimes/Unity/BepInEx.Unity.IL2CPP/Il2CppInteropManager.cs b/Runtimes/Unity/BepInEx.Unity.IL2CPP/Il2CppInteropManager.cs
+index fe9de89..315afd4 100644
+--- a/Runtimes/Unity/BepInEx.Unity.IL2CPP/Il2CppInteropManager.cs
++++ b/Runtimes/Unity/BepInEx.Unity.IL2CPP/Il2CppInteropManager.cs
+@@ -119,8 +119,20 @@ internal static partial class Il2CppInteropManager
+     private static bool initialized;
+ 
+     public static string GameAssemblyPath => Environment.GetEnvironmentVariable("BEPINEX_GAME_ASSEMBLY_PATH") ??
+-                                             Path.Combine(Paths.GameRootPath,
+-                                                          "GameAssembly." + PlatformHelper.LibrarySuffix);
++                                             DefaultGameAssemblyPath;
++
++    private static string DefaultGameAssemblyPath
++    {
++        get
++        {
++            var fileName = "GameAssembly." + PlatformHelper.LibrarySuffix;
++            var path = Path.Combine(Paths.GameRootPath, fileName);
++            // macOS bundles libraries in Contents/Frameworks.
++            if (!File.Exists(path) && PlatformHelper.Is(Platform.MacOS))
++                path = Path.Combine(Utility.ParentDirectory(Paths.ExecutablePath, 2), "Frameworks", fileName);
++            return path;
++        }
++    }
+ 
+     private static string HashPath => Path.Combine(IL2CPPInteropAssemblyPath, "assembly-hash.txt");
+ 

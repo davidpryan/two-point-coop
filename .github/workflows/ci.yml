@@ -93,3 +93,36 @@ jobs:
           dotnet-version: 8.0.x
       - name: Build src/Core for net6 / latest C# / NOSTEAM
         run: dotnet build tools/ci/CoreNet6.csproj -c Release
+
+  mac-museum-loader-build:
+    name: Museum mod loader for Mac (build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build BepInEx 6 with the Mac fix
+        run: WITH_UNPATCHED=1 tools/build-mac-bepinex.sh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-museum-loader
+          path: out
+          retention-days: 14
+
+  mac-museum-loader-test:
+    name: Museum mod loader (macOS)
+    needs: mac-museum-loader-build
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-museum-loader
+          path: out
+      - name: Rosetta
+        run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+      - name: Load a plugin in a pretend IL2CPP game
+        run: tests/mac/museum-loader-test.sh out
