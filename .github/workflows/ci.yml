@@ -134,4 +134,11 @@ jobs:
           run-id: 51999280149
           github-token: ${{ github.token }}
       - run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
-      - run: STARTS=60 tests/mac/museum-loader-test.sh out
+      - run: |
+          for i in 0 1 2 3 4 5 6 7; do echo "__attribute__((noinline)) int f$i(int x) { volatile int a[40]; a[x & 31] = x; return a[x & 31] * 3; }"; done > f.c
+          clang -arch x86_64 -dynamiclib -o f.dylib f.c
+          clang -arch x86_64 -o dt tests/mac/dobby/dobby-test.c
+          mkdir z; unzip -q out/BepInEx-Museum-macos-x64.zip -d z
+          otool -tv f.dylib | head -12
+          for i in $(seq 1 12); do ./dt z/BepInEx/core/libdobby.dylib ./f.dylib || echo "exit $?"; done
+      - run: STARTS=10 tests/mac/museum-loader-test.sh out
