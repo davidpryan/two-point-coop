@@ -54,6 +54,33 @@ jobs:
           diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example tools/install-bepinex-player.ps1) /tmp/m.txt
           diff -u <(printf '%s\n' BepInEx/plugins/TpcCoop/TpcCoop.dll README-coop.txt coop.cfg.example) /tmp/c.txt
           (cd "$DIST" && sha256sum -c SHA256SUMS.txt)
+      - name: Mac package (placeholder DLLs, real BepInEx checked by SHA-256)
+        run: |
+          mkdir -p /tmp/fake/mac
+          touch /tmp/fake/mac/UnityModManager.dll /tmp/fake/mac/TwoPointCoopLoader.dll
+          curl -fsSL -o /tmp/bepinex.zip https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_macos_universal_5.4.23.5.zip
+          DIST=/tmp/mac tools/package.sh hospital-mac /tmp/bepinex.zip /tmp/fake
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-installer-test
+          path: /tmp/mac/*-Mac.zip
+          retention-days: 1
+
+  mac-installer:
+    name: Mac installer (macOS)
+    needs: core-tests
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-installer-test
+          path: pkg
+      - name: Rosetta (the game is an Intel program)
+        run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+      - name: Install, start, uninstall against a pretend game
+        run: tests/mac/install-test.sh pkg/*-Mac.zip
 
   museum-core:
     name: Core as the Museum plugin builds it (.NET)

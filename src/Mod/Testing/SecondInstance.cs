@@ -27,10 +27,15 @@ namespace TwoPointCoop.Mod.Testing
         public const string FlagFile = "coop-test.flag";
         static bool _allowNoSteam;
 
-        /// <summary>The game folder: the parent of TPH_Data.</summary>
+        /// <summary>The game folder: the parent of TPH_Data. On a Mac dataPath is TPH.app/Contents, so it is the folder holding TPH.app.</summary>
         public static string GameFolder()
         {
-            try { return Path.GetDirectoryName(Application.dataPath); } catch { return null; }
+            try
+            {
+                string dir = Path.GetDirectoryName(Application.dataPath);
+                return Application.platform == RuntimePlatform.OSXPlayer ? Path.GetDirectoryName(dir) : dir;
+            }
+            catch { return null; }
         }
 
         public static bool FlagPresent(string gameFolder)

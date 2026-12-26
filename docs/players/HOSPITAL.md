@@ -10,7 +10,7 @@ Mod version: see [CHANGELOG.md](../../CHANGELOG.md). Problems: [TROUBLESHOOTING.
 - **The same DLC as the host.** If the host has a DLC turned on and you do not (or the other way round), the host turns you away and says which one.
 - **Unity Mod Manager** (once per computer).
 - **The same co-op mod version as the host**: `TwoPointCoop-<version>-Windows.zip`. Any other version is refused at join.
-- Windows. The mod has only been run on Windows.
+- Windows, or a Mac with the experimental Mac package ([below](#on-a-mac-experimental)). The mod has only been run on Windows so far.
 
 ## Install
 
@@ -30,6 +30,16 @@ Unity Mod Manager only adds files to the game folder; it does not change game fi
 2. Start the game. In the Unity Mod Manager window (Ctrl+F10 in game) the mod shows a green light and "Status: ...". If it says REFUSED, see Troubleshooting.
 
 To update, install the new zip the same way; it replaces the old one. To uninstall, remove it in the Mods tab (or delete `Mods\TwoPointCoop`).
+
+### On a Mac (experimental)
+
+Not yet run on a real Mac. Unity Mod Manager is not needed; `TwoPointCoop-<version>-Mac.zip` brings its own mod loader (BepInEx 5).
+
+1. Unzip it and open **Install Two Point Co-op.command**. macOS blocks it the first time: open System Settings > Privacy & Security, press **Open Anyway**, and confirm.
+2. Open **Two Point Hospital Co-op** from the Applications folder in your home folder. If Steam starts the game without the mod, a message gives you one line to paste into the game's Launch Options.
+3. In the game, click **Co-op** on the main menu or press F8 (Fn+F8 on most Mac keyboards).
+
+**Uninstall Two Point Co-op.command** removes it. Everyone still needs the same mod version. Macs with macOS 28 or later may not run the game at all, because it is an Intel program and Apple is ending most Rosetta support.
 
 ## Play
 
