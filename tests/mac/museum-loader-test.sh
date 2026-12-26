@@ -37,6 +37,7 @@ game fixed BepInEx-Museum-macos-x64.zip
 ok "BepInEx started" "[ -s '$G/BepInEx/LogOutput.log' ]"
 ok "Unity version found inside the app" "grep -q 'Running under Unity 6000.0.63' '$G/BepInEx/LogOutput.log'"
 ok "native hook on il2cpp_runtime_invoke" "grep -q 'Runtime invoke patched' '$G/BepInEx/LogOutput.log'"
+ok "the hook takes effect, and comes off again" "grep -q 'Runtime invoke unpatched' '$G/BepInEx/LogOutput.log'"
 ok "plugin loaded with the right folders" "grep -qx 'root=$G' '$G/BepInEx/probe.txt' && grep -qx 'data=$C/Resources/Data' '$G/BepInEx/probe.txt'"
 ok "the game's own calls still run, during and after the hook" "grep -q 'invoke 2 Internal_ActiveSceneChanged' '$T/fixed.log' && grep -q 'game done Update' '$T/fixed.log' && grep -qx 'exit 0' '$T/fixed.log'"
 if [ -f "$B/BepInEx-Museum-macos-x64-unpatched.zip" ]; then
