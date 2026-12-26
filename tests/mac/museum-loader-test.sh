@@ -26,7 +26,7 @@ game() {   # game <folder> <loader zip>
   # Stand-ins for the files BepInEx would generate from the real game.
   mkdir -p "$G/BepInEx/interop" "$G/BepInEx/config"; cp "$B/refs/"*.dll "$G/BepInEx/interop/"
   # Unity's log hook is off: it needs the game's real classes (and the Museum mod's preload fix skips it anyway).
-  printf '[IL2CPP]\nUpdateInteropAssemblies = false\n[Logging]\nUnityLogListening = false\n[Logging.Disk]\nLogLevels = All\nInstantFlushing = true\n' > "$G/BepInEx/config/BepInEx.cfg"
+  printf '[IL2CPP]\nUpdateInteropAssemblies = false\n[Logging]\nUnityLogListening = false\n[Logging.Disk]\nLogLevels = All\n' > "$G/BepInEx/config/BepInEx.cfg"
   cp "$B/refs/probe/LoaderProbe.dll" "$G/BepInEx/plugins/"
   "$G/start-coop.sh" > "$T/$1.log" 2>&1; echo "exit $?" >> "$T/$1.log"
   echo "--- $1"; cat "$T/$1.log"; cat "$G/BepInEx/LogOutput.log" "$C/MacOS/"preloader_*.log 2>/dev/null
