@@ -33,6 +33,15 @@ game() {   # game <folder> <loader zip>
   echo "---"
 }
 
+# The hook library by itself: 64 functions, as a mod hooks many.
+echo "--- hook library"
+for i in $(seq 0 63); do echo "__attribute__((noinline)) int f$i(int x) { volatile int a[40]; a[x & 31] = x; return a[x & 31] * 3; }"; done > "$T/f.c"
+clang -arch x86_64 -dynamiclib -o "$T/f.dylib" "$T/f.c" && clang -arch x86_64 -o "$T/dobby-test" "$HERE/dobby/dobby-test.c" || exit 1
+unzip -q -j "$B/BepInEx-Museum-macos-x64.zip" BepInEx/core/libdobby.dylib -d "$T"
+i=0; while [ $i -lt 10 ]; do i=$((i+1)); "$T/dobby-test" "$T/libdobby.dylib" "$T/f.dylib" || echo "exit $?"; done > "$T/dobby.log" 2>&1
+sort "$T/dobby.log" | uniq -c | head -20
+ok "hooks and unhooks 64 functions, 10 times" "[ \$(grep -c 'dobby: 0 bad' '$T/dobby.log') = 10 ]"
+
 game fixed BepInEx-Museum-macos-x64.zip
 ok "BepInEx started" "[ -s '$G/BepInEx/LogOutput.log' ]"
 ok "Unity version found inside the app" "grep -q 'Running under Unity 6000.0.63' '$G/BepInEx/LogOutput.log'"
@@ -40,6 +49,19 @@ ok "native hook on il2cpp_runtime_invoke" "grep -q 'Runtime invoke patched' '$G/
 ok "the hook takes effect, and comes off again" "grep -q 'Runtime invoke unpatched' '$G/BepInEx/LogOutput.log'"
 ok "plugin loaded with the right folders" "grep -qx 'root=$G' '$G/BepInEx/probe.txt' && grep -qx 'data=$C/Resources/Data' '$G/BepInEx/probe.txt'"
 ok "the game's own calls still run, during and after the hook" "grep -q 'invoke 2 Internal_ActiveSceneChanged' '$T/fixed.log' && grep -q 'game done Update' '$T/fixed.log' && grep -qx 'exit 0' '$T/fixed.log'"
+# A hook can also fail now and then: start many times.
+n=${STARTS:-25} bad=0 i=0
+while [ $i -lt "$n" ]; do
+  i=$((i+1)); "$G/start-coop.sh" > "$T/again.log" 2>&1; code=$?
+  if [ $code != 0 ] || ! grep -q 'game done Update' "$T/again.log" || ! grep -q 'Runtime invoke unpatched' "$G/BepInEx/LogOutput.log"; then
+    bad=$((bad+1)); echo "start $i: exit $code"; [ $bad -gt 2 ] || { tail -4 "$T/again.log"; tail -4 "$G/BepInEx/LogOutput.log"; }
+  fi
+done
+ok "starts $n times in a row ($bad failed)" "[ $bad = 0 ]"
+if [ $bad != 0 ]; then
+  sleep 5      # macOS writes its crash reports a moment later
+  for r in $(ls -t "$HOME/Library/Logs/DiagnosticReports/"TPM*.ips 2>/dev/null | head -2); do echo "--- $r"; python3 "$HERE/crash-report.py" "$r"; done
+fi
 if [ -f "$B/BepInEx-Museum-macos-x64-unpatched.zip" ]; then
   game unpatched BepInEx-Museum-macos-x64-unpatched.zip
   ok "without the fix no plugin loads (so this test sees the bug)" "[ ! -e '$G/BepInEx/probe.txt' ]"

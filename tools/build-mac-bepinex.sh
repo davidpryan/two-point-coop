@@ -12,6 +12,7 @@
 # macos-bundle-paths.patch is BepInEx pull request 1407 (issue 1373); macos-detect.patch is ours: .NET reports macOS as "Unix",
 # which BepInEx took for Linux. Drop each once a BepInEx build has it.
 # rosetta-code-patch.patch is ours: Dobby swapped in a patched memory page, and Rosetta went on running the old code.
+# free-pages-only.patch is ours: Dobby could map its own pages over memory in use, which crashed the game.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:?usage: build-mac-bepinex.sh <new out dir>}"
