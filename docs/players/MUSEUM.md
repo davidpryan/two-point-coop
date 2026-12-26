@@ -8,7 +8,7 @@ Two to four players run one museum together. One player hosts: their game is the
 
 - **Their own copy of Two Point Museum on Steam, the same game version as the host.** The mod was built against game build 12.1.249096. A game update can break it until the mod is updated.
 - **The same DLC as the host.** The Museum mod does not check this yet; different DLC can make copies go out of step.
-- **BepInEx 6.0.0-be.793, IL2CPP, Windows x64.** Other BepInEx builds are untested. BepInEx 5 does not work with this game.
+- **BepInEx 6.0.0-be.793, IL2CPP, Windows x64** (on a Mac, the Mac package brings its own). Other BepInEx builds are untested. BepInEx 5 does not work with this game.
 - **The same co-op mod version as the host**: `TwoPointMuseumCoop-<version>-Windows.zip`.
 - **A career save** (any slot) on each joining player's copy: the host's museum is loaded inside your career. Start a career and play the first minutes once if you have never played.
 
@@ -22,6 +22,8 @@ Two to four players run one museum together. One player hosts: their game is the
 ```
 
 Drop `-DryRun` once the list looks right. Or by hand:
+
+On a Mac, see [below](#on-a-mac-experimental) instead.
 
 ### 1. BepInEx (once)
 
@@ -38,6 +40,14 @@ Drop `-DryRun` once the list looks right. Or by hand:
 3. At the main menu a **Co-op (F8)** button appears. `BepInEx\LogOutput.log` has a line `[coop] TpmCoop <version> loading`.
 
 To update, unzip the new zip over the old one. To uninstall the co-op mod, delete those two DLLs; to remove BepInEx too, delete `BepInEx\`, `winhttp.dll`, `doorstop_config.ini` and `dotnet\`.
+
+### On a Mac (experimental)
+
+Not yet run with the real game on a Mac. `TwoPointCoop-<version>-Mac.zip` has a double-click installer for Hospital and Museum; it brings its own BepInEx.
+
+1. Unzip it and open **Install Two Point Co-op.command**. macOS blocks it the first time: open System Settings > Privacy & Security, press **Open Anyway**, and confirm.
+2. Open **Two Point Museum Co-op** from the Applications folder in your home folder. The first start takes several minutes and needs the internet.
+3. Join by address. Steam invites do not work in Museum on a Mac yet.
 
 ## Play
 

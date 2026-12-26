@@ -6,7 +6,7 @@ own copy of the game. One player hosts; everyone else's actions go to the host's
 | Game | Status | Player guide | Download |
 |---|---|---|---|
 | Two Point Hospital | Works in the real game (experimental) | [HOSPITAL.md](docs/players/HOSPITAL.md) | `TwoPointCoop-<version>-Windows.zip` (Mac, untested: `-Mac.zip`) |
-| Two Point Museum | Loads in the game; full co-op not yet played (experimental) | [MUSEUM.md](docs/players/MUSEUM.md) | `TwoPointMuseumCoop-<version>-Windows.zip` |
+| Two Point Museum | Loads in the game; full co-op not yet played (experimental) | [MUSEUM.md](docs/players/MUSEUM.md) | `TwoPointMuseumCoop-<version>-Windows.zip` (Mac, untested: in `TwoPointCoop-<version>-Mac.zip`) |
 | Two Point Campus | In development, not released | [campus/README.md](campus/README.md) | - |
 
 **Before you play:** read the [known issues](docs/players/KNOWN-ISSUES.md). Problems: [troubleshooting](docs/players/TROUBLESHOOTING.md).

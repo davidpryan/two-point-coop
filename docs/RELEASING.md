@@ -27,6 +27,7 @@ Both mods need the game's DLLs, so CI cannot build them.
 - **Museum** (PC, a test copy with BepInEx run once):
   `dotnet build museum\hello\Patcher -c Release -p:GameDir=<copy>` and `dotnet build museum\src\TpmCoop.csproj -c Release -p:GameDir=<copy>`.
   Collect `TpmCoopPreloadFix.dll` and `TpmCoop.dll` in one folder.
+- **Museum's mod loader for Mac**: CI builds it on every PR and on main (artifact `mac-museum-loader`, holds `BepInEx-Museum-macos-x64.zip`); by hand on a Mac: `tools/build-mac-bepinex.sh <new dir>`. The two Museum DLLs above are the same files on both systems.
 
 ## 3. Package
 
