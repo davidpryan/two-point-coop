@@ -24,6 +24,7 @@ if [ $MAC = 0 ]; then
   stub defaults 'echo TPH'
   stub sysctl 'echo "${FAKE_ARM:-0}"'
   stub arch 'while [ $# -gt 0 ]; do case "$1" in -x86_64) shift;; -e) export "$2"; shift 2;; *) break;; esac; done; exec "$@"'
+  stub file 'echo "Mach-O ${FAKE_ARCH:-x86_64}"'
   stub codesign 'echo "codesign $*" >> "$CALLS"; case "$1" in -dv) echo "flags=${FAKE_FLAGS:-0x0(none)}" >&2;; esac'
   stub xattr 'echo "xattr $*" >> "$CALLS"'
 fi
@@ -113,12 +114,34 @@ install; ok "re-signs after Continue" "[ $? = 0 ]"
 if [ $MAC = 1 ]; then ok "no longer hardened" "! codesign -dv '$APP' 2>&1 | grep -q 'flags=.*runtime'"; "$GAME/start-coop.sh"; ok "library loads after re-signing" "grep -q 'image .*libdoorstop.dylib' '$GAME_OUT'"
 else ok "codesign called" "grep -q -- '--force --deep --sign - $APP' '$CALLS'"; export FAKE_FLAGS=; fi
 
-echo "== Museum is named, not installed"
-mkdir -p "$LIB/steamapps/common/Two Point Museum"; printf '\t"installdir"\t\t"Two Point Museum"\n' > "$LIB/steamapps/appmanifest_2185060.acf"
-install; ok "note about Museum" "grep -q 'Two Point Museum is on this Mac' '$T/log' && [ -z \"\$(ls '$LIB/steamapps/common/Two Point Museum')\" ]"
+echo "== Museum"
+MG="$LIB/steamapps/common/Two Point Museum"; MA="$MG/TPM.app"; MAPP="$HOME/Applications/Two Point Museum Co-op.app"; MEXE="$MA/Contents/MacOS/TPM"
+mkdir -p "$MA/Contents/MacOS" "$MA/Contents/Frameworks"; printf '\t"installdir"\t\t"Two Point Museum"\n' > "$LIB/steamapps/appmanifest_2185060.acf"
+cp "$EXE" "$MEXE"; sed 's/TPH/TPM/; s/test.tph/test.tpm/' "$APP/Contents/Info.plist" > "$MA/Contents/Info.plist"
+if [ $MAC = 1 ]; then
+  codesign --force --sign - "$MEXE" 2>/dev/null
+  echo 'int x;' > "$T/x.c"; clang -arch arm64 -dynamiclib -o "$MA/Contents/Frameworks/GameAssembly.dylib" "$T/x.c"
+else echo game > "$MA/Contents/Frameworks/GameAssembly.dylib"; stub defaults 'case "$2" in *TPM*) echo TPM;; *) echo TPH;; esac'; export FAKE_ARCH=arm64; fi
+install; ok "refuses a copy without an Intel build, still does Hospital" "[ $? = 1 ] && grep -q 'no Intel build' '$T/log' && grep -q 'Hospital Co-op (mod' '$T/log' && [ ! -e '$MG/BepInEx' ]"
+if [ $MAC = 1 ]; then clang -arch x86_64 -dynamiclib -o "$MA/Contents/Frameworks/GameAssembly.dylib" "$T/x.c"; else unset FAKE_ARCH; fi
+install; ok "installs both games" "[ $? = 0 ] && grep -q 'Hospital Co-op (mod' '$T/log' && grep -q 'Museum Co-op (mod' '$T/log'"
+ok "Museum files" "[ -f '$MG/BepInEx/plugins/TpmCoop/TpmCoop.dll' ] && [ -f '$MG/BepInEx/patchers/TpmCoopPreloadFix.dll' ] && [ -f '$MG/dotnet/libcoreclr.dylib' ] && [ -f '$MG/libdoorstop.dylib' ] && grep -q 'UnityLogListening = false' '$MG/BepInEx/config/BepInEx.cfg' && grep -q 'TPM.app' '$MG/coop.cfg'"
+install; ok "again, no nested folders" "[ $? = 0 ] && [ ! -e '$MG/dotnet/dotnet' ] && [ ! -e '$MG/BepInEx/core/core' ]"
+"$MG/start-coop.sh"; ok "starts Museum with its own loader and app id" "grep -qx 'target $MG/BepInEx/core/BepInEx.Unity.IL2CPP.dll' '$GAME_OUT' && grep -qx 'appid 2185060' '$GAME_OUT' && grep -q 'image .*libdoorstop.dylib' '$GAME_OUT'"
+ML="$MAPP/Contents/MacOS/launcher"
+: > "$CALLS"; FAKE_RUN=7 FAKE_STATUS="$MG/BepInEx/LogOutput.log" "$ML"; ok "first start: warns that it is slow" "grep -q 'several minutes' '$CALLS' && ! grep -q 'did not load' '$CALLS'"; sleep 4
+mkdir -p "$MG/BepInEx/interop"; echo x > "$MG/BepInEx/interop/a.dll"
+: > "$CALLS"; FAKE_RUN=7 FAKE_STATUS="$MG/BepInEx/LogOutput.log" "$ML"; ok "later starts are quiet" "! grep -q osascript '$CALLS'"; sleep 4
+: > "$CALLS"; FAKE_RUN=7 "$ML"; ok "says so when Museum's loader did not start" "grep -q 'did not load' '$CALLS' && grep -q 'gameproperties/2185060' '$CALLS'"; sleep 4
+
+echo "== a download without Museum"
+mv "$DL/payload/museum" "$T/museum-payload"
+install; ok "says that Museum is not included" "[ $? = 0 ] && grep -q 'does not include its mod' '$T/log'"
 
 echo "== uninstall"
 "$DL/Uninstall Two Point Co-op.command" >/dev/null; ok "everything but settings is gone" "[ ! -e '$GAME/BepInEx' ] && [ ! -e '$GAME/libdoorstop.dylib' ] && [ ! -e '$GAME/start-coop.sh' ] && [ ! -e '$LAPP' ] && [ -f '$GAME/coop.cfg' ] && [ -f '$EXE' ]"
+ok "Museum too" "[ ! -e '$MG/BepInEx' ] && [ ! -e '$MG/dotnet' ] && [ ! -e '$MG/libdoorstop.dylib' ] && [ ! -e '$MAPP' ] && [ -f '$MG/coop.cfg' ] && [ -f '$MEXE' ]"
+mv "$LIB/steamapps/appmanifest_2185060.acf" "$T/"
 mkdir -p "$GAME/BepInEx/core" "$GAME/BepInEx/plugins/Other"; echo theirs > "$GAME/BepInEx/core/BepInEx.dll"; echo theirs > "$GAME/libdoorstop.dylib"
 install; ok "keeps a BepInEx that was there" "[ $? = 0 ] && grep -q theirs '$GAME/BepInEx/core/BepInEx.dll'"
 "$DL/Uninstall Two Point Co-op.command" >/dev/null; ok "and leaves it on uninstall" "[ -d '$GAME/BepInEx/plugins/Other' ] && [ -f '$GAME/BepInEx/core/BepInEx.dll' ] && [ ! -e '$MOD' ]"

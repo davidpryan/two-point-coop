@@ -23,6 +23,7 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 | Test bot | `Testing/` | `autotest=` scenarios, `PatchGuard`, `PatchTrace`, `Unattended` (sandbox/career by code, mute). |
 | PC scripts | `museum/scripts` | `run-autotest.ps1` etc. See `AUTOTEST.md`. |
 | Cloud tools | `museum/tools` | `cloud-setup.sh` (interop from game files), `patchcheck.sh`, `xrefdump`, `annot`. |
+| Mac loader | `tools/build-mac-bepinex.sh`, `mac/bepinex`, `mac/dobby` | be.793 repaired for macOS, built and tested in CI; status in `docs/CONTEXT.md` (Mac). |
 
 ## Rules that bit us (do not relearn)
 - **Folded native code:** IL2CPP merges identical method bodies; a hook on one runs for all. Run `museum/tools/patchcheck.sh`

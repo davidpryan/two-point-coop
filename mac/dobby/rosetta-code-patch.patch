@@ -1,0 +1,28 @@
+diff --git a/source/UserMode/ExecMemory/code-patch-tool-darwin.cc b/source/UserMode/ExecMemory/code-patch-tool-darwin.cc
+index 16312a8..de48f3c 100644
+--- a/source/UserMode/ExecMemory/code-patch-tool-darwin.cc
++++ b/source/UserMode/ExecMemory/code-patch-tool-darwin.cc
+@@ -79,6 +79,23 @@ PUBLIC MemoryOperationError CodePatch(void *address, uint8_t *buffer, uint32_t b
+ 
+   static mach_port_t self_port = mach_task_self();
+ #ifdef __APPLE__
++#if defined(TARGET_ARCH_X64)
++  // Write in place. Under Rosetta a page swapped in with mach_vm_remap reads back patched, but the old translation keeps
++  // running, so the hook never takes effect. This also covers a patch that crosses a page boundary.
++  mach_vm_size_t patch_size = ALIGN_CEIL((addr_t)address + buffer_size, page_size) - page_aligned_address;
++  kr = mach_vm_protect(self_port, page_aligned_address, patch_size, FALSE,
++                       VM_PROT_READ | VM_PROT_WRITE | VM_PROT_EXECUTE | VM_PROT_COPY);
++  if (kr != KERN_SUCCESS)
++    kr = mach_vm_protect(self_port, page_aligned_address, patch_size, FALSE, VM_PROT_READ | VM_PROT_WRITE | VM_PROT_COPY);
++  if (kr != KERN_SUCCESS)
++    return kMemoryOperationError;
++  memcpy(address, buffer, buffer_size);
++  kr = mach_vm_protect(self_port, page_aligned_address, patch_size, FALSE, VM_PROT_READ | VM_PROT_EXECUTE);
++  if (kr != KERN_SUCCESS)
++    return kMemoryOperationError;
++  ClearCache((void *)address, (void *)((addr_t)address + buffer_size));
++  return kMemoryOperationSuccess;
++#endif
+   // try modify with substrated (steal from frida-gum)
+   addr_t remap_dummy_page =
+       (addr_t)mmap(0, page_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, VM_MAKE_TAG(255), 0);

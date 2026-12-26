@@ -59,7 +59,12 @@ jobs:
           mkdir -p /tmp/fake/mac
           touch /tmp/fake/mac/UnityModManager.dll /tmp/fake/mac/TwoPointCoopLoader.dll
           curl -fsSL -o /tmp/bepinex.zip https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_macos_universal_5.4.23.5.zip
-          DIST=/tmp/mac tools/package.sh hospital-mac /tmp/bepinex.zip /tmp/fake
+          # A stand-in for the Museum loader, which has its own job and test below.
+          mkdir -p /tmp/loader/BepInEx/core /tmp/loader/dotnet
+          touch /tmp/loader/BepInEx/core/BepInEx.Unity.IL2CPP.dll /tmp/loader/dotnet/libcoreclr.dylib
+          unzip -q /tmp/bepinex.zip libdoorstop.dylib -d /tmp/loader
+          (cd /tmp/loader && zip -q -r /tmp/loader.zip .)
+          DIST=/tmp/mac tools/package.sh mac /tmp/bepinex.zip /tmp/fake /tmp/loader.zip /tmp/fake
       - uses: actions/upload-artifact@v4
         with:
           name: mac-installer-test
@@ -93,3 +98,24 @@ jobs:
           dotnet-version: 8.0.x
       - name: Build src/Core for net6 / latest C# / NOSTEAM
         run: dotnet build tools/ci/CoreNet6.csproj -c Release
+
+  mac-museum-loader:
+    name: Museum mod loader (macOS)
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build BepInEx 6 and its hook library with the Mac fixes
+        run: WITH_UNPATCHED=1 tools/build-mac-bepinex.sh out
+      - name: Rosetta
+        run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+      - name: Load a plugin in a pretend IL2CPP game
+        run: tests/mac/museum-loader-test.sh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-museum-loader
+          path: out
+          retention-days: 14
