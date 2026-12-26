@@ -516,7 +516,7 @@ namespace TwoPointCoop.Mod
         {
             try
             {
-                string game = System.IO.Path.GetDirectoryName(Application.dataPath);
+                string game = Testing.SecondInstance.GameFolder();
                 string name = ses.NameOfPlayer(ses.LocalIndex);
                 var f = new DesyncReport.Facts
                 {

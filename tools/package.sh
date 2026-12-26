@@ -7,6 +7,11 @@
 #          TwoPointCoop/README-PLAYERS.txt. Install it with Unity Mod Manager's "Install Mod" (the zip has the mod folder as its
 #          top level) or unzip into <game>\Mods\. No game files, no test flags, no 0Harmony.dll (UMM ships Harmony 2.x itself).
 #
+#   tools/package.sh hospital-mac <BepInEx_macos_universal_5.4.23.5.zip> [dir]
+#       dir holds TwoPointCoop.dll plus mac/UnityModManager.dll and mac/TwoPointCoopLoader.dll (default bin/;
+#       tools/build-mod.sh, then tools/build-mac-loader.sh)
+#       -> dist/TwoPointCoop-<v>-Mac.zip          double-click installer; BepInEx included, checked by SHA-256.
+#
 #   tools/package.sh museum <dir>     dir holds TpmCoop.dll and TpmCoopPreloadFix.dll (dotnet build -c Release output)
 #       -> dist/TwoPointMuseumCoop-<v>-Windows.zip
 #          BepInEx/plugins/TpmCoop/TpmCoop.dll, BepInEx/patchers/TpmCoopPreloadFix.dll, coop.cfg.example, README-coop.txt
@@ -40,6 +45,21 @@ case "$WHAT" in
     if grep -Eiq '^[[:space:]]*(autotest|role|own_cursor|probe)[[:space:]]*=' "$M/coop.cfg"; then
       echo "package.sh: coop.cfg template has a test/developer key (autotest, role, own_cursor, probe)" >&2; exit 1; fi
     ZIP="TwoPointCoop-$VER-Windows.zip" ;;
+  hospital-mac)
+    BEP="${2:?usage: package.sh hospital-mac <BepInEx_macos_universal zip> [dir]}"; SRC="${3:-$ROOT/bin}"; VER="$("$ROOT/tools/version.sh" hospital)"
+    need "$BEP"; need "$SRC/TwoPointCoop.dll"; need "$SRC/mac/UnityModManager.dll"; need "$SRC/mac/TwoPointCoopLoader.dll"
+    # BepInEx 5.4.23.5 as downloaded on 2026-12-26 from the project's SourceForge mirror. BEPINEX_SHA256 is for tests and upgrades.
+    want="${BEPINEX_SHA256:-01c2ae782eb016dfd6c345a18dbd2dcafffb3d9d318449d6486689f426b4a323}"
+    [ "$(sha256sum "$BEP" | cut -d' ' -f1)" = "$want" ] || { echo "package.sh: $BEP is not the expected BepInEx zip" >&2; exit 1; }
+    TOP="$STAGE/TwoPointCoop-$VER-Mac"; PAY="$TOP/payload"; mkdir -p "$PAY/TwoPointCoop" "$PAY/bepinex"
+    unzip -q "$BEP" 'BepInEx/core/*' libdoorstop.dylib -d "$PAY/bepinex"
+    cp "$SRC/TwoPointCoop.dll" "$SRC/mac/UnityModManager.dll" "$SRC/mac/TwoPointCoopLoader.dll" "$ROOT/Info.json" "$PAY/TwoPointCoop/"
+    cp "$ROOT/packaging/mac/start-coop.sh" "$ROOT/packaging/mac/launcher.sh" "$PAY/"
+    sed -e "s/TPH\.exe (the game folder, NOT the Mods folder)/TPH.app (the game folder)/" "$ROOT/packaging/hospital/coop.cfg" > "$PAY/coop.cfg"
+    cp "$ROOT/packaging/mac/"*.command "$TOP/"
+    stamp "$ROOT/packaging/mac/README.txt" "$TOP/README.txt"
+    chmod +x "$TOP"/*.command "$PAY"/*.sh
+    ZIP="TwoPointCoop-$VER-Mac.zip" ;;
   museum)
     SRC="${2:?usage: package.sh museum <dir with TpmCoop.dll and TpmCoopPreloadFix.dll>}"; VER="$("$ROOT/tools/version.sh" museum)"
     need "$SRC/TpmCoop.dll"; need "$SRC/TpmCoopPreloadFix.dll"
@@ -60,7 +80,7 @@ case "$WHAT" in
     if grep -Eiq '^[[:space:]]*(autotest|role|probe)[[:space:]]*=' "$STAGE/coop.cfg.example"; then
       echo "package.sh: campus coop.cfg.example has a test/developer key (autotest, role, probe)" >&2; exit 1; fi
     ZIP="TwoPointCampusCoop-$VER-Windows.zip" ;;
-  *) echo "package.sh: hospital, museum or campus" >&2; exit 2 ;;
+  *) echo "package.sh: hospital, hospital-mac, museum or campus" >&2; exit 2 ;;
 esac
 
 mkdir -p "$DIST"; rm -f "$DIST/$ZIP"
@@ -75,7 +95,7 @@ src, out = sys.argv[1], sys.argv[2]
 files = sorted(os.path.relpath(os.path.join(d, f), src).replace(os.sep, "/") for d, _, fs in os.walk(src) for f in fs)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for f in files:
-        z.write(os.path.join(src, f), f)
+        z.write(os.path.join(src, f), f)   # keeps the executable bit, which the Mac installer needs
 PY
 fi
 SUMS="$DIST/SHA256SUMS.txt"; touch "$SUMS"

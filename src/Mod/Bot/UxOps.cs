@@ -27,7 +27,7 @@ namespace TwoPointCoop.Mod.Bot
         {
             if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
             string[] files = c.Line.Opt("files", "summary.txt,digest.txt,mod-log-tail.txt").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            string game = Path.GetDirectoryName(UnityEngine.Application.dataPath);
+            string game = Testing.SecondInstance.GameFolder();
             string root = game == null ? null : Path.Combine(game, "CoopReports");
             DateTime since = _reportMark != DateTime.MinValue ? _reportMark : System.Diagnostics.Process.GetCurrentProcess().StartTime;
             c.Note = "no complete bundle under " + root;

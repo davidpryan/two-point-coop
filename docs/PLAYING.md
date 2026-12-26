@@ -10,7 +10,7 @@ Short guides also exist: [Hospital](players/HOSPITAL.md) and [Troubleshooting](p
 - **The same DLC as the host.** If your DLC set differs, the host turns you away and tells you which one.
 - **The same co-op mod version as the host.** Any other version is refused at join; the message names the version to install.
 - **Unity Mod Manager (UMM)**, 0.25 or newer (0.32 is what we expect players to download). UMM brings its own `0Harmony.dll` (Harmony 2.x); the mod zip does not contain one.
-- Windows. The mod has only been run on Windows.
+- Windows. The mod has only been run on Windows; there is an untested Mac package, see [players/HOSPITAL.md](players/HOSPITAL.md#on-a-mac-experimental).
 
 ## 2. Install
 
