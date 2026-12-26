@@ -1,0 +1,35 @@
+diff --git a/source/UserMode/UnifiedInterface/platform-posix.cc b/source/UserMode/UnifiedInterface/platform-posix.cc
+index e941179..a511a9c 100644
+--- a/source/UserMode/UnifiedInterface/platform-posix.cc
++++ b/source/UserMode/UnifiedInterface/platform-posix.cc
+@@ -1,3 +1,8 @@
++#if defined(__APPLE__)
++#include <mach/mach.h>
++#include "UserMode/UnifiedInterface/platform-darwin/mach_vm.h"
++#endif
++
+ #include <errno.h>
+ #include <limits.h>
+ #include <pthread.h>
+@@ -132,6 +137,21 @@ int OSMemory::PageSize() {
+ void *OSMemory::Allocate(void *address, int size, MemoryPermission access) {
+   int prot = GetProtectionFromMemoryPermission(access);
+ 
++#if defined(__APPLE__)
++  // Only take a page that is free. MAP_FIXED replaces what is there, and search_near_blank_page can pick a page in use (it
++  // steps one page past the end of a region, so a gap of a single page leads it onto the next region).
++  if (address != NULL) {
++    mach_vm_address_t page = (mach_vm_address_t)address;
++    if (mach_vm_allocate(mach_task_self(), &page, size, VM_FLAGS_FIXED) != KERN_SUCCESS)
++      return nullptr;
++    if (mprotect(address, size, prot) != 0) {
++      munmap(address, size);
++      return nullptr;
++    }
++    return address;
++  }
++#endif
++
+   int flags = MAP_PRIVATE | MAP_ANONYMOUS;
+   if (address != NULL) {
+     flags = flags | MAP_FIXED;

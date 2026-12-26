@@ -33,6 +33,15 @@ game() {   # game <folder> <loader zip>
   echo "---"
 }
 
+# The hook library by itself: 64 functions, as a mod hooks many.
+echo "--- hook library"
+for i in $(seq 0 63); do echo "__attribute__((noinline)) int f$i(int x) { volatile int a[40]; a[x & 31] = x; return a[x & 31] * 3; }"; done > "$T/f.c"
+clang -arch x86_64 -dynamiclib -o "$T/f.dylib" "$T/f.c" && clang -arch x86_64 -o "$T/dobby-test" "$HERE/dobby/dobby-test.c" || exit 1
+unzip -q -j "$B/BepInEx-Museum-macos-x64.zip" BepInEx/core/libdobby.dylib -d "$T"
+i=0; while [ $i -lt 10 ]; do i=$((i+1)); "$T/dobby-test" "$T/libdobby.dylib" "$T/f.dylib" || echo "exit $?"; done > "$T/dobby.log" 2>&1
+sort "$T/dobby.log" | uniq -c | head -20
+ok "hooks and unhooks 64 functions, 10 times" "[ \$(grep -c 'dobby: 0 bad' '$T/dobby.log') = 10 ]"
+
 game fixed BepInEx-Museum-macos-x64.zip
 ok "BepInEx started" "[ -s '$G/BepInEx/LogOutput.log' ]"
 ok "Unity version found inside the app" "grep -q 'Running under Unity 6000.0.63' '$G/BepInEx/LogOutput.log'"
