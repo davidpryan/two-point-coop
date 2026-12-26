@@ -33,7 +33,7 @@ Both mods need the game's DLLs, so CI cannot build them.
 ```
 tools/package.sh hospital            # from bin/      -> dist/TwoPointCoop-<v>-Windows.zip
 tools/build-mac-loader.sh "<Managed>" <unpacked BepInEx 5.4.23.5 macos_universal>   # after build-mod.sh -> bin/mac/
-tools/package.sh hospital-mac <BepInEx_macos_universal_5.4.23.5.zip>   # -> dist/TwoPointCoop-<v>-Mac.zip (test: tests/mac/install-test.sh)
+tools/package.sh mac <BepInEx_macos_universal_5.4.23.5.zip> [bin <BepInEx-Museum-macos-x64.zip> <museum dir>]   # -> dist/TwoPointCoop-<v>-Mac.zip (test: tests/mac/install-test.sh)
 tools/package.sh museum <folder>     # two DLLs above -> dist/TwoPointMuseumCoop-<v>-Windows.zip
 ```
 

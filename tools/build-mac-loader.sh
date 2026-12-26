@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds bin/mac/UnityModManager.dll and bin/mac/TwoPointCoopLoader.dll, the Mac-only parts of the Hospital package.
 # Usage: tools/build-mac-loader.sh "<Managed folder>" <unpacked BepInEx 5 folder> [0Harmony.dll]
-# Run tools/build-mod.sh first (it writes bin/TwoPointCoop.dll). tools/package.sh hospital-mac packs the result.
+# Run tools/build-mod.sh first (it writes bin/TwoPointCoop.dll). tools/package.sh mac packs the result.
 set -euo pipefail
 MANAGED="${1:?usage: build-mac-loader.sh <Managed folder> <BepInEx folder> [0Harmony.dll]}"
 BEPINEX="${2:?give the unpacked BepInEx 5 macOS folder}"

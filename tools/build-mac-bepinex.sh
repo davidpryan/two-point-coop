@@ -35,7 +35,7 @@ git -C "$W/dobby-src" fetch -q --depth 1 https://github.com/BepInEx/Dobby "refs/
 git -C "$W/dobby-src" checkout -q FETCH_HEAD
 git -C "$W/dobby-src" apply "$ROOT/mac/dobby/"*.patch
 # The options of Dobby's own build.yml, plus a floor that newer CMake asks for.
-cmake -S "$W/dobby-src" -B "$W/dobby-build" -DCMAKE_SYSTEM_PROCESSOR=amd64 -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_BUILD_TYPE=Release \
+cmake -S "$W/dobby-src" -B "$W/dobby-build" -DCMAKE_SYSTEM_PROCESSOR=amd64 -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_BUILD_TYPE=Release \
   -DDynamicBinaryInstrument=OFF -DPlugin.SymbolResolver=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > "$W/dobby.log" 2>&1 \
   && cmake --build "$W/dobby-build" --target dobby >> "$W/dobby.log" 2>&1 || { tail -40 "$W/dobby.log" >&2; exit 1; }
 lipo -archs "$W/dobby-build/libdobby.dylib" | grep -q x86_64 || { echo "libdobby.dylib is not an Intel build" >&2; exit 1; }

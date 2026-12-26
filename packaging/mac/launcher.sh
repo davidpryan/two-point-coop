@@ -1,12 +1,18 @@
 #!/bin/bash
-# The program inside "Two Point Hospital Co-op.app", which the installer creates. Starts Steam if needed, then the game with
+# The program inside "<game> Co-op.app", which the installer creates for each game. Starts Steam if needed, then the game with
 # the mod, and explains what to do when the mod did not come up.
 HERE="$(cd "$(dirname "$0")/.." && pwd -P)"
 GAME="$(cat "$HERE/Resources/gamedir")"
-MOD="$GAME/BepInEx/plugins/TwoPointCoop"
+if [ "$(cat "$HERE/Resources/game")" = museum ]; then
+  NAME="Two Point Museum" APPID=2185060
+  SIGN="$GAME/BepInEx/LogOutput.log"                          # written as soon as the mod loader is up
+else
+  NAME="Two Point Hospital" APPID=535930
+  SIGN="$GAME/BepInEx/plugins/TwoPointCoop/mac-status.txt"    # written by the mod
+fi
 WATCH="${COOP_WATCH_SECONDS:-60}"
 
-say() { osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "Two Point Hospital Co-op" buttons {"OK"} default button 1' -e 'end run' -- "$1" >/dev/null 2>&1; }
+say() { osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "Two Point Co-op" buttons {"OK"} default button 1' -e 'end run' -- "$1" >/dev/null 2>&1; }
 running() { pgrep -f "$GAME/.*[.]app/Contents/MacOS/" >/dev/null 2>&1; }
 
 steam_help() {
@@ -14,14 +20,14 @@ steam_help() {
   say "$1
 
 To fix it, do this once:
-1. In Steam, right-click Two Point Hospital and choose Properties.
+1. In Steam, right-click $NAME and choose Properties.
 2. Click in the Launch Options box and paste (Cmd+V). The text is already copied.
 3. From then on, start the game with Steam's Play button."
-  open "steam://gameproperties/535930"
+  open "steam://gameproperties/$APPID"
 }
 
 [ -x "$GAME/start-coop.sh" ] || { say "The game or the co-op mod is no longer in $GAME. Run the installer again."; exit 1; }
-if running; then say "Two Point Hospital is already running. Quit it first, then open this again."; exit 1; fi
+if running; then say "$NAME is already running. Quit it first, then open this again."; exit 1; fi
 
 if ! pgrep -x steam_osx >/dev/null 2>&1; then
   open -a Steam || { say "Steam was not found. Install Steam and sign in first."; exit 1; }
@@ -30,7 +36,14 @@ if ! pgrep -x steam_osx >/dev/null 2>&1; then
   sleep "${COOP_STEAM_SETTLE:-15}"      # signing in takes a moment after the program appears
 fi
 
-rm -f "$MOD/mac-status.txt"
+# Museum's first start, before BepInEx has written its files (BepInEx/interop).
+if [ "$APPID" = 2185060 ] && ! ls "$GAME/BepInEx/interop/"*.dll >/dev/null 2>&1; then
+  say "The first start of $NAME with the mod takes several minutes and needs the internet. The game looks frozen or shows no window until then. Later starts are normal.
+
+Press OK to start."
+fi
+
+rm -f "$SIGN"
 "$GAME/start-coop.sh" >"$GAME/BepInEx/coop-launch.log" 2>&1 &
 pid=$!
 i=0
@@ -44,5 +57,5 @@ while [ $i -lt "$WATCH" ]; do
     exit 0
   fi
 done
-[ -f "$MOD/mac-status.txt" ] || steam_help "The game started, but the co-op mod did not load."
+[ -f "$SIGN" ] || steam_help "The game started, but the co-op mod did not load."
 exit 0

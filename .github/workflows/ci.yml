@@ -59,7 +59,12 @@ jobs:
           mkdir -p /tmp/fake/mac
           touch /tmp/fake/mac/UnityModManager.dll /tmp/fake/mac/TwoPointCoopLoader.dll
           curl -fsSL -o /tmp/bepinex.zip https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_macos_universal_5.4.23.5.zip
-          DIST=/tmp/mac tools/package.sh hospital-mac /tmp/bepinex.zip /tmp/fake
+          # A stand-in for the Museum loader, which has its own job and test below.
+          mkdir -p /tmp/loader/BepInEx/core /tmp/loader/dotnet
+          touch /tmp/loader/BepInEx/core/BepInEx.Unity.IL2CPP.dll /tmp/loader/dotnet/libcoreclr.dylib
+          unzip -q /tmp/bepinex.zip libdoorstop.dylib -d /tmp/loader
+          (cd /tmp/loader && zip -q -r /tmp/loader.zip .)
+          DIST=/tmp/mac tools/package.sh mac /tmp/bepinex.zip /tmp/fake /tmp/loader.zip /tmp/fake
       - uses: actions/upload-artifact@v4
         with:
           name: mac-installer-test
