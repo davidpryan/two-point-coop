@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 int PlayerMain(void) {
+  setvbuf(stdout, 0, _IONBF, 0);   /* so that a crash loses no lines */
   char p[4096]; uint32_t n = sizeof p; _NSGetExecutablePath(p, &n);
   strcpy(strstr(p, "/MacOS/"), "/Frameworks/GameAssembly.dylib");
   void *h = dlopen(p, RTLD_NOW | RTLD_GLOBAL);

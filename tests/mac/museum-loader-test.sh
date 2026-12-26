@@ -26,7 +26,7 @@ game() {   # game <folder> <loader zip>
   # Stand-ins for the files BepInEx would generate from the real game.
   mkdir -p "$G/BepInEx/interop" "$G/BepInEx/config"; cp "$B/refs/"*.dll "$G/BepInEx/interop/"
   # Unity's log hook is off: it needs the game's real classes (and the Museum mod's preload fix skips it anyway).
-  printf '[IL2CPP]\nUpdateInteropAssemblies = false\n[Logging]\nUnityLogListening = false\n[Logging.Disk]\nLogLevels = All\n' > "$G/BepInEx/config/BepInEx.cfg"
+  printf '[IL2CPP]\nUpdateInteropAssemblies = false\n[Logging]\nUnityLogListening = false\n[Logging.Disk]\nLogLevels = All\nInstantFlushing = true\n' > "$G/BepInEx/config/BepInEx.cfg"
   cp "$B/refs/probe/LoaderProbe.dll" "$G/BepInEx/plugins/"
   "$G/start-coop.sh" > "$T/$1.log" 2>&1; echo "exit $?" >> "$T/$1.log"
   echo "--- $1"; cat "$T/$1.log"; cat "$G/BepInEx/LogOutput.log" "$C/MacOS/"preloader_*.log 2>/dev/null
@@ -40,6 +40,19 @@ ok "native hook on il2cpp_runtime_invoke" "grep -q 'Runtime invoke patched' '$G/
 ok "the hook takes effect, and comes off again" "grep -q 'Runtime invoke unpatched' '$G/BepInEx/LogOutput.log'"
 ok "plugin loaded with the right folders" "grep -qx 'root=$G' '$G/BepInEx/probe.txt' && grep -qx 'data=$C/Resources/Data' '$G/BepInEx/probe.txt'"
 ok "the game's own calls still run, during and after the hook" "grep -q 'invoke 2 Internal_ActiveSceneChanged' '$T/fixed.log' && grep -q 'game done Update' '$T/fixed.log' && grep -qx 'exit 0' '$T/fixed.log'"
+# A hook can also fail now and then: start many times.
+n=${STARTS:-25} bad=0 i=0
+while [ $i -lt "$n" ]; do
+  i=$((i+1)); "$G/start-coop.sh" > "$T/again.log" 2>&1; code=$?
+  if [ $code != 0 ] || ! grep -q 'game done Update' "$T/again.log" || ! grep -q 'Runtime invoke unpatched' "$G/BepInEx/LogOutput.log"; then
+    bad=$((bad+1)); echo "start $i: exit $code"; [ $bad -gt 2 ] || { tail -4 "$T/again.log"; tail -4 "$G/BepInEx/LogOutput.log"; }
+  fi
+done
+ok "starts $n times in a row ($bad failed)" "[ $bad = 0 ]"
+if [ $bad != 0 ]; then
+  sleep 5      # macOS writes its crash reports a moment later
+  for r in $(ls -t "$HOME/Library/Logs/DiagnosticReports/"TPM*.ips 2>/dev/null | head -2); do echo "--- $r"; python3 "$HERE/crash-report.py" "$r"; done
+fi
 if [ -f "$B/BepInEx-Museum-macos-x64-unpatched.zip" ]; then
   game unpatched BepInEx-Museum-macos-x64-unpatched.zip
   ok "without the fix no plugin loads (so this test sees the bug)" "[ ! -e '$G/BepInEx/probe.txt' ]"

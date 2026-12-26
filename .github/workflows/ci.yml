@@ -119,3 +119,19 @@ jobs:
           name: mac-museum-loader
           path: out
           retention-days: 14
+
+  crash-hunt:
+    name: Crash hunt
+    runs-on: macos-15
+    permissions: {contents: read, actions: read}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-museum-loader
+          path: out
+          run-id: 51999280149
+          github-token: ${{ github.token }}
+      - run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+      - run: STARTS=60 tests/mac/museum-loader-test.sh out
