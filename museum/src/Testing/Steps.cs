@@ -908,7 +908,7 @@ namespace TpmCoop.Testing
                     {
                         if (st == null) continue;
                         long hid = GameIds.HostId(st);
-                        if (hid >= GameIds.ClientLocalBase || StaffSync.IsFired(hid)) continue;
+                        if (hid >= GameIds.ClientLocalBase || StaffSync.IsFired(hid) || !StaffSync.Counted(st)) continue;   // run BH: also walkers by the game's own leaving mark
                         ids.Add(hid);
                     }
                     ids.Sort();
@@ -953,6 +953,20 @@ namespace TpmCoop.Testing
                         }
                     ids = ids.Distinct().OrderBy(x => x).ToList();
                     return ids.Count > n ? ids[n].ToString(Inv) : null;
+                }
+                if (v == "$upgradable")   // run BH: $item (6) had no further upgrade, so the competing-upgrade block tested nothing
+                {
+                    long best = long.MaxValue;
+                    foreach (var it in GameIds.All<GameItemInstance>())
+                    {
+                        if (it == null || it.FloorArea == null) continue;
+                        long id = GameIds.HostId(it);
+                        if (id <= 0 || id >= GameIds.ClientLocalBase || id >= best) continue;
+                        bool up = false;
+                        try { up = it.Definition != null && it.Definition.GetNextUpgrade(it.UpgradeLevel) != null && !UiActions.Has<ECItemUpgrade>(it.Entity); } catch (Exception) { }
+                        if (up) best = id;
+                    }
+                    return best == long.MaxValue ? null : best.ToString(Inv);
                 }
                 if (v == "$sellable")   // batch 35c: what sell-item would sell (pin it before a competing sell)
                 {

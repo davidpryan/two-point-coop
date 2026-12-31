@@ -90,27 +90,27 @@ barrier both-ticket
 [client] expect-same-digest keys=ticket timeout=30
 expect ticket = 18
 
-# Upgrades: both press upgrade on the same item ($item, pinned) at once: one upgrade, charged once. The request event is
+# Upgrades: both press upgrade on the same item ($upgradable: lowest-id placed item with a further upgrade, pinned) at once: one upgrade, charged once. The request event is
 # queued, so ECItemUpgrade is not there yet for a request in the same frame; since Batch 30a the host also refuses a second
 # request within 3 s. Then both cancel it at once: cancelled once (30a: a second cancel within 3 s is refused). Fails at the
-# first expect-change if that item has no further upgrade (both refused).
+# first expect-change if no placed item has a further upgrade (run BH: $item had none).
 barrier upgrade-ready
-pin $item
+pin $upgradable
 [client] expect-same-digest keys=n.upgrading timeout=60
 mark n.upgrading
 barrier upgrade-go
-act upgrade item=$item
+act upgrade item=$upgradable
 barrier both-upgrade
 expect-change n.upgrading 1 settle=5
 [client] expect-same-digest keys=n.upgrading,n.items timeout=60
 barrier upgrade-cancel-ready
 mark n.upgrading
 barrier upgrade-cancel-go
-act upgrade.cancel item=$item
+act upgrade.cancel item=$upgradable
 barrier both-upgrade-cancel
 expect-change n.upgrading -1 settle=5
 [client] expect-same-digest keys=n.upgrading,n.items timeout=60
-unpin $item
+unpin $upgradable
 
 # Selling: the client sells one item (a request), then both sell the same item at once: it goes once, refunded once.
 # Needs a placed item the game lets you sell in the new sandbox; fails with "no placed item that can be sold" otherwise.

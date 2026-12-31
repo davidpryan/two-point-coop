@@ -38,10 +38,15 @@ barrier fired
 expect-change n.staff -1 settle=5
 [client] expect-same-digest keys=n.staff,sum.salary timeout=60
 mark n.staff
+# run BH: the copies resolved $staff to different people here (B 3518, A 5430); agree on it first, then pin it
+[client] expect-same-digest keys=n.staff timeout=60
+barrier fire-pin
+pin $staff
 barrier fire-go
 act FireStaff staff=$staff
 barrier both-fired
 expect-change n.staff -1 settle=10
+unpin $staff
 [client] expect-same-digest keys=n.staff,sum.salary timeout=60
 expect-no-resync
 section end
