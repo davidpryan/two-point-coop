@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using FullInspector.Internal;
 using FullSerializerSave;
 using TH20;
@@ -129,31 +130,65 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("EncodeSandboxSettings", ex); return new byte[0]; }
         }
 
+        // S34-B1: the settings last applied to the running level. SandboxMenu edits SandboxSaveManager.CurrentSettings in place while the
+        // host plays it (SandboxMenu.IsPlayingLevel) and closing the menu does not undo unapplied edits, so encoding the live object at a
+        // join or resync sent clients settings the host's own level never got. Taken after every SandboxSettings.Apply (the level load in
+        // SandboxStateInHospital.OnLevelLoaded, and SandboxMenu.ApplyAndSaveSettings while playing).
+        static SandboxSettings _appliedSettings;
+        static byte[] _appliedBlob;
+
+        internal static void NoteSandboxSettingsApplied(SandboxSettings s)
+        {
+            if (s == null || !ReferenceEquals(s, SandboxSaveManager.CurrentSettings) || s.Name == JoinSandboxName) return;   // a client's copy of the host's settings is not this player's own
+            byte[] b = EncodeSandboxSettings(s);
+            if (b.Length == 0) return;
+            _appliedSettings = s; _appliedBlob = b;
+        }
+
+        /// <summary>Host: the settings blob for a snapshot: the last applied copy of the current settings, or (never applied while this
+        /// mod ran) the current object as it is.</summary>
+        static byte[] HostSandboxBlob(SandboxSettings current)
+        {
+            if (ReferenceEquals(current, _appliedSettings) && _appliedBlob != null) return _appliedBlob;
+            Log.Write("BRIDGE sandbox settings: no applied copy of the current settings; sending them as they are");
+            return EncodeSandboxSettings(current);
+        }
+
         /// <summary>Client: the host's settings, read by the game's own SandboxSaveManager.LoadSandboxSave from a scratch
-        /// file (it runs SandboxSettings.RestoreFromSave). Renamed to <see cref="JoinSandboxName"/>.</summary>
-        static SandboxSettings DecodeSandboxSettings(byte[] blob, LevelConfig cfg)
+        /// file (it runs SandboxSettings.RestoreFromSave). Renamed to <see cref="JoinSandboxName"/>. Null when the blob is
+        /// missing or does not load (S34-B3: the join then fails; default settings would run another game than the host's).</summary>
+        static SandboxSettings DecodeSandboxSettings(byte[] blob)
         {
             var app = Game.App;
             SandboxSettings s = null;
-            if (blob != null && blob.Length > 0)
+            if (blob == null || blob.Length == 0) return null;
+            try
             {
-                try
-                {
-                    string path = Path.Combine(ScratchDir(), JoinSandboxFile);
-                    File.WriteAllBytes(path, blob);
-                    s = Refl.Call(app.SandboxSaveManager, "LoadSandboxSave", path) as SandboxSettings;
-                }
-                catch (Exception ex) { Log.Error("DecodeSandboxSettings", ex); }
+                string path = Path.Combine(ScratchDir(), JoinSandboxFile);
+                File.WriteAllBytes(path, blob);
+                s = Refl.Call(app.SandboxSaveManager, "LoadSandboxSave", path) as SandboxSettings;
             }
-            if (s == null)
-            {
-                Log.Write("BRIDGE join: the host's sandbox settings did not arrive or did not load; using the default settings for " + cfg.UniqueId
-                    + " (room/item unlocks, illnesses and arrival rate may differ from the host's)");
-                s = new SandboxSettings(app.SandboxSettingsConfig);
-                s.LevelConfig = cfg;
-            }
-            s.Name = JoinSandboxName;
+            catch (Exception ex) { Log.Error("DecodeSandboxSettings", ex); }
+            if (s != null) s.Name = JoinSandboxName;
             return s;
+        }
+
+        /// <summary>Client: the last sandbox settings blob the host sent (S34-B4: a refused edit is undone from it).</summary>
+        static byte[] _hostSandboxBlob;
+
+        /// <summary>Client: put the host's settings back into <paramref name="edited"/> after a refused SandboxMenu apply, so the
+        /// unapplied edits do not stay in memory (and are not saved by Keep playing solo). Name and display name stay.</summary>
+        internal static bool RestoreHostSandboxSettings(SandboxSettings edited)
+        {
+            if (edited == null || _hostSandboxBlob == null) return false;
+            SandboxSettings host = DecodeSandboxSettings(_hostSandboxBlob);
+            if (host == null) return false;
+            foreach (FieldInfo f in typeof(SandboxSettings).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+            {
+                if (f.Name == "Name" || f.Name == "DisplayName" || f.Name == "_config" || f.Name == "_thumbnail" || typeof(Delegate).IsAssignableFrom(f.FieldType)) continue;
+                f.SetValue(edited, f.GetValue(host));
+            }
+            return true;
         }
 
         // ---- client: the join state machine -----------------------------------------------------------------------------
@@ -557,7 +592,17 @@ namespace TwoPointCoop.Mod.Bridge
 
             if (plan.Sandbox)
             {
-                SandboxSettings s = DecodeSandboxSettings(plan.SandboxBlob, cfg);
+                SandboxSettings s = DecodeSandboxSettings(plan.SandboxBlob);
+                if (s == null)
+                {
+                    // S34-B3: the same blob fails the same way on every try (most likely another game version on one side)
+                    Core.Coop.CoopSession.LoadFailure = (plan.SandboxBlob == null || plan.SandboxBlob.Length == 0)
+                        ? "the host's sandbox settings did not arrive (the host could not write them)"
+                        : "the host's sandbox settings would not load here (a different game version?)";
+                    Core.Coop.CoopSession.LoadFailurePermanent = true;
+                    JoinFail("the host's sandbox settings did not load (" + (plan.SandboxBlob == null ? 0 : plan.SandboxBlob.Length) + " bytes)"); return;
+                }
+                _hostSandboxBlob = plan.SandboxBlob;
                 Directory.CreateDirectory(SandboxSaveManager.SavePathForSettings(s));   // SaveSystem lists it when the settings become current
                 SandboxSaveManager.CurrentSettings = s;   // Level.IsSandbox() and the sandbox configs read this static during the restore
             }

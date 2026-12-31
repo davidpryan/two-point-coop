@@ -43,6 +43,13 @@ namespace TwoPointCoop.Mod.Bridge
         static void Postfix(bool __result) { var b = GameBridge.Instance; if (__result && b != null) b.NoteSandboxApplied(); }
     }
 
+    // The settings a level runs with, kept for snapshots (S34-B1): SandboxMenu edits the current settings in place before they are applied.
+    [HarmonyPatch] static class Life_SandboxSettingsApply
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(SandboxSettings), "Apply", new[] { typeof(Level), typeof(bool) }); }
+        static void Postfix(SandboxSettings __instance) { try { GameBridge.NoteSandboxSettingsApplied(__instance); } catch (Exception ex) { Log.Error("Life_SandboxSettingsApply", ex); } }
+    }
+
     [HarmonyPatch] static class Life_SaveAs
     {
         static MethodBase TargetMethod() { return P.Find(typeof(App), "Save", new[] { typeof(string) }); }

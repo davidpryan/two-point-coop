@@ -96,7 +96,7 @@ namespace TwoPointCoop.Mod.Bridge
                 Log.Write("BRIDGE SaveSnapshot: " + file.Length + " bytes, epoch " + Ids.Epoch);
                 SandboxSettings sandbox = SandboxSaveManager.CurrentSettings;
                 var w = new W().I(SnapMagic).S(LevelId).I(Ids.Epoch).B(sandbox != null);
-                if (sandbox != null) w.Bytes(EncodeSandboxSettings(sandbox));
+                if (sandbox != null) w.Bytes(HostSandboxBlob(sandbox));   // what the host's level runs with, not unapplied menu edits (S34-B1)
                 List<uint> dlc = RequiredDlc();
                 w.I(dlc.Count); foreach (uint d in dlc) w.I(unchecked((int)d));
                 return w.Bytes(file).Bytes(manifest.Encode()).ToArray();

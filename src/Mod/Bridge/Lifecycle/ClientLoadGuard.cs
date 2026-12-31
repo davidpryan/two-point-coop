@@ -197,7 +197,11 @@ namespace TwoPointCoop.Mod.Bridge
                 bool loaded = s != null && ReferenceEquals(s, SandboxSaveManager.CurrentSettings) && Game.App != null && Game.App.Level != null;
                 if (!LoadGuard.BlocksSandboxApply(GameBridge.SavesBlocked, loaded)) return true;
                 GameBridge.LoadRefusals++;
-                Log.Write("BRIDGE client load guard: refused sandbox settings for the host's sandbox (only the host changes them)");
+                // S34-B4: the menu edited these settings in place; put the host's back so the refused edits neither linger nor get saved later
+                bool restored = false;
+                try { restored = GameBridge.RestoreHostSandboxSettings(s); if (restored) Refl.Call(__instance, "RefreshSettings"); }
+                catch (Exception ex) { Log.Error("Guard_ClientSandboxApply restore", ex); }
+                Log.Write("BRIDGE client load guard: refused sandbox settings for the host's sandbox (only the host changes them)" + (restored ? "; the host's settings are back" : "; the host's settings could not be restored"));
                 try { CoopUi.Toast(LoadGuard.HostOwnsSandbox, ToastKind.Warn); } catch (Exception) { }
                 __result = false;
                 return false;
