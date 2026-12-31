@@ -8,6 +8,7 @@ set "PS=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 cd /d "%SystemRoot%"
 if not exist "%HERE%installer\setup.ps1" goto unzip
 rem One block, because uninstalling can remove this file while it runs. setup.ps1 ends with 0, 2 or 3; anything else means it did not run.
+rem "exit /b" needs this file to be there still, so once it has been removed a plain "exit" ends the window.
 (
   "%PS%" -NoProfile -ExecutionPolicy Bypass -File "%HERE%installer\setup.ps1" -Action Uninstall %*
   if not errorlevel 0 goto blocked
@@ -20,9 +21,11 @@ rem One block, because uninstalling can remove this file while it runs. setup.ps
   )
   if errorlevel 2 (
     if not defined COOP_NO_PAUSE pause
+    if not exist "%~f0" exit 2
     exit /b 2
   )
   if not defined COOP_NO_PAUSE pause
+  if not exist "%~f0" exit 0
   exit /b 0
 )
 

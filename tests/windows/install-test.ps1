@@ -147,7 +147,7 @@ try {
     # From the installed copy, which removes itself while it runs.
     Run (P $H $Mod) Uninstall @('') @()
     Ok 'removes everything it put there' ($Code -eq 0 -and -not (Has $H 'Mods') -and -not (Has $H 'winhttp.dll') -and -not (Has $H 'doorstop_config.ini') -and -not (Has $H 'two-point-coop-installed.txt'))
-    Ok 'no leftover error from cmd' (-not (Said 'batch file cannot be found'))
+    Ok 'no leftover error from cmd' (-not (Said 'batch file cannot be found|cannot find the path'))
     Ok 'except a file changed since' ((Said 'UnityModManager\.xml, which was changed') -and @(Get-ChildItem -LiteralPath (P $H $Umm)).Count -eq 1)
     Remove-Item -Recurse -LiteralPath (P $H $Umm); Remove-Item -LiteralPath (P $H 'coop.cfg'); Ok 'the game is as it was' ((Snap $H) -eq $Clean)
     Run $new Uninstall @('') $S; Ok 'nothing installed: says so' ($Code -eq 0 -and (Said 'not installed'))
