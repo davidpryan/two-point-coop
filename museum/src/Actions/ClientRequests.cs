@@ -39,6 +39,12 @@ namespace TpmCoop
             var sb = new StringBuilder();
             sb.Append((int)a.Kind);
             foreach (var kv in a.Args.OrderBy(k => k.Key, StringComparer.Ordinal)) sb.Append('|').Append(kv.Key).Append('=').Append(kv.Value);
+            if (a.Blob != null)   // a room's plan travels here: two different rooms can have equal args
+            {
+                uint h = 2166136261;
+                foreach (byte x in a.Blob) h = unchecked((h ^ x) * 16777619);
+                sb.Append("|blob=").Append(a.Blob.Length).Append(':').Append(h);
+            }
             return sb.ToString();
         }
 

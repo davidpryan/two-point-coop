@@ -191,6 +191,10 @@ namespace TpmCoop
 
         static bool UpgradeAskedRecently(GameItemInstance it) { return Recent(_upgradeAsked, it); }
 
+        /// <summary>The host cancelled this upgrade in its own inspector: the approval no longer stands in for ECItemUpgrade, or a client's
+        /// cancel already on its way raised CancelUpgrade on an item without one (run AL1's kind of native death).</summary>
+        internal static void HostCancelled(long id) { _upgradeAsked.Remove(id); _upgradeCancelled[id] = Sys.Now; }
+
         static bool Recent(System.Collections.Generic.Dictionary<long, float> marks, GameItemInstance it)
         {
             float t; long id = BuildNet.Id(it);
@@ -459,6 +463,7 @@ namespace TpmCoop
         internal static void Post(long state)
         {
             if (state == 0) return;
+            if (state < 0) ItemsExtra.HostCancelled(-state);
             var a = BuildNet.Op(state < 0 ? "upgrade.cancel" : "upgrade");
             a.Args["item"] = BuildNet.S(Math.Abs(state));
             BuildNet.Report(a);

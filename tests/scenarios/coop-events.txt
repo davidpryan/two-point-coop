@@ -94,7 +94,7 @@ expect-same-digest keys=challenges timeout=60 critical=0
 [host] start-challenge VIP critical=0
 [host] wait-seconds 3
 barrier notice3 timeout=300
-[client] challenge-answer resp=0 expect=either critical=0
+[client] challenge-answer resp=0 expect=either wait=3 critical=0
 [host] challenge-answer resp=1 critical=0
 [host] wait-seconds 1
 barrier answered3 timeout=300
@@ -155,7 +155,7 @@ barrier seeded timeout=300
 [host] build-room GPOffice auto 5 5 critical=0
 [host] wait-seconds 20
 barrier gp2 timeout=300
-[client] patient-order requeue wait=60 timeout=90 expect=either critical=0
+[client] patient-order requeue wait=15 timeout=45 expect=either critical=0
 [host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0

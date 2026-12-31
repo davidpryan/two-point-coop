@@ -1249,6 +1249,9 @@ namespace TwoPointCoop.Mod.Bridge
             var notice = Refl.Get(ch, field) as NotificationMessage;
             if (notice == null && Role != Core.Coop.Role.Client) { refuse = "challenge is not waiting for that answer"; return false; }
             if (notice != null) Game.Level.Notifications.Remove(notice);
+            // A declined challenge ends with the host's "chend", which follows this action. Ended here as well, it was gone when chend
+            // came, and FindObjective's config fallback then ended another live challenge of the same config (review of 2026-12-31).
+            if (stage == "notice" && resp != 0 && Role == Core.Coop.Role.Client) { Refl.Set(ch, field, null); return true; }
             Refl.Call(ch, method, resp);
             return true;
         }

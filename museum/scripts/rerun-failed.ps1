@@ -97,7 +97,9 @@ $skipped = [ordered]@{}     # "!reason" -> first FAIL line
 foreach ($n in $logs.Keys) {
     $path = [string]$logs[$n]
     $lines = Read-SharedLines $path   # one array object: assign before use
-    if ($lines.Count -eq 0) { Say ($n + ': no log at ' + $path); continue }
+    if ($lines.Count -eq 0) { Say ($n + ': no log at ' + $path); $skipped['!' + $n + ': no log'] = $path; continue }
+    # a run that died natively has no FAIL line: without its end marker it did not pass
+    if (@($lines | Where-Object { $_ -cmatch '\] (AUTOTEST DONE|HOLD waiting)' }).Count -eq 0) { $skipped['!' + $n + ': the run did not finish (crash, or still running)'] = [string]$lines[$lines.Count - 1] }
     $top = ''; $stepLine = @{}; $stepText = @{}
     $mine = [ordered]@{}            # this copy: key -> FAIL line
     $inBatch = $false; $seen = @{}; $batchFails = @{}
@@ -155,5 +157,6 @@ foreach ($k in $order) {
 }
 if ($Quit) { & $queue -Quit -Names $Names -Root $Root }
 Say ($(if ($bad -gt 0) { $bad.ToString() + ' of ' + $order.Count + ' batch(es) FAILED' } else { 'All ' + $order.Count + ' rerun batch(es) pass' }))
-if ($bad -gt 0) { exit 1 }
+if ($skipped.Count -gt 0) { Say ($skipped.Count.ToString() + ' failure(s) could not be rerun (listed above): not a pass') }
+if ($bad -gt 0 -or $skipped.Count -gt 0) { exit 1 }
 exit 0

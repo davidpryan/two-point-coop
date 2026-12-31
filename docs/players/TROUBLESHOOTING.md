@@ -16,7 +16,7 @@ Logs: Hospital `<game folder>\Mods\TwoPointCoop\probe.log`; Museum `<game folder
 
 ### "Could not connect", or the join times out
 
-In Hospital the message itself says what is likely wrong for the address you used, and what to do next. "Nobody is hosting there now" means the computer answered but no game is open on that port; "there was no answer" means nothing came back at all (wrong address, firewall, router). The game keeps trying until you press **Leave**.
+The message itself says what is likely wrong for the address you used, and what to do next. "Nobody is hosting there now" means the computer answered but no game is open on that port; "there was no answer" means nothing came back at all (wrong address, firewall, router). The game keeps trying until you press **Leave**.
 
 If that does not solve it, work through these in order:
 
@@ -32,10 +32,10 @@ If that does not solve it, work through these in order:
      ```
      The second line is only for "Games on your network". Remove both later with `Remove-NetFirewallRule -DisplayName "Two Point Co-op"`.
    - Other antivirus suites (Norton, Bitdefender, Kaspersky...) have their own firewall; allow the game there too.
-5. **Over the internet without a VPN:** look at the line under "Status" in the host's co-op window (Hospital): it says whether the router opened the port by itself and which address to use. Otherwise the host's router must forward TCP 7777 (or 7787) to the host's computer, and the host's internet provider must give a public address. If the router's WAN address differs from what "what is my IP" shows, or starts with `100.64`–`100.127`, you are behind CGNAT and forwarding cannot work: use Tailscale or ZeroTier instead.
+5. **Over the internet without a VPN:** look at the line under "Status" in the host's co-op window: it says whether the router opened the port by itself and which address to use. Otherwise the host's router must forward TCP 7777 (or 7787) to the host's computer, and the host's internet provider must give a public address. If the router's WAN address differs from what "what is my IP" shows, or starts with `100.64`–`100.127`, you are behind CGNAT and forwarding cannot work: use Tailscale or ZeroTier instead.
 6. **Test the port** from the joining computer in PowerShell: `Test-NetConnection <host address> -Port 7777`. `TcpTestSucceeded : True` means the network is fine and the problem is in the game; `False` means firewall, address or forwarding.
 
-### The host is not under "Games on your network" (Hospital)
+### The host is not under "Games on your network"
 
 - The host must have a hospital open and be hosting, on the same network or VPN, with the same port. Press **Refresh**.
 - Windows Firewall on the host may allow only TCP: allow the game itself (step 4 above), or add UDP 7777.

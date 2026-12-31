@@ -42,21 +42,26 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>Elapsed seconds of the step being polled, for StepLine-only ops that wait for a precondition (Waiting).</summary>
         internal static float CurElapsed;
+        internal static bool CurFirst;   // the current step's first poll (set with CurElapsed)
 
         /// <summary>A precondition is not there yet (no pest, no letter, no patient): keep polling until wait= (default 20 s), then fail;
         /// with expect=either the other player may have taken it first, so it skips.</summary>
         internal static StepResult Waiting(StepLine s, string why)
         {
-            if (CurElapsed < s.OptNum("wait", 20)) return StepResult.Pending;
+            double wait = s.OptNum("wait", 20);
+            // wait<=1 (random-actions sub-steps): on the first poll, with nothing in flight here (Requests.Settled), the target will not
+            // turn up within a second, so give up now instead of holding the block for a second per missing target (Sweep 24 S24-T2)
+            if (CurElapsed < wait && !(wait <= 1 && CurFirst && Requests.Settled)) return StepResult.Pending;
             // Skip, not Pass: Requested would then wait for a request that was never sent
             if (string.Equals(s.Opt("expect"), "either", StringComparison.OrdinalIgnoreCase)) return StepResult.Skip(why + " (the other player took it first)");
-            return StepResult.Fail(why + " after " + s.OptNum("wait", 20).ToString("0", CultureInfo.InvariantCulture) + " s");
+            return StepResult.Fail(why + " after " + wait.ToString("0", CultureInfo.InvariantCulture) + " s");
         }
 
         public static StepResult Run(StepCtx c)
         {
             StepLine s = c.Line;
             CurElapsed = c.Elapsed;
+            CurFirst = c.First;
             switch (s.Verb)
             {
                 case "log": TestBot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Settings.Role.ToString())); return StepResult.Pass();
@@ -127,6 +132,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "set-perms": return ExtraOps.SetPerms(c);
                 case "chat": return ExtraOps.Chat(c);
                 case "set-password": return ExtraOps.SetPassword(c);
+                case "slow-key-seconds": return ExtraOps.SlowKeySeconds(c);
                 case "start-challenge": return ExtraOps.StartChallenge(c);
                 case "send-home": return Requested(c, () => NeedLevel(s, ExtraOps.SendHome), null, 0, false);
                 case "vaccinate": return Requested(c, () => NeedLevel(s, ExtraOps.Vaccinate), null, 0, false);

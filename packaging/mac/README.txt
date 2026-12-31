@@ -1,7 +1,8 @@
 Two Point Co-op @VERSION@ for Mac (built @DATE@)
 =====================================================================
 
-EXPERIMENTAL: nobody has run this on a real Mac yet. Your saves are not touched, and the uninstaller removes everything.
+EXPERIMENTAL: nobody has run this on a real Mac yet. Your saves are not touched, and the uninstaller removes the mod
+(your settings file coop.cfg and any reports stay).
 @MUSEUM@
 
 You need: Two Point Hospital (game version 1.30.0) or Two Point Museum on Steam, the same game version, DLC and mod
@@ -17,7 +18,7 @@ Install
 
 Play
   Click Co-op on the main menu, or press F8 (Fn+F8 on most Mac keyboards).
-  Host: load your hospital or museum, press "Host this game" and tell your friends your address. If macOS asks
+  Host: load your hospital or museum, press "Host this game" ("Host this museum") and tell your friends your address. If macOS asks
   whether the game may accept incoming connections, press Allow.
   Join: type the host's address and press Join. Steam invites do not work in Museum on a Mac; use
   the address.

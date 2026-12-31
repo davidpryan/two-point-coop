@@ -328,8 +328,80 @@ namespace TpmCoop.Testing
                 case "items-list":   // the host's placed-item list, as sent when a client's n.items differs (ItemRepair; items.list)
                     ItemRepair.ForceSend();
                     return StepResult.Pass("items.list sent");
+                case "year-end":   // host: the level's year-end awards now (EndOfYearAwards.OnYearEnd; Awards_YearEnd emits awards.year)
+                {
+                    var am = EndOfYearAwards.Instance; if (am == null) return StepResult.Fail("no EndOfYearAwards in this level");
+                    var tl = Timeline.Instance; if (tl == null) return StepResult.Fail("no Timeline");
+                    int year = (int)c.Line.OptNum("year", tl.Year);
+                    am.OnYearEnd(year);
+                    return StepResult.Pass("OnYearEnd(" + year + "): " + AwardsDigest());
+                }
+                case "awards-close":   // client: what closing the ceremony / answering the awards message reaches (GiveRewards; its prefix asks awards.claim)
+                {
+                    if (!Runner.IsClient) return StepResult.Skip("not a client");
+                    var am = EndOfYearAwards.Instance; if (am == null) return StepResult.Fail("no EndOfYearAwards in this level");
+                    if (Awards._given) return StepResult.Skip("rewards of this year-end already given on this copy (" + AwardsDigest() + ")");
+                    if (c.Line.Opt("via", "rewards") == "message")
+                        return StepResult.Pass("OnMessageChoice(" + (int)c.Line.OptNum("choice", 0) + ")=" + am.OnMessageChoice((int)c.Line.OptNum("choice", 0)) + ": " + AwardsDigest());
+                    am.GiveRewards();
+                    return StepResult.Pass("GiveRewards (awards.claim asked): " + AwardsDigest());
+                }
+                case "calendar-skew":   // shift this copy's calendar by N days (Calendar.cs: behind = catch-up, ahead = hold)
+                {
+                    var tl = Timeline.Instance; if (tl == null) return StepResult.Fail("no Timeline");
+                    double days;
+                    if (!double.TryParse(c.Line.Arg(1, "1"), System.Globalization.NumberStyles.Float, Inv, out days) || double.IsNaN(days) || double.IsInfinity(days) || days == 0)
+                        return StepResult.Fail("usage: force calendar-skew <days, not 0> (host: > 0 only; client: > 0 ahead, < 0 behind within the day)");
+                    double spd = Timeline.SecondsPerDay;
+                    if (!(spd > 0)) return StepResult.Fail("Timeline.SecondsPerDay=" + spd);
+                    double me = tl._elapsedDayTime;
+                    string before = "day " + tl.TotalDays + " +" + me.ToString("0.0", Inv) + "s";
+                    if (days > 0)
+                    {
+                        // forward only through _elapsedDayTime: the game's own OnUpdate runs the days with every listener (at most a month)
+                        double max = Math.Max(1, Timeline.DaysPerMonth);
+                        if (days > max) days = max;
+                        tl._elapsedDayTime = me + days * spd;
+                        return StepResult.Pass((Runner.IsClient ? "client ahead" : "host ahead, client behind") + " by " + days.ToString("0.##", Inv) + " day(s) from " + before + " (s/day " + spd.ToString("0.#", Inv) + ")");
+                    }
+                    // back only within the day: a day, month or year boundary already run cannot be undone by fields
+                    if (!Runner.IsClient) return StepResult.Fail("calendar-skew < 0 on the host would wind its calendar back; run it on the client");
+                    double back = Math.Min(-days * spd, me);
+                    if (back < 2.0) return StepResult.Skip("only " + me.ToString("0.0", Inv) + "s into the day: nothing to wind back");
+                    tl._elapsedDayTime = me - back;
+                    return StepResult.Pass("client behind by " + (back / spd).ToString("0.##", Inv) + " day(s) within " + before + (back < -days * spd ? " (clamped to the start of the day)" : ""));
+                }
+                case "hire-hold":   // host: a test reservation, then every reservation re-sent as hire.hold, as after a join (HirePlace.ResendHolds)
+                {
+                    if (!Runner.IsHost) return StepResult.Skip("not a live host");
+                    HirePlace.Reserve(TestHoldKey, 0);
+                    DigestCounts.Invalidate();
+                    int n = HirePlace.ResendHolds();
+                    if (n < 0) return StepResult.Fail("ResendHolds: not a live host session");
+                    return StepResult.Pass(n + " hire.hold(s) sent (incl. test reservation " + TestHoldKey + "), in flight " + HirePlace.InFlight());
+                }
+                case "hire-hold-end":   // host: the test reservation freed everywhere (HirePlace.CancelOwn sends hire.cancel)
+                {
+                    if (!Runner.IsHost) return StepResult.Skip("not a live host");
+                    HirePlace.CancelOwn(TestHoldKey);
+                    return StepResult.Pass("hire.cancel " + TestHoldKey + ", in flight " + HirePlace.InFlight());
+                }
                 default: return StepResult.Fail("unknown gap force " + what);
             }
+        }
+
+        /// <summary>The applicant key force hire-hold reserves: no applicant has this name, so no hire can take it.</summary>
+        const string TestHoldKey = "coop-test-hold";
+
+        /// <summary>Digest value: the end-of-year placings as five bits (museum, workplace, guests, rising, discovery) and whether
+        /// this year-end's rewards were given here (Awards._given), e.g. "01001/1".</summary>
+        internal static string AwardsDigest()
+        {
+            var am = EndOfYearAwards.Instance;
+            if (am == null) return "-";
+            var d = am.AwardData;
+            return (d.MuseumOfTheYear ? "1" : "0") + (d.BestWorkplace ? "1" : "0") + (d.GuestsChoice ? "1" : "0") + (d.RisingStar ? "1" : "0")
+                + (d.DiscoveryOfTheYear ? "1" : "0") + "/" + (Awards._given ? "1" : "0");
         }
 
         static GameItemInstance Exhibit()

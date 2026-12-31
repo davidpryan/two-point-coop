@@ -14,16 +14,16 @@ Your friends' games connect to yours. On the internet, something has to let them
 
 | Option | Setup | Works behind CGNAT / mobile internet | Notes |
 |---|---|---|---|
-| **1. Automatic (Hospital, TCP)** | Nothing: press **Host** | No | The mod asks your router to open the port (UPnP). The window tells you the address to give out, or why it could not. |
+| **1. Automatic (TCP)** | Nothing: press **Host** | No | The mod asks your router to open the port (UPnP). The window tells you the address to give out, or why it could not. |
 | **2. Tailscale or ZeroTier** | Everyone installs it once | Yes | The most reliable choice. No router changes. Friends join with your VPN address (`100.x.y.z`). |
 | **3. Steam friends (experimental)** | Nothing | Yes | Steam relays the game when a direct link fails. Not yet tested between two real Steam accounts. |
 | **4. Forward the port by hand** | Router settings | No | When your router has UPnP turned off. |
 
 Museum uses TCP port **7787**; Hospital uses **7777**. Every player must use the same port.
 
-### 1. Automatic port forwarding (Hospital)
+### 1. Automatic port forwarding
 
-When you press **Host this game**, the mod asks your router to forward the port to your computer while you host, and closes it again when you stop. The co-op window then shows one of these lines:
+When you press **Host this game** (Museum: **Host this museum**), the mod asks your router to forward the port to your computer while you host, and closes it again when you stop. The co-op window then shows one of these lines:
 
 - **"Router port 7777 opened automatically. Players can join at 203.0.113.7:7777."** Press **Copy** next to "Internet" and send your friends that address. Done.
 - **"Your internet line is behind your provider's shared address (100.x.y.z)"**. Your provider shares one public address between many customers (CGNAT, common on mobile, fibre and some cable lines). Nobody can reach you directly, whatever you set on your router. Use Tailscale/ZeroTier (option 2) or Steam (option 3).
@@ -74,7 +74,7 @@ Test-NetConnection 203.0.113.7 -Port 7777
 ## Keep strangers out: set a password
 
 Anyone who can reach your port can try to join, and an open port forward is reachable from the whole internet. Type a
-**Password** in the co-op window before you press **Host** (Hospital; or `password=` in `coop.cfg`) and give it to your
+**Password** in the co-op window before you press **Host** (or set `password=` in `coop.cfg`) and give it to your
 friends with the address. They type the same password before pressing **Join**.
 
 - The password itself never goes over the network (the host sends a one-time question that only the password answers),

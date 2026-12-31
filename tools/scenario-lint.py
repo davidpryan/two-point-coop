@@ -51,7 +51,7 @@ def tokens(line):
 
 # Steps that neither change the shared game nor check it: setup, waits, logging, session plumbing.
 NEUTRAL = {"barrier", "digest", "section", "log", "quit", "keep-solo", "join-host", "leave-session", "new-sandbox", "load-level",
-           "dump-defs", "messages-mark", "saves-mark", "unattended", "set-password", "set-perms", "speed", "pause", "quicksave",
+           "dump-defs", "messages-mark", "saves-mark", "unattended", "set-password", "slow-key-seconds", "set-perms", "speed", "pause", "quicksave",
            "kill-link", "report-desync"}
 
 

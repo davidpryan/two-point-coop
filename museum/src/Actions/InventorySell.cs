@@ -143,6 +143,13 @@ namespace TpmCoop
                             try { Ui.CoopUi.Toast("Can't sell that right now: your game is not in step with the host. Try again in a moment.", ToastKind.Warn); } catch (Exception) { }
                             return false;
                         }
+                        // the host would refuse the money after the perk is gone
+                        if (!Permissions.Has(s.PermissionsOf(s.LocalIndex), PermCategory.Build))
+                        {
+                            try { m.CloseSellPopUp(); } catch (Exception) { }
+                            try { Ui.CoopUi.Toast("Can't sell that: " + Permissions.NotAllowed + Permissions.Describe(PermCategory.Build) + ".", ToastKind.Warn); } catch (Exception) { }
+                            return false;
+                        }
                         Sys.Op("inv.cash", "price", Sys.S(price));
                     }
                     return true;

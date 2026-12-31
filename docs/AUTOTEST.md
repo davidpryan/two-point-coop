@@ -136,6 +136,7 @@ All go through `Steps.Requested`: host and solo run the op natively (the bridge 
 | `set-perms <player index> all\|none\|build,staff,finance,speed` | host: the F8 window's permission toggles (`CoopSession.SetPermissions`) |
 | `chat "text"` | the chat box's send |
 | `set-password <pw\|none>` | host: the lobby password for later joiners; `join-host password=<pw> [expect=refused]` joins with one |
+| `slow-key-seconds <s\|default>` | test only: how long a `slow.*` digest difference must last before it counts on this copy (`SessionOptions.SlowKeySeconds`, 30 s); coop-career shortens it for the drift part |
 | `send-home [n=0]` / `vaccinate [n=0]` / `room-who <RoomType> <group> <member>` | `Patient.SendHome`, `ChallengeEpidemic.VaccinateCharacter` (needs an epidemic), `WhoCanUseRoom.ToggleMember`: the human chokepoints, so a client's become requests |
 | `start-challenge "name"\|list` | host: `ChallengeManager.CreateNewChallenge` with a config from the level's schedules (as the console's CreateChallenge); bot text keys `challenges` and `whocanuse` |
 | `expect-no-resync [allow=N]` | this copy saw no co-op notice (out of sync / resyncing / new hospital), `CoopSession.Resyncs` and `ReplayFailures` are within N (default 0). Run it on both copies |

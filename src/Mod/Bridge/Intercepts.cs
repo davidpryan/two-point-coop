@@ -1377,6 +1377,49 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>Sweep 24 (S24-S1): a restore of the host's snapshot that throws makes App.LoadLevelCoroutine show the corrupt-level
+    /// box for the host's level, which deletes (no backup, at once) or replaces this player's own save of that level in their
+    /// slot. While our load is in progress the box is skipped and the join fails cleanly.</summary>
+    [HarmonyPatch] static class Bridge_BackupLevelBox
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(BackupSaveBox), "ShowLevelBackup"); }
+        static bool Prefix(LevelConfig config)
+        {
+            try
+            {
+                var b = GameBridge.Instance;
+                if (b == null || !GameBridge.JoinLoadInProgress) return true;
+                b.RefuseLevelBackupBox(config != null ? config.UniqueId : "?");
+                return false;
+            }
+            catch (Exception) { return false; }   // during our load the player's save is never offered up
+        }
+    }
+
+    /// <summary>Defence in depth for S24-S1: no level save of this player is deleted or replaced by a backup while the host's
+    /// snapshot loads (only BackupSaveBox calls these).</summary>
+    [HarmonyPatch] static class Bridge_DeleteLevelSave
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(SaveSystem), "DeleteLevelSave"); }
+        static bool Prefix(string levelID)
+        {
+            if (!GameBridge.JoinLoadInProgress) return true;
+            Log.Write("BRIDGE join: refused SaveSystem.DeleteLevelSave(" + levelID + ") while the host's save loads");
+            return false;
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_ApplyBackupLevelSave
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(SaveSystem), "ApplyBackupLevelSave"); }
+        static bool Prefix(string levelID)
+        {
+            if (!GameBridge.JoinLoadInProgress) return true;
+            Log.Write("BRIDGE join: refused SaveSystem.ApplyBackupLevelSave(" + levelID + ") while the host's save loads");
+            return false;
+        }
+    }
+
     [HarmonyPatch] static class Bridge_Pump
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }

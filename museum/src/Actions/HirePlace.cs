@@ -111,12 +111,20 @@ namespace TpmCoop
         internal static void PlayerJoined(int player)
         {
             DropPlayer(player);
-            if (!Runner.IsHost || !Sys.Active) return;
+            int n = ResendHolds();
+            if (n > 0) CoopPlugin.Say("[coop] hires: " + n + " reservation(s) re-sent for player " + player + "'s load");
+        }
+
+        /// <summary>Host: every live reservation, with its age, as hire.hold (also the test bot's "force hire-hold").
+        /// Returns how many went out (-1 when this copy is not a live host).</summary>
+        internal static int ResendHolds()
+        {
+            if (!Runner.IsHost || !Sys.Active) return -1;
             InFlight();   // drops expired ones first
             var live = new List<KeyValuePair<string, Res>>(_reserved);
             foreach (var kv in live)
                 Sys.Op("hire.hold", "name", kv.Key, "p", Sys.S(kv.Value.Player), "age", Sys.S(Math.Max(0f, Sys.Now - kv.Value.At)));
-            if (live.Count > 0) CoopPlugin.Say("[coop] hires: " + live.Count + " reservation(s) re-sent for player " + player + "'s load");
+            return live.Count;
         }
 
         static bool ApplyHold(PlayerAction a, bool replay, out string refuse)

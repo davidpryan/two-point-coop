@@ -14,7 +14,7 @@ static class SettingsTest
 
     public static int Run()
     {
-        try { Table(); Names(); Numbers(); Panel(); KeyRules(); Release(); File(); Templates(); Help(); Quick(); WaitText(); WaitSession(); WaitPlayerPause(); }
+        try { Table(); Names(); Numbers(); Panel(); KeyRules(); Release(); File(); PasswordLine(); Templates(); Help(); Quick(); WaitText(); WaitSession(); WaitPlayerPause(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "SETTINGS PASSED" : "SETTINGS: " + failed + " FAILED");
         return failed;
@@ -129,6 +129,13 @@ static class SettingsTest
         var hash = new Dictionary<string, string> { { "name", "Al #1" }, { "password", "a#b" } };
         var h = CfgText.Update(new[] { "name = x  # yours" }, hash, "password");
         Check(!h[0].Contains("Al #") && h.Any(l => l.EndsWith("a#b")) && CfgText.Update(h, hash, "password").SequenceEqual(h), "a # in a value never becomes a comment, a password keeps it: " + string.Join("|", h.ToArray()));
+    }
+
+    static void PasswordLine()
+    {
+        Func<string, string> back = pw => CfgText.ReadPassword(CfgText.Update(new[] { "password=old  # mine" }, new Dictionary<string, string> { { "password", pw } }, "password")[0].Substring("password=".Length));
+        Check(CfgText.ReadPassword("abc   # for Friday") == "abc" && CfgText.ReadPassword("   # none") == "" && CfgText.ReadPassword(" a#b ") == "a#b" && CfgText.ReadPassword("#1") == "#1", "a note after the password is not part of it, a # inside it is");
+        foreach (var pw in new[] { "", "abc", "a#b", "#1", "a #b", "a # b", "\"x\"", "\"a #b\"", "\"", "two words" }) Check(back(pw) == pw, "a password comes back as it was saved: " + pw);
     }
 
     static void Templates()

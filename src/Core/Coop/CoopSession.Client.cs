@@ -92,6 +92,8 @@ namespace TwoPointCoop.Core.Coop
 
         void ClientMessage(Message m)
         {
+            // removed or refused earlier in this same update: the rest of the save may be right behind it and must not start a level load
+            if (State == ClientState.Closed) return;
             _lastHeardHost = _now;
             switch (m.Type)
             {
@@ -284,10 +286,10 @@ namespace TwoPointCoop.Core.Coop
 
         void ClientSubmit(PlayerAction a)
         {
+            if (a.RequestId == 0) a.RequestId = ++_ridCounter;   // before any refusal: the markers tell requests apart by it
             if (State != ClientState.Active) { var h = ActionRefused; if (h != null) h(a, "not in step with the host"); return; }
             if (_hostAway) { var h2 = ActionRefused; if (h2 != null) h2(a, "the host is changing level (" + _hostAwayWhy + ")"); return; }
             a.Player = LocalIndex;
-            if (a.RequestId == 0) a.RequestId = ++_ridCounter;
             var pa = new PendAct { Action = a, Tries = 1, SentAt = _now };
             if (!SendAsk(pa)) { var h = ActionRefused; if (h != null) h(a, "that request is already waiting"); }
         }

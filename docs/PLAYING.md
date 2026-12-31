@@ -108,7 +108,7 @@ The host's game decides; every copy runs the game and the host's results are rep
 - **Fixing a desync yourself:** if rooms, money or staff look different from the host's, open the co-op window (F8) and press **Resync with the host** (host: **Resync all players**, or the **Resync** button beside one player). The game reloads the host's hospital for a few seconds; the chat shows who asked. It can be used once per 10 s and is greyed while loading.
 - The game resyncs now and then: a copy that differs from the host's reloads the host's hospital (a few seconds, a notice says so). A few per long session are normal; many in a row are a bug, please report it.
 - Local only, by design: your settings, room templates, graphics, the career metagame profile of your own copy.
-- Not synced or only partly: year-end awards ceremony winners can differ per copy; user-created (workshop) content is not synced; sandbox settings changed mid-game; the "ping here" map marker; mono-beast shots and a few rare DLC details. The full audit, with status per feature, is [FEATURES.md](FEATURES.md).
+- Not synced or only partly: user-created (workshop) content is not synced; sandbox settings changed mid-game; mono-beast shots and a few rare DLC details. The full audit, with status per feature, is [FEATURES.md](FEATURES.md).
 - Four players are tested with simulated sessions and test copies, not yet in a long four-person play session. Treat it as experimental and keep your own backup saves.
 
 ## 6. Saves

@@ -12,7 +12,7 @@ static class LifecycleTest
 
     public static int Run()
     {
-        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); ResyncWhileSaveNotReady(); SameLevelStream(); SaveWaitPausesOnce(); ResyncDuringJoinLoad(); OccurrencesPerLevel(); }
+        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); ResyncWhileSaveNotReady(); SameLevelStream(); SaveWaitPausesOnce(); NextLevelPausedToo(); RemovedWhileSaveArrives(); RefusedHasId(); ResyncDuringJoinLoad(); OccurrencesPerLevel(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "LIFECYCLE PASSED" : "LIFECYCLE: " + failed + " FAILED");
         return failed;
@@ -453,6 +453,59 @@ static class LifecycleTest
         w.Host.Session.Decide("x", "occ", -1, pl);
         w.Run(3);
         Check(a.Game.DecisionLog.Skip(before).Contains("x|occ|0"), "a new level counts occurrences from 0 again (" + string.Join(",", a.Game.DecisionLog.Skip(before).ToArray()) + ")");
+    }
+
+    // Review 2026-12-31: the host went on to another level while a client was still loading (or waiting for) the one before; the new
+    // level came up unpaused and stayed so, with "the game is paused while A..." on screen
+    static void NextLevelPausedToo()
+    {
+        foreach (int pending in new[] { 0, 1000 })
+        {
+            var w = new SimWorld("good-wifi", 62);
+            var a = Join(w, "A"); a.Game.DeferLoads = true;
+            w.Run(1);
+            w.Host.Game.PendingSaves = pending; ChangeLevel(w, "b");
+            w.Run(1);
+            w.Host.Game.PendingSaves = 0; w.Host.Game.Paused = false; ChangeLevel(w, "c");
+            w.Run(2);
+            Check(w.Host.Game.Paused, "the next level is paused too while a client loads (save " + (pending == 0 ? "ready" : "not ready") + ")");
+            w.RunUntil(() => { if (a.Game.PendingLoad != null) a.Game.CompleteLoad(); return a.Game.Level == "c" && w.Host.Session.ActivePlayers.Count == 1 && !w.Host.Game.Paused; }, 30);
+            Check(a.Game.Level == "c" && !w.Host.Game.Paused, "and goes on once the client is in");
+        }
+    }
+
+    // a removed player's game started loading the save when its end arrived in the same update as the removal
+    static void RemovedWhileSaveArrives()
+    {
+        int started = 0, tried = 0;
+        for (int s = 0; s < 40; s++)
+        {
+            var w = new SimWorld("bad-link", s, 300000);
+            var a = w.AddClient("A"); a.Game.DeferLoads = true;
+            w.RunUntil(() => w.Host.Session.LoadPercentOf(1) >= 60, 60);
+            w.Run(s * 0.05);
+            if (a.Game.PendingLoad != null) continue;
+            bool before = false, told = false;   // a save that was complete before the news of the removal came is loading already
+            a.Session.Rejected += why => { told = true; before = a.Game.PendingLoad != null; };
+            w.Host.Session.RemovePlayer(1);
+            w.RunUntil(() => a.RejectedWith != null, 20);
+            a.Session.Dispose();
+            if (told) tried++;
+            if (told && !before && a.Game.PendingLoad != null) started++;
+        }
+        Check(started == 0 && tried > 10, "a removed player's game does not start loading the save (" + started + " of " + tried + " did)");
+    }
+
+    // requests refused before they were sent all had id 0, so their markers were taken for one another
+    static void RefusedHasId()
+    {
+        var w = new SimWorld("good-wifi", 63);
+        var a = Join(w, "A");
+        var ids = new List<long>(); a.Session.ActionRefused += (x, r) => ids.Add(x.RequestId);
+        w.Host.Session.HostLevelChanging("in the menu");
+        w.Run(1);
+        for (int i = 0; i < 2; i++) a.Session.Submit(new PlayerAction { Kind = ActionKind.MoveItem });
+        Check(ids.Count == 2 && ids[0] != 0 && ids[0] != ids[1], "two requests refused while the host is away have ids of their own");
     }
 
     // Sweep 20 R6: waiting for its new level's save, the host paused and resumed on every retry

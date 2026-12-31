@@ -8,7 +8,13 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Both games: a note after the password in `coop.cfg` (`password=abc  # note`) is no longer read as part of the password. When the host moves on to another level while someone is still loading, the new level waits for them too. A removed player's game no longer starts loading the host's save.
+- Hospital: declining one of two challenges of the same kind no longer ends the other on joined players' copies. After "Keep playing solo", a staff member who had threatened to resign no longer gets stuck in that state.
+- Museum: a refused staff move no longer reloads your whole museum. You can't sell a perk while the host has building turned off for you (the perk was lost without the money).
+- Hospital tests: faster runs: a client's hire or applicant reject in random-actions skips at once when the pool is empty, a wait=1 step skips on its first poll when nothing is in flight, coop-events and coop-career wait less (new `slow-key-seconds` step).
+- Hospital: a client whose join or resync load fails no longer loses or overwrites its own save of the host's level (the game's "corrupt save" box is skipped and the join fails cleanly); several copies on one PC no longer share one scratch save file, and the scratch files are deleted after use.
 - Hospital: long sessions use less memory and a smaller log; a client no longer stays frozen when the host quits or loads from its pause menu; a repeated level message or a second visit of the same challenge no longer gets closed or ended by mistake on a client.
+- Museum: a player who joins or resyncs while the host is busy no longer misses what happened during the few seconds the host's save takes to write (that left the copies out of step and could resync over and over).
 - Hospital: players on PCs set to some languages (Swedish, Norwegian, Finnish and others) no longer resync over and over once a room is built.
 - All games (direct/TCP play): an unexpected network error on one connection now drops that player instead of closing the game; a host whose game falls behind a big save transfer no longer piles it up in memory (the sender is slowed instead); stopping hosting while the router was renewing the port forward no longer leaves the port open for up to an hour.
 - Hospital: a joined player on a slow connection no longer runs ahead while the host sits in a menu and then has its date set back, which could pay salaries, close the month or give the yearly awards twice on that copy. A joined player can no longer set the host's game to the hidden developer speeds.
