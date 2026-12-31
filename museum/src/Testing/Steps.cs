@@ -159,7 +159,7 @@ namespace TpmCoop.Testing
                     {
                         long sal = 0; var sm = StaffManager.Instance;
                         var each = new List<string>();
-                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) { sal += st.Salary; each.Add(GameIds.HostId(st).ToString(Inv) + ":" + st.Salary.ToString(Inv)); }
+                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (StaffSync.Counted(st)) { sal += st.Salary; each.Add(GameIds.HostId(st).ToString(Inv) + ":" + st.Salary.ToString(Inv)); }
                         d["sum.salary"] = sal.ToString(Inv);
                         each.Sort(StringComparer.Ordinal);
                         d["staff.sal"] = string.Join(" ", each.ToArray());   // which staff member's salary differs (runs R-V: the client's sum is double)
