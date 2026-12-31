@@ -172,6 +172,16 @@ static partial class UiFuzz
         if (_world != null && Chance(0.8)) GameBridge.Instance.InLevel = true;
     }
 
+    static void Idle() { Frame(false); }
+    static void Scene(bool live)
+    {
+        string e; Settings.Ctl.Leave(); Settings.AutoTest = ""; Settings.HelpSeen = true; if (live) Settings.Ctl.TryHost(LinkKind.Tcp, 7777, out e);
+        _gen = Settings.Ctl.Generation; CoopUi.ResetSession(); GameBridge.Instance.InLevel = live; CoopRunner.Session = live ? Lobby() : null; CoopRunner.Phase = live ? "hosting, 4 players" : "off";
+        LanLink.Found = LobbyGames(); LanLink.Addresses = SomeAddresses(); if (!live) return;
+        CoopUi.ChatIn(1, "Bob", "shall we build a second GP's Office?"); CoopUi.ChatIn(2, "Maximilian", NoPort); CoopUi.Activity(1, "Bob", "built a Pharmacy"); CoopUi.PingIn(1, "Bob", 900, 0, 500); CoopUi.Toast("Ann joined", ToastKind.Good);
+        Overlay.SetRemoteCursor(1, new Vector3(1100, 0, 700), "Bob - GP's Office", "Bob", true); Overlay.SetRemoteCursor(2, new Vector3(3000, 0, 700), "Maximilian", "Maximilian", true);
+    }
+
     /// <summary>The test bot's own look at the window (expect-ui) passes here too, at every screen size, alone and in a session.</summary>
     static void BotCheck()
     {

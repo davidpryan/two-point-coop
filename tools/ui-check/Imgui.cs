@@ -109,6 +109,18 @@ namespace UnityEngine
         static readonly int[] W = { 278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584 };
         float Text(string t) { float w = 0; foreach (char c in t) w += c >= ' ' && c <= '~' ? W[c - ' '] : 600; return w * Size / 1000f; }
         public Vector2 CalcSize(GUIContent c) { var lines = (c.text ?? "").Split('\n'); return new Vector2(lines.Max(l => Text(l)) + padding.left + padding.right, lines.Length * Line + padding.top + padding.bottom); }
+        public float LineH { get { return Line; } }
+        public List<string> Break(string t, float width)
+        {
+            var res = new List<string>(); float room = Math.Max(1, width - padding.left - padding.right);
+            foreach (string line in t.Split('\n'))
+            {
+                string cur = "";
+                foreach (string word in line.Split(' ')) if (wordWrap && cur.Length > 0 && Text(cur + " " + word) > room) { res.Add(cur); cur = word; } else cur = cur.Length > 0 ? cur + " " + word : word;
+                res.Add(cur);
+            }
+            return res;
+        }
         float Line { get { return (float)Math.Ceiling(Size * 1.15f); } }
         public float CalcHeight(GUIContent c, float width)
         {
@@ -132,7 +144,7 @@ namespace UnityEngine
         public static readonly List<Control> Controls = new List<Control>();      // of the last Repaint, screen pixels
         public static readonly List<string> Drawn = new List<string>();           // every text of the last Repaint
         public static readonly List<string> Faults = new List<string>();
-        public static string Where = ""; public static bool CheckText;
+        public static string Where = ""; internal static bool On; internal static GUIStyle Style; public static bool CheckText;
         public static void Fault(string what) { Faults.Add(what + (Where.Length > 0 ? "   [" + Where + "]" : "")); }
 
         internal sealed class Node
@@ -173,6 +185,7 @@ namespace UnityEngine
             {
                 Fresh(); GUI.matrix = w.M; Window = w.Id; Origin = new Vector2(w.R.x, w.R.y); Clip = w.R; _nextId = 1000 * (Windows.IndexOf(w) + 1);
                 var m = new Vector2(e.Screen.x / w.M.S, e.Screen.y / w.M.S); Hot = w.R.Contains(m);
+                if (Painting) { Clip = new Rect(0, 0, 100000, 100000); Origin = default(Vector2); PaintBox(w.R, new Color(0.12f, 0.12f, 0.12f, 0.93f), new Color(0.6f, 0.6f, 0.6f, 1f)); PaintText(new Rect(w.R.x, w.R.y, w.R.width, 20), w.Title, new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter }); Origin = new Vector2(w.R.x, w.R.y); Clip = w.R; }
                 Begin(w.Id); w.F(w.Id); var root = End(w.Id);
                 if (e.type == EventType.Layout && root != null) { float h = Place(root, 8, 22, w.R.width - 16) + 30; Grown[w.Id] = Math.Max(h, w.R.height); }
                 // a click on a window never reaches what is below it, and takes the keyboard from the text boxes elsewhere
@@ -283,8 +296,35 @@ namespace UnityEngine
         }
         /// <summary>A text box the window draws and handles by itself (Museum).</summary>
         public static void Box(string name, Rect r) { int id; NextName = name; Touch("text", "", r, out id); }
+        /// <summary>What a Repaint draws, as SVG (Snap): close to the game's plain skin, for looking at places and texts.</summary>
+        public static System.Text.StringBuilder Picture;
+        static string N(float v) { return v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture); }
+        static string Rgb(Color c) { return "rgb(" + (int)(c.r * 255) + "," + (int)(c.g * 255) + "," + (int)(c.b * 255) + ")"; }
+        static bool Painting { get { return Picture != null && Now == EventType.Repaint; } }
+        internal static void PaintBox(Rect r, Color fill, Color line)
+        {
+            if (!Painting) return; float s = GUI.matrix.S; var a = Cut(r); if (a.height <= 0) return;
+            Picture.Append("<rect x='" + N(a.x * s) + "' y='" + N(a.y * s) + "' width='" + N(Math.Max(0, a.width) * s) + "' height='" + N(a.height * s) + "' fill='" + Rgb(fill) + "' fill-opacity='" + N(fill.a) + "' stroke='" + Rgb(line) + "' stroke-opacity='" + N(line.a) + "'/>\n");
+        }
+        static Rect Cut(Rect r) { float y = Math.Max(r.y + Origin.y, Clip.y), b = Math.Min(r.yMax + Origin.y, Clip.yMax); return new Rect(r.x + Origin.x, y, r.width, b - y); }
+        internal static void PaintText(Rect r, string t, GUIStyle st)
+        {
+            if (!Painting || string.IsNullOrEmpty(t)) return; float s = GUI.matrix.S; var lines = st.Break(t, r.width); float lh = st.LineH, x = r.x + Origin.x + st.padding.left, y = r.y + Origin.y + st.padding.top; string anchor = "start";
+            if (st.alignment == TextAnchor.MiddleLeft || st.alignment == TextAnchor.MiddleCenter || st.alignment == TextAnchor.MiddleRight) y = r.y + Origin.y + (r.height - lines.Count * lh) / 2;
+            if (st.alignment == TextAnchor.MiddleCenter) { anchor = "middle"; x = r.x + Origin.x + r.width / 2; } else if (st.alignment == TextAnchor.MiddleRight || st.alignment == TextAnchor.UpperRight) { anchor = "end"; x = r.xMax + Origin.x - st.padding.right; }
+            foreach (string l in lines)
+            {
+                y += lh; if (y - lh / 2 < Clip.y || y - lh / 2 > Clip.yMax) continue;
+                Picture.Append("<text x='" + N(x * s) + "' y='" + N((y - lh * 0.2f) * s) + "' font-size='" + N(lh / 1.15f * s) + "' text-anchor='" + anchor + "' fill='" + Rgb(GUI.color) + "' fill-opacity='" + N(GUI.color.a * (GUI.enabled ? 1f : 0.5f)) + "'>" + System.Security.SecurityElement.Escape(l) + "</text>\n");
+            }
+        }
         internal static bool Press(string kind, string text, Rect r)
         {
+            if (Painting)
+            {
+                if (kind == "toggle" && GUI.skin.toggle == Style) { PaintBox(new Rect(r.x + 1, r.y + 4, 13, 13), new Color(0.15f, 0.15f, 0.15f, 1f), Color.white); if (On) PaintBox(new Rect(r.x + 4, r.y + 7, 7, 7), Color.white, Color.white); PaintText(r, text, GUI.skin.toggle); }
+                else { float g = kind == "toggle" && On ? 0.45f : 0.25f; PaintBox(r, new Color(g, g, g, 0.95f * GUI.color.a), new Color(0.55f, 0.55f, 0.55f, 1f)); PaintText(r, text, new GUIStyle(GUI.skin.button) { alignment = TextAnchor.MiddleCenter }); }
+            }
             int id; bool on = Touch(kind, text, r, out id);
             if (Now == EventType.Repaint) Drawn.Add(text);
             if (!on) return false;
@@ -295,6 +335,7 @@ namespace UnityEngine
         internal static string Edit(string kind, string text, Rect r, int max)
         {
             int id; bool on = Touch(kind, text, r, out id); var e = Event.current;
+            PaintBox(r, new Color(0.1f, 0.1f, 0.1f, 1f), new Color(0.6f, 0.6f, 0.6f, 1f)); PaintText(r, kind == "secret" ? new string('*', text.Length) : text, GUI.skin.textField);
             if (Now == EventType.MouseDown && on) { GUIUtility.keyboardControl = id; e.Use(); }
             else if (Now == EventType.KeyDown && GUIUtility.keyboardControl == id && GUI.enabled)
             {
@@ -314,12 +355,12 @@ namespace UnityEngine
         public static void Label(Rect r, string t, GUIStyle s) 
         {
             if (Event.current.type != EventType.Repaint) return;
-            Ui.Drawn.Add(t);
+            Ui.Drawn.Add(t); Ui.PaintText(r, t, s);
             // a line that wraps below its place, or runs past it, is text the player never sees
             if (Ui.CheckText && r.width > 0) { var c = new GUIContent(t); if (s.wordWrap ? s.CalcHeight(c, r.width) > r.height + 6 : s.CalcSize(c).x > r.width + 6) Ui.Fault("text is cut off: '" + t + "' in " + (int)r.width + "x" + (int)r.height + ", needs " + (int)s.CalcSize(c).x + "x" + (int)s.CalcHeight(c, r.width)); }
         }
         public static void Label(Rect r, GUIContent t, GUIStyle s) { Label(r, t.text, s); }
-        public static void DrawTexture(Rect r, Texture2D t) { if (r.width < 0 || r.height < 0) Ui.Fault("a texture with a negative size " + r); }
+        public static void DrawTexture(Rect r, Texture2D t) { if (r.width < 0 || r.height < 0) Ui.Fault("a texture with a negative size " + r); Ui.PaintBox(r, color, default(Color)); }
         public static void Box(Rect r, string t) { DrawTexture(r, null); } public static void Box(Rect r, GUIContent t, GUIStyle s) { DrawTexture(r, null); }
         public static bool Button(Rect r, GUIContent t, GUIStyle s) { return Button(r, t.text); }
         public static bool Button(Rect r, string t) { if (skin.button.CalcSize(new GUIContent(t)).x > r.width + 3) Ui.Fault("a button is cut off: '" + t + "'"); return Ui.Press("button", t, r); }
@@ -343,7 +384,7 @@ namespace UnityEngine
         public static void Label(string t, GUIStyle s, params GUILayoutOption[] o) { var r = R("label", t, s, o); GUI.Label(r, t, s); }
         public static bool Button(string t, params GUILayoutOption[] o) { var r = R("button", t, GUI.skin.button, o); return Ui.Press("button", t, r); }
         public static bool Toggle(bool v, string t, params GUILayoutOption[] o) { return Toggle(v, t, GUI.skin.toggle, o); }
-        public static bool Toggle(bool v, string t, GUIStyle s, params GUILayoutOption[] o) { var r = R("toggle", t, s, o); return Ui.Press("toggle", t, r) ? !v : v; }
+        public static bool Toggle(bool v, string t, GUIStyle s, params GUILayoutOption[] o) { var r = R("toggle", t, s, o); Ui.On = v; Ui.Style = s; return Ui.Press("toggle", t, r) ? !v : v; }
         public static int Toolbar(int sel, string[] names, params GUILayoutOption[] o)
         {
             var r = R("toolbar", string.Join("  ", names), GUI.skin.button, o); float w = r.width / names.Length;
@@ -352,7 +393,7 @@ namespace UnityEngine
         }
         public static string TextField(string t, params GUILayoutOption[] o) { return TextField(t, -1, o); }
         public static string TextField(string t, int max, params GUILayoutOption[] o) { var r = R("text", t, GUI.skin.textField, o); return Ui.Edit("text", t, r, max); }
-        public static string PasswordField(string t, char mask, int max, params GUILayoutOption[] o) { var r = R("text", new string(mask, t.Length), GUI.skin.textField, o); return Ui.Edit("text", t, r, max); }
+        public static string PasswordField(string t, char mask, int max, params GUILayoutOption[] o) { var r = R("text", new string(mask, t.Length), GUI.skin.textField, o); return Ui.Edit("secret", t, r, max); }
         public static void Space(float h) { var n = Ui.Next("space", "", GUI.skin.label, null); n.SpaceH = h; }
         public static void BeginHorizontal(params GUILayoutOption[] o) { Ui.Next("horizontal", null, null, o, true, true); }
         public static void EndHorizontal() { Ui.Close("horizontal"); }

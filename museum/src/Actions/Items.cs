@@ -73,6 +73,8 @@ namespace TpmCoop
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
             if (!replay && !Building.AreaUsable(area, out refuse)) { CoopPlugin.Say("[coop] move item " + a.Get("item") + " refused: " + refuse); return false; }
+            // Batch 36a: out of a room the host has open in edit mode (its native completion works from its blueprint)
+            if (!replay && it != null && Building.HostEditingArea(it.FloorArea)) { refuse = "the host is editing that room"; CoopPlugin.Say("[coop] move item " + a.Get("item") + " refused: " + refuse); return false; }
             if (it != null && a.Get("inv") == "1") InventoryPlace.Unstore(it);
             else if (it == null && a.Get("inv") == "1")
             {
@@ -120,6 +122,7 @@ namespace TpmCoop
                 refuse = "no item " + a.Get("item"); return false;
             }
             if (!replay && !it.CanBeSold && a.Get("mode") != "release") { refuse = "that item cannot be sold"; return false; }
+            if (!replay && Building.HostEditingArea(it.FloorArea)) { refuse = "the host is editing that room"; CoopPlugin.Say("[coop] sell item " + a.Get("item") + " refused: " + refuse); return false; }   // Batch 36a
             bool release = a.Get("mode") == "release";
             if (release) BuildLogic.ReleaseAnimal(it, true, false, false, true);
             else BuildLogic.SellItem(it, true, false, false, true);

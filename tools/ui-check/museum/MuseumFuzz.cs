@@ -151,6 +151,15 @@ static partial class UiFuzz
         }
     }
 
+    static void Idle() { Frame(false); }
+    static void Scene(bool live)
+    {
+        string e; var c = CoopCfg.Current; CoopCfg.Ctl.Leave(); c.Autotest = ""; c.HelpSeen = true; if (live) CoopCfg.Ctl.TryHost(LinkKind.Tcp, 7787, out e);
+        _gen = CoopCfg.Ctl.Generation; Runner.Session = live ? Lobby() : null; CoopUi.ResetSession(); MuseumBridge.Instance.InLevel = live; Runner.Phase = live ? "hosting, 4 players" : "off";
+        Runner.Lan.Found = LobbyGames(); Runner.Lan.Addresses = SomeAddresses(); if (!live) return;
+        CoopUi.ChatIn(1, "Bob", "shall we build a second Cafe?"); CoopUi.ChatIn(2, "Maximilian", NoPort); CoopUi.Activity(1, "Bob", "built a Gift Shop"); CoopUi.PingIn(1, "Bob", 900, 0, 500); CoopUi.Toast("Ann joined", ToastKind.Good);
+    }
+
     static void BotCheck()
     {
         Ui.CheckText = false;   // the widest names there can be

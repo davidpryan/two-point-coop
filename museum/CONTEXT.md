@@ -53,7 +53,7 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 - Untested paths ranked by run-break risk (Creative-only maps, applicant pool, expeditions, long-play progress, ...): `GAPS.md` U1-U8.
 - Joins (rounds 9-11): host survives; SaveRepairedLevel only queues an async save (a Task that needs the main thread), so
   the host snapshot is two-step: first request starts the save and answers "retry", the next takes the finished scratch
-  file. The game writes it as `coopsnap-host` in its own slot folder (a file outside its save root never got written,
+  file. The game writes it as `coopsnap-host-<pid>` (batch 36b: per process; the client's copy is `coop-scratch/coopsnap-<pid>`) in its own slot folder (a file outside its save root never got written,
   round 12); the host deletes it after reading.
 - Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.
 
