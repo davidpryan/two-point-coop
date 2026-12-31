@@ -101,7 +101,9 @@ namespace TwoPointCoop.Mod
                 foreach (string raw in File.ReadAllLines(path))
                 {
                     string line = raw.Trim();
-                    int h = line.StartsWith("password", StringComparison.OrdinalIgnoreCase) ? -1 : line.IndexOf('#'); if (h >= 0) line = line.Substring(0, h).Trim();
+                    int at = line.IndexOf('=');
+                    if (at > 0 && line.Substring(0, at).Trim().Equals("password", StringComparison.OrdinalIgnoreCase)) { Password = CfgText.ReadPassword(line.Substring(at + 1)); continue; }
+                    int h = line.IndexOf('#'); if (h >= 0) line = line.Substring(0, h).Trim();
                     int eq = line.IndexOf('='); if (eq <= 0) continue;
                     string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                     if (k == "role") { try { Role = (Role)Enum.Parse(typeof(Role), v, true); } catch (Exception) { Log.Write("coop.cfg: bad role '" + v + "'"); } }
@@ -109,7 +111,6 @@ namespace TwoPointCoop.Mod
                     else if (k == "port") { int p; if (int.TryParse(v, out p)) Port = p; }
                     else if (k == "autotest") AutoTest = v;
                     else if (k == "name") PlayerName = v;
-                    else if (k == "password") Password = v;
                     else if (Take(k, v)) { }
                     else if (k == "help_seen") HelpSeen = v == "1";
                     else if (k == "retry_seconds") { float f; if (TryF(v, out f) && f > 0f) RetrySeconds = f; }

@@ -136,6 +136,8 @@ static class MuseumOpsTest
     {
         Check(OpTable.NeedsRestore(Op("staff.jobs"), "the host has not allowed you to") && !OpTable.NeedsRestore(Op("room.move"), "no money"), "only what this copy already shows is put back");
         Check(!OpTable.NeedsRestore(Op("staff.jobs"), "the game was reloaded; ask again") && !OpTable.NeedsRestore(Op("staff.jobs"), "not in step with the host") && !OpTable.NeedsRestore(Act(ActionKind.TakeLoan), "x"), "not when a reload is coming anyway");
-        Check(new[] { "staff.traincancel", "zone.set", "item.fullrepair", "inv.cash", "char.drop" }.All(o => OpTable.NeedsRestore(Op(o), "the host has not allowed you to")), "every change a client makes before asking is put back when refused (batch 31c: one list for the toast and the restore)");
+        Check(new[] { "staff.traincancel", "zone.set", "item.fullrepair" }.All(o => OpTable.NeedsRestore(Op(o), "the host has not allowed you to")), "every change a client makes before asking is put back when refused (batch 31c: one list for the toast and the restore)");
+        var drop = Op("char.drop"); drop.Args["zone"] = "-1"; bool plain = OpTable.NeedsRestore(drop, "the host has not allowed you to"); drop.Args["zone"] = "4";
+        Check(!plain && OpTable.NeedsRestore(drop, "the host has not allowed you to") && !OpTable.NeedsRestore(Op("inv.cash"), "x"), "no reload for a plain staff drop (the host's positions put it right) or a sold perk (a reload cannot)");
     }
 }

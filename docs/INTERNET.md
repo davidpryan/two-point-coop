@@ -65,8 +65,8 @@ The soak (`CoopSoak`) now rotates through all six profiles (`none`, `good-wifi`,
   limits in `docs/SECURITY.md`. A VPN carries no broadcasts, so nearby addresses joined before are asked directly.
 - `JoinProgress` and `PhaseText` (Core/Coop): the download line and the status line. The host's percent for a loading player
   is `CoopSession.LoadPercentOf`, from its own send queue (nothing extra on the wire).
-- Tests: suites `Connect` and `LanDiscovery`. Only Hospital's window uses these so far, except `AddressParser` and
-  `ConnectHelp`, which every game gets through `CoopController` and `Transport`.
+- Tests: suites `Connect` and `LanDiscovery`. Hospital's and Museum's windows both use these; every game
+  gets `AddressParser` and `ConnectHelp` through `CoopController` and `Transport`.
 
 Not changed: Steam P2P (`P2PTransport`) already relays through Valve when NAT traversal fails; the Steam-invites
 thread owns that path and can run it through `NetProfile.Wrap`.

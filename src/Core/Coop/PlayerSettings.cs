@@ -225,13 +225,27 @@ namespace TwoPointCoop.Core.Coop
     /// <summary>Changing values in the text of coop.cfg.</summary>
     public static class CfgText
     {
+        /// <summary>The password on a "password=" line, from what stands after the "=". A # belongs to the password ("a#b"), but a # after
+        /// a space starts a comment, as it always did in these files. A password that has " #" itself is written in quotes (Quoted).</summary>
+        public static string ReadPassword(string afterEquals)
+        {
+            string s = (afterEquals ?? "").Trim();
+            if (s.Length >= 2 && s[0] == '"' && s[s.Length - 1] == '"' && NeedsQuotes(s.Substring(1, s.Length - 2))) return s.Substring(1, s.Length - 2);
+            int c = CommentAt(afterEquals ?? "");
+            return c < 0 ? s : afterEquals.Substring(0, c).Trim();
+        }
+
+        static string Quoted(string password) { return NeedsQuotes(password) ? "\"" + password + "\"" : password; }
+        static bool NeedsQuotes(string p) { return CommentAt(p) >= 0 || p.Length >= 2 && p[0] == '"' && p[p.Length - 1] == '"'; }
+        static int CommentAt(string s) { for (int i = 1; i < s.Length; i++) if (s[i] == '#' && char.IsWhiteSpace(s[i - 1])) return i; return -1; }
+
         /// <summary>The lines with these values: a line that is there is changed in place and keeps its comment, comments and every other
         /// setting stay as they are, a missing one is added at the end. A key that stands there twice is changed twice: the reader takes the
-        /// last. <paramref name="noComment"/>: a key whose # belongs to the value.</summary>
+        /// last. <paramref name="noComment"/>: the password key (ReadPassword); a comment on its line is not kept.</summary>
         public static List<string> Update(IEnumerable<string> lines, IEnumerable<KeyValuePair<string, string>> values, string noComment = null)
         {
             var want = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var kv in values) want[kv.Key] = kv.Key == noComment ? OneLine(kv.Value) : OneLine(kv.Value).Replace("#", "");   // a # starts a comment: it would cut the value off and add one more comment on every save
+            foreach (var kv in values) want[kv.Key] = kv.Key == noComment ? Quoted(OneLine(kv.Value).Trim()) : OneLine(kv.Value).Replace("#", "");   // a # starts a comment: it would cut the value off and add one more comment on every save
             var res = new List<string>(); var done = new HashSet<string>();
             foreach (string raw in lines)
             {

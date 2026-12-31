@@ -12,7 +12,9 @@ for NAME in "Two Point Hospital" "Two Point Museum"; do
   [ -n "$GAME" ] && [ -d "$GAME" ] || continue
   if running_in "$GAME/"; then problem="$problem$NAME is running. Quit it and run this again. "; continue; fi
   rm -rf "$GAME/BepInEx/plugins/TwoPointCoop" "$GAME/BepInEx/plugins/TpmCoop"
-  rm -f "$GAME/BepInEx/patchers/TpmCoopPreloadFix.dll" "$GAME/start-coop.sh" "$GAME/BepInEx/coop-launch.log"
+  # BepInEx itself stops on Museum without this fix, so other mods there need it as well.
+  [ -n "$(ls -A "$GAME/BepInEx/plugins" 2>/dev/null)" ] || rm -f "$GAME/BepInEx/patchers/TpmCoopPreloadFix.dll"
+  rm -f "$GAME/start-coop.sh" "$GAME/BepInEx/coop-launch.log"
   if [ -f "$GAME/BepInEx/installed-by-two-point-coop" ]; then
     rmdir "$GAME/BepInEx/plugins" "$GAME/BepInEx/patchers" 2>/dev/null
     # Other mods still need the loader.

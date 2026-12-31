@@ -25,7 +25,7 @@ param(
     [string] $Root = 'F:\tph-coop-test',
     [string] $Source = 'F:\TPH',
     [int] $FailFastSeconds = 20,
-    [switch] $Deploy,             # only for the first scenario run
+    [switch] $Deploy,             # each copy gets the build before the first scenario that uses it
     [switch] $Sound,
     [switch] $DryRun              # print the order and the commands, run nothing
 )
@@ -107,17 +107,16 @@ foreach ($s in $order) { if (-not $plan.ContainsKey($s)) { Write-Host ('[run-sce
 Write-Host ('[run-scenarios] order: ' + ($order -join ' -> '))
 
 $runner = Join-Path $PSScriptRoot 'run-autotest.ps1'
-$first = $true; $failed = @(); $ran = @()
+$deployed = @(); $failed = @(); $ran = @()
 foreach ($s in $order) {
     $names = $plan[$s].Names -split ','
     $argsList = @{ Scenario = $s; Names = $names; Port = $Port; TimeoutMinutes = $plan[$s].Minutes; Root = $Root; Source = $Source; FailFastSeconds = $FailFastSeconds }
     if ($names.Count -eq 4) { $argsList['GapSeconds'] = 40 }
     if ($Net) { $argsList['Net'] = $Net }
     if ($Sound) { $argsList['Sound'] = $true }
-    if ($Deploy -and $first) { $argsList['Deploy'] = $true }
+    if ($Deploy -and @($names | Where-Object { $deployed -notcontains $_ }).Count -gt 0) { $argsList['Deploy'] = $true; $deployed += $names }
     Write-Host ('[run-scenarios] ===== ' + $s + ' (' + ($names -join ',') + ', up to ' + $plan[$s].Minutes + ' min) =====')
     if ($DryRun) { continue }
-    $first = $false
     & $runner @argsList
     $code = $LASTEXITCODE
     $ran += $s

@@ -11,7 +11,7 @@ ip=127.0.0.1
 # TCP port (Museum's default is 7787, not Hospital's 7777). Must match on all copies.
 port=7787
 # Password. Hosting: friends must type it to join (empty = no password). Joining: the host's password.
-# Everything after = belongs to it. It is kept here as plain text: do not use one you use elsewhere.
+# It is kept here as plain text: do not use one you use elsewhere.
 password=
 # Host: players including the host (2 to 4).
 max_players=4

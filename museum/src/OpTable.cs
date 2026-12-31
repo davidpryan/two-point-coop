@@ -76,7 +76,7 @@ namespace TpmCoop
             B("stage.emotion", "stage setting", "changed ", "a stage's settings", true);
             B("stage.perf", "stage performance", "changed ", "a stage's performance", true);
             B("inv.sell", "sell stored items", "sold ", "items from storage");
-            B("inv.cash", "sell stored items", "sold ", "an item from storage", true);
+            B("inv.cash", "sell stored items", "sold ", "an item from storage");   // not Local: the item was this player's own, a reload cannot bring it back
 
             // rides and tours
             B("track", "ride track", "changed the track of ", "a ride");
@@ -232,6 +232,10 @@ namespace TpmCoop
             Op o = Of(a);
             if (o == null || !o.Local) return false;
             string r = reason ?? "";
+            // picked up and put down happens all the time, and the host's positions pull staff back by themselves (GuestSync.SnapStaff):
+            // a reload only when the drop also gave a staff zone, which nothing else puts back
+            int zone;
+            if (a.Get("op") == "char.drop" && !(int.TryParse(a.Get("zone"), out zone) && zone > 0)) return false;
             return !r.StartsWith("the game was reloaded", StringComparison.Ordinal) && !r.StartsWith("not in step", StringComparison.Ordinal);
         }
     }

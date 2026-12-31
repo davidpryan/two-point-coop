@@ -50,9 +50,33 @@ namespace TwoPointCoop.Mod.Bridge
                 finally { ApplyDepth--; }
             }
             _lsmsgAwaiting.Clear(); _lsmsgPending.Clear();
+            StartHeldThreats(why);
             if (HostLevelShown)
                 foreach (int id in new List<int>(Sim.Parked.Keys)) ReleaseParked(id, "session ended");
             SimSpawned.ForgetHost();
+        }
+
+        /// <summary>A resignation threat whose warning letter was closed here waits for the host's "rthreat start" (Bridge_SimThreatStart).
+        /// With the host gone nothing starts it: it stayed in a kept hospital for good, and that staff member could never threaten
+        /// to leave again. The game's own next step runs now.</summary>
+        void StartHeldThreats(string why)
+        {
+            var lsm = Game.Level == null ? null : Game.Level.LevelScriptManager;
+            if (lsm == null) return;
+            foreach (LevelObjective o in lsm.ActiveObjectives.ToArray())
+            {
+                var rs = o as StaffChallengeResignation;
+                if (rs == null || rs.State != Objective.ObjectiveState.Unstarted) continue;
+                ApplyDepth++;
+                try
+                {
+                    if (Refl.Get(rs, "_introMessage") != null) continue;   // its letter is still open: closing it starts the threat
+                    rs.Start();
+                    Log.Write("BRIDGE resignation threat of staff " + Nid(rs.Staff) + ": session ended (" + why + ") before the host started it; it goes on here");
+                }
+                catch (Exception ex) { Log.Error("EndSession resignation threat", ex); }
+                finally { ApplyDepth--; }
+            }
         }
 
         void LevelMessageScope()

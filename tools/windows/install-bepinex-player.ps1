@@ -126,9 +126,9 @@ if ($Firewall) {
         if (-not $admin) { Say 'Skipping the firewall rule: run PowerShell as administrator for -Firewall.' }
         elseif ((Read-Host ('Add inbound firewall rules "' + $rule + '" and "' + $udp + '"? (y/n)')) -eq 'y') {
             foreach ($r in @(@($rule, 'TCP'), @($udp, 'UDP'))) {
-                if (-not (Get-NetFirewallRule -DisplayName $r[0] -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName $r[0] -Direction Inbound -Protocol $r[1] -LocalPort $Port -Action Allow | Out-Null }
+                if (-not (Get-NetFirewallRule -DisplayName $r[0] -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName $r[0] -Direction Inbound -Protocol $r[1] -LocalPort $Port -Action Allow -Profile Private | Out-Null }
             }
-            Say 'Added the firewall rules.'
+            Say ('Added the firewall rules (Private networks only). Remove them later with: Remove-NetFirewallRule -DisplayName "' + $rule + '", "' + $udp + '"')
         }
     }
 }

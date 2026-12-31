@@ -23,7 +23,6 @@ changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not list
 - Not synced or only partly: sandbox settings changed mid-game (they take effect at the next
   load, which every player then shares), and a few rare DLC details. Full list: [FEATURES.md](../FEATURES.md).
 - Copies resync now and then (a few seconds, with a notice): a few per long session are normal; many in a row are a bug.
-- Long sessions: item drift was fixed in 0.11.1 but not yet confirmed in a full marathon in the real game.
 - **DLC content is untested in co-op.** Our test copies have no DLC, so aliens (Close Encounters), time tunnels and era rooms,
   player ambulances, electricity and the robo-janitor have only been checked against the game code. Expect desyncs there and
   send your logs.
@@ -33,9 +32,9 @@ changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not list
 - Nobody has played a full co-op session in a real museum yet; the mod loads and the window works.
 - Visitors and staff may walk differently on each screen (each copy runs its own visitor AI). Money, ratings, buildings
   and exhibits come from the host.
-- Not synced yet: ride upgrades bought from the ride menu, temple enhancer type, staff and entertainer outfits, some
-  item-on-item drops (smelter, mulcher), queues, item customisation, perks, staff breaks and promotions, drawing staff zones.
-  Leave those to the host. Full list: [museum/GAPS.md](../../museum/GAPS.md).
+- Not synced yet: staff and entertainer outfits. Leave those to the host.
+- Built but not yet proven in a real session: rides, temple enhancer type, queues, item customisation and upgrades, perks,
+  staff breaks and promotions, drawing staff zones, and dropping one item on another (smelter, mulcher). Full list: [museum/GAPS.md](../../museum/GAPS.md).
 - Career progress (adoption offers, kudosh unlocks, outfits, world map, sticker book) stays per player; in the host's
   museum the host's career counts.
 - A joining player needs a career save on their own copy.
