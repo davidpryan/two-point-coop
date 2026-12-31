@@ -40,6 +40,8 @@ namespace TwoPointCoop.Core.Coop
 
         public static string Get(Dictionary<string, string> v, string k, string dflt = "") { string s; return v != null && v.TryGetValue(k, out s) && s != null ? s : dflt; }
         public static long GetLong(Dictionary<string, string> v, string k, long dflt = 0) { long n; return long.TryParse(Get(v, k), NumberStyles.Integer, Inv, out n) ? n : dflt; }
+        /// <summary>A room id from another player: a positive number in digits, else 0 (none).</summary>
+        public static long GetRoom(Dictionary<string, string> v, string k) { string s = Get(v, k); long n; return s.Length > 0 && s.Length <= 19 && long.TryParse(s, NumberStyles.None, Inv, out n) ? n : 0; }
         public static float GetFloat(Dictionary<string, string> v, string k) { float n; return float.TryParse(Get(v, k), NumberStyles.Float, Inv, out n) ? n : 0f; }
         public static string S(long n) { return n.ToString(Inv); }
         public static string S(float n) { return n.ToString("R", Inv); }

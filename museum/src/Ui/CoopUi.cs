@@ -51,10 +51,32 @@ namespace TpmCoop.Ui
         static double _onlineAt = -1;
         static float _px, _py, _pz; static bool _haveSpot;   // the last spot pointed at while the pointer was not over the window
 
+        // the Settings part and the first-time help (Core PlayerSettings, HelpText)
+        static readonly SettingsPanel Config = new SettingsPanel(new List<string>(Array.ConvertAll(PlayerSettings.All, s => s.Key)), Hotkeys.Shown, ApplySetting,
+            () => CoopCfg.Current.Save(), () => new KeysInUse { Chat = Hotkeys.ChatName, Game = LocalView.UsedKeys() });
+        static bool _help, _keyAsked;
+        static CoopSession _sessionSeen;
+
+        static bool TestRun { get { var c = CoopCfg.Current; return c == null || !string.IsNullOrEmpty(c.Autotest); } }
+
+        static void ApplySetting(string key, string value)
+        {
+            CoopCfg.Current.Set(key, value);
+            if (PlayerSettings.Find(key).Type == SettingType.Key) Hotkeys.Changed();
+        }
+
+        /// <summary>Opened or closed: the Settings start closed (that also ends waiting for a key), and a new player sees how co-op works.</summary>
+        static void OpenChanged()
+        {
+            Config.SetOpen(false); UiInput.EndChoosing();
+            var c = CoopCfg.Current;
+            if (_open && c != null) _help = HelpText.ShowByItself(c.HelpSeen, c.Recent.Items.Count, CoopCfg.Ctl.Active, TestRun);
+        }
+
         public static void ToggleWindow() { WindowOpen = !_open; }
 
         // for the autotest bot (Testing/Steps.cs): window state, draw errors and every notice shown, in order
-        public static bool WindowOpen { get { return _open; } set { _open = value; if (!value && UiInput.Focus != _chat) UiInput.Focus = null; } }
+        public static bool WindowOpen { get { return _open; } set { if (_open != value) { _open = value; OpenChanged(); } if (!value && UiInput.Focus != _chat) UiInput.Focus = null; } }
         public static int DrawErrors { get { return _errors; } }
         public static readonly List<string> ToastLog = new List<string>();
         public static bool ChatOpen { get { return _chatOpen; } }
@@ -81,7 +103,7 @@ namespace TpmCoop.Ui
         /// <summary>A new session starts: forget the old lists.</summary>
         public static void ResetSession()
         {
-            Pings.Clear(); PingWords.Clear(); Feed.Clear(); Chat.Clear(); CloseChat(); _lastPerms = (int)PermCategory.All; _haveSpot = false;
+            Config.Cancel(); Pings.Clear(); PingWords.Clear(); Feed.Clear(); Chat.Clear(); CloseChat(); _lastPerms = (int)PermCategory.All; _haveSpot = false;
             Overlay.Players = null; LocalView.Reset(); Hotkeys.PickKeys();
         }
 
@@ -151,6 +173,7 @@ namespace TpmCoop.Ui
                 var list = _later.ToArray(); _later.Clear();
                 foreach (var a in list) Guard("click", a);
             }
+            Guard("settings", WatchSettings);
             Guard("hotkeys", Hotkeys.Tick);
             Guard("lists", WatchLinks);
             Guard("session", WatchSession);
@@ -166,6 +189,18 @@ namespace TpmCoop.Ui
             if (c == null) return;
             _name.Text = c.Name; _pw.Text = c.Password; _port.Text = c.Port.ToString();
             _ip.Text = c.HostIp == "127.0.0.1" ? "" : c.HostIp;   // the setting's default is this computer: nobody to join there
+        }
+
+        /// <summary>The keyboard is the Settings' exactly while they wait for a key.</summary>
+        static void WatchSettings()
+        {
+            Config.Tick(Runner.Now);
+            if (!ReferenceEquals(Runner.Session, _sessionSeen)) { _sessionSeen = Runner.Session; Config.Cancel(); }
+            if (Config.Capturing != null && !_keyAsked) { _keyAsked = true; UiInput.ChooseKey(k => { if (k == "Esc") Config.Cancel(); else Config.Press(k, Runner.Now); }); }
+            else if (Config.Capturing != null && !UiInput.ChoosingKey) Config.Cancel();   // a click elsewhere, or the window is not drawn
+            if (Config.Capturing == null) { _keyAsked = false; UiInput.EndChoosing(); }
+            var c = CoopCfg.Current;
+            if (CoopCfg.Ctl.Active && !TestRun && !c.HelpSeen) { c.HelpSeen = true; _help = false; Save(); }   // hosting or joining: not new any more
         }
 
         static void WatchSession()
@@ -195,7 +230,7 @@ namespace TpmCoop.Ui
         {
             var ctl = CoopCfg.Ctl; var c = CoopCfg.Current;
             if (c == null) return;
-            if (_open && !ctl.Active && !_steamPart)
+            if (_open && !Config.Open && !ctl.Active && !_steamPart)
             {
                 Runner.Lan.PollSearch(TypedPort());
                 _games = Runner.Lan.Games(); _recent = new List<string>(c.Recent.Items);
@@ -262,6 +297,7 @@ namespace TpmCoop.Ui
             {
                 if (!_inited) return;
                 float scale = Math.Max(1f, Math.Min(2.5f, Screen.height / 1080f));
+                if (_open) scale = Math.Max(0.6f, Math.Min(scale, Screen.height / (_h + 70f)));   // the window has no scroll bar: it shrinks to fit a small screen
                 Matrix4x4 old = GUI.matrix;
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
                 try { UiInput.BeginDraw(scale); DrawAll(scale); }
@@ -269,7 +305,7 @@ namespace TpmCoop.Ui
             }
             catch (Exception ex)
             {
-                UiInput.Focus = null; _chatOpen = false;   // a throw must not leave the game's keyboard blocked
+                UiInput.Focus = null; _chatOpen = false; Config.Cancel(); UiInput.EndChoosing();   // a throw must not leave the game's keyboard blocked
                 if (_errors++ < 5) CoopPlugin.Error("coop ui", ex);
             }
         }
@@ -279,10 +315,11 @@ namespace TpmCoop.Ui
             float sw = Screen.width / scale, sh = Screen.height / scale;
             var s = Runner.Session; var c = CoopCfg.Current;
             bool live = Live && c != null;
-            if (live) Overlay.Draw(scale, s, Pings, c.ShowCursors);
-            if (live && c.ShowFeed) DrawFeed(sw);
-            if (live && c.ShowChat) DrawChat(sh);
-            if (s != null) DrawBadge(s, sw, sh);
+            bool paint = UiInput.Painting;   // what only shows something is drawn once a frame
+            if (live && paint) Overlay.Draw(scale, s, Pings, c.ShowCursors);
+            if (live && paint && c.ShowFeed) DrawFeed(sw);
+            if (live && c.ShowChat) DrawChat(sh, paint);
+            if (s != null && paint) DrawBadge(s, sw, sh, live ? s.LoadingWait : null);
             if (_open) DrawWindow();
             else
             {
@@ -292,8 +329,8 @@ namespace TpmCoop.Ui
                 var p = Receiving();
                 if (p != null) { float bw = Math.Min(480f, sw - 20f); Bar(new Rect((sw - bw) / 2f, sh - 106f, bw, 24f), p); }
             }
-            DrawToasts(sw);
-            if (live && !_chatOpen && !UiInput.JustTyped && UiInput.Held(UnityEngine.InputSystem.Key.Tab) && !LocalView.GameEditingText()) DrawPlayerList(s, sw, sh);
+            if (paint) DrawToasts(sw);
+            if (live && paint && !_chatOpen && !UiInput.JustTyped && UiInput.Held(UnityEngine.InputSystem.Key.Tab) && !LocalView.GameEditingText()) DrawPlayerList(s, sw, sh);
         }
 
         static void DrawToasts(float sw)
@@ -326,11 +363,17 @@ namespace TpmCoop.Ui
         }
 
         /// <summary>Chat lines at the bottom left, and the box to type in while it is open.</summary>
-        static void DrawChat(float sh)
+        static void DrawChat(float sh, bool paint)
+        {
+            if (paint) DrawChatLines(sh);
+            if (_chatOpen) DrawChatBox(sh);
+        }
+
+        static void DrawChatLines(float sh)
         {
             int lines;
             var list = Chat.Recent(Runner.Now, _chatOpen ? 12 : 7, _chatOpen ? 0 : 18);
-            float y = sh - 66;
+            float y = sh - (_chatOpen ? 96 : 66);
             for (int i = list.Count - 1; i >= 0; i--)
             {
                 var l = list[i];
@@ -339,24 +382,52 @@ namespace TpmCoop.Ui
                 y -= lines * Skin.LineHeight + 2;
                 Skin.Shadow(new Rect(10, y, 680, lines * Skin.LineHeight + 4), text, l.From < 0 ? new Color(Skin.Warn.r, Skin.Warn.g, Skin.Warn.b, a) : Skin.Player(l.From, a));
             }
-            if (!_chatOpen) return;
+        }
+
+        static void DrawChatBox(float sh)
+        {
             var r = new Rect(10, sh - 58, 560, 24);
             UiInput.Cover(r);
             UiInput.Field(r, _chat);
             Skin.Shadow(new Rect(580, sh - 56, 260, 20), "Enter sends, Esc cancels", Skin.Dim);
+            float x = 10;
+            for (int i = 0; i < QuickChat.Messages.Length; i++)
+            {
+                int n = i;
+                float bw = QuickChat.Messages[i].Length * Skin.CharWidth + 18;
+                var b = new Rect(x, sh - 90, bw, 24);
+                UiInput.Cover(b);
+                if (Skin.Button(b, QuickChat.Messages[i])) Later(() => { SendQuick(n); if (_chat.Text.Trim().Length == 0) CloseChat(); });
+                x += bw + 4;
+            }
+        }
+
+        /// <summary>A ready message: ordinary chat; "Look at my ping" pings the last spot pointed at first.</summary>
+        static void SendQuick(int n)
+        {
+            var s = Runner.Session;
+            Func<bool> ping = null;
+            if (_haveSpot && s != null) ping = () => s.SendPing(_px, _py, _pz);
+            if (s == null || !QuickChat.Send(n, ping, s.SendChat)) Toast("Chat is not connected", ToastKind.Warn);
         }
 
         static Color SyncColor(SyncLevel l) { return l == SyncLevel.Ok ? Skin.Good : l == SyncLevel.Busy ? Skin.Warn : Skin.Bad; }
 
         /// <summary>Shown only while this copy is not in step: loading, resyncing, out of sync.</summary>
-        static void DrawBadge(CoopSession s, float sw, float sh)
+        static void DrawBadge(CoopSession s, float sw, float sh, string wait)
         {
-            if (s.Sync == SyncLevel.Ok) return;
-            string text = (s.Sync == SyncLevel.Bad ? "! " : "") + CoopText.NoMarkup(s.SyncDetail);
-            float bw = Math.Min(620f, 40f + text.Length * Skin.CharWidth);
-            var r = new Rect((sw - bw) / 2f, sh - 72f, bw, 26f);
+            if (wait != null) Badge(wait, Skin.Warn, sw, sh - 106f, sw - 20f);   // who everybody waits for
+            if (s.Sync == SyncLevel.Ok || (wait != null && s.Sync == SyncLevel.Busy)) return;
+            Badge((s.Sync == SyncLevel.Bad ? "! " : "") + s.SyncDetail, SyncColor(s.Sync), sw, sh - 72f, 620f);
+        }
+
+        static void Badge(string text, Color c, float sw, float y, float max)
+        {
+            text = CoopText.NoMarkup(text);
+            float bw = Math.Min(max, 40f + text.Length * Skin.CharWidth);
+            var r = new Rect((sw - bw) / 2f, y, bw, 26f);
             Skin.Fill(r, new Color(0f, 0f, 0f, 0.7f));
-            Skin.Shadow(r, text, SyncColor(s.Sync), 1);
+            Skin.Shadow(r, text, c, 1);
         }
 
         static JoinProgress Receiving()
@@ -409,11 +480,69 @@ namespace TpmCoop.Ui
             if (s != null && ctl.Active) y += Skin.Text(x, y, w, "Sync: " + SyncText.Of(s.Sync) + " - " + CoopText.NoMarkup(s.SyncDetail), SyncColor(s.Sync));
             if (!string.IsNullOrEmpty(ctl.LastError) && !ctl.Stopped) y += Skin.Text(x, y, w, CoopText.NoMarkup(ctl.LastError), Skin.Bad);   // stopped for good: the status line says it already
             y += 4;
+            if (Config.Open) { _h = DrawSettings(x, y, w) - Y0 + 6; return; }
+            if (_help) y = DrawHelp(x, y, w);
             y = ctl.Active ? DrawActive(ctl, s, x, y, w) : DrawSetup(x, y, w);
             if (s != null) y = DrawPlayers(s, x, y, w);
+            y += 4;
+            float half = (w - 6) / 2;
+            if (Skin.Button(new Rect(x, y, half, 24), "Settings")) Later(() => { UiInput.Focus = null; _help = false; Config.SetOpen(true); });
+            if (Skin.Button(new Rect(x + half + 6, y, half, 24), "Help")) Later(() => _help = !_help);
+            y += Row + 2;
             y += Skin.Text(x, y, w, "Keys: " + Hotkeys.Help, Skin.Dim);
             y += Skin.Text(x, y, w, "Each player needs their own copy of the game.", Skin.Dim);
             _h = y - Y0 + 6;
+        }
+
+        static float DrawHelp(float x, float y, float w)
+        {
+            var lines = HelpText.Lines("museum", Hotkeys.Shown(PlayerSettings.WindowKey), Hotkeys.ChatName, Hotkeys.Shown(PlayerSettings.PingKey), Hotkeys.Shown(PlayerSettings.LookKey));
+            float h = 26;
+            foreach (string l in lines) h += Skin.HeightOf(l, w - 12);
+            Skin.Fill(new Rect(x - 4, y, w + 8, h + 32), new Color(0.16f, 0.22f, 0.32f, 1f));
+            Label(x + 6, y + 2, w, HelpText.Title); y += 26;
+            foreach (string l in lines) y += Skin.Text(x + 6, y, w - 12, l);
+            if (Skin.Button(new Rect(x + w - 106, y, 100, 24), HelpText.Done)) Later(() =>
+            {
+                _help = false;
+                if (!CoopCfg.Current.HelpSeen && !TestRun) { CoopCfg.Current.HelpSeen = true; Save(); }
+            });
+            return y + 40;
+        }
+
+        /// <summary>The Settings part: one row per entry of Core's table.</summary>
+        static float DrawSettings(float x, float y, float w)
+        {
+            Label(x, y, w - 80, "Settings");
+            if (Skin.Button(new Rect(x + w - 74, y, 74, 23), "Back")) Later(() => Config.SetOpen(false));
+            y += Row + 4;
+            if (Config.Capturing != null) UiInput.KeepChoosing();
+            foreach (var row in Config.Rows)
+            {
+                var s = row;
+                float r = x + w;
+                Label(x, y, w - 200, s.Label);
+                if (s.Type == SettingType.Key)
+                {
+                    if (Skin.Button(new Rect(r - 200, y, 150, 23), Config.Capturing == s ? "Press a key (or Esc)" : Config.Value(s))) Later(() => Config.Choose(s, Runner.Now));
+                    if (s.CanBeOff && Skin.Button(new Rect(r - 46, y, 46, 23), "Off", !Config.IsOff(s))) Later(() => Config.SwitchOff(s));
+                }
+                else if (s.Type == SettingType.Switch) { if (Skin.Button(new Rect(r - 60, y, 60, 23), Config.Value(s))) Later(() => Config.Flip(s)); }
+                else
+                {
+                    if (Skin.Button(new Rect(r - 150, y, 28, 23), "-", Config.CanStep(s, -1))) Later(() => Config.Step(s, -1));
+                    Skin.Shadow(new Rect(r - 120, y + 3, 90, 20), Config.Value(s), Skin.White, 1);
+                    if (Skin.Button(new Rect(r - 28, y, 28, 23), "+", Config.CanStep(s, 1))) Later(() => Config.Step(s, 1));
+                }
+                y += Row - 2;
+                y += Skin.Text(x, y, w, s.FullHelp, Skin.Dim);
+                if (Config.NoteKey == s.Key) y += Skin.Text(x, y, w, Config.Note, Skin.Warn);
+            }
+            y += 4;
+            if (Skin.Button(new Rect(x, y, w, 24), "Use the standard settings")) Later(Config.Standard);
+            y += Row + 2;
+            if (Config.SaveError != null) y += Skin.Text(x, y, w, "Could not save coop.cfg, so this only lasts until you close the game: " + Config.SaveError, Skin.Bad);
+            return y;
         }
 
         static int TypedPort() { int p; return int.TryParse(_port.Text.Trim(), out p) && CoopController.ValidPort(p) ? p : CoopCfg.Current.Port; }
@@ -614,7 +743,7 @@ namespace TpmCoop.Ui
             if (list.Count == 0) return y;
             var c = CoopCfg.Current;
             bool hosting = s.Role == CoopRole.Host;
-            Label(x, y, w, "Players (" + list.Count + (hosting ? "/" + c.MaxPlayers : "") + ")"); y += Row - 4;
+            Label(x, y, w, "Players (" + list.Count + (hosting ? "/" + s.MaxPlayers : "") + ")"); y += Row - 4;
             foreach (var p0 in list)
             {
                 var p = p0;
@@ -668,6 +797,12 @@ namespace TpmCoop.Ui
                 if (Skin.Button(new Rect(x, y, w, 24), "Ping the last spot you pointed at" + (Hotkeys.PingName.Length > 0 ? "  (" + Hotkeys.PingName + ")" : ""))) Later(DoPing);
                 y += Row;
                 y += Skin.Text(x, y, w, Hotkeys.InGameHelp, Skin.Dim);
+                for (int i = 0; i < QuickChat.Messages.Length && c.ShowChat; i++)
+                {
+                    int n = i;
+                    if (Skin.Button(new Rect(x + i % 3 * (third + 6), y, third, 23), QuickChat.Messages[i])) Later(() => SendQuick(n));
+                    if (i % 3 == 2) y += Row;
+                }
             }
             return y;
         }

@@ -19,6 +19,7 @@ namespace TpmCoop.Ui
         static readonly PresenceTracker Tracker = new PresenceTracker();
         static double _nextPoll;
         static string _held = "";
+        static long _room;   // the room open in build mode (host id)
         static readonly HashSet<string> _said = new HashSet<string>();
 
         static void Once(string what, Exception ex) { if (_said.Add(what)) CoopPlugin.Error("coop view: " + what, ex); }
@@ -48,7 +49,7 @@ namespace TpmCoop.Ui
         {
             float x, y, z;
             if (Pointer(out x, out y, out z)) { p.CursorX = x; p.CursorY = y; p.CursorZ = z; }
-            p.Held = _held; p.Doing = Tracker.Current(Runner.Now);
+            p.Held = _held; p.Doing = Tracker.Current(Runner.Now); p.EditRoom = _room;
         }
 
         // ---- camera
@@ -82,12 +83,13 @@ namespace TpmCoop.Ui
             if (now < _nextPoll) return;
             _nextPoll = now + PollSeconds;
             string text = "", held = "";
+            _room = 0;
             try { Read(out text, out held); } catch (Exception ex) { Once("activity", ex); }
             _held = HeldText.Clean(held);
             Tracker.Report(text);
         }
 
-        public static void Reset() { Tracker.Reset(); _nextPoll = 0; _held = ""; }
+        public static void Reset() { Tracker.Reset(); _nextPoll = 0; _held = ""; _room = 0; }
 
         static void Read(out string text, out string held)
         {
@@ -103,6 +105,7 @@ namespace TpmCoop.Ui
             if (build != null)
             {
                 bool edit = build._editMode == CursorModeRoomBuild.EditMode.EditBuilding || build._editMode == CursorModeRoomBuild.EditMode.EditRenovation;
+                if (edit) _room = WorldSpots.Edited(build);
                 text = PresenceText.Of(edit ? PresenceKind.EditRoom : PresenceKind.BuildRoom, Name(build.RoomDefinition));
                 return;
             }
@@ -176,7 +179,26 @@ namespace TpmCoop.Ui
         {
             if (on == _blocked) return;
             _blocked = on;
-            try { HoldCore(on); } catch (Exception ex) { Once("game keys", ex); }
+            try
+            {
+                if (on)
+                {
+                    bool was = EditingCore();
+                    HoldCore(true);
+                    // the game's own answer is only of use while our call does not change it (else it would never read false again)
+                    _ownAnswer = was || !EditingCore(); _wasEditing = was;
+                }
+                else HoldCore(_ownAnswer && EditingCore());   // a text box of the game was clicked meanwhile: its keys stay held
+            }
+            catch (Exception ex) { Once("game keys", ex); }
+        }
+        static bool _ownAnswer, _wasEditing;
+
+        /// <summary>Once per frame: a text box of the game that closes while the player types here gave the keys back; take them again.</summary>
+        public static void KeepGameKeys()
+        {
+            if (!_blocked || !_ownAnswer) return;
+            try { bool now = EditingCore(); if (_wasEditing && !now) HoldCore(true); _wasEditing = now; } catch (Exception ex) { Once("game keys", ex); }
         }
         static void HoldCore(bool on) { var app = GameApp.Instance; if (app != null) app.OnEditingTextChanged(on); }
 

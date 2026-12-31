@@ -4,7 +4,7 @@ This guide is for the player who hosts. It covers how your friends reach your co
 
 ## Same house or same VPN: nothing to type
 
-Friends on your network open the co-op window (F8) and see your game under **Games on your network**, with your name, how many players are in and whether it needs a password. They press **Join**. (Hospital; put `lan=0` in `coop.cfg` to stay off that list.)
+Friends on your network open the co-op window (F8) and see your game under **Games on your network**, with your name, how many players are in and whether it needs a password. They press **Join**. To stay off that list, switch it off under **Settings** in the co-op window.
 
 If your game is not listed, it can still be joined by address. While you host, the window shows your addresses with a **Copy** button each: "Same network" for friends in the house, "VPN address" for Tailscale or ZeroTier, and "Internet" when your router opened the port by itself. Send one to your friends; they press **Paste**, then **Join**. The list uses UDP on the same port number as the game (7777). When you allowed the game itself in Windows Firewall, that is covered; if you only opened TCP 7777, add UDP 7777 too.
 
@@ -30,7 +30,7 @@ When you press **Host this game**, the mod asks your router to forward the port 
 - **"...there is a second router in front of it"**. You have two routers in a row (for example the provider's box and your own wifi router). Forward the port on the provider's box too (option 4), put it in bridge mode, or use option 2.
 - **"No router answered..." / "The router refused..."**. UPnP is off on your router. Turn it on in the router's settings, forward the port by hand (option 4), or use option 2.
 
-To turn automatic forwarding off, put `upnp=0` in `coop.cfg`. The mod never opens a port during automated test runs.
+To turn automatic forwarding off, switch **Open the port automatically** off under **Settings** in the co-op window. The mod never opens a port during automated test runs.
 
 ### 2. Tailscale or ZeroTier
 
@@ -101,13 +101,13 @@ Join times measured in the simulator, three players joining at once, for a save 
 | ~8 Mbit/s and up | a few seconds | about 20 s |
 
 - Players join one after another or together; the upload is shared, so three players at once take about three times as long as one.
-- A player's join is no longer dropped while the download is still running, however slow the line: the `load_timeout=` limit (300 s) counts only from the end of the download. Raise it only for a slow computer that takes long to load the save itself.
+- A player's join is no longer dropped while the download is still running, however slow the line: the limit (5 minutes, **Wait for a slow loader** under **Settings** in the co-op window) counts only from the end of the download. Raise it only for a slow computer that takes long to load the save itself.
 - Ping: up to about 150 ms one way feels normal (a request takes a few tenths of a second to come back). Players on another continent (300 ms round trip) and on phone hotspots were tested in the simulator and play fine; requests feel slightly slower.
 
 ## When the connection drops
 
 - **Short hiccups** (wifi roaming, a mobile hand-over, a few seconds of nothing) are ridden out: everything sent meanwhile arrives when the line is back. Stalls of up to 25 s cost nobody their place in the simulator.
-- **A dead link** (router rebooted, laptop asleep, the line cut without notice): after **30 seconds** of silence the host drops that player and their game reconnects by itself (5 attempts by default, `retries=` in `coop.cfg`) into the same player slot.
+- **A dead link** (router rebooted, laptop asleep, the line cut without notice): after **30 seconds** of silence the host drops that player and their game reconnects by itself (5 attempts by default, **Reconnect by itself** under **Settings**) into the same player slot.
 - **The host's line dies**: every player's game notices within 30 seconds and keeps trying to reconnect until the host is back or the attempts run out.
 - Waiting on the host's loading screen, a paused game or a slow player loading the save never counts as silence.
 

@@ -24,7 +24,8 @@ By hand
        BepInEx\patchers\TpmCoopPreloadFix.dll   (required)
 
 Play
-  F8 (or "Co-op (F8)" on the main menu) opens the co-op window.
+  F8 (or "Co-op (F8)" on the main menu) opens the co-op window. Help there explains co-op in a few
+  lines; Settings changes the keys, the player limit and more. No file to edit.
   Host: load a museum, press Host via Steam (friends join from Steam, no ports to open)
         or Host (TCP port 7787).
   Join: you need any career save on your copy. Press Join <friend> under Steam friends,

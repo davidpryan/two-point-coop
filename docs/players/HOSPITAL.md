@@ -44,7 +44,7 @@ Not yet run on a real Mac. Unity Mod Manager is not needed; `TwoPointCoop-<versi
 
 ## Play
 
-Press **F8** in game (or click **Co-op** at the top right of the main menu) to open the co-op window. Type your name first.
+Press **F8** in game (or click **Co-op** at the top right of the main menu) to open the co-op window. The first time, it shows in a few lines how co-op works; **Help** in the window brings that back. Type your name first.
 
 ### Host
 
@@ -53,7 +53,7 @@ Press **F8** in game (or click **Co-op** at the top right of the main menu) to o
 3. Friends on your network find your game by themselves. For the others, press **Copy** next to the right address in the window and send it to them (see "Connecting over the internet" below). The default port is **7777** (TCP).
 4. While someone joins, the status line says how far they are ("Bob is getting your hospital (43%)").
 
-You can also press Host at the main menu; hosting starts as soon as a hospital is loaded. The game pauses while someone is loading in and carries on when they are ready. Saving works as normal and only happens on your computer.
+You can also press Host at the main menu; hosting starts as soon as a hospital is loaded. The game pauses while someone is loading in and carries on when they are ready. Everyone sees who is loading and how far they are. Saving works as normal and only happens on your computer.
 
 ### Join
 
@@ -67,11 +67,13 @@ Your own saves are never touched. Nothing you do in the host's hospital is saved
 ### While playing
 
 - Everything you do is a request to the host. If the host refuses (not enough money, a room in the way...), a red notice explains why and nothing changes.
-- Only one player edits a room at a time.
+- On a slow connection, a small marker such as "Bench: waiting for the host" shows where you placed or changed something until the host has answered. If the host refuses, the marker says so for a moment. Requests that have no spot show as one line at the bottom of the screen.
+- Only one player edits a room at a time. A room someone else is editing shows their name, such as "Alice is editing".
 - Other players' cursors show as coloured markers with their names. If a player is out of view, an arrow at the edge of the screen points to them.
 - The player list in the F8 window (or hold **Tab**) shows what each player is doing, such as "editing the GP's Office" or "away". **Go to** moves your camera to a player.
-- Press **G** to ping the spot under your cursor. When someone else pings, press **H** to look there. (If the game already uses H, the window shows the key to press instead.)
-- You can hide the other players' cursors, the chat, or the "who did what" lines with the tick boxes in the F8 window.
+- Press **G** to ping the spot under your cursor. When someone else pings, press **H** to look there. (If the game already uses H, the window shows the key to press instead. Your own keys: **Settings** in the window.)
+- Press **Enter** or **T** to chat. While the chat line is open, and in the window, there are buttons for quick messages such as "Ready" and "One moment". "Look at my ping" also pings the last spot you pointed at.
+- You can hide the other players' cursors (and the names on rooms they are editing), the chat, or the "who did what" lines with the tick boxes in the F8 window.
 - The host can remove a player: press **Remove** next to their name, then **Sure?**. They cannot join again until the host presses **Allow back** or stops hosting.
 - Notices tell you when someone joins, leaves, or when the game resyncs (it reloads the host's hospital to fix a difference; that is normal and takes a few seconds).
 - If the host stops hosting, a banner says so and offers **Return to the main menu**. If the connection drops or the host's game crashes, the mod tries to reconnect by itself (5 times by default) before showing the banner.
@@ -88,9 +90,21 @@ The joining players must be able to reach the host's port 7777 (TCP). The host's
 - **Port forwarding.** On the host's router, forward TCP 7777 to the host's computer, then give out the host's public IP (search "what is my IP"). Some internet providers (CGNAT, many mobile connections) make this impossible; use a VPN then.
 - **Steam (experimental).** Choose "Steam (experimental)" in the window. The host presses **Host via Steam** and either sends the lobby code or presses **Invite friends**. Friends type the code, pick the host in the friends list, or accept the Steam invite. This has not yet been tested between two real Steam accounts; if it does not connect, use one of the options above.
 
-## Settings file (optional)
+## Settings
 
-The window saves your name, last address, port, password and the last 5 hosts you joined to `coop.cfg` in the game folder (next to `TPH.exe`). The installer puts a copy there with every setting a player needs explained (port, hotkey, reconnects, the list of games on your network, how long the host waits for a slow loader). If you installed by hand, copy it from `Mods\TwoPointCoop\coop.cfg`. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
+Everything a player needs is in the co-op window. You do not have to edit a file. Press **Settings** in the window:
+
+| Setting | What it does |
+|---|---|
+| Window key, Ping key, Look key | Click the key, then press the new one (Esc stops). A key that co-op or the game already uses is refused and the window says why. **Off** switches the ping or look key off. |
+| Show me in "Games on your network" | Lets players on your network find your game, and you theirs. |
+| Open the port automatically | Asks your router to let friends in over the internet while you host. |
+| Wait for a slow loader | How long a joining player may take to load after the download (5 minutes by default). |
+| Reconnect by itself | How often your game tries again after losing the host (5 times by default). |
+
+Keys and reconnects change at once. The others count from the next time you host (the network list: host or join). The window says so under each one.
+
+The window keeps all this, with your name, last address, port, password and the last 5 hosts you joined, in `coop.cfg` in the game folder (next to `TPH.exe`). You can still edit that file while the game is closed: every setting is explained in it, and your own comments stay. If you installed by hand, the window makes the file by itself. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
 
 ## Reporting a bug
 

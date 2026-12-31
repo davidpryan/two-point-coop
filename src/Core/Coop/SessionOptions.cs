@@ -57,6 +57,8 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>A client whose link has more than this waiting to be sent (it is not reading, or cannot keep up) is dropped. 0 = never.</summary>
         public long MaxBacklogBytes = 8L * 1024 * 1024;
         public bool AllowOtherModVersion;
+        /// <summary>Host: a joiner may own content packs the host lacks (its game takes the host's level as it is). Missing one the host has is refused either way.</summary>
+        public bool JoinerMayHaveMoreDlc;
         /// <summary>What a level is called in messages for players ("hospital", "museum").</summary>
         public string Place = "hospital";
         /// <summary>The game's own rule for which permission an action needs; null = Permissions.CategoryOf by kind. A game that sends most
@@ -68,6 +70,8 @@ namespace TwoPointCoop.Core.Coop
         /// after that action (the order the host lived through). For decisions the action itself depends on, such as a number the host gives an
         /// existing object that the action then carries (Hospital: "roomid").</summary>
         public string[] DecisionsBeforeAction = new string[0];
+        /// <summary>Host: the room (NetId) a player edits by the game side's edit locks, 0 = none; shown to everyone (PlayerInfo.EditRoom). Null: the game has no such locks, each player says it themselves.</summary>
+        public Func<int, long> EditRoomOf;
         public bool PauseDuringJoin = true;
         /// <summary>Host: send the join snapshot deflated when it gets much smaller (protocol 2 peers only; always, there is no other kind).</summary>
         public bool PackSave = true;

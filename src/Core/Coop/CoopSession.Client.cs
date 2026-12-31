@@ -14,7 +14,7 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Why this session's load failed for good (LoadFailure with LoadFailurePermanent), or null.</summary>
         public string PermanentLoadFailure { get; private set; }
 
-        sealed class PendAct { public PlayerAction Action; public int Tries; }
+        sealed class PendAct { public PlayerAction Action; public int Tries; public double SentAt; }
 
         int _hostConn = -1;
         byte[] _save; int _saveAt; bool _saveZ; long _saveRaw; long _loadGen, _loadNo;
@@ -265,13 +265,22 @@ namespace TwoPointCoop.Core.Coop
 
         // ---- actions
 
+        /// <summary>How the refusal of a request starts that the host never answered.</summary>
+        public const string NoAnswer = "the host did not answer";
+
+        /// <summary>Client: how many requests the host has not answered yet.</summary>
+        public int WaitingRequests { get { return _pend.Count; } }
+
+        /// <summary>Client: adds the requests the host has not answered yet (for showing them; RequestMarks). The actions are not to be changed.</summary>
+        public void CopyWaiting(List<WaitingRequest> into) { foreach (var pa in _pend.Values) into.Add(new WaitingRequest { Action = pa.Action, SentAt = pa.SentAt }); }
+
         void ClientSubmit(PlayerAction a)
         {
             if (State != ClientState.Active) { var h = ActionRefused; if (h != null) h(a, "not in step with the host"); return; }
             if (_hostAway) { var h2 = ActionRefused; if (h2 != null) h2(a, "the host is changing level (" + _hostAwayWhy + ")"); return; }
             a.Player = LocalIndex;
             if (a.RequestId == 0) a.RequestId = ++_ridCounter;
-            var pa = new PendAct { Action = a, Tries = 1 };
+            var pa = new PendAct { Action = a, Tries = 1, SentAt = _now };
             if (!SendAsk(pa)) { var h = ActionRefused; if (h != null) h(a, "that request is already waiting"); }
         }
 
@@ -322,7 +331,7 @@ namespace TwoPointCoop.Core.Coop
                 if (!_pend.TryGetValue(p.Key, out pa)) continue;
                 _pend.Remove(p.Key);
                 if (pa.Tries < 2 && State == ClientState.Active) { pa.Tries++; Say("no answer for " + p.What + "; asking again"); SendAsk(pa); }
-                else { var h = ActionRefused; if (h != null) h(pa.Action, "the host did not answer; nothing changed here"); }
+                else { var h = ActionRefused; if (h != null) h(pa.Action, NoAnswer + "; nothing changed here"); }
             }
             // The host owes this copy messages in the handshake (it answers a hello at once), while the save comes (chunks, and the
             // player list every second) and in step. Only after SaveEnd, while this copy's own game loads the save, is a long quiet
@@ -347,7 +356,7 @@ namespace TwoPointCoop.Core.Coop
                 // an idle cursor is a heartbeat once a second (the host's round trip echo rides on it), a moving one 10 times a second.
                 // While the host is away only the heartbeat goes: the host drops a player that died meanwhile before it sends the new
                 // level (that player held everyone paused for the load limit, Sweep 20 R3)
-                string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z") + "|" + Wire.Get(cv, "hd") + "|" + Wire.Get(cv, "do");
+                string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z") + "|" + Wire.Get(cv, "hd") + "|" + Wire.Get(cv, "do") + "|" + Wire.Get(cv, "er");
                 if ((sig != _curSig && !_hostAway) || _now - _curSentAt >= IdleCursorSeconds)
                 {
                     _curSig = sig; _curSentAt = _now;
@@ -423,14 +432,14 @@ namespace TwoPointCoop.Core.Coop
             int n = (int)Wire.GetLong(v, "n");
             var list = new List<PlayerInfo>();
             for (int i = 0; i < n && i < 16; i++)
-                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), Held = HeldText.Clean(Wire.Get(v, "hd" + i)), Doing = PresenceText.Clean(Wire.Get(v, "do" + i)), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
+                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), Held = HeldText.Clean(Wire.Get(v, "hd" + i)), Doing = PresenceText.Clean(Wire.Get(v, "do" + i)), EditRoom = Wire.GetRoom(v, "er" + i), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", LoadPercent = Wire.Get(v, "l" + i) == "1" ? LoadingText.Percent(Wire.GetLong(v, "lp" + i, -1)) : -1, Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
             for (int i = 0; i < list.Count; i++)
                 if (list[i].Index == LocalIndex && v.ContainsKey("e" + i))
                 {
                     long rtt = (long)(_now * 1000.0) - Wire.GetLong(v, "e" + i) - Wire.GetLong(v, "h" + i);
                     if (rtt >= 0 && rtt < 60000) _rttMs = (int)rtt;
                 }
-            _clientPlayers = list;
+            _clientPlayers = list; _waitForLoader = Wire.Get(v, "pj") == "1";
             if (State == ClientState.Active) ShowOthers(list, LocalIndex);
         }
 

@@ -104,7 +104,7 @@ namespace TwoPointCoop.Mod.Bridge
                 HostFrozen = false;
                 try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
             }
-            try { Overlay.RetainRemoteCursors(new HashSet<int>()); } catch (Exception) { }
+            try { Overlay.RetainRemoteCursors(new HashSet<int>()); Overlay.SetEditing(null, -1); } catch (Exception) { }
             if (was == CoopRole.Client && HostLevelShown && InLevel)
             {
                 ApplyDepth++;
@@ -491,6 +491,7 @@ namespace TwoPointCoop.Mod.Bridge
                     Overlay.SetRemoteCursor(p.Index, new Vector3(p.CursorX, p.CursorY, p.CursorZ), PresenceText.CursorLabel(p), string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name, PresenceText.HasSpot(p));
                 }
             Overlay.RetainRemoteCursors(keep);
+            Overlay.SetEditing(players, LocalPlayer);
         }
     }
 }

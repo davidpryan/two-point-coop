@@ -48,7 +48,41 @@ namespace TpmCoop.Ui
         static int _typedFrame = -10;
         public static bool Typing { get { return _focus != null; } }
         /// <summary>Typing, or done with it only just now: the key that closed a text box is not a hotkey as well.</summary>
-        public static bool JustTyped { get { return Typing || _frame - _typedFrame <= 2; } }
+        public static bool JustTyped { get { return Typing || _choosing != null || _frame - _typedFrame <= 2; } }
+
+        // ---- a key for the Settings: until one is pressed the keyboard is theirs
+        static Action<string> _choosing;
+        static int _chosenFrame = -10, _askedFrame;
+        static List<KeyValuePair<Key, string>> _choices;
+        public static bool ChoosingKey { get { return _choosing != null; } }
+        /// <summary>A key is being chosen, or was only just: it is not a hotkey as well.</summary>
+        public static bool JustChoseKey { get { return _choosing != null || _frame - _chosenFrame <= 2; } }
+
+        /// <summary>Every key press goes to <paramref name="got"/> (a key name, or "Esc") and not to the game, until EndChoosing or until
+        /// the window stops asking for it (KeepChoosing, once per frame that draws).</summary>
+        public static void ChooseKey(Action<string> got) { Focus = null; _choosing = got; _askedFrame = _frame; LocalView.HoldGameKeys(true); }
+        public static void KeepChoosing() { _askedFrame = _frame; }
+        public static void EndChoosing() { if (_choosing == null) return; _choosing = null; _chosenFrame = _typedFrame = _frame; }
+
+        static void ReadChoice()
+        {
+            _chosenFrame = _typedFrame = _frame;
+            if (_frame - _askedFrame > 20) { EndChoosing(); return; }   // the window is not drawn any more
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.escapeKey.wasPressedThisFrame) { _choosing("Esc"); return; }
+            if (_choices == null)
+            {
+                var l = new List<KeyValuePair<Key, string>>();
+                foreach (string n in KeyNames.InputSystem()) { Key k; if (Enum.TryParse(n, out k)) l.Add(new KeyValuePair<Key, string>(k, n)); }
+                _choices = l;
+            }
+            foreach (var kv in _choices)
+            {
+                var c = kb[kv.Key];
+                if (c != null && c.wasPressedThisFrame) { _choosing(kv.Value); return; }
+            }
+        }
 
         /// <summary>Enter and Esc in the text box with the keyboard (set by the window): name "Enter" or "Esc".</summary>
         public static Action<string> OnEnterOrEsc;
@@ -67,7 +101,8 @@ namespace TpmCoop.Ui
         {
             _frame++;
             Active = false;
-            if (_focus == null && _frame - _typedFrame > 2) LocalView.HoldGameKeys(false);
+            LocalView.KeepGameKeys();
+            if (_focus == null && _choosing == null && _frame - _typedFrame > 2) LocalView.HoldGameKeys(false);
             try { ReadMouse(); } catch (Exception ex) { Once("mouse", ex); }
             if (_focus != null)
             {
@@ -77,11 +112,17 @@ namespace TpmCoop.Ui
                 string k;
                 while (Keys.Take(Runner.Now, out k)) Type(k);
             }
+            if (_choosing != null) { try { ReadChoice(); } catch (Exception ex) { EndChoosing(); Once("choosing a key", ex); } }
             try { ReadAnyKey(); } catch (Exception ex) { Once("any key", ex); }
         }
 
         /// <summary>Once per frame: the game treats the pointer over these areas as over its own interface (ClickShield).</summary>
-        public static void Shield() { ClickShield.Tick(_rects, _scale); }
+        public static void Shield() { ClickShield.Tick(_frame - _paintFrame > 5 ? NoRects : _rects, _scale); }   // nothing painted lately: nothing to cover
+        static readonly List<Rect> NoRects = new List<Rect>();
+        static int _paintFrame = -10;
+        /// <summary>This GUI event draws (the others only lay out or carry input). True when that cannot be told.</summary>
+        public static bool Painting { get { try { return PaintingCore(); } catch (Exception) { return true; } } }
+        static bool PaintingCore() { Event e = Event.current; return e == null || e.type == EventType.Repaint; }
 
         static void ReadMouse()
         {
@@ -201,7 +242,7 @@ namespace TpmCoop.Ui
                     break;
                 case EventType.KeyDown:
                     Keys.Imgui();
-                    if (_focus != null) { ImguiKey(e); e.Use(); }
+                    if (_focus != null) { ImguiKey(e); e.Use(); } else if (_choosing != null) e.Use();
                     break;
                 case EventType.Repaint:
                     _drawing.Clear();
@@ -229,17 +270,18 @@ namespace TpmCoop.Ui
             }
         }
 
-        /// <summary>At the end of every OnGUI call: a click beside every text box takes the keyboard away from it.</summary>
+        /// <summary>At the end of every OnGUI call: a click beside every text box takes the keyboard away from it, and one beside every button ends choosing a key.</summary>
         public static void EndDraw()
         {
             if (_click && !_fieldHit && _focus != null) Focus = null;
+            if (_click) EndChoosing();   // a click that no button took
             _click = false;
             try { EndCore(); } catch (Exception) { }
         }
         static void EndCore()
         {
             Event e = Event.current;
-            if (e != null && e.type == EventType.Repaint) { _rects.Clear(); _rects.AddRange(_drawing); }
+            if (e != null && e.type == EventType.Repaint) { _rects.Clear(); _rects.AddRange(_drawing); _paintFrame = _frame; }
         }
 
         /// <summary>A part of the screen that belongs to the co-op window: no ping through it.</summary>

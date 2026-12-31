@@ -120,6 +120,7 @@ namespace TpmCoop
             M("marketing.autooff", "marketing", "changed ", "a marketing setting");
             M("sponsor.answer", "sponsor", "answered ", "a sponsor");
             M("sponsor.cancel", "cancel sponsor", "cancelled ", "a sponsorship");
+            M("inbox", "answer message", "answered ", "a message");   // sponsor, auction and exhibit offers: each starts a deal
             M("auction.accept", "auction", "accepted ", "an auction offer");
             M("research.greenlight", "start research project", "approved ", "a research project");
             M("analysis.cancel", "cancel analysis", "cancelled ", "an exhibit analysis");
@@ -131,7 +132,6 @@ namespace TpmCoop
             M("exped.claim", "claim expedition rewards", "claimed ", "expedition rewards");
 
             // behind no permission
-            Free("inbox", "answer message", "answered ", "a message");
             Free("guest.reveal", "reveal thief", "revealed ", "a thief");
             Free("visitor.request", "start visit", "started ", "a visit");
             Free("applicant.resync", "applicant list");
@@ -220,6 +220,9 @@ namespace TpmCoop
             Op o = Of(a);
             return o != null ? o.Label : a != null && a.Kind == ActionKind.GameSpecific ? "museum action" : null;
         }
+
+        /// <summary>The copies telling each other something, not a choice of the player: no "waiting for the host" for it.</summary>
+        public static bool IsBackground(PlayerAction a) { Op o = Of(a); return o != null && o.Need == PermCategory.None && o.Verb == null; }
 
         /// <summary>A refusal leaves this copy showing something the host does not have, so the host's values are needed again.</summary>
         public static bool NeedsRestore(PlayerAction a, string reason)

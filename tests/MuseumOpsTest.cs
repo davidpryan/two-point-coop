@@ -24,7 +24,7 @@ static class MuseumOpsTest
     // behind no permission, each for a reason: changing this list is a decision, not a way to make the test pass
     static readonly string[] Free =
     {
-        "inbox", "guest.reveal", "visitor.request",      // answers to something the museum asks or shows; no money, building or staff in the host's hands
+        "guest.reveal", "visitor.request",      // answers to something the museum asks or shows; no money, building or staff in the host's hands
         "applicant.resync",                              // sent by the mod itself when its applicant list differs
         "cons", "upgrade.done", "reno.area", "reno.drop", "reno.done",   // the host's own progress reports; the host refuses them from a client
     };
@@ -67,6 +67,7 @@ static class MuseumOpsTest
         Check(stale.Count == 0, "OpTable has no action that is not registered: [" + string.Join(", ", stale.ToArray()) + "]");
         var free = OpTable.Names.Where(o => Cat(Op(o)) == PermCategory.None).OrderBy(o => o, StringComparer.Ordinal).ToList();
         Check(free.SequenceEqual(Free.OrderBy(o => o, StringComparer.Ordinal)), "free on purpose, and no others: " + string.Join(", ", free.ToArray()));
+        Check(OpTable.IsBackground(Op("applicant.resync")) && OpTable.IsBackground(Op("cons")) && !OpTable.IsBackground(Op("inbox")) && !OpTable.IsBackground(Op("tint")) && !OpTable.IsBackground(new PlayerAction { Kind = ActionKind.PlaceItem }), "what the copies tell each other is not shown as a waiting request");
         var bare = OpTable.Names.Where(o => string.IsNullOrEmpty(OpTable.Label(Op(o)))).ToList();
         Check(bare.Count == 0, "every action has a name for refusals");
         var loose = kinds.Where(k => Permissions.CategoryOf((ActionKind)Enum.Parse(typeof(ActionKind), k)) == PermCategory.None).ToList();
@@ -75,7 +76,7 @@ static class MuseumOpsTest
 
     static void Categories()
     {
-        Check(Cat(Op("room.move")) == PermCategory.Build && Cat(Op("staff.jobs")) == PermCategory.Staff && Cat(Op("exped.start")) == PermCategory.Finance, "building, staff and money");
+        Check(Cat(Op("room.move")) == PermCategory.Build && Cat(Op("staff.jobs")) == PermCategory.Staff && Cat(Op("exped.start")) == PermCategory.Finance && Cat(Op("inbox")) == PermCategory.Finance, "building, staff and money");
         Check(Cat(Op("brand.new")) == PermCategory.All && Cat(Act(ActionKind.GameSpecific)) == PermCategory.All && Cat(null) == PermCategory.All, "an action nobody classified needs every permission");
         Check(Cat(Act(ActionKind.SetPause)) == PermCategory.Speed && Cat(Act(ActionKind.TakeLoan)) == PermCategory.Finance, "standard kinds as in the other games");
         Check(Cat(Op("hire.place")) == PermCategory.Staff && OpTable.CategoryOf(Op("hire.place"), a => true) == PermCategory.None && OpTable.CategoryOf(Op("hire.cancel"), a => false) == PermCategory.Staff
