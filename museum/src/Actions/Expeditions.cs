@@ -38,6 +38,9 @@ namespace TpmCoop
             {
                 var e = Find(Sys.L(a.Get("poi")), out refuse);
                 if (e == null) return false;
+                // Batch 30b: both players see the dilemma and either may answer. The host takes the first answer; a later one (the
+                // other player's click still in flight, or a second click while the request was pending) is refused, not applied over it.
+                if (!replay && !e.IsWaitingForDilemmaChoice()) { refuse = "that expedition dilemma was already answered"; return false; }
                 e.SetDilemmaChoice(Sys.I(a.Get("choice")));
                 return true;
             }));
