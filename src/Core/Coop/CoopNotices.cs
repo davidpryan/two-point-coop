@@ -73,7 +73,7 @@ namespace TwoPointCoop.Core.Coop
     /// <summary>Text for the co-op window's player list and the toasts. Pure functions.</summary>
     public static class CoopText
     {
-        public static string PlayerState(PlayerInfo p) { return p.Loading ? "loading" : p.Status == 2 ? "OUT OF SYNC" : p.Status == 1 ? "syncing" : "active"; }
+        public static string PlayerState(PlayerInfo p) { return p.Loading ? "loading" + (p.LoadPercent < 0 ? "" : p.LoadPercent < 100 ? " " + p.LoadPercent + "%" : " (opening it)") : p.Status == 2 ? "OUT OF SYNC" : p.Status == 1 ? "syncing" : "active"; }
 
         public static string Ping(PlayerInfo p)
         {
