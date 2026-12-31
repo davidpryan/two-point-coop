@@ -475,7 +475,8 @@ namespace TpmCoop.Testing
             if (gm == null || gm.TryCast<GameModeCareer>() == null || mm == null || lm == null || app.IsLoading) { c.Note = "waiting for the career map"; return StepResult.Pending; }
             if (c.Elapsed < 5) { c.Note = "career map up; settling"; return StepResult.Pending; }
             var all = new List<LevelConfig>();
-            if (lm._allLevels != null) foreach (var l in lm._allLevels) if (l != null && l.name.IndexOf("andbox", StringComparison.OrdinalIgnoreCase) < 0) all.Add(l);
+            if (lm._allLevels != null) foreach (var l in lm._allLevels) if (l != null && l.name.IndexOf("andbox", StringComparison.OrdinalIgnoreCase) < 0
+                && l.name.IndexOf("Blank", StringComparison.OrdinalIgnoreCase) < 0) all.Add(l);   // run BG: level=0 was 1000=Config_Level_Blank, which never loads
             all.Sort((a, b) => a.LevelID.ID.CompareTo(b.LevelID.ID));
             Bot.Out("career-level: levels " + string.Join(", ", all.Select(l => l.LevelID.ID + "=" + l.name).ToArray()));
             LevelConfig cfg = null;

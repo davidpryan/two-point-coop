@@ -1185,3 +1185,20 @@ treated the solo teardown as a client's and dropped every guest from the directo
   no applicants). The exclusion is gone. The bot closed the CV menu in the same frame as OnHire; it now closes once the staff
   member is dropped or 3 s after the press [guess: the close ends the pickup]. B's client hire at 559 passed.
 - n.staff diff lines 51 (BD 69).
+
+### Round 19bg (2026-12-31 11:09-12:24 PT): museum-all-hold, gaps-edges, gaps-career on 08ada4d
+
+(19bf, Dec 18: cut off 2 min in when the PC went down; 0 FAILs at step 23, nothing to recover.)
+No crash anywhere. The hold flow worked end to end on one launch: suite -> HOLD -> rerun-failed (7 batches) -> finale -> quit.
+Suite at HOLD: A 342/16, B 497/13. Totals: A 575/31, B 837/28.
+- Finale: after level.nuke, both rejoins loaded a save that showed the pre-nuke museum (n.rooms host=17 here=30, n.items
+  472 vs 1268). A ready snapshot was matched by level id only, and a nuke keeps the id. HostSave now also compares the Level
+  object it captured.
+- gaps-edges: every join refused; A's game log: "Refusing to write repaired level save 1002 - a save is already in progress
+  (active type Metagame, 0 queued)" for each try. Cause open; HostSave now logs the save system's state when it is busy.
+- gaps-career: level=0 was 1000=Config_Level_Blank, which never loads; career-level skips Blank levels now.
+- Host hires: every host hire failed, "the game aborted the pickup ... before our drop" 14x. The host raised its stashed
+  Staff/Hire inside OnHire (cursor pushed while the CV menu was still open); it now raises it 3 frames later.
+- Room-plan copy steps still hit "the room would overlap floor area 3" (scenario clash; PR 346 text did not clear it).
+- n.staff: B sometimes behind now (staff-ops 162 "changed by -3"); slow.staff.lv diffs 3; ev.sponsors host=4 here=3 in gaps-sweep.
+- New game-log lines: FloorAreaInstance.SetParent NullReferenceException on quit (A), Graphics.CopyTexture null destination (B, 2x).
