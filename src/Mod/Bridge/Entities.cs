@@ -337,7 +337,7 @@ namespace TwoPointCoop.Mod.Bridge
                     var e = new NetEntityState(id, "staff");
                     Vector3 p = s.Position; e.X = p.x; e.Y = p.y; e.Z = p.z;
                     e.Moving = true;
-                    e.Props["mode"] = s.CurrentMode.ToString();
+                    e.Props["mode"] = ModeName(s.CurrentMode);
                     e.Props["def"] = Defs.Name(s.Definition);
                     SimProps(s, e.Props);
                     list.Add(e);
@@ -414,8 +414,19 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("ApplyEntities", ex); }
             finally { ApplyDepth--; }
             try { SimHostFrame(host); } catch (Exception ex) { Log.Error("SimHostFrame", ex); }
-            if (snapped + created > 0) Log.Write("BRIDGE ApplyEntities snapped=" + snapped + " created=" + created + " missing=" + missing);
+            // once per 10 s with totals (it was a line per entity frame, S23-G4); a frame that created characters is logged at once
+            if (snapped + created > 0)
+            {
+                _snapFrames++; _snapTotal += snapped;
+                float t = Time.realtimeSinceStartup;
+                if (created > 0 || t >= _snapLogAt)
+                {
+                    Log.Write("BRIDGE ApplyEntities snapped=" + snapped + " created=" + created + " missing=" + missing + " (" + _snapFrames + " frame(s), " + _snapTotal + " snapped since the last line)");
+                    _snapFrames = 0; _snapTotal = 0; _snapLogAt = t + 10f;
+                }
+            }
         }
+        int _snapFrames, _snapTotal; float _snapLogAt;
 
         // ---- host-only randomness: decisions ---------------------------------------------------------------------------
 
@@ -515,6 +526,54 @@ namespace TwoPointCoop.Mod.Bridge
             if (seed != null && seed.Length > 0) Sim.SpawnSeeds[id] = seed;   // kept until its despawn: see ReleaseParked
             if (sex >= 0)
                 Log.Write("BRIDGE patient net=" + id + " seeded=" + (prev != null) + " " + ForceIdentity(p, sex, first, last, user) + " name=" + p.Name + " charId here " + p.ID + " (host " + hostCharId + "; game counters differ by design)");
+        }
+
+        // S23-G1: staff (and any other character) NetIds were never released: fired or resigned staff walk out and are destroyed on
+        // each copy on its own (no despawn decision), so their bindings piled up for the whole session. Every 30 s, forget characters
+        // the game destroyed, but only once they were seen destroyed on two passes in a row (so a decision or key computed around the
+        // destroy still finds the id), never a parked patient (hidden, not destroyed) and never a staff member a live staff challenge
+        // or resignation threat still names (its key carries the staff id: ObjKey, Sim/SimProgress.cs).
+        float _nextIdPrune;
+        HashSet<int> _idPruneCandidates = new HashSet<int>();
+
+        internal void PruneIdsTick()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (now < _nextIdPrune) return;
+            _nextIdPrune = now + 30f;
+            if (Role == Core.Coop.Role.Solo || !InLevel) { _idPruneCandidates.Clear(); return; }
+            try
+            {
+                var keep = new HashSet<Entity>();
+                foreach (var c in Sim.Parked.Values) if (c != null) keep.Add(c);
+                var lsm = Game.Level.LevelScriptManager;
+                if (lsm != null)
+                {
+                    foreach (var sc in lsm.StaffChallenges) if (sc != null && sc.Staff != null) keep.Add(sc.Staff);
+                    foreach (LevelObjective o in lsm.ActiveObjectives) { var rs = o as StaffChallengeResignation; if (rs != null && rs.Staff != null) keep.Add(rs.Staff); }
+                }
+                var now2 = new HashSet<int>();
+                foreach (var kv in Ids.All())
+                {
+                    var ch = kv.Value as Character;
+                    if (ch != null && !keep.Contains(ch) && ch.HasBeenDestroyed()) now2.Add(kv.Key);
+                }
+                var prev = _idPruneCandidates;
+                var gone = Ids.Prune(e => { int id = Ids.IdOf(e); return prev.Contains(id) && now2.Contains(id); });
+                foreach (int id in gone) now2.Remove(id);
+                _idPruneCandidates = now2;
+                if (gone.Count > 0) Log.Write("BRIDGE ids: released " + gone.Count + " destroyed character id(s); " + Ids.Count + " bound");
+            }
+            catch (Exception ex) { Log.Error("PruneIdsTick", ex); }
+        }
+
+        // S23-G6: Enum.ToString allocates (and reflects) per staff member per entity frame; the names are cached
+        static readonly Dictionary<int, string> ModeNames = new Dictionary<int, string>();
+        static string ModeName(Staff.Mode m)
+        {
+            string n;
+            if (!ModeNames.TryGetValue((int)m, out n)) { n = m.ToString(); ModeNames[(int)m] = n; }
+            return n;
         }
 
         // despawn: kind, netId

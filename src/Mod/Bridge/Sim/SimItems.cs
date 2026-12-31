@@ -81,12 +81,13 @@ namespace TwoPointCoop.Mod.Bridge
                 var alive = new HashSet<int>();
                 var changed = new List<KeyValuePair<int, int>>();
                 var upgrades = new List<KeyValuePair<int, int>>();
+                var seen = new HashSet<int>();   // every item id UpgradeChanged looked at (S23-G3)
                 foreach (Room r in SyncedRooms(Game.WorldState, Game.Level))
                 {
                     if (r.FloorPlan == null) continue;
                     foreach (RoomItem it in r.FloorPlan.Items)
                     {
-                        UpgradeChanged(it, upgrades);
+                        UpgradeChanged(it, upgrades, seen);
                         var m = it.MaintenanceLevel;
                         if (m == null || !SimItems.Persistent(it)) continue;
                         int id = Ids.IdOf(it);
@@ -97,6 +98,7 @@ namespace TwoPointCoop.Mod.Bridge
                     }
                 }
                 _condBook.Keep(alive);
+                if (_upgSent.Count > 0) { var drop = new List<int>(); foreach (int k in _upgSent.Keys) if (!seen.Contains(k)) drop.Add(k); foreach (int k in drop) _upgSent.Remove(k); }   // sold or deleted items (S23-G3)
                 for (int i = 0; i < changed.Count || (i == 0 && upgrades.Count > 0); i += 200)
                 {
                     var w = new W(); int n = Math.Min(200, changed.Count - i);
@@ -142,9 +144,10 @@ namespace TwoPointCoop.Mod.Bridge
 
         internal void UpgradeNow() { _nextCond = 0f; }
 
-        void UpgradeChanged(RoomItem it, List<KeyValuePair<int, int>> upgrades)
+        void UpgradeChanged(RoomItem it, List<KeyValuePair<int, int>> upgrades, HashSet<int> seen)
         {
             int id = Ids.IdOf(it); if (id == 0) return;
+            seen.Add(id);
             int lvl = it.UpgradeLevel, sent;
             bool known = _upgSent.TryGetValue(id, out sent);
             if (known ? sent == lvl : lvl == 0) return;

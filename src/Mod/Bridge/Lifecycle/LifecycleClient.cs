@@ -22,6 +22,7 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (Role != CoopRole.Client) return;
+                if (kind == "away" || kind == "reload") ClearHostFrozen("the host " + (kind == "away" ? "left its level" : "loads a new level"));   // S23-R3
                 switch (kind)
                 {
                     case "away":

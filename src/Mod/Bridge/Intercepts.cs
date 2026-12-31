@@ -1380,6 +1380,6 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_Pump
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
-        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) { b.Pump(); b.HostFrozenWatchdog(); } } catch (Exception) { } }
+        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) { b.Pump(); b.HostFrozenWatchdog(); b.PruneIdsTick(); } } catch (Exception) { } }
     }
 }

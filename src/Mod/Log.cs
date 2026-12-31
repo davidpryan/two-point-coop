@@ -11,11 +11,15 @@ namespace TwoPointCoop.Mod
     /// Appends to Mods/TwoPointCoop/probe.log: "[time] [frame] message". Never throws. Safe from any thread: the file
     /// write is locked; UMM's logger and Time.frameCount are main-thread only, so a line written on another thread (UPnP)
     /// is queued for UMM and handed over on the main thread (next Write there, or Flush from the runner's Update).
+    /// One StreamWriter stays open (AutoFlush, shared read/write/delete so the PC scripts can copy it) instead of opening the file
+    /// per line; at startup a log over 20 MB becomes probe.log.1 (one kept) so long play does not grow it forever (S23-G4).
     /// </summary>
     internal static class Log
     {
         static readonly object Gate = new object();
         static string _path;
+        static StreamWriter _w;
+        const long RotateBytes = 20L * 1024 * 1024;
         static int _mainThread = -1;
         static readonly ConcurrentQueue<string> Pending = new ConcurrentQueue<string>();
 
@@ -26,10 +30,28 @@ namespace TwoPointCoop.Mod
             _mainThread = Thread.CurrentThread.ManagedThreadId;
             try
             {
-                _path = Path.Combine(modFolder, "probe.log");
-                File.AppendAllText(_path, Environment.NewLine + "==== session start " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ====" + Environment.NewLine);
+                string path = Path.Combine(modFolder, "probe.log");
+                lock (Gate)
+                {
+                    if (_w != null) { try { _w.Dispose(); } catch (Exception) { } _w = null; }
+                    try
+                    {
+                        var fi = new FileInfo(path);
+                        if (fi.Exists && fi.Length > RotateBytes)
+                        {
+                            string old = path + ".1";
+                            if (File.Exists(old)) File.Delete(old);
+                            File.Move(path, old);
+                        }
+                    }
+                    catch (Exception) { }   // rotation is best effort: keep appending to the big file
+                    var fs = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                    _w = new StreamWriter(fs, new UTF8Encoding(false)) { AutoFlush = true };
+                    _path = path;
+                    _w.Write(Environment.NewLine + "==== session start " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " ====" + Environment.NewLine);
+                }
             }
-            catch (Exception) { _path = null; }
+            catch (Exception) { _path = null; _w = null; }
         }
 
         static bool OnMain { get { return _mainThread < 0 || Thread.CurrentThread.ManagedThreadId == _mainThread; } }
@@ -42,7 +64,7 @@ namespace TwoPointCoop.Mod
             {
                 bool main = OnMain;
                 string line = "[" + DateTime.Now.ToString("HH:mm:ss.fff") + "] [f" + Frame + "] " + msg + Environment.NewLine;
-                lock (Gate) { if (_path != null) File.AppendAllText(_path, line, Encoding.UTF8); }
+                lock (Gate) { if (_w != null) { try { _w.Write(line); } catch (Exception) { } } }
                 if (!main) { Pending.Enqueue(msg); return; }
                 Flush();
                 if (Main.Entry != null) Main.Entry.Logger.Log(msg);

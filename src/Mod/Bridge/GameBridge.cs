@@ -101,11 +101,7 @@ namespace TwoPointCoop.Mod.Bridge
             ResetLevelState("session ended: " + why);
             // nothing keeps the old level alive while this player goes on alone (sweep 21, S21-L4)
             Ids.NewEpoch(null); _numberedLevel = null; _lsmsgLevel = null; ClockLead = 0;
-            if (HostFrozen)
-            {
-                HostFrozen = false;
-                try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
-            }
+            ClearHostFrozen(null);
             try { Overlay.RetainRemoteCursors(new HashSet<int>()); Overlay.SetEditing(null, -1); } catch (Exception) { }
             if (was == CoopRole.Client && HostLevelShown && InLevel)
             {
@@ -124,6 +120,8 @@ namespace TwoPointCoop.Mod.Bridge
         internal void ResetLevelState(string why)
         {
             SimReset(why);
+            ClockLead = 0;   // S23-R4: a hold against the old copy's calendar must not outlive a resync or level load
+            _occ.Clear();    // S23-G5: decision occurrence counts (Entities.cs Decide) start again with each level; informational on clients
             if (Locks.Count > 0) Log.Write("BRIDGE edit-lock: cleared " + Locks.Count + " lock(s) (" + why + ")");
             // A client that held (or had asked for) a lock when its copy was reloaded (resync: same host level, same NetIds) is not
             // editing any more, but the host still holds the room for it: nobody else could edit or touch that room until this player
@@ -386,6 +384,16 @@ namespace TwoPointCoop.Mod.Bridge
         /// host states, -Net bad-link) run on alone while the host sat in its pause menu, get days ahead, and then have its date set
         /// back, so month and year end ran twice there (Sweep 22, S22-C1). EndSession clears the flag too; this is the last resort
         /// for a session that never notices its host went (nothing heard for the session's longest silence limit).</summary>
+        /// <summary>Clear the host-frozen flag and give the game its time scale back. Also on the "away" and "reload" lifecycle events
+        /// (S23-R3): host states are not applied while the host is away or a snapshot is coming, so its "not frozen" never arrives.</summary>
+        internal static void ClearHostFrozen(string why)
+        {
+            if (!HostFrozen) return;
+            HostFrozen = false; HostFrozenWhy = "";
+            if (why != null) Log.Write("BRIDGE host frozen flag cleared: " + why);
+            try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
+        }
+
         internal void HostFrozenWatchdog()
         {
             if (!HostFrozen) return;
