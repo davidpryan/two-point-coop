@@ -95,7 +95,9 @@ namespace TwoPointCoop.Core.Coop
         // ------------------------------------------------------------ host API for the game bridge
 
         /// <summary>Host: a host-only outcome (patient spawn, applicant, treatment result, event) for clients to apply in host order.
-        /// occurrence &lt; 0 numbers it per (domain, subject). Returns the stream number. The host's own game already did it: ApplyDecision is only called on clients.</summary>
+        /// occurrence &lt; 0 numbers it per (domain, subject). Returns the stream number. The host's own game already did it: ApplyDecision is only called on clients.
+        /// A decision made while the host applies an action (a client's request or its own) is held and sent right after that action, so clients
+        /// get them in the order the host lived through (the action, then its consequences); its number is then provisional (the one it gets if the action is confirmed).</summary>
         public long Decide(string domain, string subject, int occurrence, byte[] payload)
         {
             if (_role != Role.Host) return -1;
@@ -104,9 +106,26 @@ namespace TwoPointCoop.Core.Coop
             {
                 string k = domain + "|" + subject; long n; _occ.TryGetValue(k, out n); occurrence = (int)n; _occ[k] = n + 1;
             }
+            var v = new Dictionary<string, string> { { "dom", domain }, { "sub", subject }, { "occ", Wire.S(occurrence) }, { "pl", Wire.B64(payload) } };
+            if (_heldDuringApply != null && _o.DecisionsBeforeAction != null && Array.IndexOf(_o.DecisionsBeforeAction, domain) >= 0)
+            {   // the action being applied depends on it: out now, ahead of the action (as before batch 28a)
+                var held = _heldDuringApply; _heldDuringApply = null;
+                try { return ToStreamOrdered(Wire.Decision, v); } finally { _heldDuringApply = held; }
+            }
+            return ToStreamOrdered(Wire.Decision, v);
+        }
+
+        /// <summary>Host, while the game applies an action: the stream entries its apply produced (decisions, actions submitted from inside it), sent after the action. Null outside an apply.</summary>
+        List<KeyValuePair<string, Dictionary<string, string>>> _heldDuringApply;
+
+        /// <summary>Host: numbers an entry of the ordered stream and sends it, or holds it until the action being applied has gone out (then the
+        /// return value is the number it gets if that action is confirmed).</summary>
+        long ToStreamOrdered(string topic, Dictionary<string, string> v)
+        {
+            if (_heldDuringApply != null) { _heldDuringApply.Add(new KeyValuePair<string, Dictionary<string, string>>(topic, v)); return _seq + 1 + _heldDuringApply.Count; }
             long seq = ++_seq;
-            var v = new Dictionary<string, string> { { "seq", Wire.S(seq) }, { "dom", domain }, { "sub", subject }, { "occ", Wire.S(occurrence) }, { "pl", Wire.B64(payload) } };
-            ToStream(Wire.Encode(Wire.Decision, v));
+            v["seq"] = Wire.S(seq);
+            ToStream(Wire.Encode(topic, v));
             return seq;
         }
 
@@ -580,15 +599,20 @@ namespace TwoPointCoop.Core.Coop
         bool HostApplyAndBroadcast(PlayerAction a, out string why)
         {
             bool ok;
+            var outer = _heldDuringApply; var held = new List<KeyValuePair<string, Dictionary<string, string>>>();
+            _heldDuringApply = held;   // decisions the game makes inside this apply go out after the action (batch 28a)
             try { ok = _bridge.Apply(a, false, out why); }
             catch (Exception ex) { ok = false; why = "the game threw: " + ex.Message; }
-            if (!ok) { if (why == null) why = "refused"; return false; }
-            long seq = ++_seq;
-            var v = new Dictionary<string, string>();
-            Wire.WriteAction(a, v);
-            v["seq"] = Wire.S(seq);
-            ToStream(Wire.Encode(Wire.ActDone, v));
-            return true;
+            finally { _heldDuringApply = outer; }
+            if (!ok) { if (why == null) why = "refused"; }
+            else
+            {
+                var v = new Dictionary<string, string>();
+                Wire.WriteAction(a, v);
+                held.Insert(0, new KeyValuePair<string, Dictionary<string, string>>(Wire.ActDone, v));
+            }
+            foreach (var e in held) ToStreamOrdered(e.Key, e.Value);   // a refused or throwing apply still sends what the host's game decided; nested: stays behind the outer action
+            return ok;
         }
 
         void ToStream(byte[] data)
