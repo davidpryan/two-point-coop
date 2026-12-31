@@ -5,7 +5,8 @@
 # random. No game, no DLLs. It fails when Layout and the event after it draw different controls (the "Getting control N's position"
 # exception), when a Begin has no End, on any exception, on buttons, rows or texts that are cut off or lie on each other, when the window
 # does not fit or keeps changing size, and when the game's keys stay held. -v lists every button pressed.
-# What it cannot show: the look, the game's own skin, and the patches that keep clicks from the game.
+# With a game's name and -pictures <folder> (full path): the parts of the window as SVG files instead, to look at.
+# What it cannot show: the game's own skin, and the patches that keep clicks from the game.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 GAMES="hospital museum"

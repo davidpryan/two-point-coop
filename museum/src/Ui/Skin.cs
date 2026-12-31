@@ -70,6 +70,16 @@ namespace TpmCoop.Ui
             GUI.color = old;
         }
 
+        /// <summary>Text (already in lines) on a dark ground about its size: a player's colour alone is hard to read on a busy museum.</summary>
+        public static void Backed(Rect r, string text, Color c, bool right = false)
+        {
+            int most = 0, at = 0;
+            for (int i = 0; i <= text.Length; i++) if (i == text.Length || text[i] == '\n') { most = Math.Max(most, i - at); at = i + 1; }
+            float w = Math.Min(r.width, most * CharWidth + 8f);
+            Fill(new Rect(right ? r.x + r.width - w + 3f : r.x - 3f, r.y, w, r.height), new Color(0f, 0f, 0f, 0.6f * c.a));
+            Shadow(r, text, c, right ? 2 : 0);
+        }
+
         /// <summary>Text over as many lines as it needs; returns the height used.</summary>
         public static float Text(float x, float y, float w, string text, Color c)
         {

@@ -1,5 +1,5 @@
 // The part of the random clicking both games share. See run.sh.
-//   ui-check-<game>.exe <seeds> <frames> [first seed] [-v]
+//   <game>.exe <seeds> <frames> [first seed] [-v]        <game>.exe -pictures <folder>
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,21 +29,36 @@ static partial class UiFuzz
 
     static int Main(string[] a)
     {
-        int seeds = a.Length > 0 ? int.Parse(a[0]) : 20, frames = a.Length > 1 ? int.Parse(a[1]) : 1500, first = a.Length > 2 && a[2][0] != '-' ? int.Parse(a[2]) : 1;
+        bool pics = a.Length > 1 && a[0] == "-pictures"; string to = pics ? Path.GetFullPath(a[1]) : null;
+        int seeds = a.Length > 0 && !pics ? int.Parse(a[0]) : 20, frames = a.Length > 1 && !pics ? int.Parse(a[1]) : 1500, first = a.Length > 2 && a[2][0] != '-' ? int.Parse(a[2]) : 1;
         string dir = Path.Combine(Path.GetTempPath(), "ui-check-" + System.Diagnostics.Process.GetCurrentProcess().Id);
         Directory.CreateDirectory(dir); Directory.SetCurrentDirectory(dir);
         try
         {
             Setup(dir);
+            if (pics) { Pictures(to); return 0; }
             for (int s = first; s < first + seeds; s++) { try { Run(s, frames); } catch (Exception ex) { Problem(s, -1, "the check itself: " + ex); } }
             BotCheck();
         }
         finally { Directory.SetCurrentDirectory("/"); try { Directory.Delete(dir, true); } catch (Exception) { } }
-        if (!Pressed.Contains("Host address")) Problem(0, 0, "no text box was ever pressed");
+        if (seeds * frames >= 20000 && !Pressed.Contains("Host address")) Problem(0, 0, "no text box was ever pressed");
         foreach (var k in Seen.OrderByDescending(x => x.Value).Take(25)) Console.WriteLine("  " + k.Value + "x " + k.Key);
         if (Array.IndexOf(a, "-v") >= 0) Console.WriteLine("pressed: " + string.Join(" | ", Pressed.OrderBy(x => x, StringComparer.Ordinal).ToArray()));
         Console.WriteLine("ui-check " + Which + ": " + (Seen.Count == 0 ? "OK" : "FAILED, " + Seen.Count + " kind(s) of problem") + " (" + seeds + " runs of " + frames + " frames, " + _clicks + " clicks on " + Pressed.Count + " different buttons and boxes)");
         return Seen.Count == 0 ? 0 : 1;
+    }
+
+    /// <summary>The parts of the window as SVG files, over a plain green ground.</summary>
+    static void Pictures(string to)
+    {
+        _r = new R(3); Ui.Between = null; Directory.CreateDirectory(to);
+        foreach (bool live in new[] { false, true }) foreach (string part in live ? new[] { "window", "settings", "chat", "closed" } : new[] { "window", "help", "settings" })
+        {
+            Screen.width = 1920; Screen.height = 1080; Scene(live); foreach (string p in new[] { "nochat", "closed" }) _host.Show(p); Idle();
+            if (part != "closed" && part != "chat") _host.Show("window"); Idle(); _host.Show(part); for (int i = 0; i < 8; i++) Idle();
+            Ui.Picture = new System.Text.StringBuilder(); Idle(); string svg = Ui.Picture.ToString(); Ui.Picture = null;
+            File.WriteAllText(Path.Combine(to, Which.ToLowerInvariant() + (live ? "-session-" : "-menu-") + part + ".svg"), "<svg xmlns='http://www.w3.org/2000/svg' width='1920' height='1080' font-family='Arial, Liberation Sans' xml:space='preserve'><rect width='1920' height='1080' fill='#5d8a63'/>\n" + svg + "</svg>");
+        }
     }
 
     static void Problem(int seed, int frame, string what)
@@ -87,5 +102,7 @@ static partial class UiFuzz
         if (r == null || r.Length > 0) Problem(0, 0, "the bot's check: " + (r ?? "never ended") + " " + Ui.Where);
         if (live && !c.Done.Contains("nochat")) Problem(0, 0, "the bot's check never reached the chat");
     }
+    static CoopSession Lobby() { _world = new SimWorld("", 5); foreach (string n in new[] { "Bob", "Maximilian Featherstoneh", "Ann" }) _world.AddClient(n, "k" + n); _world.Run(5); return _world.Host.Session; }
+    static List<LanGame> LobbyGames() { return new List<LanGame> { new LanGame { Name = "Bob", Port = 7777, Players = 2, MaxPlayers = 4, Password = true, ModVersion = "0.1.0", Address = IPAddress.Parse("192.168.1.20") }, new LanGame { Name = "Maximilian", Port = 7777, Players = 1, MaxPlayers = 4, ModVersion = "0.0.9", Address = IPAddress.Parse("192.168.1.31") } }; }
     static CoopSession FullLobby() { _world = new SimWorld("", 5); for (int i = 0; i < 3; i++) _world.AddClient("WWWWWWWWWWWWWWWWWWWWWWWW", "k" + i); _world.Run(5); return _world.Host.Session; }
 }

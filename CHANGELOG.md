@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Both games: chat and the "who did what" list have a dark ground, so the players' colours are readable over a busy hospital or museum.
 - Hospital: the chat and ping keys work again after the chat box was closed by a level change or a resync while you were typing (they stayed dead until the next click). The co-op window no longer flickers when the router answers while it is open. Long chat messages take several lines instead of being cut off.
 - Museum: with the co-op window open, the chat box no longer lies on its bottom buttons.
 - Hospital: two players answering the same patient letter, or a joined player dropping staff or moving a queue into a room someone is editing, no longer forces a full resync. The host refuses a second course for staff already in training, too many trainees for a room, a guest trainer or research greenlight fee the hospital can't afford, and rejecting an applicant the host is placing. Joined players' month and year reports no longer double-count, and their medical reputation now follows the host's.

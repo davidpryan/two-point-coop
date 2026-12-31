@@ -415,7 +415,7 @@ namespace TpmCoop.Ui
             float y = 50;
             foreach (var en in Feed.Recent(Runner.Now, 6, 14))
             {
-                Skin.Shadow(new Rect(sw - 530, y, 520, 20), CoopText.NoMarkup(ActivityFeed.Line(en)), Skin.Player(en.Player, Fade(en.Born, 14)), 2);
+                Skin.Backed(new Rect(sw - 610, y, 600, 20), CoopText.NoMarkup(ActivityFeed.Line(en)), Skin.Player(en.Player, Fade(en.Born, 14)), true);
                 y += 20;
             }
         }
@@ -438,7 +438,7 @@ namespace TpmCoop.Ui
                 string text = TextWrap.Break(CoopText.NoMarkup(l.From < 0 ? l.Text : l.Name + ": " + l.Text), 90, out lines);
                 float a = _chatOpen ? 1f : Fade(l.Born, 18);
                 y -= lines * Skin.LineHeight + 2;
-                Skin.Shadow(new Rect(10, y, 780, lines * Skin.LineHeight + 4), text, l.From < 0 ? new Color(Skin.Warn.r, Skin.Warn.g, Skin.Warn.b, a) : Skin.Player(l.From, a));
+                Skin.Backed(new Rect(10, y, 780, lines * Skin.LineHeight + 4), text, l.From < 0 ? new Color(Skin.Warn.r, Skin.Warn.g, Skin.Warn.b, a) : Skin.Player(l.From, a));
             }
         }
 
