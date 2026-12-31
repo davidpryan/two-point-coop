@@ -418,6 +418,8 @@ static class CoopHardenTest
         var live = w.Clients.Where(c => c.Session.State != ClientState.Closed).ToList();
         w.Host.Game.SpawnPatients = false; w.Host.Game.Frozen = true;
         bool settled = w.RunUntil(() => live.All(c => w.Active(c)) && w.Differences() == "", 60);
+        // a copy broken on purpose the same way several times is resynced only after the repeat-resync hold (seed 900333); it must be by then
+        if (!settled && corrupt > 0 && w.Host.Log.Any(l => l.Contains("did not help"))) w.RunUntil(() => live.All(c => w.Active(c)) && w.Differences() == "", new SessionOptions().RepeatResyncMaxWait + 30);
         w.Run(2);
         string diff = w.Differences();
         int active = live.Count(c => w.Active(c));
