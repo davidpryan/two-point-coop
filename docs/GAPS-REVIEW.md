@@ -577,3 +577,9 @@ Not yet run on the PC. Next run: coop-client-actions (or coop-suite): "refunded 
 | S25-P5 | A client sent `seen` only when it had one, so a missing value closed a newer showing. | Fixed: the client always sends `seen` (0 default); the host keeps a per-player baseline (close counts at the last SaveSnapshot, assigned when that player's load ends via PlayerJoined), so seen < closes is stale unless the baseline covers it. Tests in OpenItemsTest LevelMessageCloses. |
 
 Not yet run on the PC. Next run: coop-dlc (world.electricity now has four fields), coop-career (level messages, a late join after a closed message), coop-joinedge (two joins in a row with a resume between), coop-client-actions (unlock refusals should not appear in a sandbox).
+
+## Sweep 26 soak
+
+| Id | Gap | Status |
+|---|---|---|
+| S26-K1 | CoopSoak seed 9309 (far-away+chaos): S3 "replay of RepayLoan #89 failed: no loan". A host state sent at #372 was held back (reorder chaos) behind act #373 (TakeLoan); the client applied it at #373, which set loans back to 0, so the host's repay at #375 failed. The bisect to merge 165501831a was a seed shift: its conflict resolution only touched player rows. Only reachable with reordering (TCP and Steam keep order), so not player-facing. | Fixed: `CoopSession.OnHostState` drops a state whose `sq` is behind the client's applied stream (the next state includes those actions); a state ahead still waits. Test `HostStateBehindStreamDropped` in CoopSoakTest. Soaks 400 from 9100 and 400 from 20001 clean. |

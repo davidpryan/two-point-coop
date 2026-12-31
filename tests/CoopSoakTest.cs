@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); ReplayFailureAsksResync(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin();
+            HostStateWaitsForStream(); HostStateBehindStreamDropped(); ReplayFailureAsksResync(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -305,6 +305,32 @@ static class CoopSoakTest
         FromHost(c, Wire.ActDone, done);
         c.Session.Update();
         Check(c.Game.Loans == 1 && c.Game.Money == money + 5000 && c.Session.ReplayFailures == 0, "the loan is replayed once, then the held state lands: one loan, not two (loans " + c.Game.Loans + ", money " + c.Game.Money + ")");
+    }
+
+    /// <summary>Seed 9309 of the CoopSoak fuzz (S26-K1): the opposite of HostStateWaitsForStream. A host state from before a confirmed
+    /// loan was held back behind it on the way and arrived after the client had replayed the loan; applying it put the loan count back
+    /// to 0, and the host's repay that followed failed to replay with "no loan". A state behind the client's stream is now dropped.</summary>
+    static void HostStateBehindStreamDropped()
+    {
+        var w = new SimWorld("none", 4004);
+        var c = Joined(w);
+        long at = c.Session.Seq;
+        Func<ActionKind, long, Dictionary<string, string>> act = (k, sq) =>
+        {
+            var a = new PlayerAction { Player = 0, RequestId = 800 + (int)sq, Kind = k };
+            var v = new Dictionary<string, string>(); Wire.WriteAction(a, v); v["seq"] = sq.ToString(); return v;
+        };
+        long money = c.Game.Money; int loans = c.Game.Loans;
+        FromHost(c, Wire.ActDone, act(ActionKind.TakeLoan, at + 1));
+        FromHost(c, Wire.HostStateTopic, State(c, money, loans, 3000000, at));   // sent before the loan, delivered after it
+        c.Session.Update();
+        Check(c.Game.Loans == loans + 1 && c.Game.Money == money + 5000, "a host state from before a replayed loan does not undo it (loans " + c.Game.Loans + ", money " + c.Game.Money + ")");
+        FromHost(c, Wire.ActDone, act(ActionKind.RepayLoan, at + 2));
+        c.Session.Update();
+        Check(c.Game.Loans == loans && c.Session.ReplayFailures == 0, "the repay that follows replays (loans " + c.Game.Loans + ", replay failures " + c.Session.ReplayFailures + ")");
+        FromHost(c, Wire.HostStateTopic, State(c, 4321, loans, 3000001, at + 2));
+        c.Session.Update();
+        Check(c.Game.Money == 4321, "a state at the client's stream position still applies (money " + c.Game.Money + ")");
     }
 
     /// <summary>A confirmed action this copy cannot replay (here: a sell of an item it does not have) leaves it different from the
