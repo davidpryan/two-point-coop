@@ -7,7 +7,7 @@ Two to four players run one museum together. One player hosts: their game is the
 ## What every player needs
 
 - **Their own copy of Two Point Museum on Steam, the same game version as the host.** The mod was built against game build 12.1.249096. A game update can break it until the mod is updated.
-- **The same DLC as the host.** The Museum mod does not check this yet; different DLC can make copies go out of step.
+- **The same DLC packs as the host.** Joining checks this and tells you which pack is missing on which side.
 - **BepInEx 6.0.0-be.793, IL2CPP, Windows x64** (on a Mac, the Mac package brings its own). Other BepInEx builds are untested. BepInEx 5 does not work with this game.
 - **The same co-op mod version as the host**: `TwoPointMuseumCoop-<version>-Windows.zip`.
 - **A career save** (any slot) on each joining player's copy: the host's museum is loaded inside your career. Start a career and play the first minutes once if you have never played.
@@ -54,18 +54,25 @@ Not yet run with the real game on a Mac. `TwoPointCoop-<version>-Mac.zip` has a 
 | Ctrl+F8 | host on your saved port |
 | Shift+F8 | join your saved address |
 | Ctrl+Shift+F8 | leave, or stop hosting |
+| Enter or T | write in the chat (Enter sends, Esc cancels) |
+| Tab (hold) | everyone in the game, their ping and what they may do |
+| G | ping: mark the spot under your pointer for everyone |
+| H | look at the latest ping |
+
+If the game itself uses T, G or H, the mod picks another key or leaves it out; the window shows which keys are in use. `pingkey` and `jumpkey` in `coop.cfg` choose your own.
 
 ### Host
 
 1. Load a museum.
-2. Open the window and press **Host via Steam** (friends join from Steam), or check the port (**7787** by default) and press **Host** for TCP.
-3. Give your friends your address (see "Connecting over the internet"). Players can join while you play; the game pauses while someone loads.
+2. Open the window and press **Steam friends**, then **Host via Steam**; or check the port (**7787** by default) and press **Host this museum**.
+3. If you want, set a **Password** first: friends must type the same one to join.
+4. Give your friends your address: the window lists it with a **Copy** button (see "Connecting over the internet"). Players can join while you play; the game pauses while someone loads.
 
 ### Join
 
-1. From the main menu, the career map or your own museum, press **Join <host>** under Steam friends, or type the host's address and press **Join**.
+1. From the main menu, the career map or your own museum, press **Join**: in the list of **Games on your network**, in **Joined before**, next to a host under **Steam friends**, or after typing or pasting the host's address. Type the host's password first if there is one.
 2. If you were in your own museum, it is saved first, as a normal quicksave.
-3. The host's museum loads. From then until you are back at the main menu, **nothing is saved on your computer**: not the host's museum, and nothing earned in it.
+3. A bar shows the download, then the host's museum loads. From then until you are back at the main menu, **nothing is saved on your computer**: not the host's museum, and nothing earned in it.
 4. **Leave** returns you to the main menu.
 
 ### While playing
@@ -73,7 +80,12 @@ Not yet run with the real game on a Mac. `TwoPointCoop-<version>-Mac.zip` has a 
 - What other players do arrives as requests; the host's game accepts or refuses them.
 - **Visitors and staff can walk differently on each screen.** Each copy runs its own visitor AI; money, ratings, buildings and exhibits come from the host and stay the same.
 - Not synced yet: queues, rides, item customisation and upgrades, perks, staff breaks and promotions, drawing staff zones. Leave those to the host.
-- A lost connection retries by itself (5 times by default); each reconnect reloads the host's museum.
+- **See each other:** every player has a colour. Their name follows their pointer, with what they are placing or doing; a name at the edge of the screen shows the direction of someone further away. **Go to** in the window moves your view to them.
+- **Who did what** (top right) lists what everyone does, and **chat** is at the bottom left. The window has a switch for each, and for the other players' pointers. Your choice is remembered.
+- **Host: what others may do.** Next to each player are switches for **Build**, **Staff**, **Money** and **Speed**. Money also covers prices, research, the workshop, sponsors and expeditions. Answering inbox messages is always allowed.
+- **Host: Remove** takes a player out of the game (press twice). They cannot come back until you press **Allow back** or stop hosting.
+- **Resync:** if your museum looks different from the host's, press **Resync with the host**. The host can do it for one player or for everyone. It reloads the host's museum on that computer.
+- A lost connection retries by itself (5 times by default); each reconnect reloads the host's museum. It stops when the host ends the game, removes or refuses you, or when the museum cannot be loaded on your copy, and says why.
 
 ## Connecting over the internet
 
@@ -83,8 +95,10 @@ Not yet run with the real game on a Mac. `TwoPointCoop-<version>-Mac.zip` has a 
 
 ## Settings file (optional)
 
-`coop.cfg` next to `TPM.exe`. The installer puts it there with every setting explained (port, player limit, hotkey, reconnects, turning the window off). If you installed by hand, rename `coop.cfg.example` to `coop.cfg`. All players must use the same port.
+`coop.cfg` next to `TPM.exe`. The installer puts it there with every setting explained (port, password, player limit, keys, reconnects, turning the window off). If you installed by hand, rename `coop.cfg.example` to `coop.cfg`. All players must use the same port.
 
 ## Reporting a bug
 
-Send `BepInEx\LogOutput.log` from every player, right after the problem (it is replaced at each game start), plus what you were doing, who was host, and the mod and game versions (`version.txt` in the game folder).
+While you are still connected, press **Report a desync** in the co-op window: every player's copy then saves its log and state in a folder under `CoopReports` in the game folder. Zip those folders and send them.
+
+Otherwise send `BepInEx\LogOutput.log` from every player, right after the problem (it is replaced at each game start), plus what you were doing, who was host, and the mod and game versions (`version.txt` in the game folder).

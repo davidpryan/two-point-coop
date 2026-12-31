@@ -18,6 +18,7 @@
     <Reference Include="$(GameDir)\BepInEx\interop\Steamworks.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\TPS.Core.DLC.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="$(GameDir)\BepInEx\interop\Unity.InputSystem.dll" Private="false" />
     <!-- Worker B: UI widgets used as patch targets (HireMenuCVUI, WidgetStaffQualificationUI...) derive from UnityEngine.UI types. -->
     <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.UI.dll" Private="false" />

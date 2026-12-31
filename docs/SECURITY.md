@@ -44,7 +44,7 @@ the honest player keeps playing and is answered, copies agree.
 A joiner is refused when any of these matches a removed player:
 
 - **Steam**: the account Steam itself vouches for. Changing the name, the mod or the computer does not help; another Steam account does.
-- **TCP (LAN, VPN, open port)**: a random id of the mod installation (`player-id.txt` in the mod's folder, made on the first join; it says nothing about the computer or the person, and only the host receives it) and the id of the running game. A new name or a restart does not help. These are the joiner's own word: someone who deletes the file and restarts, or changes the mod, can come back.
+- **TCP (LAN, VPN, open port)**: a random id of the mod installation (`player-id.txt` in the mod's folder, `BepInEx/coop-player-id.txt` in Museum, made on the first join; it says nothing about the computer or the person, and only the host receives it) and the id of the running game. A new name or a restart does not help. These are the joiner's own word: someone who deletes the file and restarts, or changes the mod, can come back.
 - The **name** counts only for a joiner that sends no id at all, so a friend with the same name is not shut out.
 
 The network address is not used: players in one house, on one VPN, or behind one provider can share it. To keep someone out for good over

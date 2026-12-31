@@ -1,7 +1,9 @@
 extern alias unitycore;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using TPS.Game;
+using TwoPointCoop.Core;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
 using UnityEngine;
@@ -11,45 +13,62 @@ using Rect = unitycore::UnityEngine.Rect;
 using Screen = unitycore::UnityEngine.Screen;
 using Vector3 = unitycore::UnityEngine.Vector3;
 using CoopPlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
+using CoopRole = TwoPointCoop.Core.Coop.Role;
 
 namespace TpmCoop.Ui
 {
     /// <summary>
-    /// The player-facing co-op UI, ported from Hospital's CoopUi (0.6.0): a window (F8, plus a button at the main menu) to host,
-    /// join and leave and see who is in the game with their ping; a status line while co-op runs; toasts.
+    /// What players see of co-op, the same as Hospital's CoopUi: a window (F8, plus a button at the main menu) to host, join and leave, with
+    /// the players, their permissions, resync and reports; and on the museum itself notices, chat, the "who did what" list, the sync
+    /// badge, the download bar and the Tab list.
     ///
-    /// IL2CPP specifics: drawn from UiHost's borrowed OnGUI, with the IMGUI calls this build kept (GUI.Box / Label / TextField /
-    /// Button(Rect, GUIContent, GUIStyle)); no GUI.Window or GUILayout.Window (they take a managed delegate, and delegate
-    /// conversion needs ClassInjector), so the window is a fixed box laid out by hand. All decisions live in
-    /// Core/Coop/CoopController and CoopText (tested in the Hospital repo); this class only draws and forwards clicks.
-    /// Never throws into the game.
+    /// IL2CPP specifics: drawn from UiHost's borrowed OnGUI, laid out by hand (GUI.Window takes a delegate, which needs ClassInjector).
+    /// Skin draws with the IMGUI calls this build kept, UiInput finds out about clicks and typing, LocalView talks to the game. A click
+    /// that changes what is drawn goes through Later(), which runs in Tick, before the next frame draws. All decisions live in Core
+    /// (tested); this class only draws and forwards clicks. Never throws into the game.
     /// </summary>
     public static class CoopUi
     {
+        const float W = 500, Row = 26, Pad = 12, X0 = 40, Y0 = 60;
         static readonly ToastQueue Toasts = new ToastQueue();
-        static bool _open;
-        static string _nameText, _ipText, _portText, _lobbyText = "";
+        static readonly ActivityFeed Feed = new ActivityFeed();
+        static readonly ChatLog Chat = new ChatLog();
+        static readonly PingBoard Pings = new PingBoard();
+        static readonly PingNotes PingWords = new PingNotes();
+        static readonly ConfirmClick RemoveClick = new ConfirmClick();
+        static readonly TextEntry _name = new TextEntry(24), _pw = new TextEntry(64), _port = new TextEntry(5), _ip = new TextEntry(AddressParser.MaxText),
+            _code = new TextEntry(24), _chat = new TextEntry(ChatText.MaxLength);
+        static readonly List<Action> _later = new List<Action>();
+        static bool _open, _inited, _chatOpen, _steamPart;
+        static int _errors, _lastPerms = (int)PermCategory.All;
+        static float _h = 300;
+        static string _saveNote = "";
+        // what the join and host parts list; replaced only in Tick
+        static List<LanGame> _games = new List<LanGame>();
+        static List<string> _recent = new List<string>();
+        static List<KeyValuePair<string, string>> _shares = new List<KeyValuePair<string, string>>();
         static List<KeyValuePair<ulong, string>> _online = new List<KeyValuePair<ulong, string>>();
         static double _onlineAt = -1;
-        static bool _inited;
-        static string _saveNote = "";
-        static int _errors;
-        static float _h = 300;
-        const float W = 440, Line = 24, Pad = 10;
+        static float _px, _py, _pz; static bool _haveSpot;   // the last spot pointed at while the pointer was not over the window
 
-        public static void ToggleWindow() { _open = !_open; }
+        public static void ToggleWindow() { WindowOpen = !_open; }
 
         // for the autotest bot (Testing/Steps.cs): window state, draw errors and every notice shown, in order
-        public static bool WindowOpen { get { return _open; } set { _open = value; } }
+        public static bool WindowOpen { get { return _open; } set { _open = value; if (!value && UiInput.Focus != _chat) UiInput.Focus = null; } }
         public static int DrawErrors { get { return _errors; } }
         public static readonly List<string> ToastLog = new List<string>();
+        public static bool ChatOpen { get { return _chatOpen; } }
+        /// <summary>Folder of the last desync report this copy wrote.</summary>
+        public static string LastReportDir;
+
+        static void Later(Action a) { _later.Add(a); }
 
         /// <summary>Shows a notice for a few seconds (and, when the window cannot draw, as a game in-world message).</summary>
         public static void Toast(string text, ToastKind kind)
         {
             try
             {
-                Toasts.Add(text, kind, Runner.Now);
+                if (!Toasts.Add(text, kind, Runner.Now)) return;
                 if (ToastLog.Count < 500) ToastLog.Add(kind + ": " + text);
                 TpmCoop.Testing.Bot.Trace("TOAST " + kind + ": " + text);
                 if (UiHost.Dead) GameToast.Show(text);
@@ -57,10 +76,83 @@ namespace TpmCoop.Ui
             catch (Exception) { }
         }
 
-        /// <summary>Per frame from Runner.Tick: hotkeys and the window host.</summary>
+        // ---- from the session (Runner.Listen)
+
+        /// <summary>A new session starts: forget the old lists.</summary>
+        public static void ResetSession()
+        {
+            Pings.Clear(); PingWords.Clear(); Feed.Clear(); Chat.Clear(); CloseChat(); _lastPerms = (int)PermCategory.All; _haveSpot = false;
+            Overlay.Players = null; LocalView.Reset(); Hotkeys.PickKeys();
+        }
+
+        /// <summary>An action of any player was applied: one line in the "who did what" list.</summary>
+        public static void Activity(int player, string name, string text)
+        {
+            try { Feed.Add(player, name, text, Runner.Now); TpmCoop.Testing.Bot.Trace("FEED " + name + " " + text); } catch (Exception) { }
+        }
+
+        public static void ChatIn(int from, string name, string text)
+        {
+            try { Chat.Add(from, name, text, Runner.Now); TpmCoop.Testing.Bot.Trace("CHAT " + name + ": " + text); } catch (Exception) { }
+        }
+
+        public static void PingIn(int from, string name, float x, float y, float z)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(name)) name = "Player " + (from + 1);
+                Pings.Add(from, name, x, y, z, Runner.Now);
+                var s = Runner.Session; var c = CoopCfg.Current;
+                string line = PingWords.Add(from, s == null ? -1 : s.LocalIndex, name, x, y, z, Runner.Now, Hotkeys.JumpName);
+                if (line == null) return;
+                if (c != null && !c.ShowFeed && c.ShowChat) ChatIn(-1, "", name + " " + line); else Activity(from, name, line);   // where the player looks
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Somebody pressed "Report a desync": this copy writes its own bundle.</summary>
+        public static void WriteReport(CoopSession s, string id, string from)
+        {
+            try
+            {
+                var names = new List<string>();
+                foreach (var p in s.Players) names.Add(p.Name);
+                var b = MuseumBridge.Instance;
+                var f = new DesyncReport.Facts
+                {
+                    Game = "Two Point Museum", ReportId = id, Name = s.NameOfPlayer(s.LocalIndex), Role = s.Role.ToString(), ModVersion = CoopPlugin.Version, GameVersion = b == null ? "" : b.GameVersion,
+                    AskedBy = from, Date = DateTime.Now, Players = names, ResyncReasons = s.RecentResyncReasons, MismatchKeys = s.LastMismatchKeys,
+                };
+                string dir = DesyncReport.Write(Path.Combine(BepInEx.Paths.GameRootPath, "CoopReports"), f, Path.Combine(BepInEx.Paths.BepInExRootPath, "LogOutput.log"), s.CurrentDigest(), null);
+                if (dir == null) { Toast("Could not write the desync report", ToastKind.Error); return; }
+                LastReportDir = dir;
+                CoopPlugin.Say("[coop] desync report " + id + " written to " + dir);
+                Toast("Desync report saved: " + Path.GetFileName(dir.TrimEnd('\\', '/')), ToastKind.Good);
+            }
+            catch (Exception ex) { CoopPlugin.Error("desync report", ex); Toast("Could not write the desync report", ToastKind.Error); }
+        }
+
+        // ---- once per frame
+
+        static bool InLevel { get { var b = MuseumBridge.Instance; return b != null && b.InLevel; } }
+        /// <summary>In the running game together: chat, pings and the lists are on.</summary>
+        static bool Live { get { var s = Runner.Session; return s != null && s.State == ClientState.Active && InLevel; } }
+
+        static void Guard(string what, Action a) { try { a(); } catch (Exception ex) { if (_errors++ < 5) CoopPlugin.Error("coop ui: " + what, ex); } }
+
+        /// <summary>Per frame from Runner.Tick, before anything is drawn: clicks of the last frame, keys, lists, and the window host.</summary>
         public static void Tick()
         {
-            try { Hotkeys.Tick(); } catch (Exception ex) { if (_errors++ < 3) CoopPlugin.Error("hotkeys", ex); }
+            if (!_inited) Guard("start", Init);
+            Guard("input", UiInput.Tick);
+            if (_later.Count > 0)
+            {
+                var list = _later.ToArray(); _later.Clear();
+                foreach (var a in list) Guard("click", a);
+            }
+            Guard("hotkeys", Hotkeys.Tick);
+            Guard("lists", WatchLinks);
+            Guard("session", WatchSession);
             var cfg = CoopCfg.Current;
             if (cfg != null && cfg.Ui && GameApp.Instance != null) UiHost.Ensure();
         }
@@ -68,219 +160,517 @@ namespace TpmCoop.Ui
         static void Init()
         {
             _inited = true;
+            UiInput.OnEnterOrEsc = EnterOrEsc;
             var c = CoopCfg.Current;
-            _nameText = c == null ? "" : c.Name ?? "";
-            _ipText = c == null ? "" : c.HostIp ?? "";
-            _portText = c == null ? "7787" : c.Port.ToString();
+            if (c == null) return;
+            _name.Text = c.Name; _pw.Text = c.Password; _port.Text = c.Port.ToString();
+            _ip.Text = c.HostIp == "127.0.0.1" ? "" : c.HostIp;   // the setting's default is this computer: nobody to join there
         }
 
-        static bool InLevel { get { var b = MuseumBridge.Instance; return b != null && b.InLevel; } }
-
-        static GUIStyle _label, _button, _box;
-        static void Styles()
+        static void WatchSession()
         {
-            if (_label != null) return;
-            var skin = GUI.skin;
-            _label = skin.label; _button = skin.button; _box = skin.box;
+            var s = Runner.Session;
+            if (_chatOpen && !(Live && CoopCfg.Current.ShowChat && UiInput.Focus == _chat)) CloseChat();
+            if (s == null) { _lastPerms = (int)PermCategory.All; return; }
+            LocalView.Tick(UiInput.Active);
+            float x, y, z;
+            if (Live && !UiInput.OverWindow && LocalView.Pointer(out x, out y, out z)) { _px = x; _py = y; _pz = z; _haveSpot = true; }
+            WatchPermissions(s);
         }
 
-        static bool Button(Rect r, string text) { return GUI.Button(r, new GUIContent(text), _button); }
+        /// <summary>A client is told when the host changes what it may do.</summary>
+        static void WatchPermissions(CoopSession s)
+        {
+            if (s.Role != CoopRole.Client || s.State != ClientState.Active || s.LocalIndex < 0) return;
+            int now = s.PermissionsOf(s.LocalIndex);
+            if (now == _lastPerms) return;
+            _lastPerms = now;
+            if (now == (int)PermCategory.All) Toast("The host lets you do everything", ToastKind.Good);
+            else Toast("The host changed your permissions: " + Permissions.Denied(now), ToastKind.Warn);
+        }
+
+        /// <summary>The lists of the join and host parts. The search for games on the network runs only while the join part is on screen.</summary>
+        static void WatchLinks()
+        {
+            var ctl = CoopCfg.Ctl; var c = CoopCfg.Current;
+            if (c == null) return;
+            if (_open && !ctl.Active && !_steamPart)
+            {
+                Runner.Lan.PollSearch(TypedPort());
+                _games = Runner.Lan.Games(); _recent = new List<string>(c.Recent.Items);
+            }
+            else if (_games.Count > 0 || _recent.Count > 0 || Runner.Lan.Searching) { Runner.Lan.StopSearch(); _games = new List<LanGame>(); _recent = new List<string>(); }
+            if (_open && ctl.Mode == CoopMode.Host && ctl.Link == LinkKind.Tcp)
+            {
+                _shares = Runner.Lan.Shares(ctl.Port);
+                string pub = Runner.PublicAddress;
+                if (pub.Length > 0) _shares.Add(new KeyValuePair<string, string>("Internet", pub));
+            }
+            else if (_shares.Count > 0) _shares = new List<KeyValuePair<string, string>>();
+            if (_open && ctl.Mode == CoopMode.Host && ctl.Link == LinkKind.Steam && (_onlineAt < 0 || Runner.Now - _onlineAt > 5))
+            {
+                _onlineAt = Runner.Now;
+                var t = Runner.SteamTransport;
+                try { _online = t == null ? new List<KeyValuePair<ulong, string>>() : t.OnlineFriends(); } catch (Exception) { _online = new List<KeyValuePair<ulong, string>>(); }
+            }
+        }
+
+        // ---- keys (Hotkeys.cs)
+
+        public static bool CanOpenChat { get { var c = CoopCfg.Current; return c != null && c.ShowChat && Live && !_chatOpen && UiHost.Drawing; } }
+
+        public static void OpenChat() { _chatOpen = true; _chat.Clear(); UiInput.Focus = _chat; UiInput.MuteTyping(); }
+
+        static void CloseChat() { _chatOpen = false; _chat.Clear(); if (UiInput.Focus == _chat) UiInput.Focus = null; }
+
+        static void EnterOrEsc(string key)
+        {
+            var f = UiInput.Focus;
+            if (f != _chat) { UiInput.Focus = null; return; }
+            var s = Runner.Session;
+            if (key == "Enter" && _chat.Text.Trim().Length > 0 && (s == null || !s.SendChat(_chat.Text))) Toast("Chat is not connected", ToastKind.Warn);
+            CloseChat();
+        }
+
+        /// <summary>The ping key: the spot under the pointer.</summary>
+        public static void PingHere() { if (Live && !_open && !UiInput.OverWindow) DoPing(); }
+
+        static void DoPing()
+        {
+            var s = Runner.Session;
+            if (!_haveSpot) Toast("Point at the museum first", ToastKind.Info);
+            else if (s == null || !s.SendPing(_px, _py, _pz)) Toast("Ping is not connected", ToastKind.Warn);
+        }
+
+        /// <summary>The look key: this player's camera goes to the newest ping of another player.</summary>
+        public static void LookAtPing()
+        {
+            if (!Live || _open) return;
+            var m = PingWords.Latest(Runner.Now);
+            if (m == null) Toast("No recent ping from another player", ToastKind.Info); else GoTo(m.X, m.Y, m.Z);
+        }
+
+        static void GoTo(float x, float y, float z) { if (!LocalView.LookAt(x, y, z)) Toast("The camera cannot move there right now", ToastKind.Warn); }
+
+        // ---- drawing
 
         /// <summary>From UiHost's OnGUI prefix.</summary>
         public static void Draw()
         {
             try
             {
-                if (!_inited) Init();
-                Styles();
+                if (!_inited) return;
                 float scale = Math.Max(1f, Math.Min(2.5f, Screen.height / 1080f));
                 Matrix4x4 old = GUI.matrix;
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-                try
-                {
-                    float sw = Screen.width / scale, sh = Screen.height / scale;
-                    if (_open) DrawWindow(40, 60);
-                    else if (!InLevel && Button(new Rect(sw - 160, 10, 150, 30), "Co-op (" + Hotkeys.KeyName + ")")) _open = true;
-                    else if (CoopCfg.Ctl.Active) GUI.Label(new Rect(10, sh - 28, 700, 24), "Co-op: " + Runner.Phase + "   (" + Hotkeys.KeyName + ")");
-                    DrawToasts(sw);
-                }
-                finally { GUI.matrix = old; }
+                try { UiInput.BeginDraw(scale); DrawAll(scale); }
+                finally { UiInput.EndDraw(); GUI.matrix = old; }
             }
-            catch (Exception ex) { if (_errors++ < 5) CoopPlugin.Error("coop ui", ex); }
+            catch (Exception ex)
+            {
+                UiInput.Focus = null; _chatOpen = false;   // a throw must not leave the game's keyboard blocked
+                if (_errors++ < 5) CoopPlugin.Error("coop ui", ex);
+            }
         }
 
-        /// <summary>How many lines a text needs at this width, from the average letter (long connection messages wrap).</summary>
-        static int TextLines(string text, float width) { return Math.Max(1, (int)Math.Ceiling((text ?? "").Length * 7.5f / Math.Max(50f, width))); }
+        static void DrawAll(float scale)
+        {
+            float sw = Screen.width / scale, sh = Screen.height / scale;
+            var s = Runner.Session; var c = CoopCfg.Current;
+            bool live = Live && c != null;
+            if (live) Overlay.Draw(scale, s, Pings, c.ShowCursors);
+            if (live && c.ShowFeed) DrawFeed(sw);
+            if (live && c.ShowChat) DrawChat(sh);
+            if (s != null) DrawBadge(s, sw, sh);
+            if (_open) DrawWindow();
+            else
+            {
+                var r = new Rect(sw - 160, 10, 150, 30);
+                if (!InLevel) { UiInput.Cover(r); if (Skin.Button(r, "Co-op (" + Hotkeys.KeyName + ")")) Later(() => WindowOpen = true); }
+                else if (CoopCfg.Ctl.Active) Skin.Shadow(new Rect(10, sh - 26, 900, 20), "Co-op: " + CoopText.NoMarkup(Runner.Phase) + "   (" + Hotkeys.KeyName + ")", Skin.White);
+                var p = Receiving();
+                if (p != null) { float bw = Math.Min(480f, sw - 20f); Bar(new Rect((sw - bw) / 2f, sh - 106f, bw, 24f), p); }
+            }
+            DrawToasts(sw);
+            if (live && !_chatOpen && !UiInput.JustTyped && UiInput.Held(UnityEngine.InputSystem.Key.Tab) && !LocalView.GameEditingText()) DrawPlayerList(s, sw, sh);
+        }
 
         static void DrawToasts(float sw)
         {
-            List<TwoPointCoop.Core.Coop.Toast> list = Toasts.Visible(Runner.Now);
-            float y = 14;
-            Color old = GUI.color;
-            foreach (var t in list)
+            float y = 14, max = Math.Min(620f, sw - 20f);
+            foreach (var t in Toasts.Visible(Runner.Now))
             {
-                Color c = t.Kind == ToastKind.Good ? new Color(0.55f, 1f, 0.6f, t.Alpha) : t.Kind == ToastKind.Warn ? new Color(1f, 0.9f, 0.45f, t.Alpha)
-                        : t.Kind == ToastKind.Error ? new Color(1f, 0.55f, 0.5f, t.Alpha) : new Color(1f, 1f, 1f, t.Alpha);
-                float bw = Math.Min(620f, 40f + t.Text.Length * 7.5f);
-                float bh = 28f + 18f * (TextLines(t.Text, bw - 20f) - 1);
+                Color c = t.Kind == ToastKind.Good ? Skin.Good : t.Kind == ToastKind.Warn ? Skin.Warn : t.Kind == ToastKind.Error ? Skin.Bad : Skin.White;
+                int lines;
+                string text = TextWrap.Break(CoopText.NoMarkup(t.Text), (int)((max - 28f) / Skin.CharWidth), out lines);
+                float bw = lines > 1 ? max : Math.Min(max, text.Length * Skin.CharWidth + 40f), bh = lines * Skin.LineHeight + 12f;
                 var r = new Rect((sw - bw) / 2f, y, bw, bh);
-                GUI.color = c;
-                GUI.Box(r, t.Text);
+                Skin.Fill(r, new Color(0f, 0f, 0f, 0.78f * t.Alpha));
+                Skin.Lines(r, text, new Color(c.r, c.g, c.b, t.Alpha));
                 y += bh + 4f;
             }
-            GUI.color = old;
         }
 
-        static void DrawWindow(float x, float y0)
+        static float Fade(double born, double life) { return (float)Math.Max(0, Math.Min(1, (life - (Runner.Now - born)) / 3)); }
+
+        /// <summary>The last few actions at the top right: "Bob moved the Cafe", in the player's colour, fading out.</summary>
+        static void DrawFeed(float sw)
         {
-            GUI.Box(new Rect(x, y0, W, _h), "Two Point Museum co-op   (" + Hotkeys.KeyName + " to close)");
-            float y = y0 + 26, lx = x + Pad, w = W - 2 * Pad;
-            var ctl = CoopCfg.Ctl;
-            string status = "Status: " + Runner.Phase;
-            float th = Line * Math.Max(1.6f, 0.8f * TextLines(status, w));
-            GUI.Label(new Rect(lx, y, w, th + Line * 0.4f), status); y += th;
-            if (!string.IsNullOrEmpty(ctl.LastError))
+            float y = 50;
+            foreach (var en in Feed.Recent(Runner.Now, 6, 14))
             {
-                var c = GUI.color; GUI.color = new Color(1f, 0.55f, 0.5f, 1f);
-                th = Line * Math.Max(1.6f, 0.8f * TextLines(ctl.LastError, w));
-                GUI.Label(new Rect(lx, y, w, th + Line * 0.4f), ctl.LastError); y += th;
-                GUI.color = c;
+                Skin.Shadow(new Rect(sw - 530, y, 520, 20), CoopText.NoMarkup(ActivityFeed.Line(en)), Skin.Player(en.Player, Fade(en.Born, 14)), 2);
+                y += 20;
             }
-            y = ctl.Active ? DrawActive(ctl, lx, y, w) : DrawSetup(lx, y, w);
-            y = DrawPlayers(lx, y, w);
-            GUI.Label(new Rect(lx, y, w, Line * 2), "Keys: " + Hotkeys.Help + ". Each player needs their own copy; Steam friends, LAN or VPN (Tailscale / ZeroTier)."); y += Line * 2;
-            _h = y - y0 + Pad;
         }
+
+        /// <summary>Chat lines at the bottom left, and the box to type in while it is open.</summary>
+        static void DrawChat(float sh)
+        {
+            int lines;
+            var list = Chat.Recent(Runner.Now, _chatOpen ? 12 : 7, _chatOpen ? 0 : 18);
+            float y = sh - 66;
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var l = list[i];
+                string text = TextWrap.Break(CoopText.NoMarkup(l.From < 0 ? l.Text : l.Name + ": " + l.Text), 90, out lines);
+                float a = _chatOpen ? 1f : Fade(l.Born, 18);
+                y -= lines * Skin.LineHeight + 2;
+                Skin.Shadow(new Rect(10, y, 680, lines * Skin.LineHeight + 4), text, l.From < 0 ? new Color(Skin.Warn.r, Skin.Warn.g, Skin.Warn.b, a) : Skin.Player(l.From, a));
+            }
+            if (!_chatOpen) return;
+            var r = new Rect(10, sh - 58, 560, 24);
+            UiInput.Cover(r);
+            UiInput.Field(r, _chat);
+            Skin.Shadow(new Rect(580, sh - 56, 260, 20), "Enter sends, Esc cancels", Skin.Dim);
+        }
+
+        static Color SyncColor(SyncLevel l) { return l == SyncLevel.Ok ? Skin.Good : l == SyncLevel.Busy ? Skin.Warn : Skin.Bad; }
+
+        /// <summary>Shown only while this copy is not in step: loading, resyncing, out of sync.</summary>
+        static void DrawBadge(CoopSession s, float sw, float sh)
+        {
+            if (s.Sync == SyncLevel.Ok) return;
+            string text = (s.Sync == SyncLevel.Bad ? "! " : "") + CoopText.NoMarkup(s.SyncDetail);
+            float bw = Math.Min(620f, 40f + text.Length * Skin.CharWidth);
+            var r = new Rect((sw - bw) / 2f, sh - 72f, bw, 26f);
+            Skin.Fill(r, new Color(0f, 0f, 0f, 0.7f));
+            Skin.Shadow(r, text, SyncColor(s.Sync), 1);
+        }
+
+        static JoinProgress Receiving()
+        {
+            var s = Runner.Session; var p = Runner.Progress;
+            return s != null && s.Role == CoopRole.Client && s.State == ClientState.Loading && p != null && p.Receiving ? p : null;
+        }
+
+        static void Bar(Rect r, JoinProgress p)
+        {
+            Skin.Fill(r, new Color(0f, 0f, 0f, 0.75f));
+            Skin.Fill(new Rect(r.x + 2, r.y + 2, (r.width - 4) * Math.Max(0f, Math.Min(1f, p.Fraction)), r.height - 4), new Color(0.2f, 0.5f, 0.3f, 1f));
+            Skin.Shadow(r, p.Text(Runner.Now), Skin.White, 1);
+        }
+
+        static string PlayerRow(CoopPlayerInfo p, CoopSession s)
+        {
+            string perms = Permissions.Denied(p.Perms);
+            return CoopText.NoMarkup(CoopText.Row(p, s.LocalIndex)) + (perms.Length > 0 ? "   [" + perms + "]" : "");
+        }
+
+        /// <summary>Hold Tab: everybody in the game with ping, state and what the host lets them do.</summary>
+        static void DrawPlayerList(CoopSession s, float sw, float sh)
+        {
+            var list = s.Players;
+            float rw = 700, rh = 74 + 24 * list.Count, y = sh * 0.2f;
+            var r = new Rect((sw - rw) / 2f, y, rw, rh);
+            Skin.Fill(r, new Color(0f, 0f, 0f, 0.82f));
+            Skin.Shadow(new Rect(r.x + 14, y + 8, rw - 28, 22), "Players", Skin.White);
+            y += 34;
+            foreach (var p in list) { Skin.Shadow(new Rect(r.x + 14, y, rw - 28, 22), PlayerRow(p, s), Skin.Player(p.Index)); y += 24; }
+            Skin.Shadow(new Rect(r.x + 14, y + 6, rw - 28, 22), CoopText.NoMarkup(s.SyncDetail), SyncColor(s.Sync));
+        }
+
+        // ---- the window
+
+        static void DrawWindow()
+        {
+            var box = new Rect(X0, Y0, W, _h);
+            UiInput.Cover(box);
+            Skin.Panel(box);
+            Skin.Fill(new Rect(X0, Y0, W, 26), new Color(0.16f, 0.22f, 0.32f, 1f));
+            Skin.Shadow(new Rect(X0 + Pad, Y0 + 4, W - 80, 20), "Two Point Museum co-op", Skin.White);
+            if (Skin.Button(new Rect(X0 + W - 78, Y0 + 2, 74, 22), "Close (" + Hotkeys.KeyName + ")")) Later(() => WindowOpen = false);
+            float y = Y0 + 34, x = X0 + Pad, w = W - 2 * Pad;
+            var ctl = CoopCfg.Ctl; var s = Runner.Session;
+            y += Skin.Text(x, y, w, "Status: " + CoopText.NoMarkup(Runner.Phase), ctl.Stopped ? Skin.Bad : Skin.White);
+            string reach = Runner.Reach;
+            if (!string.IsNullOrEmpty(reach)) y += Skin.Text(x, y, w, reach, Skin.Dim);
+            if (s != null && ctl.Active) y += Skin.Text(x, y, w, "Sync: " + SyncText.Of(s.Sync) + " - " + CoopText.NoMarkup(s.SyncDetail), SyncColor(s.Sync));
+            if (!string.IsNullOrEmpty(ctl.LastError) && !ctl.Stopped) y += Skin.Text(x, y, w, CoopText.NoMarkup(ctl.LastError), Skin.Bad);   // stopped for good: the status line says it already
+            y += 4;
+            y = ctl.Active ? DrawActive(ctl, s, x, y, w) : DrawSetup(x, y, w);
+            if (s != null) y = DrawPlayers(s, x, y, w);
+            y += Skin.Text(x, y, w, "Keys: " + Hotkeys.Help, Skin.Dim);
+            y += Skin.Text(x, y, w, "Each player needs their own copy of the game.", Skin.Dim);
+            _h = y - Y0 + 6;
+        }
+
+        static int TypedPort() { int p; return int.TryParse(_port.Text.Trim(), out p) && CoopController.ValidPort(p) ? p : CoopCfg.Current.Port; }
 
         static void Commit()
         {
-            var c = CoopCfg.Current; if (c == null) return;
-            c.Name = (_nameText ?? "").Trim();
-            int p; if (int.TryParse((_portText ?? "").Trim(), out p) && CoopController.ValidPort(p)) c.Port = p;
-            if (!string.IsNullOrEmpty((_ipText ?? "").Trim())) c.HostIp = _ipText.Trim();
-            string err = c.Save();
-            _saveNote = err == null ? "" : "could not save coop.cfg: " + err;
+            var c = CoopCfg.Current;
+            c.Name = _name.Text.Trim(); c.Password = _pw.Text.Trim(); c.Port = TypedPort();
+            string h, bad; int hp;
+            if (AddressParser.TryParse(_ip.Text, c.Port, out h, out hp, out bad)) c.HostIp = hp == c.Port ? h : ConnectHelp.Join(h, hp);   // only a real address is kept
+            Save();
         }
 
-        static float DrawSetup(float lx, float y, float w)
+        static void Save() { string err = CoopCfg.Current.Save(); _saveNote = err == null ? "" : "Could not save coop.cfg: " + err; }
+
+        static bool JoinWaits()
         {
+            string b = JoinFlow.JoinBlocked();
+            if (b != null) Toast("Co-op: wait a moment, " + b, ToastKind.Warn);
+            return b != null;
+        }
+
+        static void Host(LinkKind link)
+        {
+            Commit();
+            int p; string err;
+            if (!int.TryParse(_port.Text.Trim(), out p)) p = 0;   // TryHost says what is wrong with it
+            if (!CoopCfg.Ctl.TryHost(link, link == LinkKind.Steam ? CoopCfg.Current.Port : p, out err)) Toast(err, ToastKind.Error);
+        }
+
+        static void Join(LinkKind link, string target)
+        {
+            Commit();
             string err;
-            GUI.Label(new Rect(lx, y, 90, Line), "Your name");
-            _nameText = GUI.TextField(new Rect(lx + 95, y, w - 95, Line - 2), _nameText ?? ""); y += Line + 4;
+            if (JoinWaits()) return;
+            if (!CoopCfg.Ctl.TryJoin(link, target, CoopCfg.Current.Port, out err)) Toast(err, ToastKind.Error);
+        }
 
-            GUI.Label(new Rect(lx, y, 90, Line), "Port");
-            _portText = GUI.TextField(new Rect(lx + 95, y, 70, Line - 2), _portText ?? "");
-            if (Button(new Rect(lx + 175, y, w - 175, Line), InLevel ? "Host this museum" : "Host (after loading a save)"))
-            {
-                Commit();
-                int p; int.TryParse(_portText, out p);
-                if (!CoopCfg.Ctl.TryHost(LinkKind.Tcp, p, out err)) Toast(err, ToastKind.Error);
-            }
-            y += Line + 4;
+        static void PasteAddress()
+        {
+            string text = UiInput.Clipboard.Trim(), h, e; int p;
+            if (text.Length == 0) { Toast("There is nothing to paste. Copy the host's address first.", ToastKind.Warn); return; }
+            if (AddressParser.TryParse(text, TypedPort(), out h, out p, out e)) _ip.Text = p == TypedPort() ? h : ConnectHelp.Join(h, p);
+            else Toast(e, ToastKind.Error);
+        }
 
-            GUI.Label(new Rect(lx, y, 90, Line), "Host IP");
-            _ipText = GUI.TextField(new Rect(lx + 95, y, w - 95 - 80, Line - 2), _ipText ?? "");
-            if (Button(new Rect(lx + w - 75, y, 75, Line), "Join"))
+        static void CopyText(string text, string said)
+        {
+            if (UiInput.Copy(text)) Toast(said, ToastKind.Info); else Toast("Copying does not work here. Please type it over: " + text, ToastKind.Warn);
+        }
+
+        static void Label(float x, float y, float w, string text) { Skin.Shadow(new Rect(x, y + 3, w, 20), text, Skin.White); }
+
+        static float DrawSetup(float x, float y, float w)
+        {
+            const float L = 95;
+            Label(x, y, L, "Your name"); UiInput.Field(new Rect(x + L, y, w - L, 22), _name); y += Row;
+            Label(x, y, L, "Password"); UiInput.Field(new Rect(x + L, y, w - L, 22), _pw, true); y += Row;
+            y += Skin.Text(x, y, w, "Hosting: friends must type this password (empty = none). Joining: the host's password.", Skin.Dim);
+            float half = (w - 6) / 2;
+            if (Skin.Button(new Rect(x, y, half, 24), _steamPart ? "LAN / VPN / internet" : "[ LAN / VPN / internet ]")) Later(() => { _steamPart = false; UiInput.Focus = null; });
+            if (Skin.Button(new Rect(x + half + 6, y, half, 24), _steamPart ? "[ Steam friends ]" : "Steam friends")) Later(() => { _steamPart = true; UiInput.Focus = null; });
+            y += Row + 6;
+            y = _steamPart ? DrawSteamSetup(x, y, w, L) : DrawTcpSetup(x, y, w, L);
+            if (_saveNote.Length > 0) y += Skin.Text(x, y, w, _saveNote, Skin.Bad);
+            return y;
+        }
+
+        static float DrawTcpSetup(float x, float y, float w, float l)
+        {
+            Label(x, y, l, "Port"); UiInput.Field(new Rect(x + l, y, 70, 22), _port);
+            if (Skin.Button(new Rect(x + l + 80, y, w - l - 80, 23), InLevel ? "Host this museum" : "Host (after loading a save)")) Later(() => Host(LinkKind.Tcp));
+            y += Row + 2;
+            Label(x, y, l, "Host address"); UiInput.Field(new Rect(x + l, y, w - l - 130, 22), _ip);
+            if (Skin.Button(new Rect(x + w - 124, y, 56, 23), "Paste")) Later(PasteAddress);
+            if (Skin.Button(new Rect(x + w - 62, y, 62, 23), "Join")) Later(() => Join(LinkKind.Tcp, _ip.Text));
+            y += Row;
+            y += Skin.Text(x, y, w, "Join works from the main menu or the career map: the host's museum is loaded for you, and nothing is saved on your side while you play in it. Use the host's LAN, VPN (Tailscale / ZeroTier) or forwarded address.", Skin.Dim);
+            if (Runner.Lan.Enabled)
             {
-                Commit();
-                var c = CoopCfg.Current;
-                if (JoinFlow.JoinBlocked() != null) Toast("Co-op: wait a moment, " + JoinFlow.JoinBlocked(), ToastKind.Warn); else if (!CoopCfg.Ctl.TryJoin(LinkKind.Tcp, _ipText, c == null ? 7787 : c.Port, out err)) Toast(err, ToastKind.Error);
+                Label(x, y, w - 90, "Games on your network" + (Runner.Lan.Searching ? " (looking...)" : ""));
+                if (Skin.Button(new Rect(x + w - 80, y, 80, 23), "Refresh")) Later(() => Runner.Lan.Search(TypedPort()));
+                y += Row;
+                if (_games.Count == 0) y += Skin.Text(x, y, w, "None found. The host must have a museum open and be hosting. You can always join by address.", Skin.Dim);
+                int n = 0;
+                foreach (var g0 in _games)
+                {
+                    var g = g0;
+                    if (n++ >= 5) { y += Skin.Text(x, y, w, "and " + (_games.Count - 5) + " more", Skin.Dim); break; }
+                    string line = CoopText.NoMarkup(g.Line(CoopPlugin.Version));
+                    float th = Math.Max(Row, Skin.HeightOf(line, w - 80));
+                    Skin.Text(x + 6, y + 3, w - 80, line);
+                    if (Skin.Button(new Rect(x + w - 62, y, 62, 23), "Join", !g.Full && g.SameVersion(CoopPlugin.Version)))
+                        Later(() =>
+                        {
+                            _ip.Text = g.Target;
+                            if (g.Password && _pw.Text.Trim().Length == 0) Toast("That game has a password. Type it in the Password box, then press Join.", ToastKind.Warn);
+                            else Join(LinkKind.Tcp, g.Target);
+                        });
+                    y += th;
+                }
             }
-            y += Line + 4;
-            GUI.Label(new Rect(lx, y, w, Line * 3), "Join works from the main menu or the career map: the host's museum is loaded for you and nothing is saved on your side while you play in it. Add :port if it is not " + (CoopCfg.Current == null ? 7787 : CoopCfg.Current.Port) + ".");
-            y += Line * 3;
-            if (!string.IsNullOrEmpty(_saveNote)) { GUI.Label(new Rect(lx, y, w, Line), _saveNote); y += Line; }
-            return DrawSteamSetup(lx, y, w);
+            if (_recent.Count > 0) { Label(x, y, w, "Joined before"); y += Row - 4; }
+            foreach (string item in _recent)
+            {
+                string target = item;
+                Label(x + 6, y, w - 80, CoopText.NoMarkup(item));
+                if (Skin.Button(new Rect(x + w - 62, y, 62, 23), "Join")) Later(() => { _ip.Text = target; Join(LinkKind.Tcp, target); });
+                y += Row;
+            }
+            return y;
         }
 
         /// <summary>Steam friends: host via Steam, join by lobby code, or join a friend who hosts (invites first).</summary>
-        static float DrawSteamSetup(float lx, float y, float w)
+        static float DrawSteamSetup(float x, float y, float w, float l)
         {
             var st = Runner.Steam;
-            string err;
-            y += 4;
-            GUI.Label(new Rect(lx, y, w, Line), "Steam friends (no addresses, no port forwarding)"); y += Line;
-            if (!st.Ready) { GUI.Label(new Rect(lx, y, w, Line * 2), "Steam: " + st.Why); return y + Line * 2; }
-            if (Button(new Rect(lx, y, 220, Line + 2), InLevel ? "Host via Steam" : "Host via Steam (after loading)"))
-            {
-                Commit();
-                if (!CoopCfg.Ctl.TryHost(LinkKind.Steam, CoopCfg.Current == null ? 7787 : CoopCfg.Current.Port, out err)) Toast(err, ToastKind.Error);
-            }
-            y += Line + 6;
-            GUI.Label(new Rect(lx, y, 90, Line), "Lobby code");
-            _lobbyText = GUI.TextField(new Rect(lx + 95, y, w - 95 - 100, Line - 2), _lobbyText ?? "");
-            if (Button(new Rect(lx + w - 95, y, 95, Line), "Join code"))
-            {
-                Commit();
-                if (JoinFlow.JoinBlocked() != null) Toast("Co-op: wait a moment, " + JoinFlow.JoinBlocked(), ToastKind.Warn); else if (!CoopCfg.Ctl.TryJoin(LinkKind.Steam, _lobbyText, 7787, out err)) Toast(err, ToastKind.Error);
-            }
-            y += Line + 4;
+            if (!st.Ready) return y + Skin.Text(x, y, w, "Steam: " + st.Why, Skin.Warn);
+            if (Skin.Button(new Rect(x, y, w, 24), InLevel ? "Host via Steam" : "Host via Steam (after loading a save)")) Later(() => Host(LinkKind.Steam));
+            y += Row + 2;
+            Label(x, y, l, "Lobby code"); UiInput.Field(new Rect(x + l, y, w - l - 130, 22), _code);
+            if (Skin.Button(new Rect(x + w - 124, y, 56, 23), "Paste")) Later(() => _code.Text = UiInput.Clipboard.Trim());
+            if (Skin.Button(new Rect(x + w - 62, y, 62, 23), "Join")) Later(() => Join(LinkKind.Steam, _code.Text));
+            y += Row + 2;
             int n = 0;
-            foreach (var f in st.Friends)
+            foreach (var f0 in st.Friends)
             {
+                var f = f0;
                 if (f.Lobby == 0 || n >= 8) continue;
                 n++;
-                if (Button(new Rect(lx, y, w, Line + 2), "Join " + f.Name + (f.InvitedMe ? " (invited you)" : "")))
-                {
-                    if (JoinFlow.JoinBlocked() != null) Toast("Co-op: wait a moment, " + JoinFlow.JoinBlocked(), ToastKind.Warn); else if (CoopCfg.Ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(f.Lobby), 7787, out err)) Toast("Co-op: joining a friend through Steam", ToastKind.Info);
-                    else Toast(err, ToastKind.Error);
-                }
-                y += Line + 4;
+                if (Skin.Button(new Rect(x, y, w, 24), "Join " + CoopText.NoMarkup(f.Name) + (f.InvitedMe ? " (invited you)" : ""))) Later(() => Join(LinkKind.Steam, P2PTransport.LobbyCode(f.Lobby)));
+                y += Row;
             }
-            if (n == 0) { GUI.Label(new Rect(lx, y, w, Line * 2), "No friend is hosting co-op right now. A friend's invite shows up here, or use Join Game in Steam."); y += Line * 2; }
+            if (n == 0) y += Skin.Text(x, y, w, "No friend is hosting co-op right now. A friend's invite shows up here, or use Join Game in Steam.", Skin.Dim);
             return y;
+        }
+
+        static float DrawActive(CoopController ctl, CoopSession s, float x, float y, float w)
+        {
+            y += Skin.Text(x, y, w, CoopText.NoMarkup(ctl.Describe()));
+            if (ctl.Mode == CoopMode.Host && ctl.Link == LinkKind.Steam) y = DrawSteamHost(x, y, w);
+            foreach (var sh0 in _shares)
+            {
+                var sh = sh0;
+                Label(x, y, w - 70, sh.Key + ": " + sh.Value);
+                if (Skin.Button(new Rect(x + w - 62, y, 62, 23), "Copy")) Later(() => CopyText(sh.Value, "Address copied. Send it to your friends."));
+                y += Row;
+            }
+            var bar = Receiving();
+            if (bar != null) { Bar(new Rect(x, y, w, 24), bar); y += Row + 2; }
+            if (ctl.Mode == CoopMode.Host && !InLevel) y += Skin.Text(x, y, w, "Load a save (or start a museum): joining opens once a museum is running.", Skin.Warn);
+            if (ctl.Mode == CoopMode.Join) y += Skin.Text(x, y, w, "Leaving takes you back to the main menu without saving the host's museum.", Skin.Dim);
+            if (s != null)
+            {
+                bool host = s.Role == CoopRole.Host;
+                double wait = s.ManualResyncWait;
+                if (Skin.Button(new Rect(x, y, w, 24), (host ? "Resync all players" : "Resync with the host") + (wait > 0 ? " (" + (int)Math.Ceiling(wait) + " s)" : ""), s.CanManualResync))
+                    Later(() =>
+                    {
+                        if (host) { if (s.ResyncAll() == 0) Toast("Nobody to resync right now", ToastKind.Warn); }
+                        else if (!s.RequestManualResync()) Toast("Resync is not possible right now", ToastKind.Warn);
+                    });
+                y += Row;
+                y += Skin.Text(x, y, w, host ? "Use it when somebody's game looks different from yours. They reload your museum." : "Use it when your game looks different from the host's. It reloads the host's museum for you.", Skin.Dim);
+                if (Skin.Button(new Rect(x, y, w, 24), "Report a desync")) Later(() => { if (!s.SendReport(DesyncReport.NewId(DateTime.Now))) Toast("Not connected: nothing to report", ToastKind.Warn); });
+                y += Row;
+                y += Skin.Text(x, y, w, "Saves this game's logs and state in the CoopReports folder on every player's PC. Zip those folders and send them.", Skin.Dim);
+            }
+            if (Skin.Button(new Rect(x, y, w, 24), ctl.Mode == CoopMode.Host ? "Stop hosting" : "Leave")) Later(() => CoopCfg.Ctl.Leave());
+            return y + Row + 6;
         }
 
         /// <summary>Hosting through Steam: the lobby code and an Invite button per online friend.</summary>
-        static float DrawSteamHost(CoopController ctl, float lx, float y, float w)
+        static float DrawSteamHost(float x, float y, float w)
         {
-            if (ctl.Mode != CoopMode.Host || ctl.Link != LinkKind.Steam) return y;
             var t = Runner.SteamTransport;
-            if (t == null || !t.LobbyReady) { GUI.Label(new Rect(lx, y, w, Line), "Opening a Steam lobby..."); return y + Line; }
-            GUI.Label(new Rect(lx, y, w, Line), "Lobby code: " + P2PTransport.LobbyCode(t.LobbyId) + "  (friends can also use Join Game in Steam)"); y += Line + 2;
-            if (Button(new Rect(lx, y, 200, Line + 2), "Steam invite dialog")) t.InviteFriends();
-            y += Line + 6;
-            if (_onlineAt < 0 || Runner.Now - _onlineAt > 5) { _onlineAt = Runner.Now; try { _online = t.OnlineFriends(); } catch (Exception) { _online = new List<KeyValuePair<ulong, string>>(); } }
+            if (t == null || !t.LobbyReady) return y + Skin.Text(x, y, w, "Opening a Steam lobby...");
+            string code = P2PTransport.LobbyCode(t.LobbyId);
+            Label(x, y, w - 200, "Lobby code: " + code);
+            if (Skin.Button(new Rect(x + w - 190, y, 60, 23), "Copy")) Later(() => CopyText(code, "Lobby code copied"));
+            if (Skin.Button(new Rect(x + w - 124, y, 124, 23), "Invite friends")) Later(() => t.InviteFriends());
+            y += Row;
             int n = 0;
-            foreach (var f in _online)
+            foreach (var f0 in _online)
             {
-                if (n++ >= 8) break;
-                if (Button(new Rect(lx, y, w, Line + 2), "Invite " + f.Value))
-                {
-                    if (t.Invite(f.Key)) Toast("Invite sent to " + f.Value, ToastKind.Good);
-                    else Toast("Could not send the invite", ToastKind.Error);
-                }
-                y += Line + 4;
+                var f = f0;
+                if (n++ >= 6) break;
+                if (Skin.Button(new Rect(x, y, w, 24), "Invite " + CoopText.NoMarkup(f.Value)))
+                    Later(() => { if (t.Invite(f.Key)) Toast("Invite sent to " + f.Value, ToastKind.Good); else Toast("Could not send the invite", ToastKind.Error); });
+                y += Row;
             }
             return y;
         }
 
-        static float DrawActive(CoopController ctl, float lx, float y, float w)
+        static float DrawPlayers(CoopSession s, float x, float y, float w)
         {
-            GUI.Label(new Rect(lx, y, w, Line), ctl.Describe()); y += Line;
-            if (ctl.Mode == CoopMode.Host && !InLevel) { GUI.Label(new Rect(lx, y, w, Line * 2), "Load a save (or start a museum): joining opens once a museum is running."); y += Line * 2; }
-            if (ctl.Mode == CoopMode.Join) { GUI.Label(new Rect(lx, y, w, Line * 2), "Leaving takes you back to the main menu without saving the host's museum."); y += Line * 2; }
-            if (Button(new Rect(lx, y, 160, Line + 2), ctl.Mode == CoopMode.Host ? "Stop hosting" : "Leave")) ctl.Leave();
-            return DrawSteamHost(ctl, lx, y + Line + 8, w);
+            var list = s.Players;
+            if (list.Count == 0) return y;
+            var c = CoopCfg.Current;
+            bool hosting = s.Role == CoopRole.Host;
+            Label(x, y, w, "Players (" + list.Count + (hosting ? "/" + c.MaxPlayers : "") + ")"); y += Row - 4;
+            foreach (var p0 in list)
+            {
+                var p = p0;
+                bool other = p.Index != s.LocalIndex;
+                float tw = w - 6 - (other ? 62 : 0) - (other && hosting ? 74 : 0);
+                string row = PlayerRow(p, s);
+                float th = Math.Max(Row, Skin.HeightOf(row, tw) + 3);
+                Skin.Text(x + 6, y + 3, tw, row, Skin.Player(p.Index));
+                if (other)
+                {
+                    float gx = p.CursorX, gy = p.CursorY, gz = p.CursorZ;
+                    if (Skin.Button(new Rect(x + w - (hosting ? 132 : 56), y, 56, 23), "Go to", s.State == ClientState.Active && PresenceText.HasSpot(p))) Later(() => GoTo(gx, gy, gz));
+                    if (hosting)
+                    {
+                        string who = p.Index + "|" + p.Name;   // the slot may belong to someone else by the second click
+                        if (Skin.Button(new Rect(x + w - 70, y, 70, 23), RemoveClick.Armed(who, Runner.Now) ? "Sure?" : "Remove"))
+                            Later(() => { if (RemoveClick.Click(who, Runner.Now) && !s.RemovePlayer(p.Index)) Toast(p.Name + " has already left", ToastKind.Info); });
+                    }
+                }
+                y += th;
+                if (!hosting || !other) continue;
+                float bw = (w - 6 - 80) / Permissions.Each.Length, bx = x + 6;
+                foreach (var cat0 in Permissions.Each)
+                {
+                    var cat = cat0;
+                    if (Skin.Button(new Rect(bx, y, bw - 4, 23), Permissions.Label(cat) + ": " + (Permissions.Has(p.Perms, cat) ? "on" : "OFF"))) Later(() => s.TogglePermission(p.Index, cat));
+                    bx += bw;
+                }
+                if (Skin.Button(new Rect(x + w - 74, y, 74, 23), "Resync", !p.Loading && s.ResyncWaitOf(p.Index) <= 0)) Later(() => { if (!s.ResyncPlayer(p.Index)) Toast("Resync is not possible right now", ToastKind.Warn); });
+                y += Row + 2;
+            }
+            if (hosting && s.Removed.Count > 0)
+            {
+                Label(x, y, w, "Removed (cannot join while you host)"); y += Row - 4;
+                foreach (var gone0 in s.Removed)
+                {
+                    var gone = gone0;
+                    Label(x + 6, y, w - 110, CoopText.NoMarkup(gone.Name));
+                    if (Skin.Button(new Rect(x + w - 96, y, 96, 23), "Allow back")) Later(() => { if (s.AllowBack(gone.Id)) Toast(gone.Name + " can join again", ToastKind.Good); });
+                    y += Row;
+                }
+            }
+            y += 4;
+            float third = (w - 12) / 3;
+            if (Skin.Button(new Rect(x, y, third, 23), "Who did what: " + OnOff(c.ShowFeed))) Later(() => { c.ShowFeed = !c.ShowFeed; Save(); });
+            if (Skin.Button(new Rect(x + third + 6, y, third, 23), "Chat: " + OnOff(c.ShowChat))) Later(() => { c.ShowChat = !c.ShowChat; Save(); });
+            if (Skin.Button(new Rect(x + 2 * third + 12, y, third, 23), "Other pointers: " + OnOff(c.ShowCursors))) Later(() => { c.ShowCursors = !c.ShowCursors; Save(); });
+            y += Row;
+            if (s.State == ClientState.Active)
+            {
+                if (Skin.Button(new Rect(x, y, w, 24), "Ping the last spot you pointed at" + (Hotkeys.PingName.Length > 0 ? "  (" + Hotkeys.PingName + ")" : ""))) Later(DoPing);
+                y += Row;
+                y += Skin.Text(x, y, w, Hotkeys.InGameHelp, Skin.Dim);
+            }
+            return y;
         }
 
-        static float DrawPlayers(float lx, float y, float w)
-        {
-            var s = Runner.Session;
-            if (s == null) return y;
-            IList<CoopPlayerInfo> list;
-            try { list = s.Players; } catch (Exception) { return y; }
-            if (list.Count == 0) return y;
-            GUI.Label(new Rect(lx, y, w, Line), "Players (" + list.Count + "/" + (CoopCfg.Current == null ? 4 : CoopCfg.Current.MaxPlayers) + ")"); y += Line;
-            var old = GUI.color;
-            foreach (var p in list)
-            {
-                var c = CoopText.PlayerColor(p.Index);
-                GUI.color = new Color(c[0], c[1], c[2], 1f);
-                GUI.Label(new Rect(lx + 10, y, w - 10, Line), CoopText.Row(p, s.LocalIndex)); y += Line;
-            }
-            GUI.color = old;
-            return y + 4;
-        }
+        static string OnOff(bool on) { return on ? "on" : "off"; }
     }
 }
