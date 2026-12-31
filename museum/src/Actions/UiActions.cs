@@ -32,6 +32,8 @@ namespace TpmCoop
     ///   analysis.cancel: item                                     WidgetExhibitDeconstruct.OnCancelButtonClicked -> AnalysisRoomManager.RemoveExhibit
     ///   rename.char: who, name                                    Inspector{Staff,Guest,Animal,AngryBird}.OnRenameFinished -> CharacterName
     ///   rename.exhibit: item, name                                Inspector{Exhibit,ExhibitRide,Wildlife}.OnRenameFinished -> ECExhibitName
+    ///   rename.room: room, name                                   Inspector{Room,Building}.OnRenameFinished -> RoomInstance.DisplayName [guess:
+    ///                                                             no xrefs; DisplayName is what CursorModeRoomBuild.CompleteBuildInternal names a room]
     ///   adopt.dismiss: def, seed                                  AnimalAdoptionMenu_Item.OnClickDismiss -> AnimalAdoptionManager.RemoveAnimal
     ///   visitor.request: def                                      objective "start visit" button -> VisitorManager.Start (client asks the host)
     /// Staff job assignment from the staff inspector and training cancel from the training menu reuse staff.jobs / staff.traincancel.</summary>
@@ -54,6 +56,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("analysis.cancel", Sys.H(ApplyAnalysisCancel));
             ActionRegistry.OnOp("rename.char", Sys.H(ApplyRenameChar));
             ActionRegistry.OnOp("rename.exhibit", Sys.H(ApplyRenameExhibit));
+            ActionRegistry.OnOp("rename.room", Sys.H(ApplyRenameRoom));   // batch 34a
             ActionRegistry.OnOp("adopt.dismiss", Sys.H(ApplyAdoptDismiss));
             ActionRegistry.OnOp("visitor.request", ApplyVisitorRequest);
         }
@@ -92,6 +95,22 @@ namespace TpmCoop
         }
 
         /// <summary>Batch 29a: a cafe slot index from a peer is inside the room's slot buffer (or, when its header cannot be read, under 64).</summary>
+        /// <summary>The buffer's length (header offset 8), or -1 (batch 34a: the bot's cafe.menu digest key reads only filled slots).</summary>
+        internal static unsafe int BufLen<T>(Entity e) where T : unmanaged
+        {
+            try
+            {
+                if (!EntityManager.Exists(e) || !EntityManager.HasComponent<T>(e)) return -1;
+                var buf = EntityManager.GetBuffer<T>(e);
+                Unity.Entities.BufferHeader* h = buf.m_Buffer;
+                if (h == null) return -1;
+                int len = System.Runtime.InteropServices.Marshal.ReadInt32((IntPtr)h, 8);
+                int cap = System.Runtime.InteropServices.Marshal.ReadInt32((IntPtr)h, 0xC);
+                return len >= 0 && len <= cap && cap < 4096 ? len : -1;
+            }
+            catch (Exception) { return -1; }
+        }
+
         internal static bool CafeSlotOk(Entity room, int slot, out string refuse)
         {
             refuse = null;
@@ -287,6 +306,24 @@ namespace TpmCoop
             var n = c.CharacterName;
             n.SetUserSpecifiedName(a.Get("name"));
             c.CharacterName = n;
+            return true;
+        }
+
+        /// <summary>Longest name a client may ask for (batch 34a; the game's own text field limits its UI, not the wire).</summary>
+        internal const int MaxNameLength = 64;
+
+        /// <summary>batch 34a: room and building renames (InspectorMenuRoom / InspectorMenuBuilding.OnRenameFinished). Written to
+        /// RoomInstance.DisplayName, never through FloorAreaInstance.SetName (shares native code with about a hundred setters).</summary>
+        static bool ApplyRenameRoom(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            var r = GameIds.Room(Sys.L(a.Get("room")));
+            if (r == null) { refuse = "no such room"; return false; }
+            string name = a.Get("name") ?? "";
+            if (!replay && (name.Trim().Length == 0 || name.Length > MaxNameLength)) { refuse = "that name is empty or too long"; return false; }
+            bool live = false; try { live = r.IsRegistered; } catch (Exception) { }
+            if (!live) { refuse = "that room is being removed"; return false; }
+            r.DisplayName = name;
             return true;
         }
 
@@ -651,6 +688,12 @@ namespace TpmCoop
             return !Sys.Op("rename.char", "who", GameIds.Str(c), "name", name);
         }
 
+        internal static bool Room(RoomInstance room, string name)
+        {
+            if (!Sys.Active || room == null || name == null) return true;
+            return !Sys.Op("rename.room", "room", GameIds.Str(room), "name", name);
+        }
+
         internal static bool Exhibit(GameItemInstance item, string name)
         {
             if (!Sys.Active || item == null || name == null) return true;
@@ -677,6 +720,13 @@ namespace TpmCoop
 
     [HarmonyPatch(typeof(InspectorMenuExhibitRide), nameof(InspectorMenuExhibitRide.OnRenameFinished))]
     static class Ui_RenameRide { static bool Prefix(InspectorMenuExhibitRide __instance, string newName) { try { return Rename.Exhibit(__instance._item, newName); } catch (Exception ex) { CoopPlugin.Error("rename ride", ex); return true; } } }
+
+    /// <summary>batch 34a: room and building names (each OnRenameFinished has its own native address in the xref dump).</summary>
+    [HarmonyPatch(typeof(InspectorMenuRoom), nameof(InspectorMenuRoom.OnRenameFinished))]
+    static class Ui_RenameRoom { static bool Prefix(InspectorMenuRoom __instance, string newName) { try { return Rename.Room(__instance._room, newName); } catch (Exception ex) { CoopPlugin.Error("rename room", ex); return true; } } }
+
+    [HarmonyPatch(typeof(InspectorMenuBuilding), nameof(InspectorMenuBuilding.OnRenameFinished))]
+    static class Ui_RenameBuilding { static bool Prefix(InspectorMenuBuilding __instance, string newName) { try { return Rename.Room(__instance._room, newName); } catch (Exception ex) { CoopPlugin.Error("rename building", ex); return true; } } }
 
     [HarmonyPatch(typeof(InspectorMenuWildlife), nameof(InspectorMenuWildlife.OnRenameFinished))]
     static class Ui_RenameWild { static bool Prefix(InspectorMenuWildlife __instance, string newName) { try { return Rename.Exhibit(__instance._item, newName); } catch (Exception ex) { CoopPlugin.Error("rename habitat", ex); return true; } } }
