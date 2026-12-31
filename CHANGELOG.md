@@ -14,7 +14,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Hospital: see what each player is doing ("editing the GP's Office", "away"). Go to moves your camera to a player, H to the latest ping, and arrows point to players and pings out of view.
 - Hospital: the host can remove a player and allow them back. You can hide other players' cursors, and the display choices are remembered.
 - Museum: the co-op window now has what Hospital's has: password, games on your network, recent hosts, Copy and Paste, a download bar, chat, who did what, pings, other players' pointers, the Tab list, host permissions, Remove and Allow back, resync buttons and desync reports.
-- Museum: joining checks that both players have the same DLC packs.
+- Museum: joining checks that you have every DLC pack the host has, and names a missing one.
 - Museum: clicks on the co-op window no longer reach the museum behind it.
 - Both games: a Settings section in the co-op window, so there is no file to edit. New players see a short "How co-op works" once, and Help brings it back. Six quick messages can be sent with one click.
 - Both games: on slow connections, a marker shows what is waiting for the host and where something was refused. A room someone is editing shows their name, and other players' cursors move smoothly.
