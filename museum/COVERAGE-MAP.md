@@ -19,13 +19,13 @@ Synced actions covered: 105 of 110. Host decision domains covered: 32 of 34.
 | `AssignStaffJob` | Staff.cs | gaps-sweep |
 | `auction.accept` | Economy.cs | defs-sweep |
 | `breaks.slider` | StaffExtras.cs | gaps-sweep |
-| `BuildRoom` | Building.cs | rooms |
+| `BuildRoom` | Building.cs | conflicts, rooms |
 | `BuyPlot` | Building.cs | gaps-sweep |
 | `cafe.menu` | UiActions.cs | gaps-sweep |
 | `cafe.slot` | Pricing.cs | gaps-sweep |
 | `char.drop` | UiActions.cs | gaps-sweep |
 | `cust` | ItemsExtra.cs | gaps-sweep |
-| `DeleteRoom` | Building.cs | rooms |
+| `DeleteRoom` | Building.cs | conflicts, rooms |
 | `dice.spin` | HandlerSync.cs | gaps-sweep |
 | `EditRoom` | Building.cs | gaps-career, gaps-progress |
 | `enh.type` | HandlerSync3.cs | gaps-sweep |

@@ -77,10 +77,12 @@ namespace TpmCoop
                 // Host: a client names an object from the host's id range (a stored exhibit both copies know) that is gone here,
                 // e.g. sold from storage meanwhile. Resolve would place another stored exhibit or make a free new item instead.
                 // A new cursor object of the client's own has an id in the client-local range (GameIds.EnterClientRange).
-                if (!replay && id > 0 && id < GameIds.ClientLocalBase && id < GameIds.Next)
-                { refuse = "that stored item is gone"; return false; }
+                // Batch 29c: loosened. Whether the host's id lookup finds an exhibit that sits in storage is unverified, so such an
+                // id still resolves from storage (same kind); only the last step, making a free new item, is refused for it.
+                bool gone = !replay && id > 0 && id < GameIds.ClientLocalBase && id < GameIds.Next;
                 // a new object from storage, a ride buy, an adoption...: only the placing copy knows its id (InventoryPlace.cs)
-                it = InventoryPlace.Resolve(a, area);
+                it = InventoryPlace.Resolve(a, area, !gone);
+                if (it == null && gone) { refuse = "that stored item is gone"; return false; }
                 if (it != null && replay) BuildNet.Bind(id, it);
             }
             if (it == null) { refuse = "no item " + a.Get("item"); return false; }
@@ -120,13 +122,10 @@ namespace TpmCoop
             if (release) BuildLogic.ReleaseAnimal(it, true, false, false, true);
             else BuildLogic.SellItem(it, true, false, false, true);
             if (SoldGone(it)) return true;
-            // The outer call may only have opened a confirmation prompt [guess: SellGate's postfix allows for one]. The
-            // Execute methods are the ones that do the sale (run AC: SellBuilding -> ExecuteSellItem), so finish it with them
-            // rather than broadcast a sale this copy has not done.
-            CoopPlugin.Say("[coop] sell apply: item " + a.Get("item") + " still placed after " + (release ? "ReleaseAnimal" : "SellItem") + "; running the Execute call");
-            if (release) BuildLogic.ExecuteReleaseAnimal(it, true, false, false, true);
-            else BuildLogic.ExecuteSellItem(it, true, false, false, true);
-            if (SoldGone(it)) return true;
+            // Batch 29b [asm]: SellItem is only a class-init check and a tail call to ExecuteSellItem with the same arguments;
+            // ReleaseAnimal raises one GameEvent and then tail-calls ExecuteReleaseAnimal the same way. Neither opens a prompt,
+            // so there is nothing to close, and the batch 27a second Execute call only ran the same sale again (a double pay if
+            // the item left the world late). It is gone: a sale that did not happen is refused (host) or logged (replay).
             if (replay) { CoopPlugin.Say("[coop] sell replay: item " + a.Get("item") + " is still placed here"); return true; }
             refuse = "the sale did not go through on the host"; return false;
         }
@@ -280,7 +279,7 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>Shared by SellItem/ExecuteSellItem and ReleaseAnimal/ExecuteReleaseAnimal. The game may show a prompt in the
+    /// <summary>Shared by SellItem/ExecuteSellItem and ReleaseAnimal/ExecuteReleaseAnimal (batch 29b [asm]: each outer call tail-calls its Execute one). The game may show a prompt in the
     /// outer method and run the Execute one from its callback, or call one inside the other [guess: no IL bodies], so: only
     /// the outermost call counts, the client gates it, and the host reports only once the item really left the world.</summary>
     internal static class SellGate

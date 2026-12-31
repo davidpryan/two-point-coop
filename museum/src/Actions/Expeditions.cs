@@ -141,6 +141,7 @@ namespace TpmCoop
             if (!HeldComplete.TryGetValue(poi, out e) || e == null)
             {
                 // the client's expedition has not finished yet: run its completion under this seed when it does
+                if (_completeSeed.Count >= MaxHeld) { Sys.Bad("exped.complete: " + _completeSeed.Count + " held seeds"); _completeSeed.Clear(); }   // batch 29a
                 _completeSeed[poi] = h;
                 return;
             }
@@ -210,6 +211,8 @@ namespace TpmCoop
             // not there, so the host's expedition stayed Loading while the client's flew)
             var pad = GameIds.Item(Sys.L(a.Get("item")));
             if (pad == null) { refuse = "that helipad is not here"; if (!replay) return false; }
+            if (!Sys.Ok<EExpeditionApproach>(Sys.I(a.Get("approach"))) || !Sys.Ok<EExpeditionType>(Sys.I(a.Get("type"))))   // batch 29a
+            { refuse = "bad expedition approach or type"; Sys.Bad(refuse + " " + a.Get("approach") + "/" + a.Get("type")); return false; }
             var s = new ExpeditionSettings(loc, poi, new GameItemInstanceID(pad != null ? GameIds.Id(pad) : Sys.L(a.Get("item"))));
             s.Approach = (EExpeditionApproach)Sys.I(a.Get("approach"));
             s.CargoModule = new ExpeditionBonusModuleID(Sys.L(a.Get("cargo")));
@@ -280,6 +283,8 @@ namespace TpmCoop
 
         // ---- host outcomes
 
+        /// <summary>Most held host seeds per kind (batch 29a: one per expedition location in a sound game; a bad peer must not grow them).</summary>
+        const int MaxHeld = 256;
         static readonly Dictionary<long, byte[]> _dilemmaSeed = new Dictionary<long, byte[]>();
         static readonly Dictionary<long, byte[]> _rewardSeed = new Dictionary<long, byte[]>();
         static readonly Dictionary<long, long> _dilemmaId = new Dictionary<long, long>();
@@ -303,7 +308,9 @@ namespace TpmCoop
         static void OnStageDecision(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
-            long poi = r.L(); var stage = (EExpeditionStage)r.I();
+            long poi = r.L(); int stageN = r.I();
+            if (!Sys.Ok<EExpeditionStage>(stageN)) { Sys.Bad("exped.stage " + poi + " -> " + stageN); return; }   // batch 29a
+            var stage = (EExpeditionStage)stageN;
             string refuse;
             var e = Find(poi, out refuse);
             if (e == null) { CoopPlugin.Say("[coop] exped.stage: " + refuse + " (" + poi + " -> " + stage + ")"); return; }
@@ -323,6 +330,7 @@ namespace TpmCoop
                 if (e != null && e.DilemmaID.ID != dilemma) { e.DilemmaID = new ExpeditionDilemmaID(dilemma); CoopPlugin.Say("[coop] expedition " + poi + ": dilemma set to the host's " + dilemma); }
                 return;
             }
+            if (_dilemmaSeed.Count >= MaxHeld) { Sys.Bad("exped.dilemma: " + _dilemmaSeed.Count + " held seeds"); _dilemmaSeed.Clear(); _dilemmaId.Clear(); }   // batch 29a
             _dilemmaSeed[poi] = seed;
             _dilemmaId[poi] = dilemma;
         }
@@ -332,6 +340,7 @@ namespace TpmCoop
             var r = new Sys.R(payload);
             long poi = r.L(); byte[] seed = HostOnly.ReadSeed(r); long reward = r.L();
             if (RanLocally.Remove(-poi)) { CoopPlugin.Say("[coop] expedition " + poi + ": reward picked locally before the host's (" + reward + ")"); return; }
+            if (_rewardSeed.Count >= MaxHeld) { Sys.Bad("exped.reward: " + _rewardSeed.Count + " held seeds"); _rewardSeed.Clear(); }   // batch 29a
             _rewardSeed[poi] = seed;
         }
 

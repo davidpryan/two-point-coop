@@ -166,7 +166,7 @@ namespace TpmCoop
         {
             if (s == null || q == null) return false;
             int mine = StaffSync.QualLevel(q, 0);
-            if (mine >= level || level > 20) return false;
+            if (mine >= level || level > 1000) return false;   // batch 29c: a sanity cap only (MaxLevel is data-driven per XPLevel; was 20)
             int rankBefore = 0, slotsBefore = 0;
             try { rankBefore = s.Rank; slotsBefore = s.Qualifications != null ? s.Qualifications.NumSlots : 0; } catch (Exception) { }
             using (Sys.Scope())
@@ -245,12 +245,13 @@ namespace TpmCoop
         /// host finished is ended.</summary>
         internal static void ReadQuals(Sys.R r, long id)
         {
-            int n = r.I();
+            int n = r.Count(21, 64, "staff qualifications");   // batch 29a
             var s = GameIds.Staff(id);
             for (int i = 0; i < n; i++)
             {
                 long def = r.L(); int level = r.I(); float xp = r.F(), total = r.F(); bool training = r.B();
                 if (s == null || s.Qualifications == null) continue;
+                if (!Sys.Finite(xp) || !Sys.Finite(total)) { Sys.Bad("staff " + id + " qualification XP " + xp + "/" + total); continue; }
                 try
                 {
                     Qualification q;

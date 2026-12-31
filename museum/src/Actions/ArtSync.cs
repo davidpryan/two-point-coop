@@ -59,32 +59,44 @@ namespace TpmCoop
             {
                 var ex = reward == null ? null : reward.TryCast<ExpeditionReward_Exhibit.Instance>();
                 if (ex == null) return;
+                // batch 29a: the whole blob is read and checked before the reward's record is touched, so a short or malformed one
+                // changes nothing, and its subject count cannot size a native array past what the blob holds
                 var r = new Sys.R(Convert.FromBase64String(art));
-                var rec = ex.ExhibitRecord;
-                var d = rec.DynamicArtData ?? new DynamicArtData();
-                d.ArtType = (DynamicArtType)r.I();
-                d.ExhibitDefinitionID = r.L(); d.FilterID = r.L(); d.MaterialID = r.L(); d.OrientationID = r.L();
-                d.PlinthID = r.L(); d.PortraitTextureID = r.L(); d.PositionsID = r.L(); d.PresetID = r.L();
-                int n = r.I();
-                var subs = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<SubjectData>(n);
+                int artType = r.I();
+                if (artType < 0 || artType >= (int)DynamicArtType.MAX) throw new Sys.BadData("art type " + artType);
+                long exDef = r.L(), filter = r.L(), material = r.L(), orientation = r.L(), plinth = r.L(), portrait = r.L(), positions = r.L(), preset = r.L();
+                int n = r.Count(60, 256, "art subjects");
+                var subs = new SubjectData[n];
                 for (int i = 0; i < n; i++)
                 {
                     var s = new SubjectData();
-                    s.AnimationID = r.L(); s.AnimationTime = r.F();
-                    s.NormalizedSpriteOffset = new V3(r.F(), r.F(), r.F());
-                    s.Position = new V3(r.F(), r.F(), r.F());
+                    s.AnimationID = r.L(); s.AnimationTime = r.Fin("art animation time");
+                    s.NormalizedSpriteOffset = new V3(r.Fin("art offset"), r.Fin("art offset"), r.Fin("art offset"));
+                    s.Position = new V3(r.Fin("art position"), r.Fin("art position"), r.Fin("art position"));
                     s.SubjectID = r.L();
-                    s.Tint = new Col(r.F(), r.F(), r.F(), r.F());
+                    s.Tint = new Col(r.Fin("art tint"), r.Fin("art tint"), r.Fin("art tint"), r.Fin("art tint"));
                     subs[i] = s;
                 }
-                d.Subjects = subs;
+                var idx = new byte[6];
+                for (int i = 0; i < 6; i++) { int b = r.I(); if (b < 0 || b > 255) throw new Sys.BadData("art name index " + b); idx[i] = (byte)b; }
+                string name = r.S();
+                bool dirty = r.B();
+
+                var rec = ex.ExhibitRecord;
+                var d = rec.DynamicArtData ?? new DynamicArtData();
+                d.ArtType = (DynamicArtType)artType;
+                d.ExhibitDefinitionID = exDef; d.FilterID = filter; d.MaterialID = material; d.OrientationID = orientation;
+                d.PlinthID = plinth; d.PortraitTextureID = portrait; d.PositionsID = positions; d.PresetID = preset;
+                var arr = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<SubjectData>(n);
+                for (int i = 0; i < n; i++) arr[i] = subs[i];
+                d.Subjects = arr;
                 rec.DynamicArtData = d;
                 var nd = rec.DynamicArtNameData;
-                nd.AbstractStringIndex = (byte)r.I(); nd.EmotionStringIndex = (byte)r.I(); nd.FrameworkIndex = (byte)r.I();
-                nd.NonsenseStringIndex = (byte)r.I(); nd.RandomArtNumber = (byte)r.I(); nd.TitleStringIndex = (byte)r.I();
+                nd.AbstractStringIndex = idx[0]; nd.EmotionStringIndex = idx[1]; nd.FrameworkIndex = idx[2];
+                nd.NonsenseStringIndex = idx[3]; nd.RandomArtNumber = idx[4]; nd.TitleStringIndex = idx[5];
                 rec.DynamicArtNameData = nd;
-                rec.DynamicArtName = r.S();
-                rec.DynamicArtNameDirty = r.B();
+                rec.DynamicArtName = name;
+                rec.DynamicArtNameDirty = dirty;
                 ex.ExhibitRecord = rec;
             }
             catch (Exception e) { CoopPlugin.Error("art apply", e); }

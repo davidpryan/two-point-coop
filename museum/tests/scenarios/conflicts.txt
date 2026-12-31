@@ -76,6 +76,15 @@ room-plan copy dx=12
 barrier both-built
 expect-change n.rooms 1 settle=10
 [client] expect-same-digest keys=n.rooms,n.items timeout=60
+# The host deletes that room again: since Batch 27a a later room on the same tiles is refused, and rooms.txt (after this
+# block in museum-all) copies the first room to the same spot (dx=12).
+barrier build-del-ready
+mark n.rooms
+barrier build-del-go
+[host] act DeleteRoom room=$newroom
+barrier build-deleted
+expect-change n.rooms -1 settle=10
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
 expect-no-resync
 section end
 digest

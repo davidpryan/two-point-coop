@@ -102,6 +102,8 @@ namespace TpmCoop
             if (mat == null) { refuse = "unknown floor material " + a.Get("mat"); return false; }
             int n = 0;
             var tm = fa.TileMaterials;
+            // batch 29a: corners, anchor and mask from a peer are checked first; the game walks every tile between the corners
+            if (!TilesInputOk(a, out refuse)) return false;
             switch (a.Get("kind"))
             {
                 case "rect": tm.ModifyRectangle(BuildNet.G(a.Get("a")), BuildNet.G(a.Get("b")), mat, out n); break;
@@ -160,7 +162,12 @@ namespace TpmCoop
                 if (def == null) { refuse = "unknown wallpaper " + a.Get("def"); return false; }
             }
             var wc = Wc(a.Get("wc"));
-            var side = (WallCustomisationSide)BuildNet.I(a.Get("side"));
+            int sideN = BuildNet.I(a.Get("side"));
+            // batch 29a: wall coordinate and enums from a peer
+            if (!BuildNet.GridOk(wc.Position, "wallpaper") || (int)wc.Rotation < 0 || (int)wc.Rotation >= (int)GridDirection.Max || !Sys.Ok<WallCustomisationSide>((int)wc.Side)
+                || !Sys.Ok<WallCustomisationSide>(sideN))
+            { refuse = "bad wall coordinate " + a.Get("wc") + " side " + a.Get("side"); Sys.Bad(refuse); return false; }
+            var side = (WallCustomisationSide)sideN;
             bool inside = a.Get("int") == "1";
             int n = 0;
             var wp = fa.Wallpaper;
@@ -189,6 +196,8 @@ namespace TpmCoop
             var cells = list ? Cells(a.Get("cells")) : null;
             var s = BuildNet.G(a.Get("a"));
             var e = BuildNet.G(a.Get("b"));
+            // batch 29a: cells and corners from a peer are in range before the game walks them
+            if (list ? !CellsOk(cells) : !BuildNet.RectOk(s, e, "landscape")) { refuse = "landscape cells out of range"; return false; }
             int count = list ? cells.Count : (Math.Abs(e.X - s.X) + 1) * (Math.Abs(e.Y - s.Y) + 1);
             switch (a.Get("kind"))
             {
@@ -216,6 +225,28 @@ namespace TpmCoop
                 default: refuse = "unknown landscape kind " + a.Get("kind"); return false;
             }
             return true;
+        }
+
+        // ---- peer input checks (batch 29a)
+
+        static bool CellsOk(Il2CppSystem.Collections.Generic.List<GridCoord> cells)
+        {
+            if (cells == null) return false;
+            if (cells.Count > BuildNet.MaxRectTiles) { Sys.Bad("landscape list of " + cells.Count + " cells"); return false; }
+            for (int i = 0; i < cells.Count; i++) if (!BuildNet.GridOk(cells[i], "landscape cell")) return false;
+            return true;
+        }
+
+        static bool TilesInputOk(PlayerAction a, out string refuse)
+        {
+            refuse = null;
+            string kind = a.Get("kind");
+            bool ok = true;
+            if (kind == "rect" || kind == "diag") ok = BuildNet.RectOk(BuildNet.G(a.Get("a")), BuildNet.G(a.Get("b")), "floor tiles");
+            if (ok && kind != "rect") ok = BuildNet.GridOk(BuildNet.G(a.Get("anchor")), "floor tiles anchor");
+            if (ok && kind == "diag" && !string.IsNullOrEmpty(a.Get("mask")) && BuildNet.Tiles(a.Get("mask")) == null) ok = false;
+            if (!ok) refuse = "floor tile edit out of range";
+            return ok;
         }
 
         // ---- shared intercept body

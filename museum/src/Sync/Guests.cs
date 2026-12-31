@@ -204,6 +204,8 @@ namespace TpmCoop
             public bool Done = true;
             public double Asserted = -100;
             public long SeenTick;
+            public NavMeshAgentWrapper Nav;   // cached NavAgent (read again every 2 s and after a failure)
+            public double NavAt = -100;
         }
 
         static readonly Dictionary<long, Puppet> _puppets = new Dictionary<long, Puppet>();   // by local id
@@ -390,13 +392,15 @@ namespace TpmCoop
             if (lv != _level) { _level = lv; Reset(); }
         }
 
+        static int _badPos;
+
         public static void Apply(IList<EntityState> host)
         {
             Cfg.Load();
             CheckLevel();
             if (host == null) return;
             EntityState meta = null;
-            for (int i = 0; i < host.Count; i++) if (host[i].NetId == 0 && host[i].Kind == KindMeta) { meta = host[i]; break; }
+            for (int i = 0; i < host.Count; i++) if (host[i] != null && host[i].NetId == 0 && host[i].Kind == KindMeta) { meta = host[i]; break; }
             HostSyncs = meta != null && Cfg.Sync;
             if (HostSyncs != true) return;
 
@@ -421,11 +425,22 @@ namespace TpmCoop
                 var keepLocal = _applyKeep; keepLocal.Clear();
                 foreach (var e in host)
                 {
-                    if (e.Kind == KindStaff) { if (Cfg.StaffSnap) SnapStaff(e, now); continue; }
+                    if (e == null || e.Props == null) continue;
+                    // batch 29a: a NaN, infinite or far-off position from the stream never reaches Warp, SpawnGuest or the nav agent
+                    bool posOk = Sys.Pos(e.X, e.Y, e.Z);
+                    if (!posOk && _badPos++ % 200 == 0) Sys.Bad("entity " + e.NetId + " position " + e.X + "," + e.Y + "," + e.Z + " (" + _badPos + " so far)");
+                    if (e.Kind == KindStaff) { if (Cfg.StaffSnap && posOk) SnapStaff(e, now); continue; }
                     if (e.Kind != KindGuest) continue;
                     long id = e.NetId;
                     hostIds.Add(id);
                     bool hostUnspawned = e.Props.ContainsKey("u");
+                    if (!posOk)   // kept as it is (not a stray), not moved, made or spawned this frame
+                    {
+                        GuestInstance keep; long kfb;
+                        if (local.TryGetValue(id, out keep)) keepLocal.Add(keep.ID);
+                        else if (_fallback.TryGetValue(id, out kfb)) keepLocal.Add(kfb);
+                        continue;
+                    }
 
                     GuestInstance g;
                     long fb;
@@ -548,7 +563,7 @@ namespace TpmCoop
             if (d2 > SnapMetres * SnapMetres || !Cfg.Lerp)
             {
                 p.Done = true;
-                if (d2 > 0.0004f) { Warp(g, to); Rotate(g, p.Yaw, 1f); }
+                if (d2 > 0.0004f) { Warp(g, to); Rotate(p, p.Yaw, 1f); }
                 return d2 > SnapMetres * SnapMetres;
             }
             p.From = cur; p.To = to; p.T0 = now; p.Dur = dur; p.Done = d2 < 0.0004f;
@@ -576,7 +591,7 @@ namespace TpmCoop
                 float f = (float)t;
                 var pos = new V3(p.From.x + (p.To.x - p.From.x) * f, p.From.y + (p.To.y - p.From.y) * f, p.From.z + (p.To.z - p.From.z) * f);
                 Warp(p.G, pos);
-                Rotate(p.G, p.Yaw, dt);
+                Rotate(p, p.Yaw, dt, now);
             }
         }
 
@@ -588,17 +603,27 @@ namespace TpmCoop
         }
 
         /// <summary>[guess] NavMeshAgentWrapper.RotateTowards turns the agent (and the character) towards a direction.</summary>
-        static void Rotate(CharacterInstance c, float yawDeg, float dt)
+        /// Batch 29b: the per-frame call reuses the puppet's NavAgent wrapper (read again every 2 s, and at once after a failure),
+        /// instead of a native getter call and a new wrapper per puppet per frame; the turn itself is unchanged.
+        static void Rotate(Puppet p, float yawDeg, float dt, double now = -1)
         {
-            if (_rotateFailures >= 5) return;
+            if (_rotateFailures >= 5 || p.G == null) return;
+            bool cached = false;
             try
             {
-                var nav = c.NavAgent;
+                NavMeshAgentWrapper nav;
+                if (now >= 0 && p.Nav != null && now - p.NavAt < 2 && now >= p.NavAt) { nav = p.Nav; cached = true; }
+                else { nav = p.G.NavAgent; p.Nav = nav; p.NavAt = now >= 0 ? now : -100; }
                 if (nav == null) return;
                 double rad = yawDeg * Math.PI / 180.0;
                 nav.RotateTowards(new V3((float)Math.Sin(rad), 0f, (float)Math.Cos(rad)), Math.Max(dt, 0.001f));
             }
-            catch (Exception ex) { if (++_rotateFailures == 5) CoopPlugin.Error("guests: RotateTowards (off from now)", ex); }
+            catch (Exception ex)
+            {
+                p.Nav = null;
+                if (cached) { Rotate(p, yawDeg, dt); return; }   // a stale cached wrapper: retry once with a fresh read
+                if (++_rotateFailures == 5) CoopPlugin.Error("guests: RotateTowards (off from now)", ex);
+            }
         }
 
         static bool Destroy(CharacterManager cm, GuestInstance g)

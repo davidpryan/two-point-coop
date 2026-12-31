@@ -47,9 +47,19 @@ namespace TpmCoop
 
         public static bool Eq(Entity a, Entity b) { return a.Index == b.Index && a.Version == b.Version; }
 
+        // Batch 29b: the entity's managed id gives the item at once (as InventoryPlace.ItemOf does); the full scan stays as a
+        // fallback when that lookup finds nothing.
         public static GameItemInstance ItemOf(Entity e)
         {
             if (e.Index == 0 && e.Version == 0) return null;
+            try
+            {
+                long id = ManagedEntityQueries.GetManagedID(e);
+                var m = id == 0 ? null : GameIds.Find(id);
+                var x = m != null ? m.TryCast<GameItemInstance>() : null;
+                if (x != null) return x;   // batch 29c: anything else falls back to the scan, as before
+            }
+            catch (Exception) { }
             foreach (var it in BuildNet.All<GameItemInstance>())
             {
                 try { if (Eq(it.Entity, e)) return it; } catch (Exception) { }
@@ -57,15 +67,27 @@ namespace TpmCoop
             return null;
         }
 
+        // Last support found for a piece: sliders call the setters every frame while dragging, so the same piece comes again
+        // and again. The cached support is checked with one GetTrackPieceFromSupport before it is used (no piece -> support
+        // link is exposed: ECTrackPiece has Station but no support field).
+        static GameItemInstance _lastSupport;
+
         /// <summary>The support item whose track piece is <paramref name="piece"/>.</summary>
         public static GameItemInstance SupportOfPiece(Entity piece)
         {
+            var c = _lastSupport;
+            if (c != null)
+            {
+                try { if (Eq(TrackRideUtils.GetTrackPieceFromSupport(c.Entity), piece)) return c; }
+                catch (Exception) { }
+                _lastSupport = null;
+            }
             foreach (var it in BuildNet.All<GameItemInstance>())
             {
                 try
                 {
                     var p = TrackRideUtils.GetTrackPieceFromSupport(it.Entity);
-                    if (Eq(p, piece)) return it;
+                    if (Eq(p, piece)) { _lastSupport = it; return it; }
                 }
                 catch (Exception) { }
             }
@@ -125,7 +147,7 @@ namespace TpmCoop
 
         static readonly Dictionary<long, int> _costAtStart = new Dictionary<long, int>();
         /// <summary>A level load: track edits open in the old level never end here (their station ids may be reused).</summary>
-        internal static void Reset() { _costAtStart.Clear(); }
+        internal static void Reset() { _costAtStart.Clear(); _lastSupport = null; }
 
         static int Cost(GameItemInstance station)
         {
