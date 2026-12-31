@@ -22,7 +22,7 @@ namespace TpmCoop
     ///             file (SaveGuard.cs), so the game restores the HOST's museum, not this copy's save of that level.
     ///          -> done(true) once LevelManager has the level up (State Loaded, GameTime ready).
     ///
-    /// What the client may write to disk: BepInEx\coop-scratch\coopsnap.* (the host's file) and, when it joins from inside its
+    /// What the client may write to disk: BepInEx\coop-scratch\coopsnap-<pid>.* (the host's file, deleted once no load reads it) and, when it joins from inside its
     /// own museum, that museum's normal save into its own slot (as the game's quicksave would). Nothing else: from the moment
     /// a join starts until the game is back at the main menu, every save path is blocked (SaveGuard.SavesBlocked), because
     /// the host's museum and any career progress made in it live in this copy's metagame in memory. Leaving co-op takes the
@@ -55,6 +55,13 @@ namespace TpmCoop
         static bool _tainted;
         /// <summary>True only while this player's own museum is being saved before the join leaves it.</summary>
         public static bool SavingOwn;
+        /// <summary>Batch 36b (Hospital S27-J1): the join ended (session gone, timeout) while the game was still loading the host's
+        /// file. The redirect stays until that load ends, so the game finishes the host's museum rather than switching to this
+        /// copy's save of that level half way; a newer host save waits for it (the scratch file must not change under it).</summary>
+        static bool _orphanLoad;
+        static double _orphanSince;
+        /// <summary>This process's copy of the host's save is on disk and no longer needed once no load reads it.</summary>
+        static bool _scratchLeft;
 
         // load redirect, read by SaveGuard while a join loads
         public static IPlatformFileInfo RedirectFile;
@@ -95,6 +102,13 @@ namespace TpmCoop
         public static void Begin(byte[] save, Action<bool> done)
         {
             if (done == null) done = ok => { };
+            if (_plan == null && _orphanLoad)
+            {
+                if (_queuedDone != null) CoopPlugin.Say("[coop] join: an even newer host save arrived; the waiting one is dropped");
+                CoopPlugin.Say("[coop] join: the game is still loading the previous host save; this one starts when that load ends");
+                _queuedSave = save; _queuedDone = done;
+                return;
+            }
             if (_plan != null)
             {
                 _done = null;   // the old plan ends silently
@@ -134,6 +148,7 @@ namespace TpmCoop
                 foreach (var f in Directory.GetFiles(dir, Snapshot.ClientName + ".*")) { try { File.Delete(f); } catch (Exception) { } }
                 string fileName = Snapshot.ClientName + Snapshot.Ext();
                 File.WriteAllBytes(Path.Combine(dir, fileName), p.File);
+                _scratchLeft = true;
                 CoopPlugin.Say("[coop] join: host save written to scratch, " + p.File.Length + " bytes");
                 PatchTrace.Note("join save " + p.File.Length + " bytes");
                 RedirectFile = Snapshot.FileInfo(dir, fileName);
@@ -147,6 +162,10 @@ namespace TpmCoop
                 done(false);
                 return;
             }
+            // Batch 36b (Hospital S24-S1/S27-J1): once anything of the host's reached this game mode (a join or resync whose load
+            // started, finished, or was cut off by a dropped link), what is loaded is never this player's own museum: a reconnect's
+            // new join must not "save the own museum first", which wrote the host's museum into this player's slot for that level.
+            bool hostHere = _tainted || _orphanLoad || HostDataLoaded;
             _tainted = true;
             CoopPlugin.Say("[coop] join: host level " + p.LevelId + " (" + p.LevelName + (p.Sandbox ? ", sandbox" : "") + "), save " + p.File.Length + " bytes");
             if (replace && _plan != null)
@@ -154,7 +173,8 @@ namespace TpmCoop
                 _plan = p; _done = done;   // same step, same waits; the new file is what the coming load reads
                 return;
             }
-            _plan = p; _done = done; _savedOwn = false; _sawLoading = false; _rangeSet = false; _earlyMoves = 0;
+            if (hostHere) CoopPlugin.Say("[coop] join: the host's museum (or a cut-off load of it) is loaded here; no own-museum save");
+            _plan = p; _done = done; _savedOwn = hostHere; _sawLoading = false; _rangeSet = false; _earlyMoves = 0;
             SetStep(Step.Decide, "checking what this copy has loaded");
         }
 
@@ -188,13 +208,20 @@ namespace TpmCoop
             {
                 CoopPlugin.Say("[coop] join failed: " + why);
                 // nothing of the host's reached the game (no load started): this copy's own game may save again
-                bool touched = _hostLevel != IntPtr.Zero || (_step == Step.Loading && (_sawLoading || StepAge > 2));
+                // batch 36b: any issued load counts (the game may read the host's file on the frame the link drops)
+                bool touched = _hostLevel != IntPtr.Zero || _step == Step.Loading;
                 if (!touched) _tainted = false;
             }
+            bool orphan = !ok && _step == Step.Loading && LoadInFlight();
             _plan = null; _done = null; _step = Step.Idle; _phase = null; _rangeSet = false;
-            RedirectFile = null; RedirectHeader = null; RedirectLevel = 0;
+            if (orphan)
+            {
+                _orphanLoad = true; _orphanSince = Now;
+                CoopPlugin.Say("[coop] join: the game is still loading the host's museum; it reads the host's file until that load ends (saves stay blocked)");
+            }
+            else { RedirectFile = null; RedirectHeader = null; RedirectLevel = 0; }
             if (d != null) { try { d(ok); } catch (Exception ex) { CoopPlugin.Error("join callback", ex); } }
-            if (_queuedSave != null)
+            if (_queuedSave != null && !_orphanLoad)
             {
                 // a newer host save waited for this load: start it now. The old load reached the game, so there is no own museum to
                 // save any more (only the host's data, or a failed load of it, is loaded)
@@ -208,7 +235,11 @@ namespace TpmCoop
         /// <summary>The session went away: drop a join still in progress.</summary>
         public static void Cancel(string why)
         {
-            if (_plan == null) return;
+            if (_plan == null)
+            {
+                if (_queuedSave != null) { CoopPlugin.Say("[coop] join: the host save waiting for the previous load is dropped: " + why); _queuedSave = null; _queuedDone = null; }
+                return;
+            }
             CoopPlugin.Say("[coop] join cancelled: " + why);
             _done = null;
             _queuedSave = null; _queuedDone = null;
@@ -220,8 +251,10 @@ namespace TpmCoop
         {
             try
             {
+                OrphanTick();
                 PumpQuit();
-                if (_tainted && _plan == null && AtFrontend()) { _tainted = false; _hostLevel = IntPtr.Zero; CoopPlugin.Say("[coop] back at the main menu: saves allowed again"); }
+                if (_scratchLeft && _plan == null && !_orphanLoad && !LoadInFlight()) { _scratchLeft = false; Snapshot.DeleteClientScratch(); }
+                if (_tainted && _plan == null && !_orphanLoad && AtFrontend()) { _tainted = false; _hostLevel = IntPtr.Zero; CoopPlugin.Say("[coop] back at the main menu: saves allowed again"); }
                 if (_plan == null) return;
                 switch (_step)
                 {
@@ -460,6 +493,32 @@ namespace TpmCoop
                 return;
             }
             QuitToMenu(app);
+        }
+
+        /// <summary>Per frame: the load a cancelled join left running has ended (or 300 s passed). A host level that came up is
+        /// recorded as the host's (saves stay blocked, a later resync reloads in place without an own-museum save); then the redirect
+        /// goes and a host save that waited starts.</summary>
+        static void OrphanTick()
+        {
+            if (!_orphanLoad) return;
+            bool waited = Now - _orphanSince > LoadSeconds;
+            if (LoadInFlight() && !waited) return;
+            _orphanLoad = false;
+            int id = 0; bool up = false;
+            try
+            {
+                var lm = LevelManager.Instance;
+                if (lm != null && lm.Level != null) { id = lm.LevelConfig.LevelID.ID; if (id == RedirectLevel) { _hostLevel = lm.Level.Pointer; up = true; } }
+            }
+            catch (Exception) { }
+            CoopPlugin.Say("[coop] join: the cut-off load " + (waited ? "took over " + LoadSeconds + " s" : "ended") + (up ? "; the host's museum is loaded (not this copy's; saves stay blocked until the main menu)" : "; level " + id + " is loaded"));
+            RedirectFile = null; RedirectHeader = null; RedirectLevel = 0;
+            if (_queuedSave != null)
+            {
+                var s = _queuedSave; var qd = _queuedDone;
+                _queuedSave = null; _queuedDone = null;
+                Start(s, qd, false);
+            }
         }
 
         static bool _quitAfterLoad;
