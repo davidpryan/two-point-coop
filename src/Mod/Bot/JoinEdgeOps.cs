@@ -34,6 +34,30 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass("accepted the " + c.Get<string>("from", "") + " edit, editor closed");
         }
 
+        /// <summary>edit-room-delete [ItemDef|any]: in an open blueprint edit, deletes the first purchased, sellable item of the blueprint
+        /// (definition name, or any non-required one) the way CursorRoomBuild's delete click does (BuildEvents.OnCursorDeleteObject). On a
+        /// client the local refund is dropped; the host refunds it when it applies the EditRoom (S25-E1). Both roles.</summary>
+        public static StepResult EditDelete(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            var bl = l.BuildingLogic;
+            if (bl.CurrentState != BuildingLogic.State.EditRoomBlueprint) return StepResult.Fail("no blueprint edit is open (state " + bl.CurrentState + ")");
+            BlueprintFloorPlan bp = bl.CurrentBlueprintFloorPlan; if (bp == null) return StepResult.Fail("no blueprint floor plan");
+            string want = c.Line.Arg(0); bool any = want.Length == 0 || want == "any";
+            RoomItem pick = null;
+            foreach (RoomItem it in bp.Items.ToArray())
+            {
+                var d = it.Definition as RoomItemDefinition;
+                if (d == null || !it.HasBeenPurchased || it.Cost == 0 || it.IsHospitalWindow || !d.CanBeSold()) continue;
+                if (any ? bp.Definition.IsRequiredItem(d) : !string.Equals(Defs.Name(d), want, StringComparison.OrdinalIgnoreCase)) continue;
+                pick = it; break;
+            }
+            if (pick == null) return StepResult.Fail("no purchased, sellable '" + (any ? "any" : want) + "' item in the blueprint");
+            string name = Defs.Name(pick.Definition);
+            l.BuildEvents.OnCursorDeleteObject.InvokeSafe(pick);
+            return bp.Items.Contains(pick) ? StepResult.Fail("the delete did not take (" + name + " still in the blueprint)") : StepResult.Pass("deleted " + name + " from the blueprint");
+        }
+
         /// <summary>pick-up-staff [StaffType] [n=0]: the inspector's pick-up button (CharacterEvents.OnStaffPickup(staff, null)); the game
         /// pushes CursorStaffHeld and adds StaffPickedUpState. Host only.</summary>
         public static StepResult PickUpStaff(StepCtx c)

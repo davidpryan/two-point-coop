@@ -26,7 +26,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 switch (a.Kind)
                 {
-                    case ActionKind.DeleteRoom: case ActionKind.EditRoom: case ActionKind.SellItem: case ActionKind.MoveItem: case ActionKind.FireStaff:
+                    case ActionKind.DeleteRoom: case ActionKind.EditRoom: case ActionKind.BuildRoom: case ActionKind.SellItem: case ActionKind.MoveItem: case ActionKind.FireStaff:
                     case ActionKind.SellPlot: case ActionKind.StaffResign: case ActionKind.RoboJanitor: break;
                     default: return l;
                 }
@@ -41,6 +41,8 @@ namespace TwoPointCoop.Mod.Bridge
                         if (room != null && room.FloorPlan != null) l.AddRange(room.FloorPlan.Items.Cast<object>());
                     }
                 }
+                if (a.Kind == ActionKind.EditRoom || a.Kind == ActionKind.BuildRoom)
+                    foreach (int sid in SellIdsOf(a.Args)) if (Ids.TryGet(sid, out e) && e != null) l.Add(e);   // S25-E3: items the edit's accept sells
                 if (a.Kind == ActionKind.SellPlot)
                 {
                     int idx = Inv.I(a.Get("plot"), -1); var plots = Game.WorldState.HospitalPlots;

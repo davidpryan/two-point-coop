@@ -17,7 +17,7 @@ static class CoopSessionTest
         var sw = Stopwatch.StartNew();
         try
         {
-            Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); DecisionOrder(); DecisionsAfterTheirAction(); DecisionsWaitForLoad();
+            Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); SecondJoinAfterTakenPause(); DecisionOrder(); DecisionsAfterTheirAction(); DecisionsWaitForLoad();
             Entities(); Desync(); ResyncThatDoesNotHelp(); SlowKeysInSession(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
@@ -44,6 +44,31 @@ static class CoopSessionTest
         var clean = Wire.CleanDlc(new[] { "b", "", "a", "b", "  ", " a " });
         Check(string.Join(",", clean.ToArray()) == "a,b", "DLC list is cleaned: blanks dropped, duplicates removed, sorted (" + string.Join(",", clean.ToArray()) + ")");
         Check(Wire.CleanDlc(null).Count == 0, "a missing DLC list is empty");
+    }
+
+    /// <summary>S25-P2: B's join pauses, A resumes (the pause is now A's), then C joins while B still loads: C's join must pause
+    /// again (it used to see B's PausedJoin and skip), and the game runs once both have joined.</summary>
+    static void SecondJoinAfterTakenPause()
+    {
+        var w = new SimWorld("good-wifi", 91);
+        var g = w.Host.Game; g.SpawnPatients = false; g.SpawnApplicants = false;
+        var a = w.AddClient("A", "kA");
+        w.RunUntil(() => w.Active(a), 30); w.Run(1);
+        var b = w.AddClient("B", "kB", x => x.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null, 30);
+        Check(g.Paused, "join pause: B's join pauses");
+        var r = new PlayerAction { Kind = ActionKind.SetPause }; r.Args["paused"] = "0"; a.Game.Local(r);
+        w.Run(2);
+        Check(!g.Paused, "join pause: A resumed during B's load");
+        var c = w.AddClient("C", "kC", x => x.DeferLoads = true);
+        w.RunUntil(() => c.Game.PendingLoad != null, 30);
+        Check(g.Paused, "join pause: C's join pauses after A took B's pause (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        c.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(c), 30); w.Run(1);
+        Check(g.Paused, "join pause: still paused while B loads");
+        b.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(b), 30); w.Run(1);
+        Check(!g.Paused, "join pause: running after both joins (" + string.Join(",", g.PauseLog.ToArray()) + ")");
     }
 
     static void TwoPlayerJoin()
@@ -111,6 +136,8 @@ static class CoopSessionTest
         c = w.AddClient("Dirty", "", g => g.Dlc = new List<string> { "pharma", "", "base", "pharma", "base" });
         w.RunUntil(() => w.Active(c), 10);
         Check(w.Active(c), "the same DLC with blanks and duplicates is accepted (cleaned)");
+        Check(w.Host.Session.PlayersLackingDlc("pharma").Count == 0 && w.Host.Session.PlayersLackingDlc("extra").SequenceEqual(new[] { "Dirty" })
+            && c.Session.PlayersLackingDlc("extra").Count == 0 && w.Host.Session.PlayersLackingDlc("").Count == 0, "the host knows which pack a connected player lacks (S25-D2)");
         w = new SimWorld("none", 3, 0, null);
         w.Host.Game.InLevelFlag = false;
         c = w.AddClient("Early");

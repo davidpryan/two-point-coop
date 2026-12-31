@@ -121,6 +121,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "room-setting": return Requested(c, () => ActionOps.RoomSetting(s), null, 0, false);
                 case "edit-room": return ActionOps.EditRoom(c);
                 case "edit-room-accept": return JoinEdgeOps.EditAccept(c);
+                case "edit-room-delete": return JoinEdgeOps.EditDelete(c);
                 case "pick-up-staff": return JoinEdgeOps.PickUpStaff(c);
                 case "drop-staff": return JoinEdgeOps.DropStaff(c);
                 case "hire-hold": return JoinEdgeOps.HireHold(c);

@@ -14,6 +14,7 @@ static class OpenItemsTest {
         try { Holds(); } catch (Exception ex) { Check(false, "holds threw " + ex); }
         try { Keys(); } catch (Exception ex) { Check(false, "keys threw " + ex); }
         try { Parked(); } catch (Exception ex) { Check(false, "parked threw " + ex); }
+        try { LevelMessageCloses(); } catch (Exception ex) { Check(false, "message closes threw " + ex); }
         Console.WriteLine(failed == 0 ? "OPENITEMS PASSED" : "OPENITEMS: " + failed + " FAILED");
         return failed;
     }
@@ -38,8 +39,33 @@ static class OpenItemsTest {
         c.Accepted("j", "a|b|c");
         Check(c.ConfirmedWhileOpen("j", 1) == null, "closed chain: the local value counts");
         c.Sent("j", "z", 0); Check(c.ConfirmedWhileOpen("j", 100) == null, "stale chain is ignored");
+        // S25-P3: my drag 50 -> 52 is open, another player's 70 is accepted, my drag goes on from 70 and is refused: back to 70, not 50
+        c.Clear();
+        c.Sent("p", "50", 0); c.Sent("p", "51", 0);
+        c.OtherAccepted("p", "70");
+        c.Sent("p", "70", 0);
+        c.Refused("p", "50"); c.Refused("p", "51"); back = c.Refused("p", "70");
+        Check(back == "70" && c.Count == 0, "another player's accepted change becomes the base of my open drag (" + back + ")");
+        c.OtherAccepted("none", "1");
+        Check(c.Count == 0, "another player's change with no open chain starts none");
         c.Clear(); c.Sent("x", "1", 0); c.Clear();
         Check(c.Count == 0 && c.Refused(null, "3") == "3", "clear empties; a null key passes was");
+    }
+
+    // S25-P4/P5: the host's rule for a client's close of a level message (seen, host closes, the player's baseline, host closed it)
+    static void LevelMessageCloses() {
+        var V = typeof(MessageCloses.Verdict);
+        Check(MessageCloses.Judge(0, 0, 0, false) == MessageCloses.Verdict.Take, "first showing, nothing closed yet: taken");
+        Check(MessageCloses.Judge(0, 1, 0, false) == MessageCloses.Verdict.Stale, "seen 0 (none) under host close 1 and no baseline: a close of the earlier showing, ignored");
+        Check(MessageCloses.Judge(0, 1, 1, true) == MessageCloses.Verdict.Resend, "player loaded after close 1 and the host has it closed: decision sent again");
+        Check(MessageCloses.Judge(0, 1, 1, false) == MessageCloses.Verdict.Take, "loaded after close 1 and the host shows it again: taken");
+        Check(MessageCloses.Judge(1, 1, 0, true) == MessageCloses.Verdict.Later, "saw close 1 and closes again while the host has it closed: a newer showing, later");
+        Check(MessageCloses.Judge(1, 1, 0, false) == MessageCloses.Verdict.Take, "saw close 1, host shows it again: taken");
+        Check(MessageCloses.Judge(1, 2, 1, false) == MessageCloses.Verdict.Stale, "baseline older than the host's last close: still stale");
+        Check(MessageCloses.IsRepeat(2, 2) && !MessageCloses.IsRepeat(2, 1) && !MessageCloses.IsRepeat(2, -1) && !MessageCloses.IsRepeat(0, 0), "client: a resent decision it already had is a repeat; unnumbered never");
+        var b = new System.Collections.Generic.Dictionary<string, int> { { "k", 3 } };
+        Check(MessageCloses.BaselineOf(b, "k") == 3 && MessageCloses.BaselineOf(b, "x") == 0 && MessageCloses.BaselineOf(null, "k") == 0, "baseline lookup");
+        Check(V.IsEnum, "verdict enum");
     }
 
     static void Holds() {
