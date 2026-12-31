@@ -20,6 +20,7 @@ namespace TpmCoop
     {
         static void Prefix()
         {
+            try { BuildNet.NewLevel("level exit"); } catch (Exception ex) { CoopPlugin.Error("level exit: deferred work", ex); }   // Batch 26b
             try
             {
                 var dir = ManagedEntityDirectory._lookupLevel;

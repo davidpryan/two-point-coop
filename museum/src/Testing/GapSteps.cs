@@ -258,6 +258,19 @@ namespace TpmCoop.Testing
                     st.Qualifications.Increase(st, new QualificationDefinitionID(q.Definition.ID), (float)c.Line.OptNum("xp", 100000));
                     return StepResult.Pass("staff " + GameIds.HostId(st) + " " + q.Definition.name + " level " + before + " -> " + StaffSync.QualLevel(q, 0));
                 }
+                case "staff-xp-local":   // client: its own Qualifications.Increase must be skipped (batch 26c), level and XP unchanged
+                {
+                    var st = GameIds.Staff(Sys.L(Resolve(c.Line.Arg(1, "$staff")) ?? "0"));
+                    if (st == null || st.Qualifications == null) return StepResult.Fail("no staff member " + c.Line.Arg(1, "$staff"));
+                    var q = st.Qualifications.Specialisation;
+                    if (q == null || q.Definition == null) return StepResult.Skip("staff " + GameIds.HostId(st) + " has no specialisation");
+                    int before = StaffSync.QualLevel(q, 0); float xpBefore = q.XP != null ? q.XP.TotalXP : 0f;
+                    st.Qualifications.Increase(st, new QualificationDefinitionID(q.Definition.ID), (float)c.Line.OptNum("xp", 100000));
+                    int after = StaffSync.QualLevel(q, 0); float xpAfter = q.XP != null ? q.XP.TotalXP : 0f;
+                    string what2 = "staff " + GameIds.HostId(st) + " level " + before + " -> " + after + ", xp " + xpBefore + " -> " + xpAfter;
+                    if (!Runner.IsClient) return StepResult.Skip("not a client (" + what2 + ")");
+                    return after == before && xpAfter <= xpBefore + 0.001f ? StepResult.Pass("blocked: " + what2) : StepResult.Fail("client gained XP itself: " + what2);
+                }
                 case "research":   // finish every active research project (ResearchManager.Contribute, the research room's own call)
                 {
                     var rm = ResearchManager.Instance; if (rm == null) return StepResult.Fail("no ResearchManager");

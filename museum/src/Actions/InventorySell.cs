@@ -67,6 +67,11 @@ namespace TpmCoop
             var inv = Inventory.Instance;
             if (inv == null) { refuse = "no storage here"; return false; }
             var e = me.Entity;
+            if (!replay && !Stored(inv, me))
+            {
+                // the other player placed it from storage meanwhile: selling it now would pay and remove an exhibit in the museum
+                refuse = "that item is no longer in storage"; return false;
+            }
             if (rel)
             {
                 var ev = new TPS.Game.GameEvent.WildlifeAnimal.ReleasedAnimal();
@@ -77,6 +82,20 @@ namespace TpmCoop
             else if (!replay) AddMoney(price);
             inv.RemoveExhibit(e);
             return true;
+        }
+
+        /// <summary>Still in storage: listed in ReturnedEntities, or at least not placed in the world [guess: a stored exhibit is
+        /// removed from the world while it sits in storage].</summary>
+        static bool Stored(Inventory inv, ManagedEntity me)
+        {
+            try
+            {
+                var set = inv.ReturnedEntities;
+                if (set != null && set.Contains(me.Entity)) return true;
+                var it = me.TryCast<GameItemInstance>();
+                return it == null || !it.AddedToWorld;
+            }
+            catch (Exception) { return true; }
         }
 
         static bool ApplyCash(PlayerAction a, bool replay, out string refuse)

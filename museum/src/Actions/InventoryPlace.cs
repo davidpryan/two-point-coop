@@ -60,6 +60,9 @@ namespace TpmCoop
         // local item id -> the record it was made from (cursor items only live a short while)
         static readonly Dictionary<long, Rec> _made = new Dictionary<long, Rec>();
 
+        /// <summary>Level load: local ids start over, so an old record could describe a new item with the same id.</summary>
+        internal static void Reset() { _made.Clear(); }
+
         static Inventory Inv { get { try { return Inventory.Instance; } catch (Exception) { return null; } } }
 
         /// <summary>Placing copy: add what identifies the stored object to a MoveItem inv=1.</summary>

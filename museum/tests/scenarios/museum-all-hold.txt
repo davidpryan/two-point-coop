@@ -1,0 +1,18 @@
+# museum-all without the ending, then HOLD: the copies stay open after every suite has run, so failed scenarios can be
+# rerun at once (scenario edits need no relaunch) and the session-ending part is queued last. Run with:
+#   museum\scripts\run-autotest.ps1 -Scenario museum-all-hold -Names A,B -Deploy -Trace -TimeoutMinutes 240
+#   museum\scripts\rerun-failed.ps1                          # queues only the scenarios that failed (a FAIL line names them)
+#   museum\scripts\queue-scenario.ps1 -Scenario museum-all -Section finale    # level.nuke + session-life (ends the session)
+#   museum\scripts\queue-scenario.ps1 -Quit                  # both copies log AUTOTEST DONE and exit; baselines are checked
+# Steps log as "museum-all: <scenario>: ..." (the include tag), barriers as "museum-all/<scenario>/<name>".
+log museum-all-hold starting as %role (%name)
+[host] new-sandbox map=0 mode=0
+[host] wait-until in-level timeout=60
+[client] ensure-career slot=0
+[client] join
+wait-session timeout=600
+barrier joined
+
+include museum-all section=suites
+digest
+hold

@@ -40,7 +40,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("hire.cancel", Sys.H(ApplyCancel));
         }
 
-        internal static void Reset() { _reserved.Clear(); _pending.Clear(); _remoteDrops.Clear(); _hostSal.Clear(); }
+        internal static void Reset() { _reserved.Clear(); _pending.Clear(); _remoteDrops.Clear(); _hostSal.Clear(); TpmCoop.Actions.HireCursorTrace.Aborted.Clear(); }
 
         /// <summary>A spot a person can stand on for the bot's drop: where a guest is now, else where the game spawned the character.</summary>
         internal static unitycore::UnityEngine.Vector3 DropSpot(CursorModePlaceCharacter m)
@@ -315,6 +315,14 @@ namespace TpmCoop
         static void Tick()
         {
             if (_pending.Count == 0) return;
+            // Batch 26b: a raised drop's cursor mode and applicant belong to the level being torn down or reloaded (resync, leave):
+            // never touch them there. The level load clears this list anyway (StaffSync.ResetHires -> Reset).
+            if (!Sys.LevelUp)
+            {
+                CoopPlugin.Say("[coop] hire.place: the level is going away; " + _pending.Count + " waiting drop(s) dropped");
+                _pending.Clear();
+                return;
+            }
             for (int i = _pending.Count - 1; i >= 0; i--)
             {
                 var p = _pending[i];

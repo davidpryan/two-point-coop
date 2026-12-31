@@ -100,7 +100,7 @@ namespace TpmCoop
                 plan.AreaId = GameIds.HostId(main);
                 plan.ParentId = BuildNet.Id(main.ParentFloorArea);
                 plan.FaDef = BuildNet.DefId(main.Definition);
-                if (orig != null) { plan.RoomId = orig.ID; plan.RoomDef = BuildNet.DefId(orig.Definition); }
+                if (orig != null) { plan.RoomId = GameIds.HostId(orig); plan.RoomDef = BuildNet.DefId(orig.Definition); }
                 plan.Lp = main.LocalPosition;
                 plan.Anchor = main.LocalAnchorGrid;
                 plan.Tiles = BuildNet.Tiles(main.TilesSelf);

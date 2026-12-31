@@ -19,7 +19,8 @@ namespace TpmCoop
     /// round robin over every item and staff member (guests are left out: clients only show puppets of them). Key "attr" in
     /// HostState.Extra, base64 of: int count, then per object long hostId, int n, n x (long attributeId, float value), int flags
     /// (1 = ECExhibit buzz/thrill/prestige/views follow, 2 = ECFlammable fire state follows, 4 = ECWildlifeAnimal needs and
-    /// breeding clocks follow; wildlife animals are in the round robin too).
+    /// breeding clocks follow; wildlife animals are in the round robin too; 8 = staff qualifications follow, see
+    /// StaffExtras.WriteQuals: the host's XP, level and training flag, batch 26c).
     /// Client: each value that differs from the local one is set. A full cycle over 400 objects takes about 12 seconds.
     ///
     /// coop.cfg: attr_sync=1 (0 = off), attr_per_tick=8.</summary>
@@ -99,13 +100,17 @@ namespace TpmCoop
                     ECExhibit ex; ECFlammable fl; ECWildlifeAnimal wa;
                     bool hasEx = EM.TryGetComponentData<ECExhibit>(e, out ex), hasFl = EM.TryGetComponentData<ECFlammable>(e, out fl);
                     bool hasWa = EM.TryGetComponentData<ECWildlifeAnimal>(e, out wa);
-                    if (n == 0 && !hasEx && !hasFl && !hasWa) continue;
+                    var st = GameIds.Staff(id);
+                    var quals = st != null ? new Sys.W() : null;
+                    bool hasQ = quals != null && StaffExtras.WriteQuals(quals, st);
+                    if (n == 0 && !hasEx && !hasFl && !hasWa && !hasQ) continue;
                     body.L(id).I(n);
                     for (int i = 0; i < n; i++) body.L(arr[i].AttributeDefID).F(arr[i].Value);
-                    body.I((hasEx ? 1 : 0) | (hasFl ? 2 : 0) | (hasWa ? 4 : 0));
+                    body.I((hasEx ? 1 : 0) | (hasFl ? 2 : 0) | (hasWa ? 4 : 0) | (hasQ ? 8 : 0));
                     if (hasEx) WriteExhibit(body, ex);
                     if (hasFl) WriteFlammable(body, fl);
                     if (hasWa) WriteWildlife(body, wa);
+                    if (hasQ) body.Raw(quals.ToArray());
                     count++;
                 }
                 if (count == 0) return null;
@@ -222,6 +227,7 @@ namespace TpmCoop
                     if ((flags & 1) != 0) ReadExhibit(r, have, e);
                     if ((flags & 2) != 0) ReadFlammable(r, have, e);
                     if ((flags & 4) != 0) ReadWildlife(r, have, e);
+                    if ((flags & 8) != 0) StaffExtras.ReadQuals(r, id);
                 }
             }
             catch (Exception ex) { if (_errors++ < 5) CoopPlugin.Error("attr sync apply", ex); }

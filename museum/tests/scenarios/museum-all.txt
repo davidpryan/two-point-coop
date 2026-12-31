@@ -2,7 +2,9 @@
 # Order: proven scenarios first, newer and riskier ones later (a crash ends the run, so the earlier results stand),
 # session-life last (it leaves and rejoins, then the host leaves). Run with:
 #   museum\scripts\run-autotest.ps1 -Scenario museum-all -Names A,B -Deploy -Trace -TimeoutMinutes 120
-# Each step logs "<scenario>: ..." so a FAIL names its scenario; expect a long run (about an hour).
+# Each step logs "<scenario>: ..." so a FAIL names its scenario; expect a long run (about 30 minutes).
+# The section lines are markers only (dropped when this file runs by itself): museum-all-hold includes "suites" and then
+# holds, and queue-scenario.ps1 -Scenario museum-all -Section finale queues the ending into held copies.
 log museum-all starting as %role (%name)
 [host] new-sandbox map=0 mode=0
 [host] wait-until in-level timeout=60
@@ -11,6 +13,7 @@ log museum-all starting as %role (%name)
 wait-session timeout=600
 barrier joined
 
+section suites
 include coop-two
 include client-actions
 include staff-actions
@@ -31,6 +34,7 @@ include fuzz
 expect-no-resync allow=5
 digest
 
+section finale
 # The demolish-everything tool from the client, then both must agree on an empty museum; session-life rejoins into it.
 barrier nuke-go
 [client] act level.nuke
@@ -39,6 +43,7 @@ wait-seconds 10
 [client] expect-same-digest keys=n.rooms,n.items timeout=90
 expect-no-resync allow=1
 include session-life
+section end
 [client] quit
 [host] wait-seconds 15
 [host] quit

@@ -146,6 +146,17 @@ namespace TpmCoop
             }
         }
 
+        /// <summary>A level is loaded and not being torn down or reloaded (LevelManager: Level set, LoadingLevel false). Deferred work
+        /// (BuildNet.Later, held events, deferred hire drops) that names objects of a level must only run while this holds.</summary>
+        public static bool LevelUp
+        {
+            get
+            {
+                try { var lm = LevelManager.Instance; return lm != null && lm.Level != null && !lm.LoadingLevel; }
+                catch (Exception) { return false; }
+            }
+        }
+
         public static float Now { get { try { return unitycore::UnityEngine.Time.realtimeSinceStartup; } catch (Exception) { return 0f; } } }
 
         // ---- throttled capture for drag controls (sliders): at most one action per key every ThrottleSeconds; the last value
@@ -276,6 +287,7 @@ namespace TpmCoop
             public W D(double v) { _w.Write(v); return this; }
             public W B(bool v) { _w.Write(v); return this; }
             public W S(string v) { _w.Write(v ?? ""); return this; }
+            public W Raw(byte[] v) { if (v != null) _w.Write(v); return this; }
             public byte[] ToArray() { _w.Flush(); return _m.ToArray(); }
         }
 
@@ -337,6 +349,10 @@ namespace TpmCoop
         {
             try { Sys.ResetCounters(); Research.ResetForeign(); StaffSync.ResetHires(); Expeditions.Reset(); Rides.Reset(); DigestCounts.Invalidate(); }
             catch (Exception ex) { CoopPlugin.Error("level load reset", ex); }
+            // Batch 26b: per-level state that pointed at the old level's objects or ids
+            try { GuestSync.OnLevelLoad(); } catch (Exception ex) { CoopPlugin.Error("level load reset (guests)", ex); }
+            try { RaidScope.Reset(); InventoryPlace.Reset(); UiActions.ClosedAt.Clear(); MuseumSystems.ResetCache(); Ui.GameToast.Messages = null; }
+            catch (Exception ex) { CoopPlugin.Error("level load reset (caches)", ex); }
         }
     }
 

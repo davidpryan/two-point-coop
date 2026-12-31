@@ -22,15 +22,17 @@ namespace TpmCoop
     ///   staff.fantasy: staff, stats ("attrId:points,...")              (AssignFantasyStatsPanel.OnConfirmStats) [guess, same way]
     ///   zone.set: zone, name, col, anchor, y, focus, tiles (w,h,base64)   (CursorModeStaffZone.OnDragEnd: whole zone state, idempotent)
     ///   zone.name: zone, name                                          (StaffZonesUI_ZonesListItem.OnAcceptZoneNameChanges)
-    /// Decisions: staff.level (host staff id, qualification id, level)  (CharacterLogic.OnQualificationLevelUp on the host) [IL]
+    /// Decisions: staff.level (host staff id, qualification id, level, training)  (Qualifications.Increase on the host, Lvl_Up) [IL]
     ///
     /// Zone ids: StaffZonesManager numbers zones from its own int counter [IL: GetAndIncrementNextUniqueZoneID]. Host zones keep that
     /// numbering; a zone a CLIENT creates is renumbered at once to ClientZoneBase * player + n, so two players' new zones never share
     /// an id and every copy can create it under the same id. Zone edits are drawn locally (the cursor mode is interactive) and the
     /// resulting state is sent at drag end; the host's echo makes every copy equal.
     ///
-    /// XP: every copy runs its own staff work, so XP can differ slightly; the host's level-ups are mirrored (a copy that is behind is
-    /// raised to the host's level) [guess: Qualification.SetLevel + CalculateRank is enough to apply a level].
+    /// XP (batch 26c): host-only. Clients skip their own Qualifications.Increase outside an apply (Lvl_Up); the host's level-ups
+    /// come as staff.level (RaiseTo: SetLevel, slots, rank and the game's QualificationLevelUp event) and its XP, level and training
+    /// flag per qualification ride the AttrSync round robin (flag 8, WriteQuals/ReadQuals), so client bars still move and a lost
+    /// decision is caught up. Levels and XP never go down on a client.
     /// Twitch: viewer staff are generated only by the copy connected to Twitch. Clients never generate them (blocked) and cannot hire
     /// an applicant that is in no shared pool (Staff.cs, Staff_Hire); the host may, and clients then do not get that staff member.</summary>
     public static class StaffExtras
@@ -117,34 +119,153 @@ namespace TpmCoop
 
         // ================================================================ levels and fantasy stats
 
-        internal static void EmitLevel(StaffInstance s, QualificationDefinition q, int level)
+        internal static void EmitLevel(StaffInstance s, Qualification q, int level)
         {
-            if (!DecisionHub.HostLive || s == null || q == null) return;
+            if (!DecisionHub.HostLive || s == null || q == null || q.Definition == null) return;
             long id = GameIds.HostId(s);
-            DecisionHub.Emit("staff.level", Sys.S(id), new Sys.W().L(id).L(GameIds.DefId(q)).I(level).ToArray());
+            bool training = false;
+            try { training = q.IsTraining; } catch (Exception) { }
+            DecisionHub.Emit("staff.level", Sys.S(id), new Sys.W().L(id).L(GameIds.DefId(q.Definition)).I(level).B(training).ToArray());
         }
 
         static void OnLevel(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
             long staff = r.L(), qual = r.L(); int level = r.I();
+            bool training = r.More ? r.B() : true;
             var s = GameIds.Staff(staff);
             if (s == null || s.Qualifications == null) { CoopPlugin.Say("[coop] staff.level: staff " + staff + " not here"); return; }
             Qualification q;
             if (!s.Qualifications.TryGet(new QualificationDefinitionID(qual), out q) || q == null)
             {
+                // the AttrSync snapshot raises it later, once the qualification exists here (a TrainStaff replay still on its way)
                 CoopPlugin.Say("[coop] staff.level: staff " + staff + " has no qualification " + qual + " here");
                 return;
             }
-            int mine = 0;
-            mine = StaffSync.QualLevel(q, 0);
-            if (mine >= level) return;
+            RaiseTo(s, q, level, "host");
+            if (!training) EndTraining(s, q, staff);
+        }
+
+        static int _blocked;
+        static float _blockedSaidAt = -1000f;
+
+        /// <summary>Lvl_Up skipped a client's own Qualifications.Increase. Logged once a minute with the running count.</summary>
+        internal static void NoteBlocked()
+        {
+            _blocked++;
+            if (Sys.Now - _blockedSaidAt < 60f) return;
+            _blockedSaidAt = Sys.Now;
+            CoopPlugin.Say("[coop] staff XP: " + _blocked + " local XP gains skipped on this client so far (the host's XP is kept)");
+        }
+
+        /// <summary>Client: raise a qualification to the host's level the way the game's own level-up does: SetLevel, slots and rank
+        /// (what Qualifications.Increase does around the event [xref]), then the QualificationLevelUp event so
+        /// CharacterLogic.OnQualificationLevelUp adds the level's modifiers and perk slots and works out the desired salary [xref
+        /// callees]. Never lowers a level: the host state snapshot can arrive after a newer staff.level decision.</summary>
+        internal static bool RaiseTo(StaffInstance s, Qualification q, int level, string why)
+        {
+            if (s == null || q == null) return false;
+            int mine = StaffSync.QualLevel(q, 0);
+            if (mine >= level || level > 20) return false;
+            int rankBefore = 0, slotsBefore = 0;
+            try { rankBefore = s.Rank; slotsBefore = s.Qualifications != null ? s.Qualifications.NumSlots : 0; } catch (Exception) { }
             using (Sys.Scope())
             {
                 q.SetLevel(level);
+                try { if (s.Qualifications != null) s.Qualifications.CalculateNumSlots(); } catch (Exception ex) { CoopPlugin.Error("staff level: slots", ex); }
                 s.CalculateRank();
+                try
+                {
+                    var e = new TPS.Game.GameEvent.Staff.QualificationLevelUp();
+                    e.Staff = s; e.Qualification = q.Definition; e.PrevLevel = mine; e.Level = level; e.Rank = s.Rank;
+                    e.RankLevelUp = s.Rank > rankBefore;
+                    e.NewSlot = s.Qualifications != null && s.Qualifications.NumSlots > slotsBefore;
+                    GameEv.RaiseImmediate(e);   // now, inside the scope: the listener's own calls are not player actions
+                }
+                catch (Exception ex) { CoopPlugin.Error("staff level: level-up event", ex); }
             }
-            CoopPlugin.Say("[coop] staff " + staff + " qualification " + qual + ": level " + mine + " -> " + level + " (host)");
+            CoopPlugin.Say("[coop] staff " + GameIds.HostId(s) + " qualification " + (q.Definition != null ? q.Definition.name : "?") + ": level " + mine + " -> " + level + " (" + why + ")");
+            return true;
+        }
+
+        /// <summary>Client: the host's qualification is no longer in training (its training finished through XP, which clients no
+        /// longer gain themselves). [guess: SetTraining(false) is how a finished training qualification looks; the game's own end of
+        /// training is not visible, and its TrainingComplete event is not raised here.]</summary>
+        static void EndTraining(StaffInstance s, Qualification q, long id)
+        {
+            try
+            {
+                if (!q.IsTraining) return;
+                using (Sys.Scope()) q.SetTraining(false);
+                CoopPlugin.Say("[coop] staff " + id + " qualification " + (q.Definition != null ? q.Definition.name : "?") + ": training finished (host)");
+            }
+            catch (Exception ex) { CoopPlugin.Error("staff level: end training", ex); }
+        }
+
+        // ---- the host's XP, carried by AttrSync (flag 8): per staff member, count, then per qualification long defId, int level,
+        // float xp, float totalXp, bool training.
+
+        internal static List<Qualification> AllQuals(StaffInstance s)
+        {
+            var list = new List<Qualification>();
+            var qs = s != null ? s.Qualifications : null;
+            if (qs == null) return list;
+            if (qs.Specialisation != null) list.Add(qs.Specialisation);
+            if (qs._qualifications != null) foreach (var q in qs._qualifications) if (q != null && !list.Contains(q)) list.Add(q);
+            return list;
+        }
+
+        static SpecialisationXPLevel Xp(Qualification q)
+        {
+            try { var x = q != null ? q._xp : null; return x != null ? x.TryCast<SpecialisationXPLevel>() : null; }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Host: write the staff member's qualifications. False (nothing written) when it has none.</summary>
+        internal static bool WriteQuals(Sys.W w, StaffInstance s)
+        {
+            var list = AllQuals(s);
+            var rows = new List<Qualification>();
+            foreach (var q in list) if (q.Definition != null && Xp(q) != null) rows.Add(q);
+            if (rows.Count == 0) return false;
+            w.I(rows.Count);
+            foreach (var q in rows)
+            {
+                var x = Xp(q);
+                bool tr = false; try { tr = q.IsTraining; } catch (Exception) { }
+                w.L(GameIds.DefId(q.Definition)).I(StaffSync.QualLevel(q, 0)).F(x.XP).F(x.TotalXP).B(tr);
+            }
+            return true;
+        }
+
+        static int _xpErrors;
+
+        /// <summary>Client: apply the host's qualification rows (always reads them all, so the stream stays aligned). Levels only go
+        /// up (RaiseTo); within the same level XP only moves forward (a late snapshot must not pull a bar back); a training the
+        /// host finished is ended.</summary>
+        internal static void ReadQuals(Sys.R r, long id)
+        {
+            int n = r.I();
+            var s = GameIds.Staff(id);
+            for (int i = 0; i < n; i++)
+            {
+                long def = r.L(); int level = r.I(); float xp = r.F(), total = r.F(); bool training = r.B();
+                if (s == null || s.Qualifications == null) continue;
+                try
+                {
+                    Qualification q;
+                    if (!s.Qualifications.TryGet(new QualificationDefinitionID(def), out q) || q == null) continue;
+                    if (RaiseTo(s, q, level, "host xp")) { }
+                    if (StaffSync.QualLevel(q, 0) == level)
+                    {
+                        var x = Xp(q);
+                        // [guess] the wrapper points at the boxed struct inside Qualification._xp, so the fields change in place
+                        if (x != null && total > x.TotalXP + 0.001f) { x._XP_k__BackingField = xp; x._TotalXP_k__BackingField = total; }
+                    }
+                    if (!training) EndTraining(s, q, id);
+                }
+                catch (Exception ex) { if (_xpErrors++ < 5) CoopPlugin.Error("staff xp apply", ex); }
+            }
         }
 
         internal static string StatsCsv(Il2Gen.Dictionary<GenericAttributeDefinitionID, int> d)
@@ -338,16 +459,25 @@ namespace TpmCoop
     // ---- levels: the host's level-ups are mirrored
 
     /// <summary>Qualifications.Increase raises QualificationLevelUp when a level is reached [asm]; the listener
-    /// (CharacterLogic.OnQualificationLevelUp) takes a ref-struct event, which breaks a native hook, so the level is compared here.</summary>
+    /// (CharacterLogic.OnQualificationLevelUp) takes a ref-struct event, which breaks a native hook, so the level is compared here.
+    /// Every XP source goes through Increase [xref, 13 callers: StaffJobInstance.ModifyXP (job XP), the analysis and vet room jobs,
+    /// ActiveWorkshopProject.Update / WorkshopManager.UpdateActiveProjects, ExpeditionManager.AwardExpertXP, ExpeditionImpact_StaffXP,
+    /// ExpeditionReward_ExpertXP.Claim, TwitchEvent_StaffXPBoost, CharacterModifier_XP], so blocking it on clients makes XP and
+    /// levels host-only. A replayed action (MuseumBridge.Applying, e.g. a client's expedition reward claim) still runs it, as the
+    /// host did.</summary>
     [HarmonyPatch(typeof(Qualifications), nameof(Qualifications.Increase))]
     static class Lvl_Up
     {
-        static void Prefix(Qualifications __instance, QualificationDefinitionID qualificationDefinition, out int __state)
+        static bool Prefix(Qualifications __instance, QualificationDefinitionID qualificationDefinition, out int __state)
         {
             __state = -1;
-            if (!DecisionHub.HostLive) return;
+            // client, live, not applying the host's action: XP is the host's (job XP, workshop projects, Twitch boosts, expedition
+            // XP on the client's own clock). The host's staff.level decisions and the AttrSync qualification snapshot carry it.
+            if (DecisionHub.BlockLocal) { StaffExtras.NoteBlocked(); return false; }
+            if (!DecisionHub.HostLive) return true;
             try { Qualification q; if (__instance.TryGet(qualificationDefinition, out q) && q != null && q.XP != null) __state = StaffSync.QualLevel(q, 0); }
             catch (Exception) { }
+            return true;
         }
         static void Postfix(Qualifications __instance, StaffInstance staff, QualificationDefinitionID qualificationDefinition, int __state)
         {
@@ -357,7 +487,7 @@ namespace TpmCoop
                 Qualification q;
                 if (!__instance.TryGet(qualificationDefinition, out q) || q == null || q.XP == null) return;
                 int now = StaffSync.QualLevel(q, 0);
-                if (now > __state) StaffExtras.EmitLevel(staff, q.Definition, now);
+                if (now > __state) StaffExtras.EmitLevel(staff, q, now);
             }
             catch (Exception ex) { CoopPlugin.Error("level up", ex); }
         }

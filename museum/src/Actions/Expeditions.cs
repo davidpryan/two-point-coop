@@ -77,6 +77,9 @@ namespace TpmCoop
         static void RunQueued()
         {
             if (_queued.Count == 0) return;
+            // Batch 26b: during a load (resync, join, leave) ClientLive and HostLive are both false, which used to fall through to
+            // "the session ended" and raise the old level's stashed Complete event into the teardown. Wait; the load clears the queue.
+            if (!Sys.LevelUp) return;
             for (int i = 0; i < _queued.Count; i++)
             {
                 var q = _queued[i];
