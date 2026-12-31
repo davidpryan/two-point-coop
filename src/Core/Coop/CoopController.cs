@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using TwoPointCoop.Core.Net;
 
 namespace TwoPointCoop.Core.Coop
@@ -95,43 +94,6 @@ namespace TwoPointCoop.Core.Coop
                 case CoopMode.Join: return Link == LinkKind.Steam ? "Joining Steam lobby " + P2PTransport.LobbyCode(Lobby) : "Joining " + Address + ":" + Port;
                 default: return "Solo";
             }
-        }
-    }
-
-    /// <summary>Parses what a player types into a Join box.</summary>
-    public static class AddressParser
-    {
-        public static bool TryParse(string text, int defaultPort, out string host, out int port, out string error)
-        {
-            host = ""; port = defaultPort; error = null;
-            string t = (text ?? "").Trim();
-            if (t.Length == 0) { error = "Type the host's address (like 192.168.1.20 or 100.64.0.5:7777)."; return false; }
-            string portText = null;
-            if (t[0] == '[')   // [::1]:7777
-            {
-                int close = t.IndexOf(']');
-                if (close < 0) { error = "Missing ']' in the address."; return false; }
-                host = t.Substring(1, close - 1);
-                string rest = t.Substring(close + 1);
-                if (rest.Length > 0) { if (rest[0] != ':') { error = "Unexpected text after ']'."; return false; } portText = rest.Substring(1); }
-            }
-            else
-            {
-                int colon = t.LastIndexOf(':');
-                bool v6 = colon >= 0 && t.IndexOf(':') != colon;   // several colons and no brackets: a bare IPv6 address, no port
-                if (colon >= 0 && !v6) { host = t.Substring(0, colon); portText = t.Substring(colon + 1); }
-                else host = t;
-            }
-            host = host.Trim();
-            if (host.Length == 0 || host.IndexOf(' ') >= 0) { error = "That does not look like an address."; return false; }
-            if (portText != null)
-            {
-                int p;
-                if (!int.TryParse(portText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out p) || !CoopController.ValidPort(p)) { error = "Port must be a number from 1 to 65535."; return false; }
-                port = p;
-            }
-            else if (!CoopController.ValidPort(port)) { error = "Port must be a number from 1 to 65535."; return false; }
-            return true;
         }
     }
 }

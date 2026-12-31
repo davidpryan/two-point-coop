@@ -13,6 +13,8 @@ namespace TwoPointCoop.Core.Coop
         /// can tell a namesake on another computer (a new player) from this copy reconnecting (which replaces its old connection).</summary>
         public string RunId = ProcessRunId;
         public static readonly string ProcessRunId = Guid.NewGuid().ToString("N").Substring(0, 12);
+        /// <summary>Client: this installation's random id (InstallId.LoadOrCreate), so a host that removed this player knows them after a restart. "" = none.</summary>
+        public string InstallId = "";
         public string ModVersion = "0.1.0";
         public string Os = "";
         /// <summary>Host + clients. The plan targets 4.</summary>
@@ -55,6 +57,13 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>A client whose link has more than this waiting to be sent (it is not reading, or cannot keep up) is dropped. 0 = never.</summary>
         public long MaxBacklogBytes = 8L * 1024 * 1024;
         public bool AllowOtherModVersion;
+        /// <summary>What a level is called in messages for players ("hospital", "museum").</summary>
+        public string Place = "hospital";
+        /// <summary>The game's own rule for which permission an action needs; null = Permissions.CategoryOf by kind. A game that sends most
+        /// actions as ActionKind.GameSpecific must give one, or the permission switches would not hold those back.</summary>
+        public Func<PlayerAction, PermCategory> CategoryOf;
+        /// <summary>The game's words for a permission ("build, edit or sell ..."), for refusals; null = Permissions.Describe.</summary>
+        public Func<PermCategory, string> DescribeCategory;
         /// <summary>Decision domains sent at once even while the host applies an action. Every other decision made inside an apply goes out right
         /// after that action (the order the host lived through). For decisions the action itself depends on, such as a number the host gives an
         /// existing object that the action then carries (Hospital: "roomid").</summary>

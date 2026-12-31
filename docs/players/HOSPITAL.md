@@ -8,28 +8,29 @@ Mod version: see [CHANGELOG.md](../../CHANGELOG.md). Problems: [TROUBLESHOOTING.
 
 - **Their own copy of Two Point Hospital on Steam, game version 1.30.0.** The mod refuses to start on other versions (see [Troubleshooting](TROUBLESHOOTING.md#the-mod-says-refused-game-is-not-a-tested-version)).
 - **The same DLC as the host.** If the host has a DLC turned on and you do not (or the other way round), the host turns you away and says which one.
-- **Unity Mod Manager** (once per computer).
+- **Unity Mod Manager** (once per computer; the installer helps you get it).
 - **The same co-op mod version as the host**: `TwoPointCoop-<version>-Windows.zip`. Any other version is refused at join.
 - Windows, or a Mac with the experimental Mac package ([below](#on-a-mac-experimental)). The mod has only been run on Windows so far.
 
 ## Install
 
-### 1. Unity Mod Manager (once)
+1. Download `TwoPointCoop-<version>-Windows.zip`. Right-click it and choose **Extract All...** (do not start anything from inside the zip).
+2. In the new folder, open `TwoPointCoop` and double-click **Install Two Point Co-op**. If Windows warns that it does not know the file, choose **Run** (or **More info**, then **Run anyway**).
+3. It finds the game through Steam, says what it will do, and asks once.
+4. The first time, it needs Unity Mod Manager, the mod loader. If you do not have it yet, the [download page](https://github.com/newman55/unity-mod-manager/releases) opens: click `UnityModManagerInstaller.zip`, leave it in your Downloads folder, and press Enter in the installer's window. (The same program is on [Nexus Mods](https://www.nexusmods.com/site/mods/21), with a free login.)
+5. Start the game from Steam. There is a **Co-op** button on the main menu.
 
-1. Download Unity Mod Manager from [Nexus Mods](https://www.nexusmods.com/site/mods/21) (free login) or the [GitHub page](https://github.com/newman55/unity-mod-manager).
-2. Unzip it anywhere and run `UnityModManager.exe`.
-3. Pick **Two Point Hospital** in the game list. Point it at your game folder (in Steam: right-click the game > Manage > Browse local files).
-4. Keep the suggested install method (Doorstop proxy) and press **Install**.
+The installer only adds files inside the game folder. It does not change the game's own files or your saves, and it stops if another mod loader is there.
 
-Unity Mod Manager only adds files to the game folder; it does not change game files or saves. Steam's "Verify integrity of game files" will not remove it, but a game update may need you to press Install again.
+**Update:** do the same with the new zip. Your settings (`coop.cfg`) stay. The installer tells you the old and the new version.
 
-### 2. The co-op mod
+**Uninstall:** double-click **Uninstall Two Point Co-op** (in the unzipped folder, or in `Mods\TwoPointCoop` in the game folder). It removes only what the installer added. Your saves and `coop.cfg` stay, and so does Unity Mod Manager if you have other mods.
 
-1. In Unity Mod Manager, open the **Mods** tab and drag `TwoPointCoop-<version>-Windows.zip` onto it (or press Install Mod and pick the zip).
-   By hand instead: unzip it into `<game folder>\Mods\`, so that you end up with `Mods\TwoPointCoop\TwoPointCoop.dll` and `Mods\TwoPointCoop\Info.json`.
-2. Start the game. In the Unity Mod Manager window (Ctrl+F10 in game) the mod shows a green light and "Status: ...". If it says REFUSED, see Troubleshooting.
+**After a game update** the mod may stop loading. Run the installer again.
 
-To update, install the new zip the same way; it replaces the old one. To uninstall, remove it in the Mods tab (or delete `Mods\TwoPointCoop`).
+### By hand, or with Unity Mod Manager's own window
+
+Unity Mod Manager's own window (`UnityModManager.exe`) also lists Two Point Hospital, so you can install the loader there with its **DoorstopProxy** method and press **Install**, then drag the co-op zip onto its **Mods** tab. That way is not tested with this mod: it starts mods a little later than our installer sets it up, and all our testing used our installer's setup. If the mod does not load, press Uninstall there and use the double-click installer. The setup it writes is in [PLAYING.md](../PLAYING.md#by-hand).
 
 ### On a Mac (experimental)
 
@@ -49,14 +50,16 @@ Press **F8** in game (or click **Co-op** at the top right of the main menu) to o
 
 1. Load a save or start a hospital.
 2. Press **Host this game**. The window shows who has joined, their ping, and whether they are still loading.
-3. Tell your friends your address (see "Connecting over the internet" below). The default port is **7777** (TCP).
+3. Friends on your network find your game by themselves. For the others, press **Copy** next to the right address in the window and send it to them (see "Connecting over the internet" below). The default port is **7777** (TCP).
+4. While someone joins, the status line says how far they are ("Bob is getting your hospital (43%)").
 
 You can also press Host at the main menu; hosting starts as soon as a hospital is loaded. The game pauses while someone is loading in and carries on when they are ready. Saving works as normal and only happens on your computer.
 
 ### Join
 
-1. At the main menu or in any game, type the host's address in the window, such as `192.168.1.20`, or `100.64.0.5:7780` for another port.
-2. Press **Join**. The host's hospital is sent to you and loaded. "Joined the host's game" means it worked.
+1. At the main menu or in any game, open the window and pick the host under **Games on your network** or **Joined before** (your last 5 hosts), and press **Join** there.
+   Or give the address: copy what the host sent you and press **Paste**. A whole line such as "Players can join at 203.0.113.7:7777" is fine. You can also type it, such as `192.168.1.20`, or `100.64.0.5:7780` for another port. Then press **Join**.
+2. The host's hospital is sent to you: a bar shows how much has arrived, the speed and the time left. Then it loads. "Joined the host's game" means it worked.
 3. **Leave** takes you back to the main menu.
 
 Your own saves are never touched. Nothing you do in the host's hospital is saved on your computer; the hospital lives in the host's save.
@@ -65,7 +68,11 @@ Your own saves are never touched. Nothing you do in the host's hospital is saved
 
 - Everything you do is a request to the host. If the host refuses (not enough money, a room in the way...), a red notice explains why and nothing changes.
 - Only one player edits a room at a time.
-- Other players' cursors show as coloured markers with their names.
+- Other players' cursors show as coloured markers with their names. If a player is out of view, an arrow at the edge of the screen points to them.
+- The player list in the F8 window (or hold **Tab**) shows what each player is doing, such as "editing the GP's Office" or "away". **Go to** moves your camera to a player.
+- Press **G** to ping the spot under your cursor. When someone else pings, press **H** to look there. (If the game already uses H, the window shows the key to press instead.)
+- You can hide the other players' cursors, the chat, or the "who did what" lines with the tick boxes in the F8 window.
+- The host can remove a player: press **Remove** next to their name, then **Sure?**. They cannot join again until the host presses **Allow back** or stops hosting.
 - Notices tell you when someone joins, leaves, or when the game resyncs (it reloads the host's hospital to fix a difference; that is normal and takes a few seconds).
 - If the host stops hosting, a banner says so and offers **Return to the main menu**. If the connection drops or the host's game crashes, the mod tries to reconnect by itself (5 times by default) before showing the banner.
 - When the host changes level, everyone follows; the game pauses with a banner until the host is back.
@@ -83,7 +90,7 @@ The joining players must be able to reach the host's port 7777 (TCP). The host's
 
 ## Settings file (optional)
 
-The window saves your name, last address and port to `coop.cfg` in the game folder (next to `TPH.exe`). The zip carries a documented template `TwoPointCoop\coop.cfg` (only the settings a player needs: port, hotkey, reconnects, how long the host waits for a slow loader); copy it next to `TPH.exe` if you want to change those. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
+The window saves your name, last address, port, password and the last 5 hosts you joined to `coop.cfg` in the game folder (next to `TPH.exe`). The installer puts a copy there with every setting a player needs explained (port, hotkey, reconnects, the list of games on your network, how long the host waits for a slow loader). If you installed by hand, copy it from `Mods\TwoPointCoop\coop.cfg`. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
 
 ## Reporting a bug
 

@@ -4,7 +4,8 @@
 #   tools/package.sh hospital [dir]   dir holds TwoPointCoop.dll (default bin/, what tools/build-mod.sh writes)
 #       -> dist/TwoPointCoop-<v>-Windows.zip     (the name the host's "update your mod" message tells players to get)
 #          TwoPointCoop/TwoPointCoop.dll, TwoPointCoop/Info.json, TwoPointCoop/coop.cfg (documented template, player keys only),
-#          TwoPointCoop/README-PLAYERS.txt. Install it with Unity Mod Manager's "Install Mod" (the zip has the mod folder as its
+#          TwoPointCoop/README-PLAYERS.txt, the double-click installer (TwoPointCoop/Install Two Point Co-op.cmd, Uninstall ...,
+#          TwoPointCoop/installer/). Also installs with Unity Mod Manager's "Install Mod" (the zip has the mod folder as its
 #          top level) or unzip into <game>\Mods\. No game files, no test flags, no 0Harmony.dll (UMM ships Harmony 2.x itself).
 #
 #   tools/package.sh mac <BepInEx_macos_universal_5.4.23.5.zip> [dir] [<BepInEx-Museum-macos-x64.zip> <museum dir>]
@@ -16,8 +17,9 @@
 #
 #   tools/package.sh museum <dir>     dir holds TpmCoop.dll and TpmCoopPreloadFix.dll (dotnet build -c Release output)
 #       -> dist/TwoPointMuseumCoop-<v>-Windows.zip
-#          BepInEx/plugins/TpmCoop/TpmCoop.dll, BepInEx/patchers/TpmCoopPreloadFix.dll, coop.cfg.example, README-coop.txt
-#          Unzip into the game folder (next to TPM.exe), over a working BepInEx 6 IL2CPP install.
+#          BepInEx/plugins/TpmCoop/TpmCoop.dll, BepInEx/patchers/TpmCoopPreloadFix.dll, coop.cfg.example, README-coop.txt,
+#          and the double-click installer (Install Two Point Co-op.cmd, Uninstall ..., installer/).
+#          Or unzip by hand into the game folder (next to TPM.exe), over a working BepInEx 6 IL2CPP install.
 #
 #   tools/package.sh campus <dir>     dir holds TpcCoop.dll (dotnet build campus/src/TpcCoop.csproj -c Release output)
 #       -> dist/TwoPointCampusCoop-<v>-Windows.zip   (preview: joining is refused until the game's names are confirmed)
@@ -32,6 +34,14 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 need() { [ -f "$1" ] || { echo "package.sh: missing $1" >&2; exit 1; }; }
 stamp() { sed -e "s/@VERSION@/$VER/g" -e "s/@DATE@/$(date -u +%Y-%m-%d)/g" "$1" > "$2"; }
 
+# The double-click installer and what it runs. cmd.exe needs Windows line endings, whatever the checkout has.
+windows_installer() {   # <folder of the .cmd files> <the game's install script>
+  local f; mkdir -p "$1/installer"
+  for f in Install Uninstall; do tr -d '\r' < "$ROOT/packaging/windows/$f Two Point Co-op.cmd" | sed 's/$/\r/' > "$1/$f Two Point Co-op.cmd"; done
+  for f in setup.ps1 install-common.ps1 "$2"; do cp "$ROOT/tools/windows/$f" "$1/installer/"; done
+  echo "$VER" > "$1/installer/version.txt"
+}
+
 case "$WHAT" in
   hospital)
     SRC="${2:-$ROOT/bin}"; VER="$("$ROOT/tools/version.sh" hospital)"
@@ -41,6 +51,8 @@ case "$WHAT" in
     cp "$ROOT/Info.json" "$M/Info.json"     # always the repo's, so the zip and the DLL's version agree with version.sh
     cp "$ROOT/packaging/hospital/coop.cfg" "$M/coop.cfg"
     stamp "$ROOT/packaging/hospital/README-PLAYERS.txt" "$M/README-PLAYERS.txt"
+    # Inside TwoPointCoop/, not next to it: Unity Mod Manager's "Install Mod" fails to update from a zip with files at its top level.
+    windows_installer "$M" install-player.ps1
     # Safety net: nothing that belongs to tests, the game or Unity Mod Manager may ship, and the cfg stays player-facing.
     bad="$(find "$STAGE" -type f \( -iname '*.flag' -o -iname '0Harmony*.dll' -o -iname 'UnityModManager*' -o -iname 'Assembly-CSharp*' -o -iname '*.log' -o -iname 'winhttp*' \))"
     [ -z "$bad" ] || { echo "package.sh: refusing to package forbidden files: $bad" >&2; exit 1; }
@@ -95,7 +107,7 @@ case "$WHAT" in
     cp "$SRC/TpmCoopPreloadFix.dll" "$STAGE/BepInEx/patchers/"
     cp "$ROOT/packaging/museum/coop.cfg.example" "$STAGE/"
     stamp "$ROOT/packaging/museum/README.txt" "$STAGE/README-coop.txt"
-    mkdir -p "$STAGE/tools"; cp "$ROOT/tools/windows/install-bepinex-player.ps1" "$STAGE/tools/"
+    windows_installer "$STAGE" install-bepinex-player.ps1
     ZIP="TwoPointMuseumCoop-$VER-Windows.zip" ;;
   campus)
     SRC="${2:?usage: package.sh campus <dir with TpcCoop.dll>}"; VER="$("$ROOT/tools/version.sh" campus)"

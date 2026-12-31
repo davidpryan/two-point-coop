@@ -19,14 +19,16 @@ namespace TwoPointCoop.Mod
         /// <summary>Who did what (applied actions of every player) and the chat log; filled by CoopRunner, drawn here.</summary>
         public static readonly ActivityFeed Feed = new ActivityFeed();
         public static readonly ChatLog Chat = new ChatLog();
-        static bool _showFeed = true, _showChat = true;
         static bool _chatOpen, _focusChat; static string _chatText = ""; static int _chatOpenFrame = -10;
         static int _lastPerms = (int)PermCategory.All;
         static Rect _rect = new Rect(40, 60, 400, 10);
         static bool _open;
-        static KeyCode _key = KeyCode.F8, _pingKey = KeyCode.G;
+        static KeyCode _key = KeyCode.F8, _pingKey = KeyCode.G, _jumpKey = KeyCode.None;
         /// <summary>Live ping markers (every player, ourselves included); drawn by Overlay.</summary>
         public static readonly PingBoard Pings = new PingBoard();
+        static readonly PingNotes _pingNotes = new PingNotes();
+        static readonly ConfirmClick _removeClick = new ConfirmClick();
+        static bool _keysChecked;   // the look key was checked against the game's own keys (once per session)
         static Vector3 _lastWorld; static bool _haveWorld;   // the last world point under the pointer while it was NOT over the window (the Ping button uses it)
         string _nameText, _ipText, _portText, _codeText = "", _pwText = "";
         int _linkSel;                               // 0 = TCP (LAN / VPN), 1 = Steam
@@ -34,6 +36,13 @@ namespace TwoPointCoop.Mod
         List<KeyValuePair<ulong, string>> _friends = new List<KeyValuePair<ulong, string>>();
         Vector2 _scroll;
         string _saveNote = "";
+        // what the join and host parts list; replaced only in a Layout pass (WatchLinks), so both passes draw the same rows
+        List<LanGame> _games = new List<LanGame>();
+        List<string> _recent = new List<string>();
+        List<KeyValuePair<string, string>> _shares = new List<KeyValuePair<string, string>>();
+        bool _searching; int _rowsShown = -1;
+        Vector2 _gamesScroll;
+        static GUIStyle _plainStyle, _barStyle;
         float _scale = 1f;
         int _errorCount;
         // Clicks that change what the window draws (host, join, leave, the link toolbar, the friends list, F8) wait for the next Layout
@@ -43,7 +52,8 @@ namespace TwoPointCoop.Mod
         void Later(Action a) { _later.Add(a); }
         // built once on first use (OnGUI runs several times a frame; a new GUIStyle per call was garbage every frame). No rich text:
         // player names and chat lines are other people's text, "<size=400>" must stay text.
-        static GUIStyle _feedStyle, _chatStyle, _overlayStyle, _badgeStyle, _toastStyle;
+        static GUIStyle _feedStyle, _chatStyle, _overlayStyle, _badgeStyle, _toastStyle, _nameStyle;
+        static GUIStyle NameStyle { get { return _nameStyle ?? (_nameStyle = new GUIStyle(GUI.skin.label) { richText = false, wordWrap = true }); } }
         static GUIStyle MakeStyle(TextAnchor a, int fontSize)
         {
             var st = new GUIStyle(GUI.skin.label) { alignment = a, wordWrap = false, richText = false };
@@ -78,6 +88,49 @@ namespace TwoPointCoop.Mod
         public static void PingIn(int from, string name, float x, float y, float z)
         {
             try { Pings.Add(from, string.IsNullOrEmpty(name) ? "player " + from : name, x, y, z, Time.realtimeSinceStartup); } catch (Exception) { }
+            try
+            {
+                var s = CoopRunner.Session;
+                string line = _pingNotes.Add(from, s == null ? -1 : s.LocalIndex, name, x, y, z, Time.realtimeSinceStartup, _jumpKey == KeyCode.None ? "" : _jumpKey.ToString());
+                if (line == null) return;
+                if (string.IsNullOrEmpty(name)) name = "Player " + (from + 1);
+                if (!Settings.ShowFeed && Settings.ShowChat) ChatIn(-1, "", name + " " + line); else Activity(from, name, line);   // where the player looks
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>The look key: this player's camera goes to the newest ping of another player.</summary>
+        static void DoJump()
+        {
+            var m = _pingNotes.Latest(Time.realtimeSinceStartup);
+            if (m == null) { Toast("No recent ping from another player", ToastKind.Info); return; }
+            GoTo(m.X, m.Y, m.Z);
+        }
+
+        static void GoTo(float x, float y, float z)
+        {
+            if (!LocalView.LookAt(x, y, z)) Toast("The camera cannot move there right now", ToastKind.Warn);
+        }
+
+        /// <summary>Reads jumpkey= and keeps it clear of the game's own keys: the standard H moves to the next free key; a key the player chose stays.</summary>
+        static void PickJumpKey()
+        {
+            _keysChecked = true;
+            string want = Settings.JumpKey ?? "";
+            if (string.Equals(want, "none", StringComparison.OrdinalIgnoreCase)) { _jumpKey = KeyCode.None; return; }
+            KeyCode k;
+            try { k = (KeyCode)Enum.Parse(typeof(KeyCode), want, true); } catch (Exception) { k = KeyCode.H; Log.Write("coop.cfg: bad jumpkey '" + want + "', using H"); }
+            var used = LocalView.GameKeys();
+            if (_pingKey != KeyCode.None && used.Contains(_pingKey)) Log.Write("[coop] the ping key " + _pingKey + " is also a key of the game (pingkey= in coop.cfg changes it)");
+            used.Add(_key); used.Add(_pingKey); used.Add(KeyCode.T);
+            if (used.Contains(k))
+            {
+                KeyCode free = KeyCode.None;
+                if (k == KeyCode.H) foreach (var c in new[] { KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.Y, KeyCode.U, KeyCode.N, KeyCode.M, KeyCode.Home }) if (!used.Contains(c)) { free = c; break; }
+                Log.Write("[coop] the look key " + k + " is already used" + (free == KeyCode.None ? " (jumpkey= in coop.cfg changes it)" : ": using " + free + " instead"));
+                if (free != KeyCode.None) k = free;
+            }
+            _jumpKey = k;
         }
 
         static void DoPing(CoopSession s, Vector3 w)
@@ -86,14 +139,14 @@ namespace TwoPointCoop.Mod
         }
 
         /// <summary>A new session starts or ends: forget the old feed and chat.</summary>
-        public static void ResetSession() { Pings.Clear(); Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
+        public static void ResetSession() { Pings.Clear(); _pingNotes.Clear(); _keysChecked = false; Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
 
         void Init()
         {
             _inited = true;
             _nameText = Settings.PlayerName ?? "";
             _pwText = Settings.Password ?? "";
-            _ipText = Settings.HostIp ?? "";
+            _ipText = Settings.HostIp == "127.0.0.1" ? "" : Settings.HostIp ?? "";   // the setting's default is this computer: nobody to join there
             _portText = Settings.Port.ToString();
             try { _key = (KeyCode)Enum.Parse(typeof(KeyCode), Settings.Hotkey, true); } catch (Exception) { _key = KeyCode.F8; Log.Write("coop.cfg: bad hotkey '" + Settings.Hotkey + "', using F8"); }
             try { _pingKey = string.Equals(Settings.PingKey, "none", StringComparison.OrdinalIgnoreCase) ? KeyCode.None : (KeyCode)Enum.Parse(typeof(KeyCode), Settings.PingKey, true); } catch (Exception) { _pingKey = KeyCode.G; Log.Write("coop.cfg: bad pingkey '" + Settings.PingKey + "', using G"); }
@@ -112,7 +165,7 @@ namespace TwoPointCoop.Mod
                     Event e = Event.current;
                     // clicks from the last event (the window's function runs after this method, when Unity draws the windows) take
                     // effect at the start of the next Layout pass, so the Layout pass and the event after it draw the same controls
-                    if (e.type == EventType.Layout) RunLater();
+                    if (e.type == EventType.Layout) { RunLater(); WatchLinks(); }
                     float w = Screen.width / _scale, h = Screen.height / _scale;
                     var bridge = GameBridge.Instance;
                     bool inLevel = bridge != null && bridge.InLevel;
@@ -122,7 +175,7 @@ namespace TwoPointCoop.Mod
                     if (e.type == EventType.MouseDown && !UiInput.OverWindow()) { GUI.FocusControl(""); if (_chatOpen && Time.frameCount > _chatOpenFrame + 1) _chatOpen = false; }
                     // the chat line only exists while it is drawn: a session that stops being live (resync, level change, left) or a hidden
                     // chat closes it, or Typing stayed true with no field to type in and Esc to leave it (the game's keys were all blocked)
-                    bool chatShown = live && _showChat;
+                    bool chatShown = live && Settings.ShowChat;
                     if (_chatOpen && !chatShown) { _chatOpen = false; _chatText = ""; }
                     if (e.type == EventType.KeyDown && e.keyCode == _key) { Later(() => SetOpen(!_open)); e.Use(); }
                     // not while any IMGUI field has the keyboard (ours, Unity Mod Manager's) or the game edits a text (hospital, staff names)
@@ -133,12 +186,18 @@ namespace TwoPointCoop.Mod
                     if (live && !_open && e.type == EventType.KeyDown && _pingKey != KeyCode.None && e.keyCode == _pingKey && !_chatOpen && !UiInput.Typing
                         && GUIUtility.keyboardControl == 0 && !UiInput.GameEditingText() && !UiInput.OverWindow())
                     { var cm = Game.CursorManager; if (cm != null) { Vector3 wp = cm.WorldPosition; Later(() => DoPing(session, wp)); } }
+                    if (live && !_keysChecked) PickJumpKey();
+                    // the look key: same guards as the ping key; only this player's camera moves
+                    if (live && !_open && e.type == EventType.KeyDown && _jumpKey != KeyCode.None && e.keyCode == _jumpKey && !_chatOpen && !UiInput.Typing
+                        && GUIUtility.keyboardControl == 0 && !UiInput.GameEditingText() && !UiInput.OverWindow())
+                        Later(DoJump);
                     if (live && e.type == EventType.Repaint && !UiInput.OverWindow()) { var cm2 = Game.CursorManager; if (cm2 != null) { _lastWorld = cm2.WorldPosition; _haveWorld = true; } }
                     if (!_open)
                     {
                         var menuBtn = new Rect(w - 150, 10, 140, 30);
                         if (!inLevel) { UiInput.AddRect(menuBtn, _scale); if (GUI.Button(menuBtn, "Co-op (" + _key + ")")) Later(() => SetOpen(true)); }
-                        else if (Settings.Ctl.Active) GUI.Label(new Rect(10, h - 28, 420, 24), "Co-op: " + CoopRunner.Phase + "  (" + _key + ")");
+                        else if (Settings.Ctl.Active) GUI.Label(new Rect(10, h - 28, 700, 24), "Co-op: " + CoopRunner.Phase + "  (" + _key + ")", _chatStyle ?? (_chatStyle = MakeStyle(TextAnchor.MiddleLeft, 13)));
+                        DrawJoinBar(w, h);
                     }
                     else
                     {
@@ -147,14 +206,14 @@ namespace TwoPointCoop.Mod
                         UiInput.AddRect(_rect, _scale);
                     }
                     if (session != null) { WatchPermissions(session); DrawSyncBadge(session, w); } else _lastPerms = (int)PermCategory.All;
-                    if (live && _showFeed) DrawFeed(w);
-                    if (live && _showChat) DrawChat(w, h, session);
+                    if (live && Settings.ShowFeed) DrawFeed(w);
+                    if (live && Settings.ShowChat) DrawChat(w, h, session);
                     DrawToasts(w);
                     LifecycleUi.Draw(w);
                     if (live && !_chatOpen && Input.GetKey(KeyCode.Tab) && !UiInput.Typing && !UiInput.GameEditingText()) DrawPlayersOverlay(w, h, session);
                     // keys belong to the game unless a co-op text field has focus (a window field only while the window is drawn)
                     string focus = GUI.GetNameOfFocusedControl();
-                    UiInput.Typing = (_chatOpen && live && _showChat) || (_open && !string.IsNullOrEmpty(focus) && focus.StartsWith("coop", StringComparison.Ordinal));
+                    UiInput.Typing = (_chatOpen && live && Settings.ShowChat) || (_open && !string.IsNullOrEmpty(focus) && focus.StartsWith("coop", StringComparison.Ordinal));
                 }
                 finally { GUI.matrix = old; }
             }
@@ -263,7 +322,7 @@ namespace TwoPointCoop.Mod
         {
             IList<TwoPointCoop.Core.Coop.PlayerInfo> list;
             try { list = s.Players; } catch (Exception) { return; }
-            float rw = 520, rh = 70 + 26 * list.Count;
+            float rw = 640, rh = 70 + 26 * list.Count;
             var r = new Rect((w - rw) / 2f, h * 0.2f, rw, rh);
             var old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.8f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = old;
@@ -307,22 +366,87 @@ namespace TwoPointCoop.Mod
 
         void DrawToasts(float w)
         {
+            if (Event.current.type != EventType.Repaint) return;   // only draws: no controls, nothing to lay out
             var list = Toasts.Visible(Time.realtimeSinceStartup);
-            float y = 14;
+            if (list.Count == 0) return;
+            float y = 14, max = Mathf.Min(560f, w - 20f);
             Color old = GUI.color;
+            var style = _toastStyle ?? (_toastStyle = MakeStyle(TextAnchor.MiddleCenter, 0));
             foreach (var t in list)
             {
                 Color c = t.Kind == ToastKind.Good ? new Color(0.55f, 1f, 0.6f) : t.Kind == ToastKind.Warn ? new Color(1f, 0.9f, 0.45f) : t.Kind == ToastKind.Error ? new Color(1f, 0.55f, 0.5f) : Color.white;
-                float bw = Mathf.Min(560f, 40f + t.Text.Length * 7.5f);
-                var r = new Rect((w - bw) / 2f, y, bw, 28f);
+                var text = new GUIContent(t.Text);
+                style.wordWrap = false;
+                float bw = Mathf.Min(max, Mathf.Ceil(style.CalcSize(text).x) + 32f);
+                style.wordWrap = true;
+                float bh = Mathf.Max(28f, Mathf.Ceil(style.CalcHeight(text, bw - 24f)) + 8f);
+                var r = new Rect((w - bw) / 2f, y, bw, bh);
                 GUI.color = new Color(0f, 0f, 0f, 0.75f * t.Alpha);
                 GUI.DrawTexture(r, Texture2D.whiteTexture);
                 GUI.color = new Color(c.r, c.g, c.b, t.Alpha);
-                var style = _toastStyle ?? (_toastStyle = MakeStyle(TextAnchor.MiddleCenter, 0));
-                GUI.Label(r, t.Text, style);
-                y += 32f;
+                GUI.Label(new Rect(r.x + 12f, r.y + 4f, bw - 24f, bh - 8f), text, style);
+                y += bh + 4f;
             }
             GUI.color = old;
+        }
+
+        /// <summary>Once per frame, before anything is drawn: the lists of the join and host parts. The search for games on the network
+        /// runs only while the join part is on screen.</summary>
+        void WatchLinks()
+        {
+            try { WatchLinksCore(); }
+            catch (Exception ex) { if (_errorCount++ < 3) Log.Error("coop ui links", ex); }
+        }
+
+        void OnDestroy() { LanLink.StopSearch(); }
+
+        void WatchLinksCore()
+        {
+            var ctl = Settings.Ctl;
+            bool joinPart = _open && !ctl.Active && _linkSel == 0, hostPart = _open && ctl.Mode == CoopMode.Host && ctl.Link == LinkKind.Tcp;
+            if (joinPart)
+            {
+                LanLink.PollSearch(TypedPort());
+                _games = LanLink.Games(); _searching = LanLink.Searching;
+                _recent = new List<string>(Settings.Recent.Items);
+            }
+            else { LanLink.StopSearch(); _games.Clear(); _recent.Clear(); _searching = false; }
+            if (hostPart)
+            {
+                _shares = LanLink.Shares(ctl.Port);
+                string pub = CoopRunner.PublicAddress;
+                if (pub.Length > 0) _shares.Add(new KeyValuePair<string, string>("Internet", pub));
+            }
+            else _shares.Clear();
+            // a window only grows by itself: when rows go, let it find its size again
+            int rows = !_open ? 0 : 1 + _games.Count + 100 * _recent.Count + 10000 * _shares.Count + (ctl.Active ? 1000000 : 0) + 2000000 * _linkSel;
+            if (rows != _rowsShown) { _rowsShown = rows; _rect.height = 10; }
+        }
+
+        int TypedPort() { int p; return int.TryParse((_portText ?? "").Trim(), out p) && CoopController.ValidPort(p) ? p : Settings.Port; }
+
+        static void Bar(Rect r, JoinProgress p)
+        {
+            var old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.75f); GUI.DrawTexture(r, Texture2D.whiteTexture);
+            GUI.color = new Color(0.2f, 0.5f, 0.3f, 1f); GUI.DrawTexture(new Rect(r.x + 2, r.y + 2, (r.width - 4) * p.Fraction, r.height - 4), Texture2D.whiteTexture);
+            Shadowed(r, p.Text(Time.realtimeSinceStartup), Color.white, _barStyle ?? (_barStyle = MakeStyle(TextAnchor.MiddleCenter, 13)));
+            GUI.color = old;
+        }
+
+        static JoinProgress Receiving()
+        {
+            var s = CoopRunner.Session; var p = CoopRunner.Progress;
+            return s != null && s.Role == TwoPointCoop.Core.Coop.Role.Client && s.State == ClientState.Loading && p != null && p.Receiving ? p : null;
+        }
+
+        /// <summary>The download bar on screen while the window is closed.</summary>
+        void DrawJoinBar(float w, float h)
+        {
+            var p = Receiving();
+            if (p == null || Event.current.type != EventType.Repaint) return;
+            float bw = Mathf.Min(480f, w - 20f);
+            Bar(new Rect((w - bw) / 2f, h - 106f, bw, 24f), p);
         }
 
         // ---------------------------------------------------------------------------------------------------------------
@@ -332,7 +456,8 @@ namespace TwoPointCoop.Mod
             try
             {
                 var ctl = Settings.Ctl;
-                GUILayout.Label("Status: " + CoopRunner.Phase);
+                var cs = GUI.color; if (ctl.Stopped) GUI.color = new Color(1f, 0.55f, 0.5f);
+                GUILayout.Label("Status: " + CoopRunner.Phase); GUI.color = cs;
                 string reach = CoopRunner.Reach;
                 if (!string.IsNullOrEmpty(reach)) GUILayout.Label(reach);
                 if (!Game.VersionTested) GUILayout.Label("WARNING: game " + Game.VersionString + " is not a version this mod was tested on (" + string.Join(", ", Game.TestedVersions) + "). Hooks may be broken; expect problems.");
@@ -343,7 +468,7 @@ namespace TwoPointCoop.Mod
                     GUI.color = ses.Sync == SyncLevel.Ok ? new Color(0.55f, 1f, 0.6f) : ses.Sync == SyncLevel.Busy ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.55f, 0.5f);
                     GUILayout.Label("Sync: " + SyncText.Of(ses.Sync) + " - " + ses.SyncDetail); GUI.color = c0;
                 }
-                if (!string.IsNullOrEmpty(ctl.LastError))
+                if (!string.IsNullOrEmpty(ctl.LastError) && !ctl.Stopped)   // stopped for good: the status line says it already
                 {
                     var c = GUI.color; GUI.color = new Color(1f, 0.55f, 0.5f);
                     GUILayout.Label(ctl.LastError); GUI.color = c;
@@ -361,10 +486,72 @@ namespace TwoPointCoop.Mod
         {
             Settings.PlayerName = (_nameText ?? "").Trim();
             Settings.Password = _pwText ?? "";
-            int p; if (int.TryParse((_portText ?? "").Trim(), out p) && CoopController.ValidPort(p)) Settings.Port = p;
-            if (!string.IsNullOrEmpty((_ipText ?? "").Trim())) Settings.HostIp = _ipText.Trim();
+            Settings.Port = TypedPort();
+            string h, bad; int hp;
+            if (AddressParser.TryParse(_ipText, Settings.Port, out h, out hp, out bad)) Settings.HostIp = hp == Settings.Port ? h : ConnectHelp.Join(h, hp);   // only a real address is kept, without what was pasted around it
             string err = Settings.Save();
             _saveNote = err == null ? "" : "could not save coop.cfg: " + err;
+        }
+
+        /// <summary>Joins the host in the address box (as text: typed, pasted, or put there by a Join button of a list).</summary>
+        void JoinAddress()
+        {
+            Commit();
+            string e;
+            if (!Settings.Ctl.TryJoin(LinkKind.Tcp, _ipText, Settings.Port, out e)) Toast(e, ToastKind.Error);
+        }
+
+        void PasteAddress()
+        {
+            GUIUtility.keyboardControl = 0;   // a text box that has the keyboard keeps its own copy of the text
+            string text = (GUIUtility.systemCopyBuffer ?? "").Trim(), h, e; int p;
+            if (text.Length == 0) { Toast("There is nothing to paste. Copy the host's address first.", ToastKind.Warn); return; }
+            if (AddressParser.TryParse(text, TypedPort(), out h, out p, out e)) _ipText = p == TypedPort() ? h : ConnectHelp.Join(h, p);
+            else Toast(e, ToastKind.Error);
+        }
+
+        static GUIStyle Plain() { return _plainStyle ?? (_plainStyle = new GUIStyle(GUI.skin.label) { richText = false, wordWrap = true }); }
+
+        /// <summary>Games on this network (they answer by themselves) and hosts joined before, each with a Join button.</summary>
+        void DrawJoinLists()
+        {
+            if (LanLink.Enabled)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Games on your network" + (_searching ? " (looking...)" : ""));
+                if (GUILayout.Button("Refresh", GUILayout.Width(70))) Later(() => LanLink.Search(TypedPort()));
+                GUILayout.EndHorizontal();
+                if (_games.Count == 0) GUILayout.Label("None found. The host must have a hospital open and be hosting. You can always join by address.");
+                bool scroll = _games.Count > 4;
+                if (scroll) _gamesScroll = GUILayout.BeginScrollView(_gamesScroll, GUILayout.Height(170));
+                foreach (var g in _games)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(g.Line(Main.ModVersion), Plain());
+                    var oe = GUI.enabled; GUI.enabled = oe && !g.Full && g.SameVersion(Main.ModVersion);
+                    if (GUILayout.Button("Join", GUILayout.Width(70)))
+                    {
+                        var game = g;
+                        Later(() =>
+                        {
+                            _ipText = game.Target;
+                            if (game.Password && string.IsNullOrEmpty(_pwText)) Toast("That game has a password. Type it in the Password box, then press Join.", ToastKind.Warn);
+                            else JoinAddress();
+                        });
+                    }
+                    GUI.enabled = oe;
+                    GUILayout.EndHorizontal();
+                }
+                if (scroll) GUILayout.EndScrollView();
+            }
+            if (_recent.Count > 0) GUILayout.Label("Joined before");
+            foreach (string item in _recent)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(item, Plain());
+                if (GUILayout.Button("Join", GUILayout.Width(70))) { string target = item; Later(() => { _ipText = target; JoinAddress(); }); }
+                GUILayout.EndHorizontal();
+            }
         }
 
         static readonly string[] LinkNames = { "LAN / VPN (TCP)", "Steam (experimental)" };
@@ -398,13 +585,15 @@ namespace TwoPointCoop.Mod
                         string e; if (!Settings.Ctl.TryHost(LinkKind.Tcp, p, out e)) Toast(e, ToastKind.Error);
                     });
                 GUILayout.EndHorizontal();
+                GUILayout.Space(6);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("Host IP", GUILayout.Width(80));
-                GUI.SetNextControlName("coop.ip"); _ipText = GUILayout.TextField(_ipText ?? "");
-                if (GUILayout.Button("Join", GUILayout.Width(70)))
-                    Later(() => { Commit(); string e; if (!Settings.Ctl.TryJoin(LinkKind.Tcp, _ipText, Settings.Port, out e)) Toast(e, ToastKind.Error); });
+                GUILayout.Label("Host address", GUILayout.Width(80));
+                GUI.SetNextControlName("coop.ip"); _ipText = GUILayout.TextField(_ipText ?? "", AddressParser.MaxText);
+                if (GUILayout.Button("Paste", GUILayout.Width(52))) Later(PasteAddress);
+                if (GUILayout.Button("Join", GUILayout.Width(70))) Later(JoinAddress);
                 GUILayout.EndHorizontal();
                 GUILayout.Label("Join works from the main menu: the host's hospital is loaded for you. Use the host's LAN, VPN (Tailscale / ZeroTier) or forwarded address; add :port if it is not " + Settings.Port + ".");
+                DrawJoinLists();   // after every text box: rows that come and go must not move the box somebody is typing in
             }
             else
             {
@@ -463,6 +652,15 @@ namespace TwoPointCoop.Mod
                     GUILayout.EndHorizontal();
                 }
             }
+            foreach (var sh in _shares)
+            {
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(sh.Key + ": " + sh.Value, Plain());
+                if (GUILayout.Button("Copy", GUILayout.Width(60))) { GUIUtility.systemCopyBuffer = sh.Value; Toast("Address copied. Send it to your friends.", ToastKind.Info); }
+                GUILayout.EndHorizontal();
+            }
+            var bar = Receiving();
+            if (bar != null) Bar(GUILayoutUtility.GetRect(100f, 24f, GUILayout.ExpandWidth(true)), bar);
             var bridge = GameBridge.Instance;
             if (ctl.Mode == CoopMode.Host && (bridge == null || !bridge.InLevel))
                 GUILayout.Label("Load a save (or start a new hospital): joining opens once a level is running.");
@@ -542,11 +740,29 @@ namespace TwoPointCoop.Mod
             GUILayout.Space(4);
             GUILayout.Label("Players");
             var old = GUI.color;
+            bool hosting = s.Role == TwoPointCoop.Core.Coop.Role.Host;
+            double now = Time.realtimeSinceStartup;
             foreach (var p in list)
             {
-                GUI.color = PlayerCol(p.Index);
                 string perms = Permissions.Denied(p.Perms);
-                GUILayout.Label(CoopText.Row(p, s.LocalIndex) + (perms.Length > 0 ? "   [" + perms + "]" : ""));
+                GUILayout.BeginHorizontal();
+                GUI.color = PlayerCol(p.Index);
+                GUILayout.Label(CoopText.Row(p, s.LocalIndex) + (perms.Length > 0 ? "   [" + perms + "]" : ""), NameStyle);
+                GUI.color = old;
+                if (p.Index != s.LocalIndex)
+                {
+                    var was = GUI.enabled; GUI.enabled = was && s.State == ClientState.Active && PresenceText.HasSpot(p);
+                    if (GUILayout.Button("Go to", GUILayout.Width(50))) { float gx = p.CursorX, gy = p.CursorY, gz = p.CursorZ; Later(() => GoTo(gx, gy, gz)); }
+                    GUI.enabled = was;
+                    if (hosting)
+                    {
+                        // name and index: the slot may belong to someone else by the second click
+                        string who = p.Index + "|" + p.Name;
+                        if (GUILayout.Button(_removeClick.Armed(who, now) ? "Sure?" : "Remove", GUILayout.Width(64)))
+                        { int idx = p.Index; string nm = p.Name; Later(() => { if (_removeClick.Click(who, Time.realtimeSinceStartup) && !s.RemovePlayer(idx)) Toast(nm + " has already left", ToastKind.Info); }); }
+                    }
+                }
+                GUILayout.EndHorizontal();
                 if (s.Role == TwoPointCoop.Core.Coop.Role.Host && p.Index != 0)
                 {
                     GUI.color = old;
@@ -564,15 +780,27 @@ namespace TwoPointCoop.Mod
                 }
             }
             GUI.color = old;
+            if (hosting && s.Removed.Count > 0)
+            {
+                GUILayout.Label("Removed (cannot join while you host)");
+                foreach (var gone in s.Removed)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("  " + gone.Name, NameStyle);
+                    if (GUILayout.Button("Allow back", GUILayout.Width(90))) { int id = gone.Id; string nm = gone.Name; Later(() => { if (s.AllowBack(id)) Toast(nm + " can join again", ToastKind.Good); }); }
+                    GUILayout.EndHorizontal();
+                }
+            }
             GUILayout.BeginHorizontal();
-            _showFeed = GUILayout.Toggle(_showFeed, "Show who did what");
-            _showChat = GUILayout.Toggle(_showChat, "Show chat");
+            if (GUILayout.Toggle(Settings.ShowFeed, "Show who did what") != Settings.ShowFeed) Later(() => { Settings.ShowFeed = !Settings.ShowFeed; Settings.Save(); });
+            if (GUILayout.Toggle(Settings.ShowChat, "Show chat") != Settings.ShowChat) Later(() => { Settings.ShowChat = !Settings.ShowChat; Settings.Save(); });
             GUILayout.EndHorizontal();
+            if (GUILayout.Toggle(Settings.ShowCursors, "Show other players' cursors and names") != Settings.ShowCursors) Later(() => { Settings.ShowCursors = !Settings.ShowCursors; Settings.Save(); });
             if (s.State == ClientState.Active && GUILayout.Button("Ping the last spot you pointed at" + (_pingKey == KeyCode.None ? "" : "  (" + _pingKey + ")")))
             {
                 if (_haveWorld) { var wp = _lastWorld; Later(() => DoPing(s, wp)); } else Toast("Point at the hospital first", ToastKind.Info);
             }
-            GUILayout.Label("Enter or T: chat.  Hold Tab: players and ping." + (_pingKey == KeyCode.None ? "" : "  " + _pingKey + ": ping marker."));
+            GUILayout.Label("Enter or T: chat.  Hold Tab: players and ping." + (_pingKey == KeyCode.None ? "" : "  " + _pingKey + ": ping marker.") + (_jumpKey == KeyCode.None ? "" : "  " + _jumpKey + ": look at the latest ping."));
             GUI.color = old;
         }
     }

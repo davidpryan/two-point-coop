@@ -9,16 +9,32 @@ namespace TwoPointCoop.Core.Coop
     public sealed class Toast
     {
         public string Text; public ToastKind Kind; public double Born; public float Alpha;
+        /// <summary>Seconds it stays up (ToastQueue.LifeOf).</summary>
+        public double Life = 6;
     }
 
     /// <summary>Short-lived on-screen notices (joined, left, refused, resync). Game-free: the overlay asks for the visible
-    /// ones each frame and draws them. The same text again within <see cref="DedupeSeconds"/> only refreshes the first one.</summary>
+    /// ones each frame and draws them. The same text again within <see cref="DedupeSeconds"/> only refreshes the first one;
+    /// later, while the first is still up, it takes its place. Long texts and errors stay up longer.</summary>
     public sealed class ToastQueue
     {
         readonly List<Toast> _items = new List<Toast>();
         public double Lifetime = 6, FadeSeconds = 1;
         public double DedupeSeconds = 2;
         public int MaxVisible = 5;
+        /// <summary>Longest time any toast stays up; the least for a warning and for an error.</summary>
+        public double MaxLifetime = 20, WarnSeconds = 8, ErrorSeconds = 10;
+
+        /// <summary>How long a text stays up: Lifetime for a short one, time to read a longer one (about 15 characters a second past
+        /// the first 40), more for warnings and errors.</summary>
+        public double LifeOf(string text, ToastKind kind)
+        {
+            double life = Lifetime;
+            if (kind == ToastKind.Warn) life = Math.Max(life, WarnSeconds);
+            else if (kind == ToastKind.Error) life = Math.Max(life, ErrorSeconds);
+            life += Math.Max(0, (text ?? "").Length - 40) / 15.0;
+            return Math.Max(Lifetime, Math.Min(MaxLifetime, life));
+        }
 
         /// <summary>False when it was a repeat of a live toast.</summary>
         public bool Add(string text, ToastKind kind, double now)
@@ -28,7 +44,8 @@ namespace TwoPointCoop.Core.Coop
             // often start with a player's name ("ann joined", "host invited you"), which keeps its own case.
             if (kind == ToastKind.Warn || kind == ToastKind.Error) text = char.ToUpperInvariant(text[0]) + text.Substring(1);
             foreach (var t in _items) if (t.Text == text && now - t.Born < DedupeSeconds) { t.Born = now; return false; }
-            _items.Add(new Toast { Text = text, Kind = kind, Born = now });
+            _items.RemoveAll(t => t.Text == text);
+            _items.Add(new Toast { Text = text, Kind = kind, Born = now, Life = LifeOf(text, kind) });
             while (_items.Count > 20) _items.RemoveAt(0);
             return true;
         }
@@ -36,13 +53,13 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Toasts still alive at <paramref name="now"/>, oldest first, at most MaxVisible (the newest ones); Alpha fades out over the last FadeSeconds.</summary>
         public List<Toast> Visible(double now)
         {
-            _items.RemoveAll(t => now - t.Born >= Lifetime);
+            _items.RemoveAll(t => now - t.Born >= t.Life);
             var res = new List<Toast>();
             int start = Math.Max(0, _items.Count - MaxVisible);
             for (int i = start; i < _items.Count; i++)
             {
                 var t = _items[i];
-                double left = Lifetime - (now - t.Born);
+                double left = t.Life - (now - t.Born);
                 t.Alpha = left >= FadeSeconds ? 1f : (float)Math.Max(0, left / FadeSeconds);
                 res.Add(t);
             }
@@ -71,6 +88,8 @@ namespace TwoPointCoop.Core.Coop
             sb.Append(p.Index + 1).Append("  ").Append(string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name);
             if (p.Index == localIndex) sb.Append(" (you)");
             sb.Append("   ").Append(Ping(p)).Append("   ").Append(PlayerState(p));
+            string doing = PresenceText.Shown(p);
+            if (doing.Length > 0) sb.Append("   ").Append(doing);
             return sb.ToString();
         }
 
@@ -86,9 +105,22 @@ namespace TwoPointCoop.Core.Coop
             }
         }
 
-        public static string RefusedText(PlayerAction a, string reason)
+        /// <summary>Another player's name or text for a label that would read "&lt;color=...&gt;" as markup: the brackets become look-alikes.</summary>
+        public static string NoMarkup(string s) { return string.IsNullOrEmpty(s) ? "" : s.Replace('<', '\u2039').Replace('>', '\u203a'); }
+
+        /// <summary>The host's feed line for a refused request of another player: "isn't allowed to ... " for a permission, else RefusalLine.</summary>
+        public static string FeedRefusal(PlayerAction a, string why, string label = null)
         {
-            string what = Label(a);
+            why = why ?? "";
+            return why.StartsWith(Permissions.NotAllowed, StringComparison.Ordinal)
+                ? "isn't allowed to " + why.Substring(Permissions.NotAllowed.Length) + " (" + (label ?? Label(a)) + " refused)"   // the host's own screen: not "you"
+                : RefusalLine(a, why, label);
+        }
+
+        /// <param name="label">the game's own words for the action ("start an expedition"); null = made from its kind</param>
+        public static string RefusedText(PlayerAction a, string reason, string label = null)
+        {
+            string what = label ?? Label(a);
             if (string.IsNullOrEmpty(reason)) reason = "refused by the host";
             // a permission refusal (the host switched that off for you) reads differently from a request that could not be done
             if (IsPermissionRefusal(reason)) return "Not allowed (" + what + "): " + reason;
@@ -108,7 +140,7 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>Feed text for a refused request: "had an edit lock request refused" / "couldn't move the Bench there". Raw reasons stay in the log.</summary>
-        public static string RefusalLine(PlayerAction a, string why)
+        public static string RefusalLine(PlayerAction a, string why, string label = null)
         {
             string w = (why ?? "").Trim();
             if (w.StartsWith("invalid placement", StringComparison.OrdinalIgnoreCase))
@@ -119,7 +151,7 @@ namespace TwoPointCoop.Core.Coop
                 return "couldn't " + verb + " " + it + " there";
             }
             if (w.StartsWith("no upgrade to cancel", StringComparison.OrdinalIgnoreCase)) return "couldn't cancel that upgrade: there is none in progress";
-            string k = Label(a);
+            string k = label ?? Label(a);
             return "had " + ActivityText.AOrAn(k) + " request refused: " + PlainReason(w);
         }
 

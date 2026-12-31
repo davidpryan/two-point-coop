@@ -5,15 +5,23 @@ Two to four players run one museum together. Everyone needs their own copy of th
 game, BepInEx 6 IL2CPP (bleeding edge build 793), and this exact mod version.
 Not yet played end to end in a real museum: expect rough edges, and back up your saves.
 
-Install
-  Easiest: tools\install-bepinex-player.ps1 -GameDir "<game folder>" -BepInExZip <BepInEx zip> -DryRun
-  (then again without -DryRun). Or by hand:
-  1. Install BepInEx 6.0.0-be.793 IL2CPP x64 into the game folder (next to TPM.exe).
+Install, or update from an older version (Windows)
+  1. Unzip the whole download first (right-click it, Extract All).
+  2. Double-click "Install Two Point Co-op". It finds the game, says what it will do and asks once.
+     If Windows warns about an unknown file, choose Run (or More info, then Run anyway).
+     If BepInEx is missing, it opens the official download page and tells you what to click.
+  3. Start the game from Steam. The first start takes several minutes (BepInEx generates its files).
+  Your saves and your settings (coop.cfg) are kept.
+
+Uninstall
+  Double-click "Uninstall Two Point Co-op". It removes only what the installer added.
+
+By hand
+  1. Unzip BepInEx 6.0.0-be.793 IL2CPP x64 into the game folder (next to TPM.exe).
      Do NOT start the game yet: BepInEx stops on this game without the fix in this zip.
   2. Unzip this zip into the game folder. You should then have
        BepInEx\plugins\TpmCoop\TpmCoop.dll
-       BepInEx\patchers\TpmCoopPreloadFix.dll   (required: BepInEx stops loading on this game without it)
-  3. Start the game. The first start takes several minutes (BepInEx generates its files).
+       BepInEx\patchers\TpmCoopPreloadFix.dll   (required)
 
 Play
   F8 (or "Co-op (F8)" on the main menu) opens the co-op window.

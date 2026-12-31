@@ -20,6 +20,14 @@ namespace TpmCoop
     ///   retry_max_seconds=30    ... up to this
     ///   load_timeout=300        host: seconds a joining client may take to load the save
     ///   max_players=4           host + clients (2..4)
+    ///   password=               host: joining players must type it (empty = none); client: the host's password
+    ///   lan=1                   answer and look for games on the local network (0 = off; never during autotest)
+    ///   recent=                 hosts joined before (the window writes this)
+    ///   show_feed=1             the "who did what" list
+    ///   show_chat=1             chat
+    ///   show_cursors=1          other players' names at their pointer, and arrows at the screen edge
+    ///   pingkey=G               ping the spot under the pointer (a letter or key name, or none)
+    ///   jumpkey=H               look at the newest ping of another player (or none)
     ///   hotkey=F8               opens the co-op window (F1..F12)
     ///   ui=1                    0 = no IMGUI window (hotkeys and log only)
     ///   allow_other_version=0   1 = accept a peer with a different mod version
@@ -33,7 +41,7 @@ namespace TpmCoop
     ///   only_patches=A,B        apply only these patch classes (the frame pump always), for bisecting a crash
     ///   trace_hits=1            log the first call of every patched method (finds the hook running when the process dies)
     ///
-    /// The window writes name, ip and port back (Save): known lines are updated in place, comments and other keys stay.
+    /// The window writes name, ip, port, password, recent and the show_ switches back (Save): known lines are updated in place, comments and other keys stay.
     /// Role is never written, so a game only starts in co-op when the player put role= there by hand.</summary>
     public sealed class CoopCfg
     {
@@ -50,6 +58,13 @@ namespace TpmCoop
         public bool AllowOtherVersion;
         public bool Upnp = true;
         public bool Steam = true;
+        public string Password = "";
+        public bool Lan = true;
+        public readonly RecentHosts Recent = new RecentHosts();
+        public bool ShowFeed = true, ShowChat = true, ShowCursors = true;
+        public string PingKey = "G", JumpKey = "H";
+        /// <summary>The player named the key in coop.cfg: it stays, even when the game uses it too.</summary>
+        public bool PingKeyChosen, JumpKeyChosen;
         public string Path = "";
         public string Autotest = "";
         public bool Mute;
@@ -84,6 +99,9 @@ namespace TpmCoop
             foreach (var raw in File.ReadAllLines(path))
             {
                 var line = raw.Trim();
+                int at = line.IndexOf('=');
+                bool secret = at > 0 && line.Substring(0, at).Trim().Equals("password", StringComparison.OrdinalIgnoreCase);
+                if (secret) { kv["password"] = line.Substring(at + 1).Trim(); continue; }   // a # belongs to the password
                 int h = line.IndexOf('#'); if (h >= 0) line = line.Substring(0, h).Trim();
                 if (line.Length == 0 || line[0] == ';') continue;
                 int eq = line.IndexOf('=');
@@ -114,6 +132,14 @@ namespace TpmCoop
             if (kv.TryGetValue("allow_other_version", out v)) c.AllowOtherVersion = v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (kv.TryGetValue("upnp", out v)) c.Upnp = Flag(v);
             if (kv.TryGetValue("steam", out v)) c.Steam = Flag(v);
+            if (kv.TryGetValue("password", out v)) c.Password = v;
+            if (kv.TryGetValue("lan", out v)) c.Lan = Flag(v);
+            if (kv.TryGetValue("recent", out v)) c.Recent.FromCfg(v, c.Port);
+            if (kv.TryGetValue("show_feed", out v)) c.ShowFeed = Flag(v);
+            if (kv.TryGetValue("show_chat", out v)) c.ShowChat = Flag(v);
+            if (kv.TryGetValue("show_cursors", out v)) c.ShowCursors = Flag(v);
+            if (kv.TryGetValue("pingkey", out v) && v.Length > 0) { c.PingKey = v; c.PingKeyChosen = !v.Equals("G", StringComparison.OrdinalIgnoreCase); }
+            if (kv.TryGetValue("jumpkey", out v) && v.Length > 0) { c.JumpKey = v; c.JumpKeyChosen = !v.Equals("H", StringComparison.OrdinalIgnoreCase); }
             if (kv.TryGetValue("digest_counts", out v)) DigestCounts.Enabled = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             if (kv.TryGetValue("digest_slow", out v)) DigestCounts.Slow = !(v == "0" || v.Equals("false", StringComparison.OrdinalIgnoreCase));
             if (kv.TryGetValue("autotest", out v)) c.Autotest = v;
@@ -128,7 +154,8 @@ namespace TpmCoop
                     + (c.OnlyPatches != null ? " only_patches=" + string.Join(",", new List<string>(c.OnlyPatches).ToArray()) : ""));
             log("coop.cfg: role=" + c.Role + " ip=" + c.HostIp + " port=" + c.Port + " name=" + c.Name + " retries=" + c.Retries
                 + " retry_seconds=" + c.RetrySeconds + " retry_max_seconds=" + c.RetryMaxSeconds + " load_timeout=" + c.LoadTimeoutSeconds
-                + " max_players=" + c.MaxPlayers + " hotkey=" + c.Hotkey + " ui=" + (c.Ui ? 1 : 0) + " upnp=" + (c.Upnp ? 1 : 0) + " steam=" + (c.Steam ? 1 : 0));
+                + " max_players=" + c.MaxPlayers + " hotkey=" + c.Hotkey + " ui=" + (c.Ui ? 1 : 0) + " upnp=" + (c.Upnp ? 1 : 0) + " steam=" + (c.Steam ? 1 : 0)
+                + " lan=" + (c.Lan ? 1 : 0) + " password=" + (c.Password.Length > 0 ? "set" : "none"));
             return c;
         }
 
@@ -147,7 +174,7 @@ namespace TpmCoop
             return Math.Min(RetryMaxSeconds, d);
         }
 
-        /// <summary>Writes name, ip and port back to coop.cfg (lines updated in place, missing ones appended, file created if
+        /// <summary>Writes what the window changes back to coop.cfg (lines updated in place, missing ones appended, file created if
         /// needed). Returns an error text or null.</summary>
         public string Save()
         {
@@ -156,7 +183,10 @@ namespace TpmCoop
                 var values = new Dictionary<string, string>
                 {
                     { "name", Name ?? "" }, { "ip", HostIp ?? "" }, { "port", Port.ToString(CultureInfo.InvariantCulture) },
+                    { "password", OneLine(Password) }, 
+                    { "show_feed", ShowFeed ? "1" : "0" }, { "show_chat", ShowChat ? "1" : "0" }, { "show_cursors", ShowCursors ? "1" : "0" },
                 };
+                if (Recent.Items.Count > 0) values["recent"] = Recent.ToCfg();
                 var lines = File.Exists(Path) ? new List<string>(File.ReadAllLines(Path)) : new List<string>();
                 var done = new HashSet<string>();
                 for (int n = 0; n < lines.Count; n++)
@@ -169,7 +199,7 @@ namespace TpmCoop
                     string val;
                     if (!values.TryGetValue(k, out val) || done.Contains(k)) continue;
                     done.Add(k);
-                    lines[n] = k + "=" + val + (comment.Length > 0 ? "   " + comment : "");
+                    lines[n] = k + "=" + val + (comment.Length > 0 && k != "password" ? "   " + comment : "");
                 }
                 foreach (var kv in values) if (!done.Contains(kv.Key)) lines.Add(kv.Key + "=" + kv.Value);
                 File.WriteAllLines(Path, lines.ToArray());
@@ -179,6 +209,7 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("coop.cfg save", ex); return ex.Message; }
         }
 
+        static string OneLine(string s) { return (s ?? "").Replace("\r", "").Replace("\n", "").Trim(); }
         static bool Flag(string v) { return v == "1" || v.Equals("true", StringComparison.OrdinalIgnoreCase) || v.Equals("on", StringComparison.OrdinalIgnoreCase); }
         static bool TryI(string v, out int i) { return int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out i); }
         static bool TryD(string v, out double d) { return double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out d); }

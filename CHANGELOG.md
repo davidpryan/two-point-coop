@@ -8,6 +8,14 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Both games: the Windows zips have "Install Two Point Co-op", which you double-click to install or update. It finds your game through Steam and helps you get the mod loader. "Uninstall Two Point Co-op" removes the mod and keeps your saves and settings.
+- Hospital: joining is easier. The co-op window lists games on your network (`lan=0` turns this off) and the last 5 hosts you joined. Paste takes the whole line a friend sent, and the host has Copy buttons for each address.
+- Hospital: when a connection fails, the message says what is probably wrong and what to try. Joining shows progress, speed and time left. Long notices wrap instead of being cut off.
+- Hospital: see what each player is doing ("editing the GP's Office", "away"). Go to moves your camera to a player, H to the latest ping, and arrows point to players and pings out of view.
+- Hospital: the host can remove a player and allow them back. You can hide other players' cursors, and the display choices are remembered.
+- Museum: the co-op window now has what Hospital's has: password, games on your network, recent hosts, Copy and Paste, a download bar, chat, who did what, pings, other players' pointers, the Tab list, host permissions, Remove and Allow back, resync buttons and desync reports.
+- Museum: joining checks that both players have the same DLC packs.
+- Museum: clicks on the co-op window no longer reach the museum behind it.
 - Hospital: when a session ends, a player who keeps playing alone no longer has the level's script stuck on a popup they had closed, invisible frozen patients left behind, or the old hospital kept in memory.
 - Hospital: two VIP visits (or other events) of the same kind at once no longer get mixed up on a joined player's copy, where the wrong visit ended, one VIP was left behind and a resync followed. Staff threatening to resign now do so on the host's timing on every copy, instead of each copy picking and starting its own threat (which caused a resync when one copy ran ahead).
 - Hospital: a room the host refused to build no longer stays behind half-made on the host, where it could break later machine fires. A player's staff drop, item placement or hire on a plot still being built on their copy no longer fails and forces a resync. A level popup that shows a second time closes for everyone again when a player closes it. A check muted in one hospital counts again in the next.

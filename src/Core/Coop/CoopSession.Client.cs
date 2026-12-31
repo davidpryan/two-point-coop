@@ -33,6 +33,7 @@ namespace TwoPointCoop.Core.Coop
 
         void ClientConnected(int conn)
         {
+            if (State == ClientState.Closed) return;   // refused, removed or lost: a link the transport brings back does not revive this session
             _hostConn = conn;
             State = ClientState.Handshake;
             _lastHeardHost = _now;   // the silence limit runs from here: a host that never answers the hello is given up (Sweep 20 R2)
@@ -50,6 +51,8 @@ namespace TwoPointCoop.Core.Coop
                 Type = MsgType.Hello, ProtocolVersion = Protocol.Version, Text = _o.Name, GameVersion = _bridge.GameVersion ?? "",
                 HasFingerprint = true, ModVersion = _o.ModVersion, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc),
                 PlayerKey = _o.PlayerKey ?? "", JoinFacts = JoinCheck.Encode(_o.Os, "-") + ";" + JoinCheck.RunKey + "=" + (_o.RunId ?? "").Replace(";", "").Replace("=", "")
+                    + (_bridge.InstalledDlc == null ? ";" + JoinCheck.NoDlcKey + "=1" : "")
+                    + (InstallId.Valid(_o.InstallId) ? ";" + JoinCheck.InstallKey + "=" + _o.InstallId : "")
                     + (_o.PackSave && Squeeze.Works() ? ";" + Squeeze.FactKey + "=1" : "") + proof, Area = cur ?? "",
             };
             Send(conn, hello);
@@ -105,7 +108,9 @@ namespace TwoPointCoop.Core.Coop
                 case MsgType.Bye: HostSaidBye = true; CloseClient(string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
                 case MsgType.SaveBegin:
                     if (m.Size < 0 || m.Size > Protocol.MaxSaveBytes) { Say("host announced a save of " + m.Size + " bytes: refused"); return; }
-                    _save = new byte[m.Size]; _saveAt = 0; break;
+                    _save = new byte[m.Size]; _saveAt = 0;
+                    Raise2(LoadProgress, 0, m.Size);   // 0%: the save is on its way
+                    break;
                 case MsgType.SaveChunk:
                     if (_save == null) return;
                     if (_saveAt + m.PieceLength > _save.Length) { Say("save chunk past the announced size: dropped"); _save = null; return; }
@@ -190,7 +195,7 @@ namespace TwoPointCoop.Core.Coop
             _snapC.Clear();
             _save = null; _saveAt = 0;
             _saveZ = Wire.Get(v, "z") == "1"; _saveRaw = Wire.GetLong(v, "raw");
-            if (newLevel) { _slow.NewLevel(); _slowSaid.Clear(); RaiseNotice("The host is in a new hospital: loading it..."); RaiseLife("reload", ""); }
+            if (newLevel) { _slow.NewLevel(); _slowSaid.Clear(); RaiseNotice("The host is in a new " + _o.Place + ": loading it..."); RaiseLife("reload", ""); }
             else if (!_joinFlag) RaiseNotice("Resyncing with the host...");
             Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
         }
@@ -342,7 +347,7 @@ namespace TwoPointCoop.Core.Coop
                 // an idle cursor is a heartbeat once a second (the host's round trip echo rides on it), a moving one 10 times a second.
                 // While the host is away only the heartbeat goes: the host drops a player that died meanwhile before it sends the new
                 // level (that player held everyone paused for the load limit, Sweep 20 R3)
-                string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z") + "|" + Wire.Get(cv, "hd");
+                string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z") + "|" + Wire.Get(cv, "hd") + "|" + Wire.Get(cv, "do");
                 if ((sig != _curSig && !_hostAway) || _now - _curSentAt >= IdleCursorSeconds)
                 {
                     _curSig = sig; _curSentAt = _now;
@@ -418,7 +423,7 @@ namespace TwoPointCoop.Core.Coop
             int n = (int)Wire.GetLong(v, "n");
             var list = new List<PlayerInfo>();
             for (int i = 0; i < n && i < 16; i++)
-                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), Held = HeldText.Clean(Wire.Get(v, "hd" + i)), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
+                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), Held = HeldText.Clean(Wire.Get(v, "hd" + i)), Doing = PresenceText.Clean(Wire.Get(v, "do" + i)), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
             for (int i = 0; i < list.Count; i++)
                 if (list[i].Index == LocalIndex && v.ContainsKey("e" + i))
                 {
