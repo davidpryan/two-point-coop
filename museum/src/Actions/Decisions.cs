@@ -83,14 +83,30 @@ namespace TpmCoop
     public static class HostOnly
     {
         static int _depth;
+        static int _replaying, _foreign;
 
         public struct St { public bool Counted, Emit; public byte[] Seed; }
 
-        /// <summary>Prefix body. False = skip the call (client).</summary>
+        /// <summary>Client: true while a seeded host outcome is being replayed (<see cref="Replay"/>, <see cref="EnterReplay"/>).</summary>
+        public static bool Replaying { get { return _replaying > 0; } }
+
+        /// <summary>Prefix body. False = skip the call (client).
+        /// Batch 27b: a client also skips the call inside any other apply (a replayed player action, a non-seeded decision such as
+        /// objective.add or staff.hire, an items.list repair). The host ran the same generator at HostOnly depth 0 there and
+        /// emitted it as its own decision, which the client replays as well; running it here too made a second VIP, auction,
+        /// offer or raid under the client's own Random state. On the host's stream the decision comes before the action that
+        /// caused it (Core HostApplyAndBroadcast numbers the action after the apply) or after it (a host-local action is
+        /// submitted before its native run), so either way the client's own run was a duplicate. Generators nested inside a
+        /// seeded replay still run: the host did not emit those (depth &gt; 0).</summary>
         public static bool Pre(out St st)
         {
             st = default(St);
             if (DecisionHub.BlockLocal) return false;
+            if (DecisionHub.ClientLive && _replaying == 0)
+            {
+                if (_foreign++ % 50 == 0) Testing.Bot.Trace("[coop] host-only generator skipped inside a client apply (the host's decision brings it; " + _foreign + " so far)");
+                return false;
+            }
             if (!DecisionHub.HostLive) return true;
             st.Counted = true;
             if (_depth++ == 0) { st.Emit = true; st.Seed = SeedWithCounter(); }
@@ -100,7 +116,7 @@ namespace TpmCoop
         /// <summary>Finalizer body: ends what <see cref="Pre"/> counted.</summary>
         public static void End(St st) { if (st.Counted && _depth > 0) _depth--; }
 
-        public static void ResetDepth() { _depth = 0; }
+        public static void ResetDepth() { _depth = 0; _replaying = 0; }
 
         /// <summary>Postfix body: emits domain/subject with the seed followed by <paramref name="extra"/>.</summary>
         public static void Post(St st, string domain, string subject, Sys.W extra = null)
@@ -205,8 +221,25 @@ namespace TpmCoop
             long nid = r.L();
             byte[] mine = Seed();
             SetSeed(host);
-            try { using (GameIds.PinCounter(nid)) call(r); }
+            try { using (EnterReplay(nid)) call(r); }
             finally { SetSeed(mine); }
+        }
+
+        /// <summary>Client: marks a seeded replay (generators nested in it run, see <see cref="Pre"/>) and pins the id counter to
+        /// <paramref name="nid"/> (0 = no pin). For deferred replays that set the host's seed themselves (expedition completion).</summary>
+        public static IDisposable EnterReplay(long nid) { _replaying++; return new ReplayToken(nid != 0 ? GameIds.PinCounter(nid) : null); }
+
+        sealed class ReplayToken : IDisposable
+        {
+            IDisposable _pin; bool _done;
+            public ReplayToken(IDisposable pin) { _pin = pin; }
+            public void Dispose()
+            {
+                if (_done) return;
+                _done = true;
+                if (_replaying > 0) _replaying--;
+                if (_pin != null) _pin.Dispose();
+            }
         }
 
         /// <summary>Registers a decision domain whose handler is a seeded replay.</summary>

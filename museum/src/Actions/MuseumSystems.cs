@@ -42,7 +42,7 @@ namespace TpmCoop
             HostOnly.On("event.stop", (s, r) =>
             {
                 var m = LevelWideEventsManager.Instance; var d = GameIds.Def<LevelWideEventDefinition>(r.L());
-                if (m != null && d != null) m.Stop(d);
+                if (m != null && d != null) m.Stop(d); else CoopPlugin.Say("[coop] level event stop " + s + " not found");
             });
             HostOnly.On("adopt.generate", (s, r) => { var m = AnimalAdoptionManager.Instance; if (m != null) m.GenerateAdoption(); });
             HostOnly.On("adopt.pool", (s, r) => { var m = AnimalAdoptionManager.Instance; if (m != null) m.RegeneratePool(); });
