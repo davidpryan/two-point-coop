@@ -213,6 +213,9 @@ namespace TpmCoop
                 Name = name, ModVersion = FakeVersion ?? CoopPlugin.Version, Log = l => { CoopPlugin.Say(l); if (_cfg.TraceHits) Testing.Bot.Trace(l); }, Os = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? "mac" : "windows",
                 MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
                 Password = _cfg.Password ?? "", Place = "museum", JoinerMayHaveMoreDlc = true, CategoryOf = a => OpTable.CategoryOf(a, x => HirePlace.ReservedBy(x.Get("name")) == x.Player), DescribeCategory = OpTable.DescribeCategory,
+                // batch 37b: a client whose link drops while it loads the host's museum usually reconnects (2 s, then 4 s, ...):
+                // the host stays paused for it a while instead of playing on alone
+                JoinPauseGraceSeconds = 20,
             };
             // so a host that removed this copy still knows it after a restart
             if (!host && string.IsNullOrEmpty(_cfg.Autotest)) { try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "coop-player-id.txt")); } catch (Exception) { } }

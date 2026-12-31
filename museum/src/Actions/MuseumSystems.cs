@@ -148,7 +148,7 @@ namespace TpmCoop
         static float _extraAt = -1000f;
 
         /// <summary>Level load: the cached values are the old level's (read again on the next host state).</summary>
-        internal static void ResetCache() { _extra.Clear(); _extraAt = -1000f; _lastSal = null; _lastSalAt = -1000f; }
+        internal static void ResetCache() { FinanceSummaries.Reset(); _extra.Clear(); _extraAt = -1000f; _lastSal = null; _lastSalAt = -1000f; }
 
         public static void ReadExtra(Dictionary<string, string> x)
         {
@@ -170,6 +170,8 @@ namespace TpmCoop
                 x["pools"] = StaffSync.Fingerprint();
                 x["sal"] = StaffSalaries();
                 x["rsch"] = Research.ReadProgress();
+                var fsum = FinanceSummaries.Read();   // batch 37b
+                if (fsum != null) x[FinanceSummaries.Key] = fsum;
                 var attr = AttrSync.Read();
                 if (attr != null) x[AttrSync.Key] = attr;
             }
@@ -254,6 +256,7 @@ namespace TpmCoop
             Step("pools", () => { if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v); });
             Step("sal", () => { if (x.TryGetValue("sal", out v)) ApplySalaries(v); });
             Step("rsch", () => { if (x.TryGetValue("rsch", out v)) Research.ApplyProgress(v); });
+            Step(FinanceSummaries.Key, () => { if (x.TryGetValue(FinanceSummaries.Key, out v)) FinanceSummaries.Apply(v); });
             Step(AttrSync.Key, () => { if (x.TryGetValue(AttrSync.Key, out v)) AttrSync.Apply(v); });
         }
 

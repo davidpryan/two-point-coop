@@ -500,11 +500,14 @@ namespace TpmCoop
                 return false;
             }
 
+            long tileCost = 0;
             if (!replay)
             {
                 // Batch 36a: a client's edit buys the items its plan adds; nothing checked the money (a build does)
                 long cost = NewItemsCost(fa, p);
-                if (!Funds.Check(cost, "the room edit", out refuse)) { CoopPlugin.Say("[coop] edit area " + fa.ID + " refused: " + refuse); return false; }
+                // Batch 37b: a plain edit's tile charge/refund (a renovation charges its own in Renovations.ApplyRequest)
+                if (a.Get("op") != "room.move" && a.Get("reno") != "1" && a.Args.ContainsKey("tilecost")) tileCost = TileCost.Bounded(fa, p, BuildNet.I(a.Get("tilecost")));
+                if (!Funds.Check(cost + Math.Max(0, tileCost), "the room edit", out refuse)) { CoopPlugin.Say("[coop] edit area " + fa.ID + " refused: " + refuse); return false; }
             }
             var tiles = BuildNet.Tiles(p.Tiles);
             var parent = BuildNet.Area(p.ParentId);
@@ -538,6 +541,7 @@ namespace TpmCoop
 
             if (!replay)
             {
+                if (tileCost != 0) { TileCost.Apply(tileCost); a.Args.Remove("tilecost"); }
                 var final = RoomPlan.Capture(fa, room);
                 final.Full = true;
                 a.Blob = final.ToBytes();
@@ -771,6 +775,13 @@ namespace TpmCoop
                     catch (Exception ex) { CoopPlugin.Error("room edit: sell list", ex); }
                 }
                 if (reno) { a.Args["reno"] = "1"; Renovations.DescribeRequest(__instance, orig, plan, a); }
+                else if (orig != null)
+                {
+                    // Batch 37b: what the cursor charged (or refunded) for tiles; the host clamps and applies it (TileCost)
+                    int tc = 0;
+                    try { tc = __instance._buildBaseAndTileCostsApplied; } catch (Exception) { }
+                    a.Args["tilecost"] = BuildNet.S(tc);
+                }
                 a.Args["cost"] = BuildNet.S(plan.Cost);
                 a.Blob = plan.ToBytes();
                 if (!BuildNet.Request(a)) return true;
