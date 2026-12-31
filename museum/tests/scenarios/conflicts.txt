@@ -1,5 +1,7 @@
 # Competing commands: host and client act on the same thing at the same moment (right after a barrier release).
-# A = host, B = client. Each block ends with both copies agreeing and nothing applied twice.
+# A = host, B = client. Each block ends with both copies agreeing and nothing applied twice. Blocks: pause, speed, hire,
+# training (train/train, cancel/cancel, train vs fire), ticket, upgrade (upgrade/upgrade, cancel/cancel), sell, room copy,
+# room delete vs place in it.
 log conflicts starting as %role (%name)
 [host] new-sandbox map=0 mode=0
 [host] wait-until in-level timeout=60
@@ -43,12 +45,72 @@ barrier both-hired
 expect-change n.staff 1 settle=10
 [client] expect-same-digest keys=n.staff timeout=60
 
+# Training: both start training the same staff member ($staff, pinned) in the same qualification at once: one training
+# (Batch 30a refuses the second as "already in training"). Then both cancel it at once: cancelled once (30a refuses a
+# cancel with nothing in training). Fails at the first expect-change if that staff member already has the first
+# QualificationDefinition (both refused) or the game does not mark it as training.
+barrier train-ready
+pin $staff
+[client] expect-same-digest keys=n.staff,n.training timeout=60
+mark n.training
+barrier train-go
+act TrainStaff staff=$staff qual=$def:QualificationDefinition
+barrier both-trained
+expect-change n.training 1 settle=5
+[client] expect-same-digest keys=n.training,staff.lv timeout=60
+barrier traincancel-ready
+mark n.training
+barrier traincancel-go
+act staff.traincancel staff=$staff
+barrier both-traincancelled
+expect-change n.training -1 settle=5
+[client] expect-same-digest keys=n.training,staff.lv timeout=60
+unpin $staff
+
+# Train vs fire on the same person: the host fires while the client starts a training. Either order ends with one fewer
+# staff member and both agreeing (a fire first: ApplyTrain refuses a leaving staff member; a training first: the fire
+# removes the trainee). The host hires one more first, so later includes keep the same staff count.
+[host] hire
+barrier trainfire-ready
+pin $staff
+[client] expect-same-digest keys=n.staff,n.training timeout=60
+mark n.staff
+barrier trainfire-go
+[host] act FireStaff staff=$staff
+[client] act TrainStaff staff=$staff qual=$def:QualificationDefinition
+barrier trainfire-done
+expect-change n.staff -1 settle=10
+[client] expect-same-digest keys=n.staff,n.training timeout=60
+unpin $staff
+
 # Both set the same ticket price at once.
 barrier ticket-go
 ticket 18
 barrier both-ticket
 [client] expect-same-digest keys=ticket timeout=30
 expect ticket = 18
+
+# Upgrades: both press upgrade on the same item ($item, pinned) at once: one upgrade, charged once. The request event is
+# queued, so ECItemUpgrade is not there yet for a request in the same frame; since Batch 30a the host also refuses a second
+# request within 3 s. Then both cancel it at once: cancelled once (30a: a second cancel within 3 s is refused). Fails at the
+# first expect-change if that item has no further upgrade (both refused).
+barrier upgrade-ready
+pin $item
+[client] expect-same-digest keys=n.upgrading timeout=60
+mark n.upgrading
+barrier upgrade-go
+act upgrade item=$item
+barrier both-upgrade
+expect-change n.upgrading 1 settle=5
+[client] expect-same-digest keys=n.upgrading,n.items timeout=60
+barrier upgrade-cancel-ready
+mark n.upgrading
+barrier upgrade-cancel-go
+act upgrade.cancel item=$item
+barrier both-upgrade-cancel
+expect-change n.upgrading -1 settle=5
+[client] expect-same-digest keys=n.upgrading,n.items timeout=60
+unpin $item
 
 # Selling: the client sells one item (a request), then both sell the same item at once: it goes once, refunded once.
 # Needs a placed item the game lets you sell in the new sandbox; fails with "no placed item that can be sold" otherwise.
@@ -77,14 +139,21 @@ barrier both-built
 expect-change n.rooms 1 settle=10
 [client] expect-same-digest keys=n.rooms,n.items timeout=60
 # The host deletes that room again: since Batch 27a a later room on the same tiles is refused, and rooms.txt (after this
-# block in museum-all) copies the first room to the same spot (dx=12).
+# block in museum-all) copies the first room to the same spot (dx=12). At the same moment the client places a copy of the
+# first item inside it (lp 1,0,1 of the room's floor area): since Batch 30a the host refuses a place in a room whose delete
+# is approved and pending, or in a floor area that is gone. Either order ends with the room gone and the items agreeing.
 barrier build-del-ready
+pin $newroom
+[client] pin $newroomarea
 mark n.rooms
 barrier build-del-go
 [host] act DeleteRoom room=$newroom
+[client] act PlaceItem def=$itemdef area=$newroomarea lp=1,0,1 rot=0 var=-1
 barrier build-deleted
 expect-change n.rooms -1 settle=10
 [client] expect-same-digest keys=n.rooms,n.items timeout=60
+unpin $newroom
+[client] unpin $newroomarea
 expect-no-resync
 section end
 digest

@@ -54,6 +54,7 @@ namespace TpmCoop
             if (def == null) { refuse = "unknown item definition " + a.Get("def"); return false; }
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
+            if (!replay && !Building.AreaUsable(area, out refuse)) { CoopPlugin.Say("[coop] place item in area " + a.Get("area") + " refused: " + refuse); return false; }
             if (!replay && !Funds.Check(def.Cost, "that item", out refuse)) return false;
             if (!replay && !CareerGate.ItemOk(def, out refuse)) return false;
             var it = Spawn(def, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), hostId, !replay);
@@ -71,6 +72,7 @@ namespace TpmCoop
             var it = BuildNet.Item(id);
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
+            if (!replay && !Building.AreaUsable(area, out refuse)) { CoopPlugin.Say("[coop] move item " + a.Get("item") + " refused: " + refuse); return false; }
             if (it != null && a.Get("inv") == "1") InventoryPlace.Unstore(it);
             else if (it == null && a.Get("inv") == "1")
             {

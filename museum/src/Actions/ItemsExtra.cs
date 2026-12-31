@@ -151,7 +151,14 @@ namespace TpmCoop
             if (cancel)
             {
                 // run AL1: only an item that is being upgraded (its handlers read the upgrade's state)
-                if (!UiActions.Has<ECItemUpgrade>(it.Entity)) { if (replay) return true; refuse = "that item is not being upgraded"; return false; }
+                if (!UiActions.Has<ECItemUpgrade>(it.Entity) && !UpgradeAskedRecently(it)) { if (replay) return true; refuse = "that item is not being upgraded"; return false; }
+                if (!replay)
+                {
+                    // Batch 30a: CancelUpgrade is queued too, so a second cancel in the same frame still sees ECItemUpgrade
+                    if (Recent(_upgradeCancelled, it)) { CoopPlugin.Say("[coop] upgrade.cancel of item " + a.Get("item") + " refused: a cancel was just approved"); refuse = "that item is not being upgraded"; return false; }
+                    _upgradeCancelled[BuildNet.Id(it)] = Sys.Now;
+                }
+                _upgradeAsked.Remove(BuildNet.Id(it));
                 var e = new GameEvent.Item.CancelUpgrade();
                 e.Item = it;
                 GameEv.Raise(e);
@@ -161,15 +168,36 @@ namespace TpmCoop
             {
                 // two players pressing upgrade on the same item: the second request would raise RequestUpgrade again (charged twice)
                 if (UiActions.Has<ECItemUpgrade>(it.Entity)) { refuse = "that item is already being upgraded"; return false; }
+                // Batch 30a: RequestUpgrade is queued (GameEv.Raise), so ECItemUpgrade is not there yet when the other player's request
+                // is handled in the same frame (both press upgrade right after a barrier, conflicts)
+                if (UpgradeAskedRecently(it)) { CoopPlugin.Say("[coop] upgrade of item " + a.Get("item") + " refused: an upgrade was just requested"); refuse = "that item is already being upgraded"; return false; }
                 long cost = 0;
                 try { var up = it.Definition == null ? null : it.Definition.GetNextUpgrade(it.UpgradeLevel); if (up == null) { refuse = "that item has no further upgrade"; return false; } cost = up.Cost; }
                 catch (Exception) { }
                 if (!Funds.Check(cost, "the upgrade", out refuse)) return false;
             }
+            // marked on replays too: a cancel replayed in the same frame as its upgrade must not be skipped as "not being upgraded"
+            _upgradeAsked[BuildNet.Id(it)] = Sys.Now; _upgradeCancelled.Remove(BuildNet.Id(it));
             var r = new GameEvent.Item.RequestUpgrade();
             r.Item = it;
             GameEv.Raise(r);
             return true;
+        }
+
+        /// <summary>Host: item (host id) -> when its upgrade was last approved. Covers the frames before the queued RequestUpgrade
+        /// adds ECItemUpgrade; a cancel clears it.</summary>
+        static readonly System.Collections.Generic.Dictionary<long, float> _upgradeAsked = new System.Collections.Generic.Dictionary<long, float>();
+        static readonly System.Collections.Generic.Dictionary<long, float> _upgradeCancelled = new System.Collections.Generic.Dictionary<long, float>();
+
+        static bool UpgradeAskedRecently(GameItemInstance it) { return Recent(_upgradeAsked, it); }
+
+        static bool Recent(System.Collections.Generic.Dictionary<long, float> marks, GameItemInstance it)
+        {
+            float t; long id = BuildNet.Id(it);
+            if (!marks.TryGetValue(id, out t)) return false;
+            if (Sys.Now - t < 3f) return true;
+            marks.Remove(id);
+            return false;
         }
 
         static bool ApplyUpgradeDone(PlayerAction a, bool replay, out string refuse)

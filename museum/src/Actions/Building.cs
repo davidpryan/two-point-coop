@@ -216,6 +216,9 @@ namespace TpmCoop
             if (BuildNet.AlreadyDone(a, replay)) return true;
             var room = BuildNet.Room(BuildNet.L(a.Get("room")));
             if (room == null) { if (replay) return true; refuse = "no room " + a.Get("room"); return false; }
+            // Batch 30a: both players deleting the same room while its sale waits for a pending close: the second request would
+            // schedule a second sale and broadcast the delete twice
+            if (!replay && Selling(BuildNet.Id(room))) { CoopPlugin.Say("[coop] delete room " + a.Get("room") + " refused: already being deleted"); refuse = "that room is already being deleted"; return false; }
             Testing.Bot.Trace("[coop] delete room " + room.ID + " (entity " + room.Entity.Index + ":" + room.Entity.Version + ", registered " + room.IsRegistered + ")");
             // runs AB, AA, AD, AE (dump): the host died in BuildLogic.OnRoomClose, run from GameEvents.ProcessEvents as a
             // DelayedGameEvent, reading a freed buffer of the room's entity: the client closed the room (room.open 0) and
@@ -225,6 +228,7 @@ namespace TpmCoop
             {
                 long id = BuildNet.Id(room);   // host id: SellNow looks the room up again
                 Testing.Bot.Trace("[coop] delete room " + room.ID + ": a close is still pending, selling in 3 frames");
+                _selling[id] = Sys.Now;
                 BuildNet.LaterFrames(3, () => SellNow(id));
                 return true;
             }
@@ -232,8 +236,33 @@ namespace TpmCoop
             return true;
         }
 
+        /// <summary>Host ids of rooms whose delete is approved but whose sale waits a few frames (a pending close).</summary>
+        static readonly Dictionary<long, float> _selling = new Dictionary<long, float>();
+
+        /// <summary>A pending sale older than 2 s is stale (its deferred work was dropped by a level exit): ids repeat across levels.</summary>
+        static bool Selling(long id) { float t; return _selling.TryGetValue(id, out t) && Sys.Now - t < 2f; }
+
+        /// <summary>Batch 30a, host: false (with a reason) when items must not go into this floor area any more: it is destroyed, or
+        /// it is the floor of a room whose delete is approved and pending (the host deletes a room while the client places an item
+        /// in it, conflicts). The item would be sold with the room on the host only after the place went out to the clients.</summary>
+        internal static bool AreaUsable(FloorAreaInstance area, out string why)
+        {
+            why = null;
+            try { if (area.Destroyed || !TPS.Core.Entities.ManagedEntity.Exists(area)) { why = "that floor area is gone"; return false; } } catch (Exception) { }
+            foreach (long id in _selling.Keys)
+            {
+                if (!Selling(id)) continue;
+                var r = BuildNet.Room(id);
+                FloorAreaInstance fa = null;
+                try { fa = r == null ? null : r.FloorArea; } catch (Exception) { }
+                if (fa != null && fa.Pointer == area.Pointer) { why = "that room is being deleted"; return false; }
+            }
+            return true;
+        }
+
         static void SellNow(long id)
         {
+            _selling.Remove(id);
             var room = BuildNet.Room(id);
             if (room == null) { Testing.Bot.Trace("[coop] delete room " + id + ": already gone"); return; }
             Testing.Bot.Trace("[coop] delete room " + id + " now");

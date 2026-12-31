@@ -1,0 +1,95 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using TwoPointCoop.Core.Coop;
+
+namespace TpmCoop
+{
+    /// <summary>Batch 30c: the client side of a request's life after it is sent. Every client request goes out through
+    /// <see cref="BuildNet.Request"/> or <see cref="MuseumBridge.Gate"/>; Core's session answers each one exactly once through
+    /// ActionRefused (a host refusal, no answer after a retry, a reload or resync, the link lost, not in step, host away), so the
+    /// refusal is handled here in one place:
+    /// - one toast with the reason in plain words (CoopText.RefusedText), except the silent "already leaving" fire repeat
+    ///   (Hospital's runner already skipped it; Museum's toasted it);
+    /// - for the ops a client runs on its own copy first and only then sends (the inspector toggles, staff jobs, a staff drop,
+    ///   a stage or lecture pick, a perk sale's money), the toast says the change stays on this copy only, since nothing undoes it;
+    /// - a refused hire whose applicant is gone on the host is dropped here too (StaffSync.OnRefused);
+    /// - the repeat guard forgets the refused request, so trying again at once is sent.
+    /// The repeat guard drops a request identical to the one sent just before it (same kind and args, within
+    /// <see cref="RepeatMs"/>): a double click on a menu button sent two requests, and some of them the host takes twice
+    /// (a second hire of the applicant the same player just hired was accepted, a second loan, a second upgrade). Only the
+    /// immediately previous request is compared, so on-off-on toggles always go out; ops whose repeats are meant
+    /// (<see cref="Repeatable"/>: a +1 step, a second perk sale of the same price, a dice spin) are never dropped.
+    /// Not live-tested.</summary>
+    public static class ClientRequests
+    {
+        const int RepeatMs = 400;
+        static readonly HashSet<string> Repeatable = new HashSet<string>(StringComparer.Ordinal) { "staff.count", "inv.cash", "dice.spin" };
+        static readonly HashSet<string> LocalFirst = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "stage.emotion", "stage.perf", "item.maint", "item.collect", "lecture.topic", "tour.pause", "cafe.menu",
+            "staff.jobs", "char.drop", "item.archetype", "staff.fantasy", "staff.traincancel", "inv.cash",
+        };
+
+        static string _lastSig;
+        static int _lastAt;
+        static int _dropped;
+
+        /// <summary>A level load or a new session: nothing sent before counts as a repeat.</summary>
+        internal static void Reset() { _lastSig = null; }
+
+        internal static string Sig(PlayerAction a)
+        {
+            if (a == null) return "";
+            var sb = new StringBuilder();
+            sb.Append((int)a.Kind);
+            foreach (var kv in a.Args.OrderBy(k => k.Key, StringComparer.Ordinal)) sb.Append('|').Append(kv.Key).Append('=').Append(kv.Value);
+            return sb.ToString();
+        }
+
+        /// <summary>Client, before sending: true when this request repeats the one sent just before it (the caller skips the
+        /// game's code as if it had been sent).</summary>
+        internal static bool Repeat(PlayerAction a)
+        {
+            if (a == null) return false;
+            if (a.Kind == ActionKind.GameSpecific && Repeatable.Contains(a.Get("op") ?? "")) { _lastSig = null; return false; }
+            string sig = Sig(a);
+            int now = Environment.TickCount;
+            if (sig == _lastSig && unchecked(now - _lastAt) >= 0 && unchecked(now - _lastAt) < RepeatMs)
+            {
+                int n = ++_dropped;
+                if (n <= 30 || n % 100 == 0) CoopPlugin.Say("[coop] request " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " repeated within " + RepeatMs + " ms: not sent again (" + n + " so far)");
+                return true;
+            }
+            _lastSig = sig; _lastAt = now;
+            return false;
+        }
+
+        internal static bool IsLocalFirst(PlayerAction a)
+        {
+            return a != null && a.Kind == ActionKind.GameSpecific && LocalFirst.Contains(a.Get("op") ?? "");
+        }
+
+        /// <summary>The toast for a refused request, or null for none.</summary>
+        internal static string RefusalToast(PlayerAction a, string reason)
+        {
+            if (a == null || CoopText.IsSilentRefusal(a, reason)) return null;
+            string label = null;
+            try { label = OpTable.Label(a); } catch (Exception) { }
+            string t = CoopText.RefusedText(a, reason, label);
+            if (IsLocalFirst(a)) t += " (the change stays on your screen only until the next resync)";
+            return t;
+        }
+
+        /// <summary>Session ActionRefused (every refused, unanswered or dropped request of this copy).</summary>
+        internal static void OnRefused(PlayerAction a, string reason)
+        {
+            if (a == null) return;
+            CoopPlugin.Say("[coop] action " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " refused: " + reason);
+            try { if (_lastSig != null && _lastSig == Sig(a)) _lastSig = null; } catch (Exception) { }
+            try { string t = RefusalToast(a, reason); if (t != null) Ui.CoopUi.Toast(t, ToastKind.Error); } catch (Exception) { }
+            try { StaffSync.OnRefused(a, reason); } catch (Exception ex) { CoopPlugin.Error("refusal: staff", ex); }
+        }
+    }
+}

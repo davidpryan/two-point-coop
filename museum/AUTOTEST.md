@@ -215,7 +215,7 @@ turns that off) on top of the muted low-settings file.
 | `sell-item` | sells the placed, sellable item with the lowest entity id (the same item on every copy) and waits until it is gone; on a client it is a request | `BuildLogic.SellItem` |
 | `mark <key>` | remembers a digest number for `expect-change` | |
 | `expect-change <key> <delta> [settle=5]` | waits until the key is exactly mark+delta and stays there `settle` s; fails at once if it goes past (something applied twice) | |
-| `act <ActionKind\|op> key=value ...` | submits one synced action like a player's request (client: request; host: applied and broadcast). `$staff`, `$staff2`, `$item`, `$room` = lowest host ids; `$newest` = highest-id placed item; `$plot` = lowest-id unbought plot; `$newroom` = highest-id room; `$area` = lowest-id floor area; `$def:Type[:n]` = the n-th loaded `TPS.Game.<Type>` definition by id; `$itemdef`, `$itemarea`, `$itemlp+N` = the first placed item's definition, area and local position moved N along x. Bot digest adds `sum.salary`, `newest.id`, `newest.pos`, `newest.rot`, `plots.building`, `plots.owned`, `rooms.open`, `ev.tempexhibit`, `ev.auction`, `ev.visits`, `ev.sponsors`, `ev.adoptads`, `n.campaigns` | `CoopSession.Submit` |
+| `act <ActionKind\|op> key=value ...` | submits one synced action like a player's request (client: request; host: applied and broadcast). `$staff`, `$staff2`, `$item`, `$room` = lowest host ids; `$newest` = highest-id placed item; `$plot` = lowest-id unbought plot; `$newroom` = highest-id room; `$area` = lowest-id floor area; `$newroomarea` = the floor area of `$newroom`; `$def:Type[:n]` = the n-th loaded `TPS.Game.<Type>` definition by id; `$itemdef`, `$itemarea`, `$itemlp+N` = the first placed item's definition, area and local position moved N along x. Bot digest adds `sum.salary`, `newest.id`, `newest.pos`, `newest.rot`, `plots.building`, `plots.owned`, `rooms.open`, `n.upgrading` (placed items being upgraded), `n.training` (staff with a qualification in training), `ev.tempexhibit`, `ev.auction`, `ev.visits`, `ev.sponsors`, `ev.adoptads`, `n.campaigns` | `CoopSession.Submit` |
 | `leave` | leaves (client) or stops hosting (host) | `CoopController.Leave` |
 | `wait-clients N` | host: exactly N clients active | |
 | `wait-until no-session` | the session is gone (client: Closed) | |
@@ -233,7 +233,7 @@ turns that off) on top of the muted low-settings file.
 Timing: every PASS/FAIL line ends `[N s]` (how long that step took), and before `AUTOTEST DONE` the bot writes
 `TIMING load= patches= first-step= level= session= join= end= steps=` (seconds since the process started; `join` = from the
 `join` step to an active session) and `TIMING slowest ...` (the five longest steps). `coop-suite` = `coop-two` and
-`client-actions` and `staff-actions` (hiring from both sides) and `conflicts` (competing commands: both copies pause, set speed, hire the same applicant, set the ticket price and sell the same item at the same moment, then must agree with nothing applied twice) on one boot and one join.
+`client-actions` and `staff-actions` (hiring from both sides) and `conflicts` (competing commands: both copies pause, set speed, hire the same applicant, train and cancel training of the same staff member, train vs fire, set the ticket price, upgrade and cancel the upgrade of the same item, sell the same item, copy a room to the same spot, and delete a room while the other places an item in it, at the same moment, then must agree with nothing applied twice) on one boot and one join.
 
 Scenarios now: `smoke-solo` (one copy: sandbox, speed, pause, quit) and `coop-two` (A hosts a sandbox, B makes a career and
 joins; speed and pause from both sides; digest compares; no-resync check).
@@ -252,6 +252,11 @@ Faster failing runs (rounds 11-12 each spent 5-25 minutes with one copy waiting 
 - Bot: a client sends `bye` when its scenario ends, and from then on the host's barriers and `wait-session` fail at once
   and its `wait-seconds` are skipped. A client's `wait-seconds` are skipped once co-op has stopped (`Runner.FatalError`).
 - Once joins work, skip `join-only`: `client-actions` and `soak` each start with the same join.
+
+Batch 30a (2026-12-31, cloud, not run live): `conflicts` gained training (train/train, cancel/cancel, train vs fire; the
+host hires one more first so the staff count is unchanged for later includes), upgrade (upgrade/upgrade, cancel/cancel on
+`$item`) and the room delete now races a client `PlaceItem` into that room. `defs-sweep`'s TrainStaff and `act-sweep`'s
+traincancel may now be refused (already has the qualification / not in training): refusals only, no step expects them applied.
 
 Scenario expectation changes for batches 26a-29c and Core O-1 (2026-12-31, cloud, not run live):
 - `conflicts`: after the competing-build block the host deletes the new room (`act DeleteRoom room=$newroom`,

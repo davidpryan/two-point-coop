@@ -70,7 +70,7 @@ namespace TwoPointCoop.Core
         /// experience (to 0.01). Two applicants with the same fingerprint are interchangeable for a hire.</summary>
         public string Fingerprint()
         {
-            return Def + "|" + Sex + "|" + Rank + "|" + First + "|" + Last + "|" + User + "|" + Math.Round(Experience, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return Def + "|" + Sex.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + Rank.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + First + "|" + Last + "|" + User + "|" + Math.Round(Experience, 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         public override string ToString() { return Def + " rank " + Rank + " " + First + "/" + Last + (User.Length > 0 ? " \"" + User + "\"" : "") + ", " + Traits.Count + " traits, " + Quals.Count + " quals"; }

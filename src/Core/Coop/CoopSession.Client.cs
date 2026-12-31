@@ -302,7 +302,7 @@ namespace TwoPointCoop.Core.Coop
             string key = "a" + rid;
             var p = _ask.Get(key);
             if (p == null) return;
-            _ask.OnAnswer(new Dictionary<string, string> { { Hostask.KeyField, key }, { Hostask.ReqField, p.Req }, { Hostask.EpochField, p.Epoch.ToString() }, { Hostask.OkField, "1" } });
+            _ask.OnAnswer(new Dictionary<string, string> { { Hostask.KeyField, key }, { Hostask.ReqField, p.Req }, { Hostask.EpochField, p.Epoch.ToString(System.Globalization.CultureInfo.InvariantCulture) }, { Hostask.OkField, "1" } });
             PendAct mine; _pend.TryGetValue(key, out mine);
             _pend.Remove(key);
             if (mine != null) { var h = ActionAccepted; if (h != null) h(mine.Action); }
