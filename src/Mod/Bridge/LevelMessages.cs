@@ -33,6 +33,10 @@ namespace TwoPointCoop.Mod.Bridge
         // close sent before the host's decision for that showing (seen < host's count) is stale and ignored. No record = unknown, taken.
         readonly Dictionary<string, int> _lsmsgCloses = new Dictionary<string, int>(StringComparer.Ordinal);   // host: closes sent per key
         readonly Dictionary<string, int> _lsmsgSeen = new Dictionary<string, int>(StringComparer.Ordinal);     // client: last close number seen
+        // S25-P4/P5: host, per player: the close counts when that player's copy was saved for it (it never got the decisions before),
+        // taken from the counts at the last SaveSnapshot when the player's load ends (Core MessageCloses)
+        readonly Dictionary<int, Dictionary<string, int>> _lsmsgBase = new Dictionary<int, Dictionary<string, int>>();
+        Dictionary<string, int> _lsmsgSnap;
         object _lsmsgLevel;
 
         /// <summary>EndSession (Role is already Solo): what the session held on this copy goes back to the game. A client's level
@@ -83,6 +87,23 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (ReferenceEquals(_lsmsgLevel, Game.Level)) return;
             _lsmsgPending.Clear(); _lsmsgAwaiting.Clear(); _lsmsgClosed.Clear(); _lsmsgCloses.Clear(); _lsmsgSeen.Clear(); _lsmsgLevel = Game.Level;
+            _lsmsgBase.Clear(); _lsmsgSnap = null;
+        }
+
+        /// <summary>Host: a save of this level is being made for a joining or resyncing player: remember the close counts it holds.</summary>
+        internal void LevelMessageSnapshot()
+        {
+            if (!IsHost) return;
+            LevelMessageScope();
+            _lsmsgSnap = new Dictionary<string, int>(_lsmsgCloses, StringComparer.Ordinal);
+        }
+
+        /// <summary>Host: <paramref name="player"/> finished loading (join or resync): its baseline is the close counts of the save it got.</summary>
+        internal void LevelMessagePlayerLoaded(int player)
+        {
+            if (!IsHost) return;
+            LevelMessageScope();
+            if (_lsmsgBase.Count < 64 || _lsmsgBase.ContainsKey(player)) _lsmsgBase[player] = new Dictionary<string, int>(_lsmsgSnap ?? _lsmsgCloses, StringComparer.Ordinal);
         }
 
         // TH20.BTA.ShowMessage derives from a Behavior Designer type this build does not reference: reached by reflection
@@ -173,8 +194,8 @@ namespace TwoPointCoop.Mod.Bridge
             if (!IsClient || !Active || !ShowsImmediately(sm)) return false;
             string key = LevelMessageKey(sm); if (key == null) return false;
             LevelMessageScope();
-            int seen;
-            var args = _lsmsgSeen.TryGetValue(key, out seen) ? Intercepts.Args("stage", "lsmsg", "key", key, "seen", Inv.S(seen)) : Intercepts.Args("stage", "lsmsg", "key", key);
+            int seen; _lsmsgSeen.TryGetValue(key, out seen);   // always sent, 0 when none (S25-P5): the host has this player's baseline
+            var args = Intercepts.Args("stage", "lsmsg", "key", key, "seen", Inv.S(seen));
             if (!Gate(ActionKind.ChallengeResponse, args)) return false;
             _lsmsgAwaiting[key] = sm;
             Log.Write("BRIDGE level message " + key + ": closed here, asked the host; the level script waits for its answer");
@@ -190,13 +211,27 @@ namespace TwoPointCoop.Mod.Bridge
             string key = a.Get("key");
             if (key.Length == 0) { refuse = "no level message named"; return false; }
             LevelMessageScope();
-            if (_lsmsgClosed.Contains(key)) return true;   // the host closed it already: its decision is on the way
-            int seen, closes;
-            if (int.TryParse(a.Get("seen"), out seen) && _lsmsgCloses.TryGetValue(key, out closes) && seen < closes)
+            int seen, closes; Dictionary<string, int> baseOf;
+            int.TryParse(a.Get("seen"), out seen);   // missing (an older client) = 0
+            _lsmsgCloses.TryGetValue(key, out closes);
+            _lsmsgBase.TryGetValue(a.Player, out baseOf);
+            int baseline = MessageCloses.BaselineOf(baseOf, key);
+            switch (MessageCloses.Judge(seen, closes, baseline, _lsmsgClosed.Contains(key)))
             {
-                // sent before the client saw the host's close number `closes`: a close of an earlier showing, not of the one open now
-                Log.Write("BRIDGE level message " + key + ": player " + a.Player + "'s close is for an earlier showing (seen " + seen + ", host closed " + closes + "): ignored");
-                return true;
+                case MessageCloses.Verdict.Stale:
+                    // sent before the client saw the host's close number `closes`: a close of an earlier showing, not of the one open now
+                    Log.Write("BRIDGE level message " + key + ": player " + a.Player + "'s close is for an earlier showing (seen " + seen + ", host closed " + closes + "): ignored");
+                    return true;
+                case MessageCloses.Verdict.Resend:
+                    // the player loaded after the host closed it, so it never got that decision and its copy shows it held: send it again
+                    // (clients that already had close `closes` ignore the repeat) (S25-P4)
+                    Decide(LevelMessageDomain, key, new W().S(key).I(closes).ToArray());
+                    Log.Write("BRIDGE level message " + key + ": player " + a.Player + " loaded after the host closed it (close " + closes + "); decision sent again");
+                    return true;
+                case MessageCloses.Verdict.Later:
+                    if (_lsmsgPending.Count < 32) _lsmsgPending.Add(key);
+                    Log.Write("BRIDGE level message " + key + ": player " + a.Player + " closed a newer showing (seen " + seen + "); it will close here when this copy's script shows it again");
+                    return true;
             }
             object sm;
             if (DismissLevelMessage(key, null, out sm)) { EmitLevelMessageClosed(sm); return true; }
@@ -211,7 +246,14 @@ namespace TwoPointCoop.Mod.Bridge
             var rd = new R(payload);
             string key = rd.S();
             LevelMessageScope();
-            if (rd.More) { int n = rd.I(); if (Role != Core.Coop.Role.Host && _lsmsgSeen.Count < 256) _lsmsgSeen[key] = n; }
+            if (rd.More && Role != Core.Coop.Role.Host)
+            {
+                int n = rd.I(), had;
+                if (!_lsmsgSeen.TryGetValue(key, out had)) had = -1;
+                // a decision the host sent again for a player that loaded after it (S25-P4): this copy already had it
+                if (MessageCloses.IsRepeat(n, had)) { Log.Write("BRIDGE level message " + key + ": close " + n + " again (sent for a later joiner); already had it"); return true; }
+                if (_lsmsgSeen.Count < 256 || _lsmsgSeen.ContainsKey(key)) _lsmsgSeen[key] = n;
+            }
             object held;
             if (_lsmsgAwaiting.TryGetValue(key, out held))
             {

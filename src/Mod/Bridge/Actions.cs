@@ -82,7 +82,7 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { reason = action.Kind + " failed: " + ex.GetType().Name + ": " + ex.Message; Log.Error("Apply " + action.Kind, ex); ok = false; }
             finally { ApplyDepth--; }
             try { EditAfter(action, ok); } catch (Exception ex) { Log.Error("EditAfter", ex); }
-            if (ok && replay && Role == Core.Coop.Role.Client && action.Player == LocalPlayer) OptimisticAccepted(action);
+            if (ok && replay && Role == Core.Coop.Role.Client) OptimisticAccepted(action, action.Player == LocalPlayer);
             if (ok) ClearUiState(action, affected);
             else Log.Write("BRIDGE Apply " + action.Kind + " refused: " + reason);
             if (Role == Core.Coop.Role.Host) Coverage(action, ok);
@@ -108,6 +108,21 @@ namespace TwoPointCoop.Mod.Bridge
 
         // ---- rooms ---------------------------------------------------------------------------------------------------
 
+        /// <summary>Host: a refusal naming the connected players whose join listed their DLC without this pack, or null. The join
+        /// check normally makes every copy's DLC the same, so this holds when it was relaxed or a pack changed (S25-D2).</summary>
+        static string PlayersLackDlc(FullInspector.SharedInstance<DLCItemDefinition> pack, string what)
+        {
+            try
+            {
+                var ses = Net.CoopRunner.Session;
+                if (ses == null || pack == null || pack.IsNull() || pack.Instance == null) return null;
+                var who = ses.PlayersLackingDlc(pack.Instance.AppID.ToString());
+                if (who.Count == 0) return null;
+                return "that " + what + " needs a DLC (Steam app " + pack.Instance.AppID + ") that " + string.Join(", ", who.ToArray()) + (who.Count == 1 ? " doesn't" : " don't") + " have";
+            }
+            catch (Exception ex) { Log.Error("PlayersLackDlc", ex); return null; }
+        }
+
         bool ApplyBuildRoom(PlayerAction a, bool edit, out string refuse)
         {
             refuse = null;
@@ -128,6 +143,8 @@ namespace TwoPointCoop.Mod.Bridge
                 RoomDefinition def = Defs.Find<RoomDefinition>(plan.RoomDef);
                 if (def == null) { refuse = "unknown room definition " + plan.RoomDef; return false; }
                 if (Role != Core.Coop.Role.Client && Defs.DlcMissing(def)) { refuse = "that room needs a DLC the host doesn't have"; return false; }
+                if (Role != Core.Coop.Role.Client && (refuse = PlayersLackDlc(def.DlcPackRequired, "room")) != null) return false;
+                if (Role != Core.Coop.Role.Client && Defs.Unavailable(def)) { refuse = "that room isn't unlocked in the host's hospital"; return false; }
                 room = new Room(def, level);
             }
             FloorPlan fp = plan.Build(level, room, out refuse, edit ? (Func<int, RoomItem>)(id => Find<RoomItem>(id)) : null);
@@ -328,6 +345,8 @@ namespace TwoPointCoop.Mod.Bridge
                 RoomItemDefinition def = Defs.Find<RoomItemDefinition>(a.Get("def"));
                 if (def == null) { refuse = "unknown item definition " + a.Get("def"); return false; }
                 if (host && Defs.DlcMissing(def)) { refuse = "that item needs a DLC the host doesn't have"; return false; }
+                if (host && (refuse = PlayersLackDlc(def.DlcPackRequired, "item")) != null) return false;
+                if (host && Defs.Unavailable(def)) { refuse = "that item isn't unlocked in the host's hospital"; return false; }
                 item = new RoomItem(def, fp, level) { Rotation = rot, LocalPosition = pos };
                 if (host && !level.FinanceManager.CanAfford(item.Cost))
                 {
@@ -531,10 +550,10 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>What an optimistic action changes (its kind and every arg but the values), or null.</summary>
-        static string OptimisticKey(PlayerAction a)
+        static string OptimisticKey(PlayerAction a, bool needWas = true)
         {
             string field = a == null ? null : OptimisticField(a.Kind);
-            if (field == null || !a.Args.ContainsKey("was")) return null;
+            if (field == null || (needWas && !a.Args.ContainsKey("was"))) return null;
             var parts = a.Args.Where(kv => kv.Key != field && kv.Key != "was" && kv.Key != "wasstaff" && kv.Key != "done").OrderBy(kv => kv.Key, StringComparer.Ordinal)
                 .Select(kv => kv.Key + "=" + kv.Value);
             return a.Kind + "|" + string.Join("|", parts.ToArray());
@@ -547,11 +566,14 @@ namespace TwoPointCoop.Mod.Bridge
             if (key != null) Optimistic.Sent(key, a.Get("was"), Time.realtimeSinceStartup);
         }
 
-        /// <summary>Client: the replay of one of this player's own optimistic requests.</summary>
-        void OptimisticAccepted(PlayerAction a)
+        /// <summary>Client: the replay of an optimistic request, this player's own (closes one open request) or another player's
+        /// (its value becomes the one a refusal of this player's open requests puts back, S25-P3).</summary>
+        void OptimisticAccepted(PlayerAction a, bool own)
         {
-            string key = OptimisticKey(a);
-            if (key != null) Optimistic.Accepted(key, a.Get(OptimisticField(a.Kind)));
+            string key = OptimisticKey(a, own);   // another player's change may carry no "was" (the host's own)
+            if (key == null) return;
+            if (own) Optimistic.Accepted(key, a.Get(OptimisticField(a.Kind)));
+            else Optimistic.OtherAccepted(key, a.Get(OptimisticField(a.Kind)));
         }
 
         bool RevertOptimistic(PlayerAction a)
@@ -1159,6 +1181,8 @@ namespace TwoPointCoop.Mod.Bridge
             // The research menus assign only to an idle item; AssignProject itself does not clear the old project, whose Assigned list
             // then kept the item (two players assigning to the same desk). The host refuses a busy item.
             if (Role != Core.Coop.Role.Client && assigned.Project != null) { refuse = "that item is already researching"; return false; }
+            // the research menu lists only valid projects (not complete, not excluded here, unlocked or prerequisites met) (S25-D4)
+            if (Role != Core.Coop.Role.Client && !proj.IsValid(Game.Level)) { refuse = "that research project isn't available (finished, excluded here or its prerequisites aren't met)"; return false; }
             Game.Level.ResearchManager.AssignProject(proj, item);
             return true;
         }

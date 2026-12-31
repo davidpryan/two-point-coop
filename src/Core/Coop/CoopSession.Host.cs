@@ -37,6 +37,7 @@ namespace TwoPointCoop.Core.Coop
             public double SaveWait = -1, SaveRetryAt;
             public double InStepAt = -1000, FirstDiffAt = -1000, HeldUntil = -1; public int Repeats; public string ResyncKeys;   // repeat-resync hold
             public double ResyncAsked = -1, ResyncRetryAt;   // a client asked for a resync that could not start yet (save not ready)
+            public List<string> Dlcs;   // the content packs its Hello listed (null: it sent none); PlayersLackingDlc
         }
 
         readonly List<Peer> _peers = new List<Peer>();
@@ -436,7 +437,7 @@ namespace TwoPointCoop.Core.Coop
             }
             if (name == _o.Name || _peers.Any(x => !x.Dropped && x.Name == name)) name = name + " " + (index + 1);   // two of the same name: tell them apart in the player list
             string zf; facts.TryGetValue(Squeeze.FactKey, out zf);
-            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run, Verified = wt.Verified, Claimed = pk, Install = install, Inflate = zf == "1" };
+            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run, Verified = wt.Verified, Claimed = pk, Install = install, Inflate = zf == "1", Dlcs = theirs.Dlcs };
             _peers.Add(p); _byConn[conn] = p;
             Say(name + " joins as player " + index);
             Send(conn, new Message { Type = MsgType.Welcome, PlayerId = index, Text = "welcome" });
@@ -628,9 +629,10 @@ namespace TwoPointCoop.Core.Coop
         void JoinPauseBegin(Peer p)
         {
             if (!_o.PauseDuringJoin || p.PausedJoin) return;
-            bool any = _peers.Any(x => x.PausedJoin);
+            // pause unless a join pause already holds: a player who paused or resumed during an earlier join took that pause over
+            // (PlayerPaused), so this join pauses again even while the earlier joiner still loads (S25-P2)
             p.PausedJoin = true;
-            if (!any) PauseForJoin();
+            if (!_pausedByJoin) PauseForJoin();
         }
 
         void PauseForJoin()

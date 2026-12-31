@@ -93,6 +93,11 @@ namespace TwoPointCoop.Mod.Bridge
         /// refuse such builds on the host: the save would then need that DLC, and a join or resync of it fails (PC run 0.14.35).</summary>
         internal static bool DlcMissing(TH20.RoomDefinition d) { try { return d != null && d.DlcPackRequired != null && d.DlcPackRequired.Instance != null && !TH20.DLCUtils.IsDLCInstalled(d.DlcPackRequired.Instance); } catch (System.Exception) { return false; } }
         internal static bool DlcMissing(TH20.RoomItemDefinition d) { try { return d != null && d.DlcPackRequired != null && d.DlcPackRequired.Instance != null && !TH20.DLCUtils.IsDLCInstalled(d.DlcPackRequired.Instance); } catch (System.Exception) { return false; } }
+        /// <summary>A room or item this copy's level does not offer (WorldState.AvailableRooms / AvailableRoomItems: not unlocked,
+        /// blacklisted, deprecated or not whitelisted here). The host refuses a client's new build or placement of one (S25-D3).
+        /// False when the lists cannot be read.</summary>
+        internal static bool Unavailable(TH20.RoomDefinition d) { try { var ws = Game.WorldState; return d != null && ws != null && ws.AvailableRooms != null && !ws.AvailableRooms.Contains(d); } catch (System.Exception) { return false; } }
+        internal static bool Unavailable(TH20.RoomItemDefinition d) { try { var ws = Game.WorldState; return d != null && ws != null && ws.AvailableRoomItems != null && !ws.AvailableRoomItems.Contains(d); } catch (System.Exception) { return false; } }
 
         static readonly Dictionary<Type, Dictionary<string, object>> ByName = new Dictionary<Type, Dictionary<string, object>>();
         static readonly Dictionary<Type, Dictionary<object, string>> ByObj = new Dictionary<Type, Dictionary<object, string>>();

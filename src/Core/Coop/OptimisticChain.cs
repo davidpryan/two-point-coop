@@ -37,6 +37,16 @@ namespace TwoPointCoop.Core.Coop
             if (--e.Open <= 0) _chains.Remove(key);
         }
 
+        /// <summary>Another player's change of <paramref name="key"/> to <paramref name="value"/> was accepted (its replay arrived) while this
+        /// player's requests for it are open: that value is now the confirmed one, so a later refusal puts it back instead of undoing the other
+        /// player's change (S25-P3). Leaves the count of open requests as it is; does nothing when no chain is open.</summary>
+        public void OtherAccepted(string key, string value)
+        {
+            Entry e;
+            if (key == null || !_chains.TryGetValue(key, out e)) return;
+            e.Base = value;
+        }
+
         /// <summary>One of this player's requests for <paramref name="key"/> was refused. Returns the value to put back: the last
         /// confirmed value of the chain, or <paramref name="was"/> when no chain is known.</summary>
         public string Refused(string key, string was)

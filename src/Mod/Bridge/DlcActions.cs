@@ -48,7 +48,8 @@ namespace TwoPointCoop.Mod.Bridge
         void DlcDigest(IDictionary<string, string> d)
         {
             var ch = ActiveElectricity(); if (ch == null) return;
-            d["world.electricity"] = Inv.S(ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.Applicants)) + "/" + Inv.S(ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.PatientFlow));
+            d["world.electricity"] = Inv.S(ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.Applicants)) + "/" + Inv.S(ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.PatientFlow))
+                + "/" + Inv.S(ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.Rooms)) + "/" + Inv.S(ch.TotalElectricity);   // rooms follow open/close, the total follows generators (S25-D5)
         }
     }
 

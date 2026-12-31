@@ -77,6 +77,7 @@ namespace TwoPointCoop.Mod.Bridge
         public byte[] SaveSnapshot()
         {
             if (!InLevel) return null;
+            try { LevelMessageSnapshot(); } catch (Exception ex) { Log.Error("LevelMessageSnapshot", ex); }   // the level-message closes this save holds (S25-P5)
             HeldForSave held = PutHeldItemBack();   // the item the host is moving: saved where it was lifted from, not sold on load
             try
             {
@@ -147,7 +148,7 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("TakeHeldItemAgain", ex); }
         }
 
-        /// <summary>DLC AppIDs the running level needs: the level's own pack plus every room and item definition that names one.</summary>
+        /// <summary>DLC AppIDs the running level needs: the level's own pack plus every room, item and illness (level pools and live patients) definition that names one.</summary>
         List<uint> RequiredDlc()
         {
             var set = new SortedSet<uint>();
@@ -164,9 +165,25 @@ namespace TwoPointCoop.Mod.Bridge
                             foreach (RoomItem it in r.FloorPlan.Items)
                                 if (it.Definition.DlcPackRequired != null && !it.Definition.DlcPackRequired.IsNull()) set.Add(it.Definition.DlcPackRequired.Instance.AppID);
                     }
+                var cm = lv == null ? null : lv.CharacterManager;
+                if (cm != null)
+                {
+                    // the level's illness pools (walk-in, time portal, ambulance) and every live patient's illness
+                    foreach (string f in new[] { "_illnesses", "_illnessesTimePortal", "_illnessesAmbulance" })
+                    {
+                        var pool = Refl.TryGet<Dictionary<IllnessDefinition, WeightedIllness>>(cm, f);
+                        if (pool != null) foreach (IllnessDefinition ill in pool.Keys) AddIllnessDlc(set, ill);
+                    }
+                    if (cm.Patients != null) foreach (Patient p in cm.Patients) if (p != null) AddIllnessDlc(set, p.Illness);
+                }
             }
             catch (Exception ex) { Log.Error("RequiredDlc", ex); }
             return set.ToList();
+        }
+
+        static void AddIllnessDlc(SortedSet<uint> set, IllnessDefinition ill)
+        {
+            if (ill != null && ill.DLCPackRequired != null && !ill.DLCPackRequired.IsNull()) set.Add(ill.DLCPackRequired.Instance.AppID);
         }
 
         Action<bool> _loadDone;

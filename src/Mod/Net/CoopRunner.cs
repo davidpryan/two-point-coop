@@ -251,6 +251,7 @@ namespace TwoPointCoop.Mod.Net
             session.LoadProgress += (got, total) => _progress.Report(got, total, Time.realtimeSinceStartup);
             _roster.Reset(); _nextRoster = 0;
             session.PlayerJoined += (i, n) => Log.Write("[coop] player " + i + " joined: " + n);
+            session.PlayerJoined += (i, n) => { try { bridge.LevelMessagePlayerLoaded(i); } catch (Exception ex) { Log.Error("LevelMessagePlayerLoaded", ex); } };   // host only (S25-P5)
             session.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; Log.Write("[coop] player " + i + " left: " + n); bridge.ReleaseEditLocks(i); };
             GameBridge.PlayerNameOf = i => { if (i == session.LocalIndex) return bridge.LocalName; foreach (var p in session.Players) if (p.Index == i) return p.Name; return null; };
             session.ActionRefused += (a, r) => { Log.Write("[coop] action " + a.Kind + " refused: " + r); if (!CoopText.IsSilentRefusal(a, r)) CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };

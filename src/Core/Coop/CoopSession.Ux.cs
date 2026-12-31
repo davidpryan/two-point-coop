@@ -14,6 +14,18 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>A chat line arrived (host: from a client or the host's own SendChat; client: relayed by the host). From = -1 is a notice from the host to this player only.</summary>
         public event Action<int, string, string> ChatReceived;
 
+        /// <summary>Host: names of the connected players whose join Hello listed their content packs and did not list
+        /// <paramref name="dlc"/> (a DLC id as the bridge's InstalledDlc gives it). Players whose Hello carried no list are left out
+        /// (unknown). Empty on a client, or for a null/empty id.</summary>
+        public List<string> PlayersLackingDlc(string dlc)
+        {
+            var res = new List<string>();
+            if (_role != Role.Host || string.IsNullOrEmpty(dlc)) return res;
+            foreach (var p in _peers)
+                if (!p.Dropped && p.Dlcs != null && !p.Dlcs.Contains(dlc)) res.Add(p.Name);
+            return res;
+        }
+
         readonly PermissionTable _perms = new PermissionTable();
         readonly ChatLimiter _chatLimit = new ChatLimiter();
 
