@@ -1176,7 +1176,8 @@ namespace TpmCoop.Testing
 
         /// <summary>"room-plan copy|move [src=$room] [dx=12] [dz=0]": copy = a BuildRoom request for a copy of the source room
         /// (floor area, room and its items) moved dx/dz world units; move = a room.move request that moves the source room itself.
-        /// Builds the same RoomPlan blob the room cursor's intercept sends (Building.cs). No placement check: pick a free spot.
+        /// Builds the same RoomPlan blob the room cursor's intercept sends (Building.cs). copy (Batch 35a) takes the free spot nearest
+        /// dx/dz under the source's parent (CopySpot) and, without src=, prefers real rooms to plots / buildings.
         /// Then waits for n.rooms to go up (copy) or the room to stand at the new spot (move).</summary>
         static StepResult RoomPlanStep(StepCtx c)
         {
@@ -1189,7 +1190,7 @@ namespace TpmCoop.Testing
             long rooms = TryGet("n.rooms", out v) && long.TryParse(v, NumberStyles.Integer, Inv, out n) ? n : -1;
             if (c.State.ContainsKey("sent"))
             {
-                if (mode == "copy") { c.Note = "n.rooms " + rooms + ", was " + c.Get<long>("before"); return rooms > c.Get<long>("before") ? StepResult.Pass(c.Note) : StepResult.Pending; }
+                if (mode == "copy") { c.Note = "n.rooms " + rooms + ", was " + c.Get<long>("before") + (c.State.ContainsKey("spot") ? "; " + c.State["spot"] : ""); return rooms > c.Get<long>("before") ? StepResult.Pass(c.Note) : StepResult.Pending; }
                 var fa0 = GameIds.FloorArea(c.Get<long>("area"));
                 if (fa0 == null) return StepResult.Fail("the room's floor area is gone");
                 if (mode == "grow")   // gaps-career: this check sat after the move-only "want" below (null for grow) and threw
@@ -1203,24 +1204,36 @@ namespace TpmCoop.Testing
                 c.Note = "at " + lp.x.ToString("0.0", Inv) + "," + lp.z.ToString("0.0", Inv) + ", want " + want.X.ToString("0.0", Inv) + "," + want.Z.ToString("0.0", Inv);
                 return Math.Abs(lp.x - want.X) < 0.05 && Math.Abs(lp.z - want.Z) < 0.05 ? StepResult.Pass(c.Note) : StepResult.Pending;
             }
-            string srcId = Resolve(c.Line.Opt("src", "$room"));
-            var room = srcId == null ? null : GameIds.Room(Sys.L(srcId));
-            if (room == null) return StepResult.Fail("no source room (" + c.Line.Opt("src", "$room") + ")");
-            var fa = room.FloorArea;
-            if (fa == null) return StepResult.Fail("the source room has no floor area");
-            var plan = RoomPlan.Capture(fa, room);
-            if (mode == "grow") return RoomGrow(c, s, room, fa, plan);
             float dx = (float)c.Line.OptNum("dx", 12), dz = (float)c.Line.OptNum("dz", 0);
-            plan.Lp = new unitycore::UnityEngine.Vector3(plan.Lp.x + dx, plan.Lp.y, plan.Lp.z + dz);
-            // run AF: the host moved the area (room move 1-5) but the game puts a floor area where its LocalAnchorGrid says, so
-            // with the anchor unchanged it went back to the old spot and the host's final plan (sent to the client) had it
-            // there. The room cursor moves both; move the anchor by the same distance in tiles (2 world units a tile here).
-            float tile = fa.LocalAnchorGrid.X != 0 ? fa.LocalPosition.x / fa.LocalAnchorGrid.X : 2f;
-            if (tile <= 0.01f || float.IsNaN(tile) || float.IsInfinity(tile)) tile = 2f;
-            var anc = plan.Anchor;
-            anc.X += (int)Math.Round(dx / tile);
-            anc.Y += (int)Math.Round(dz / tile);
-            plan.Anchor = anc;
+            RoomInstance room; FloorAreaInstance fa; RoomPlan plan;
+            if (mode == "copy")
+            {
+                // Batch 35a (run BG): $room (the lowest-id RoomInstance) is the starting museum building / plot of a new sandbox
+                // (every room at level load is one), far wider than 12 m, so a copy 12 m along overlapped its own source and the
+                // host's overlap check (27a) refused every copy ("would overlap floor area 3"). Pick a source and a spot the way
+                // a player's cursor would: the nearest offset to dx/dz whose tiles are free in the parent (the host's check).
+                string why;
+                if (!CopySpot(c, dx, dz, out room, out fa, out plan, out why)) return StepResult.Fail("room-plan copy: " + why);
+            }
+            else
+            {
+                string srcId = Resolve(c.Line.Opt("src", "$room"));
+                room = srcId == null ? null : GameIds.Room(Sys.L(srcId));
+                if (room == null) return StepResult.Fail("no source room (" + c.Line.Opt("src", "$room") + ")");
+                fa = room.FloorArea;
+                if (fa == null) return StepResult.Fail("the source room has no floor area");
+                plan = RoomPlan.Capture(fa, room);
+                if (mode == "grow") return RoomGrow(c, s, room, fa, plan);
+                plan.Lp = new unitycore::UnityEngine.Vector3(plan.Lp.x + dx, plan.Lp.y, plan.Lp.z + dz);
+                // run AF: the host moved the area (room move 1-5) but the game puts a floor area where its LocalAnchorGrid says, so
+                // with the anchor unchanged it went back to the old spot and the host's final plan (sent to the client) had it
+                // there. The room cursor moves both; move the anchor by the same distance in tiles (2 world units a tile here).
+                float tile = TileSize(fa);
+                var anc = plan.Anchor;
+                anc.X += (int)Math.Round(dx / tile);
+                anc.Y += (int)Math.Round(dz / tile);
+                plan.Anchor = anc;
+            }
             plan.Full = false;
             PlayerAction a;
             if (mode == "copy")
@@ -1249,6 +1262,114 @@ namespace TpmCoop.Testing
         }
 
         sealed class V3w { public float X, Z; }
+
+        /// <summary>World units per tile of an area's parent grid (LocalPosition / LocalAnchorGrid; 2 in the sandbox).</summary>
+        static float TileSize(FloorAreaInstance fa)
+        {
+            var an = fa.LocalAnchorGrid; var lp = fa.LocalPosition;
+            float tile = an.X != 0 ? lp.x / an.X : an.Y != 0 ? lp.z / an.Y : 2f;
+            if (tile <= 0.01f || float.IsNaN(tile) || float.IsInfinity(tile)) tile = 2f;
+            return tile;
+        }
+
+        /// <summary>Batch 35a, room-plan copy: the source room (src=, else rooms by host id with real rooms before plots and
+        /// buildings that hold other areas) and the free spot nearest dx/dz (world units) for its copy. A spot is free when no
+        /// tile meets a sibling area under the same parent (Renovations.Overlap, what the host refuses on) and, in the first
+        /// pass, every tile lies on the parent's tiles (the bot's edge guess, as room-plan grow uses). Deterministic, so the
+        /// host and the client pick the same spot from the same state (conflicts: the host refuses the later of the two).</summary>
+        static bool CopySpot(StepCtx c, float dx, float dz, out RoomInstance room, out FloorAreaInstance fa, out RoomPlan plan, out string why)
+        {
+            room = null; fa = null; plan = null; why = "no rooms";
+            List<RoomInstance> srcs;
+            string src = c.Line.Opt("src", "");
+            if (src != "")
+            {
+                string id = Resolve(src);
+                var r = id == null ? null : GameIds.Room(Sys.L(id));
+                if (r == null || r.FloorArea == null) { why = "no source room (" + src + ")"; return false; }
+                srcs = new List<RoomInstance> { r };
+            }
+            else
+            {
+                var all = GameIds.All<FloorAreaInstance>().Where(x => x != null).ToList();
+                Func<RoomInstance, int> rank = r =>
+                {
+                    int k = 0;
+                    try { if (r.FloorArea.TryCast<FloorAreaPlotInstance>() != null) k += 2; } catch (Exception) { }
+                    try { var p = r.FloorArea.Pointer; if (all.Any(x => x.ParentFloorArea != null && x.ParentFloorArea.Pointer == p)) k += 1; } catch (Exception) { }
+                    return k;
+                };
+                srcs = GameIds.All<RoomInstance>().Where(r => r != null && r.FloorArea != null && GameIds.HostId(r) > 0)
+                    .OrderBy(rank).ThenBy(r => GameIds.HostId(r)).ToList();
+            }
+            var notes = new List<string>();
+            foreach (var r in srcs)
+            {
+                var f = r.FloorArea;
+                FloorAreaInstance parent = null;
+                try { parent = f.ParentFloorArea; } catch (Exception) { }
+                var p = RoomPlan.Capture(f, r);
+                var tiles = BuildNet.Tiles(p.Tiles);
+                if (parent == null || tiles == null) { notes.Add(GameIds.HostId(r) + ": no parent or tiles"); continue; }
+                float tile = TileSize(f);
+                int wantX = (int)Math.Round(dx / tile), wantY = (int)Math.Round(dz / tile);
+                // tiles of the other areas under the same parent (the source is one of them: a copy must not overlap it)
+                var occ = new HashSet<long>();
+                foreach (var sib in GameIds.All<FloorAreaInstance>())
+                {
+                    if (sib == null || sib.ParentFloorArea == null || sib.ParentFloorArea.Pointer != parent.Pointer) continue;
+                    var st = sib.TilesSelf; var an = sib.LocalAnchorGrid;
+                    if (st == null) continue;
+                    for (int y = 0; y < st.Height; y++) for (int x = 0; x < st.Width; x++) if (st[x, y]) occ.Add(Key(an.X + x, an.Y + y));
+                }
+                var mine = new List<int[]>();
+                for (int y = 0; y < tiles.Height; y++) for (int x = 0; x < tiles.Width; x++) if (tiles[x, y]) mine.Add(new[] { x, y });
+                if (mine.Count == 0) { notes.Add(GameIds.HostId(r) + ": no tiles"); continue; }
+                var pt = parent.TilesSelf;
+                int a0x = p.Anchor.X, a0y = p.Anchor.Y;
+                int span = Math.Max(Math.Max(pt != null ? pt.Width : 0, pt != null ? pt.Height : 0), Math.Max(tiles.Width, tiles.Height) * 3);
+                span = Math.Min(Math.Max(span, 16), 160);
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    bool edges = pass == 0;
+                    if (edges && pt == null) continue;
+                    int bx = 0, by = 0, bd = int.MaxValue; bool found = false;
+                    for (int oy = -span; oy <= span; oy++)
+                        for (int ox = -span; ox <= span; ox++)
+                        {
+                            if (ox == 0 && oy == 0) continue;
+                            int d = (ox - wantX) * (ox - wantX) + (oy - wantY) * (oy - wantY);
+                            if (d >= bd) continue;   // ties keep the first in scan order: the same on every copy
+                            bool ok = true;
+                            foreach (var t in mine)
+                            {
+                                int px = a0x + ox + t[0], py = a0y + oy + t[1];
+                                if (occ.Contains(Key(px, py))) { ok = false; break; }
+                                if (edges && (px < 0 || py < 0 || px >= pt.Width || py >= pt.Height || !pt[px, py])) { ok = false; break; }
+                            }
+                            if (!ok) continue;
+                            bx = ox; by = oy; bd = d; found = true;
+                        }
+                    if (!found) continue;
+                    var anc = p.Anchor; anc.X = a0x + bx; anc.Y = a0y + by; p.Anchor = anc;
+                    p.Lp = new unitycore::UnityEngine.Vector3(p.Lp.x + bx * tile, p.Lp.y, p.Lp.z + by * tile);
+                    string hit = Renovations.Overlap(parent, null, p, false);
+                    if (hit != null) { notes.Add(GameIds.HostId(r) + ": the host check still sees " + hit); break; }
+                    room = r; fa = f; plan = p;
+                    c.State["spot"] = "room " + GameIds.HostId(r) + " (" + tiles.Width + "x" + tiles.Height + " tiles, area " + GameIds.HostId(f) + ") moved "
+                        + bx + "," + by + " tiles (asked " + wantX + "," + wantY + ")" + (edges ? "" : ", edge check off");
+                    Bot.Out("room-plan copy: " + c.State["spot"]);
+                    return true;
+                }
+                if (notes.Count == 0 || !notes[notes.Count - 1].StartsWith(GameIds.HostId(r) + ":", StringComparison.Ordinal))
+                    notes.Add(GameIds.HostId(r) + ": no free spot within " + span + " tiles");
+                if (src != "" || notes.Count >= 6) break;
+            }
+            why = "no room has a free spot for a copy [" + string.Join("; ", notes.ToArray()) + "]";
+            return false;
+        }
+
+        static long Key(int x, int y) { return ((long)x << 32) ^ (uint)y; }
 
         /// <summary>room-plan grow (gaps U5): a renovation request that widens the room by one tile column on its +x side, as the
         /// room cursor's renovation mode sends it (EditRoom reno=1, Renovations.ApplyRequest on the host; no new items, no tile
