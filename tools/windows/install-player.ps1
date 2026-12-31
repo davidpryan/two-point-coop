@@ -2,9 +2,10 @@
 .SYNOPSIS
   Install Unity Mod Manager (if missing) and the Two Point Co-op mod into YOUR Two Point Hospital folder, and optionally open the host port in Windows Firewall.
 .DESCRIPTION
-  For a normal player's install (not the test copies; those use install-umm.ps1). Windows PowerShell 5.1 or later.
+  Players normally double-click "Install Two Point Co-op.cmd" in the zip instead: it finds everything and then runs this script.
+  Not for the test copies (those use install-umm.ps1). Windows PowerShell 5.1 or later. Needs install-common.ps1 next to it.
   Writes only inside -GameDir (Mods\TwoPointCoop\, and for Unity Mod Manager TPH_Data\Managed\UnityModManager\, winhttp.dll,
-  doorstop_config.ini). The one thing outside it is the optional firewall rule (-Firewall), which asks first and needs an
+  doorstop_config.ini, and the list of installed files two-point-coop-installed.txt). The one thing outside it is the optional firewall rule (-Firewall), which asks first and needs an
   administrator PowerShell. Nothing in the game's own files is changed, no saves are touched, nothing is deleted.
   Run it with -DryRun first to see everything it would do without doing it.
 
@@ -14,9 +15,10 @@
     Unity Mod Manager, unless it is already installed in the game: -UmmZip <downloaded zip> or -UmmDir <unzipped folder>
     or -UmmUrl <direct https link to the zip>. Official download pages (this script never picks a download by itself):
       Nexus Mods, site mod 21: https://www.nexusmods.com/site/mods/21   (free login; the file is "UnityModManager")
-      GitHub: https://github.com/newman55/unity-mod-manager
+      GitHub: https://github.com/newman55/unity-mod-manager/releases   (UnityModManagerInstaller.zip)
 .PARAMETER GameDir   Folder containing TPH.exe.
 .PARAMETER ModZip    The mod zip (default: the newest TwoPointCoop-*-Windows.zip in the current folder or next to this script).
+.PARAMETER ModDir    The unzipped TwoPointCoop folder, instead of -ModZip (default when this script runs from inside one).
 .PARAMETER UmmZip    Unity Mod Manager zip you downloaded.
 .PARAMETER UmmDir    Unity Mod Manager folder you already unzipped.
 .PARAMETER UmmUrl    Direct https link to the Unity Mod Manager zip (downloaded into memory, nothing is saved outside the game folder).
@@ -29,6 +31,7 @@
 param(
     [Parameter(Mandatory)] [string] $GameDir,
     [string] $ModZip = '',
+    [string] $ModDir = '',
     [string] $UmmZip = '',
     [string] $UmmDir = '',
     [string] $UmmUrl = '',
@@ -37,164 +40,122 @@ param(
     [switch] $DryRun
 )
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version 2
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
+. (Join-Path $PSScriptRoot 'install-common.ps1')
 
-function Say([string] $Text) { Write-Host $Text }
-function Fail([string] $Text) { Write-Host ('ERROR: ' + $Text) -ForegroundColor Red; exit 1 }
-function Get-Full([string] $Path) { return [System.IO.Path]::GetFullPath($Path).TrimEnd('\') }
-function Test-IsUnder([string] $Path, [string] $Folder) {
-    $p = (Get-Full $Path).ToLowerInvariant(); $f = (Get-Full $Folder).ToLowerInvariant()
-    return ($p -eq $f) -or $p.StartsWith($f + '\')
-}
-
-$Game = Get-Full $GameDir
+$Game = Get-Full $GameDir; $Root = $Game
 if (-not (Test-Path -LiteralPath (Join-Path $Game 'TPH.exe'))) { Fail ('TPH.exe not found in ' + $Game + '. Give the game folder (Steam: Manage > Browse local files).') }
 if (-not (Test-Path -LiteralPath (Join-Path $Game 'TPH_Data'))) { Fail ('TPH_Data not found in ' + $Game) }
 if ($Port -lt 1 -or $Port -gt 65535) { Fail 'port must be 1-65535' }
-if (Get-Process -Name 'TPH' -ErrorAction SilentlyContinue | Where-Object { $_.Path -and (Test-IsUnder $_.Path $Game) }) { Fail 'the game is running; close it first' }
-
-# Every write in this script goes through here: inside the game folder, and not through a link that leads out of it.
-function Write-Inside([string] $Path, [byte[]] $Bytes) {
-    if (-not (Test-IsUnder $Path $Game)) { Fail ('refusing to write outside the game folder: ' + $Path) }
-    $dir = Split-Path -Parent $Path
-    # Walk up to the game folder: any directory on the way that is a junction/symlink could lead elsewhere.
-    $d = $dir
-    while ($d -and (Test-IsUnder $d $Game) -and ((Get-Full $d) -ne $Game)) {
-        if ((Test-Path -LiteralPath $d) -and ((Get-Item -LiteralPath $d -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint)) { Fail ('refusing to write through a link: ' + $d) }
-        $d = Split-Path -Parent $d
-    }
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    [System.IO.File]::WriteAllBytes($Path, $Bytes)
-}
-
-function Read-ZipEntry($Entry) {
-    $s = $Entry.Open(); $ms = New-Object System.IO.MemoryStream
-    try { $s.CopyTo($ms) } finally { $s.Dispose() }
-    return ,$ms.ToArray()
-}
+if (Test-Running 'TPH') { Fail 'the game is running; close it first' }
+[void](Read-Record)
 
 # ---- the mod zip -------------------------------------------------------------------------------------------------
-if (-not $ModZip) {
+if (-not $ModZip -and -not $ModDir) {
     $here = @((Get-Location).Path, $PSScriptRoot, (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)))
     foreach ($h in $here) {
+        if (-not $h) { continue }
         $hit = Get-ChildItem -LiteralPath $h -Filter 'TwoPointCoop-*-Windows.zip' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
         if ($hit) { $ModZip = $hit.FullName; break }
     }
+    if (-not $ModZip -and (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'TwoPointCoop.dll'))) { $ModDir = Split-Path -Parent $PSScriptRoot }
 }
-if (-not $ModZip -or -not (Test-Path -LiteralPath $ModZip)) { Fail 'give -ModZip <TwoPointCoop-<version>-Windows.zip> (download it from the project releases page)' }
 $modFiles = @{}          # relative path under TwoPointCoop\ -> bytes
-$zip = [System.IO.Compression.ZipFile]::OpenRead((Get-Full $ModZip))
-try {
-    foreach ($e in $zip.Entries) {
-        if ($e.FullName.EndsWith('/')) { continue }
-        $n = $e.FullName.Replace('\', '/')
-        if ($n.StartsWith('/') -or $n.Contains('..') -or $n.Contains(':') -or -not $n.StartsWith('TwoPointCoop/')) { Fail ('unexpected path in the mod zip, refusing: ' + $e.FullName) }
+if ($ModDir) {
+    # Only the files a package holds: this folder may be the installed one, with the player's logs in it.
+    $ModDir = Get-Full $ModDir
+    foreach ($n in $HospitalFiles) { $f = Join-Path $ModDir $n.Replace('/', $Sep); if (Test-Path -LiteralPath $f -PathType Leaf) { $modFiles[$n] = [System.IO.File]::ReadAllBytes($f) } }
+    $from = $ModDir
+} else {
+    if (-not $ModZip -or -not (Test-Path -LiteralPath $ModZip)) { Fail 'give -ModZip <TwoPointCoop-<version>-Windows.zip> (download it from the project releases page)' }
+    try { $all = Read-Zip $ModZip } catch { Fail ('mod zip: ' + $_.Exception.Message) }
+    foreach ($n in @($all.Keys)) {
+        if (-not $n.StartsWith('TwoPointCoop/')) { Fail ('unexpected path in the mod zip, refusing: ' + $n) }
         $leaf = $n.Substring($n.LastIndexOf('/') + 1).ToLowerInvariant()
         if ($leaf -like '*.flag' -or $leaf -like '0harmony*' -or $leaf -like 'winhttp*' -or $leaf -like 'assembly-csharp*') { Fail ('the mod zip contains ' + $leaf + ', which a player package must not; refusing') }
-        $modFiles[$n.Substring('TwoPointCoop/'.Length)] = Read-ZipEntry $e
+        $modFiles[$n.Substring('TwoPointCoop/'.Length)] = $all[$n]
     }
-} finally { $zip.Dispose() }
-foreach ($need in @('Info.json', 'TwoPointCoop.dll')) { if (-not $modFiles.ContainsKey($need)) { Fail ($need + ' is not in the mod zip (is it a TwoPointCoop-*-Windows.zip?)') } }
+    $from = $ModZip
+}
+foreach ($need in @('Info.json', 'TwoPointCoop.dll')) { if (-not $modFiles.ContainsKey($need)) { Fail ($need + ' is not in the mod package (is it a TwoPointCoop-*-Windows.zip?)') } }
 $info = [System.Text.Encoding]::UTF8.GetString($modFiles['Info.json'])
 $modVersion = '?'; if ($info -match '"Version"\s*:\s*"([^"]+)"') { $modVersion = $Matches[1] }
-Say ('Mod: Two Point Co-op ' + $modVersion + ' from ' + $ModZip)
+Say ('Mod: Two Point Co-op ' + $modVersion + ' from ' + $from)
 
 # ---- Unity Mod Manager --------------------------------------------------------------------------------------------
-$umm = Join-Path $Game 'TPH_Data\Managed\UnityModManager'
+$umm = Under 'TPH_Data/Managed/UnityModManager'
 $proxy = Join-Path $Game 'winhttp.dll'
 $ini = Join-Path $Game 'doorstop_config.ini'
-$ummInstalled = (Test-Path -LiteralPath (Join-Path $umm 'UnityModManager.dll')) -and (Test-Path -LiteralPath $proxy) -and (Test-Path -LiteralPath $ini)
-$ummWritten = $false
-if ($ummInstalled) {
+$state = Get-UmmState
+Assert-NoLinks (@($modFiles.Keys | ForEach-Object { 'Mods/TwoPointCoop/' + $_ }) + @('winhttp.dll', 'doorstop_config.ini', 'TPH_Data/Managed/UnityModManager/UnityModManager.dll'))
+if ($state -eq 'ok') {
     Say 'Unity Mod Manager is already installed in this game folder; leaving it as it is.'
+} elseif ($state -eq 'foreign') {
+    Fail ('winhttp.dll or doorstop_config.ini already exists in ' + $Game + ' but is not a Unity Mod Manager install. Another mod loader may be there; refusing to overwrite it.')
+} elseif (-not ($UmmZip -or $UmmDir -or $UmmUrl)) {
+    Say 'Unity Mod Manager is NOT installed in this game folder, and no -UmmZip / -UmmDir / -UmmUrl was given.'
+    Say '  Download it yourself (free): https://github.com/newman55/unity-mod-manager/releases  or  https://www.nexusmods.com/site/mods/21'
+    Say '  then run this script again with -UmmZip <the zip>.'
+    if (-not $DryRun) { Fail 'Unity Mod Manager is needed' }
+} elseif ($DryRun -and $UmmUrl -and -not $UmmZip -and -not $UmmDir) {
+    if (-not $UmmUrl.StartsWith('https://')) { Fail '-UmmUrl must be an https link' }
+    Say ('[dry run] would download ' + $UmmUrl + ' into memory and install Unity Mod Manager from it')
 } else {
-    if ((Test-Path -LiteralPath $proxy) -or (Test-Path -LiteralPath $ini)) {
-        Fail ('winhttp.dll or doorstop_config.ini already exists in ' + $Game + ' but is not a Unity Mod Manager install. Another mod loader may be there; refusing to overwrite it.')
-    }
-    if (-not ($UmmZip -or $UmmDir -or $UmmUrl)) {
-        Say 'Unity Mod Manager is NOT installed in this game folder, and no -UmmZip / -UmmDir / -UmmUrl was given.'
-        Say '  Download it yourself (free): https://www.nexusmods.com/site/mods/21  or  https://github.com/newman55/unity-mod-manager'
-        Say '  then run this script again with -UmmZip <the zip>. (Or install it with its own installer: see docs/PLAYING.md.)'
-        if (-not $DryRun) { Fail 'Unity Mod Manager is needed' }
+    # Gather Unity Mod Manager's files from a folder or a zip (read in memory).
+    $files = @{}
+    if ($UmmDir) {
+        $UmmDir = Get-Full $UmmDir
+        foreach ($f in @(Get-ChildItem -LiteralPath $UmmDir -Recurse -File)) {
+            if (@('.dll', '.xml') -contains $f.Extension.ToLowerInvariant()) { $files[$f.FullName.Substring($UmmDir.Length + 1).Replace($Sep, '/')] = [System.IO.File]::ReadAllBytes($f.FullName) }
+        }
+    } elseif ($UmmZip) {
+        if (-not (Test-Path -LiteralPath $UmmZip)) { Fail ('UMM zip not found: ' + $UmmZip) }
+        try { $files = Read-Zip $UmmZip } catch { Fail ('Unity Mod Manager zip: ' + $_.Exception.Message) }
     } else {
-        # Gather UMM file bytes from a zip (read in memory) or a folder.
-        $ummZipObj = $null; $ummGet = $null
-        if ($UmmDir) {
-            $UmmDir = Get-Full $UmmDir
-            $ummGet = {
-                param($name, $alt)
-                $c = @((Join-Path $UmmDir $name), (Join-Path $UmmDir ($alt + $name)))
-                foreach ($p in $c) { if (Test-Path -LiteralPath $p) { return ,[System.IO.File]::ReadAllBytes($p) } }
-                $hit = Get-ChildItem -LiteralPath $UmmDir -Recurse -Filter $name -ErrorAction SilentlyContinue | Select-Object -First 1
-                if ($hit) { return ,[System.IO.File]::ReadAllBytes($hit.FullName) }
-                return $null
-            }
-        } else {
-            if ($UmmUrl) {
-                if (-not $UmmUrl.StartsWith('https://')) { Fail '-UmmUrl must be an https link' }
-                if ($DryRun) { Say ('[dry run] would download ' + $UmmUrl + ' into memory') }
-                else { Say ('Downloading ' + $UmmUrl); $resp = Invoke-WebRequest -Uri $UmmUrl -UseBasicParsing; $ummZipObj = New-Object System.IO.Compression.ZipArchive((New-Object System.IO.MemoryStream(,[byte[]]$resp.Content))) }
-            } else {
-                if (-not (Test-Path -LiteralPath $UmmZip)) { Fail ('UMM zip not found: ' + $UmmZip) }
-                if (-not $DryRun) { $ummZipObj = [System.IO.Compression.ZipFile]::OpenRead((Get-Full $UmmZip)) }
-            }
-            if ($ummZipObj) {
-                $ummGet = {
-                    param($name, $alt)
-                    $hits = @($ummZipObj.Entries | Where-Object { -not $_.FullName.EndsWith('/') -and $_.Name -ieq $name })
-                    if ($alt) { $pref = @($hits | Where-Object { $_.FullName.Replace('\', '/').ToLowerInvariant().Contains('harmony/1.2/') }); if ($pref.Count -gt 0) { $hits = $pref } }
-                    if ($hits.Count -eq 0) { return $null }
-                    return ,(Read-ZipEntry $hits[0])
-                }
-            }
-        }
-        if ($DryRun) {
-            Say ('[dry run] would install Unity Mod Manager (Doorstop method) into ' + $umm + ', plus winhttp.dll and doorstop_config.ini in ' + $Game)
-        } else {
-            foreach ($f in @('UnityModManager.dll', '0Harmony.dll', 'dnlib.dll')) { if ($null -eq (& $ummGet $f '')) { Fail ($f + ' not found in the UMM download. Is it the Unity Mod Manager zip?') } }
-            foreach ($f in @('0Harmony.dll', 'UnityModManager.dll', 'UnityModManager.xml', 'dnlib.dll')) {
-                $b = & $ummGet $f ''; if ($null -ne $b) { Write-Inside (Join-Path $umm $f) $b }
-            }
-            foreach ($f in @('0Harmony12.dll', '0Harmony-1.2.dll')) {
-                $b = & $ummGet $f '1.2'; if ($null -ne $b) { Write-Inside (Join-Path $umm $f) $b }
-            }
-            # Config.xml is per game, and UMM's download has no Two Point Hospital entry, so write it (what install-umm.ps1 writes; types checked against 1.30.0).
-            $cfgXml = '<?xml version="1.0" encoding="utf-8"?>' + "`r`n" +
-                '<Config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="Two Point Hospital">' + "`r`n" +
-                "  <Folder>Two Point Hospital</Folder>`r`n  <ModsDirectory>Mods</ModsDirectory>`r`n  <ModInfo>Info.json</ModInfo>`r`n  <GameExe>TPH.exe</GameExe>`r`n" +
-                "  <EntryPoint>[UnityEngine.UIModule.dll]UnityEngine.Canvas.cctor:Before</EntryPoint>`r`n" +
-                "  <StartingPoint>[Assembly-CSharp.dll]TH20.Bootstrapper.Awake:Before</StartingPoint>`r`n" +
-                "  <UIStartingPoint>[Assembly-CSharp.dll]TH20.MainScript.Start:After</UIStartingPoint>`r`n" +
-                "  <MinimalManagerVersion>0.25.0</MinimalManagerVersion>`r`n</Config>`r`n"
-            Write-Inside (Join-Path $umm 'Config.xml') ([System.Text.Encoding]::UTF8.GetBytes($cfgXml))
-            # TPH.exe is 64-bit; the exe type is checked rather than assumed.
-            $fsx = [System.IO.File]::OpenRead((Join-Path $Game 'TPH.exe')); $head = New-Object byte[] 4096; [void]$fsx.Read($head, 0, 4096); $fsx.Close()
-            $pe = [BitConverter]::ToInt32($head, 0x3C); $machine = [BitConverter]::ToUInt16($head, $pe + 4)
-            if ($machine -eq 0x8664) { $loader = 'winhttp_x64.dll' } elseif ($machine -eq 0x14c) { $loader = 'winhttp_x86.dll' } else { Fail ('unknown TPH.exe machine type ' + $machine) }
-            $lb = & $ummGet $loader ''
-            if ($null -eq $lb) { Fail ($loader + ' not found in the UMM download') }
-            Write-Inside $proxy $lb
-            Write-Inside $ini ([System.Text.Encoding]::ASCII.GetBytes("[General]`r`nenabled = true`r`ntarget_assembly = " + (Join-Path $umm 'UnityModManager.dll') + "`r`n"))
-            $ummWritten = $true
-            Say ('Installed Unity Mod Manager (' + $loader + ') into ' + $Game)
-        }
-        if ($ummZipObj) { $ummZipObj.Dispose() }
+        if (-not $UmmUrl.StartsWith('https://')) { Fail '-UmmUrl must be an https link' }
+        Say ('Downloading ' + $UmmUrl); $resp = Invoke-WebRequest -Uri $UmmUrl -UseBasicParsing
+        $z = New-Object System.IO.Compression.ZipArchive((New-Object System.IO.MemoryStream(,[byte[]]$resp.Content)))
+        foreach ($e in $z.Entries) { if (-not $e.FullName.EndsWith('/')) { $files[$e.FullName.Replace('\', '/')] = Read-ZipEntry $e } }
     }
+    $wrong = Test-UmmFiles $files
+    if ($wrong) { Fail ('that is not the Unity Mod Manager download: ' + $wrong) }
+    $base = Get-UmmBase $files
+    # TPH.exe is 64-bit; the exe type is checked rather than assumed.
+    $machine = Get-PeMachine (Read-Head (Join-Path $Game 'TPH.exe'))
+    if ($machine -eq 0x8664) { $loader = 'winhttp_x64.dll' } elseif ($machine -eq 0x14c) { $loader = 'winhttp_x86.dll' } else { Fail ('unknown TPH.exe machine type ' + $machine) }
+    if (-not $files.ContainsKey($base + $loader)) { Fail ($loader + ' not found in the UMM download') }
+    foreach ($f in @('0Harmony.dll', 'UnityModManager.dll', 'UnityModManager.xml', 'dnlib.dll')) {
+        if ($files.ContainsKey($base + $f)) { Write-Inside (Join-Path $umm $f) $files[$base + $f] 'loader' }
+    }
+    foreach ($f in @('0Harmony12.dll', '0Harmony-1.2.dll')) {
+        foreach ($k in @(($base + 'Harmony/1.2/' + $f), ($base + $f))) { if ($files.ContainsKey($k)) { Write-Inside (Join-Path $umm $f) $files[$k] 'loader'; break } }
+    }
+    # Config.xml is per game. UMM's own list has a Two Point Hospital entry that starts mods a little later (MainScript.Start);
+    # this one starts them before Bootstrapper.Awake and is what every PC test ran with (what install-umm.ps1 writes; types checked against 1.30.0).
+    $cfgXml = '<?xml version="1.0" encoding="utf-8"?>' + "`r`n" +
+        '<Config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" Name="Two Point Hospital">' + "`r`n" +
+        "  <Folder>Two Point Hospital</Folder>`r`n  <ModsDirectory>Mods</ModsDirectory>`r`n  <ModInfo>Info.json</ModInfo>`r`n  <GameExe>TPH.exe</GameExe>`r`n" +
+        "  <EntryPoint>[UnityEngine.UIModule.dll]UnityEngine.Canvas.cctor:Before</EntryPoint>`r`n" +
+        "  <StartingPoint>[Assembly-CSharp.dll]TH20.Bootstrapper.Awake:Before</StartingPoint>`r`n" +
+        "  <UIStartingPoint>[Assembly-CSharp.dll]TH20.MainScript.Start:After</UIStartingPoint>`r`n" +
+        "  <MinimalManagerVersion>0.25.0</MinimalManagerVersion>`r`n</Config>`r`n"
+    Write-Inside (Join-Path $umm 'Config.xml') ([System.Text.Encoding]::UTF8.GetBytes($cfgXml)) 'loader'
+    # The full path, as tested; the path from the game folder (what UMM's own installer writes) when the full one has letters this file cannot hold.
+    $target = Join-Path $umm 'UnityModManager.dll'
+    if ($target -match '[^\x20-\x7E]') { $target = 'TPH_Data\Managed\UnityModManager\UnityModManager.dll' }
+    Write-Inside $ini ([System.Text.Encoding]::ASCII.GetBytes("[General]`r`nenabled = true`r`ntarget_assembly = " + $target + "`r`n")) 'loader'
+    Write-Inside $proxy $files[$base + $loader] 'loader'      # last: without it nothing of the above is ever loaded
+    Save-Record
+    if (-not $DryRun) { Say ('Installed Unity Mod Manager (' + $loader + ') into ' + $Game) }
 }
 
 # ---- the mod ------------------------------------------------------------------------------------------------------
-$modDest = Join-Path $Game 'Mods\TwoPointCoop'
-foreach ($k in ($modFiles.Keys | Sort-Object)) {
-    if ($DryRun) { Say ('[dry run] would write ' + (Join-Path $modDest $k.Replace('/', '\'))) }
-    else { Write-Inside (Join-Path $modDest $k.Replace('/', '\')) $modFiles[$k] }
-}
+$modDest = Under 'Mods/TwoPointCoop'
+$RecordVersion = $modVersion
+foreach ($k in ($modFiles.Keys | Sort-Object)) { Write-Inside (Under ('Mods/TwoPointCoop/' + $k)) $modFiles[$k] 'mod' }
 # The mod reads coop.cfg from the game folder (next to TPH.exe), not from its own folder. Seed it once, never overwrite a player's own.
 $cfgTarget = Join-Path $Game 'coop.cfg'
-if ($modFiles.ContainsKey('coop.cfg') -and -not (Test-Path -LiteralPath $cfgTarget)) {
-    if ($DryRun) { Say ('[dry run] would write ' + $cfgTarget + ' (template, only if it does not exist)') } else { Write-Inside $cfgTarget $modFiles['coop.cfg'] }
-}
+if ($modFiles.ContainsKey('coop.cfg') -and -not (Test-Path -LiteralPath $cfgTarget)) { Write-Inside $cfgTarget $modFiles['coop.cfg'] }
+Save-Record
 if (-not $DryRun) { Say ('Installed Two Point Co-op ' + $modVersion + ' into ' + $modDest) }
 
 # ---- firewall (optional, the only change outside the game folder) -----------------------------------------------
@@ -218,9 +179,9 @@ if ($Firewall) {
     }
 }
 
-Say ''
-if ($DryRun) { Say 'Dry run finished; nothing was changed.' }
-else {
+if ($DryRun) { Say ''; Say 'Dry run finished; nothing was changed.' }
+elseif (-not $PSBoundParameters.ContainsKey('ModDir')) {     # setup.ps1 has its own last words
+    Say ''
     Say 'Done. Start the game from Steam; press Ctrl+F10 for the Unity Mod Manager window (the mod shows a green light), then F8 for the co-op window.'
     Say 'Everyone must use the same mod version and game version 1.30.0. Guide: docs/PLAYING.md'
 }

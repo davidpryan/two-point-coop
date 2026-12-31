@@ -110,7 +110,7 @@ namespace TwoPointCoop.Core
         {
             switch ((os ?? "").Trim().ToLowerInvariant())
             {
-                case "windows": return "unzip TwoPointCoop-" + version + "-Windows.zip over the old one (or run its installer)";
+                case "windows": return "unzip TwoPointCoop-" + version + "-Windows.zip and double-click its installer";
                 case "mac": return "unzip TwoPointCoop-" + version + "-Mac.zip over the old one";
                 default: return "install the TwoPointCoop " + version + " zip";
             }

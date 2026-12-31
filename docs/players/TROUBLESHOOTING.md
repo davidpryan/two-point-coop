@@ -56,7 +56,7 @@ The host's checks turn a player away with a message that lists everything to cha
 
 ### Version mismatch: "the host runs co-op mod X, you run Y"
 
-Everyone installs the same zip as the host (`TwoPointCoop-X-Windows.zip` or `TwoPointMuseumCoop-X-Windows.zip`), restarts the game, and joins again. "Cannot talk to it ... protocol" means the versions are too far apart to even talk: same fix. Museum hosts can let another version in with `allow_other_version=1` in `coop.cfg`, but expect things to go out of step.
+Everyone installs the same zip as the host (`TwoPointCoop-X-Windows.zip` or `TwoPointMuseumCoop-X-Windows.zip`), double-clicks its installer, restarts the game, and joins again. "Cannot talk to it ... protocol" means the versions are too far apart to even talk: same fix. Museum hosts can let another version in with `allow_other_version=1` in `coop.cfg`, but expect things to go out of step.
 
 ### "the game: the host has release X, player 2 Y"
 
@@ -85,6 +85,14 @@ The host must have a level loaded before anyone can join, and joins wait while t
 
 ## Problems in game
 
+### The installer
+
+- **"This file was opened from inside the zip"**: right-click the downloaded zip, choose Extract All, and start the installer from the new folder.
+- **"Another mod loader is already in this game folder"**: `winhttp.dll` or `doorstop_config.ini` there belongs to something else. The installer never replaces it. Remove the other loader the way it was installed, then try again.
+- **"... was not found through Steam"**: in Steam, right-click the game > Manage > Browse local files, and drag the game's `.exe` from there into the installer's window.
+- **"Could not write"**: close the game, check antivirus software, and try again. If the game is in a protected folder, right-click the installer and choose **Run as administrator**.
+- **"Windows did not let this program finish"**: scripts are turned off on this computer (common on work and school computers). Use the by-hand steps for [Hospital](../PLAYING.md#by-hand) or [Museum](MUSEUM.md#by-hand).
+
 ### Hospital: the mod says "REFUSED: game ... is not a tested version"
 
 The mod is tested on game version 1.30.0 and does not start on others, to protect your saves. If the game has updated, wait for a mod update. To try anyway, put `allow_untested=1` in `coop.cfg` next to `TPH.exe` on **every** computer (they still all need the same game version).
@@ -92,7 +100,7 @@ The mod is tested on game version 1.30.0 and does not start on others, to protec
 ### Hospital: the mod does not show up in Unity Mod Manager
 
 - Check the folder: `<game folder>\Mods\TwoPointCoop\Info.json` and `TwoPointCoop.dll`. A zip unpacked one level too deep (`Mods\TwoPointCoop\TwoPointCoop\...`) is not found.
-- After a game update, open `UnityModManager.exe` and press Install again for Two Point Hospital.
+- After a game update, or if antivirus software removed `winhttp.dll`, run **Install Two Point Co-op** again: it puts back what is missing.
 
 ### Museum: the game stops loading, or no Co-op button
 

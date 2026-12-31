@@ -15,9 +15,8 @@ Changes: [CHANGELOG.md](CHANGELOG.md).
 ### Quick start
 
 1. Everyone needs their own copy of the game on Steam, the same game version, the same DLC and the same mod version.
-2. Install: Hospital uses Unity Mod Manager (`tools/windows/install-player.ps1`), Museum uses BepInEx 6
-   (`tools/windows/install-bepinex-player.ps1`, also in the Museum zip). Both scripts write only inside the game folder,
-   delete nothing and have a `-DryRun`. Step-by-step guides are linked above.
+2. Install (Windows): unzip the download and double-click **Install Two Point Co-op**. It finds the game, asks once, and
+   helps you get the mod loader (Unity Mod Manager for Hospital, BepInEx 6 for Museum). To update, do the same with the new zip.
 3. In the game press **F8** (or **Co-op** on the main menu).
 4. **Steam friends (no ports to open):** the host presses **Host via Steam**; friends press **Join <host>** in their
    co-op window, accept the host's invite, or use **Join Game** in the Steam friends list.
@@ -43,7 +42,7 @@ Each player must own the game. This repo never contains game files.
 
 ## How to play (Hospital, in detail)
 
-**Start here: [docs/PLAYING.md](docs/PLAYING.md)** (requirements, install with `tools/windows/install-player.ps1`, host/join, network and firewall, what is synced, saves, troubleshooting, bug reports). `tools/package.sh hospital` builds the player zip `dist/TwoPointCoop-<version>-Windows.zip`.
+**Start here: [docs/PLAYING.md](docs/PLAYING.md)** (requirements, double-click install, host/join, network and firewall, what is synced, saves, troubleshooting, bug reports). `tools/package.sh hospital` builds the player zip `dist/TwoPointCoop-<version>-Windows.zip`.
 
 Player guides: **[Hospital](docs/players/HOSPITAL.md)**, **[Museum (experimental)](docs/players/MUSEUM.md)**, **[Troubleshooting](docs/players/TROUBLESHOOTING.md)**. Changes: [CHANGELOG.md](CHANGELOG.md). Making a release: [docs/RELEASING.md](docs/RELEASING.md).
 

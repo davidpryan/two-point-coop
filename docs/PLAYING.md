@@ -9,40 +9,47 @@ Short guides also exist: [Hospital](players/HOSPITAL.md) and [Troubleshooting](p
 - Their own copy of **Two Point Hospital on Steam, game version 1.30.0** (the mod refuses to start on other versions; Steam: Properties > Betas > None).
 - **The same DLC as the host.** If your DLC set differs, the host turns you away and tells you which one.
 - **The same co-op mod version as the host.** Any other version is refused at join; the message names the version to install.
-- **Unity Mod Manager (UMM)**, 0.25 or newer (0.32 is what we expect players to download). UMM brings its own `0Harmony.dll` (Harmony 2.x); the mod zip does not contain one.
+- **Unity Mod Manager (UMM)**, 0.25 or newer (newest at the time of writing: 0.34.2; the installer helps you get it). UMM brings its own `0Harmony.dll` (Harmony 2.x); the mod zip does not contain one.
 - Windows. The mod has only been run on Windows; there is an untested Mac package, see [players/HOSPITAL.md](players/HOSPITAL.md#on-a-mac-experimental).
 
 ## 2. Install
 
-### Easiest: the helper script
+1. Download `TwoPointCoop-<version>-Windows.zip`, right-click it and choose **Extract All...**.
+2. Open the new folder, then `TwoPointCoop`, and double-click **Install Two Point Co-op**. If Windows warns that it does not know the file, choose **Run** (or **More info**, then **Run anyway**).
+3. It finds the game through Steam, says what it will do and asks once. If Unity Mod Manager is missing, it opens the official [download page](https://github.com/newman55/unity-mod-manager/releases): click `UnityModManagerInstaller.zip`, leave it in Downloads, and press Enter in the installer's window.
+4. Start the game from Steam. Press **Ctrl+F10** for the UMM window: the mod shows a green light. If it says REFUSED, see Troubleshooting below.
 
-Download the mod zip `TwoPointCoop-<version>-Windows.zip` and the Unity Mod Manager zip (free: [Nexus Mods](https://www.nexusmods.com/site/mods/21), or the [GitHub page](https://github.com/newman55/unity-mod-manager)), then in PowerShell:
+To update, do the same with the new zip; your `coop.cfg` stays. To uninstall, double-click **Uninstall Two Point Co-op** (also in `Mods\TwoPointCoop` in the game folder). It removes only files the installer added and nobody changed since; saves, `coop.cfg` and, if you have other mods, UMM stay. The list it works from is `two-point-coop-installed.txt` in the game folder. After a game update, run the installer again if the mod stops loading.
+
+It writes only inside the game folder, never through links, refuses to replace another mod loader's `winhttp.dll`, and does not touch your saves.
+
+### With PowerShell
+
+The same steps as a script, for people who want to give the paths themselves (`installer\install-player.ps1` in the zip, `tools\windows` in this repository):
 
 ```powershell
 # look first: -DryRun lists every file it would write and changes nothing
 .\install-player.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Two Point Hospital" `
-    -ModZip .\TwoPointCoop-0.10.0-Windows.zip -UmmZip .\UnityModManager.zip -DryRun
+    -ModZip .\TwoPointCoop-<version>-Windows.zip -UmmZip .\UnityModManagerInstaller.zip -DryRun
 # then the same without -DryRun
 ```
 
-(`tools\windows\install-player.ps1` in this repository.) Your game folder is the one with `TPH.exe` (Steam: right-click the game > Manage > Browse local files). The script writes only inside that folder, never deletes anything, leaves UMM alone if it is already installed, and refuses if another mod loader owns `winhttp.dll`. It does not touch your saves. Add `-Firewall` on the host to also open the port (section 4).
+Add `-Firewall` on the host to also open the port (section 4).
 
 ### By hand
 
-1. Unzip Unity Mod Manager anywhere.
-2. Two Point Hospital is **not** in UMM's built-in game list, so UMM's installer window cannot set it up on its own. Use UMM's **Doorstop** method with this configuration (the helper script writes exactly this to `TPH_Data\Managed\UnityModManager\Config.xml`):
+UMM's own window (`UnityModManager.exe`) lists Two Point Hospital (checked in the 0.34.2 download; an earlier version of this page said it does not). Installing there with the **DoorstopProxy** method and then dropping the mod zip on its **Mods** tab should work, but is **not tested with this mod**: UMM's entry starts mods at `TH20.MainScript.Start`, while everything we have tested used the configuration below, which starts them earlier, before `TH20.Bootstrapper.Awake`. The double-click installer writes exactly this:
+
+1. `<game>\TPH_Data\Managed\UnityModManager\`: `0Harmony.dll`, `UnityModManager.dll`, `UnityModManager.xml`, `dnlib.dll` (and the Harmony 1.2 files) from the UMM zip, and a `Config.xml` with
    - Name `Two Point Hospital`, `Folder` Two Point Hospital, `ModsDirectory` `Mods`, `ModInfo` `Info.json`, `GameExe` `TPH.exe`
    - `EntryPoint` `[UnityEngine.UIModule.dll]UnityEngine.Canvas.cctor:Before`
    - `StartingPoint` `[Assembly-CSharp.dll]TH20.Bootstrapper.Awake:Before`
    - `UIStartingPoint` `[Assembly-CSharp.dll]TH20.MainScript.Start:After`
    - `MinimalManagerVersion` `0.25.0`
-   - Files: `0Harmony.dll`, `UnityModManager.dll`, `UnityModManager.xml`, `dnlib.dll` (and the Harmony 1.2 files) in `<game>\TPH_Data\Managed\UnityModManager\`; `winhttp_x64.dll` from the UMM zip copied to `<game>\winhttp.dll`; `<game>\doorstop_config.ini` with `[General]`, `enabled = true`, `target_assembly = <game>\TPH_Data\Managed\UnityModManager\UnityModManager.dll`.
-3. Unzip the mod zip into `<game>\Mods\` so that `Mods\TwoPointCoop\TwoPointCoop.dll` and `Mods\TwoPointCoop\Info.json` exist (one `TwoPointCoop` folder, not two nested).
-4. Start the game from Steam. Press **Ctrl+F10** for the UMM window: the mod shows a green light. If it says REFUSED, see Troubleshooting below.
+2. `winhttp_x64.dll` from the UMM zip copied to `<game>\winhttp.dll`, and `<game>\doorstop_config.ini` with `[General]`, `enabled = true`, `target_assembly = <game>\TPH_Data\Managed\UnityModManager\UnityModManager.dll`.
+3. The mod zip unzipped into `<game>\Mods\`, so that `Mods\TwoPointCoop\TwoPointCoop.dll` and `Mods\TwoPointCoop\Info.json` exist (one `TwoPointCoop` folder, not two nested).
 
-To update, install the new zip over the old one. To uninstall, delete `Mods\TwoPointCoop` (and the loader files if you want UMM gone too). A game update may overwrite `winhttp.dll`/the doorstop files; run the script (or the steps) again.
-
-Everything above was checked against Two Point Hospital 1.30.0 and UMM's Doorstop method, but the install steps have so far been used on test copies, not by a stranger on a fresh PC. If something differs, send the logs (section 8).
+Everything above was checked against Two Point Hospital 1.30.0 and UMM's Doorstop method, but the install steps have so far been used on test copies and pretend game folders, not by a stranger on a fresh PC. If something differs, send the logs (section 8).
 
 ## 3. Host and join
 
@@ -57,7 +64,7 @@ Press **F8** in game (or click **Co-op** top right on the main menu) to open the
 - **Less on screen**: the tick boxes in the window hide the who-did-what lines, the chat, or the other players' cursors and names. They are remembered.
 - **Remove a player** (host): press **Remove** next to their name, then **Sure?**. They see that you removed them and cannot join again while you host, until you press **Allow back**. To keep a stranger out for good, set a password as well.
 
-Optional settings: copy `coop.cfg` from the mod folder next to `TPH.exe` (the game folder; the mod reads it there, not from `Mods\`). The window also saves your name, last address, port, password and the last 5 hosts there.
+Optional settings: `coop.cfg` next to `TPH.exe` (the game folder; the mod reads it there, not from `Mods\`). The installer puts it there. The window also saves your name, last address, port, password and the last 5 hosts there.
 
 ## 4. Network: getting friends to the host
 
@@ -72,7 +79,7 @@ The joining players must reach the host's TCP port (7777 unless changed). Host's
 
 **Windows Firewall (host only).** The first time you host, Windows asks to allow `TPH.exe`: tick Private (and Public if your network or VPN is marked Public) and Allow. If you pressed Cancel, fix it with either of:
 
-- `install-player.ps1 -GameDir ... -ModZip ... -Firewall` in an **administrator** PowerShell (it asks for confirmation first), or directly:
+- `Mods\TwoPointCoop\installer\install-player.ps1 -GameDir ... -Firewall` in an **administrator** PowerShell (it asks for confirmation first), or directly:
   `New-NetFirewallRule -DisplayName "Two Point Co-op (TCP 7777)" -Direction Inbound -Protocol TCP -LocalPort 7777 -Action Allow -Profile Private`
   Remove it later with `Remove-NetFirewallRule -DisplayName "Two Point Co-op (TCP 7777)"`.
   This opens only what joining needs. To be listed under "Games on your network" as well, add the same rule with `-Protocol UDP` (allowing the game itself covers both).
@@ -121,7 +128,7 @@ Short version; the full list is [players/TROUBLESHOOTING.md](players/TROUBLESHOO
 - **Refused: "DLC ...: on for the host, off for you"**: enable or install the same DLC, or both play without it.
 - **"the game is full"**: four players at most, host included. **"the host is not in a hospital yet" / "changing level"**: try again in a moment.
 - **REFUSED: game is not a tested version** (in the UMM window): the mod only runs on 1.30.0. To try anyway, `allow_untested=1` in `coop.cfg` on every computer, at your own risk.
-- **Mod not listed in UMM**: check `Mods\TwoPointCoop\Info.json` is exactly one folder deep; after a game update press Install again or re-run the helper script.
+- **Mod not listed in UMM**: check `Mods\TwoPointCoop\Info.json` is exactly one folder deep; after a game update run the installer again.
 - **Resync toasts** ("resyncing" bar, a few seconds of loading): normal now and then. If you see "out of sync" repeatedly, collect logs (below).
 - **Lag**: pings over about 150 ms feel slow; use a direct VPN path. Large hospitals take a while to send at join; raise `load_timeout=` on the host if players are dropped while loading.
 
