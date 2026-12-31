@@ -200,14 +200,17 @@ namespace TpmCoop
 
         public void ApplyHostState(HostState s)
         {
-            if (!InLevel) return;
-            GameIds.ReadHostState(s);
+            if (!InLevel || s == null) return;
+            try { GameIds.ReadHostState(s); } catch (Exception ex) { CoopPlugin.Error("apply host state ids", ex); }
             Applying = true;
             try
             {
                 var fm = FinanceManager.Instance;
                 if (fm != null && fm.Balance != s.Balance) fm.Balance = s.Balance;
-                if (Time.TimeScaleIndex != s.SpeedIndex) Time.TimeScaleIndex = s.SpeedIndex;
+                // a speed index this copy's GameTime does not have (bad packet, other build) is ignored, not written
+                var scales = Time.TimeScales;
+                bool okSpeed = s.SpeedIndex >= 0 && (scales == null || s.SpeedIndex < scales.Length);
+                if (okSpeed && Time.TimeScaleIndex != s.SpeedIndex) Time.TimeScaleIndex = s.SpeedIndex;
                 if (Time.IsPausedByUser != s.Paused) Time.IsPausedByUser = s.Paused;
                 string v;
                 var tp = TicketPriceManager.Instance;
