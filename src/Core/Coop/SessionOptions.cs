@@ -68,6 +68,8 @@ namespace TwoPointCoop.Core.Coop
         /// after that action (the order the host lived through). For decisions the action itself depends on, such as a number the host gives an
         /// existing object that the action then carries (Hospital: "roomid").</summary>
         public string[] DecisionsBeforeAction = new string[0];
+        /// <summary>Host: the room (NetId) a player edits by the game side's edit locks, 0 = none; shown to everyone (PlayerInfo.EditRoom). Null: the game has no such locks, each player says it themselves.</summary>
+        public Func<int, long> EditRoomOf;
         public bool PauseDuringJoin = true;
         /// <summary>Host: send the join snapshot deflated when it gets much smaller (protocol 2 peers only; always, there is no other kind).</summary>
         public bool PackSave = true;

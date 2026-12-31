@@ -221,6 +221,9 @@ namespace TpmCoop
             return o != null ? o.Label : a != null && a.Kind == ActionKind.GameSpecific ? "museum action" : null;
         }
 
+        /// <summary>The copies telling each other something, not a choice of the player: no "waiting for the host" for it.</summary>
+        public static bool IsBackground(PlayerAction a) { Op o = Of(a); return o != null && o.Need == PermCategory.None && o.Verb == null; }
+
         /// <summary>A refusal leaves this copy showing something the host does not have, so the host's values are needed again.</summary>
         public static bool NeedsRestore(PlayerAction a, string reason)
         {

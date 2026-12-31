@@ -257,6 +257,7 @@ namespace TwoPointCoop.Core.Coop
                 if (h.Length > 0) v["hd"] = h;   // optional: an older host ignores it
                 string d = PresenceText.Clean(p.Doing);
                 if (d.Length > 0) v["do"] = d;
+                if (p.EditRoom > 0) v["er"] = Wire.S(p.EditRoom);
             }
             return v;
         }

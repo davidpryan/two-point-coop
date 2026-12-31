@@ -19,6 +19,7 @@ namespace TpmCoop.Ui
         static readonly PresenceTracker Tracker = new PresenceTracker();
         static double _nextPoll;
         static string _held = "";
+        static long _room;   // the room open in build mode (host id)
         static readonly HashSet<string> _said = new HashSet<string>();
 
         static void Once(string what, Exception ex) { if (_said.Add(what)) CoopPlugin.Error("coop view: " + what, ex); }
@@ -48,7 +49,7 @@ namespace TpmCoop.Ui
         {
             float x, y, z;
             if (Pointer(out x, out y, out z)) { p.CursorX = x; p.CursorY = y; p.CursorZ = z; }
-            p.Held = _held; p.Doing = Tracker.Current(Runner.Now);
+            p.Held = _held; p.Doing = Tracker.Current(Runner.Now); p.EditRoom = _room;
         }
 
         // ---- camera
@@ -82,12 +83,13 @@ namespace TpmCoop.Ui
             if (now < _nextPoll) return;
             _nextPoll = now + PollSeconds;
             string text = "", held = "";
+            _room = 0;
             try { Read(out text, out held); } catch (Exception ex) { Once("activity", ex); }
             _held = HeldText.Clean(held);
             Tracker.Report(text);
         }
 
-        public static void Reset() { Tracker.Reset(); _nextPoll = 0; _held = ""; }
+        public static void Reset() { Tracker.Reset(); _nextPoll = 0; _held = ""; _room = 0; }
 
         static void Read(out string text, out string held)
         {
@@ -103,6 +105,7 @@ namespace TpmCoop.Ui
             if (build != null)
             {
                 bool edit = build._editMode == CursorModeRoomBuild.EditMode.EditBuilding || build._editMode == CursorModeRoomBuild.EditMode.EditRenovation;
+                if (edit) _room = WorldSpots.Edited(build);
                 text = PresenceText.Of(edit ? PresenceKind.EditRoom : PresenceKind.BuildRoom, Name(build.RoomDefinition));
                 return;
             }

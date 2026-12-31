@@ -562,7 +562,7 @@ namespace TwoPointCoop.Core.Coop
         }
     }
 
-    public sealed class PingMark { public int From; public string Name = ""; public float X, Y, Z; public double Born; }
+    public sealed class PingMark { public int From; public string Name = ""; /* what its marker says, no markup */ public string Label = ""; public float X, Y, Z; public double Born; }
 
     /// <summary>Live ping markers: one per player (a new ping replaces that player's old one), gone after <see cref="Life"/> seconds.</summary>
     public sealed class PingBoard
@@ -581,8 +581,10 @@ namespace TwoPointCoop.Core.Coop
         public void Add(int from, string name, float x, float y, float z, double now)
         {
             _marks.RemoveAll(m => m.From == from);
-            _marks.Add(new PingMark { From = from, Name = name ?? "", X = x, Y = y, Z = z, Born = now });
+            _marks.Add(new PingMark { From = from, Name = name ?? "", Label = CoopText.NoMarkup(name) + ": ping", X = x, Y = y, Z = z, Born = now });
         }
+        /// <summary>Markers kept (some may have expired since): 0 = nothing to draw.</summary>
+        public int Count { get { return _marks.Count; } }
         /// <summary>The markers still alive at <paramref name="now"/> (expired ones are dropped).</summary>
         public List<PingMark> Active(double now)
         {

@@ -164,7 +164,7 @@ namespace TwoPointCoop.Mod.Net
             if (string.IsNullOrEmpty(name) && steam) name = SteamLink.PersonaName();
             if (string.IsNullOrEmpty(name)) name = host ? "Host" : "Player";
             // the session prefixes its own lines with "[coop] host <name>: " / "[coop] client <name>: "
-            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Os = Application.platform == RuntimePlatform.OSXPlayer ? "mac" : "windows", Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key, Password = Settings.Password ?? "", DecisionsBeforeAction = new[] { GameBridge.RoomIdDomain, SimFollowDomains.ResearchPick } };
+            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Os = Application.platform == RuntimePlatform.OSXPlayer ? "mac" : "windows", Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key, Password = Settings.Password ?? "", DecisionsBeforeAction = new[] { GameBridge.RoomIdDomain, SimFollowDomains.ResearchPick }, EditRoomOf = i => bridge.Locks.RoomOf(i) };
             if (!host && string.IsNullOrEmpty(Settings.AutoTest)) try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Log.FilePath), "player-id.txt")); } catch (Exception) { }   // so a host that removed us still knows us after a restart
             bridge.LocalName = name;
             if (host) bridge.BeginHosting();   // a client becomes Client only when it starts loading the host's save
@@ -235,6 +235,7 @@ namespace TwoPointCoop.Mod.Net
             session.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; Log.Write("[coop] player " + i + " left: " + n); bridge.ReleaseEditLocks(i); };
             GameBridge.PlayerNameOf = i => { if (i == session.LocalIndex) return bridge.LocalName; foreach (var p in session.Players) if (p.Index == i) return p.Name; return null; };
             session.ActionRefused += (a, r) => { Log.Write("[coop] action " + a.Kind + " refused: " + r); if (!CoopText.IsSilentRefusal(a, r)) CoopUi.Toast(CoopText.RefusedText(a, r), ToastKind.Error); };
+            session.ActionRefused += (a, r) => Overlay.Refused(session, a, r);   // at the spot; before the bridge puts things back
             session.ActionRefused += (a, r) => bridge.OnActionRefused(a);   // e.g. a refused move puts the item back
             session.ActionRefused += (a, r) => RestoreIfOptimistic(session, a, r);
             if (host)
@@ -254,7 +255,7 @@ namespace TwoPointCoop.Mod.Net
         }
 
         /// <summary>The object an action is about, for the who-did-what feed: the room type of a build (the plan in the blob). Null = generic text.</summary>
-        static string ActionNoun(PlayerAction a)
+        internal static string ActionNoun(PlayerAction a)
         {
             try
             {

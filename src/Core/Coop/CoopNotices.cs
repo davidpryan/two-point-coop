@@ -94,16 +94,14 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>Stable colour for a player index (RGB 0..1), same on every copy so everyone sees the same colour per player.</summary>
-        public static float[] PlayerColor(int index)
+        public static float[] PlayerColor(int index) { return Colors[((index % 4) + 4) % 4]; }   // asked every drawn frame: shared, not to be changed
+        static readonly float[][] Colors =
         {
-            switch (((index % 4) + 4) % 4)
-            {
-                case 0: return new[] { 0.25f, 0.85f, 0.35f };   // host: green
-                case 1: return new[] { 1.00f, 0.35f, 0.30f };   // red
-                case 2: return new[] { 0.30f, 0.60f, 1.00f };   // blue
-                default: return new[] { 1.00f, 0.80f, 0.20f };  // yellow
-            }
-        }
+            new[] { 0.25f, 0.85f, 0.35f },   // host: green
+            new[] { 1.00f, 0.35f, 0.30f },   // red
+            new[] { 0.30f, 0.60f, 1.00f },   // blue
+            new[] { 1.00f, 0.80f, 0.20f },   // yellow
+        };
 
         /// <summary>Another player's name or text for a label that would read "&lt;color=...&gt;" as markup: the brackets become look-alikes.</summary>
         public static string NoMarkup(string s) { return string.IsNullOrEmpty(s) ? "" : s.Replace('<', '\u2039').Replace('>', '\u203a'); }
