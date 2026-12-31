@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.72
 
 - Hospital: when the host's doctor finishes a treatment before a joined player's copy does, the player's copy now finishes it
   at once with the host's result, instead of leaving the patient in the room until the host's patient walks out.
