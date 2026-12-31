@@ -174,6 +174,7 @@ namespace TpmCoop
             long roomId = r.L(), defId = r.L(); float before = r.F(), points = r.F();
             byte[] seed = null; long nid = 0;
             if (r.More) { seed = HostOnly.ReadSeed(r); nid = r.L(); }
+            if (!Sys.Finite(before) || !Sys.Finite(points)) { Sys.Bad("research.done points " + before + "+" + points); return; }   // batch 29a
             var rm = ResearchManager.Instance;
             var room = GameIds.Room(roomId);
             if (rm == null || room == null) return;
@@ -186,7 +187,7 @@ namespace TpmCoop
             if (seed == null) { rm.Contribute(points, room); return; }   // Applying: the client-side block lets it through
             byte[] mine = HostOnly.Seed();
             HostOnly.SetSeed(seed);
-            try { using (GameIds.PinCounter(nid)) rm.Contribute(points, room); }   // same points, seed and ids: same completion and rewards
+            try { using (HostOnly.EnterReplay(nid)) rm.Contribute(points, room); }   // same points, seed and ids: same completion and rewards; batch 29c: a seeded replay, so generators the rewards reach run (the host counted them in its depth and did not emit them)
             finally { HostOnly.SetSeed(mine); }
         }
 

@@ -59,6 +59,8 @@ jobs:
           name: windows-installer-test
           path: /tmp/dist/TwoPoint*-Windows.zip
           retention-days: 1
+      - name: Mac stand-in for UnityModManager offers every member the mod uses
+        run: python3 tools/umm-standin-check.py
       - name: Mac package (placeholder DLLs, real BepInEx checked by SHA-256)
         run: |
           mkdir -p /tmp/fake/mac
@@ -143,6 +145,7 @@ jobs:
 
   mac-museum-loader:
     name: Museum mod loader (macOS)
+    permissions: {contents: read, actions: read}
     runs-on: macos-15
     timeout-minutes: 20
     steps:
@@ -150,7 +153,31 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      # Built only when its sources change: its package servers (nuget.bepinex.dev, nuget.samboy.dev) are down now and then.
+      - uses: actions/cache@v4
+        id: loader
+        with:
+          path: out
+          key: mac-museum-loader-${{ hashFiles('mac/bepinex/**', 'mac/dobby/**', 'tools/build-mac-bepinex.sh', 'museum/hello/Patcher/**', 'tests/mac/fake-il2cpp/Probe/**') }}
+      # nuget.samboy.dev went down on Dec 31, 2026 before there was a cache. Run 52001791853 built the loader from fc00361, so
+      # its artifact is reused as long as these sources are still the same. Can go once main has filled the cache.
+      - name: Did an earlier run build these same sources?
+        id: same
+        if: steps.loader.outputs.cache-hit != 'true'
+        run: |
+          git fetch -q --depth 1 origin fc003612d08463fbe23f06c290409109a319ca48
+          if git diff --quiet FETCH_HEAD HEAD -- mac/bepinex mac/dobby tools/build-mac-bepinex.sh museum/hello/Patcher tests/mac/fake-il2cpp/Probe; then echo "run=52001791853" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/download-artifact@v4
+        id: earlier
+        if: steps.same.outputs.run
+        continue-on-error: true
+        with:
+          name: mac-museum-loader
+          path: out
+          run-id: ${{ steps.same.outputs.run }}
+          github-token: ${{ github.token }}
       - name: Build BepInEx 6 and its hook library with the Mac fixes
+        if: steps.loader.outputs.cache-hit != 'true' && steps.earlier.outcome != 'success'
         run: WITH_UNPATCHED=1 tools/build-mac-bepinex.sh out
       - name: Rosetta
         run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license

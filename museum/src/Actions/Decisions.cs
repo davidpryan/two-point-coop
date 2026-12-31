@@ -167,7 +167,7 @@ namespace TpmCoop
         public static byte[] ReadSeed(Sys.R r)
         {
             var w = new Sys.W().I(r.I()).I(r.I()).I(r.I()).I(r.I());
-            int n = r.I();
+            int n = r.Count(4, MaxSeedInts, "random state");   // batch 29a: 58 (System.Random) or 0 on a sound peer
             w.I(n);
             for (int i = 0; i < n; i++) w.I(r.I());
             return w.ToArray();
@@ -178,7 +178,7 @@ namespace TpmCoop
         {
             var r = new Sys.R(seed);
             w.I(r.I()).I(r.I()).I(r.I()).I(r.I());
-            int n = r.I();
+            int n = r.Count(4, MaxSeedInts, "random state");
             w.I(n);
             for (int i = 0; i < n; i++) w.I(r.I());
         }
@@ -194,12 +194,17 @@ namespace TpmCoop
         /// <summary>Sets both generators from a <see cref="Seed"/> record (no restore).</summary>
         public static void SetSeed(byte[] seed) { SetState(new Sys.R(seed)); }
 
+        /// <summary>Most ints a random state record may carry (batch 29a: a bad count must not size an array).</summary>
+        const int MaxSeedInts = 1024;
+
         static void SetState(Sys.R r)
         {
-            unitycore::UnityEngine.Random.state = new unitycore::UnityEngine.Random.State { s0 = r.I(), s1 = r.I(), s2 = r.I(), s3 = r.I() };
-            int n = r.I();
+            // batch 29a: the whole record is read before either generator is touched, so a short record changes nothing
+            int s0 = r.I(), s1 = r.I(), s2 = r.I(), s3 = r.I();
+            int n = r.Count(4, MaxSeedInts, "random state");
             int[] g = new int[n];
             for (int i = 0; i < n; i++) g[i] = r.I();
+            unitycore::UnityEngine.Random.state = new unitycore::UnityEngine.Random.State { s0 = s0, s1 = s1, s2 = s2, s3 = s3 };
             if (n < 2) return;
             try
             {

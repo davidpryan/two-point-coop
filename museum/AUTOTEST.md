@@ -225,7 +225,7 @@ turns that off) on top of the muted low-settings file.
 | `force vip\|inspection\|sponsor\|sponsor-initial\|bankrupt-offer\|tempexhibit\|tempexhibit-end [1\|0]\|adoption\|adopt-pool\|auction\|raid\|raid-end\|event [n]\|event-stop [n]` | host: runs that generator now (its HostOnly hook emits it to clients) | `VisitorManager.CreateVIP/CreateInspection`, `SponsorshipManager.GenerateRandomOffer`, `TemporaryExhibitManager.GenerateOffer`, `AnimalAdoptionManager.GenerateAdoption`, `AuctionsManager.StartAuction`, `CrimeManager.StartRandomRaid` |
 | `force staff-xp [$staff]\|research\|award [n]\|repossess\|steal\|unsteal\|visitor [n]\|permanent-inspection [months=12]\|items-list` | host: long-play progress and luck, forced (Testing/GapSteps.cs ForceGap). steal/unsteal toggle the lowest-id exhibit's stolen state with no criminal (digest key `stolen`); visitor starts the n-th `VisitorDefinition` (`ev.visits`); items-list sends the host's placed-item list at once | `Qualifications.Increase`, `ResearchManager.Contribute`, `ExhibitAwardsManager.TryGiveAwardToExhibit`, `BankruptcyManager.ReposessExhibit`, `CrimeManager.ToggleSteal`, `VisitorManager.Start/TryCreateParkPermanentInspection`, `ItemRepair` |
 | `fuzz [seconds=120] [every=1.5] [seed=1] [actions=a,b]` | random valid actions from this copy every `every` s without waiting (Testing/Fuzz.cs); TRACE `fuzz n action args` per action | |
-| `room-plan copy\|move [src=$room] [dx=12] [dz=0]` | copy: BuildRoom request for a copy of the source room moved dx/dz; move: room.move request for the source room. Waits for n.rooms / the new position. No placement check | `RoomPlan` (Building.cs) |
+| `room-plan copy\|move [src=$room] [dx=12] [dz=0]` | copy: BuildRoom request for a copy of the source room moved dx/dz; move: room.move request for the source room. Waits for n.rooms / the new position. No placement check in the bot, but since Batch 27a the host refuses a copy on another room's tiles (the step then times out) | `RoomPlan` (Building.cs) |
 | `include <name> [section=body] [as=tag]` | splices another scenario's steps in at load, so several scenarios share one boot and one join: only its lines between `section body` and the next `section` line (the whole file if it has none). Its barriers become `<tag>/<name>` (tag = the name, a repeat gets `#2`), its steps log as `<tag>: ...`. No role filter on the include line; nesting up to 4 | `Bot.Expand` |
 | `hold [for=SECONDS]` | keeps the copy open and runs queued scenario text: every 0.5 s it takes the oldest `BepInEx\scenarios\queue\*.txt`, deletes it and splices its steps (include works) in after itself, followed by another `hold`. Logs `HOLD waiting`, `QUEUE START <file>` and `QUEUE DONE <file> pass= fail= skip= took=Ns`. A file holding just `quit` ends the run (AUTOTEST DONE, then exit). A critical failure inside a batch logs `QUEUE STOPPED` and skips only the rest of that batch. `for=` ends the hold after that long with nothing queued. The queue folder is emptied at startup | `Bot.Hold` |
 | `section <name>` | a marker for `include` only; dropped at load | |
@@ -252,6 +252,18 @@ Faster failing runs (rounds 11-12 each spent 5-25 minutes with one copy waiting 
 - Bot: a client sends `bye` when its scenario ends, and from then on the host's barriers and `wait-session` fail at once
   and its `wait-seconds` are skipped. A client's `wait-seconds` are skipped once co-op has stopped (`Runner.FatalError`).
 - Once joins work, skip `join-only`: `client-actions` and `soak` each start with the same join.
+
+Scenario expectation changes for batches 26a-29c and Core O-1 (2026-12-31, cloud, not run live):
+- `conflicts`: after the competing-build block the host deletes the new room (`act DeleteRoom room=$newroom`,
+  `expect-change n.rooms -1`), so later includes find the dx=12 spot free (27a refuses overlapping rooms).
+- `museum-all`: `rooms` now runs before `gaps-progress`, whose `room-plan grow` may widen the first room into rooms' dx=12 spot.
+- `gaps-progress`: the two `staff.lv` compares wait 45 s (was 30): a level lost from `staff.level` is caught up by the AttrSync
+  round robin (~12 s cycle plus the 10 s rebuild for new staff), not at once (26c).
+- Checked with no change: refusals in gaps-sweep/act-sweep (concurrent upgrade 26a(4), client storage sell with no shared id
+  29c(5), traincancel), fire races in staff-ops/pairs/gaps-three (27a(6) drops the second fire, counts unchanged), sells
+  (27a(1)/29b(4)), forced generators on the host (27b only skips them on clients), decisions after their action (O-1: no step
+  needs a decision before its action), gaps-edges quickload and session-life (26b epochs), 29a bounds (every scenario argument
+  is in range) and Fuzz.cs picks (refusals only; no training, storage or out-of-range values).
 
 ## Live runs
 

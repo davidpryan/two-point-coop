@@ -12,7 +12,7 @@ static class LifecycleTest
 
     public static int Run()
     {
-        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); ResyncWhileSaveNotReady(); }
+        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); ResyncWhileSaveNotReady(); SameLevelStream(); SaveWaitPausesOnce(); ResyncDuringJoinLoad(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "LIFECYCLE PASSED" : "LIFECYCLE: " + failed + " FAILED");
         return failed;
@@ -324,5 +324,57 @@ static class LifecycleTest
         bool ok = w.RunUntil(() => a.Game.Loads == loads + 1 && w.Host.Session.ActivePlayers.Contains(a.Session.LocalIndex), 30);
         Check(ok, "a resync asked while the host's save is not ready still reloads the client");
         Check(w.Host.Log.Any(l => l.Contains("resync started after")), "the host says the resync started once the save was ready");
+    }
+
+    // Sweep 20 R5: a host decision while away in the same level (a screen over it) advanced the stream number but was not sent:
+    // the client found a gap after "back" and resynced. It is now kept and sent after "back".
+    static void SameLevelStream()
+    {
+        var w = new SimWorld("good-wifi", 55);
+        w.Host.Game.SpawnApplicants = false;
+        var a = Join(w, "A");
+        w.Run(2);
+        int loads = a.Game.Loads; long hr0 = w.Host.Session.Resyncs;
+        w.Host.Session.HostLevelChanging("map");
+        w.Host.Session.Decide("x", "y", -1, new byte[0]);
+        w.Run(1);
+        w.Host.Session.HostLevelReady(true);
+        w.Run(1);
+        w.Host.Session.Decide("x", "y", -1, new byte[0]);
+        w.Run(12);
+        Check(w.Host.Session.Resyncs == hr0 && a.Game.Loads == loads, "a host decision during a same-level away costs no resync (host resyncs " + hr0 + " -> " + w.Host.Session.Resyncs + ")");
+        Check(a.Session.Seq == w.Host.Session.Seq && a.Session.InStep, "and the client applied both (client #" + a.Session.Seq + ", host #" + w.Host.Session.Seq + ")");
+    }
+
+    // Sweep 20 R6: waiting for its new level's save, the host paused and resumed on every retry
+    static void SaveWaitPausesOnce()
+    {
+        var w = new SimWorld("good-wifi", 57);
+        var a = Join(w, "A"); var b = Join(w, "B");
+        w.Run(2);
+        int n0 = w.Host.Game.PauseLog.Count;
+        w.Host.Game.PendingSaves = 6;
+        ChangeLevel(w, "l2");
+        bool ok = w.RunUntil(() => w.Host.Session.ActivePlayers.Count == 2 && !w.Host.Game.Paused, 30);
+        var log = w.Host.Game.PauseLog.Skip(n0).ToArray();
+        Check(ok && log.Length <= 2, "waiting for the host's save pauses once, not on each retry (" + string.Join(",", log) + ")");
+    }
+
+    // Sweep 20 R4: the bridge asks for a resync while it loads the join save (ClientBind, before done). The host took a Resync
+    // from a loading client as a broken save: a second save at once, and never a deflated one for it again.
+    static void ResyncDuringJoinLoad()
+    {
+        var w = new SimWorld("good-wifi", 53);
+        var a = w.AddClient("A", "kA", g => { g.DeferLoads = true; });
+        w.RunUntil(() => a.Game.PendingLoad != null, 30);
+        a.Session.RequestResync("bind: test");
+        a.Game.CompleteLoad(true);
+        w.Run(1);
+        Check(a.Game.PendingLoad == null && !w.Host.Log.Any(l => l.Contains("could not use the deflated save")), "a resync asked during the join load is not taken as a broken save");
+        bool again = w.RunUntil(() => a.Game.PendingLoad != null, 15);
+        Check(again, "it is sent once the client is in step, so it is not lost");
+        Check(w.Host.Log.Any(l => l.Contains("asked for a resync within")), "the host's log says the resync waits for the rate limit, not for its save");
+        if (again) a.Game.CompleteLoad(true);
+        Check(w.RunUntil(() => a.Session.State == ClientState.Active && w.Host.Session.ActivePlayers.Contains(a.Session.LocalIndex), 10), "and the client ends in step");
     }
 }

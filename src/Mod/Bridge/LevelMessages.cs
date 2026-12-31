@@ -170,6 +170,15 @@ namespace TwoPointCoop.Mod.Bridge
         /// decision; host: a client's request, then the decision goes out).</summary>
         internal void LevelMessageOpened(object sm)
         {
+            // Host: a message showing again under a key closed before (the same task run again, or another task showing the same
+            // definition with no node name) is a new showing. Without this, "closed already" in ApplyLevelMessageRequest swallowed a
+            // client's close of the second showing and held the client's script until the host's own player closed it (sweep 20, S20-S3).
+            if (IsHost && _lsmsgClosed.Count > 0 && ShowsImmediately(sm))
+            {
+                LevelMessageScope();
+                string again = LevelMessageKey(sm);
+                if (again != null && _lsmsgClosed.Remove(again)) Log.Write("BRIDGE level message " + again + " shows again here: a new showing");
+            }
             if (_lsmsgPending.Count == 0 || !ReferenceEquals(_lsmsgLevel, Game.Level)) return;
             string key = LevelMessageKey(sm);
             object closed;

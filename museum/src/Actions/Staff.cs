@@ -40,6 +40,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("staff.reject", Sys.H(ApplyReject));
             ActionRegistry.OnOp("staff.advert", Sys.H(ApplyAdvert));
             ActionRegistry.On(ActionKind.FireStaff, Sys.H(ApplyFire));
+            Sys.OnTick(WatchSession);
             ActionRegistry.On(ActionKind.SetSalary, Sys.H(ApplySalary));
             ActionRegistry.OnOp("staff.payrise", Sys.H(ApplyPayrise));
             ActionRegistry.On(ActionKind.TrainStaff, Sys.H(ApplyTrain));
@@ -270,18 +271,25 @@ namespace TpmCoop
             return new Qualification(d, q.Level, new StaffFantasyClassDefinitionID(q.Fc));
         }
 
+        /// <summary>Fewest bytes one applicant record can take (WriteApplicant: 2 longs/doubles, 2 ints, 3 strings, 3 counts, a flag).</summary>
+        const int MinRecBytes = 8 + 8 + 4 + 4 + 3 + 4 + 1 + 4 + 4;
+
         static Rec ReadRec(Sys.R r)
         {
             var x = new Rec();
             x.DefId = r.L(); x.T = r.D(); x.Salary = r.I(); x.Sex = r.I();
             x.First = r.S(); x.Last = r.S(); x.User = r.S();
-            int nt = r.I();
+            // batch 29a: counts are checked against what is left before they size anything; bad values are refused or defaulted
+            int nt = r.Count(8, 256, "applicant traits");
             for (int i = 0; i < nt; i++) x.TraitIds.Add(r.L());
             x.Spec = ReadQRaw(r);
-            int nq = r.I();
+            int nq = r.Count(1, 256, "applicant qualifications");
             for (int i = 0; i < nq; i++) { var q = ReadQRaw(r); if (q != null) x.Quals.Add(q); }
-            int na = r.I();
-            for (int i = 0; i < na; i++) { x.AttrIds.Add(r.L()); x.AttrVals.Add(r.F()); }
+            int na = r.Count(12, 1024, "applicant attributes");
+            for (int i = 0; i < na; i++) { long id = r.L(); float v = r.F(); if (Sys.Finite(v)) { x.AttrIds.Add(id); x.AttrVals.Add(v); } }
+            if (double.IsNaN(x.T) || double.IsInfinity(x.T)) { Sys.Bad("applicant application time " + x.T); x.T = 0; }
+            if (!Sys.Ok<ESex>(x.Sex)) { Sys.Bad("applicant sex " + x.Sex); x.Sex = 0; }
+            if (x.Salary < 0) { Sys.Bad("applicant salary " + x.Salary); x.Salary = 0; }
             return x;
         }
 
@@ -364,18 +372,34 @@ namespace TpmCoop
             var m = JobApplicantManager.Instance;
             if (m == null || m.Pools == null) return "";
             uint h = 2166136261;
-            for (int p = 0; p < m.Pools.Count; p++)
+            var keys = _fpKeys;
+            int pools = m.Pools.Count;
+            for (int p = 0; p < pools; p++)
+            {
+                var pool = m.Pools[p];
                 for (int l = 0; l < 2; l++)
                 {
-                    var ls = List(m.Pools[p], l);
+                    var ls = List(pool, l);
                     // sorted: the order of a list is not compared (a diff-applied resync adds at the end)
-                    var keys = new List<string>();
+                    keys.Clear();
                     if (ls != null) for (int i = 0; i < ls.Count; i++) keys.Add(NameKey(ls[i].Name));
                     keys.Sort(StringComparer.Ordinal);
-                    string part = p + "/" + l + ":" + string.Join(";", keys.ToArray()) + ";";
-                    foreach (char c in part) { h ^= c; h *= 16777619; }
+                    // batch 28b: hashes the same characters as p + "/" + l + ":" + string.Join(";", keys) + ";" without building it
+                    FnvAdd(ref h, p.ToString()); FnvAdd(ref h, "/"); FnvAdd(ref h, l.ToString()); FnvAdd(ref h, ":");
+                    for (int i = 0; i < keys.Count; i++) { if (i > 0) FnvAdd(ref h, ";"); FnvAdd(ref h, keys[i]); }
+                    FnvAdd(ref h, ";");
                 }
+            }
+            keys.Clear();
             return h.ToString("x8");
+        }
+
+        static readonly List<string> _fpKeys = new List<string>();
+
+        static void FnvAdd(ref uint h, string s)
+        {
+            if (s == null) return;
+            for (int i = 0; i < s.Length; i++) { h ^= s[i]; h *= 16777619; }
         }
 
         static void EmitFull()
@@ -401,7 +425,7 @@ namespace TpmCoop
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var r = new Sys.R(payload);
-            int pools = r.I();
+            int pools = r.Count(8, 256, "applicant pools");   // batch 29a: two list counts per pool; a bad count must not size the array
             var jm = JobApplicantManager.Instance;
             int here = jm != null && jm.Pools != null ? jm.Pools.Count : -1;
             if (here != pools) CoopPlugin.Say("[coop] applicant.full: the host has " + pools + " pool(s), this copy " + here + " (missing pools stay different)");
@@ -409,7 +433,7 @@ namespace TpmCoop
             for (int p = 0; p < pools; p++)
                 for (int l = 0; l < 2; l++)
                 {
-                    int n = r.I(); host[p, l] = new List<Rec>(n);
+                    int n = r.Count(MinRecBytes, 4096, "applicants"); host[p, l] = new List<Rec>(n);
                     for (int i = 0; i < n; i++) host[p, l].Add(ReadRec(r));
                 }
             double readMs = sw.Elapsed.TotalMilliseconds;
@@ -761,6 +785,17 @@ namespace TpmCoop
         /// since AM2): a second Staff/Fire on someone already leaving seems to undo the first [guess]. The second is refused as
         /// "already leaving" (CoopText.IsSilentRefusal: no toast) and skipped in replays.</summary>
         static readonly HashSet<long> _fired = new HashSet<long>();
+
+        // Batch 29b: a new CoopSession (Runner.Start makes one per session) on the level that is already up loads nothing, so
+        // ResetHires (level load) does not run; the fired marks of the last session would refuse fires of those ids now.
+        static object _session;
+        static void WatchSession()
+        {
+            var s = Runner.Session;
+            if (ReferenceEquals(s, _session)) return;
+            _session = s;
+            if (s != null && _fired.Count > 0) { CoopPlugin.Say("[coop] new session: " + _fired.Count + " fired-staff marks cleared"); _fired.Clear(); }
+        }
 
         internal static void MarkFired(long hostId) { if (hostId != 0) _fired.Add(hostId); }
         internal static bool IsFired(long hostId) { return _fired.Contains(hostId); }

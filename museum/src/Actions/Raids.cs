@@ -30,7 +30,9 @@ namespace TpmCoop
             HostOnly.On("crime.raidend", (sub, r) => { var m = CrimeManager.Instance; if (m != null) m.EndCurrentRaid(); });
         }
 
-        static CrimeRaidDefinition Find(CrimeManager m, int id)
+        /// <summary>Batch 29b: also each level's <c>Default</c> raid (CrimeLevelDefinition.Default), which the OnUpdate timer's
+        /// StartDefaultRaid fallback starts and the host announces; before, only <c>Raids</c> lists were searched.</summary>
+        internal static CrimeRaidDefinition Find(CrimeManager m, int id)
         {
             try
             {
@@ -38,8 +40,10 @@ namespace TpmCoop
                 if (cfg == null || cfg.Levels == null) return null;
                 foreach (var lv in cfg.Levels)
                 {
-                    if (lv == null || lv.Raids == null) continue;
-                    foreach (var rd in lv.Raids) if (rd != null && rd.ID == id) return rd;
+                    if (lv == null) continue;
+                    if (lv.Raids != null) foreach (var rd in lv.Raids) if (rd != null && rd.ID == id) return rd;
+                    var d = lv.Default;
+                    if (d != null && d.ID == id) return d;
                 }
             }
             catch (Exception ex) { CoopPlugin.Error("crime raid lookup", ex); }
@@ -142,6 +146,8 @@ namespace TpmCoop
                 _lastAnnounced = r.Pointer;
                 var def = r.Definition;
                 if (def == null) return;
+                // a client looks the definition up with Raids.Find: one it cannot find would only log "not found" there
+                if (Raids.Find(m, def.ID) == null) { CoopPlugin.Say("[coop] crime raid " + def.ID + " is in no level's Raids or Default; not announced"); return; }
                 var w = new Sys.W();
                 var all = new List<byte>(seed);
                 all.AddRange(w.I(def.ID).ToArray());
@@ -174,6 +180,8 @@ namespace TpmCoop
     [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.OnUpdate))]
     static class Raid_Timer
     {
+        static readonly RaidScope.St _held = new RaidScope.St { Held = true };
+
         static void Prefix(CrimeManager __instance, out RaidScope.St __state)
         {
             __state = null;
@@ -181,7 +189,10 @@ namespace TpmCoop
             {
                 if (DecisionHub.BlockLocal)
                 {
-                    __state = new RaidScope.St { Held = true, HeldTimer = __instance._nextActiveRaidTime };
+                    // batch 28b: one reused state for the client's per-frame hold (OnUpdate does not nest; only Held and HeldTimer
+                    // are read on this path) instead of a new object every frame
+                    __state = _held;
+                    _held.HeldTimer = __instance._nextActiveRaidTime;
                     __instance._nextActiveRaidTime = double.MaxValue;
                     return;
                 }

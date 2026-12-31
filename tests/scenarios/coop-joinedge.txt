@@ -87,7 +87,7 @@ expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people
 [B] manual-resync timeout=600 critical=0
 [host] wait-seconds 3
 [host] hire-place room=Pharmacy timeout=60 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier resynced timeout=900
 expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
 
@@ -101,7 +101,7 @@ barrier lifted timeout=300
 [B] wait-seconds 6
 barrier resynced2 timeout=900
 [host] move-item Bench timeout=45 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier moved timeout=300
 expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
 

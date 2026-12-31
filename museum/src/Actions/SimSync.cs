@@ -56,6 +56,10 @@ namespace TpmCoop
             var it = GameIds.Item(item);
             ECPExhibitDice d = null;
             if (it == null || it.Definition == null || !it.Definition.GetComponent<ECPExhibitDice>(out d) || d == null) { CoopPlugin.Say("[coop] dice " + item + " not found"); return; }
+            // batch 29a: the roll picks a dice result; one past every side and result the dice has is refused
+            int sides = 0;
+            try { sides = Math.Max(d.NumSides, d._effects != null ? d._effects.Length : 0); } catch (Exception) { }
+            if (number < 0 || (sides > 0 && number > sides)) { Sys.Bad("dice " + item + " rolled " + number + " (" + sides + " sides)"); return; }
             Entity e = it.Entity;
             ECExhibitDice c;
             if (!TPS.Core.Entities.EntityManager.TryGetComponentData<ECExhibitDice>(e, out c)) return;

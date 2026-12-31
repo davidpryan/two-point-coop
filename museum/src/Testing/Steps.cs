@@ -308,11 +308,17 @@ namespace TpmCoop.Testing
                     c.Note = StatusLine();
                     return Runner.Session == null || (Bot.Role == "client" && Runner.Session.State == ClientState.Closed) ? StepResult.Pass(c.Note) : StepResult.Pending;
             }
+            // batch 28b: a digest-key wait read the whole bot digest (several passes over the level's entities) every frame;
+            // it now looks at most every WaitPollSeconds (the first look is at once)
+            if (!c.First && c.Elapsed < c.Get<double>("poll")) return StepResult.Pending;
+            c.State["poll"] = c.Elapsed + WaitPollSeconds;
             string have;
             if (!TryGet(cond, out have)) { c.Note = "no digest key '" + cond + "' yet"; return StepResult.Pending; }
             double h = Num(have, double.NaN), want = Num(c.Line.Arg(2), 0);
             return !double.IsNaN(h) && Compare(h, c.Line.Arg(1, ">="), want) ? StepResult.Pass(cond + "=" + have) : StepResult.Pending;
         }
+
+        const double WaitPollSeconds = 0.2;
 
         static StepResult WaitSession(StepCtx c)
         {

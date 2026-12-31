@@ -81,17 +81,41 @@ namespace TpmCoop
         public static RoomPlan Read(byte[] b)
         {
             if (b == null || b.Length < 4) return null;
-            var r = new BinaryReader(new MemoryStream(b));
-            if (r.ReadInt32() != Version) return null;
-            var p = new RoomPlan();
-            p.AreaId = r.ReadInt64(); p.ParentId = r.ReadInt64(); p.FaDef = r.ReadInt64(); p.RoomId = r.ReadInt64(); p.RoomDef = r.ReadInt64();
-            p.Lp = Rv(r); p.Anchor = new GridCoord(r.ReadInt32(), r.ReadInt32());
-            p.Tiles = r.ReadString(); p.Construction = r.ReadBoolean(); p.Full = r.ReadBoolean(); p.Cost = r.ReadInt32();
+            // batch 29a: a short or malformed plan from a peer is "bad room plan" (null) for every caller, never a throw, a huge list
+            // or a NaN position handed to the floor area / item constructors
+            try
+            {
+                var r = new BinaryReader(new MemoryStream(b));
+                if (r.ReadInt32() != Version) return null;
+                var p = new RoomPlan();
+                p.AreaId = r.ReadInt64(); p.ParentId = r.ReadInt64(); p.FaDef = r.ReadInt64(); p.RoomId = r.ReadInt64(); p.RoomDef = r.ReadInt64();
+                p.Lp = Rv(r); p.Anchor = new GridCoord(r.ReadInt32(), r.ReadInt32());
+                p.Tiles = r.ReadString(); p.Construction = r.ReadBoolean(); p.Full = r.ReadBoolean(); p.Cost = r.ReadInt32();
+                if (!Sys.Pos(p.Lp.x, p.Lp.y, p.Lp.z) || !BuildNet.GridOk(p.Anchor, "room plan anchor")) { Sys.Bad("room plan position"); return null; }
+                int n = Count(r, 36, "room plan items");
+                for (int k = 0; k < n; k++)
+                {
+                    var it = new It { Id = r.ReadInt64(), Def = r.ReadInt64(), Lp = Rv(r), Rot = r.ReadSingle(), Var = r.ReadInt32() };
+                    if (!Sys.Pos(it.Lp.x, it.Lp.y, it.Lp.z) || !Sys.Finite(it.Rot)) { Sys.Bad("room plan item " + it.Id + " position"); return null; }
+                    p.Items.Add(it);
+                }
+                n = Count(r, 8, "room plan removed items");
+                for (int k = 0; k < n; k++) p.Removed.Add(r.ReadInt64());
+                return p;
+            }
+            catch (Exception ex) when (ex is EndOfStreamException || ex is Sys.BadData || ex is IOException || ex is FormatException)
+            {
+                Sys.Bad("room plan: " + ex.Message);
+                return null;
+            }
+        }
+
+        static int Count(BinaryReader r, int each, string what)
+        {
             int n = r.ReadInt32();
-            for (int k = 0; k < n; k++) p.Items.Add(new It { Id = r.ReadInt64(), Def = r.ReadInt64(), Lp = Rv(r), Rot = r.ReadSingle(), Var = r.ReadInt32() });
-            n = r.ReadInt32();
-            for (int k = 0; k < n; k++) p.Removed.Add(r.ReadInt64());
-            return p;
+            long left = r.BaseStream.Length - r.BaseStream.Position;
+            if (n < 0 || (long)n * each > left) throw new Sys.BadData(what + ": count " + n + " with " + left + " byte(s) left");
+            return n;
         }
 
         static void W(BinaryWriter w, V3 v) { w.Write(v.x); w.Write(v.y); w.Write(v.z); }

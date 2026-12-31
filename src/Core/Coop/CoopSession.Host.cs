@@ -95,7 +95,9 @@ namespace TwoPointCoop.Core.Coop
         // ------------------------------------------------------------ host API for the game bridge
 
         /// <summary>Host: a host-only outcome (patient spawn, applicant, treatment result, event) for clients to apply in host order.
-        /// occurrence &lt; 0 numbers it per (domain, subject). Returns the stream number. The host's own game already did it: ApplyDecision is only called on clients.</summary>
+        /// occurrence &lt; 0 numbers it per (domain, subject). Returns the stream number. The host's own game already did it: ApplyDecision is only called on clients.
+        /// A decision made while the host applies an action (a client's request or its own) is held and sent right after that action, so clients
+        /// get them in the order the host lived through (the action, then its consequences); its number is then provisional (the one it gets if the action is confirmed).</summary>
         public long Decide(string domain, string subject, int occurrence, byte[] payload)
         {
             if (_role != Role.Host) return -1;
@@ -104,9 +106,26 @@ namespace TwoPointCoop.Core.Coop
             {
                 string k = domain + "|" + subject; long n; _occ.TryGetValue(k, out n); occurrence = (int)n; _occ[k] = n + 1;
             }
+            var v = new Dictionary<string, string> { { "dom", domain }, { "sub", subject }, { "occ", Wire.S(occurrence) }, { "pl", Wire.B64(payload) } };
+            if (_heldDuringApply != null && _o.DecisionsBeforeAction != null && Array.IndexOf(_o.DecisionsBeforeAction, domain) >= 0)
+            {   // the action being applied depends on it: out now, ahead of the action (as before batch 28a)
+                var held = _heldDuringApply; _heldDuringApply = null;
+                try { return ToStreamOrdered(Wire.Decision, v); } finally { _heldDuringApply = held; }
+            }
+            return ToStreamOrdered(Wire.Decision, v);
+        }
+
+        /// <summary>Host, while the game applies an action: the stream entries its apply produced (decisions, actions submitted from inside it), sent after the action. Null outside an apply.</summary>
+        List<KeyValuePair<string, Dictionary<string, string>>> _heldDuringApply;
+
+        /// <summary>Host: numbers an entry of the ordered stream and sends it, or holds it until the action being applied has gone out (then the
+        /// return value is the number it gets if that action is confirmed).</summary>
+        long ToStreamOrdered(string topic, Dictionary<string, string> v)
+        {
+            if (_heldDuringApply != null) { _heldDuringApply.Add(new KeyValuePair<string, Dictionary<string, string>>(topic, v)); return _seq + 1 + _heldDuringApply.Count; }
             long seq = ++_seq;
-            var v = new Dictionary<string, string> { { "seq", Wire.S(seq) }, { "dom", domain }, { "sub", subject }, { "occ", Wire.S(occurrence) }, { "pl", Wire.B64(payload) } };
-            ToStream(Wire.Encode(Wire.Decision, v));
+            v["seq"] = Wire.S(seq);
+            ToStream(Wire.Encode(topic, v));
             return seq;
         }
 
@@ -252,7 +271,8 @@ namespace TwoPointCoop.Core.Coop
                     {
                         // a game whose save takes more than one call (Museum: the first call starts it, a later one returns it) answered
                         // "not yet": without a retry the client's request was lost and it waited forever (Museum round 19i)
-                        if (!StartLoad(p, false) && p.ResyncAsked < 0) { p.ResyncAsked = _now; p.ResyncRetryAt = _now + 1; Say(p.Name + " asked for a resync; the host's save is not ready yet: trying again every second"); }
+                        bool soon = _now - p.LastLoad < _o.MinResyncSeconds;   // the log said "save not ready" for a refusal by the rate limit (Sweep 20 R7)
+                        if (!StartLoad(p, false) && p.ResyncAsked < 0) { p.ResyncAsked = _now; p.ResyncRetryAt = _now + 1; Say(p.Name + " asked for a resync " + (soon ? "within " + _o.MinResyncSeconds + " s of its last load" : "; the host's save is not ready yet") + ": trying again every second"); }
                     }
                     else if (p.Loading && LoadDrained(p))
                     {
@@ -399,7 +419,7 @@ namespace TwoPointCoop.Core.Coop
             // a big hospital's save holds the host's game for seconds: the players in the game are told first, so that their
             // silence limit (SilenceSeconds) waits for it like for an autosave (the message leaves on the send thread meanwhile)
             // (StartLoad says "idle" once the save is also packed, which holds the game as long again for a big save)
-            if (!_levelAway && _peers.Any(x => x.Active && !x.Dropped)) { SendLife("busy", "saving for a join"); _toldBusy = true; }
+            if (!_levelAway && _peers.Any(x => (x.Active || x.Loading) && !x.Dropped)) { SendLife("busy", "saving for a join"); _toldBusy = true; }
             try { save = _bridge.SaveSnapshot(); }
             catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
             _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen; _snapPacked = null; _snapPackTried = false;
@@ -459,6 +479,9 @@ namespace TwoPointCoop.Core.Coop
             // HostLevelReady reloads every active client anyway; one that was loading gets the new level when it reports ready.
             if (_levelAway && !levelChange) return false;
             if (join || levelChange) JoinPauseBegin(p);
+            // a joiner still in its handshake hears nothing until the save is taken: told "busy" like the players in the game, its
+            // silence limit (now kept in the handshake, Sweep 20 R2) waits out a big save; its JoinInfo clears it
+            if (join && !p.Loading && !p.Active && !_levelAway) { Send(p.Conn, Wire.Life, new Dictionary<string, string> { { "k", "busy" }, { "t", "saving for a join" } }); _toldBusy = true; }
             byte[] save = SnapshotNow();
             try { return StartLoadWith(p, save, join, levelChange); }
             finally { if (_toldBusy) { _toldBusy = false; SendLife("idle", ""); } }
@@ -466,7 +489,9 @@ namespace TwoPointCoop.Core.Coop
 
         bool StartLoadWith(Peer p, byte[] save, bool join, bool levelChange)
         {
-            if (save == null) { JoinPauseEnd(p); return false; }
+            // a level change waits for the save (WaitForSave, retried every second): the pause is kept meanwhile, or it resumed and
+            // paused again on each retry (Sweep 20 R6); OnReady or DropPeer ends it
+            if (save == null) { if (!levelChange) JoinPauseEnd(p); return false; }
             if (levelChange) Resyncs++;   // the epoch was bumped once for everybody (HostLevelReady)
             else if (!join) { _epoch++; Resyncs++; }
             p.LevelGen = _levelGen; p.MetaVer = -1;
@@ -584,20 +609,28 @@ namespace TwoPointCoop.Core.Coop
         bool HostApplyAndBroadcast(PlayerAction a, out string why)
         {
             bool ok;
+            var outer = _heldDuringApply; var held = new List<KeyValuePair<string, Dictionary<string, string>>>();
+            _heldDuringApply = held;   // decisions the game makes inside this apply go out after the action (batch 28a)
             try { ok = _bridge.Apply(a, false, out why); }
             catch (Exception ex) { ok = false; why = "the game threw: " + ex.Message; }
-            if (!ok) { if (why == null) why = "refused"; return false; }
-            long seq = ++_seq;
-            var v = new Dictionary<string, string>();
-            Wire.WriteAction(a, v);
-            v["seq"] = Wire.S(seq);
-            ToStream(Wire.Encode(Wire.ActDone, v));
-            return true;
+            finally { _heldDuringApply = outer; }
+            if (!ok) { if (why == null) why = "refused"; }
+            else
+            {
+                var v = new Dictionary<string, string>();
+                Wire.WriteAction(a, v);
+                held.Insert(0, new KeyValuePair<string, Dictionary<string, string>>(Wire.ActDone, v));
+            }
+            foreach (var e in held) ToStreamOrdered(e.Key, e.Value);   // a refused or throwing apply still sends what the host's game decided; nested: stays behind the outer action
+            return ok;
         }
 
         void ToStream(byte[] data)
         {
-            if (_levelAway) return;   // the host's level is being replaced: its stream means nothing to a client until the new snapshot
+            // the host's level is away: kept until it is clear whether the level comes back (HostLevelReady(true) sends them after
+            // "back") or a new one does (its snapshot covers them). Dropped, a same-level away left a gap in the stream, so a resync.
+            // (Sweep 20 R5)
+            if (_levelAway) { if (_awayStream.Count < MaxAwayStream) _awayStream.Add(data); else _awayStreamLost = true; return; }
             foreach (var p in _peers) if (!p.Dropped && (p.Loading || p.Active)) _t.Send(p.Conn, data);
         }
 
@@ -669,7 +702,9 @@ namespace TwoPointCoop.Core.Coop
                 foreach (var p in _peers.Where(x => !x.Dropped).ToList())
                 {
                     // only an active player in the host's level owes a heartbeat; a loading one has LoadTimeoutSeconds
-                    if (!p.Active || _levelAway) { p.LastHeard = _now; continue; }
+                    // (also while the host is away: the client heartbeats on, so a player that died then is dropped before the new
+                    // level's load holds everyone paused for it, Sweep 20 R3)
+                    if (!p.Active) { p.LastHeard = _now; continue; }
                     if (_now - p.LastHeard > _o.SilenceSeconds)
                         DropPeer(p, "nothing heard from it for " + (int)(_now - p.LastHeard) + " s (the connection died)", true);
                 }
@@ -693,6 +728,9 @@ namespace TwoPointCoop.Core.Coop
 
             SaveWaitTick();
             ResyncRetryTick();
+            // while away the host says so again every few seconds: a keepalive, so that a client can tell a host that died away
+            // from one still loading (it waited forever, Sweep 20 R1)
+            if (_levelAway && _now >= _nextAwaySay) { _nextAwaySay = _now + AwaySaySeconds; SendLife("away", _awayWhy); }
             if (_levelAway) return;   // nothing of the old level goes out while the host loads another
             if (!_peers.Any(p => p.Active) && !_peers.Any(p => p.Loading)) { if (_now >= _nextCur) _nextCur = _now + 1.0 / _o.CursorHz; return; }
 

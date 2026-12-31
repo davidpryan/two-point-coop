@@ -64,6 +64,10 @@ namespace TwoPointCoop.Core.Coop
         public Func<PlayerAction, PermCategory> CategoryOf;
         /// <summary>The game's words for a permission ("build, edit or sell ..."), for refusals; null = Permissions.Describe.</summary>
         public Func<PermCategory, string> DescribeCategory;
+        /// <summary>Decision domains sent at once even while the host applies an action. Every other decision made inside an apply goes out right
+        /// after that action (the order the host lived through). For decisions the action itself depends on, such as a number the host gives an
+        /// existing object that the action then carries (Hospital: "roomid").</summary>
+        public string[] DecisionsBeforeAction = new string[0];
         public bool PauseDuringJoin = true;
         /// <summary>Host: send the join snapshot deflated when it gets much smaller (protocol 2 peers only; always, there is no other kind).</summary>
         public bool PackSave = true;

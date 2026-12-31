@@ -164,7 +164,7 @@ namespace TwoPointCoop.Mod.Net
             if (string.IsNullOrEmpty(name) && steam) name = SteamLink.PersonaName();
             if (string.IsNullOrEmpty(name)) name = host ? "Host" : "Player";
             // the session prefixes its own lines with "[coop] host <name>: " / "[coop] client <name>: "
-            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Os = Application.platform == RuntimePlatform.OSXPlayer ? "mac" : "windows", Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key, Password = Settings.Password ?? "" };
+            var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Os = Application.platform == RuntimePlatform.OSXPlayer ? "mac" : "windows", Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key, Password = Settings.Password ?? "", DecisionsBeforeAction = new[] { GameBridge.RoomIdDomain, SimFollowDomains.ResearchPick } };
             if (!host && string.IsNullOrEmpty(Settings.AutoTest)) try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Log.FilePath), "player-id.txt")); } catch (Exception) { }   // so a host that removed us still knows us after a restart
             bridge.LocalName = name;
             if (host) bridge.BeginHosting();   // a client becomes Client only when it starts loading the host's save

@@ -89,6 +89,15 @@ case "$WHAT" in
     stamp "$ROOT/packaging/mac/README.txt" "$STAGE/readme"
     sed "s/@MUSEUM@/$MUSEUM_LINE/" "$STAGE/readme" > "$TOP/README.txt"; rm "$STAGE/readme"
     chmod +x "$TOP"/*.command "$TOP/payload"/*.sh
+    # A CR (Windows line ending) after "#!/bin/bash" stops the script on the Mac with "bad interpreter". .gitattributes keeps
+    # them LF in a checkout; this catches a copy that was converted anyway.
+    crlf="$(grep -l "$(printf '\r')" "$TOP"/*.command "$TOP/payload"/*.sh 2>/dev/null || true)"
+    if [ -n "$crlf" ]; then
+      echo "package.sh: these Mac scripts have Windows (CRLF) line endings and would not run on a Mac:" >&2
+      echo "$crlf" | sed 's/^/  /' >&2
+      echo "  Convert them to LF (git add --renormalize . after checking out .gitattributes, or dos2unix), then pack again." >&2
+      exit 1
+    fi
     ZIP="TwoPointCoop-$VER-Mac.zip" ;;
   museum)
     SRC="${2:?usage: package.sh museum <dir with TpmCoop.dll and TpmCoopPreloadFix.dll>}"; VER="$("$ROOT/tools/version.sh" museum)"
@@ -116,7 +125,9 @@ esac
 mkdir -p "$DIST"; rm -f "$DIST/$ZIP"
 # Fixed timestamps and sorted entries: the same inputs give the same zip.
 find "$STAGE" -exec touch -d '2020-01-01 00:00:00' {} +
-if command -v zip >/dev/null 2>&1; then
+# zip programs on Windows may drop the executable bit that the Mac installer needs, so use Python there.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) usezip=0 ;; *) usezip=1 ;; esac
+if [ $usezip = 1 ] && command -v zip >/dev/null 2>&1; then
   (cd "$STAGE" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -@ "$DIST/$ZIP")
 else
   python3 - "$STAGE" "$DIST/$ZIP" <<'PY'

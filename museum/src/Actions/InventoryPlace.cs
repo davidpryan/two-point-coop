@@ -82,7 +82,7 @@ namespace TpmCoop
         }
 
         /// <summary>MoveItem inv=1 whose item this copy does not know: find or make the local counterpart (see the class notes).</summary>
-        internal static GameItemInstance Resolve(PlayerAction a, FloorAreaInstance area)
+        internal static GameItemInstance Resolve(PlayerAction a, FloorAreaInstance area, bool allowNew = true)
         {
             long def = Sys.L(a.Get("def")), xdef = Sys.L(a.Get("xdef"));
             bool hasSeed = a.Get("seed") != "";
@@ -97,6 +97,7 @@ namespace TpmCoop
             }
             catch (Exception ex) { CoopPlugin.Error("inventory place resolve", ex); }
             if (it != null) return it;
+            if (!allowNew) { CoopPlugin.Say("[coop] inventory place: stored item " + a.Get("item") + " is gone and nothing stored matches def " + def + "; not made"); return null; }
             var d = BuildNet.Def<GameItemDefinition>(def);
             if (d == null || area == null) return null;
             CoopPlugin.Say("[coop] inventory place: nothing stored matches item def " + def + ", making a new one");

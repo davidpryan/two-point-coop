@@ -17,7 +17,7 @@ static class CoopSessionTest
         var sw = Stopwatch.StartNew();
         try
         {
-            Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); DecisionOrder(); DecisionsWaitForLoad();
+            Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); DecisionOrder(); DecisionsAfterTheirAction(); DecisionsWaitForLoad();
             Entities(); Desync(); ResyncThatDoesNotHelp(); SlowKeysInSession(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
@@ -268,6 +268,55 @@ static class CoopSessionTest
         Check(w.Host.Session.Decide("x", "y", 5, null) > 0 && w.Clients[0].Session.Decide("x", "y", 5, null) < 0, "only the host can decide");
     }
 
+    /// <summary>A decision the host's game makes while applying an action (a client's or its own) reaches clients after that action, in the
+    /// order the host lived through, with one contiguous stream; a refused or throwing apply still sends its decisions.</summary>
+    static void DecisionsAfterTheirAction()
+    {
+        var w = new SimWorld("bad-link", 21);
+        w.Host.Game.SpawnPatients = false; w.Host.Game.Frozen = true; w.Host.Game.Rooms[1] = "gp"; w.Host.Game.NextId = 2;
+        var a = Join(w, "A", "", 60); var b = Join(w, "B", "", 60);
+        var h = w.Host.Game; var dec = System.Text.Encoding.UTF8;
+        int nested = 0;
+        h.OnHostApply = (act, ok) =>
+        {
+            if (act.Kind == ActionKind.BuildRoom && ok)
+            {
+                int id = int.Parse(act.Get("id"));
+                h.Session.Decide("room.check", "r" + id, -1, dec.GetBytes(id.ToString()));
+                h.Session.Decide("room.check", "r" + id, -1, dec.GetBytes(id.ToString()));
+                if (act.Get("nest") == "1" && nested++ == 0) h.Session.RequestSpeed(2);   // an action the game submits from inside an apply
+                if (act.Get("pre") == "1") h.Session.Decide("room.pre", "r" + id, -1, dec.GetBytes(id.ToString()));
+            }
+            if (act.Kind == ActionKind.SellItem && !ok) h.Session.Decide("room.check", "refused", -1, dec.GetBytes("1"));
+            if (act.Kind == ActionKind.FireStaff) { h.Session.Decide("room.check", "threw", -1, dec.GetBytes("1")); throw new InvalidOperationException("boom"); }
+        };
+        w.Run(2);
+        for (int i = 0; i < 5; i++) { a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp")); w.Run(0.3); }   // client actions
+        for (int i = 0; i < 3; i++) { h.Local(Act(ActionKind.BuildRoom, "kind", "gp")); w.Run(0.3); }        // the host's own
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp", "nest", "1"));
+        h.Session.Options.DecisionsBeforeAction = new[] { "room.pre" };   // Hospital's "roomid": the action may depend on it
+        a.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp", "pre", "1"));
+        a.Game.Local(Act(ActionKind.SellItem, "id", "999"));
+        b.Game.Local(Act(ActionKind.FireStaff, "id", "999"));
+        w.Run(10);
+        var rooms = h.Rooms.Keys.Where(k => k != 1).ToList();
+        Check(rooms.Count == 10, "ten rooms built on the host (" + rooms.Count + ")");
+        h.Session.Options.DecisionsBeforeAction = new string[0];
+        foreach (var c in new[] { a, b })
+        {
+            int missing = c.Game.Checks.Count(x => x.EndsWith(":missing") && !x.StartsWith("pre"));
+            int there = c.Game.Checks.Count(x => x.EndsWith(":there") && !x.StartsWith("pre"));
+            Check(c.Game.Checks.Count(x => x.StartsWith("pre") && x.EndsWith(":missing")) == 1, c.Name + ": a domain listed in DecisionsBeforeAction still goes out ahead of its action");
+            Check(missing == 0 && there == 22, c.Name + ": every decision made inside a room build finds the room (" + there + " there, " + missing + " missing)");
+            Check(c.Game.Speed == h.Speed && h.Speed == 2, c.Name + ": an action submitted inside an apply is applied too (speed " + c.Game.Speed + ")");
+            Check(c.Game.DecisionLog.Count(x => x.StartsWith("room.check|refused")) == 1 && c.Game.DecisionLog.Count(x => x.StartsWith("room.check|threw")) == 1,
+                c.Name + ": decisions made inside a refused or throwing apply still arrive");
+            Check(c.Session.Seq == w.Host.Session.Seq, c.Name + ": one contiguous stream (" + c.Session.Seq + "/" + w.Host.Session.Seq + ")");
+        }
+        Check(a.Refused.Count >= 1 && b.Refused.Count >= 1, "the refused sell and the throwing fire were answered as refusals (" + a.Refused.Count + ", " + b.Refused.Count + ")");
+        Check(w.Settled() == "", "converged: " + w.Settled());
+    }
+
     static void DecisionsWaitForLoad()
     {
         var w = new SimWorld("none", 9);
@@ -396,6 +445,12 @@ static class CoopSessionTest
         Check(w.Host.Session.Resyncs == 2, "slow: a load did not end it, so it does not resync again (" + w.Host.Session.Resyncs + ")");
         Check(a.Log.Any(l => l.Contains("slow.test still differs after a resync")), "slow: the client says it once");
         w.Host.Game.Slow = null; a.Game.Slow = null;
+        // a new level starts the slow keys over: a key muted in the last level counts again
+        var sk = new SlowKeys();
+        sk.Counts("slow.k", 0, 30); sk.Counts("slow.k", 31, 30); sk.Loaded(31, 30); sk.Counts("slow.k", 32, 30); sk.Counts("slow.k", 63, 30);
+        Check(sk.Muted("slow.k"), "slow: a key a load did not fix is muted");
+        sk.NewLevel();
+        Check(!sk.Muted("slow.k") && !sk.Counts("slow.k", 100, 30) && sk.Counts("slow.k", 131, 30), "slow: a new level unmutes it and it counts after the grace again");
     }
 
     static void DropAndRejoin()

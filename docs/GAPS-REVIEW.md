@@ -380,6 +380,12 @@ earthquake damage is mirrored item condition and its debris is local clutter.
 |---|---|---|
 | S19-1 | Ward use-type settings (RoomSetting diag/treat) ran only without a race or refusal, and coop-races was not counted as a race scenario by the coverage map. | Test added: coop-races ward contest (client and host set diag at once) and race (client's treat change in flight while the host sells the ward). `tools/coverage-map.py` counts coop-races as a race scenario. Not yet run on the PC. |
 
+## Core ordering (2026-12-31, batch 28a, Core tests)
+
+| # | Finding | Status |
+|---|---|---|
+| O-1 | A decision the host made while applying an action (a client's request or its own) went out before that action: `HostApplyAndBroadcast` numbered the action after `IGameBridge.Apply` returned, while `Decide` sent at once. A client handler needing the action's state (Museum tempexhibit.end after an offer choice, objects the action made) could miss it. | Fixed in `CoopSession.Host.cs`: entries made inside an apply are held and numbered right after the action (also for a refused or throwing apply; nested applies stay behind the outer one). `SessionOptions.DecisionsBeforeAction` keeps listed domains ahead (Hospital: `roomid`). Test: CoopSession `DecisionsAfterTheirAction`. |
+
 ### What is left needs the PC
 
 Cloud review after sweeps 17 to 19 has nothing further to fix without a game. These wait for PC testing (all scenarios and steps exist):
@@ -389,3 +395,22 @@ Cloud review after sweeps 17 to 19 has nothing further to fix without a game. Th
 - S18-3: workshop room templates with workshop items (needs a workshop item on the test copies, and an in-game check of refusing the blueprint accept).
 - DLC-only paths (T12): need copies with the DLC.
 
+## Sweep 20 (2026-12-31, failure and reconnect paths, Core tests)
+
+Silent deaths and odd timings around a level change, the join and a resync, found with failing simulator tests (`tests/InternetTest.cs`, `tests/LifecycleTest.cs`). Every row's test failed before the fix.
+
+| # | Finding | Status |
+|---|---|---|
+| S20-R1 | A client waited forever for a host that died while away (level change, menu): its silence timer reset while away, it stopped its heartbeat, and the host sent nothing while away. | Fixed: the host repeats "away" every 2 s, the client keeps its 1 Hz heartbeat and applies the long limit (BusySilenceSeconds, 300 s) while away. Test `HostDiesAway`. |
+| S20-R2 | A client never gave up in the handshake or the save transfer (timer reset whenever not Active). | Fixed: the silence limit applies in the handshake and while loading until SaveEnd (own game loading after that is free). A joiner is told "busy" before the host's join save, so a long save still waits. Tests `HostSilentInHandshake`, `HostSilentMidTransfer`; `NoFalseSilence` still passes. |
+| S20-R3 | A client that died while the host was away held everyone paused for LoadTimeout (120 s) after the new level. | Fixed: the host counts silence of active players while away (they heartbeat), so it drops them before the load. Test `ClientDiesWhileHostAway`. |
+| S20-R4 | A resync asked during the join load (ClientBind before done) was taken by the host as a broken save: an immediate second save and NoPack for that peer. | Fixed client-side: kept and sent after Ready (the host's MinResyncSeconds retry then serves it). Test `ResyncDuringJoinLoad`. |
+| S20-R5 | A host action or decision during a same-level away was dropped while the stream number advanced: gap, then resync. | Fixed: stream messages are kept while away (cap 5000), sent after "back", discarded for a new level. Test `SameLevelStream`. |
+| S20-R6 | Waiting for its new level's save, the host paused and resumed on every retry. | Fixed: a level change keeps the join pause while the peer waits for the save; OnReady/DropPeer end it. Test `SaveWaitPausesOnce`. |
+| S20-R7 | A resync refused only by MinResyncSeconds was logged as "the host's save is not ready yet". | Fixed: the log says it waits for the rate limit. Checked in `ResyncDuringJoinLoad`. |
+| S20-S1 | Host: a refused new BuildRoom (plan.Build returned null) left its `new Room` alive with no floor plan; it stays subscribed to the level's events and threw at later machine fires. [IL] | Fixed: ApplyBuildRoom discards it (`DiscardPlan(null, room)`). PC: any refused build in coop-races. |
+| S20-S2 | Client: a staff drop, an item found by position, a hire's drop and a "roomid" announcement on a plot still building on this copy found no room (only BuildRoom finished bought plots first). [IL] | Fixed: `RoomAtAfterPlots` finishes bought plots and looks again. PC: coop-random-long. |
+| S20-S3 | Host: a show-immediately level message shown a second time under the same key was "closed already", so a client's close of it was swallowed and the client's script stayed held. [IL] | Fixed: the host forgets a closed key when the message shows again. Not on the PC yet (no level found that repeats one). |
+| S20-S4 | Client: slow keys muted (or suspect) in one level stayed muted for the whole session. | Fixed: `SlowKeys.NewLevel` on a level change. Core test in `SlowKeysInSession`. |
+
+Not yet run on the PC: coop-lifecycle (level change, quickload, kill-link reconnect) covers these paths.

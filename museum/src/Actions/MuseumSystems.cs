@@ -66,13 +66,20 @@ namespace TpmCoop
                 var m = AnimalAdoptionManager.Instance;
                 var d = GameIds.Def<ExhibitDefinition>(Sys.L(a.Get("def")));
                 if (m == null || d == null) { refuse = "unknown animal"; return false; }
-                m.RequestAdvert(d, (ESex)Sys.I(a.Get("sex")), Sys.I(a.Get("count"), 1));
+                int sex = Sys.I(a.Get("sex")), count = Sys.I(a.Get("count"), 1);
+                // batch 29a: an enum and a count from a peer
+                if (sex < -1 || sex > 3 || count < 1 || count > MaxAdvertCount)   // batch 29c: sex range loosened (an advert may pass a 'no preference' value outside Male/Female [guess])
+                    { refuse = "bad adoption advert (sex " + a.Get("sex") + ", count " + a.Get("count") + ")"; Sys.Bad(refuse); return false; }
+                m.RequestAdvert(d, (ESex)sex, count);
                 return true;
             }));
             ActionRegistry.OnOp("tour.edit", Sys.H(ApplyTour));
         }
 
         // ---- adoption
+
+        /// <summary>Most animals one adoption advert may ask for (batch 29a: a peer's count is checked).</summary>
+        const int MaxAdvertCount = 50;
 
         static bool ApplyAdopt(PlayerAction a, bool replay, out string refuse)
         {
@@ -86,6 +93,9 @@ namespace TpmCoop
             var ad = UiActions.FindAdoption(Sys.L(a.Get("def")), Sys.I(a.Get("seed")));
             if (ad != null) { using (GameIds.Pin(a)) using (InventoryPlace.Quiet(a)) m.AdoptAnimal(ad); return true; }
             if (!replay && !CareerGate.AdoptionOk(Sys.L(a.Get("def")), Sys.I(a.Get("seed")), out refuse)) return false;   // the host's career
+            int sexN = Sys.I(a.Get("sex")), qual = Sys.I(a.Get("quality"));
+            if (!Sys.Ok<ESex>(sexN) || qual < 0 || qual >= (int)ExhibitQuality.Count)   // batch 29a
+            { refuse = "bad adoption (sex " + a.Get("sex") + ", quality " + a.Get("quality") + ")"; Sys.Bad(refuse); return false; }
             ad = new AnimalAdoptionManager.AnimalAdoption();
             ad.DefinitionID = new ExhibitDefinitionID(Sys.L(a.Get("def")));
             ad.Seed = Sys.I(a.Get("seed"));
@@ -138,7 +148,7 @@ namespace TpmCoop
         static float _extraAt = -1000f;
 
         /// <summary>Level load: the cached values are the old level's (read again on the next host state).</summary>
-        internal static void ResetCache() { _extra.Clear(); _extraAt = -1000f; }
+        internal static void ResetCache() { _extra.Clear(); _extraAt = -1000f; _lastSal = null; _lastSalAt = -1000f; }
 
         public static void ReadExtra(Dictionary<string, string> x)
         {
@@ -186,10 +196,17 @@ namespace TpmCoop
         }
 
         static int _salFixes;
+        // Last applied payload: an unchanged one is skipped (4 host states a second), but still re-applied every 2 s, so a
+        // local salary change (career rules, rank) or a staff member whose id maps later is still put back to the host's value.
+        static string _lastSal;
+        static float _lastSalAt = -1000f;
 
         static void ApplySalaries(string v)
         {
             if (string.IsNullOrEmpty(v)) return;
+            float now = Sys.Now;
+            if (v == _lastSal && now - _lastSalAt < 2f && now >= _lastSalAt) return;
+            _lastSal = v; _lastSalAt = now;
             foreach (var part in v.Split(' '))
             {
                 int c = part.IndexOf(':');
@@ -197,6 +214,7 @@ namespace TpmCoop
                 long id; int sal;
                 if (!long.TryParse(part.Substring(0, c), System.Globalization.NumberStyles.Integer, Inv, out id)) continue;
                 if (!int.TryParse(part.Substring(c + 1), System.Globalization.NumberStyles.Integer, Inv, out sal)) continue;
+                if (sal < 0) { Sys.Bad("salary " + sal + " for staff " + id); continue; }   // batch 29a
                 var st = GameIds.Staff(id);
                 if (st == null || st.Salary == sal) continue;
                 if (_salFixes++ < 50) CoopPlugin.Say("[coop] salary of staff " + id + ": " + st.Salary + " here, the host's " + sal);
@@ -204,28 +222,47 @@ namespace TpmCoop
             }
         }
 
+        /// <summary>Batch 29a: each key is applied in its own guard, so one bad or throwing value (a version skew, a malformed
+        /// string) no longer skips every key after it (salaries, research, attributes).</summary>
         public static void ApplyExtra(Dictionary<string, string> x)
         {
-            try
+            if (x == null) return;
+            string v;
+            Step("rating", () =>
             {
-                string v;
                 var rm = MuseumRatingManager.Instance;
                 if (rm != null && x.TryGetValue("rating", out v)) { float f = Sys.F(v, rm.Rating); if (f != rm.Rating) rm.Rating = f; }
+            });
+            Step("act", () =>
+            {
                 var am = ActManager.Instance;
-                if (am != null && x.TryGetValue("act", out v))
-                {
-                    int act = Sys.I(v, am.CurrentAct);
-                    // [guess] acts only move forward; SkipToAct runs the act's start-up (objectives) like the host's progression did
-                    if (act > am.CurrentAct) { CoopPlugin.Say("[coop] act " + am.CurrentAct + " -> " + act + " (host)"); am.SkipToAct(act); }
-                }
+                if (am == null || !x.TryGetValue("act", out v)) return;
+                int act = Sys.I(v, am.CurrentAct);
+                if (act <= am.CurrentAct) return;
+                // batch 29a: never skip past the level's last act (SkipToAct indexes the act list)
+                int acts = -1;
+                try { var cfg = am._config; if (cfg != null && cfg.Acts != null) acts = cfg.Acts.Length; } catch (Exception) { }
+                if (acts >= 0 && act > acts) { if (_actBad++ < 3) Sys.Bad("act " + act + " (this level has " + acts + ")"); return; }
+                // [guess] acts only move forward; SkipToAct runs the act's start-up (objectives) like the host's progression did
+                CoopPlugin.Say("[coop] act " + am.CurrentAct + " -> " + act + " (host)"); am.SkipToAct(act);
+            });
+            Step("care", () =>
+            {
                 var ad = AnimalAdoptionManager.Instance;
                 if (ad != null && x.TryGetValue("care", out v)) { int c = Sys.I(v, ad.TotalCarePoints); if (c != ad.TotalCarePoints) ad.TotalCarePoints = c; }
-                if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v);
-                if (x.TryGetValue("sal", out v)) ApplySalaries(v);
-                if (x.TryGetValue("rsch", out v)) Research.ApplyProgress(v);
-                if (x.TryGetValue(AttrSync.Key, out v)) AttrSync.Apply(v);
-            }
-            catch (Exception ex) { CoopPlugin.Error("host extras apply", ex); }
+            });
+            Step("pools", () => { if (x.TryGetValue("pools", out v)) StaffSync.CheckFingerprint(v); });
+            Step("sal", () => { if (x.TryGetValue("sal", out v)) ApplySalaries(v); });
+            Step("rsch", () => { if (x.TryGetValue("rsch", out v)) Research.ApplyProgress(v); });
+            Step(AttrSync.Key, () => { if (x.TryGetValue(AttrSync.Key, out v)) AttrSync.Apply(v); });
+        }
+
+        static int _actBad, _extraErrors;
+
+        static void Step(string key, Action a)
+        {
+            try { a(); }
+            catch (Exception ex) { if (_extraErrors++ < 10) CoopPlugin.Error("host extras apply (" + key + ")", ex); }
         }
     }
 

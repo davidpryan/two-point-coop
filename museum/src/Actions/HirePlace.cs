@@ -103,6 +103,7 @@ namespace TpmCoop
         internal static int InFlight()
         {
             int n = 0;
+            if (_reserved.Count == 0) return 0;   // batch 28b: called for every digest; nothing to allocate when nothing is reserved
             var gone = new List<string>();
             foreach (var kv in _reserved)
             {

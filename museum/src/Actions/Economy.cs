@@ -122,7 +122,9 @@ namespace TpmCoop
             if (a.Get("cancel") == "1") { mm.RemoveCampaign(room, true); return true; }
             var def = GameIds.Def<MarketingCampaignDefinition>(Sys.L(a.Get("def")));
             if (def == null) { refuse = "unknown campaign"; return false; }
-            var size = (MarketingCampaignSize)Sys.I(a.Get("size"));
+            int sizeN = Sys.I(a.Get("size"));
+            if (!Sys.Ok<MarketingCampaignSize>(sizeN)) { refuse = "bad campaign size " + a.Get("size"); Sys.Bad(refuse); return false; }   // batch 29a
+            var size = (MarketingCampaignSize)sizeN;
             if (!replay && !mm.CanStartCampaign(room, def, size, false)) { refuse = "that campaign cannot start now"; return false; }
             bool ok = mm.StartCampaign(room, def, size, MarketingCampaignInvocationType.Player, Sys.B(a.Get("auto")));
             if (!ok && !replay) { refuse = "the campaign did not start"; return false; }

@@ -14,6 +14,9 @@ namespace TwoPointCoop.Core.Coop
         // ---- host side
 
         bool _levelAway; string _awayWhy = ""; long _levelGen;
+        double _nextAwaySay; const double AwaySaySeconds = 2;
+        // stream messages made while away (ToStream), for a same-level return; past the cap the clients resync as before
+        readonly List<byte[]> _awayStream = new List<byte[]>(); bool _awayStreamLost; const int MaxAwayStream = 5000;
         double _nextMeta, _nextMetaFresh; long _metaVer; byte[] _metaBytes;
         const double FreshMetaSeconds = 0.25;
         /// <summary>Host: how many times the metagame was read (tests: it must not be every frame).</summary>
@@ -30,8 +33,8 @@ namespace TwoPointCoop.Core.Coop
             if (_role != Role.Host || _disposed) return;
             why = why ?? "";
             if (_levelAway && why == _awayWhy) return;
-            if (!_levelAway) _levelGen++;
-            _levelAway = true; _awayWhy = why;
+            if (!_levelAway) { _levelGen++; _awayStream.Clear(); _awayStreamLost = false; }
+            _levelAway = true; _awayWhy = why; _nextAwaySay = _now + AwaySaySeconds;
             Say("the host's level is away: " + why);
             SendLife("away", why);
         }
@@ -48,8 +51,12 @@ namespace TwoPointCoop.Core.Coop
                 _levelGen--;
                 Say("the host is back in the same level");
                 SendLife("back", "");
+                if (_awayStreamLost) Say("more than " + MaxAwayStream + " stream messages while away: clients will resync");
+                foreach (var data in _awayStream) foreach (var p in _peers) if (!p.Dropped && (p.Loading || p.Active)) _t.Send(p.Conn, data);
+                _awayStream.Clear(); _awayStreamLost = false;
                 return;
             }
+            _awayStream.Clear(); _awayStreamLost = false;   // the new level's snapshot carries the stream number on
             _epoch++;
             Say("the host is in a new level (" + (_bridge.LevelId ?? "") + "): sending it to " + _peers.Count(p => p.Active && !p.Dropped) + " client(s)");
             foreach (var p in _peers.Where(x => (x.Active || x.SaveWait >= 0) && !x.Dropped).ToList())
@@ -121,7 +128,9 @@ namespace TwoPointCoop.Core.Coop
             string kind = Wire.Get(v, "k"), text = Wire.Get(v, "t");
             switch (kind)
             {
-                case "away": _hostAway = true; _hostAwayWhy = text; _hostBusy = false; Say("the host left its level: " + text); break;
+                case "away":
+                    if (_hostAway && text == _hostAwayWhy) return;   // the host repeats it while away (a keepalive, Sweep 20 R1)
+                    _hostAway = true; _hostAwayWhy = text; _hostBusy = false; Say("the host left its level: " + text); break;
                 case "back": _hostAway = false; _hostAwayWhy = ""; Say("the host is back in the same level"); break;
                 case "busy": _hostBusy = true; break;
                 case "idle": _hostBusy = false; break;

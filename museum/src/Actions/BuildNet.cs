@@ -128,6 +128,7 @@ namespace TpmCoop
         {
             int n;
             lock (_later) { _epoch++; n = _later.Count; _later.Clear(); }
+            ItemsExtra.ProcCancelPending = 0;   // batch 29c: its reset lived in the dropped work; left raised, no later proc cancel was queued
             if (n > 0) CoopPlugin.Say("[coop] deferred: " + n + " piece(s) of work from before the " + why + " dropped");
         }
 
@@ -150,17 +151,31 @@ namespace TpmCoop
             lock (_later) { if (_later.Count == 0) return; todo = _later.ToArray(); _later.Clear(); }
             bool up = Sys.LevelUp;
             int stale = 0;
+            // Batch 29c: work of the current epoch waits (is queued again) while no level is up instead of being dropped. Work queued
+            // by load listeners after Build_LevelLoad's NewLevel (still LoadingLevel) belongs to the new level and must run once it is
+            // up; anything left from before is cleared by the next NewLevel (every load and exit calls it).
+            if (!up)
+            {
+                lock (_later)
+                {
+                    var keep = new List<LaterWork>();
+                    foreach (var w in todo) { if (w.Epoch == _epoch) keep.Add(w); else stale++; }
+                    _later.InsertRange(0, keep);
+                }
+                if (stale > 0) CoopPlugin.Say("[coop] deferred: " + stale + " piece(s) of work dropped (queued for an older level)");
+                return;
+            }
             Suppress++;
             try
             {
                 foreach (var w in todo)
                 {
-                    if (!up || w.Epoch != _epoch) { stale++; continue; }
+                    if (w.Epoch != _epoch) { stale++; continue; }
                     try { w.A(); } catch (Exception ex) { CoopPlugin.Error("build deferred", ex); }
                 }
             }
             finally { Suppress--; }
-            if (stale > 0) CoopPlugin.Say("[coop] deferred: " + stale + " piece(s) of work dropped (" + (up ? "queued for an older level" : "no level is up") + ")");
+            if (stale > 0) CoopPlugin.Say("[coop] deferred: " + stale + " piece(s) of work dropped (queued for an older level)");
         }
 
         // ---- ids: thin forwarders to GameIds (the single id service, src/Ids/GameIds.cs)
@@ -179,13 +194,44 @@ namespace TpmCoop
         public static string F(float v) { return v.ToString("R", Inv); }
         public static long L(string s) { long v; return long.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : 0; }
         public static int I(string s, int d = 0) { int v; return int.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : d; }
-        public static float Fl(string s) { float v; return float.TryParse(s, NumberStyles.Float, Inv, out v) ? v : 0f; }
+        /// <summary>Batch 29a: "NaN" and "Infinity" parse; from a peer they read as 0 like any other unreadable number.</summary>
+        public static float Fl(string s) { float v; return float.TryParse(s, NumberStyles.Float, Inv, out v) && Sys.Finite(v) ? v : 0f; }
 
         public static string V(V3 v) { return F(v.x) + "," + F(v.y) + "," + F(v.z); }
+        /// <summary>A position from a peer. Batch 29a: a component past Sys.MaxCoord (a float that would overflow a grid cast in game
+        /// code) makes it (0,0,0), the same as an unreadable one, and is logged.</summary>
         public static V3 V(string s)
         {
             var p = (s ?? "").Split(',');
-            return p.Length == 3 ? new V3(Fl(p[0]), Fl(p[1]), Fl(p[2])) : new V3(0, 0, 0);
+            if (p.Length != 3) return new V3(0, 0, 0);
+            float x = Fl(p[0]), y = Fl(p[1]), z = Fl(p[2]);
+            if (!Sys.Pos(x, y, z)) { Sys.Bad("position " + s); return new V3(0, 0, 0); }
+            return new V3(x, y, z);
+        }
+
+        /// <summary>Largest grid coordinate (either sign) and tile grid side a peer may name; a level is a few hundred tiles across.</summary>
+        /// Batch 29c: loosened from 4096 / 2^20. Landscape edits count in cells (cLandscapeCellsPerTile per tile side, value not
+        /// read), so a big level's landscape rectangle can be several times its tile size; these stay far below int overflow.
+        public const int MaxGrid = 16384;
+        /// <summary>Most tiles one rectangle edit may cover (a wedge guard: game code walks every tile of it).</summary>
+        public const long MaxRectTiles = 1L << 24;
+
+        /// <summary>Batch 29a: a grid coordinate from a peer is within <see cref="MaxGrid"/>; logs and returns false otherwise.</summary>
+        public static bool GridOk(GridCoord c, string what)
+        {
+            if (c.X >= -MaxGrid && c.X <= MaxGrid && c.Y >= -MaxGrid && c.Y <= MaxGrid) return true;
+            Sys.Bad(what + " grid coordinate " + c.X + "," + c.Y);
+            return false;
+        }
+
+        /// <summary>Both corners in range and at most <see cref="MaxRectTiles"/> tiles between them.</summary>
+        public static bool RectOk(GridCoord a, GridCoord b, string what)
+        {
+            if (!GridOk(a, what) || !GridOk(b, what)) return false;
+            long n = (long)(Math.Abs(b.X - a.X) + 1) * (Math.Abs(b.Y - a.Y) + 1);
+            if (n <= MaxRectTiles) return true;
+            Sys.Bad(what + " rectangle of " + n + " tiles");
+            return false;
         }
         public static string G(GridCoord c) { return S(c.X) + "," + S(c.Y); }
         public static GridCoord G(string s)
@@ -239,7 +285,12 @@ namespace TpmCoop
             var p = s.Split(new[] { ',' }, 3);
             if (p.Length < 3) return null;
             int w = I(p[0]), h = I(p[1]);
-            var bits = Convert.FromBase64String(p[2]);
+            // batch 29a: the size comes from a peer; a negative or huge one must not reach the game's native array allocation, and a
+            // bad base64 tail is a refusal, not a throw into the handler's caller
+            if (w < 0 || h < 0 || w > MaxGrid || h > MaxGrid || (long)w * h > MaxRectTiles) { Sys.Bad("tile grid " + w + "x" + h); return null; }
+            byte[] bits;
+            try { bits = Convert.FromBase64String(p[2]); }
+            catch (FormatException) { Sys.Bad("tile grid bits are not base64"); return null; }
             var g = new GridArray<bool>(w, h);
             for (int y = 0; y < h; y++)
                 for (int x = 0; x < w; x++)

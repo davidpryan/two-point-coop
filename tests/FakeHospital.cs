@@ -40,6 +40,10 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public CoopSession Session;
     public readonly List<string> DecisionLog = new List<string>(), HostApplied = new List<string>(), Replayed = new List<string>(), PauseLog = new List<string>();
     public int Orphans, ReplayRefused;
+    /// <summary>Host: runs at the end of every host-side apply (not replays) with its result, as the game's own consequences of an action
+    /// (decisions it makes inside the apply, a throw). "room.check" decisions log whether the room they name exists yet in <see cref="Checks"/>.</summary>
+    public Action<PlayerAction, bool> OnHostApply;
+    public readonly List<string> Checks = new List<string>();
     public bool DeferLoads; public Action<bool> PendingLoad;
     public int PadBytes;
     /// <summary>The padding is zeros (a save that deflates to almost nothing) instead of noise.</summary>
@@ -78,6 +82,7 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
         if (a.Kind == ActionKind.SetPause) return ok;   // logged in PauseLog
         if (replay) { if (ok) Replayed.Add(Key(a)); else ReplayRefused++; }
         else if (ok) HostApplied.Add(Key(a));
+        if (!replay && OnHostApply != null) OnHostApply(a, ok);   // the host's game reacts inside the same apply (a decision made by the action)
         return ok;
     }
 
@@ -281,6 +286,8 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
             }
             case "applicant": Applicants[id] = f[1]; if (id >= NextId) NextId = id + 1; break;
             case "applicant.remove": Applicants.Remove(id); break;
+            case "room.check": Checks.Add(id + (Rooms.ContainsKey(id) ? ":there" : ":missing")); break;
+            case "room.pre": Checks.Add("pre" + id + (Rooms.ContainsKey(id) ? ":there" : ":missing")); break;
             case "patient.leave":
                 Ordered.Remove(id);
                 if (Authority) { Departures.Despawn(id); Book.Forget(id); Patients.Remove(id); break; }

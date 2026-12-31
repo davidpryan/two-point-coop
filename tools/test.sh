@@ -19,4 +19,6 @@ if [ $# -eq 0 ]; then tools/reflect-check/run.sh --skip-if-missing; fi
 if [ $# -eq 0 ]; then tools/fingerprint/selftest.sh; fi
 # Scenario lint: unknown steps, misspelt options, filtered barriers (no game needed; catches what would otherwise waste a PC run).
 if [ $# -eq 0 ]; then python3 tools/scenario-lint.py; fi
+# The Mac stand-in for UnityModManager (mac/src) against the reference the mod is built with (CI never builds the mod on it).
+if [ $# -eq 0 ]; then python3 tools/umm-standin-check.py; fi
 if [ $# -eq 0 ]; then python3 tools/coverage-map.py --stdout >/dev/null && echo "coverage-map: ok (docs/COVERAGE-MAP.md: python3 tools/coverage-map.py [--logs ...])"; fi

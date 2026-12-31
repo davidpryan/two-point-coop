@@ -213,8 +213,36 @@ namespace TpmCoop
         public static string S(bool v) { return v ? "1" : "0"; }
         public static long L(string s, long d = 0) { long v; return long.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : d; }
         public static int I(string s, int d = 0) { int v; return int.TryParse(s, NumberStyles.Integer, Inv, out v) ? v : d; }
-        public static float F(string s, float d = 0) { float v; return float.TryParse(s, NumberStyles.Float, Inv, out v) ? v : d; }
-        public static double D(string s, double d = 0) { double v; return double.TryParse(s, NumberStyles.Float, Inv, out v) ? v : d; }
+        // Batch 29a: "NaN" and "Infinity" parse as floats; from a peer they are never a real value, so they read as the default
+        public static float F(string s, float d = 0) { float v; return float.TryParse(s, NumberStyles.Float, Inv, out v) && Finite(v) ? v : d; }
+        public static double D(string s, double d = 0) { double v; return double.TryParse(s, NumberStyles.Float, Inv, out v) && !double.IsNaN(v) && !double.IsInfinity(v) ? v : d; }
+
+        // ---- peer input checks (batch 29a): a buggy or mismatched peer, a truncated message or a version skew must never crash or
+        // wedge a copy. Readers refuse with a logged line; nothing out of range reaches game code.
+
+        public static bool Finite(float v) { return !float.IsNaN(v) && !float.IsInfinity(v); }
+
+        /// <summary>A world position or offset a peer sent: finite and within <see cref="MaxCoord"/> of the origin.</summary>
+        public static bool Pos(float x, float y, float z) { return Finite(x) && Finite(y) && Finite(z) && Math.Abs(x) <= MaxCoord && Math.Abs(y) <= MaxCoord && Math.Abs(z) <= MaxCoord; }
+        public const float MaxCoord = 1000000f;   // batch 29c: loosened from 100000 (a sentinel or parked position must not read as the origin); still far from int overflow in a grid cast
+
+        /// <summary>True when <paramref name="v"/> is a named value of enum <typeparamref name="T"/> (any underlying type).</summary>
+        public static bool Ok<T>(int v) where T : struct, Enum
+        {
+            try { return Enum.IsDefined(typeof(T), Convert.ChangeType(v, Enum.GetUnderlyingType(typeof(T)), Inv)); }
+            catch (Exception) { return false; }   // out of the underlying type's range
+        }
+
+        static int _badInput;
+        /// <summary>Logs a refused piece of peer input (first 30, then every 100th).</summary>
+        public static void Bad(string what)
+        {
+            int n = ++_badInput;
+            if (n <= 30 || n % 100 == 0) CoopPlugin.Say("[coop] refused bad peer data (" + n + " so far): " + what);
+        }
+
+        /// <summary>Thrown by <see cref="R"/> for a count or length that cannot be right; the decision/host-state catch logs it.</summary>
+        public sealed class BadData : Exception { public BadData(string m) : base(m) { } }
         public static bool B(string s) { return s == "1"; }
 
         // ---- lookups: forwarders to GameIds (src/Ids/GameIds.cs, the single id service). Ids in actions are the host's ids.
@@ -302,6 +330,26 @@ namespace TpmCoop
             public bool B() { return _r.ReadBoolean(); }
             public string S() { return _r.ReadString(); }
             public bool More { get { return _r.BaseStream.Position < _r.BaseStream.Length; } }
+            /// <summary>Bytes not read yet.</summary>
+            public long Left { get { return _r.BaseStream.Length - _r.BaseStream.Position; } }
+
+            /// <summary>Reads an element count and checks it before it sizes a loop or an array: 0..<paramref name="max"/>, and
+            /// <paramref name="minBytes"/> per element must still be there. Throws <see cref="BadData"/> otherwise.</summary>
+            public int Count(int minBytes, int max, string what)
+            {
+                int n = _r.ReadInt32();
+                if (n < 0 || n > max || (long)n * Math.Max(1, minBytes) > Left)
+                    throw new BadData(what + ": count " + n + " with " + Left + " byte(s) left (max " + max + ")");
+                return n;
+            }
+
+            /// <summary>A float that must be finite (positions, points, stats). Throws <see cref="BadData"/> otherwise.</summary>
+            public float Fin(string what)
+            {
+                float v = _r.ReadSingle();
+                if (!Finite(v)) throw new BadData(what + ": " + v);
+                return v;
+            }
         }
     }
 

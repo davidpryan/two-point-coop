@@ -62,16 +62,30 @@ namespace TpmCoop
         static void Rebuild()
         {
             _ids.Clear();
-            foreach (var it in GameIds.All<GameItemInstance>()) { long id = GameIds.HostId(it); if (id != 0) _ids.Add(id); }
-            foreach (var s in GameIds.All<StaffInstance>()) { long id = GameIds.HostId(s); if (id != 0) _ids.Add(id); }
-            // wildlife (habitat, terrarium) animals: characters with ECWildlifeAnimal; guests and staff are left out
-            foreach (var c in GameIds.All<CharacterInstance>())
+            // Batch 28b: one pass over the level's entity directory instead of three (items, staff, characters); the ids are
+            // sorted below, so the order they are found in does not matter. Same set as before: placed and carried items, staff,
+            // and non-staff characters with ECWildlifeAnimal (guests and staff are not wildlife).
+            try
             {
-                if (c.TryCast<StaffInstance>() != null) continue;
-                ECWildlifeAnimal w;
-                try { if (!EM.TryGetComponentData<ECWildlifeAnimal>(c.Entity, out w)) continue; } catch (Exception) { continue; }
-                long id = GameIds.HostId(c); if (id != 0) _ids.Add(id);
+                var d = TPS.Core.Entities.ManagedEntityDirectory._lookupLevel;
+                if (d != null)
+                    foreach (var kv in d)
+                    {
+                        var me = kv.Value;
+                        if (me == null) continue;
+                        if (me.TryCast<GameItemInstance>() != null) { long id = GameIds.HostId(me); if (id != 0) _ids.Add(id); continue; }
+                        var c = me.TryCast<CharacterInstance>();
+                        if (c == null) continue;
+                        if (c.TryCast<StaffInstance>() == null)
+                        {
+                            // wildlife (habitat, terrarium) animals: characters with ECWildlifeAnimal; guests are left out
+                            ECWildlifeAnimal w;
+                            try { if (!EM.TryGetComponentData<ECWildlifeAnimal>(c.Entity, out w)) continue; } catch (Exception) { continue; }
+                        }
+                        long cid = GameIds.HostId(c); if (cid != 0) _ids.Add(cid);
+                    }
             }
+            catch (Exception ex) { CoopPlugin.Error("scan entities", ex); }
             _ids.Sort();
             if (_cursor >= _ids.Count) _cursor = 0;
             _rebuiltAt = Sys.Now;
@@ -141,6 +155,7 @@ namespace TpmCoop
             for (int i = 0; i < 13; i++) f[i] = r.F();
             int views = r.I();
             ECExhibit x;
+            for (int i = 0; i < 13; i++) if (!Sys.Finite(f[i])) { Sys.Bad("exhibit stats of an object"); return; }   // batch 29a
             if (!have || !EM.TryGetComponentData<ECExhibit>(e, out x)) return;
             if (Math.Abs(x.BuzzRating - f[0]) <= Epsilon && Math.Abs(x.ThrillRating - f[5]) <= Epsilon && Math.Abs(x.Prestige - f[10]) <= Epsilon
                 && Math.Abs(x.PotentialBuzzRating - f[1]) <= Epsilon && x.NumberOfViews == views) return;
@@ -160,6 +175,7 @@ namespace TpmCoop
             bool burning = r.B(), disabled = r.B();
             float cot = r.F(), val = r.F(), last = r.F(), prev = r.F();
             ECFlammable x;
+            if (!Sys.Finite(cot) || !Sys.Finite(val) || !Sys.Finite(last) || !Sys.Finite(prev)) { Sys.Bad("fire state of an object"); return; }   // batch 29a
             if (!have || !EM.TryGetComponentData<ECFlammable>(e, out x)) return;
             if (x.IsBurning == burning && Math.Abs(x.Level._Value_k__BackingField - val) <= Epsilon) return;
             x.IsBurning = burning;
@@ -188,6 +204,8 @@ namespace TpmCoop
             int fails = r.I();
             float care = r.F(), bio = r.F();
             ECWildlifeAnimal x;
+            foreach (float f in new[] { health, food, env, deco, babyTime, breed, care, bio })
+                if (!Sys.Finite(f)) { Sys.Bad("animal needs of an object"); return; }   // batch 29a
             if (!have || !EM.TryGetComponentData<ECWildlifeAnimal>(e, out x) || x.ExhibitDefinitionID.ID != def) return;
             if (Math.Abs(x.Health - health) <= Epsilon && Math.Abs(x.Food - food) <= Epsilon && Math.Abs(x.Environment - env) <= Epsilon
                 && x.IsBaby == baby && Math.Abs(x.BreedingTime - breed) <= Epsilon) return;
@@ -206,11 +224,11 @@ namespace TpmCoop
             try
             {
                 var r = new Sys.R(Convert.FromBase64String(v));
-                int count = r.I();
+                int count = r.Count(16, 4096, "attr objects");   // batch 29a: id, attribute count and flags per object
                 for (int k = 0; k < count; k++)
                 {
                     long id = r.L();
-                    int n = r.I();
+                    int n = r.Count(12, 1024, "attr values");
                     Entity e;
                     bool have = GameIds.TryEntity(id, out e);
                     for (int i = 0; i < n; i++)
@@ -218,6 +236,7 @@ namespace TpmCoop
                         long attr = r.L();
                         float val = r.F();
                         if (!have) continue;
+                        if (!Sys.Finite(val)) { Sys.Bad("attribute " + attr + " of " + id + " = " + val); continue; }   // batch 29a
                         GenericAttributeValue cur;
                         if (!GenericAttributeLogic.TryGetValueByID(e, attr, out cur)) continue;
                         if (Math.Abs(cur.UnclampedValue - val) <= Epsilon) continue;
