@@ -41,6 +41,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("WorldMarks", WorldMarksTest.Run),
             new KeyValuePair<string, Func<int>>("WindowLogic", WindowLogicTest.Run),
             new KeyValuePair<string, Func<int>>("Settings", SettingsTest.Run),
+            new KeyValuePair<string, Func<int>>("UiCheck", UiCheckTest.Run),
             new KeyValuePair<string, Func<int>>("MuseumOps", MuseumOpsTest.Run),
             new KeyValuePair<string, Func<int>>("SimAuthority", SimAuthorityTest.Run),
             new KeyValuePair<string, Func<int>>("ItemCond", ItemCondTest.Run),

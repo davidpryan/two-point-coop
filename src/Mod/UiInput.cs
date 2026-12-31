@@ -35,6 +35,9 @@ namespace TwoPointCoop.Mod
         /// (its OnGUI throws before BeginFrame, the object is gone, the window was closed and nothing replaced the list) the gates open.</summary>
         static bool Fresh { get { return Time.frameCount - _frame <= 2; } }
 
+        /// <summary>The co-op UI drew within the last frames.</summary>
+        public static bool Drawing { get { return Fresh; } }
+
         /// <summary>Typing, as the gates see it.</summary>
         public static bool TypingNow { get { return Typing && Fresh; } }
 

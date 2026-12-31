@@ -16,6 +16,10 @@ namespace TwoPointCoop.Mod
         static string _lastText;
         static GUIStyle _style;   // built once (OnGUI runs several times a frame; a new style each call was garbage every frame)
 
+        static int _shownFrame = -10;
+        /// <summary>The banner is on the screen (this frame or the last one).</summary>
+        public static bool Showing { get { return Time.frameCount - _shownFrame <= 1; } }
+
         public static void Draw(float w)
         {
             try
@@ -37,6 +41,7 @@ namespace TwoPointCoop.Mod
                 float h = Screen.height / scale;
                 float bw = Mathf.Min(720f, w - 20f), bh = 64f;
                 var r = new Rect((w - bw) / 2f, h - bh - 14f, bw, bh);
+                _shownFrame = Time.frameCount;
                 UiInput.AddRect(r, scale);   // the banner's button: its click is not a click on the hospital below
                 var old = GUI.color;
                 GUI.color = new Color(0f, 0f, 0f, 0.8f);

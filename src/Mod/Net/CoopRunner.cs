@@ -362,7 +362,8 @@ namespace TwoPointCoop.Mod.Net
         void RestoreWaiting()
         {
             if (_restoreLater == null) return;
-            if (_restoreFor != Session) { _restoreLater = null; _restoreFor = null; return; }
+            // a fresh copy of the host's game is on its way already (the first refusal's, or for any other reason): it puts this one right too
+            if (_restoreFor != Session || Session.State == ClientState.Loading) { _restoreLater = null; _restoreFor = null; return; }
             if (Time.realtimeSinceStartup - _lastRestore >= 15f && Session.State == ClientState.Active) Restore(Session, _restoreLater);
         }
 
@@ -527,13 +528,13 @@ namespace TwoPointCoop.Mod.Net
             {
                 // drawn on every GUI event: rebuilt at most 4 times a second, and at once when the session changes
                 var r = Instance; var s = Session; double now = Time.realtimeSinceStartup;
-                string key = Ctl.Generation + "|" + (s == null ? "" : s.State.ToString()) + "|" + (r == null ? "" : r._fatal ?? r._waiting);
-                if (_phase == null || key != _phaseKey || !ReferenceEquals(s, _phaseOf) || now - _phaseAt >= 0.25 || now < _phaseAt)
-                { _phase = BuildPhase(); _phaseKey = key; _phaseOf = s; _phaseAt = now; }
+                int gen = Ctl.Generation, state = s == null ? -1 : (int)s.State; string wait = r == null ? null : r._fatal ?? r._waiting;
+                if (_phase == null || gen != _phaseGen || state != _phaseState || wait != _phaseWait || !ReferenceEquals(s, _phaseOf) || now - _phaseAt >= 0.25 || now < _phaseAt)
+                { _phase = BuildPhase(); _phaseGen = gen; _phaseState = state; _phaseWait = wait; _phaseOf = s; _phaseAt = now; }
                 return _phase;
             }
         }
-        static string _phase, _phaseKey; static object _phaseOf; static double _phaseAt;
+        static string _phase, _phaseWait; static int _phaseGen, _phaseState; static object _phaseOf; static double _phaseAt;
 
         static string BuildPhase()
         {

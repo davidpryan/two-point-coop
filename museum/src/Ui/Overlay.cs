@@ -64,6 +64,11 @@ namespace TpmCoop.Ui
         static readonly List<EdgePoint> _placed = new List<EdgePoint>();
         static readonly HashSet<int> _pinging = new HashSet<int>();
         static int _errors;
+        /// <summary>A new session: earlier trouble (a level going away under it) does not keep the overlay off.</summary>
+        public static void ResetSession() { Players = null; _errors = 0; }
+        /// <summary>For the test bot: most signs seen at once since the start.</summary>
+        public static int MostWaiting, MostEditing;
+        public static int Errors { get { return _errors; } }
 
         public static void Draw(float scale, CoopSession s, PingBoard pings, bool cursors)
         {
@@ -79,7 +84,7 @@ namespace TpmCoop.Ui
             if (cam == null) return;
             double now = Runner.Now;
             _placed.Clear(); _pinging.Clear();
-            Waiting.Update(s, now);
+            Waiting.Update(s, now); if (Waiting.Count > MostWaiting) MostWaiting = Waiting.Count;
             for (int i = 0; i < Waiting.Count; i++) RequestMarker(cam, scale, Waiting[i]);
             if (Waiting.Line.Length > 0)
                 Skin.Shadow(new Rect(Screen.width / scale / 2f - 200f, Screen.height / scale - (s.Sync == SyncLevel.Ok ? 70f : 98f), 400f, 22f), Waiting.Line, Skin.Dim, 1);
@@ -92,7 +97,7 @@ namespace TpmCoop.Ui
                 if (pm.From != s.LocalIndex && Edge(scale, p, pm.From, name, a)) _pinging.Add(pm.From);   // no arrow back to our own ping
             }
             if (!cursors) return;
-            Editing.Update(now);
+            Editing.Update(now); if (Editing.Count > MostEditing) MostEditing = Editing.Count;
             for (int i = 0; i < Editing.Count; i++) EditMarker(cam, scale, Editing[i]);
             foreach (var pl in _others)
             {

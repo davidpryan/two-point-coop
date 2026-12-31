@@ -107,6 +107,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "barrier": return Sync.Barrier(c);
                 case "report-desync": return UxOps.ReportDesync(c);
                 case "expect-report": return UxOps.ExpectReport(c);
+                case "ui-ping": return UxOps.UiPing(c);
+                case "expect-ui": return UxOps.ExpectUi(c);
                 case "manual-resync": return UxOps.ManualResync(c);
                 case "expect-no-resync": return Sync.NoResync(c);
                 case "wait-resync": return Sync.WaitResync(c);

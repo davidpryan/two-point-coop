@@ -82,8 +82,12 @@ namespace TwoPointCoop.Mod
             // Only labels and textures, no controls: nothing to do on Layout or input events, which OnGUI also gets
             // (two or more calls a frame). Drawing once per frame, on Repaint, looks the same.
             if (Event.current == null || Event.current.type != EventType.Repaint) return;
+            Matrix4x4 oldM = GUI.matrix;
             try
             {
+                // the same scale as the window: names and signs stay readable on a 4K screen
+                _scale = Mathf.Clamp(Screen.height / 1080f, 1f, 2.5f); _w = Screen.width / _scale; _h = Screen.height / _scale;
+                GUI.matrix = Matrix4x4.Scale(new Vector3(_scale, _scale, 1f));
                 Camera cam = Camera.main;
                 if (cam == null) return;
                 var cursor = Game.CursorManager;
@@ -92,7 +96,7 @@ namespace TwoPointCoop.Mod
                 _placed.Clear(); _pinging.Clear();
                 var ses = Net.CoopRunner.Session;
                 int me = ses == null ? -1 : ses.LocalIndex;
-                Waiting.Update(ses, now);
+                Waiting.Update(ses, now); MostWaiting = Mathf.Max(MostWaiting, Waiting.Count);
                 for (int i = 0; i < Waiting.Count; i++) RequestMarker(cam, Waiting[i]);
                 if (Waiting.Line.Length > 0) WaitingLine(ses, Waiting.Line);
                 if (CoopUi.Pings.Count > 0) foreach (var pm in CoopUi.Pings.Active(now))
@@ -104,7 +108,7 @@ namespace TwoPointCoop.Mod
                 }
                 if (Settings.ShowCursors)
                 {
-                    Editing.Update(now);
+                    Editing.Update(now); MostEditing = Mathf.Max(MostEditing, Editing.Count);
                     for (int i = 0; i < Editing.Count; i++) EditMarker(cam, Editing[i]);
                     foreach (var kv in _remotes)
                     {
@@ -117,8 +121,14 @@ namespace TwoPointCoop.Mod
                 }
                 if (_remote.HasValue) Marker(cam, _remote.Value, new Color(1f, 0.3f, 0.3f, 0.95f), _remoteLabel);
             }
-            catch (Exception) { }
+            catch (Exception ex) { if (Errors++ < 3) Log.Error("coop overlay", ex); }
+            finally { GUI.matrix = oldM; }
         }
+        /// <summary>For the test bot: drawing errors, and the most signs seen at once since the start.</summary>
+        internal static int Errors, MostWaiting, MostEditing;
+        static float _scale = 1f, _w, _h;
+        /// <summary>Where a spot is on the screen, in scaled units (y from the bottom, as the camera gives it); z below 0 is behind the camera.</summary>
+        static Vector3 At(Camera cam, Vector3 world) { var s = cam.WorldToScreenPoint(world); return new Vector3(s.x / _scale, s.y / _scale, s.z); }
 
         static readonly List<EdgePoint> _placed = new List<EdgePoint>();
         static readonly HashSet<int> _pinging = new HashSet<int>();
@@ -131,9 +141,9 @@ namespace TwoPointCoop.Mod
         /// <summary>A small hollow square at the spot and what it waits for beside it.</summary>
         static void RequestMarker(Camera cam, RequestMark m)
         {
-            Vector3 s = cam.WorldToScreenPoint(new Vector3(m.X, m.Y, m.Z));
+            Vector3 s = At(cam, new Vector3(m.X, m.Y, m.Z));
             if (s.z < 0f) return;
-            float x = s.x, y = Screen.height - s.y;
+            float x = s.x, y = _h - s.y;
             Color old = GUI.color;
             GUI.color = m.Refused ? RefusedColor : WaitColor;
             GUI.DrawTexture(new Rect(x - 7f, y - 7f, 14f, 2f), Texture2D.whiteTexture);
@@ -148,10 +158,10 @@ namespace TwoPointCoop.Mod
         static void EditMarker(Camera cam, EditSign e)
         {
             if (!e.HasSpot) return;
-            Vector3 s = cam.WorldToScreenPoint(new Vector3(e.X, e.Y, e.Z));
+            Vector3 s = At(cam, new Vector3(e.X, e.Y, e.Z));
             if (s.z < 0f) return;
             _text.text = e.Text;
-            float w = PlainStyle.CalcSize(_text).x, x = s.x - w / 2f, y = Screen.height - s.y - 11f + 26f * e.Row;
+            float w = PlainStyle.CalcSize(_text).x, x = s.x - w / 2f, y = _h - s.y - 11f + 26f * e.Row;
             float[] pc = CoopText.PlayerColor(e.Player);
             Color old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.6f); GUI.DrawTexture(new Rect(x - 6f, y - 1f, w + 12f, 24f), Texture2D.whiteTexture);
@@ -164,11 +174,9 @@ namespace TwoPointCoop.Mod
         static void WaitingLine(CoopSession s, string line)
         {
             if (_centerStyle == null) _centerStyle = new GUIStyle(PlainStyle) { alignment = TextAnchor.MiddleCenter };
-            float scale = Mathf.Clamp(Screen.height / 1080f, 1f, 2.5f);
-            Color old = GUI.color; Matrix4x4 oldM = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-            ShadowText(Screen.width / scale / 2f - 200f, Screen.height / scale - (s.Sync == SyncLevel.Ok ? 58f : 86f), line, new Color(0.85f, 0.85f, 0.85f, 1f), _centerStyle, 400f);
-            GUI.matrix = oldM; GUI.color = old;
+            Color old = GUI.color;
+            ShadowText(_w / 2f - 200f, _h - (LifecycleUi.Showing ? 104f : s.Sync == SyncLevel.Ok ? 58f : 86f), line, new Color(0.85f, 0.85f, 0.85f, 1f), _centerStyle, 400f);
+            GUI.color = old;
         }
 
         static void ShadowText(float x, float y, string text, Color c, GUIStyle st, float w)
@@ -181,23 +189,24 @@ namespace TwoPointCoop.Mod
         /// it. False when the spot is on screen (its own marker shows it).</summary>
         static bool EdgeArrow(Camera cam, Vector3 world, int player, string name, float alpha, float size)
         {
-            Vector3 s = cam.WorldToScreenPoint(world);
-            var p = EdgeArrows.Place(s.x, s.y, s.z, Screen.width, Screen.height, 34f);
+            Vector3 s = At(cam, world);
+            var p = EdgeArrows.Place(s.x, s.y, s.z, _w, _h, 34f);
             if (!p.Valid || p.OnScreen) return false;
-            p = EdgeArrows.Spread(p, _placed, Screen.height, 160f, 24f);
+            p = EdgeArrows.Spread(p, _placed, _h, 160f, 24f);
             if (_arrow == null) _arrow = MakeArrow();
             float[] pc = CoopText.PlayerColor(player);
-            float x = p.X, y = Screen.height - p.Y, half = 9f * size;
+            float x = p.X, y = _h - p.Y, half = 9f * size;
             Color old = GUI.color; Matrix4x4 oldM = GUI.matrix;
             try
             {
-                GUIUtility.RotateAroundPivot(-p.Angle, new Vector2(x, y));   // GUI y runs down, so its angles run the other way
+                // in scaled units, so before the scale; GUI y runs down, so its angles run the other way
+                GUI.matrix = oldM * Matrix4x4.TRS(new Vector3(x, y, 0f), Quaternion.Euler(0f, 0f, -p.Angle), Vector3.one) * Matrix4x4.TRS(new Vector3(-x, -y, 0f), Quaternion.identity, Vector3.one);
                 GUI.color = new Color(0f, 0f, 0f, 0.6f * alpha); GUI.DrawTexture(new Rect(x - half - 2f, y - half - 2f, 2f * half + 4f, 2f * half + 4f), _arrow);
                 GUI.color = new Color(pc[0], pc[1], pc[2], alpha); GUI.DrawTexture(new Rect(x - half, y - half, 2f * half, 2f * half), _arrow);
                 GUI.matrix = oldM;
                 var text = _text; text.text = name;
                 float w = PlainStyle.CalcSize(text).x;
-                float lx = x > Screen.width / 2f ? x - half - 6f - w : x + half + 6f;
+                float lx = x > _w / 2f ? x - half - 6f - w : x + half + 6f;
                 GUI.color = new Color(0f, 0f, 0f, 0.8f * alpha); GUI.Label(new Rect(lx + 1f, y - 10f, w + 4f, 22f), text, _edgeStyle);
                 GUI.color = new Color(1f, 1f, 1f, alpha); GUI.Label(new Rect(lx, y - 11f, w + 4f, 22f), text, _edgeStyle);
             }
@@ -223,10 +232,10 @@ namespace TwoPointCoop.Mod
         // a ring that shrinks onto the point and a "name: ping" label; fades over the last second
         static void PingMarker(Camera cam, TwoPointCoop.Core.Coop.PingMark pm, double now)
         {
-            Vector3 s = cam.WorldToScreenPoint(new Vector3(pm.X, pm.Y, pm.Z));
+            Vector3 s = At(cam, new Vector3(pm.X, pm.Y, pm.Z));
             if (s.z < 0f) return;
             float age = (float)(now - pm.Born), left = (float)(TwoPointCoop.Core.Coop.PingBoard.Life - age);
-            float alpha = Mathf.Clamp01(left), x = s.x, y = Screen.height - s.y;
+            float alpha = Mathf.Clamp01(left), x = s.x, y = _h - s.y;
             float[] pc = TwoPointCoop.Core.Coop.CoopText.PlayerColor(pm.From);
             float r = 10f + 26f * Mathf.Clamp01(1f - age * 3f);   // closing ring for the first third of a second
             Color old = GUI.color;
@@ -246,9 +255,9 @@ namespace TwoPointCoop.Mod
 
         static void Marker(Camera cam, Vector3 world, Color c, string label)
         {
-            Vector3 s = cam.WorldToScreenPoint(world);
+            Vector3 s = At(cam, world);
             if (s.z < 0f) return;
-            float x = s.x, y = Screen.height - s.y;   // GUI y is top-down
+            float x = s.x, y = _h - s.y;   // GUI y is top-down
             Color old = GUI.color;
             GUI.color = c;
             GUI.DrawTexture(new Rect(x - 7f, y - 7f, 14f, 14f), Texture2D.whiteTexture);
