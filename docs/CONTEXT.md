@@ -44,6 +44,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Version: `tools/version.sh set hospital X.Y.Z` plus a `## Hospital X.Y.Z (date)` CHANGELOG entry (CI runs `--check`).
 - Package: `tools/package.sh hospital` (output `dist/`). Release steps: `docs/RELEASING.md`.
 - CI: "Core tests (mono)" and "Core as the Museum plugin builds it (.NET)". Merge when both pass.
+- Museum scenarios: `python3 museum/scripts/scenario_lint.py` before any PC run (CI job "Museum scenario lint"; verbs, act names, includes, per-role barrier order).
 
 ## Gap sweeps (Hospital)
 
