@@ -109,6 +109,9 @@ namespace TpmCoop.Ui
             catch (Exception ex) { if (_errors++ < 5) CoopPlugin.Error("coop ui", ex); }
         }
 
+        /// <summary>How many lines a text needs at this width, from the average letter (long connection messages wrap).</summary>
+        static int TextLines(string text, float width) { return Math.Max(1, (int)Math.Ceiling((text ?? "").Length * 7.5f / Math.Max(50f, width))); }
+
         static void DrawToasts(float sw)
         {
             List<TwoPointCoop.Core.Coop.Toast> list = Toasts.Visible(Runner.Now);
@@ -119,10 +122,11 @@ namespace TpmCoop.Ui
                 Color c = t.Kind == ToastKind.Good ? new Color(0.55f, 1f, 0.6f, t.Alpha) : t.Kind == ToastKind.Warn ? new Color(1f, 0.9f, 0.45f, t.Alpha)
                         : t.Kind == ToastKind.Error ? new Color(1f, 0.55f, 0.5f, t.Alpha) : new Color(1f, 1f, 1f, t.Alpha);
                 float bw = Math.Min(620f, 40f + t.Text.Length * 7.5f);
-                var r = new Rect((sw - bw) / 2f, y, bw, 28f);
+                float bh = 28f + 18f * (TextLines(t.Text, bw - 20f) - 1);
+                var r = new Rect((sw - bw) / 2f, y, bw, bh);
                 GUI.color = c;
                 GUI.Box(r, t.Text);
-                y += 32f;
+                y += bh + 4f;
             }
             GUI.color = old;
         }
@@ -132,11 +136,14 @@ namespace TpmCoop.Ui
             GUI.Box(new Rect(x, y0, W, _h), "Two Point Museum co-op   (" + Hotkeys.KeyName + " to close)");
             float y = y0 + 26, lx = x + Pad, w = W - 2 * Pad;
             var ctl = CoopCfg.Ctl;
-            GUI.Label(new Rect(lx, y, w, Line * 2), "Status: " + Runner.Phase); y += Line * 1.6f;
+            string status = "Status: " + Runner.Phase;
+            float th = Line * Math.Max(1.6f, 0.8f * TextLines(status, w));
+            GUI.Label(new Rect(lx, y, w, th + Line * 0.4f), status); y += th;
             if (!string.IsNullOrEmpty(ctl.LastError))
             {
                 var c = GUI.color; GUI.color = new Color(1f, 0.55f, 0.5f, 1f);
-                GUI.Label(new Rect(lx, y, w, Line * 2), ctl.LastError); y += Line * 1.6f;
+                th = Line * Math.Max(1.6f, 0.8f * TextLines(ctl.LastError, w));
+                GUI.Label(new Rect(lx, y, w, th + Line * 0.4f), ctl.LastError); y += th;
                 GUI.color = c;
             }
             y = ctl.Active ? DrawActive(ctl, lx, y, w) : DrawSetup(lx, y, w);

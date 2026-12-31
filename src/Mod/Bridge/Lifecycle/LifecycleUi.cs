@@ -31,7 +31,8 @@ namespace TwoPointCoop.Mod
                 if (connected && text != _lastText) { _lastText = text; if (!string.IsNullOrEmpty(text)) Bot.MessageLog.Add("banner", text); }   // not the reconnect countdown
                 if (!connected) text = CoopRunner.Phase;
                 if (string.IsNullOrEmpty(text)) return;
-                if (!connected) text = "Not connected to the host. This hospital is paused and nothing here is saved.  " + text;
+                bool loading = s != null && s.State == ClientState.Loading;   // a resync: connected, and a fresh copy is on its way
+                if (!connected && !loading) text = "Not connected to the host. This hospital is paused and nothing here is saved.  " + text;
                 float scale = Mathf.Clamp(Screen.height / 1080f, 1f, 2.5f);
                 float h = Screen.height / scale;
                 float bw = Mathf.Min(720f, w - 20f), bh = 64f;

@@ -101,7 +101,9 @@ namespace TwoPointCoop.Core.Coop
                 case MsgType.Bye: HostSaidBye = true; CloseClient(string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
                 case MsgType.SaveBegin:
                     if (m.Size < 0 || m.Size > Protocol.MaxSaveBytes) { Say("host announced a save of " + m.Size + " bytes: refused"); return; }
-                    _save = new byte[m.Size]; _saveAt = 0; break;
+                    _save = new byte[m.Size]; _saveAt = 0;
+                    Raise2(LoadProgress, 0, m.Size);   // 0%: the save is on its way
+                    break;
                 case MsgType.SaveChunk:
                     if (_save == null) return;
                     if (_saveAt + m.PieceLength > _save.Length) { Say("save chunk past the announced size: dropped"); _save = null; return; }

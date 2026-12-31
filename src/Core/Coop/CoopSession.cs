@@ -136,8 +136,14 @@ namespace TwoPointCoop.Core.Coop
                 case NetEventKind.Disconnected: if (_role == Role.Host) HostDisconnected(e.ConnId); else ClientDisconnected(e.ConnId); break;
                 case NetEventKind.Error:
                     Say("transport error: " + e.Text);
-                    if (_role == Role.Client && State != ClientState.Active && State != ClientState.Closed) CloseClient(e.Text ?? "connection failed");
+                    if (_role == Role.Client && State != ClientState.Active && State != ClientState.Closed)
+                    {
+                        // trying again cannot help (not an address, another mod version): ends like the host's own refusal
+                        if (e.Final) { RejectReason = e.Text; State = ClientState.Closed; Raise(Rejected, e.Text); }
+                        else CloseClient(e.Text ?? "connection failed");
+                    }
                     break;
+                case NetEventKind.Note: Say(e.Text); break;
                 case NetEventKind.Data:
                 {
                     Message m;
