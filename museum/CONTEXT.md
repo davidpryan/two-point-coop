@@ -55,7 +55,14 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
   the host snapshot is two-step: first request starts the save and answers "retry", the next takes the finished scratch
   file. The game writes it as `coopsnap-host-<pid>` (batch 36b: per process; the client's copy is `coop-scratch/coopsnap-<pid>`) in its own slot folder (a file outside its save root never got written,
   round 12); the host deletes it after reading.
-- Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.
+  Since batch 32b the save also reports the stream position it was captured at (`ISnapshotSeq`), and Core replays the
+  ordered entries numbered after it to the joiner, so actions made while the save was written are not lost.
+- Dec 31 cloud sweeps 30-38 (PRs 350-378, build-only until the next Museum PC turn): calendar follows the host's date,
+  year-end awards host-authoritative (`awards.*`), one refusal toast + 400 ms repeat guard (`ClientRequests`), edit-mode
+  locks and tile costs for client room edits, join pause grace 20 s, round BG fixes (room-plan copy spot, sponsor
+  replacement, sell pin), quick waits in museum-all (`include ... quick=1`). Drift checks per system: `COVERAGE.md`
+  "Drift detection". Still to confirm live: `GAPS.md` "Needs the PC" P1-P16.
+- Repo practice: small PRs, merge when every CI check is green, assign davidpryan.
 
 ## Docs
 `README.md` (findings, design, live test notes), `AUTOTEST.md` (harness), `GAPS.md` (code sweep), `tools/README-cloud-build.md`.
