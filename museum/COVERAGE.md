@@ -84,7 +84,7 @@ a client joining a museum much larger than the sandbox, save and load while a cl
 
 ## Drift detection
 
-Which digest key would catch a lasting difference between copies (batch 33b). S = session digest (`DigestCounts`, `MuseumBridge.Digest`; mismatch -> resync), slow = session `slow.*` (counts after 30 s), B = bot only (`Testing/Steps.cs`, `GapSteps.cs`), none = blind.
+Which digest key would catch a lasting difference between copies (batch 33b, 34a). S = session digest (`DigestCounts`, `MuseumBridge.Digest`; mismatch -> resync), slow = session `slow.*` (counts after 30 s), B = bot only (`Testing/Steps.cs`, `GapSteps.cs`), none = blind.
 
 | System | Key(s) | Notes |
 |---|---|---|
@@ -106,8 +106,12 @@ Which digest key would catch a lasting difference between copies (batch 33b). S 
 | Loans | S `n.loans` | |
 | Money, speed, pause | B `balance`, `speed`, `paused` | host-mirrored, never session |
 | Ticket price | S `ticket` | |
-| Shop/cafe prices, cafe menus | none | GlobalPrices changes on month start and rating |
-| Decor (tiles, wallpaper, tint) | none | |
+| Shop/cafe/ride prices | B `prices`, `price.items` | Price only; sales and rating move with the simulation |
+| Cafe menus | B `cafe.menu` | filled slots per cafe room |
+| Decor (tiles, wallpaper) | B `decor` | hash per floor area |
+| Item swatch, tint | B `looks` | |
+| Room and building names | B `room.names` | `rename.room` (batch 34a); exhibit, staff and zone names none |
+| Coaster track colour | none | not synced (STRUCTARG hook) |
 | Rides, tracks | B `track.h`, `queues` | |
 | Raids, thieves | B `stolen` | |
 | Events, sponsors, campaigns | B `ev.*`, `n.campaigns` | |

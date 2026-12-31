@@ -40,6 +40,7 @@ namespace TpmCoop
             B("room.open", "open or close room", "opened or closed ", "a room");
             B("room.perm", "room setting", "changed who may use ", "a room");
             B("room.spirit", "room theme", "changed the theme of ", "a room");
+            B("rename.room", "rename room", "renamed ", "a room");   // batch 34a
             B("plot.start", "start building on plot", "started building on ", "a plot");
             B("level.nuke", "demolish everything", "demolished ", "everything");
             B("tiles", "floor tiles", "changed ", "floor tiles");

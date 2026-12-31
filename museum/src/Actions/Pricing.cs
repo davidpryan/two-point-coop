@@ -11,6 +11,7 @@ namespace TpmCoop
     /// Actions:
     ///   op price.global: cfg (GeneralPricingConfig id), price                     (GlobalPrices.SetPrice)
     ///   op price.item: cfg, item (ManagedEntity id of the priced item), price     (ECIndividualPricing.SetPrice)
+    /// Host-side checks (batch 34a): a client's price must lie in MinPrice..MaxPrice of its config (<see cref="PriceOk"/>).
     ///   op cafe.slot: room (RoomInstance id), slot, food (CafeFoodOptionDefinition id)  (CafeUtils.SetFoodOptionDefinitionInSlot)
     /// Entities are carried as their ManagedEntity id [IL: ManagedEntityDirectory.TryGetReference(Entity) / TryGetEntity(long)].</summary>
     public static class Pricing
@@ -23,7 +24,9 @@ namespace TpmCoop
                 var fm = FinanceManager.Instance;
                 var cfg = Sys.Def<GeneralPricingConfig>(Sys.L(a.Get("cfg")));
                 if (fm == null || fm.GlobalPrices == null || cfg == null) { refuse = "unknown price"; return false; }
-                fm.GlobalPrices.SetPrice(cfg, Sys.I(a.Get("price")));
+                int price = Sys.I(a.Get("price"));
+                if (!replay && !PriceOk(cfg, price, out refuse)) return false;   // batch 34a
+                fm.GlobalPrices.SetPrice(cfg, price);
                 return true;
             }));
             ActionRegistry.OnOp("price.item", Sys.H((PlayerAction a, bool replay, out string refuse) =>
@@ -37,7 +40,9 @@ namespace TpmCoop
                 // without the component writes native memory unchecked
                 bool has = false; try { has = TPS.Core.Entities.EntityManager.Exists(e) && TPS.Core.Entities.EntityManager.HasComponent<ECIndividualPricing>(e); } catch (Exception) { }
                 if (!has) { refuse = "that has no price of its own"; return false; }
-                ECIndividualPricing.SetPrice(cfg, e, Sys.I(a.Get("price")));
+                int price = Sys.I(a.Get("price"));
+                if (!replay && !PriceOk(cfg, price, out refuse)) return false;   // batch 34a
+                ECIndividualPricing.SetPrice(cfg, e, price);
                 return true;
             }));
             ActionRegistry.OnOp("cafe.slot", Sys.H((PlayerAction a, bool replay, out string refuse) =>
@@ -51,6 +56,18 @@ namespace TpmCoop
                 CafeUtils.SetFoodOptionDefinitionInSlot(e, slot, food);
                 return true;
             }));
+        }
+
+        /// <summary>batch 34a: a client's price must lie in the config's own range (the price widget's MinPrice..MaxPrice). A config
+        /// without a range (MaxPrice not above MinPrice) only refuses a negative price. Host-side only: replays take the host's value.</summary>
+        internal static bool PriceOk(GeneralPricingConfig cfg, int price, out string refuse)
+        {
+            refuse = null;
+            int lo = 0, hi = int.MaxValue;
+            try { if (cfg.MaxPrice > cfg.MinPrice) { lo = cfg.MinPrice; hi = cfg.MaxPrice; } } catch (Exception) { }
+            if (price >= lo && price <= hi) return true;
+            refuse = "price " + Sys.S(price) + " is outside " + Sys.S(lo) + ".." + (hi == int.MaxValue ? "" : Sys.S(hi));
+            return false;
         }
 
         internal static long IdOfEntity(Unity.Entities.Entity e)

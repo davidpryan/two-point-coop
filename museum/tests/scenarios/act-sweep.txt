@@ -18,6 +18,7 @@ barrier sweep-ready
 [client] act item.collect item=$item on=1
 [client] act rename.char who=$staff name=Sweepy
 [client] act rename.exhibit item=$item name=Sweepstake
+[client] act rename.room room=$room name=Sweeproom
 [client] act staff.jobs staff=$staff ex=
 [client] act staff.traincancel staff=$staff
 [client] act room.perm room=$room perm=$def:RoomPermission on=0
@@ -27,7 +28,7 @@ barrier sweep-ready
 [client] act item.fullrepair item=$item on=0
 barrier sweep-sent
 wait-seconds 5
-[client] expect-same-digest keys=n.rooms,n.items,n.staff,sum.salary,rooms.open timeout=60
+[client] expect-same-digest keys=n.rooms,n.items,n.staff,sum.salary,rooms.open,room.names timeout=60
 expect-no-resync
 status
 section end

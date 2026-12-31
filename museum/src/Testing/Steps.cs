@@ -277,6 +277,71 @@ namespace TpmCoop.Testing
                             return iv.TotalItems.ToString(Inv) + "/" + (iv.ReturnedEntities == null ? 0 : iv.ReturnedEntities.Count).ToString(Inv);
                         });
                         Key(d, "n.guests", () => { var cm = CharacterManager.Instance; return cm == null || cm.GuestInstances == null ? null : cm.GuestInstances.Count.ToString(Inv); });
+                        // batch 34a (shops, cafes, decor, names): player settings the drift review found no key for. Prices only (sales
+                        // and ratings move with the simulation); hashes keep the digest line short, a mismatch names the key
+                        Key(d, "prices", () =>
+                        {
+                            var fm = FinanceManager.Instance; var gp = fm == null ? null : fm.GlobalPrices;
+                            if (gp == null || gp._prices == null) return null;
+                            var parts = new List<string>();
+                            foreach (var kv in gp._prices) parts.Add(kv.Key._id.ToString(Inv) + ":" + kv.Value.Price.ToString(Inv));
+                            parts.Sort(StringComparer.Ordinal);
+                            return parts.Count == 0 ? "-" : string.Join(",", parts.ToArray());
+                        });
+                        Key(d, "price.items", () =>
+                        {
+                            var parts = new List<string>();
+                            foreach (var it in GameIds.All<GameItemInstance>())
+                            {
+                                ECIndividualPricing pr;
+                                if (it != null && it.FloorArea != null && TPS.Core.Entities.EntityManager.TryGetComponentData<ECIndividualPricing>(it.Entity, out pr))
+                                    parts.Add(GameIds.HostId(it).ToString(Inv) + ":" + pr.PriceData.Price.ToString(Inv));
+                            }
+                            return Hashed(parts);
+                        });
+                        Key(d, "cafe.menu", () =>
+                        {
+                            var parts = new List<string>();
+                            foreach (var r in GameIds.All<RoomInstance>())
+                            {
+                                if (r == null) continue;
+                                var e = r.Entity;
+                                int n = UiActions.BufLen<EDBCafeFoodOptionSlot>(e);
+                                if (n <= 0) continue;
+                                var sb = new System.Text.StringBuilder(GameIds.HostId(r).ToString(Inv)).Append('=');
+                                for (int i = 0; i < n && i < 32; i++)
+                                {
+                                    CafeFoodOptionDefinitionID fid;
+                                    if (i > 0) sb.Append('/');
+                                    sb.Append(CafeUtils.TryGetFoodOptionDefinitionIDInSlot(e, i, out fid) ? fid._id.ToString(Inv) : "0");
+                                }
+                                parts.Add(sb.ToString());
+                            }
+                            parts.Sort(StringComparer.Ordinal);
+                            return parts.Count == 0 ? "-" : string.Join(",", parts.ToArray());
+                        });
+                        Key(d, "room.names", () =>
+                        {
+                            var parts = new List<string>();
+                            foreach (var r in GameIds.All<RoomInstance>()) if (r != null) parts.Add(GameIds.HostId(r).ToString(Inv) + "=" + (r.DisplayName ?? ""));
+                            return Hashed(parts);
+                        });
+                        Key(d, "decor", DecorDigest);
+                        Key(d, "looks", () =>   // swatch and tint of placed items (cust, tint, placement looks)
+                        {
+                            var parts = new List<string>();
+                            foreach (var it in GameIds.All<GameItemInstance>())
+                            {
+                                if (it == null || it.FloorArea == null) continue;
+                                var cu = it.Customisation;
+                                string t = "-";
+                                try { var tc = it.TintColors; if (tc != null && tc.HasValue) { var v = tc.Value; t = Math.Round(v.Color.r, 2).ToString(Inv) + "," + Math.Round(v.Color.g, 2).ToString(Inv) + "," + Math.Round(v.Color.b, 2).ToString(Inv) + "," + ((int)v.Property).ToString(Inv); } }
+                                catch (NullReferenceException) { }   // no tint: the interop's Nullable getter throws (ItemsExtra.DescribeLook)
+                                if (cu == null && t == "-") continue;
+                                parts.Add(GameIds.HostId(it).ToString(Inv) + "=" + (cu == null ? "0" : cu.ID.ToString(Inv)) + ";" + t);
+                            }
+                            return Hashed(parts);
+                        });
                         var nw = PlacedItem(true);
                         if (nw != null)
                         {
@@ -291,6 +356,48 @@ namespace TpmCoop.Testing
                 return d;
             }
             catch (Exception ex) { return new Dictionary<string, string> { { "error", ex.Message } }; }
+        }
+
+        /// <summary>"count:fnv32" of the sorted parts (batch 34a: keys whose plain form would be long or hold player text).</summary>
+        static string Hashed(List<string> parts)
+        {
+            parts.Sort(StringComparer.Ordinal);
+            uint h = 2166136261;
+            foreach (var p in parts) { foreach (char ch in p) { h ^= ch; h *= 16777619; } h ^= '|'; h *= 16777619; }
+            return parts.Count.ToString(Inv) + ":" + h.ToString("x8", Inv);
+        }
+
+        /// <summary>batch 34a: floor tiles and wallpaper of every floor area (tiles, wallpaper, itemwp ops). Per area: the tile palette and
+        /// up to 20000 tile indices, the wallpaper palette, and the wall coordinate counts and index sums.</summary>
+        static string DecorDigest()
+        {
+            var parts = new List<string>();
+            foreach (var fa in BuildNet.All<FloorAreaInstance>())
+            {
+                if (fa == null) continue;
+                var sb = new System.Text.StringBuilder(fa.ID.ToString(Inv)).Append('=');
+                var tm = fa.TileMaterials;
+                if (tm != null)
+                {
+                    if (tm.Materials != null) foreach (var m in tm.Materials) sb.Append(m._id.ToString(Inv)).Append('.');
+                    var mi = tm.MaterialIndices;
+                    if (mi != null) { int n = Math.Min(mi.Count, 20000); sb.Append('#').Append(mi.Count.ToString(Inv)).Append(':'); for (int i = 0; i < n; i++) sb.Append((char)('A' + (mi[i] & 31))); }
+                }
+                var wp = fa.Wallpaper;
+                if (wp != null)
+                {
+                    sb.Append('|');
+                    if (wp.Materials != null) foreach (var m in wp.Materials) sb.Append(m._id.ToString(Inv)).Append('.');
+                    foreach (var dict in new[] { wp.Coords, wp.InternalCoords })
+                    {
+                        if (dict == null) { sb.Append("/-"); continue; }
+                        long sum = 0; foreach (var kv in dict) sum += kv.Value;
+                        sb.Append('/').Append(dict.Count.ToString(Inv)).Append('+').Append(sum.ToString(Inv));
+                    }
+                }
+                parts.Add(sb.ToString());
+            }
+            return Hashed(parts);
         }
 
         static void Key(Dictionary<string, string> d, string key, Func<string> get)

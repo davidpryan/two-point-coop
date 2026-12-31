@@ -54,7 +54,7 @@ expect-no-resync allow=1
 [client] act price.item cfg=$def:GeneralPricingConfig item=$item price=5
 barrier g-items
 wait-seconds 3
-[client] expect-same-digest keys=n.items,n.rooms,newest.id timeout=60
+[client] expect-same-digest keys=n.items,n.rooms,newest.id,prices,price.items,looks timeout=60
 expect-no-resync allow=1
 
 # --- rooms: themes, lectures, cafe, workshop, research, plot by room id
@@ -69,7 +69,7 @@ expect-no-resync allow=1
 [client] act BuyPlot plot=$plot up=0
 barrier g-rooms
 wait-seconds 3
-[client] expect-same-digest keys=n.rooms,n.research,plots.owned,plots.building timeout=60
+[client] expect-same-digest keys=n.rooms,n.research,plots.owned,plots.building,cafe.menu timeout=60
 expect-no-resync allow=1
 
 # --- decor: floor tiles, wallpaper, landscaping, wall-piece wallpaper
@@ -140,7 +140,7 @@ expect-no-resync allow=2
 [client] draw wall
 barrier g-u7
 wait-seconds 5
-[client] expect-same-digest keys=n.staff,n.items,zones,queues,track.h timeout=60
+[client] expect-same-digest keys=n.staff,n.items,zones,queues,track.h,decor timeout=60
 expect-no-resync allow=1
 status
 section end
