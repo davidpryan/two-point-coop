@@ -428,8 +428,10 @@ namespace TwoPointCoop.Core.Coop
             // silence limit (SilenceSeconds) waits for it like for an autosave (the message leaves on the send thread meanwhile)
             // (StartLoad says "idle" once the save is also packed, which holds the game as long again for a big save)
             if (!_levelAway && _peers.Any(x => (x.Active || x.Loading) && !x.Dropped)) { SendLife("busy", "saving for a join"); _toldBusy = true; }
+            var took = System.Diagnostics.Stopwatch.StartNew();
             try { save = _bridge.SaveSnapshot(); }
             catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
+            if (save != null) Say("taking the save held the game for " + took.ElapsedMilliseconds + " ms (" + save.Length / 1024 + " KB)");
             _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen; _snapPacked = null; _snapPackTried = false;
             return save;
         }

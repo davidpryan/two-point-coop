@@ -29,6 +29,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Hospital: the co-op window scrolls when it is taller than the screen (a full lobby at 1280x720). Names, pings and signs on the hospital grow with the screen, so they are readable at 4K. The "paused by the host" banner no longer covers the chat box. Holding F8 or the ping key acts once.
 - Both games: a name, password or port typed in the co-op window is kept when you close it without pressing Host or Join. Two refused changes in a row reload the host's game once, not twice. The open co-op window costs less time per frame.
 - Museum: joining a second Steam friend no longer lands you back at the first one. The Esc that closes the chat should no longer open the game's menu too, nor the click on Close reach the museum (not yet seen in the game).
+- Both games: the log says what co-op costs per frame (session and interface, average and worst, every 5 minutes) and how long the host's save for a joiner held the game.
 - Both games' test bots: `expect-ui` and `ui-ping` check the co-op window, chat, pings and signs in the running game (in smoke-solo, coop-ux and Museum's coop-two).
 - Both games: while the game is paused for someone who is joining, everyone sees who it is and how far along they are.
 - Hospital: when a session ends, a player who keeps playing alone no longer has the level's script stuck on a popup they had closed, invisible frozen patients left behind, or the old hospital kept in memory.

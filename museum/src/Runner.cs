@@ -100,6 +100,26 @@ namespace TpmCoop
         /// <summary>Called on the Unity main thread every frame.</summary>
         public void Tick()
         {
+            _frame++;
+            Cost.Begin(_frame);
+            try { TickCore(); } finally { Cost.End(); }
+            if (Session != null && Now >= _nextCost) LogCost();
+        }
+
+        static readonly CostMeter Cost = new CostMeter("session");
+        internal static readonly CostMeter UiCost = new CostMeter("interface");
+        static int _frame; double _nextCost;
+        internal static int Frame { get { return _frame; } }
+
+        /// <summary>What co-op cost since the last such line: every 5 minutes of a session and at its end.</summary>
+        void LogCost()
+        {
+            if (Cost.Frames > 600) CoopPlugin.Say("[coop] cost: " + Cost + "; " + UiCost);
+            Cost.Reset(); UiCost.Reset(); _nextCost = Now + 300;
+        }
+
+        void TickCore()
+        {
             try
             {
                 if (!PatchesReady) return;
@@ -380,6 +400,7 @@ namespace TpmCoop
 
         void Stop(string why)
         {
+            if (Session != null) LogCost();
             var s = Session;
             Session = null;
             try { if (s != null) s.Dispose(); } catch (Exception ex) { CoopPlugin.Error("session dispose", ex); }
