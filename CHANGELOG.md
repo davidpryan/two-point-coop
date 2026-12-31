@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: long sessions use less memory and a smaller log; a client no longer stays frozen when the host quits or loads from its pause menu; a repeated level message or a second visit of the same challenge no longer gets closed or ended by mistake on a client.
 - Hospital: players on PCs set to some languages (Swedish, Norwegian, Finnish and others) no longer resync over and over once a room is built.
 - All games (direct/TCP play): an unexpected network error on one connection now drops that player instead of closing the game; a host whose game falls behind a big save transfer no longer piles it up in memory (the sender is slowed instead); stopping hosting while the router was renewing the port forward no longer leaves the port open for up to an hour.
 - Hospital: a joined player on a slow connection no longer runs ahead while the host sits in a menu and then has its date set back, which could pay salaries, close the month or give the yearly awards twice on that copy. A joined player can no longer set the host's game to the hidden developer speeds.

@@ -498,3 +498,20 @@ Review of the clock, freeze and speed paths. A day is 4 game seconds (GameAlgori
 | S22-C3 | Host `ApplySpeed` took any index from a client (dev speeds up to 64x via `IncreaseTimeScale(useDevSpeeds)` / the index setter). | Fixed: `SpeedRule.Allowed` limits a client (player != 0) to `GameTime.ReleaseMaxTimeScaleIndex` (2 = 2x) or the host's current index (the bot fast-forwards the host at index 3; a client's unpause may carry it back); logged when limited. No scenario has a client ask above 2 except `coop-systems` (expects refused by permissions). |
 
 Not yet run on the PC. Next run: coop-client-actions, coop-systems, coop-lifecycle and random-long on `-Net bad-link`: no "BRIDGE host frozen flag cleared" during play, no date written back (no day count going down in client digests), "holding its calendar" after a host menu then catching up, no "resync wanted: clock" in normal runs.
+
+## Sweep 23 regressions and long-session growth (2026-12-31)
+
+| # | Finding | Status |
+|---|---|---|
+| S23-R1 | `FindObjective` config fallback worked both ways: the host's plain `c<cfg>` matched a client challenge tagged `c<cfg>#n<k>` (another visit), bringing back S21-P1. | Fixed: a plain host key never falls back onto a candidate with a host instance tag (`#n<digits>`, `HostTagged`); emergency suffixes and tagged host keys still fall back. |
+| S23-R2 | Host removing a key from `_lsmsgClosed` on a new showing let a client's in-flight close of the first showing close the second. | Fixed: the host numbers its closes per key and sends the number in the `lsmsg` decision (trailing int); the client sends the last number it saw (`seen`) with its close; `seen < host closes` = a close of an earlier showing, ignored and logged. No `seen` (none received yet) is taken as before. Both tables clear with the level. |
+| S23-R3 | `HostFrozen` cleared only by a host state or 300 s silence, but host states are not applied while the host is away or a snapshot is coming: a host frozen in a menu that quit/loaded left the client at timeScale 0. | Fixed: `ClearHostFrozen` on the client's "away" and "reload" lifecycle events (LifecycleClient), also used by EndSession. |
+| S23-R4 | `ClockLead` survived a resync/level load. | Fixed: reset in `ResetLevelState` (snapshot bind, replaced level, session end). |
+| S23-G1 | Staff (and other non-patient character) NetIds were never released. | Fixed: `PruneIdsTick` every 30 s (host and client, from MainScript.Update): forgets characters with `HasBeenDestroyed()` seen destroyed on two passes in a row; never parked patients or staff a live staff challenge/resignation threat names (their keys carry the id). |
+| S23-G2 | `Sim.ChallengeKeys` kept every finished challenge. | Fixed: dropped in the FinishChallenge postfix once finished/complete (not on a client's blocked per-frame call); finished challenges are not re-cached (key recomputed identically from config + saved tag, so late host decisions still resolve). |
+| S23-G3 | `_upgSent` never pruned. | Fixed: ids not seen in the 10 s item walk are dropped. |
+| S23-G4 | probe.log opened per line and grew forever; "ApplyEntities snapped=" logged each entity frame. | Fixed: one StreamWriter (AutoFlush, FileShare.ReadWrite/Delete, still under the S22-N5 lock); over 20 MB at startup it becomes probe.log.1. The snapped line is once per 10 s with frame/snap totals (at once when characters were created). |
+| S23-G5 | Host occurrence tables (Core `CoopSession._occ`, Mod `Entities._occ`) never cleared. | Fixed: Core clears on `HostLevelReady(false)` (new level), Mod in `ResetLevelState`. Occurrences are informational on clients. Test `OccurrencesPerLevel` (lifecycle). |
+| S23-G6 | `CurrentMode.ToString()` per staff per entity frame. | Fixed: cached names (`ModeName`). |
+
+Not yet run on the PC. Next run: coop-suite and career-hostfirst (lsmsg "earlier showing" lines, no stuck scripts), coop-lifecycle (host quits from its pause menu: client banner clears), marathon (probe.log size, "BRIDGE ids: released" lines, no new desyncs).

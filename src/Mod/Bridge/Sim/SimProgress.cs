@@ -58,7 +58,10 @@ namespace TwoPointCoop.Mod.Bridge
                 // once): the host tags the newer one in its UniqueReference (saved, so a resync keeps it) and sends the tag with the
                 // challenge decision (ChallengeInstanceTag, SimChallenges.cs)
                 else ck = ObjectiveKey.WithInstance(ck, ChallengeInstance(c));
-                Sim.ChallengeKeys[c] = ck; return ck;
+                // a finished challenge is not cached (S23-G2): its key is recomputed the same from its config and saved tag, and the
+                // cache would otherwise keep every challenge of the session
+                if (c.State != Objective.ObjectiveState.Finished && !(bool)Refl.Call(c, "IsComplete")) Sim.ChallengeKeys[c] = ck;
+                return ck;
             }
             // A resignation threat (StaffChallengeResignation) is a plain LevelObjective with a Staff, not a StaffChallenge, so it was
             // keyed by its definition alone ("dStaffChallenge_Resignation"): with two staff members threatening to quit, the host's
@@ -80,6 +83,7 @@ namespace TwoPointCoop.Mod.Bridge
             LevelObjective done = null, baseLive = null, baseDone = null;
             int baseLiveCount = 0;
             string wantedBase = ObjectiveKey.Base(key);
+            bool plainKey = wantedBase == key;
             foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()).ToArray())
             {
                 string k = ObjKey(o);
@@ -87,7 +91,9 @@ namespace TwoPointCoop.Mod.Bridge
                 {
                     // an instance part that differs here (an emergency suffix; an instance tag one side lacks): fall back to the
                     // config when that is unambiguous. Both ways: "c<config>#n3" here for the host's plain "c<config>" and back.
-                    if (k != null && ObjectiveKey.Base(k) == wantedBase)
+                    // But never a plain host key onto a candidate carrying a host instance tag ("#n<k>"): that tagged challenge is
+                    // another visit of the config, and the host's untagged one simply has no exact match here (S21-P1, S23-R1).
+                    if (k != null && ObjectiveKey.Base(k) == wantedBase && !(plainKey && HostTagged(k)))
                     {
                         if (o.State != Objective.ObjectiveState.Finished) { baseLive = o; baseLiveCount++; }
                         else if (baseDone == null) baseDone = o;
@@ -100,6 +106,13 @@ namespace TwoPointCoop.Mod.Bridge
             if (done != null) return done;
             if (baseLiveCount == 1) { Log.Write("BRIDGE sim: " + key + " matched by its config only (" + ObjKey(baseLive) + " here)"); return baseLive; }
             return baseLiveCount == 0 ? baseDone : null;
+        }
+
+        /// <summary>The key carries a host instance tag ("c&lt;config&gt;#n&lt;digits&gt;", ChallengeInstance), not an emergency suffix.</summary>
+        static bool HostTagged(string k)
+        {
+            int h = k.LastIndexOf('#');
+            return h > 0 && h + 2 < k.Length && k[h + 1] == 'n' && char.IsDigit(k[h + 2]);
         }
 
         static string EmergencySuffix(ChallengeAmbulanceEmergency em)
@@ -327,6 +340,9 @@ namespace TwoPointCoop.Mod.Bridge
         static void Postfix(Challenge __instance, bool __state)
         {
             Finishing.Remove(__instance);
+            // S23-G2: drop the cached key once the challenge really finished (not on a client's blocked per-frame call)
+            try { if (__instance != null && (__instance.State == Objective.ObjectiveState.Finished || (bool)Refl.Call(__instance, "IsComplete"))) GameBridge.Instance.Sim.ChallengeKeys.Remove(__instance); }
+            catch (Exception ex) { Log.Error("challenge key drop", ex); }
             try
             {
                 if (__state || !SimGate.HostReports) return;

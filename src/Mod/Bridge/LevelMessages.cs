@@ -28,6 +28,11 @@ namespace TwoPointCoop.Mod.Bridge
         readonly HashSet<string> _lsmsgPending = new HashSet<string>(StringComparer.Ordinal);   // closed elsewhere, not yet open here
         readonly Dictionary<string, object> _lsmsgAwaiting = new Dictionary<string, object>(StringComparer.Ordinal);   // client: closed here, held for the host
         readonly HashSet<string> _lsmsgClosed = new HashSet<string>(StringComparer.Ordinal);   // host: already closed and sent
+        // S23-R2: a key can show again on the host while a client's close of the earlier showing is still in flight. The host numbers
+        // its closes per key and sends the number with the decision; the client sends the last number it saw with its close, so a
+        // close sent before the host's decision for that showing (seen < host's count) is stale and ignored. No record = unknown, taken.
+        readonly Dictionary<string, int> _lsmsgCloses = new Dictionary<string, int>(StringComparer.Ordinal);   // host: closes sent per key
+        readonly Dictionary<string, int> _lsmsgSeen = new Dictionary<string, int>(StringComparer.Ordinal);     // client: last close number seen
         object _lsmsgLevel;
 
         /// <summary>EndSession (Role is already Solo): what the session held on this copy goes back to the game. A client's level
@@ -53,7 +58,7 @@ namespace TwoPointCoop.Mod.Bridge
         void LevelMessageScope()
         {
             if (ReferenceEquals(_lsmsgLevel, Game.Level)) return;
-            _lsmsgPending.Clear(); _lsmsgAwaiting.Clear(); _lsmsgClosed.Clear(); _lsmsgLevel = Game.Level;
+            _lsmsgPending.Clear(); _lsmsgAwaiting.Clear(); _lsmsgClosed.Clear(); _lsmsgCloses.Clear(); _lsmsgSeen.Clear(); _lsmsgLevel = Game.Level;
         }
 
         // TH20.BTA.ShowMessage derives from a Behavior Designer type this build does not reference: reached by reflection
@@ -131,8 +136,10 @@ namespace TwoPointCoop.Mod.Bridge
             if (!ShowsImmediately(sm)) return;   // inbox messages do not hold the script
             string key = LevelMessageKey(sm); if (key == null) return;
             LevelMessageScope();
+            int n; _lsmsgCloses.TryGetValue(key, out n);
+            if (!_lsmsgClosed.Contains(key) && _lsmsgCloses.Count < 256) { n++; _lsmsgCloses[key] = n; }
             if (_lsmsgClosed.Count < 256) _lsmsgClosed.Add(key);
-            Decide(LevelMessageDomain, key, new W().S(key).ToArray());
+            Decide(LevelMessageDomain, key, new W().S(key).I(n).ToArray());
         }
 
         /// <summary>Client, from the ResponseDelegate prefix: this player closed an immediate level message. Ask the host to close it and keep
@@ -141,8 +148,10 @@ namespace TwoPointCoop.Mod.Bridge
         {
             if (!IsClient || !Active || !ShowsImmediately(sm)) return false;
             string key = LevelMessageKey(sm); if (key == null) return false;
-            if (!Gate(ActionKind.ChallengeResponse, Intercepts.Args("stage", "lsmsg", "key", key))) return false;
             LevelMessageScope();
+            int seen;
+            var args = _lsmsgSeen.TryGetValue(key, out seen) ? Intercepts.Args("stage", "lsmsg", "key", key, "seen", Inv.S(seen)) : Intercepts.Args("stage", "lsmsg", "key", key);
+            if (!Gate(ActionKind.ChallengeResponse, args)) return false;
             _lsmsgAwaiting[key] = sm;
             Log.Write("BRIDGE level message " + key + ": closed here, asked the host; the level script waits for its answer");
             return true;
@@ -158,6 +167,13 @@ namespace TwoPointCoop.Mod.Bridge
             if (key.Length == 0) { refuse = "no level message named"; return false; }
             LevelMessageScope();
             if (_lsmsgClosed.Contains(key)) return true;   // the host closed it already: its decision is on the way
+            int seen, closes;
+            if (int.TryParse(a.Get("seen"), out seen) && _lsmsgCloses.TryGetValue(key, out closes) && seen < closes)
+            {
+                // sent before the client saw the host's close number `closes`: a close of an earlier showing, not of the one open now
+                Log.Write("BRIDGE level message " + key + ": player " + a.Player + "'s close is for an earlier showing (seen " + seen + ", host closed " + closes + "): ignored");
+                return true;
+            }
             object sm;
             if (DismissLevelMessage(key, null, out sm)) { EmitLevelMessageClosed(sm); return true; }
             if (_lsmsgPending.Count < 32) _lsmsgPending.Add(key);
@@ -168,8 +184,10 @@ namespace TwoPointCoop.Mod.Bridge
         internal bool ApplyLevelMessageDecision(string domain, byte[] payload)
         {
             if (domain != LevelMessageDomain) return ApplyRoomIdDecision(domain, payload);   // src/Mod/Bridge/RoomIds.cs
-            string key = new R(payload).S();
+            var rd = new R(payload);
+            string key = rd.S();
             LevelMessageScope();
+            if (rd.More) { int n = rd.I(); if (Role != Core.Coop.Role.Host && _lsmsgSeen.Count < 256) _lsmsgSeen[key] = n; }
             object held;
             if (_lsmsgAwaiting.TryGetValue(key, out held))
             {

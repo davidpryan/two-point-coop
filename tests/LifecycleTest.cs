@@ -12,7 +12,7 @@ static class LifecycleTest
 
     public static int Run()
     {
-        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); ResyncWhileSaveNotReady(); SameLevelStream(); SaveWaitPausesOnce(); ResyncDuringJoinLoad(); }
+        try { Watch(); Clock(); Career(); LevelChange(); SameLevel(); LoadingClientGetsNewLevel(); HostSaving(); Meta(); HostLeaves(); HostLeavesLagged(); AwayJoinRefused(); SaveNotReady(); SaveNeverReady(); ResyncWhileSaveNotReady(); SameLevelStream(); SaveWaitPausesOnce(); ResyncDuringJoinLoad(); OccurrencesPerLevel(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "LIFECYCLE PASSED" : "LIFECYCLE: " + failed + " FAILED");
         return failed;
@@ -433,6 +433,26 @@ static class LifecycleTest
         w.Run(12);
         Check(w.Host.Session.Resyncs == hr0 && a.Game.Loads == loads, "a host decision during a same-level away costs no resync (host resyncs " + hr0 + " -> " + w.Host.Session.Resyncs + ")");
         Check(a.Session.Seq == w.Host.Session.Seq && a.Session.InStep, "and the client applied both (client #" + a.Session.Seq + ", host #" + w.Host.Session.Seq + ")");
+    }
+
+    // Sweep 23 G5: the host's occurrence table grew for the whole session; it now starts again with each new level
+    static void OccurrencesPerLevel()
+    {
+        var w = new SimWorld("good-wifi", 61);
+        w.Host.Game.SpawnApplicants = false;
+        var a = Join(w, "A");
+        w.Run(2);
+        var pl = System.Text.Encoding.UTF8.GetBytes("0");
+        w.Host.Session.Decide("x", "occ", -1, pl); w.Host.Session.Decide("x", "occ", -1, pl);
+        w.Run(2);
+        Check(a.Game.DecisionLog.Contains("x|occ|1"), "occurrences count up within a level");
+        ChangeLevel(w, "l-occ");
+        w.RunUntil(() => w.Host.Session.ActivePlayers.Contains(a.Session.LocalIndex) && a.Session.InStep && a.Game.Level == "l-occ", 30);
+        w.Run(2);
+        int before = a.Game.DecisionLog.Count;
+        w.Host.Session.Decide("x", "occ", -1, pl);
+        w.Run(3);
+        Check(a.Game.DecisionLog.Skip(before).Contains("x|occ|0"), "a new level counts occurrences from 0 again (" + string.Join(",", a.Game.DecisionLog.Skip(before).ToArray()) + ")");
     }
 
     // Sweep 20 R6: waiting for its new level's save, the host paused and resumed on every retry
