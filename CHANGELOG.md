@@ -8,7 +8,16 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Both mods (Steam): if Steam loses its connection to a player for a moment and throws away what it was sending, the
+  player now reconnects and gets a fresh copy of the game, instead of carrying on with missing or garbled updates.
+- Both mods (Steam): leaving or removing a player no longer cuts off the last message (the goodbye or the reason) before it is sent.
+- Hospital (Steam): Steam in offline mode no longer shows "Steam ready", and a lobby Steam refuses at once is reported at once.
+- Hospital (Steam): leaving a Steam game clears only the co-op "Join Game" entry, not the game's own Steam status text.
 - Hospital: players who join a friend's hospital keep the achievements they earn there.
+- Hospital (sandbox): sandbox settings the host changed in the menu but did not apply are no longer sent to players who join or resync.
+- Hospital (sandbox): after the host applies new sandbox settings, a player who was loading or had just resynced now gets them as soon as the host can send them, instead of missing the update.
+- Hospital (sandbox): a join whose sandbox settings will not load (most likely different game versions) now stops with a clear message instead of starting with default settings.
+- Hospital (sandbox): a joined player's refused sandbox setting changes are undone at once, so they are not saved later by "Keep playing solo".
 
 ## Hospital 0.14.71
 

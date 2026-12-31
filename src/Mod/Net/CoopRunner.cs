@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Core.Net;
 using TwoPointCoop.Mod.Bridge;
@@ -133,7 +134,7 @@ namespace TwoPointCoop.Mod.Net
                     if (!host && Game.App.IsLoading) return;
                     Begin(bridge, host);
                 }
-                if (Session != null) { Session.Update(); LanLink.PollHost(); WatchRoster(); }
+                if (Session != null) { Session.Update(); LanLink.PollHost(); WatchRoster(); SandboxResyncTick(false); }
                 if (_closeWhy != null)
                 {
                     string why = _closeWhy; bool rejected = _closeRejected;
@@ -142,6 +143,31 @@ namespace TwoPointCoop.Mod.Net
                 }
             }
             catch (Exception ex) { Log.Error("coop update", ex); _status = "error: " + ex.Message; }
+        }
+
+        // S34-B2: host, players still owed a resync for a mid-game sandbox settings change. Session.Resync refuses while the player is
+        // loading (its save still on the way), within MinResyncSeconds of its last load, or while the host's level is away; the change
+        // must still reach it, so it is retried each second until it starts or the player is gone (left, dropped).
+        readonly Dictionary<int, float> _sandboxPending = new Dictionary<int, float>();
+        float _sandboxRetryAt;
+
+        void SandboxResyncTick(bool now)
+        {
+            if (_sandboxPending.Count == 0) return;
+            var s = Session;
+            if (s == null || s.Role != CoopRole.Host) { _sandboxPending.Clear(); return; }
+            if (!now && Time.unscaledTime < _sandboxRetryAt) return;
+            _sandboxRetryAt = Time.unscaledTime + 1f;
+            var present = new HashSet<int>();
+            foreach (var p in s.Players) present.Add(p.Index);
+            foreach (int i in new List<int>(_sandboxPending.Keys))
+            {
+                if (!present.Contains(i)) { _sandboxPending.Remove(i); continue; }
+                if (!s.Resync(i)) continue;
+                float since = _sandboxPending[i];
+                _sandboxPending.Remove(i);
+                Log.Write("[coop] sandbox settings: resync of player " + i + " started" + (Time.unscaledTime - since > 0.5f ? " after " + (Time.unscaledTime - since).ToString("0.0") + " s" : ""));
+            }
         }
 
         void Begin(GameBridge bridge, bool host)
@@ -201,9 +227,9 @@ namespace TwoPointCoop.Mod.Net
             {
                 // the host's level coming and going (loading another hospital or a save, level complete, map, menu) and its saves
                 _onLeft = why => { var s = Session; if (s != null) s.HostLevelChanging(why); };
-                _onEntered = same => { var s = Session; if (s != null) s.HostLevelReady(same); };
+                _onEntered = same => { if (!same) _sandboxPending.Clear(); var s = Session; if (s != null) s.HostLevelReady(same); };   // a new level: every client loads it anyway
                 _onSaving = (on, why) => { var s = Session; if (s != null) s.HostBusy(on, why); };
-                _onSandbox = () => { var s = Session; if (s != null) foreach (int i in s.ActivePlayers) if (i != 0) s.Resync(i); };   // sandbox settings changed mid-game: the snapshot carries them
+                _onSandbox = () => { var s = Session; if (s != null) foreach (var p in s.Players) if (p.Index != 0) _sandboxPending[p.Index] = Time.unscaledTime; SandboxResyncTick(true); };   // sandbox settings changed mid-game: the snapshot carries them
                 bridge.HostLevelLeft += _onLeft; bridge.HostLevelEntered += _onEntered; bridge.HostSaving += _onSaving; bridge.SandboxChanged += _onSandbox;
             }
             else
@@ -534,7 +560,7 @@ namespace TwoPointCoop.Mod.Net
             if (_onEntered != null) bridge.HostLevelEntered -= _onEntered;
             if (_onSaving != null) bridge.HostSaving -= _onSaving;
             if (_onSandbox != null) bridge.SandboxChanged -= _onSandbox;
-            _onLeft = null; _onEntered = null; _onSaving = null; _onSandbox = null;
+            _onLeft = null; _onEntered = null; _onSaving = null; _onSandbox = null; _sandboxPending.Clear();
                 try { bridge.EndSession(why); } catch (Exception ex) { Log.Error("coop end session", ex); }
             }
             _resync = null;

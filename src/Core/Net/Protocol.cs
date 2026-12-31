@@ -158,7 +158,8 @@ namespace TwoPointCoop.Core.Net
     {
         /// <summary>2: compact entity frames (EntityWire, quantised deltas), the snapshot may travel deflated (join.info "z"). A protocol 1 peer is refused with the usual version text.</summary>
         /// <summary>3: lobby passwords (Challenge, a Hello's "pw" join fact).</summary>
-        public const int Version = 3;
+        /// <summary>4: Steam P2P packets carry a per-peer sequence number (P2PTransport.HeaderBytes 9, S34-N1), so a protocol 3 joiner is refused at the lobby.</summary>
+        public const int Version = 4;
 
         // Issue #50 / #121: the words for a refused join, shared by the host's answer to a Hello (Session) and the
         // joiner's own reading of the Steam lobby (P2PTransport), so both say the same thing.

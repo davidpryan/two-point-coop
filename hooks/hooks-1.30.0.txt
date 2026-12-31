@@ -237,6 +237,7 @@ H	Life_ForeclosureLetter	TH20.HospitalFailState.IssueForeclosureLetter()	nonpubl
 H	Life_QuickSaveDeferred	TH20.App.QuickSaveDeferred()	public	instance
 H	Life_QuickSaveInstantly	TH20.App.QuickSaveInstantly()	public	instance
 H	Life_SandboxApplied	TH20.SandboxMenu.ApplyAndSaveSettings()	nonpublic	instance
+H	Life_SandboxSettingsApply	TH20.SandboxSettings.Apply(TH20.Level;System.Boolean)	public	instance
 H	Life_SaveAs	TH20.App.Save(System.String)	public	instance
 H	Life_UpdateTimeScale	TH20.GameTime.UpdateTimeScale()	nonpublic	instance
 H	Hook_MainScriptUpdate	TH20.MainScript.Update()	nonpublic	instance

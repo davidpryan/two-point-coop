@@ -51,6 +51,17 @@ namespace TwoPointCoop.Core.Net
     }
 
     /// <summary>
+    /// Optional, next to IP2PBackend (S34-N1): peers whose Steam session failed (P2PSessionConnectFail). Steam throws away
+    /// what it still held for that peer and the next send opens a new session without a word, so the transport drops the
+    /// peer (its copy reconnects and gets a fresh save) instead of carrying on across the hole.
+    /// </summary>
+    public interface IP2PSessionErrors
+    {
+        /// <summary>The next failed session since the last call: false when none. error is Steam's EP2PSessionError.</summary>
+        bool TryTakeSessionError(out ulong user, out int error);
+    }
+
+    /// <summary>
     /// Transport over a Steam lobby: the host opens a friends-only lobby, friends join it, and messages
     /// travel through Steam's relay, so nobody types addresses or forwards ports.
     /// Created, polled and disposed on the game thread.
@@ -77,6 +88,19 @@ namespace TwoPointCoop.Core.Net
         public int SnapshotsDropped { get; private set; }
         double _trimSaidAt = -1000;
         const byte KConnect = 0, KAccept = 1, KData = 2, KPart = 3, KLast = 4, KBye = 5, KPing = 6, KBulkPart = 7, KBulkLast = 8;
+        /// <summary>
+        /// Every packet: kind (1 byte), the joiner's run (4), the sender's sequence number for this peer (4). S34-N1: Steam's
+        /// reliable order holds only within one Steam session; when a session fails, Steam throws away what it held and the
+        /// next send opens a new one without a word. The sequence shows such a hole (a message torn across it, or lost
+        /// orders), and the peer is dropped so its copy reconnects with a fresh save. Connect and Accept carry 0, unchecked.
+        /// </summary>
+        public const int HeaderBytes = 9;
+        /// <summary>S34-N2: longest wait for Steam to send what it holds for a peer before its session is closed.</summary>
+        public const double CloseDrainSeconds = 2;
+        /// <summary>S34-N2: the wait when the backend cannot say how much it still holds.</summary>
+        public const double CloseBlindSeconds = 1;
+        /// <summary>S34-N1: peers dropped because their packets showed a hole or Steam said their session failed.</summary>
+        public int SessionBreaks { get; private set; }
         const double HousekeepingSeconds = 2, PingSeconds = 1, ConnectTimeoutSeconds = 30;
         /// <summary>Long, because a player sitting in a loading screen sends nothing for a while.</summary>
         // Longer than the longest loading screen seen (150 s for a window in the background on a Mac): a game that
@@ -97,6 +121,7 @@ namespace TwoPointCoop.Core.Net
             public long BulkInSteam;                                          // #332: bulk payload handed to Steam and maybe still in its queue
             public long HandedSinceBulk;                                      // #332: packet bytes handed to Steam after the last bulk piece
             public MemoryStream Partial, BulkPartial;
+            public uint SendSeq, RecvSeq;                                     // S34-N1: next number to stamp / to expect
         }
 
         readonly IP2PBackend _steam;
@@ -261,15 +286,18 @@ namespace TwoPointCoop.Core.Net
         {
             if (_disposed) return;
             _steam.Pump();
+            PumpClosings();
             double now = Now;
 
             if (_waitingForLobby) { CheckLobby(now); if (_waitingForLobby || _disposed) return; }
             if (!_isHost && _host == 0) return;   // a joiner refused at the lobby (issue #121): nothing is read, accepted or sent
 
+            TakeSessionErrors();
+
             ulong from;
             byte[] packet;
             while (!_disposed && _steam.TryRead(out from, out packet))
-                if (packet != null && packet.Length >= 5) Receive(from, packet, now);
+                if (packet != null && packet.Length >= HeaderBytes) Receive(from, packet, now);
 
             if (now >= _nextHousekeeping) { _nextHousekeeping = now + HousekeepingSeconds; Housekeeping(now); }
 
@@ -293,7 +321,7 @@ namespace TwoPointCoop.Core.Net
         /// <summary>Priority packets first; bulk pieces only once none is waiting, and only as fast as Steam takes them.</summary>
         void SendQueued(Peer p, double now)
         {
-            while (p.Outbox.Count > 0 && _steam.Send(p.Id, p.Outbox.Peek())) { int n = p.Outbox.Dequeue().Length; p.OutboxBytes -= n; p.HandedSinceBulk += n; }
+            while (p.Outbox.Count > 0 && Hand(p, p.Outbox.Peek())) { int n = p.Outbox.Dequeue().Length; p.OutboxBytes -= n; p.HandedSinceBulk += n; }
             if (p.Outbox.Count > 0) return;
             var info = _steam as IP2PQueueInfo;
             int sent = 0;
@@ -305,11 +333,11 @@ namespace TwoPointCoop.Core.Net
                 if (queued >= BulkInSteamBytes && (sent > 0 || now - p.BulkSentAt < BulkStallSeconds)) break;
                 if (sent >= (queued >= 0 ? 4 * BulkBytesPerPoll : BulkBytesPerPoll)) break;
                 byte[] piece = p.BulkOutbox.Peek();
-                if (!_steam.Send(p.Id, piece)) break;
+                if (!Hand(p, piece)) break;
                 p.BulkOutbox.Dequeue();
                 p.BulkSentAt = now;
-                p.BulkBytes -= piece.Length - 5;
-                p.BulkInSteam += piece.Length - 5;
+                p.BulkBytes -= piece.Length - HeaderBytes;
+                p.BulkInSteam += piece.Length - HeaderBytes;
                 p.HandedSinceBulk = 0;
                 sent += piece.Length;
             }
@@ -385,7 +413,7 @@ namespace TwoPointCoop.Core.Net
                     return;
                 }
                 _host = owner;
-                _steam.Accept(_host);
+                AcceptUser(_host);
                 _startedAt = now;
                 _events.Enqueue(new NetEvent { Kind = NetEventKind.Info, Text = "In the Steam lobby, contacting the host..." });
             }
@@ -406,13 +434,13 @@ namespace TwoPointCoop.Core.Net
                 }
                 _outOfLobbyRounds = 0;
                 // Accept by polling: only lobby members may talk to the host.
-                foreach (ulong m in members) if (m != _steam.MyId) _steam.Accept(m);
+                foreach (ulong m in members) if (m != _steam.MyId) AcceptUser(m);
                 foreach (Peer p in _peers.Values.ToList())
                     if (!members.Contains(p.Id) || now - p.LastHeard > SilentPeerSeconds) Drop(p, true);
             }
             else
             {
-                _steam.Accept(_host);
+                AcceptUser(_host);
                 Peer host;
                 if (_peers.TryGetValue(_host, out host) && (!members.Contains(_host) || now - host.LastHeard > SilentPeerSeconds)) Drop(host, true);
             }
@@ -451,6 +479,8 @@ namespace TwoPointCoop.Core.Net
                 if (kind == KConnect)
                 {
                     if (peer != null && peer.Run != run) { Drop(peer, true); peer = null; }   // same account, restarted game
+                    // S34-N1: the same run knocks again only after it dropped this host (its numbering starts over): so do we.
+                    else if (peer != null && peer.RecvSeq != 0) { Drop(peer, true); peer = null; }
                     if (peer == null)
                     {
                         if (_peers.Count >= MaxPlayers || !_steam.LobbyMembers(_lobby).Contains(from)) return;
@@ -474,15 +504,22 @@ namespace TwoPointCoop.Core.Net
             }
 
             peer.LastHeard = now;
+            uint seq = BitConverter.ToUInt32(packet, 5);
+            if (seq != peer.RecvSeq)
+            {
+                Break(peer, "packet " + seq + " came when " + peer.RecvSeq + " was due (Steam lost a session and what it held)");
+                return;
+            }
+            unchecked { peer.RecvSeq++; }
             switch (kind)
             {
                 case KData:
-                    Deliver(peer, packet, 5, packet.Length - 5);
+                    Deliver(peer, packet, HeaderBytes, packet.Length - HeaderBytes);
                     break;
                 case KPart:
                 case KLast:
                     if (peer.Partial == null) peer.Partial = new MemoryStream();
-                    peer.Partial.Write(packet, 5, packet.Length - 5);
+                    peer.Partial.Write(packet, HeaderBytes, packet.Length - HeaderBytes);
                     if (peer.Partial.Length > Protocol.MaxMessageBytes) { Drop(peer, true); return; }
                     if (kind == KLast)
                     {
@@ -494,7 +531,7 @@ namespace TwoPointCoop.Core.Net
                 case KBulkPart:
                 case KBulkLast:
                     if (peer.BulkPartial == null) peer.BulkPartial = new MemoryStream();
-                    peer.BulkPartial.Write(packet, 5, packet.Length - 5);
+                    peer.BulkPartial.Write(packet, HeaderBytes, packet.Length - HeaderBytes);
                     if (peer.BulkPartial.Length > Protocol.MaxMessageBytes) { Drop(peer, true); return; }
                     if (kind == KBulkLast)
                     {
@@ -519,6 +556,7 @@ namespace TwoPointCoop.Core.Net
 
         Peer Register(ulong id, uint run, double now)
         {
+            CancelClose(_steam, id);
             var p = new Peer { Id = id, Conn = ++_nextConn, Run = run, LastHeard = now };
             _peers[id] = p;
             _byConn[p.Conn] = p;
@@ -530,18 +568,30 @@ namespace TwoPointCoop.Core.Net
         {
             if (!_peers.Remove(p.Id)) return;
             _byConn.Remove(p.Conn);
-            _steam.Close(p.Id);
+            CloseWhenSent(p.Id);
             if (!_isHost) _connected = false;
             if (notify && !_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Disconnected, ConnId = p.Conn });
         }
 
         static byte[] Frame(byte kind, uint run, byte[] payload, int offset, int length)
         {
-            var packet = new byte[length + 5];
+            var packet = new byte[length + HeaderBytes];
             packet[0] = kind;
             Buffer.BlockCopy(BitConverter.GetBytes(run), 0, packet, 1, 4);
-            if (length > 0) Buffer.BlockCopy(payload, offset, packet, 5, length);
+            if (length > 0) Buffer.BlockCopy(payload, offset, packet, HeaderBytes, length);
             return packet;
+        }
+
+        /// <summary>
+        /// S34-N1: hands one packet to Steam, stamped with the peer's next sequence number. The number is used up only when
+        /// Steam takes the packet, so the numbers follow the order Steam got them in (priority, bulk and control mixed).
+        /// </summary>
+        bool Hand(Peer p, byte[] packet)
+        {
+            Buffer.BlockCopy(BitConverter.GetBytes(p.SendSeq), 0, packet, 5, 4);
+            if (!_steam.Send(p.Id, packet)) return false;
+            unchecked { p.SendSeq++; }
+            return true;
         }
 
         /// <summary>Control packets are small and repeated, so a failed send is simply dropped.</summary>
@@ -549,8 +599,83 @@ namespace TwoPointCoop.Core.Net
         {
             byte[] packet = Frame(kind, run, payload, 0, payload == null ? 0 : payload.Length);
             Peer p;
-            if (_steam.Send(to, packet) && _peers.TryGetValue(to, out p)) p.HandedSinceBulk += packet.Length;   // #332
+            if (kind == KConnect || kind == KAccept || !_peers.TryGetValue(to, out p)) { _steam.Send(to, packet); return; }   // unnumbered
+            if (Hand(p, packet)) p.HandedSinceBulk += packet.Length;   // #332
         }
+
+        /// <summary>
+        /// S34-N1: this peer's stream has a hole (or Steam said its session failed). A bye (it opens a new session and tells
+        /// the other side to drop too, which then reconnects: a transport bye is not the session's goodbye), then drop.
+        /// </summary>
+        void Break(Peer p, string why)
+        {
+            SessionBreaks++;
+            Note("Co-op: connection " + p.Conn + " dropped: " + why + "; the player's copy reconnects and loads a fresh save");
+            p.Outbox.Clear(); p.OutboxBytes = 0; p.BulkOutbox.Clear(); p.BulkBytes = 0;
+            Raw(p.Id, KBye, p.Run, null);
+            Drop(p, true);
+        }
+
+        void TakeSessionErrors()
+        {
+            var errors = _steam as IP2PSessionErrors;
+            if (errors == null) return;
+            ulong user; int error;
+            for (int guard = 0; guard < 64 && errors.TryTakeSessionError(out user, out error); guard++)
+            {
+                Peer p;
+                if (!_peers.TryGetValue(user, out p)) continue;
+                Break(p, "Steam's session with it failed (P2PSessionConnectFail, error " + error + ")");
+                if (_disposed) return;
+            }
+        }
+
+        // ---------------------------------------------------------------- closing sessions (S34-N2)
+        // Closing a Steam session throws away what Steam still holds for that user (a Reject, the session's goodbye, the
+        // transport's bye), so a close waits until Steam has sent it, CloseDrainSeconds at most. Kept for the process, not
+        // the transport: a disposed transport is no longer polled, so any live transport's Poll (or the Steam link's Tick,
+        // through PumpClosings) finishes them. A user accepted again before then keeps its session.
+        sealed class Closing { public IP2PBackend Steam; public ulong User; public Func<double> Clock; public double Started; }
+        static readonly List<Closing> _closings = new List<Closing>();
+
+        void CloseWhenSent(ulong user)
+        {
+            Func<double> clock = _now ?? (() => _clock.Elapsed.TotalSeconds);
+            lock (_closings)
+            {
+                _closings.RemoveAll(c => c.Steam == _steam && c.User == user);
+                _closings.Add(new Closing { Steam = _steam, User = user, Clock = clock, Started = clock() });
+            }
+        }
+
+        void AcceptUser(ulong user) { CancelClose(_steam, user); _steam.Accept(user); }
+
+        static void CancelClose(IP2PBackend steam, ulong user) { lock (_closings) _closings.RemoveAll(c => c.Steam == steam && c.User == user); }
+
+        /// <summary>Closes the Steam sessions whose last packets have left (or that waited long enough). Call about once a frame.</summary>
+        public static void PumpClosings()
+        {
+            List<Closing> due = null;
+            lock (_closings)
+            {
+                for (int i = _closings.Count - 1; i >= 0; i--)
+                {
+                    Closing c = _closings[i];
+                    double waited = c.Clock() - c.Started;
+                    var info = c.Steam as IP2PQueueInfo;
+                    int queued = -1;
+                    if (info != null) { try { queued = info.BytesQueuedForSend(c.User); } catch (Exception) { info = null; } }
+                    bool done = info != null ? queued <= 0 || waited >= CloseDrainSeconds : waited >= CloseBlindSeconds;
+                    if (!done) continue;
+                    (due ?? (due = new List<Closing>())).Add(c);
+                    _closings.RemoveAt(i);
+                }
+            }
+            if (due != null) foreach (Closing c in due) { try { c.Steam.Close(c.User); } catch (Exception) { } }
+        }
+
+        /// <summary>Tests: sessions waiting to be closed for this backend.</summary>
+        public static int ClosingCount(IP2PBackend steam) { lock (_closings) return _closings.Count(c => c.Steam == steam); }
 
         public void Send(int connId, byte[] payload)
         {
@@ -605,7 +730,7 @@ namespace TwoPointCoop.Core.Net
             }
         }
 
-        static bool IsSnapshotPacket(byte[] packet) { return packet.Length > 5 && packet[0] == KData && packet[5] == (byte)MsgType.Snapshot; }
+        static bool IsSnapshotPacket(byte[] packet) { return packet.Length > HeaderBytes && packet[0] == KData && packet[HeaderBytes] == (byte)MsgType.Snapshot; }
 
         void Note(string text) { if (!_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Note, Text = text }); }
 
@@ -671,7 +796,7 @@ namespace TwoPointCoop.Core.Net
         /// <summary>Hands the queued priority packets to Steam now, as far as it takes them (Steam sends them in order, ahead of a bye).</summary>
         void FlushOutbox(Peer p)
         {
-            while (p.Outbox.Count > 0 && _steam.Send(p.Id, p.Outbox.Peek())) { int n = p.Outbox.Dequeue().Length; p.OutboxBytes -= n; }
+            while (p.Outbox.Count > 0 && Hand(p, p.Outbox.Peek())) { int n = p.Outbox.Dequeue().Length; p.OutboxBytes -= n; }
         }
 
         public void Disconnect(int connId)
@@ -689,7 +814,8 @@ namespace TwoPointCoop.Core.Net
             _disposed = true;
             // What the session queued last (its goodbye: "the host left", or a client's "left") goes to Steam before the transport's
             // own bye; it was thrown away with the queue, so the other side saw a lost connection and tried to reconnect.
-            foreach (Peer p in _peers.Values.ToList()) { FlushOutbox(p); Raw(p.Id, KBye, p.Run, null); _steam.Close(p.Id); }
+            // S34-N2: the sessions close once Steam has sent all that (PumpClosings), not at once, which threw it away.
+            foreach (Peer p in _peers.Values.ToList()) { FlushOutbox(p); Raw(p.Id, KBye, p.Run, null); CloseWhenSent(p.Id); }
             _peers.Clear();
             _byConn.Clear();
             if (_lobby != 0) _steam.LeaveLobby(_lobby);

@@ -59,6 +59,7 @@ namespace TwoPointCoop.Core.Net
             if (_dead) return;
             try
             {
+                if (_ready) P2PTransport.PumpClosings();   // S34-N2: sessions of a disposed transport close once Steam sent its last packets
                 if (!_ready)
                 {
                     if (now < _nextTry) return;

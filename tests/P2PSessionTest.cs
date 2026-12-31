@@ -18,7 +18,7 @@ static class P2PSessionTest
         var sw = Stopwatch.StartNew();
         try
         {
-            FourPlayers(); HostStopsHosting(); ClientLeaves(); HostRemovesPlayer(); CrashAndRejoin(); SlowUpload(); HostLosesLobby(); HostRestarts();
+            FourPlayers(); HostStopsHosting(); ClientLeaves(); HostRemovesPlayer(); CrashAndRejoin(); SessionLost(); SlowUpload(); HostLosesLobby(); HostRestarts();
             int n; if (!int.TryParse(Environment.GetEnvironmentVariable("COOP_P2P_SEEDS"), out n) || n <= 0) n = 6;
             int from = TestSeeds.From("COOP_P2P_FROM");
             for (int s = from; s < from + n; s++) Fuzz(s);
@@ -235,6 +235,31 @@ static class P2PSessionTest
         bool back = w.RunUntil(() => w.Active(a2) && w.Host.Session.ActivePlayers.Count == 2, 30);
         Check(back && a2.Session.LocalIndex == index, "they rejoin with their game restarted and get their slot back (" + a2.Session.LocalIndex + ")");
         Check(w.Settle() == "" && a2.Game.Rooms.Count == 2 && a2.Game.Staff.Count == 1, "and see what happened while they were away");
+    }
+
+    /// <summary>
+    /// S34-N1: Steam's session to a player fails mid-game and throws away what it held (orders, part of a snapshot), with no
+    /// callback. The numbering shows the hole: the player is dropped without a goodbye, rejoins and agrees with the host.
+    /// </summary>
+    static void SessionLost()
+    {
+        var w = new World(5);
+        var a = w.Join("A", "ka"); var b = w.Join("B", "kb");
+        w.RunUntil(() => w.Active(a) && w.Active(b), 30);
+        w.Net.BytesPerSecond = 40 * 1024;   // so something is still queued when the session goes
+        w.Host.Game.Local(Act(ActionKind.HireStaff, "kind", "nurse"));
+        w.Host.Game.Local(Act(ActionKind.BuildRoom, "kind", "gp"));
+        w.Step();
+        w.Host.Steam.LoseSession(a.Steam.MyId, false);
+        w.Net.BytesPerSecond = 0;
+        bool dropped = w.RunUntil(() => a.Session.State == ClientState.Closed, 20);
+        Check(dropped && !a.Session.HostSaidBye, "a lost Steam session ends the player's session without a goodbye, so it reconnects (" + a.Session.State + ", lost " + w.Host.Steam.Lost + " packets)");
+        Check(w.Active(b), "the other player plays on");
+        w.Clients.Remove(a); a.Gone = true;
+        var a2 = w.Join("A", "ka");
+        bool back = w.RunUntil(() => w.Active(a2) && w.Host.Session.ActivePlayers.Count == 2, 30);
+        string d = w.Settle();
+        Check(back && d == "" && a2.Game.Staff.Count == w.Host.Game.Staff.Count && a2.Game.Rooms.Count == w.Host.Game.Rooms.Count && a2.Game.Loads == 1, "they rejoin with a fresh save and agree with the host (" + back + ", " + d + ", staff " + a2.Game.Staff.Count + "/" + w.Host.Game.Staff.Count + ", rooms " + a2.Game.Rooms.Count + "/" + w.Host.Game.Rooms.Count + ", active " + w.Host.Session.ActivePlayers.Count + ")");
     }
 
     static void SlowUpload()

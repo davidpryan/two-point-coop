@@ -52,7 +52,7 @@ sealed class FakeSteamNet
     }
 }
 
-sealed class FakeSteam : IP2PBackend, IP2PQueueInfo
+sealed class FakeSteam : IP2PBackend, IP2PQueueInfo, IP2PSessionErrors
 {
     readonly FakeSteamNet _net;
     public readonly string Name;
@@ -143,7 +143,27 @@ sealed class FakeSteam : IP2PBackend, IP2PQueueInfo
     }
 
     public void Accept(ulong user) { _accepted.Add(user); }
-    public void Close(ulong user) { _accepted.Remove(user); }
+    /// <summary>As CloseP2PSessionWithUser: what Steam still holds for that user is thrown away (S34-N2).</summary>
+    public void Close(ulong user) { _accepted.Remove(user); Closes++; Queue<byte[]> q; if (_out.TryGetValue(user, out q)) { Lost += q.Count; q.Clear(); _outBytes[user] = 0; } }
+    public int Closes, Lost;
+
+    /// <summary>
+    /// S34-N1: Steam's session with a user fails (P2PSessionConnectFail): what it held for them is thrown away, and the next
+    /// send opens a new session without a word. report: Steam's callback reaches the backend (IP2PSessionErrors).
+    /// </summary>
+    public void LoseSession(ulong user, bool report)
+    {
+        Queue<byte[]> q; if (_out.TryGetValue(user, out q)) { Lost += q.Count; q.Clear(); _outBytes[user] = 0; }
+        if (report) _sessionErrors.Enqueue(user);
+    }
+    readonly Queue<ulong> _sessionErrors = new Queue<ulong>();
+    public bool TryTakeSessionError(out ulong user, out int error)
+    {
+        error = 0; user = 0;
+        if (_sessionErrors.Count == 0) return false;
+        user = _sessionErrors.Dequeue(); error = 4;   // k_EP2PSessionErrorTimeout
+        return true;
+    }
     public void SetJoinable(ulong lobby) { }
     public void OpenInviteDialog(ulong lobby) { }
     public List<KeyValuePair<ulong, string>> OnlineFriends() { return new List<KeyValuePair<ulong, string>>(); }
