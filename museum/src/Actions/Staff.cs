@@ -40,6 +40,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("staff.reject", Sys.H(ApplyReject));
             ActionRegistry.OnOp("staff.advert", Sys.H(ApplyAdvert));
             ActionRegistry.On(ActionKind.FireStaff, Sys.H(ApplyFire));
+            Sys.OnTick(WatchSession);
             ActionRegistry.On(ActionKind.SetSalary, Sys.H(ApplySalary));
             ActionRegistry.OnOp("staff.payrise", Sys.H(ApplyPayrise));
             ActionRegistry.On(ActionKind.TrainStaff, Sys.H(ApplyTrain));
@@ -784,6 +785,17 @@ namespace TpmCoop
         /// since AM2): a second Staff/Fire on someone already leaving seems to undo the first [guess]. The second is refused as
         /// "already leaving" (CoopText.IsSilentRefusal: no toast) and skipped in replays.</summary>
         static readonly HashSet<long> _fired = new HashSet<long>();
+
+        // Batch 29b: a new CoopSession (Runner.Start makes one per session) on the level that is already up loads nothing, so
+        // ResetHires (level load) does not run; the fired marks of the last session would refuse fires of those ids now.
+        static object _session;
+        static void WatchSession()
+        {
+            var s = Runner.Session;
+            if (ReferenceEquals(s, _session)) return;
+            _session = s;
+            if (s != null && _fired.Count > 0) { CoopPlugin.Say("[coop] new session: " + _fired.Count + " fired-staff marks cleared"); _fired.Clear(); }
+        }
 
         internal static void MarkFired(long hostId) { if (hostId != 0) _fired.Add(hostId); }
         internal static bool IsFired(long hostId) { return _fired.Contains(hostId); }

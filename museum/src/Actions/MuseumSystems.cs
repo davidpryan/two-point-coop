@@ -147,7 +147,7 @@ namespace TpmCoop
         static float _extraAt = -1000f;
 
         /// <summary>Level load: the cached values are the old level's (read again on the next host state).</summary>
-        internal static void ResetCache() { _extra.Clear(); _extraAt = -1000f; }
+        internal static void ResetCache() { _extra.Clear(); _extraAt = -1000f; _lastSal = null; _lastSalAt = -1000f; }
 
         public static void ReadExtra(Dictionary<string, string> x)
         {
@@ -195,10 +195,17 @@ namespace TpmCoop
         }
 
         static int _salFixes;
+        // Last applied payload: an unchanged one is skipped (4 host states a second), but still re-applied every 2 s, so a
+        // local salary change (career rules, rank) or a staff member whose id maps later is still put back to the host's value.
+        static string _lastSal;
+        static float _lastSalAt = -1000f;
 
         static void ApplySalaries(string v)
         {
             if (string.IsNullOrEmpty(v)) return;
+            float now = Sys.Now;
+            if (v == _lastSal && now - _lastSalAt < 2f && now >= _lastSalAt) return;
+            _lastSal = v; _lastSalAt = now;
             foreach (var part in v.Split(' '))
             {
                 int c = part.IndexOf(':');

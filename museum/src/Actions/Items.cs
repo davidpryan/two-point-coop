@@ -120,13 +120,10 @@ namespace TpmCoop
             if (release) BuildLogic.ReleaseAnimal(it, true, false, false, true);
             else BuildLogic.SellItem(it, true, false, false, true);
             if (SoldGone(it)) return true;
-            // The outer call may only have opened a confirmation prompt [guess: SellGate's postfix allows for one]. The
-            // Execute methods are the ones that do the sale (run AC: SellBuilding -> ExecuteSellItem), so finish it with them
-            // rather than broadcast a sale this copy has not done.
-            CoopPlugin.Say("[coop] sell apply: item " + a.Get("item") + " still placed after " + (release ? "ReleaseAnimal" : "SellItem") + "; running the Execute call");
-            if (release) BuildLogic.ExecuteReleaseAnimal(it, true, false, false, true);
-            else BuildLogic.ExecuteSellItem(it, true, false, false, true);
-            if (SoldGone(it)) return true;
+            // Batch 29b [asm]: SellItem is only a class-init check and a tail call to ExecuteSellItem with the same arguments;
+            // ReleaseAnimal raises one GameEvent and then tail-calls ExecuteReleaseAnimal the same way. Neither opens a prompt,
+            // so there is nothing to close, and the batch 27a second Execute call only ran the same sale again (a double pay if
+            // the item left the world late). It is gone: a sale that did not happen is refused (host) or logged (replay).
             if (replay) { CoopPlugin.Say("[coop] sell replay: item " + a.Get("item") + " is still placed here"); return true; }
             refuse = "the sale did not go through on the host"; return false;
         }
@@ -280,7 +277,7 @@ namespace TpmCoop
         }
     }
 
-    /// <summary>Shared by SellItem/ExecuteSellItem and ReleaseAnimal/ExecuteReleaseAnimal. The game may show a prompt in the
+    /// <summary>Shared by SellItem/ExecuteSellItem and ReleaseAnimal/ExecuteReleaseAnimal (batch 29b [asm]: each outer call tail-calls its Execute one). The game may show a prompt in the
     /// outer method and run the Execute one from its callback, or call one inside the other [guess: no IL bodies], so: only
     /// the outermost call counts, the client gates it, and the host reports only once the item really left the world.</summary>
     internal static class SellGate
