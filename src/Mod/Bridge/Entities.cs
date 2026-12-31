@@ -385,6 +385,9 @@ namespace TwoPointCoop.Mod.Bridge
                         // here is left alone; a snap twice a second fought it (S29-P2). It is snapped again once it is back in the corridor.
                         var pt = c as Patient;
                         if (pt != null && KeepLocalWalk(pt, pos, e.Props)) { held++; continue; }
+                        // a staff member on a break, at a need, in an interaction or inside a room on either copy: the same (S31-A1)
+                        var st = c as Staff;
+                        if (st != null && KeepLocalStaff(st, pos, e.Props)) { held++; continue; }
                         // a character being torn down (despawn, walking out) has no transform left: skip it, not the rest of the list
                         // (PC run 0.14.27 coop-suite: one NullReferenceException in set_Position ended the whole apply)
                         try { if ((c.Position - pos).sqrMagnitude > 16f) { c.Position = pos; snapped++; } }
@@ -426,7 +429,7 @@ namespace TwoPointCoop.Mod.Bridge
                 float t = Time.realtimeSinceStartup;
                 if (created > 0 || t >= _snapLogAt)
                 {
-                    Log.Write("BRIDGE ApplyEntities snapped=" + snapped + " created=" + created + " missing=" + missing + " not snapped (leaving or in a room)=" + held + " (" + _snapFrames + " frame(s), " + _snapTotal + " snapped since the last line)");
+                    Log.Write("BRIDGE ApplyEntities snapped=" + snapped + " created=" + created + " missing=" + missing + " not snapped (leaving, busy or in a room)=" + held + " (" + _snapFrames + " frame(s), " + _snapTotal + " snapped since the last line)");
                     _snapFrames = 0; _snapTotal = 0; _snapLogAt = t + 10f;
                 }
             }

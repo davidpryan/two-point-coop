@@ -419,6 +419,27 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>Client replay of a VIP visit's end (S31-B1): ChallengeVIP.OnChallengeFinished re-derives success from this copy's own
+    /// CalculateChallengeScore (its VIP's appraisal, or 0 once its VIP has left) and fires OnChallengeVIPCompleted with that result
+    /// (VIP-satisfied counter, "sub-goal complete") before Bridge_SimChallengeResult puts the host's result back in the base call. During
+    /// the host's "chend" replay of this challenge the score is the host's (the reward score "chend" carries, S28-C1).</summary>
+    [HarmonyPatch] static class Bridge_SimVipScore
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(ChallengeVIP), "CalculateChallengeScore"); }
+        static bool Prefix(ChallengeVIP __instance, ref int __result)
+        {
+            try
+            {
+                var h = GameBridge.HostChallengeScore;
+                if (!h.HasValue || !GameBridge.Applying || !ReferenceEquals(__instance, GameBridge.HostChallengeEnding)) return true;
+                __result = h.Value;
+                Log.Write("BRIDGE sim: VIP challenge score " + h.Value + " (host's) used in this end's replay");
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimVipScore", ex); return true; }
+        }
+    }
+
     /// <summary>Award results (yearly review, awards tab): a client uses the host's results for this year once they arrived.</summary>
     [HarmonyPatch] static class Bridge_SimDidWinAward
     {
