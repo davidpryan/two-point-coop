@@ -17,6 +17,13 @@ namespace TwoPointCoop.Mod.Bridge
         /// object AFTER Apply returns.</summary>
         public bool Apply(PlayerAction action, bool replay, out string refuse)
         {
+            int fb = FrameBudget.Enter(FrameBudget.S.Apply);   // S35-F1
+            try { if (action != null) FrameBudget.NoteAction(action.Kind); return ApplyTimedBody(action, replay, out refuse); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        bool ApplyTimedBody(PlayerAction action, bool replay, out string refuse)
+        {
             refuse = null;
             if (action == null) { refuse = "null action"; return false; }
             if (!InLevel) { refuse = "not in a level"; return false; }

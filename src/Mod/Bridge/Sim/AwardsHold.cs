@@ -97,6 +97,6 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_SimAwardsHoldTick
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
-        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) b.AwardsHoldTick(); } catch (Exception) { } }
+        static void Postfix() { int fb = FrameBudget.Enter(FrameBudget.S.Sim); try { var b = GameBridge.Instance; if (b != null) b.AwardsHoldTick(); } catch (Exception) { } finally { FrameBudget.Exit(fb); } }
     }
 }

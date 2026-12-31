@@ -34,6 +34,7 @@ namespace TwoPointCoop.Mod
         public static readonly List<string> Errors = new List<string>(); public static string FilePath = "ui-check.log";
         public static void Write(string s) { } public static void Error(string where, Exception ex) { Errors.Add(where + ": " + ex); }
     }
+    public static class FrameBudget { public enum S { Game, Ui } public static int Enter(S s) { return 0; } public static void Exit(int t) { } }
     public sealed class FakeCursor { public Vector3 WorldPosition; }
     public sealed class FakeApp { public bool IsLoading; }
     public static class Game

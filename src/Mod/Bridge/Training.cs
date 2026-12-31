@@ -278,6 +278,6 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_TrainingHeldTick
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
-        static void Postfix() { try { TrainingDrops.Tick(); } catch (Exception ex) { Log.Error("Bridge_TrainingHeldTick", ex); } }
+        static void Postfix() { int fb = FrameBudget.Enter(FrameBudget.S.Sim); try { TrainingDrops.Tick(); } catch (Exception ex) { Log.Error("Bridge_TrainingHeldTick", ex); } finally { FrameBudget.Exit(fb); } }
     }
 }

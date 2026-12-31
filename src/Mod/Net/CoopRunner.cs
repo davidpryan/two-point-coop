@@ -102,24 +102,29 @@ namespace TwoPointCoop.Mod.Net
         {
             string apply = GameBridge.ApplyMaxSummary();   // S33-1
             if (Cost.Frames > 600) Log.Write("[coop] cost: " + Cost + "; " + CoopUi.Cost + (apply.Length > 0 ? "; " + apply : ""));
+            string worst = FrameBudget.PeriodSummary();   // S35-F1: the slowest frame in a level since the last cost line, by section
+            if (worst.Length > 0) Log.Write("[coop] " + worst);
             Cost.Reset(); CoopUi.Cost.Reset(); _nextCost = Time.unscaledTime + 300f;
         }
 
         void Update()
         {
             Cost.Begin(Time.frameCount);
-            try { Tick(); } finally { Cost.End(); }
+            int fb = FrameBudget.Enter(FrameBudget.S.Session);   // S35-F1: the session's own time (core, transport) is what the bridge calls leave
+            try { Tick(); } finally { FrameBudget.Exit(fb); Cost.End(); }
             if (Session != null && Time.unscaledTime >= _nextCost) LogCost();
         }
 
         void Tick()
         {
-            Log.Flush();   // probe.log once a frame (S33-7: no AutoFlush); UMM lines written off the main thread (UPnP)
+            int fl = FrameBudget.Enter(FrameBudget.S.Log);
+            try { Log.Flush(); } finally { FrameBudget.Exit(fl); }   // probe.log once a frame (S33-7: no AutoFlush); UMM lines written off the main thread (UPnP)
             try
             {
                 var bridge = GameBridge.Instance;
                 if (bridge == null || Game.App == null) return;
-                SteamLink.Tick(Time.unscaledTime);
+                int fn = FrameBudget.Enter(FrameBudget.S.Net);
+                try { SteamLink.Tick(Time.unscaledTime); } finally { FrameBudget.Exit(fn); }
                 RestoreWaiting();
                 foreach (var e in _timeFold.Due(Time.realtimeSinceStartup)) CoopUi.Activity(e.Player, e.Name, e.Text);
                 TakeSteamInvite();   // every tick: an invite accepted mid-session is dropped now, not held and used later (S27-J5)
@@ -134,7 +139,13 @@ namespace TwoPointCoop.Mod.Net
                     if (!host && Game.App.IsLoading) return;
                     Begin(bridge, host);
                 }
-                if (Session != null) { Session.Update(); LanLink.PollHost(); WatchRoster(); SandboxResyncTick(false); }
+                if (Session != null)
+                {
+                    Session.Update();
+                    int fp = FrameBudget.Enter(FrameBudget.S.Net);
+                    try { LanLink.PollHost(); } finally { FrameBudget.Exit(fp); }
+                    WatchRoster(); SandboxResyncTick(false);
+                }
                 if (_closeWhy != null)
                 {
                     string why = _closeWhy; bool rejected = _closeRejected;

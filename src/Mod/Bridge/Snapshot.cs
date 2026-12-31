@@ -76,6 +76,13 @@ namespace TwoPointCoop.Mod.Bridge
 
         public byte[] SaveSnapshot()
         {
+            int fb = FrameBudget.Enter(FrameBudget.S.Snapshot);   // S35-F1
+            try { return SaveSnapshotBody(); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        byte[] SaveSnapshotBody()
+        {
             if (!InLevel) return null;
             try { LevelMessageSnapshot(); } catch (Exception ex) { Log.Error("LevelMessageSnapshot", ex); }   // the level-message closes this save holds (S25-P5)
             HeldForSave held = PutHeldItemBack();   // the item the host is moving: saved where it was lifted from, not sold on load
@@ -195,6 +202,13 @@ namespace TwoPointCoop.Mod.Bridge
         /// career) and loads the host's level save with App.LoadLevel(..., saveOldLevel:false), so no slot of the player is
         /// written. Calls done(true) when OnLevelLoaded fired, done(false) when a step failed, timed out or was refused.</summary>
         public void LoadSnapshot(byte[] save, Action<bool> done)
+        {
+            int fb = FrameBudget.Enter(FrameBudget.S.Snapshot);   // S35-F1
+            try { LoadSnapshotBody(save, done); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        void LoadSnapshotBody(byte[] save, Action<bool> done)
         {
             if (done == null) done = ok => { };
             try

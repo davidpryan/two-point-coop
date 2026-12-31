@@ -446,6 +446,6 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_SimTick
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
-        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) b.SimTick(); } catch (Exception ex) { Log.Error("SimTick", ex); } }
+        static void Postfix() { int fb = FrameBudget.Enter(FrameBudget.S.Sim); try { var b = GameBridge.Instance; if (b != null) b.SimTick(); } catch (Exception ex) { Log.Error("SimTick", ex); } finally { FrameBudget.Exit(fb); } }
     }
 }

@@ -103,6 +103,7 @@ namespace TwoPointCoop.Mod.Bot
             if (_finished || _steps == null) return;
             if (Time.realtimeSinceStartup < _startDelayUntil) return;
             if (Time.realtimeSinceStartup >= _nextMark) { _nextMark = Time.realtimeSinceStartup + 0.5f; Mark(Time.realtimeSinceStartup); }
+            int fb = FrameBudget.Enter(FrameBudget.S.Bot);   // S35-F1
             try { Tick(); }
             catch (Exception ex)
             {
@@ -111,6 +112,7 @@ namespace TwoPointCoop.Mod.Bot
                 _fail++; _ctx = null;
                 if (_index + 1 >= _steps.Count) Finish();
             }
+            finally { FrameBudget.Exit(fb); }
         }
 
         void Tick()
@@ -192,6 +194,8 @@ namespace TwoPointCoop.Mod.Bot
                 for (int i = 0; i < _durations.Count && i < 5; i++)
                     if (_durations[i].Key >= 1) top.Add(_durations[i].Key.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s: " + _durations[i].Value);
                 if (top.Count > 0) Out("TIMING slowest " + string.Join(" | ", top.ToArray()));
+                string worst = FrameBudget.RunSummary();   // S35-F1: the run's slowest frame in a level, by mod section (collect-results.ps1)
+                if (worst.Length > 0) Out("TIMING " + worst);
             }
             catch (Exception) { }
         }
