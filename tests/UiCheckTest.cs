@@ -53,6 +53,13 @@ static class UiCheckTest
         Check(new Fake { IgnoreAt = "closed" }.Run().Contains("still open"), "a window that does not close");
         var f = new Fake { IgnoreAt = "chat" };
         Check(f.Run().Contains("not open") && f.Seen.EndsWith("nokey nochat closed ") && !f.Open, "a chat box that does not open; the interface is closed again after a failure");
+        var m = new CostMeter("part");
+        m.Begin(1); m.Begin(1); m.End(); m.End(); m.Add(2); m.Begin(1); m.End(); m.Add(2);
+        Check(m.Frames == 1 && m.Average >= 4 && m.Average < 6, "several runs in a frame are one frame: " + m);
+        m.Begin(2); m.Add(20); m.End();
+        Check(m.Frames == 2 && m.Slow == 1 && m.Worst >= 20 && m.Average >= 12, "the worst and the slow frames: " + m);
+        m.Reset(); m.End();
+        Check(m.Frames == 0 && m.Average == 0 && m.Worst == 0 && m.Slow == 0, "reset inside a frame: " + m);
         Console.WriteLine(failed == 0 ? "UICHECK PASSED" : "UICHECK: " + failed + " FAILED");
         return failed;
     }

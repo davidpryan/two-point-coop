@@ -93,7 +93,24 @@ namespace TwoPointCoop.Mod.Net
             return true;
         }
 
+        static readonly CostMeter Cost = new CostMeter("session");
+        float _nextCost;
+
+        /// <summary>What co-op cost since the last such line: every 5 minutes of a session and at its end.</summary>
+        void LogCost()
+        {
+            if (Cost.Frames > 600) Log.Write("[coop] cost: " + Cost + "; " + CoopUi.Cost);
+            Cost.Reset(); CoopUi.Cost.Reset(); _nextCost = Time.unscaledTime + 300f;
+        }
+
         void Update()
+        {
+            Cost.Begin(Time.frameCount);
+            try { Tick(); } finally { Cost.End(); }
+            if (Session != null && Time.unscaledTime >= _nextCost) LogCost();
+        }
+
+        void Tick()
         {
             Log.Flush();   // UMM lines written off the main thread (UPnP)
             try
@@ -496,6 +513,7 @@ namespace TwoPointCoop.Mod.Net
 
         void Stop(string why)
         {
+            if (Session != null) LogCost();
             try { if (Session != null) Session.Dispose(); } catch (Exception ex) { Log.Error("coop dispose", ex); }
             Session = null;
             var bridge = GameBridge.Instance;

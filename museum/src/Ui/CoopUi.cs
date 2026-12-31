@@ -341,7 +341,9 @@ namespace TpmCoop.Ui
         // ---- drawing
 
         /// <summary>From UiHost's OnGUI prefix.</summary>
-        public static void Draw()
+        public static void Draw() { Runner.UiCost.Begin(Runner.Frame); try { DrawGuarded(); } finally { Runner.UiCost.End(); } }
+
+        static void DrawGuarded()
         {
             try
             {
