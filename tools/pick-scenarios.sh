@@ -25,7 +25,7 @@ if [ ${#files[@]} -eq 0 ]; then
 fi
 MAP=tools/scenario-map.txt; SCN=tests/scenarios; LAST=coop-marathon
 SUITE=" coop-features coop-contest coop-client-actions coop-two coop-joinedge coop-ux coop-lifecycle "
-DEFAULT="smoke-solo coop-suite coop-systems coop-three coop-four coop-soak"
+DEFAULT="smoke-solo coop-suite coop-systems coop-events coop-pairs coop-random coop-plots coop-races coop-gaps coop-dlc coop-career coop-three coop-four coop-soak coop-random-long"   # same as run-scenarios.ps1 (which also puts career-prep before coop-career)
 case "$game" in hospital) ;; museum)
   MAP=museum/tools/scenario-map.txt; SCN=museum/tests/scenarios; LAST=soak
   SUITE=" coop-two client-actions staff-actions conflicts "
