@@ -341,6 +341,11 @@ namespace TpmCoop
             int id = Sys.I(a.Get("zone"));
             if (id <= 0) { refuse = "bad zone id"; return false; }
             var tiles = BuildNet.Tiles(a.Get("tiles"));
+            // batch 40a: the anchor went to SetTilesAndAnchor unchecked (the tiles were checked by BuildNet.Tiles)
+            if (tiles != null && (!BuildNet.GridOk(BuildNet.G(a.Get("anchor")), "zone anchor")
+                || !BuildNet.GridOk(new GridCoord(BuildNet.G(a.Get("anchor")).X + tiles.Width, BuildNet.G(a.Get("anchor")).Y + tiles.Height), "zone far corner")))
+            { refuse = "the zone is outside the map"; return false; }
+            if (!Sys.Finite(Sys.F(a.Get("y"))) || Math.Abs(Sys.F(a.Get("y"))) > Sys.MaxCoord) { refuse = "bad zone height"; Sys.Bad(refuse); return false; }
             var z = Zone(id);
             if (z == null)
             {

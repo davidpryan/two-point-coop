@@ -104,6 +104,17 @@ namespace TpmCoop
             var tm = fa.TileMaterials;
             // batch 29a: corners, anchor and mask from a peer are checked first; the game walks every tile between the corners
             if (!TilesInputOk(a, out refuse)) return false;
+            if (!replay && (a.Get("kind") == "rect" || a.Get("kind") == "diag"))
+            {
+                // batch 40a: warn only; whether the cursor can hand over a drag that runs past the area's grid is not known
+                GridCoord c1 = BuildNet.G(a.Get("a")), c2 = BuildNet.G(a.Get("b"));
+                try
+                {
+                    if (Math.Min(c1.X, c2.X) < 0 || Math.Min(c1.Y, c2.Y) < 0 || Math.Max(c1.X, c2.X) >= tm.Width || Math.Max(c1.Y, c2.Y) >= tm.Height)
+                        Geom.Warn("floor tiles " + a.Get("a") + " to " + a.Get("b") + " outside area " + a.Get("area") + "'s " + tm.Width + "x" + tm.Height + " grid");
+                }
+                catch (Exception) { }
+            }
             switch (a.Get("kind"))
             {
                 case "rect": tm.ModifyRectangle(BuildNet.G(a.Get("a")), BuildNet.G(a.Get("b")), mat, out n); break;

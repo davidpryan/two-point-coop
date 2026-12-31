@@ -57,6 +57,7 @@ namespace TpmCoop
             if (!replay && !Building.AreaUsable(area, out refuse)) { CoopPlugin.Say("[coop] place item in area " + a.Get("area") + " refused: " + refuse); return false; }
             if (!replay && !Funds.Check(def.Cost, "that item", out refuse)) return false;
             if (!replay && !CareerGate.ItemOk(def, out refuse)) return false;
+            if (!replay && a.Get("usewp") != "1" && !Geom.ItemPosOk(area, BuildNet.V(a.Get("lp")), "place item", out refuse)) return false;   // batch 40a
             var it = Spawn(def, area, BuildNet.V(a.Get("lp")), BuildNet.Fl(a.Get("rot")), BuildNet.I(a.Get("var"), -1), hostId, !replay);
             if (it == null) { refuse = "the game could not create the item"; return false; }
             ItemsExtra.ApplyLook(it, a);
@@ -73,6 +74,7 @@ namespace TpmCoop
             var area = BuildNet.Area(BuildNet.L(a.Get("area")));
             if (area == null) { refuse = "unknown floor area " + a.Get("area"); return false; }
             if (!replay && !Building.AreaUsable(area, out refuse)) { CoopPlugin.Say("[coop] move item " + a.Get("item") + " refused: " + refuse); return false; }
+            if (!replay && a.Get("usewp") != "1" && !Geom.ItemPosOk(area, BuildNet.V(a.Get("lp")), "move item", out refuse)) return false;   // batch 40a
             // Batch 36a: out of a room the host has open in edit mode (its native completion works from its blueprint)
             if (!replay && it != null && Building.HostEditingArea(it.FloorArea)) { refuse = "the host is editing that room"; CoopPlugin.Say("[coop] move item " + a.Get("item") + " refused: " + refuse); return false; }
             if (it != null && a.Get("inv") == "1") InventoryPlace.Unstore(it);
@@ -105,6 +107,7 @@ namespace TpmCoop
                 catch (Exception ex) { CoopPlugin.Error("place by world position", ex); }
             }
             if (replay) return;
+            Geom.ItemLanded(it, "item " + (a.Kind == ActionKind.MoveItem ? "move" : "place"));   // batch 40a: warn only
             string inv = a.Get("inv");
             Describe(it, null, a);
             a.Args.Remove("usewp");

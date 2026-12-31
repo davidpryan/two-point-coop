@@ -156,6 +156,25 @@ namespace TpmCoop
 
         // ---- handler
 
+        /// <summary>Batch 40a: SetDecorationPosition takes a normalised position along the piece; a peer's value is clamped to 0..1.</summary>
+        static float Norm(float v)
+        {
+            if (float.IsNaN(v)) return 0f;
+            if (v < 0f || v > 1f) { Geom.Warn("track decoration position " + v + " clamped to 0..1"); return v < 0f ? 0f : 1f; }
+            return v;
+        }
+
+        /// <summary>Batch 40a: a support height (in the game's height steps, range not read) far past any level refuses; a large one
+        /// only warns.</summary>
+        static bool HeightOk(int h, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (replay) return true;
+            if (h < -4096 || h > 4096) { refuse = "bad track height"; Sys.Bad("track support height " + h); return false; }
+            if (h < -64 || h > 256) Geom.Warn("track support height " + h);
+            return true;
+        }
+
         static bool Apply(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
@@ -177,11 +196,13 @@ namespace TpmCoop
             {
                 case "height":
                     if (sup == null) break;
+                    if (!HeightOk(BuildNet.I(a.Get("h")), replay, out refuse)) return false;   // batch 40a
                     if (a.Get("trk") == "1") TrackRideUtils.SetTrackSupportHeightAndTracking(sup, BuildNet.I(a.Get("h")));
                     else TrackRideUtils.SetTrackSupportHeight(sup, BuildNet.I(a.Get("h")), false);
                     return true;
                 case "bank":
                     if (sup == null) break;
+                    if (!replay && Math.Abs(BuildNet.I(a.Get("b"))) > 360) Geom.Warn("track banking " + a.Get("b"));   // batch 40a
                     TrackRideUtils.SetSupportBanking(sup.Entity, BuildNet.I(a.Get("b")));
                     return true;
                 case "piece":
@@ -205,12 +226,12 @@ namespace TpmCoop
                     var def = did != 0 ? BuildNet.Def<GameItemDefinition>(did) : null;
                     if (did != 0 && def == null) { if (replay) return Skip(a); refuse = "unknown decoration " + did; return false; }
                     if (!replay && def != null && !Funds.Check(def.Cost, "that decoration", out refuse)) return false;
-                    using (GameIds.Pin(a)) TrackRideUtils.TrySetDecoration(PieceOf(sup), def, a.Get("setpos") == "1", BuildNet.Fl(a.Get("pos")));
+                    using (GameIds.Pin(a)) TrackRideUtils.TrySetDecoration(PieceOf(sup), def, a.Get("setpos") == "1", Norm(BuildNet.Fl(a.Get("pos"))));
                     return true;
                 }
                 case "decorpos":
                     if (sup == null) break;
-                    TrackRideUtils.SetDecorationPosition(PieceOf(sup), BuildNet.Fl(a.Get("pos")));
+                    TrackRideUtils.SetDecorationPosition(PieceOf(sup), Norm(BuildNet.Fl(a.Get("pos"))));
                     return true;
                 case "addsup":
                     if (station == null) break;

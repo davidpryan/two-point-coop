@@ -169,6 +169,7 @@ namespace TpmCoop
             var room = BuildNet.Room(p.RoomId);
             var fa = room != null ? room.FloorArea : BuildNet.Area(p.AreaId);
             if (fa == null) { refuse = "that room no longer exists"; return false; }
+            if (!Geom.PlanOk(p, "renovation", out refuse)) return false;   // batch 40a
             string other = Overlap(fa, p);
             if (other != null) { refuse = "the room would overlap " + other; return false; }
             var news = ParseNew(a.Get("rnew"));
@@ -203,6 +204,7 @@ namespace TpmCoop
                 if (it == null) continue;
                 try { it.WorldPosition = n.Wp; it.SyncItemGameObjectWithPosition(); }
                 catch (Exception ex) { CoopPlugin.Error("renovation: place item", ex); }
+                Geom.ItemLanded(it, "renovation item");   // batch 40a: warn only
             }
             try { fa.SyncItemsPositionWithGameObject(); } catch (Exception) { }
             var final = RoomPlan.Capture(fa, room);
