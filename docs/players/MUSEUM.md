@@ -14,32 +14,27 @@ Two to four players run one museum together. One player hosts: their game is the
 
 ## Install
 
-**Installer script (optional):** `install-bepinex-player.ps1` (in the zip's `tools` folder or [tools/windows](../../tools/windows/install-bepinex-player.ps1)) does both steps below for you, writes only inside the game folder and deletes nothing:
-
-```powershell
-.\install-bepinex-player.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Two Point Museum" `
-    -BepInExZip .\BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793.zip -ModZip .\TwoPointMuseumCoop-<version>-Windows.zip -DryRun
-```
-
-Drop `-DryRun` once the list looks right. Or by hand:
-
 On a Mac, see [below](#on-a-mac-experimental) instead.
 
-### 1. BepInEx (once)
+1. Download `TwoPointMuseumCoop-<version>-Windows.zip`. Right-click it and choose **Extract All...** (do not start anything from inside the zip).
+2. In the new folder, double-click **Install Two Point Co-op**. If Windows warns that it does not know the file, choose **Run** (or **More info**, then **Run anyway**).
+3. It finds the game through Steam, says what it will do, and asks once.
+4. The first time, it needs BepInEx, the mod loader. If you do not have it yet, the [download page](https://builds.bepinex.dev/projects/bepinex_be) opens: find build **#793**, click **BepInEx Unity (IL2CPP) for Windows (x64)**, leave the zip in your Downloads folder, and press Enter in the installer's window.
+5. Start the game from Steam. **The first start takes several minutes** with a black screen or console window. Later starts are quick. Then there is a **Co-op (F8)** button on the main menu.
 
-1. Download **BepInEx Unity (IL2CPP) for Windows (x64)**, build **#793**, from the [BepInEx bleeding-edge builds page](https://builds.bepinex.dev/projects/bepinex_be).
-2. Open the game folder (in Steam: right-click the game > Manage > Browse local files; it holds `TPM.exe`) and unzip BepInEx into it, so that `BepInEx\`, `winhttp.dll` and `doorstop_config.ini` sit next to `TPM.exe`.
-3. Do **not** start the game yet; install the co-op zip first (BepInEx stops on this game without the fix the zip carries).
+The installer only adds files inside the game folder. It does not change the game's own files or your saves, and it stops if another mod loader is there.
 
-### 2. The co-op mod
+**Update:** do the same with the new zip. Your settings (`coop.cfg`) stay. The installer tells you the old and the new version.
 
-1. Unzip `TwoPointMuseumCoop-<version>-Windows.zip` into the same game folder. Check you now have:
-   - `BepInEx\plugins\TpmCoop\TpmCoop.dll`
-   - `BepInEx\patchers\TpmCoopPreloadFix.dll`
-2. Start the game. **The first start takes several minutes** with a black screen or console window while BepInEx generates its files. Later starts are quick.
-3. At the main menu a **Co-op (F8)** button appears. `BepInEx\LogOutput.log` has a line `[coop] TpmCoop <version> loading`.
+**Uninstall:** double-click **Uninstall Two Point Co-op** in the unzipped folder. It removes only what the installer added. Your saves and `coop.cfg` stay, and so does BepInEx if you have other mods.
 
-To update, unzip the new zip over the old one. To uninstall the co-op mod, delete those two DLLs; to remove BepInEx too, delete `BepInEx\`, `winhttp.dll`, `doorstop_config.ini` and `dotnet\`.
+### By hand
+
+1. Unzip BepInEx (the build above) into the game folder (in Steam: right-click the game > Manage > Browse local files), so that `BepInEx\`, `winhttp.dll` and `doorstop_config.ini` sit next to `TPM.exe`. Do **not** start the game yet: BepInEx stops on this game without a fix that the co-op zip carries.
+2. Unzip the co-op zip into the same folder. Check that you now have `BepInEx\plugins\TpmCoop\TpmCoop.dll` and `BepInEx\patchers\TpmCoopPreloadFix.dll`.
+3. Start the game. `BepInEx\LogOutput.log` has a line `[coop] TpmCoop <version> loading`.
+
+To remove it by hand, delete those two DLLs; to remove BepInEx too, delete `BepInEx\`, `winhttp.dll`, `doorstop_config.ini` and `dotnet\`.
 
 ### On a Mac (experimental)
 
@@ -88,7 +83,7 @@ Not yet run with the real game on a Mac. `TwoPointCoop-<version>-Mac.zip` has a 
 
 ## Settings file (optional)
 
-`coop.cfg` next to `TPM.exe`. The zip puts `coop.cfg.example` there with every setting explained (port, player limit, hotkey, reconnects, turning the window off). Rename it to `coop.cfg` to use it. All players must use the same port.
+`coop.cfg` next to `TPM.exe`. The installer puts it there with every setting explained (port, player limit, hotkey, reconnects, turning the window off). If you installed by hand, rename `coop.cfg.example` to `coop.cfg`. All players must use the same port.
 
 ## Reporting a bug
 

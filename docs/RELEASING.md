@@ -43,17 +43,23 @@ Each run adds a line to `dist/SHA256SUMS.txt`. `dist/` is gitignored. The Hospit
 
 Zip layouts:
 
-| Hospital (drop into Unity Mod Manager, or unzip into `<game>\Mods\`) | Museum (unzip into the game folder next to `TPM.exe`) |
+| Hospital (double-click installer; also Unity Mod Manager's Install Mod, or unzip into `<game>\Mods\`) | Museum (double-click installer; or unzip into the game folder next to `TPM.exe`) |
 |---|---|
 | `TwoPointCoop/TwoPointCoop.dll` | `BepInEx/plugins/TpmCoop/TpmCoop.dll` |
 | `TwoPointCoop/Info.json` | `BepInEx/patchers/TpmCoopPreloadFix.dll` |
 | `TwoPointCoop/coop.cfg` | `coop.cfg.example` |
 | `TwoPointCoop/README-PLAYERS.txt` | `README-coop.txt` |
+| `TwoPointCoop/Install Two Point Co-op.cmd`, `Uninstall Two Point Co-op.cmd` | the same two, at the top level |
+| `TwoPointCoop/installer/` (`setup.ps1`, `install-common.ps1`, `install-player.ps1`, `version.txt`) | `installer/` (`setup.ps1`, `install-common.ps1`, `install-bepinex-player.ps1`, `version.txt`) |
+
+Keep everything in the Hospital zip inside `TwoPointCoop/`: Unity Mod Manager's "Install Mod" fails to update from a zip that has files at its top level.
+The `.cmd` files come from [packaging/windows](../packaging/windows/), the scripts from [tools/windows](../tools/windows/). `tests/windows/install-test.ps1`
+runs both zips against pretend games (CI: "Windows installer (PowerShell 5.1)"; also runs in PowerShell 7 on Linux). A file added to a zip must also go into
+`$HospitalFiles` (`install-common.ps1`) or `Files` (`install-bepinex-player.ps1`), and into CI's layout check.
 
 The README and coop.cfg templates live in [packaging/](../packaging/); `@VERSION@` and `@DATE@` are filled in.
 
-On Windows without bash (Git Bash has it), the same zip by hand: build the folder layout above and
-`Compress-Archive -Path TwoPointCoop -DestinationPath TwoPointCoop-<v>-Windows.zip`.
+On Windows, run `tools/package.sh` in Git Bash.
 
 ## 4. Publish
 

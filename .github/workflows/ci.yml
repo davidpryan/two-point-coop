@@ -50,10 +50,15 @@ jobs:
           unzip -Z1 "$DIST/TwoPointMuseumCoop-$m-Windows.zip" | sort > /tmp/m.txt
           unzip -Z1 "$DIST/TwoPointCampusCoop-$c-Windows.zip" | sort > /tmp/c.txt
           cat /tmp/h.txt /tmp/m.txt /tmp/c.txt
-          diff -u <(printf '%s\n' TwoPointCoop/Info.json TwoPointCoop/README-PLAYERS.txt TwoPointCoop/TwoPointCoop.dll TwoPointCoop/coop.cfg) /tmp/h.txt
-          diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example tools/install-bepinex-player.ps1) /tmp/m.txt
+          diff -u <(printf '%s\n' TwoPointCoop/{Info.json,README-PLAYERS.txt,TwoPointCoop.dll,coop.cfg,"Install Two Point Co-op.cmd","Uninstall Two Point Co-op.cmd",installer/{setup,install-common,install-player}.ps1,installer/version.txt} | sort) /tmp/h.txt
+          diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example {Install,Uninstall}" Two Point Co-op.cmd" installer/{setup,install-common,install-bepinex-player}.ps1 installer/version.txt | sort) /tmp/m.txt
           diff -u <(printf '%s\n' BepInEx/plugins/TpcCoop/TpcCoop.dll README-coop.txt coop.cfg.example) /tmp/c.txt
           (cd "$DIST" && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-test
+          path: /tmp/dist/TwoPoint*-Windows.zip
+          retention-days: 1
       - name: Mac package (placeholder DLLs, real BepInEx checked by SHA-256)
         run: |
           mkdir -p /tmp/fake/mac
@@ -70,6 +75,30 @@ jobs:
           name: mac-installer-test
           path: /tmp/mac/*-Mac.zip
           retention-days: 1
+
+  windows-installer:
+    name: Windows installer (PowerShell 5.1)
+    needs: core-tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer-test
+          path: pkg
+      - name: Install, update, uninstall against pretend games
+        shell: powershell
+        env:
+          TEMP: ${{ runner.temp }}
+          TMP: ${{ runner.temp }}
+        run: |
+          # The mod loader players download, to prove the installer takes the real thing. Skipped when the download site is down.
+          $umm = Join-Path $env:TEMP 'umm.zip'
+          [Net.ServicePointManager]::SecurityProtocol = 'Tls12'
+          try { Invoke-WebRequest -UseBasicParsing -OutFile $umm https://github.com/newman55/unity-mod-manager/releases/download/0.34.2/UnityModManagerInstaller.zip } catch { Write-Host "No Unity Mod Manager download: $_"; $umm = '' }
+          & tests/windows/install-test.ps1 -Hospital (Get-Item pkg/TwoPointCoop-*.zip).FullName -Museum (Get-Item pkg/TwoPointMuseumCoop-*.zip).FullName -RealUmm $umm
+          exit $LASTEXITCODE
 
   mac-installer:
     name: Mac installer (macOS)

@@ -8,28 +8,29 @@ Mod version: see [CHANGELOG.md](../../CHANGELOG.md). Problems: [TROUBLESHOOTING.
 
 - **Their own copy of Two Point Hospital on Steam, game version 1.30.0.** The mod refuses to start on other versions (see [Troubleshooting](TROUBLESHOOTING.md#the-mod-says-refused-game-is-not-a-tested-version)).
 - **The same DLC as the host.** If the host has a DLC turned on and you do not (or the other way round), the host turns you away and says which one.
-- **Unity Mod Manager** (once per computer).
+- **Unity Mod Manager** (once per computer; the installer helps you get it).
 - **The same co-op mod version as the host**: `TwoPointCoop-<version>-Windows.zip`. Any other version is refused at join.
 - Windows, or a Mac with the experimental Mac package ([below](#on-a-mac-experimental)). The mod has only been run on Windows so far.
 
 ## Install
 
-### 1. Unity Mod Manager (once)
+1. Download `TwoPointCoop-<version>-Windows.zip`. Right-click it and choose **Extract All...** (do not start anything from inside the zip).
+2. In the new folder, open `TwoPointCoop` and double-click **Install Two Point Co-op**. If Windows warns that it does not know the file, choose **Run** (or **More info**, then **Run anyway**).
+3. It finds the game through Steam, says what it will do, and asks once.
+4. The first time, it needs Unity Mod Manager, the mod loader. If you do not have it yet, the [download page](https://github.com/newman55/unity-mod-manager/releases) opens: click `UnityModManagerInstaller.zip`, leave it in your Downloads folder, and press Enter in the installer's window. (The same program is on [Nexus Mods](https://www.nexusmods.com/site/mods/21), with a free login.)
+5. Start the game from Steam. There is a **Co-op** button on the main menu.
 
-1. Download Unity Mod Manager from [Nexus Mods](https://www.nexusmods.com/site/mods/21) (free login) or the [GitHub page](https://github.com/newman55/unity-mod-manager).
-2. Unzip it anywhere and run `UnityModManager.exe`.
-3. Pick **Two Point Hospital** in the game list. Point it at your game folder (in Steam: right-click the game > Manage > Browse local files).
-4. Keep the suggested install method (Doorstop proxy) and press **Install**.
+The installer only adds files inside the game folder. It does not change the game's own files or your saves, and it stops if another mod loader is there.
 
-Unity Mod Manager only adds files to the game folder; it does not change game files or saves. Steam's "Verify integrity of game files" will not remove it, but a game update may need you to press Install again.
+**Update:** do the same with the new zip. Your settings (`coop.cfg`) stay. The installer tells you the old and the new version.
 
-### 2. The co-op mod
+**Uninstall:** double-click **Uninstall Two Point Co-op** (in the unzipped folder, or in `Mods\TwoPointCoop` in the game folder). It removes only what the installer added. Your saves and `coop.cfg` stay, and so does Unity Mod Manager if you have other mods.
 
-1. In Unity Mod Manager, open the **Mods** tab and drag `TwoPointCoop-<version>-Windows.zip` onto it (or press Install Mod and pick the zip).
-   By hand instead: unzip it into `<game folder>\Mods\`, so that you end up with `Mods\TwoPointCoop\TwoPointCoop.dll` and `Mods\TwoPointCoop\Info.json`.
-2. Start the game. In the Unity Mod Manager window (Ctrl+F10 in game) the mod shows a green light and "Status: ...". If it says REFUSED, see Troubleshooting.
+**After a game update** the mod may stop loading. Run the installer again.
 
-To update, install the new zip the same way; it replaces the old one. To uninstall, remove it in the Mods tab (or delete `Mods\TwoPointCoop`).
+### By hand, or with Unity Mod Manager's own window
+
+Unity Mod Manager's own window (`UnityModManager.exe`) also lists Two Point Hospital, so you can install the loader there with its **DoorstopProxy** method and press **Install**, then drag the co-op zip onto its **Mods** tab. That way is not tested with this mod: it starts mods a little later than our installer sets it up, and all our testing used our installer's setup. If the mod does not load, press Uninstall there and use the double-click installer. The setup it writes is in [PLAYING.md](../PLAYING.md#by-hand).
 
 ### On a Mac (experimental)
 
@@ -83,7 +84,7 @@ The joining players must be able to reach the host's port 7777 (TCP). The host's
 
 ## Settings file (optional)
 
-The window saves your name, last address and port to `coop.cfg` in the game folder (next to `TPH.exe`). The zip carries a documented template `TwoPointCoop\coop.cfg` (only the settings a player needs: port, hotkey, reconnects, how long the host waits for a slow loader); copy it next to `TPH.exe` if you want to change those. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
+The window saves your name, last address and port to `coop.cfg` in the game folder (next to `TPH.exe`). The installer puts a copy there with every setting a player needs explained (port, hotkey, reconnects, how long the host waits for a slow loader). If you installed by hand, copy it from `Mods\TwoPointCoop\coop.cfg`. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
 
 ## Reporting a bug
 
