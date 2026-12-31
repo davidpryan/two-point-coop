@@ -36,7 +36,7 @@ namespace TwoPointCoop.Core.Coop
             if (_role == Role.Host)
             {
                 if (index == 0) return _o.Name;
-                var p = _peers.FirstOrDefault(x => x.Index == index);
+                var p = _peers.LastOrDefault(x => x.Index == index);   // the newest holder of the index, not one who left before it (S21-F4)
                 if (p != null && !string.IsNullOrEmpty(p.Name)) return p.Name;
             }
             else

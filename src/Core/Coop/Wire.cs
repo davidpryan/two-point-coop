@@ -29,6 +29,14 @@ namespace TwoPointCoop.Core.Coop
 
         public static string B64(byte[] b) { return b == null ? "" : Convert.ToBase64String(b); }
         public static byte[] FromB64(string s) { return string.IsNullOrEmpty(s) ? null : Convert.FromBase64String(s); }
+        /// <summary>FromB64 for text from a peer: false (and null) when it is not base64, instead of a FormatException.</summary>
+        public static bool TryFromB64(string s, out byte[] b)
+        {
+            b = null;
+            if (string.IsNullOrEmpty(s)) return true;
+            try { b = Convert.FromBase64String(s); return true; }
+            catch (FormatException) { return false; }
+        }
 
         public static string Get(Dictionary<string, string> v, string k, string dflt = "") { string s; return v != null && v.TryGetValue(k, out s) && s != null ? s : dflt; }
         public static long GetLong(Dictionary<string, string> v, string k, long dflt = 0) { long n; return long.TryParse(Get(v, k), NumberStyles.Integer, Inv, out n) ? n : dflt; }
@@ -51,9 +59,12 @@ namespace TwoPointCoop.Core.Coop
             string ks = Get(v, "kind");
             // a name only: Enum.TryParse also takes any number ("999"), which is no action at all
             if (ks.Length == 0 || char.IsDigit(ks[0]) || ks[0] == '-' || !Enum.TryParse(ks, out kind) || !Enum.IsDefined(typeof(ActionKind), kind)) return null;
+            // a blob that is not base64 (a broken or modded peer): no action, so the host refuses it with an answer (Sweep 21 S21-F1)
+            byte[] blob = null;
+            if (v.ContainsKey("blob") && !TryFromB64(v["blob"], out blob)) return null;
             var a = new PlayerAction { Player = (int)GetLong(v, "p"), RequestId = GetLong(v, "rid"), Kind = kind };
             foreach (var kv in v) if (kv.Key.StartsWith("a.", StringComparison.Ordinal)) a.Args[kv.Key.Substring(2)] = kv.Value;
-            if (v.ContainsKey("blob")) a.Blob = FromB64(v["blob"]);
+            if (v.ContainsKey("blob")) a.Blob = blob;
             return a;
         }
 

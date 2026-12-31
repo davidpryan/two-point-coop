@@ -52,6 +52,8 @@ expect-same-digest keys=balance,rooms,items,hospital-items,staff
 [client] expect staff >= 2
 digest
 
+# No automatic resync may have healed a desync before the digest checks above (Sweep 21 S21-T5).
+expect-no-resync critical=0
 barrier done
 [client] quit
 [host] wait-seconds 3

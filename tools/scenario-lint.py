@@ -8,6 +8,9 @@ Checks, per line (same parsing as src/Mod/Bot/Scenario.cs: '#' comments, an opti
   * timeout= is a positive number, critical= is 0 or 1;
   * include <name> [section=body] [as=tag] names an existing scenario and has no filter; section lines are markers;
   * barrier lines have no filter (every copy must reach a barrier) and a name.
+Warnings (never fail the lint): an action line (a step that changes the game, i.e. not in NEUTRAL and not a check) with no
+check after it (a verb starting with expect, or an include, which may bring its own) before the next `section end` or the end of
+the file: nothing would notice if the action broke the shared state.
 Exit 1 on any error. Usage: tools/scenario-lint.py [files...]
 """
 import glob, os, re, sys
@@ -46,11 +49,26 @@ def tokens(line):
     return res
 
 
+# Steps that neither change the shared game nor check it: setup, waits, logging, session plumbing.
+NEUTRAL = {"barrier", "digest", "section", "log", "quit", "keep-solo", "join-host", "leave-session", "new-sandbox", "load-level",
+           "dump-defs", "messages-mark", "saves-mark", "unattended", "set-password", "set-perms", "speed", "pause", "quicksave",
+           "kill-link", "report-desync"}
+
+
+def is_check(verb):
+    return verb.startswith("expect") or verb.startswith("compare") or verb == "include"
+
+
+def is_action(verb):
+    return not is_check(verb) and verb not in NEUTRAL and not verb.startswith("wait-")
+
+
 FILTER = re.compile(r"^(host|client|solo|client:[a-z0-9_-]{1,8}|[a-z0-9_-]{1,8})$")
 
 
-def lint(path, verbs, options):
+def lint(path, verbs, options, warns=None):
     errs = []
+    unchecked = []   # (line number, verb) of actions not yet followed by a check
     for no, raw in enumerate(open(path, encoding="utf-8").read().replace("\r", "").split("\n"), 1):
         line = raw.split("#", 1)[0].strip()
         if not line:
@@ -65,6 +83,12 @@ def lint(path, verbs, options):
             errs.append("%s:%d: filter without a step" % (path, no))
             continue
         verb = t[0].lower()
+        if verb == "section" and len(t) > 1 and t[1].lower() == "end" or is_check(verb):
+            if verb == "section" and warns is not None:
+                warns += ["%s:%d: '%s' has no check (expect*) after it before the section end" % (path, n, v) for n, v in unchecked]
+            unchecked = []
+        elif is_action(verb):
+            unchecked.append((no, verb))
         opts = {}
         args = []
         for tok in t[1:]:
@@ -96,6 +120,8 @@ def lint(path, verbs, options):
                 errs.append("%s:%d: barrier with a filter: the other copies never reach it" % (path, no))
             if not args:
                 errs.append("%s:%d: barrier without a name" % (path, no))
+    if warns is not None:
+        warns += ["%s:%d: '%s' has no check (expect*) after it before the end of the file" % (path, n, v) for n, v in unchecked]
     return errs
 
 
@@ -103,12 +129,14 @@ def main():
     files = sys.argv[1:] or sorted(glob.glob(os.path.join(ROOT, "tests/scenarios/*.txt")))
     verbs = known_verbs()
     options = known_options()
-    errs = []
+    errs, warns = [], []
     for f in files:
-        errs += lint(f, verbs, options)
+        errs += lint(f, verbs, options, warns)
+    for w in warns:
+        print("WARNING " + os.path.relpath(w.split(":")[0], ROOT) + ":" + w.split(":", 1)[1])
     for e in errs:
         print("FAIL " + os.path.relpath(e.split(":")[0], ROOT) + ":" + e.split(":", 1)[1])
-    print("scenario-lint: %d file(s), %d known steps, %d error(s)" % (len(files), len(verbs), len(errs)))
+    print("scenario-lint: %d file(s), %d known steps, %d error(s), %d warning(s)" % (len(files), len(verbs), len(errs), len(warns)))
     return 1 if errs else 0
 
 

@@ -22,6 +22,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("LanDiscovery", LanDiscoveryTest.Run),
             new KeyValuePair<string, Func<int>>("BigJoin", BigJoinTest.Run),
             new KeyValuePair<string, Func<int>>("Security", SecurityTest.Run),
+            new KeyValuePair<string, Func<int>>("WireFuzz", WireFuzzTest.Run),
             new KeyValuePair<string, Func<int>>("Loadlimit", LoadlimitTest.Run),
             new KeyValuePair<string, Func<int>>("Logfile", LogfileTest.Run),
             new KeyValuePair<string, Func<int>>("DesyncReport", DesyncReportTest.Run),

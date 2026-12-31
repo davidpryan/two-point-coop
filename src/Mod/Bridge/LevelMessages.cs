@@ -30,6 +30,26 @@ namespace TwoPointCoop.Mod.Bridge
         readonly HashSet<string> _lsmsgClosed = new HashSet<string>(StringComparer.Ordinal);   // host: already closed and sent
         object _lsmsgLevel;
 
+        /// <summary>EndSession (Role is already Solo): what the session held on this copy goes back to the game. A client's level
+        /// script held for the host's "lsmsg" decision goes on (its player closed the message), and the host's patients parked here
+        /// are removed, instead of staying hidden and frozen in the character manager for as long as the hospital stays loaded.
+        /// The host's sim-spawned item set is forgotten, so joining another host starts from its set alone (sweep 21, S21-L1/L2/L5).</summary>
+        void EndSessionLeftovers(Core.Coop.Role was, string why)
+        {
+            if (was != Core.Coop.Role.Client) return;
+            foreach (var kv in new List<KeyValuePair<string, object>>(_lsmsgAwaiting))
+            {
+                ApplyDepth++;
+                try { Respond(kv.Value, 0); Log.Write("BRIDGE level message " + kv.Key + ": session ended (" + why + ") before the host answered; this copy's script goes on"); }
+                catch (Exception ex) { Log.Error("EndSession level message", ex); }
+                finally { ApplyDepth--; }
+            }
+            _lsmsgAwaiting.Clear(); _lsmsgPending.Clear();
+            if (HostLevelShown)
+                foreach (int id in new List<int>(Sim.Parked.Keys)) ReleaseParked(id, "session ended");
+            SimSpawned.ForgetHost();
+        }
+
         void LevelMessageScope()
         {
             if (ReferenceEquals(_lsmsgLevel, Game.Level)) return;

@@ -53,6 +53,9 @@ namespace TwoPointCoop.Mod.Bridge
                 + ", cost " + cost + "); not counted" + (cost > 0 ? " (priced: excluded by the learned set)" : ""));
         }
 
+        /// <summary>A client's session ended: the next host sends its own set.</summary>
+        internal static void ForgetHost() { HostBook.Clear(); HostKnown.Clear(); }
+
         /// <summary>Client: the host's set (Has uses only this on a client).</summary>
         internal static int Merge(string packed)
         {

@@ -213,6 +213,9 @@ namespace TwoPointCoop.Mod.Bot
                     if (StreamKey(k) && !streamOk) { diffs.Add(k + ": client at #" + s.Seq + ", host reply at #" + ReplySeq); continue; }
                     if (!Digest.TryGetText(k, out mine)) { diffs.Add(k + ": unknown here"); continue; }
                     compared++;
+                    // a digest that threw on either copy reads "error: X" (Digest.TryGetText); two equal errors prove nothing, so they
+                    // never count as a match (Sweep 21 S21-T1)
+                    if (Digest.IsError(hv) || Digest.IsError(mine)) { diffs.Add(k + ": digest failed (host=" + hv + " here=" + mine + ")"); continue; }
                     if (Digest.TextEquals(hv, mine)) continue;
                     double hd, md, dayTol = c.Line.OptNum("day-tolerance", 0);
                     // While the clock runs the two calendars can straddle a midnight for a moment (either way); a client ahead across a

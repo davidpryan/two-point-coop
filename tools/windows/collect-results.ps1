@@ -3,7 +3,7 @@
   Copy the logs of the test copies into one results folder and print a short summary.
 .DESCRIPTION
   For each copy: Mods\TwoPointCoop\autotest.log and probe.log, Player.log, coop.cfg, and any UMM log in the copy's
-  root, into <Out>\<name>\. Writes <Out>\summary.txt (the AUTOTEST DONE line and every FAIL / SKIP line per copy).
+  root, into <Out>\<name>\. Writes <Out>\summary.txt (the AUTOTEST DONE line, the scenario's skip count and every FAIL / SKIP line per copy).
   Read-only on the copies; writes only under -Out (which must be inside -Root). Exit code 1 when a copy has no
   AUTOTEST DONE line or reports fail > 0.
 #>
@@ -48,6 +48,11 @@ foreach ($name in $Names) {
         $summary.Add($done[0])
         if ($done[0] -match 'fail=(\d+)' -and [int]$Matches[1] -gt 0) { $bad++ }
     }
+    # skips never make a run fail (role skips are normal), but show how many each scenario had so silently skipped checks stand out
+    $scen = '?'; $start = @($lines | Where-Object { $_ -match 'AUTOTEST START scenario=(\S+)' } | Select-Object -Last 1)
+    if ($start.Count -gt 0 -and $start[0] -match 'scenario=(\S+)') { $scen = $Matches[1] }
+    $skips = @($lines | Where-Object { $_ -match '\] SKIP ' })
+    $summary.Add('scenario ' + $scen + ' on ' + $name + ': ' + $skips.Count + ' skipped')
     foreach ($l in $lines) { if ($l -match '\] (FAIL|SKIP|ABORT) ') { $summary.Add($l) } }
 }
 $text = ($summary -join "`r`n") + "`r`n"

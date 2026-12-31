@@ -56,6 +56,7 @@ namespace TwoPointCoop.Mod.Bot
                 // The button is greyed during the cooldown; wait it out instead of failing.
                 if (!s.CanManualResync) { c.Note = "resync cooldown " + (int)s.ManualResyncWait + " s"; return StepResult.Pending; }
                 int n = host ? s.ActivePlayers.Count : 1;
+                c.State["r0"] = s.Resyncs;
                 bool ok = host ? s.ResyncAll() > 0 : s.RequestManualResync();
                 if (!ok) return StepResult.Fail("resync not possible right now");
                 c.State["sent"] = true; c.State["want"] = n; c.State["t"] = c.Elapsed;
@@ -67,11 +68,16 @@ namespace TwoPointCoop.Mod.Bot
             if (left) c.State["left"] = true;
             bool seen = c.Get<bool>("left");
             c.Note = (seen ? "reloading" : "waiting for the reload to start") + "; state=" + s.State;
-            if (seen && inLevel) return StepResult.Pass("resynced");
-            if (!seen && c.Elapsed - c.Get<double>("t") > 30)
+            // host: a pass needs proof that a save really went out (CoopSession.Resyncs went up, Sweep 21 S21-T4); without it the step
+            // waits until its timeout fails it
+            int r0 = c.Get<int>("r0");
+            bool counted = !host || s.Resyncs > r0;
+            if (host && !counted) c.Note += "; waiting for the resync count to rise (resyncs=" + s.Resyncs + ", was " + r0 + ")";
+            if (seen && inLevel && counted) return StepResult.Pass("resynced" + (host ? " (resyncs " + r0 + " -> " + s.Resyncs + ")" : ""));
+            if (!seen && c.Elapsed - c.Get<float>("t") > 30)
             {
-                if (host) return StepResult.Pass("reload not observed on the host (clients may have been quick); the digest check decides");
-                return StepResult.Fail("the reload never started after the resync request");
+                if (host && counted) return StepResult.Pass("reload not observed on the host (clients may have been quick), resyncs " + r0 + " -> " + s.Resyncs + "; the digest check decides");
+                if (!host) return StepResult.Fail("the reload never started after the resync request");
             }
             return StepResult.Pending;
         }

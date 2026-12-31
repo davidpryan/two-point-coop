@@ -414,3 +414,52 @@ Silent deaths and odd timings around a level change, the join and a resync, foun
 | S20-S4 | Client: slow keys muted (or suspect) in one level stayed muted for the whole session. | Fixed: `SlowKeys.NewLevel` on a level change. Core test in `SlowKeysInSession`. |
 
 Not yet run on the PC: coop-lifecycle (level change, quickload, kill-link reconnect) covers these paths.
+
+## Sweep 21 (2026-12-31, state that outlives a session, [IL])
+
+| # | Finding | Status |
+|---|---|---|
+| S21-L1 | Client: a level message closed here and held for the host's "lsmsg" decision stayed held after the session ended, so a player going on alone had the level script stuck. | Fixed: EndSession answers it (`EndSessionLeftovers`). |
+| S21-L2 | Client: the host's patients parked here (hidden, frozen) stayed in the character manager after the session ended. | Fixed: released at EndSession while the host's hospital stays loaded. |
+| S21-L3 | Host: `SimItems.Capturing` stayed on for the whole process if SwitchToWreckage threw, so sim-spawned definitions were never learned again. | Fixed: a Finalizer clears it. |
+| S21-L4 | NetIds, the numbered level, the lsmsg level and the clock lead kept the old level alive after EndSession. | Fixed: cleared at EndSession. `_dhLines` and `_occ` left (small). |
+| S21-L5 | Client: the host's sim-spawned item set carried over to the next host joined in the same game process. | Fixed: forgotten at EndSession. |
+| S21-L7 | `Bridge_SimTreated.AllowDeath` kept a Patient if Treated threw. | Fixed: a Finalizer clears it. |
+## Sweep 21 fuzz (Dec 31)
+
+Malformed or hostile input from a peer (buggy or modded player, truncated packet, other mod version). New suite `WireFuzz` (`tests/WireFuzzTest.cs`, fixed seeds 2101-2107): 40,000 mutated real messages into `Protocol.Decode` / `DecodeSaveChunkView` (only data errors, no hang, no kept memory), length/count/varint bombs, 20,000 garbage field sets into the Wire readers, zip bomb and broken deflated saves into `Squeeze.Unpack`, a welcomed raw client sending hostile messages, a resync loop, join churn, and 6,000 broken host messages into a client. Already sound: framing (TCP and P2P lengths capped at 1 MB), SafeReader, varints, chunk view, Unpack size limit, names/chat/cursor cleaning, request replays (answer cache), Ack/seq numbers.
+
+| # | Finding | Status |
+|---|---|---|
+| S21-F1 | An action request whose `blob` was not base64 threw FormatException in `Wire.ReadAction`: caught by the frame guard, but logged as a stack trace and never answered (the client waited for its timeout). | Fixed: `Wire.TryFromB64`; `ReadAction` returns null, the host answers "unknown action". |
+| S21-F2 | A player's `Bye` text went into the host's log raw: up to 1 MB, line breaks (forged log lines), markup. | Fixed: cleaned and cut to 120 characters (`PlayerNames.Clean`). |
+| S21-F3 | A loading client answering every save with Resync ("my save was broken") made the host save its game again at once each time, outside the resync limit (seconds of stall per save in a big hospital, for everyone). | Fixed: at most 3 broken saves in a row (reset on Ready); the 4th drops the player with "it reported 4 broken saves in a row". One broken save is still resent at once. |
+| S21-F4 | Dropped players stayed in the host's `_peers` (with their answer caches, up to 2048 each) forever: join churn under new names grew it without end; `NameOfPlayer` returned the first (possibly departed) holder of an index. | Fixed: `PruneDropped` keeps only the newest dropped peer per index (above 2 x MaxPlayers entries), answer caches cleared on drop, `_droppedAt` pruned to kept slots, `NameOfPlayer` takes the newest holder. |
+| S21-F5 | Client: a game that threw synchronously in `LoadSnapshot` on a broken save left the client in Loading until the host's 120 s load limit. | Fixed: treated as a failed load (Bye "load failed", closed with a clear reason); not if the load had already answered. |
+| S21-O1 | TCP receive queue is not capped per connection: over a fast LAN a peer could queue many 1 MB messages while the host's frame is held by a long save (the flood limit drops it on the next frame). | Open (low): a cap must not hit a client's legitimate 512 MB save stream. |
+## Sweep 21 tests (Dec 31): checks that could pass without proving anything
+
+| # | Finding | Status |
+|---|---|---|
+| S21-T1 | A digest that threw reads "error: X" (`Digest.TryGetText`); two equal errors compared equal, so expect-same-digest passed on a broken key. | Fixed: `Digest.IsError`; `Sync.SameDigest` counts an error on either side as a difference (retried until the step times out). |
+| S21-T2 | answer-message passed when answering threw ("? Exception") or found no message object (null). | Fixed: both fail (`GapOps.AnswerMessage`). |
+| S21-T3 | random-actions failed only when a sub-step threw. | Fixed: also fails when no pick passed (refusals count as passes) or when fail+timeout+bad > n/2; timeouts get their own tally "timeout" (were "skip"). |
+| S21-T4 | Host manual-resync passed after 30 s without seeing a reload or any resync. | Fixed: the host needs `CoopSession.Resyncs` to rise (it waits until its timeout otherwise). The 30 s "reload never started" timer also counted from the step start, not the request (`Get<double>` of a float). |
+| S21-T5 | coop-two, coop-three, coop-client-actions and coop-ux had no expect-no-resync, so an automatic resync could heal a desync before expect-same-digest. | Fixed: added at the end (coop-ux: before its manual resyncs). |
+| S21-T6 | Any number of skips counts as a pass, with no overview. | Kept (role skips are normal); the AUTOTEST DONE line appends "(N skipped)", collect-results.ps1 prints "scenario X on <copy>: N skipped". |
+| S21-T7 | Nothing flagged an action with no check after it. | scenario-lint.py warns (never fails) on an action line with no expect*/include before the next `section end` or EOF. No current scenario warns. |
+
+Not yet run on the PC.
+## Sweep 21 PC objectives (2026-12-31, runs 260 coop-events and 263 random-long bad link, 0.14.67)
+
+Three unplanned resyncs, all `slow.objectives`, and one bot FAIL.
+
+| # | Finding | Status |
+|---|---|---|
+| S21-P1 | coop-events #166-174 (host 5, client 4): four `Challenge_VIP_Inspector` live at once (forced starts) all had the key `cChallenge_VIP_Inspector`. The host's ends, VIP numbering and answers for one went to whichever the client found first: the client ended other visits, bound host VIPs 198 and 199 to one visitor (198 then "missing=1"; the host had really spawned two VIPs, one per visit) and kept a different set live. | Fixed: a challenge started while another of its config is live gets a host tag `coop#<k>` in its `UniqueReference` (saved, so a resync keeps it), sent with the `challenge` decision (config and sched); its key is `c<config>#n<k>`. `FindObjective` falls back to the config both ways when only one is live (a copy that lacks a tag). [IL] |
+| S21-P2 | random-long #962 (client 3, host 2): resignation threats (`StaffChallengeResignation`) were made by each copy's own `WorkLifeBalanceManager.UpdateResignations` (its own clock and happiness order) and started when that copy's warning letter went. The client's threat for doctor 168 ran ahead (its Failed blocked 5 times) while the host's had not started; the host's Failed came after the resync. | Fixed: host-owned `rthreat` decision ("new": staff, definition; "start": staff). Clients block `UpdateResignations` and the threat's own `Objective.Start`; "start" removes the client's warning letter (which starts it) or calls `Start`. Hooks added to `hooks-1.30.0.txt`. [IL] |
+| S21-P3 | random-long #1238 (host 3, client 2). "objective s294/s311 is not active here" is benign: the host's intro decline (ChallengeResponse) is replayed first and abandons and removes the client's staff challenge, then the host's `objective` decision finds nothing (the order PR 343 makes general). The objective the host had alone could not be named from the logs; most likely a resignation threat started on the host only (S21-P2). | Probably fixed by S21-P2. Logging added: on a `slow.objectives` mismatch both copies log every objective with key and state ("BRIDGE diff detail (...) objectives"); staff challenges log on send and apply. Next run: compare the two detail lines if it recurs. |
+| S21-P4 | coop-events FAIL 126 `[client] patient-order queue`: no patient queued behind another for 60 s. Test setup: the failed special-patient wave's patients had just been removed (7 VIP patients destroyed), the hospital was near empty, and the next arrivals (a horde wave) came at 58 s. No mod fault seen. | Scenario waits 150 s; the step's failure now says how many patients were leaving, first in a queue, in no queue or without a NetId. |
+
+Next PC run: coop-events (VIP section: no "missing=1" after the second VIP, no slow.objectives desync; look for "is cChallenge_VIP_Inspector#n" lines), random-long on the bad link (look for "resignation threat ... (sent)"/"(host)" pairs and no `slow.objectives` desync; if one recurs, diff the two "diff detail ... objectives" lines).
+

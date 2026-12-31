@@ -95,7 +95,10 @@ namespace TwoPointCoop.Mod.Bridge
             LocalPlayer = 0;
             DecisionSink = null;
             Nested = 0;
+            EndSessionLeftovers(was, why);
             ResetLevelState("session ended: " + why);
+            // nothing keeps the old level alive while this player goes on alone (sweep 21, S21-L4)
+            Ids.NewEpoch(null); _numberedLevel = null; _lsmsgLevel = null; ClockLead = 0;
             if (HostFrozen)
             {
                 HostFrozen = false;
