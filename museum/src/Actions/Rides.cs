@@ -56,7 +56,8 @@ namespace TpmCoop
             {
                 long id = ManagedEntityQueries.GetManagedID(e);
                 var m = id == 0 ? null : GameIds.Find(id);
-                if (m != null) return m.TryCast<GameItemInstance>();
+                var x = m != null ? m.TryCast<GameItemInstance>() : null;
+                if (x != null) return x;   // batch 29c: anything else falls back to the scan, as before
             }
             catch (Exception) { }
             foreach (var it in BuildNet.All<GameItemInstance>())

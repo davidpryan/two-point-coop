@@ -166,7 +166,7 @@ namespace TpmCoop
         {
             if (s == null || q == null) return false;
             int mine = StaffSync.QualLevel(q, 0);
-            if (mine >= level || level > 20) return false;
+            if (mine >= level || level > 1000) return false;   // batch 29c: a sanity cap only (MaxLevel is data-driven per XPLevel; was 20)
             int rankBefore = 0, slotsBefore = 0;
             try { rankBefore = s.Rank; slotsBefore = s.Qualifications != null ? s.Qualifications.NumSlots : 0; } catch (Exception) { }
             using (Sys.Scope())

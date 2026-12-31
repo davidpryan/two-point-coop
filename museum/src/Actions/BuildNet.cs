@@ -128,6 +128,7 @@ namespace TpmCoop
         {
             int n;
             lock (_later) { _epoch++; n = _later.Count; _later.Clear(); }
+            ItemsExtra.ProcCancelPending = 0;   // batch 29c: its reset lived in the dropped work; left raised, no later proc cancel was queued
             if (n > 0) CoopPlugin.Say("[coop] deferred: " + n + " piece(s) of work from before the " + why + " dropped");
         }
 
@@ -150,17 +151,31 @@ namespace TpmCoop
             lock (_later) { if (_later.Count == 0) return; todo = _later.ToArray(); _later.Clear(); }
             bool up = Sys.LevelUp;
             int stale = 0;
+            // Batch 29c: work of the current epoch waits (is queued again) while no level is up instead of being dropped. Work queued
+            // by load listeners after Build_LevelLoad's NewLevel (still LoadingLevel) belongs to the new level and must run once it is
+            // up; anything left from before is cleared by the next NewLevel (every load and exit calls it).
+            if (!up)
+            {
+                lock (_later)
+                {
+                    var keep = new List<LaterWork>();
+                    foreach (var w in todo) { if (w.Epoch == _epoch) keep.Add(w); else stale++; }
+                    _later.InsertRange(0, keep);
+                }
+                if (stale > 0) CoopPlugin.Say("[coop] deferred: " + stale + " piece(s) of work dropped (queued for an older level)");
+                return;
+            }
             Suppress++;
             try
             {
                 foreach (var w in todo)
                 {
-                    if (!up || w.Epoch != _epoch) { stale++; continue; }
+                    if (w.Epoch != _epoch) { stale++; continue; }
                     try { w.A(); } catch (Exception ex) { CoopPlugin.Error("build deferred", ex); }
                 }
             }
             finally { Suppress--; }
-            if (stale > 0) CoopPlugin.Say("[coop] deferred: " + stale + " piece(s) of work dropped (" + (up ? "queued for an older level" : "no level is up") + ")");
+            if (stale > 0) CoopPlugin.Say("[coop] deferred: " + stale + " piece(s) of work dropped (queued for an older level)");
         }
 
         // ---- ids: thin forwarders to GameIds (the single id service, src/Ids/GameIds.cs)
@@ -195,9 +210,11 @@ namespace TpmCoop
         }
 
         /// <summary>Largest grid coordinate (either sign) and tile grid side a peer may name; a level is a few hundred tiles across.</summary>
-        public const int MaxGrid = 4096;
+        /// Batch 29c: loosened from 4096 / 2^20. Landscape edits count in cells (cLandscapeCellsPerTile per tile side, value not
+        /// read), so a big level's landscape rectangle can be several times its tile size; these stay far below int overflow.
+        public const int MaxGrid = 16384;
         /// <summary>Most tiles one rectangle edit may cover (a wedge guard: game code walks every tile of it).</summary>
-        public const long MaxRectTiles = 1L << 20;
+        public const long MaxRectTiles = 1L << 24;
 
         /// <summary>Batch 29a: a grid coordinate from a peer is within <see cref="MaxGrid"/>; logs and returns false otherwise.</summary>
         public static bool GridOk(GridCoord c, string what)

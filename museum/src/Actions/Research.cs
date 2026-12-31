@@ -187,7 +187,7 @@ namespace TpmCoop
             if (seed == null) { rm.Contribute(points, room); return; }   // Applying: the client-side block lets it through
             byte[] mine = HostOnly.Seed();
             HostOnly.SetSeed(seed);
-            try { using (GameIds.PinCounter(nid)) rm.Contribute(points, room); }   // same points, seed and ids: same completion and rewards
+            try { using (HostOnly.EnterReplay(nid)) rm.Contribute(points, room); }   // same points, seed and ids: same completion and rewards; batch 29c: a seeded replay, so generators the rewards reach run (the host counted them in its depth and did not emit them)
             finally { HostOnly.SetSeed(mine); }
         }
 

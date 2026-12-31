@@ -135,6 +135,14 @@ namespace TpmCoop
                     if (Runner.IsClient && !rel && price > 0) Sys.Op("inv.cash", "price", Sys.S(price));
                     return true;
                 }
+                if (id == 0 && Runner.IsHost)
+                {
+                    // batch 29c: loosened. A stored record (an exhibit that was never placed has no _returnedItem) has no shared id;
+                    // the host's own sale runs locally as before 27a (its money is the shared money; the client's storage keeps the
+                    // record, as it always did). Only a client's sale, whose money would be lost, is refused.
+                    CoopPlugin.Say("[coop] storage sell (host): type " + t + " has no shared id; sold here only");
+                    return true;
+                }
                 if (id == 0)
                 {
                     // no shared id for the stored object (no _returnedItem, or one this copy cannot name): a local sale would

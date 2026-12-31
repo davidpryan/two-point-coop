@@ -224,7 +224,7 @@ namespace TpmCoop
 
         /// <summary>A world position or offset a peer sent: finite and within <see cref="MaxCoord"/> of the origin.</summary>
         public static bool Pos(float x, float y, float z) { return Finite(x) && Finite(y) && Finite(z) && Math.Abs(x) <= MaxCoord && Math.Abs(y) <= MaxCoord && Math.Abs(z) <= MaxCoord; }
-        public const float MaxCoord = 100000f;
+        public const float MaxCoord = 1000000f;   // batch 29c: loosened from 100000 (a sentinel or parked position must not read as the origin); still far from int overflow in a grid cast
 
         /// <summary>True when <paramref name="v"/> is a named value of enum <typeparamref name="T"/> (any underlying type).</summary>
         public static bool Ok<T>(int v) where T : struct, Enum

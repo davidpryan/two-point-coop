@@ -68,7 +68,8 @@ namespace TpmCoop
                 if (m == null || d == null) { refuse = "unknown animal"; return false; }
                 int sex = Sys.I(a.Get("sex")), count = Sys.I(a.Get("count"), 1);
                 // batch 29a: an enum and a count from a peer
-                if (!Sys.Ok<ESex>(sex) || count < 1 || count > MaxAdvertCount) { refuse = "bad adoption advert (sex " + a.Get("sex") + ", count " + a.Get("count") + ")"; Sys.Bad(refuse); return false; }
+                if (sex < -1 || sex > 3 || count < 1 || count > MaxAdvertCount)   // batch 29c: sex range loosened (an advert may pass a 'no preference' value outside Male/Female [guess])
+                    { refuse = "bad adoption advert (sex " + a.Get("sex") + ", count " + a.Get("count") + ")"; Sys.Bad(refuse); return false; }
                 m.RequestAdvert(d, (ESex)sex, count);
                 return true;
             }));
