@@ -8,16 +8,19 @@ namespace TwoPointCoop.Core.Net
     /// <summary>
     /// The real Steam side of P2PTransport, using the game's own Steam session (its real app id).
     /// Everything that names a Steamworks type lives in this file, so the rest of the mod still loads
-    /// on a copy of the game without Steam. Only two callbacks are registered (invite accepted, and
-    /// "Join Game"); everything else is polled.
+    /// on a copy of the game without Steam. Three callbacks are registered (invite accepted, "Join Game",
+    /// and P2PSessionConnectFail); everything else is polled.
     /// </summary>
-    public class SteamBackend : IP2PBackend, IP2PQueueInfo
+    public class SteamBackend : IP2PBackend, IP2PQueueInfo, IP2PSessionErrors
     {
         const int Channel = 7;
 
         static Callback<GameLobbyJoinRequested_t> _joinRequested;
         static Callback<GameRichPresenceJoinRequested_t> _richJoinRequested;
         static ulong _pendingLobby;
+        // S34-N1: Steam's word that a P2P session failed (what it held for that user is gone), read by P2PTransport.
+        static Callback<P2PSessionConnectFail_t> _sessionFailed;
+        static readonly System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<ulong, int>> _failedSessions = new System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<ulong, int>>();
 
         SteamAPICall_t _call = SteamAPICall_t.Invalid;
         bool _creating;
@@ -30,6 +33,9 @@ namespace TwoPointCoop.Core.Net
         public static void Install()
         {
             SteamUser.GetSteamID();
+            // S34-N3: Steam in offline mode has an id but no lobbies or P2P; say "not ready" (retried) instead of "Steam ready".
+            if (!SteamUser.BLoggedOn()) throw new InvalidOperationException("Steam is not logged on");
+            _sessionFailed = Callback<P2PSessionConnectFail_t>.Create(e => _failedSessions.Enqueue(new KeyValuePair<ulong, int>(e.m_steamIDRemote.m_SteamID, (int)e.m_eP2PSessionError)));
             _joinRequested = Callback<GameLobbyJoinRequested_t>.Create(e => _pendingLobby = e.m_steamIDLobby.m_SteamID);
             _richJoinRequested = Callback<GameRichPresenceJoinRequested_t>.Create(e => TakeConnectString(e.m_rgchConnect));
 
@@ -186,6 +192,7 @@ namespace TwoPointCoop.Core.Net
             // people given the code (issue #49), so the session asks the host before letting each new player in
             // (Session.AskBeforeLettingIn, set by the mod window together with this).
             _call = SteamMatchmaking.CreateLobby(OpenToAnyoneWithCode ? ELobbyType.k_ELobbyTypePublic : ELobbyType.k_ELobbyTypeFriendsOnly, maxMembers);
+            if (_call == SteamAPICall_t.Invalid) _lobbyResult = 1;   // S34-N3: Steam refused at once (k_uAPICallInvalid), as FlatSteamBackend
         }
 
         public void JoinLobby(ulong lobby)
@@ -193,6 +200,7 @@ namespace TwoPointCoop.Core.Net
             _creating = false;
             _lobbyResult = 0;
             _call = SteamMatchmaking.JoinLobby(new CSteamID(lobby));
+            if (_call == SteamAPICall_t.Invalid) _lobbyResult = 1;   // S34-N3
         }
 
         public ulong LobbyResult { get { return _lobbyResult; } }
@@ -200,7 +208,8 @@ namespace TwoPointCoop.Core.Net
         public void LeaveLobby(ulong lobby)
         {
             SteamMatchmaking.LeaveLobby(new CSteamID(lobby));
-            SteamFriends.ClearRichPresence();
+            // S34-N4: only this mod's "Join Game" key; ClearRichPresence wiped the game's own presence keys too.
+            SteamFriends.SetRichPresence(SteamPresence.ConnectKey, "");
         }
 
         public ulong LobbyOwner(ulong lobby) { return SteamMatchmaking.GetLobbyOwner(new CSteamID(lobby)).m_SteamID; }
@@ -242,6 +251,14 @@ namespace TwoPointCoop.Core.Net
             if (read != size) Array.Resize(ref buffer, (int)read);
             from = remote.m_SteamID;
             data = buffer;
+            return true;
+        }
+
+        public bool TryTakeSessionError(out ulong user, out int error)
+        {
+            KeyValuePair<ulong, int> e;
+            if (!_failedSessions.TryDequeue(out e)) { user = 0; error = 0; return false; }
+            user = e.Key; error = e.Value;
             return true;
         }
 

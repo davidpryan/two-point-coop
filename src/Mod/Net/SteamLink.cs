@@ -26,7 +26,8 @@ namespace TwoPointCoop.Mod.Net
         /// <summary>Call about once a frame: retries starting Steam every few seconds until the game has it up.</summary>
         public static void Tick(float now)
         {
-            if (_installed || _dead || now < _nextTry) return;
+            if (_installed) { try { P2PTransport.PumpClosings(); } catch (Exception ex) { Log.Error("steam closings", ex); } return; }   // S34-N2
+            if (_dead || now < _nextTry) return;
             _nextTry = now + 3f;
             try { InstallInner(); _installed = true; _why = ""; Log.Write("[coop] Steam ready: " + PersonaName()); }
             catch (InvalidOperationException ex) { _why = "Steam is not ready yet (" + ex.Message + ")"; }

@@ -35,6 +35,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("SessionStress", SessionStressTest.Run),
             new KeyValuePair<string, Func<int>>("TcpChaos", TcpChaosTest.Run),
             new KeyValuePair<string, Func<int>>("P2PSession", P2PSessionTest.Run),
+            new KeyValuePair<string, Func<int>>("P2PFrame", P2PFrameTest.Run),
             new KeyValuePair<string, Func<int>>("SteamFlat", SteamFlatTest.Run),
             new KeyValuePair<string, Func<int>>("Leave", LeaveTest.Run),
             new KeyValuePair<string, Func<int>>("CoopFour", CoopFourTest.Run),

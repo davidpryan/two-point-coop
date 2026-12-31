@@ -69,7 +69,8 @@ The soak (`CoopSoak`) now rotates through all six profiles (`none`, `good-wifi`,
   gets `AddressParser` and `ConnectHelp` through `CoopController` and `Transport`.
 
 Not changed: Steam P2P (`P2PTransport`) already relays through Valve when NAT traversal fails; the Steam-invites
-thread owns that path and can run it through `NetProfile.Wrap`.
+thread owns that path and can run it through `NetProfile.Wrap`. Its wire framing (sequence numbers per peer, closing after the
+queue drains, Sweep 34) is described in `docs/STEAM.md`.
 
 ## Running
 
