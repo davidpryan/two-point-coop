@@ -34,6 +34,17 @@ namespace TwoPointCoop.Mod.Bridge
     //     No hold either when the pending outcome came with the host's save (a join or resync: the book knows nothing of the patient,
     //     S32-3).
     //
+    // Catch-up (sweep 35, S35-T1). PC run 282 (0.14.70 marathon): the client applied 11 ptreat decisions but its Patient.Treated never
+    // ran once (all treatment counters 0); the host despawned every one of those patients while the client's copy was still queuing,
+    // walking or in a treatment session that had started later (ward sessions are long, and in 0.14.70 a client's staff inside a room
+    // were still snapped to the host's position, S31-A1, which restarts DoctorSeePatient). Treatment has one end in 1.30.0 for every kind
+    // (ward, pharmacy, psych, clinics): DoctorSeePatient -> DiagnosisTreatmentComponent.Process (OnEnd, or the patient's
+    // ProcessDiagnosisTreatment task when the tree does not discharge at once) -> ProcessTreatment -> Patient.Treated. Now the host's
+    // entity frames carry "tdn" (the outcome, at once) for a treated patient; a client whose session is running when it sees that
+    // makes the session due now (it ends with the host's outcome, counted "caught up"), and a patient the host despawns after its
+    // treatment ended that was never treated here is counted "ended by the host first" (one log line per room kind, first 5 with
+    // the patient's state).
+    //
     // Departures (S29-P3). Patient.LeaveHospital (Patient.cs:749) is also called by per-copy causes: no diagnosis room left (:613), a
     // challenge patient running out of time (ChallengeEarthquakePatients/ChallengeSpecialPatient), an alien (AlienComponent). On a
     // client these are blocked for host-numbered patients and the host's "pleave" decision (patient, reason) makes them leave. Left
@@ -54,6 +65,10 @@ namespace TwoPointCoop.Mod.Bridge
         /// patient's previous session here ended (game time). A host outcome that arrived before that end is an earlier session's.</summary>
         readonly Dictionary<int, TreatSession> _treatSessions = new Dictionary<int, TreatSession>();
         readonly Dictionary<int, float> _treatEnded = new Dictionary<int, float>();
+        /// <summary>Client: patients the host's frames show as treated now ("tdn"), with the host's outcome (S35-T1).</summary>
+        readonly Dictionary<int, int> _hostDone = new Dictionary<int, int>();
+        readonly HashSet<string> _treatKindsSeen = new HashSet<string>(), _endedKindsSeen = new HashSet<string>(), _caughtKindsSeen = new HashSet<string>();
+        int _sessionsSeen, _hostDoneFirst, _caughtUp, _endedByHost, _treatedHere;
         internal static bool EarlyRolling;
         internal const float TreatHoldSeconds = 20f;
         int _rollEarly, _rollEarlyUsed, _rollSetup, _rollAtEnd, _holds, _holdsGot, _holdsTimedOut;
@@ -62,12 +77,12 @@ namespace TwoPointCoop.Mod.Bridge
         {
             return Role == Core.Coop.Role.Host
                 ? "treatment rolls: early " + (_rollSetup + _rollEarly) + " (game setup " + _rollSetup + ", ours " + _rollEarly + ", used " + _rollEarlyUsed + "), at the end " + _rollAtEnd
-                : "treatment holds: " + _holds + " (host outcome came " + _holdsGot + ", timed out " + _holdsTimedOut + ")";
+                : "treatment holds: " + _holds + " (host outcome came " + _holdsGot + ", timed out " + _holdsTimedOut + "); treatment sessions seen here " + _sessionsSeen + ", host's ended first " + _hostDoneFirst + " (caught up " + _caughtUp + ", gone before treated here " + _endedByHost + ")";
         }
 
         void TreatFlowReset()
         {
-            _earlyRolls.Clear(); _treatHolds.Clear(); _treatSessions.Clear(); _treatEnded.Clear(); EarlyRolling = false;
+            _earlyRolls.Clear(); _treatHolds.Clear(); _treatSessions.Clear(); _treatEnded.Clear(); _hostDone.Clear(); EarlyRolling = false;
             _hostTx.Clear(); _sdTx.Clear(); _txSeen.Clear();
         }
 
@@ -135,10 +150,29 @@ namespace TwoPointCoop.Mod.Bridge
             if (p == null || room == null || p.ReasonUsingRoom != ReasonUseRoom.Treatment || p.TreatmentOutcome != Treatment.Outcome.Unknown) return false;
             int id = Ids.IdOf(p);
             if (id == 0) return false;
-            NoteTreatSession(id, start);
+            NoteTreatSession(id, start, p, room);
             float since;
             bool holding = _treatHolds.TryGetValue(id, out since);
             bool fromSave = p.PendingTreatmentOutcome != Treatment.Outcome.Unknown && Sim.Treatments.RolledOutcome(id) < 0 && Sim.Treatments.HostOutcome(id) < 0;
+            if (_hostDone.ContainsKey(id) && p.Illness != null && FreshHostOutcome(id) >= 0)
+            {
+                // the host's treatment already ended (its patient walks out): end this session now with the host's outcome (S35-T1)
+                float dur = p.Illness.GetTreatmentDuration(room, p.Level.ResearchManager), at = GameTime.time;
+                if (holding) { _treatHolds.Remove(id); _holdsGot++; }
+                if (start + dur >= at)
+                {
+                    start = at - dur - 0.05f;
+                    _treatSessions[id].Start = start;   // our own move, not a new session
+                    Sim.Treatments.MarkCaughtUp(id); _caughtUp++;
+                    string kind = TreatKind(p, room);
+                    if (_caughtUp <= 5 || _caughtKindsSeen.Add(kind))
+                    {
+                        _caughtKindsSeen.Add(kind);
+                        Log.Write("BRIDGE sim: treatment of net=" + id + " (" + kind + ") ended on the host first; this copy's session ends now with the host's " + TreatOutcome.Name(FreshHostOutcome(id)));
+                    }
+                }
+                return false;
+            }
             if (FreshHostOutcome(id) >= 0 || fromSave)
             {
                 if (holding)
@@ -173,13 +207,87 @@ namespace TwoPointCoop.Mod.Bridge
 
         /// <summary>Client: a DoctorSeePatient start other than the one seen last is a new session; the previous one ended when it was
         /// last seen.</summary>
-        void NoteTreatSession(int id, float start)
+        void NoteTreatSession(int id, float start, Patient p, Room room)
         {
             float now = GameTime.time;
             TreatSession s;
-            if (!_treatSessions.TryGetValue(id, out s)) { _treatSessions[id] = new TreatSession { Start = start, Seen = now }; return; }
-            if (Math.Abs(s.Start - start) > 0.001f) { TreatSessionEnded(id, s.Seen); s.Start = start; }
+            if (!_treatSessions.TryGetValue(id, out s)) { _treatSessions[id] = new TreatSession { Start = start, Seen = now }; NewTreatSession(id, p, room); return; }
+            if (Math.Abs(s.Start - start) > 0.001f) { TreatSessionEnded(id, s.Seen); s.Start = start; NewTreatSession(id, p, room); }
             s.Seen = now;
+        }
+
+        /// <summary>Client diagnostics (S35-T1): the first 5 treatment sessions, and the first of each room kind.</summary>
+        void NewTreatSession(int id, Patient p, Room room)
+        {
+            _sessionsSeen++;
+            string kind = TreatKind(p, room);
+            if (!_treatKindsSeen.Add(kind) && _sessionsSeen > 5) return;
+            int h = FreshHostOutcome(id);
+            Log.Write("BRIDGE sim: treatment session of net=" + id + " running here (" + kind + "; host outcome " + (h < 0 ? "not yet" : TreatOutcome.Name(h)) + (_hostDone.ContainsKey(id) ? ", host's treatment already ended" : "") + ")");
+        }
+
+        /// <summary>The treatment's kind for the logs: the room's definition (Ward, Pharmacy, Psychiatry...), else the illness.</summary>
+        static string TreatKind(Patient p, Room room)
+        {
+            try
+            {
+                Room r = room ?? p.RoomUsing ?? p.GoingToRoom ?? p.QueuingAtRoom;
+                if (r != null && r.Definition != null && !r.Definition.IsHospitalOrBay) return Defs.Name(r.Definition);
+                return p.Illness != null ? "illness " + Defs.Name(p.Illness) : "no room";
+            }
+            catch (Exception) { return "unknown"; }
+        }
+
+        /// <summary>A client patient's state for the logs.</summary>
+        string TreatState(Patient p, int id)
+        {
+            try
+            {
+                Room r = p.RoomUsing ?? p.GoingToRoom ?? p.QueuingAtRoom;
+                TreatSession s;
+                string sess = _treatSessions.TryGetValue(id, out s) ? "session seen " + (GameTime.time - s.Seen).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s (game) ago" : "no treatment session seen";
+                return p.CurrentMode + ", " + p.ReasonUsingRoom + (r == null ? ", no room" : ", " + (ReferenceEquals(r, p.RoomUsing) ? "in " : ReferenceEquals(r, p.GoingToRoom) ? "going to " : "queuing at ") + Defs.Name(r.Definition)) + ", " + sess;
+            }
+            catch (Exception) { return "unknown"; }
+        }
+
+        /// <summary>Client (inside ApplyEntities): the host's frame shows this patient treated ("tdn", S35-T1).</summary>
+        internal void NoteHostTreatedNow(Patient p, Dictionary<string, string> props)
+        {
+            string v; int o;
+            if (!props.TryGetValue("tdn", out v) || !int.TryParse(v, out o)) return;
+            int id = Ids.IdOf(p);
+            if (id == 0 || _hostDone.ContainsKey(id)) return;
+            _hostDone[id] = o;
+            if (p.TreatmentOutcome != Treatment.Outcome.Unknown) return;   // treated here already
+            _hostDoneFirst++;
+            if (_hostDoneFirst <= 5)
+                Log.Write("BRIDGE sim: host's treatment of net=" + id + " (" + TreatKind(p, null) + ") ended (" + TreatOutcome.Name(o) + ") before this copy's; here: " + TreatState(p, id) + "; host outcome here " + (FreshHostOutcome(id) < 0 ? "not yet" : "known"));
+        }
+
+        /// <summary>Client, before the host's despawn destroys a patient: one whose treatment ended on the host but never here counts as
+        /// "ended by the host first" (S35-T1).</summary>
+        internal void TreatDespawnCheck(int id)
+        {
+            if (!_hostDone.ContainsKey(id)) return;
+            Patient p = Find<Patient>(id);
+            if (p == null || p.TreatmentOutcome != Treatment.Outcome.Unknown) return;
+            Sim.Treatments.EndedByHost(id); _endedByHost++;
+            string kind = TreatKind(p, null);
+            if (_endedByHost <= 5 || _endedKindsSeen.Add(kind))
+            {
+                _endedKindsSeen.Add(kind);
+                Log.Write("BRIDGE sim: patient net=" + id + " (" + kind + ") despawned by the host before its treatment ended here; here: " + TreatState(p, id));
+            }
+        }
+
+        /// <summary>Client diagnostics (S35-T1): Patient.Treated ran here (first 5).</summary>
+        internal void NoteTreatedHere(int id, int outcome)
+        {
+            _treatedHere++;
+            if (_treatedHere > 5) return;
+            int h = Sim.Treatments.HostOutcome(id);
+            Log.Write("BRIDGE sim: net=" + id + " treated here: " + TreatOutcome.Name(outcome) + " (host's " + (h < 0 ? "not yet" : TreatOutcome.Name(h)) + (_hostDone.ContainsKey(id) ? ", host's treatment had ended" : "") + ")");
         }
 
         /// <summary>Client: a treatment session of this patient ended here (Patient.Treated ran, or it was interrupted).</summary>
@@ -196,7 +304,7 @@ namespace TwoPointCoop.Mod.Bridge
             return Sim.Treatments.HostOutcomeSince(id, _treatEnded.TryGetValue(id, out ended) ? ended : -1);
         }
 
-        internal void TreatFlowForget(int id) { _treatHolds.Remove(id); _treatSessions.Remove(id); _treatEnded.Remove(id); _hostTx.Remove(id); }
+        internal void TreatFlowForget(int id) { _treatHolds.Remove(id); _treatSessions.Remove(id); _treatEnded.Remove(id); _hostTx.Remove(id); _hostDone.Remove(id); }
 
         // ---- departures (S29-P3) ------------------------------------------------------------------------------------------
 
