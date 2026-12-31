@@ -756,3 +756,24 @@ PC runs showed worst frames of about 205-219 ms with nothing in the log about wh
 | S35-F3 | Looked for other self-made hitches: timed full-snapshot encodes or file writes on the main thread, LINQ / string building in per-frame paths. | None found worth a change: SaveSnapshot and the join-file writes run only on join/resync (now visible as `snapshot`); per-frame ticks (Pump, SimTick, Lifecycle, AwardsHold, Hire/Training expiry, LocalActivity) return early or run on 0.5-30 s timers; `Settings.Save` only on clicks; the bot's `File.AppendAllText` per autotest line is test-only. Left: `Probe_ModifyBalance` logs every balance change via reflection (per transaction, not per frame); per-entity objects in `ReadEntities` (S33-8). |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed (270 on 235), ui-check Hospital OK, ALL SUITES PASSED (56). No Core change, no patch target change (hook inventory unchanged). Next PC run: grep probe.log for "[coop] slow frame" and "[coop] worst frame"; summary.txt has the "TIMING worst frame" line.
+
+## Sweep 36 regression review (2026-12-31, cloud only)
+
+Independent review of `git diff 3449540 6077654 -- src tests scenarios tools/autotest` (PRs 387, 388, 391, 392, 393: sweeps 31-35).
+
+| # | Finding | Status |
+|---|---|---|
+| S36-R1 | S35-T1 catch-up never ran for a client session that restarted after the host's `ptreat` came (the cause the S35-T1 note names: a client's doctor interrupted, DoctorSeePatient restarted). `FreshHostOutcome` (S32-1) treats an outcome that arrived before the previous session here ended as an earlier session's, so with `tdn` seen the catch-up branch (`_hostDone && FreshHostOutcome >= 0`) was false; the client held 20 s, rolled its own and was corrected later. Also the catch-up left `PendingTreatmentOutcome` as this session's local setup roll. | Fixed: `TreatmentBook.HostDone` (from `tdn`; Patient.Treated runs once, so it is final) makes `HostOutcomeSince` return it for any session; the catch-up sets `PendingTreatmentOutcome` (and the animation variable) to the host's before making the session due. Forget/Clear drop it. Test SimAuthority. |
+| S36-R2 | P2PTransport.Hand allocated a 4-byte array per packet (`BitConverter.GetBytes`) and the header used host-endian BitConverter on both ends. | Fixed: explicit little-endian write/read of the sequence number (same bytes on x86/ARM). Test P2PFrame: the numbering wraps past uint.MaxValue on both sides with no drop. |
+| S36-C1 | Sequence gap check: wraparound, Connect/Accept unnumbered, Trim/Break dropping queued packets. | Rejected: equality on uint with unchecked increments; numbers are stamped at hand-over, so trimmed or failed sends leave no hole; a repeated Connect of the same run only drops when RecvSeq != 0. |
+| S36-C2 | Stale `P2PSessionConnectFail` (static queue) breaking a reconnected peer. | Rejected: errors for unknown users are drained while the new transport has no peer (taken before TryRead, joiner registers on Accept). |
+| S36-C3 | Pending close from an old transport killing a new session with the same user. | Rejected: one SteamBackend per process, Register/AcceptUser cancel the close (match by backend). |
+| S36-C4 | Sandbox resync retries never ending. | Rejected: `_sandboxPending` drops players gone from `Players`, is cleared on a new level, a non-host role and Stop; Resync refusals (loading, MinResyncSeconds, level away) all end. |
+| S36-C5 | Applied sandbox settings aliasing (S34-B1) / restore copy (S34-B4). | Rejected: the applied copy is an encoded byte blob taken at Apply; the restore copies fields from a freshly decoded object that is then dropped. |
+| S36-C6 | FrameBudget section left open by an exception. | Rejected: every Enter is paired with Exit in finally; Roll also resets a section left open in an earlier frame; Enter cannot throw (frameCount guarded). |
+| S36-C7 | `_entityList` reuse (S33-8) aliasing. | Rejected: the only caller (CoopSession.Host EntitiesTick) copies each entry at once. |
+| S36-C8 | Timers while paused: break grace (real s), treatment hold (game s), sandbox retry (unscaled), closings (Stopwatch). | Rejected: each matches what it waits for; GameTime.time is used on both sides of HostOutcomeSince. |
+| S36-C9 | Harmony prefixes added (SimBreakStart, SimCampaignDay, SimVipScore) skipping game code on an exception. | Rejected: all wrapped, return true on catch. |
+| S36-C10 | State not cleared: `_breakReleased`/`_breakDiffSince` (SimReset), `_hostDone`/sessions (TreatFlowReset), Defs misses/asset cache (new level), Digest batch (finally). | Rejected: all reset; `_hostSandboxBlob` (client) is only read by the in-session load guard. |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed (270 on 235), scenario-lint 0 errors, ALL SUITES PASSED (56), soak 300 from 81001 clean. No patch changes (hook inventory unchanged).

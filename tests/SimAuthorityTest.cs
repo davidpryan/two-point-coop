@@ -65,8 +65,19 @@ static class SimAuthorityTest
         Check(b.Treated(10, TreatOutcome.Cured) == TreatFix.None && b.HostFirst == hf + 1 && b.CaughtUp == 1, "the caught-up mark is used once");
         b.EndedByHost(11);
         Check(b.HostEnded == 1 && b.Report().Contains("caught up 1") && b.Report().Contains("ended by the host first 1"), "report lists caught up and ended by the host first: " + b.Report());
+        // S36-R1: once the host's frames show the patient treated, its outcome counts for any session here (a session that restarted
+        // after the host's ptreat came would otherwise roll its own and need a correction)
+        b.OnHost(12, TreatOutcome.Death, 10.0);
+        Check(b.HostOutcomeSince(12, 12.0) == -1, "before the host's treatment ended: an earlier session's outcome does not count");
+        b.HostDone(12, TreatOutcome.Death);
+        Check(b.HostOutcomeSince(12, 12.0) == TreatOutcome.Death && b.HostDoneOutcome(12) == TreatOutcome.Death, "after it ended, the host's outcome counts for a restarted session");
+        b.HostDone(13, TreatOutcome.Cured);
+        Check(b.HostOutcomeSince(13, -1) == TreatOutcome.Cured, "the frame's outcome counts even before the ptreat decision came");
+        b.HostDone(14, TreatOutcome.Unknown);
+        Check(b.HostDoneOutcome(14) == -1, "an unknown outcome is not a treatment end");
+        b.Forget(12); Check(b.HostDoneOutcome(12) == -1 && b.HostOutcomeSince(12, -1) == -1, "forget drops the host's treatment end");
         b.Clear();
-        Check(b.Count == 0 && b.Report().Contains("corrected"), "clear and report");
+        Check(b.Count == 0 && b.Report().Contains("corrected") && b.HostDoneOutcome(13) == -1, "clear and report");
     }
 
     static void Departures()

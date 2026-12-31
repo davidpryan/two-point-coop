@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using TwoPointCoop.Core.Net;
 
 /// <summary>
@@ -17,7 +18,7 @@ static class P2PFrameTest
     public static int Run()
     {
         failed = 0;
-        try { Whole(); SilentLoss(); ReportedLoss(); DisconnectDrains(); DisposeDrains(); }
+        try { Whole(); Wraparound(); SilentLoss(); ReportedLoss(); DisconnectDrains(); DisposeDrains(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "P2PFRAME PASSED" : "P2PFRAME: " + failed + " FAILED");
         return failed;
@@ -85,6 +86,29 @@ static class P2PFrameTest
         p.Run(5);
         Check(p.Host.Disconnects == 0 && p.Client.Disconnects == 0 && p.Host.T.SessionBreaks == 0 && p.Client.T.SessionBreaks == 0, "pings and data keep their numbering: no drop on a sound link");
     }
+
+    /// <summary>S36-R2: the numbering wraps past uint.MaxValue without a false hole (set near the end on both sides by reflection).</summary>
+    static void Wraparound()
+    {
+        var p = new Pair();
+        const uint nearEnd = uint.MaxValue - 2;
+        SetSeq(p.Host.T, "SendSeq", nearEnd); SetSeq(p.Client.T, "RecvSeq", nearEnd);
+        SetSeq(p.Client.T, "SendSeq", nearEnd); SetSeq(p.Host.T, "RecvSeq", nearEnd);
+        for (int i = 0; i < 8; i++) { p.Host.T.Send(p.Host.Conn, Fill(10, (byte)i)); p.Client.T.Send(p.Client.Conn, Fill(10, (byte)i)); }
+        p.Run(3);
+        Check(p.Client.Got.Count == 8 && p.Host.Got.Count == 8 && p.Host.T.SessionBreaks == 0 && p.Client.T.SessionBreaks == 0 && p.Host.Disconnects == 0 && p.Client.Disconnects == 0,
+            "the sequence number wraps past uint.MaxValue without a drop (" + p.Client.Got.Count + "/" + p.Host.Got.Count + ")");
+        Check(GetSeq(p.Host.T, "SendSeq") < 100 && GetSeq(p.Client.T, "RecvSeq") == GetSeq(p.Host.T, "SendSeq"), "both sides wrapped to the same number");
+    }
+
+    static object OnlyPeer(P2PTransport t)
+    {
+        var peers = (System.Collections.IDictionary)typeof(P2PTransport).GetField("_peers", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(t);
+        foreach (object v in peers.Values) return v;
+        throw new InvalidOperationException("no peer");
+    }
+    static void SetSeq(P2PTransport t, string field, uint v) { object peer = OnlyPeer(t); peer.GetType().GetField(field).SetValue(peer, v); }
+    static uint GetSeq(P2PTransport t, string field) { object peer = OnlyPeer(t); return (uint)peer.GetType().GetField(field).GetValue(peer); }
 
     static void SilentLoss()
     {

@@ -10,6 +10,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 - Hospital: when the host's doctor finishes a treatment before a joined player's copy does, the player's copy now finishes it
   at once with the host's result, instead of leaving the patient in the room until the host's patient walks out.
+- Hospital: that catch-up now uses the host's result also when the player's treatment had restarted (for example after the
+  doctor was interrupted), instead of the player's copy rolling its own result and correcting it afterwards.
 - Hospital: a frame that takes 100 ms or more now leaves a "[coop] slow frame" line in probe.log that says how long each part
   of the mod took in that frame and how much was the game itself, with the actions and host decisions applied in it (the
   first 10, then one a minute). The cost line every 5 minutes is followed by the slowest frame since the last one, and the
