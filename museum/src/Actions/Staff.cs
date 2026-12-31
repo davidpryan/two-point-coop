@@ -364,18 +364,34 @@ namespace TpmCoop
             var m = JobApplicantManager.Instance;
             if (m == null || m.Pools == null) return "";
             uint h = 2166136261;
-            for (int p = 0; p < m.Pools.Count; p++)
+            var keys = _fpKeys;
+            int pools = m.Pools.Count;
+            for (int p = 0; p < pools; p++)
+            {
+                var pool = m.Pools[p];
                 for (int l = 0; l < 2; l++)
                 {
-                    var ls = List(m.Pools[p], l);
+                    var ls = List(pool, l);
                     // sorted: the order of a list is not compared (a diff-applied resync adds at the end)
-                    var keys = new List<string>();
+                    keys.Clear();
                     if (ls != null) for (int i = 0; i < ls.Count; i++) keys.Add(NameKey(ls[i].Name));
                     keys.Sort(StringComparer.Ordinal);
-                    string part = p + "/" + l + ":" + string.Join(";", keys.ToArray()) + ";";
-                    foreach (char c in part) { h ^= c; h *= 16777619; }
+                    // batch 28b: hashes the same characters as p + "/" + l + ":" + string.Join(";", keys) + ";" without building it
+                    FnvAdd(ref h, p.ToString()); FnvAdd(ref h, "/"); FnvAdd(ref h, l.ToString()); FnvAdd(ref h, ":");
+                    for (int i = 0; i < keys.Count; i++) { if (i > 0) FnvAdd(ref h, ";"); FnvAdd(ref h, keys[i]); }
+                    FnvAdd(ref h, ";");
                 }
+            }
+            keys.Clear();
             return h.ToString("x8");
+        }
+
+        static readonly List<string> _fpKeys = new List<string>();
+
+        static void FnvAdd(ref uint h, string s)
+        {
+            if (s == null) return;
+            for (int i = 0; i < s.Length; i++) { h ^= s[i]; h *= 16777619; }
         }
 
         static void EmitFull()

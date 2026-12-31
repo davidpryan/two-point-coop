@@ -17,7 +17,9 @@ namespace TpmCoop
     ///
     /// Cost: one pass over the level's entity directory for rooms and items; cached for at most 1 s and recomputed after any applied
     /// action or decision (<see cref="Invalidate"/>, called by MuseumBridge.Apply / ApplyDecision), so host and client compare values
-    /// computed after the same actions. Off with coop.cfg digest_counts=0 (e.g. if a sim-driven count keeps resyncing a client).</summary>
+    /// computed after the same actions. Invalidate only sets a flag: Compute runs inside <see cref="Write"/>, i.e. only when a
+    /// digest is taken (host every SessionOptions.DigestSeconds, client once per host digest it answers, the bot's digest
+    /// steps), so a burst of applied actions costs one Compute at the next digest, not one per action (batch 28b review). Off with coop.cfg digest_counts=0 (e.g. if a sim-driven count keeps resyncing a client).</summary>
     public static class DigestCounts
     {
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
@@ -208,6 +210,22 @@ namespace TpmCoop
             }
         }
 
+        const byte KindOther = 0, KindRoom = 1, KindItem = 2;
+        static readonly Dictionary<IntPtr, byte> _kinds = new Dictionary<IntPtr, byte>();
+
+        /// <summary>Batch 28b: room, item or other, by the object's IL2CPP class (an object's class never changes, so the first
+        /// TryCast answer for a class holds for every object of it). Saves the RoomInstance wrapper each room cost just to be
+        /// counted, and the two failed casts per guest, staff member and floor area, on every Compute.</summary>
+        static byte KindOf(ManagedEntity e)
+        {
+            IntPtr cls = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(e.Pointer);
+            byte k;
+            if (cls != IntPtr.Zero && _kinds.TryGetValue(cls, out k)) return k;
+            k = e.TryCast<RoomInstance>() != null ? KindRoom : e.TryCast<GameItemInstance>() != null ? KindItem : KindOther;
+            if (cls != IntPtr.Zero) _kinds[cls] = k;
+            return k;
+        }
+
         static void Compute()
         {
             _cache.Clear();
@@ -220,7 +238,9 @@ namespace TpmCoop
                     {
                         var e = kv.Value;
                         if (e == null) continue;
-                        if (e.TryCast<RoomInstance>() != null) { rooms++; continue; }
+                        byte k = KindOf(e);
+                        if (k == KindRoom) { rooms++; continue; }
+                        if (k != KindItem) continue;
                         var it = e.TryCast<GameItemInstance>();
                         if (it != null && it.FloorArea != null) { if (Creature(it)) creatures++; else items++; }
                     }
