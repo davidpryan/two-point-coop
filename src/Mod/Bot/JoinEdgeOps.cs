@@ -48,11 +48,17 @@ namespace TwoPointCoop.Mod.Bot
             foreach (RoomItem it in bp.Items.ToArray())
             {
                 var d = it.Definition as RoomItemDefinition;
-                if (d == null || !it.HasBeenPurchased || it.Cost == 0 || it.IsHospitalWindow || !d.CanBeSold()) continue;
+                // a blueprint copy need not carry HasBeenPurchased (PC run 0.14.69: "no purchased, sellable 'any' item" with a bench
+                // placed): the host refunds the old room's bought item the edit drops (S25-E1) whatever the copy's flag says
+                if (d == null || it.Cost == 0 || it.IsHospitalWindow || !d.CanBeSold()) continue;
                 if (any ? bp.Definition.IsRequiredItem(d) : !string.Equals(Defs.Name(d), want, StringComparison.OrdinalIgnoreCase)) continue;
                 pick = it; break;
             }
-            if (pick == null) return StepResult.Fail("no purchased, sellable '" + (any ? "any" : want) + "' item in the blueprint");
+            if (pick == null)
+            {
+                var seen = bp.Items.Select(it => Defs.Name(it.Definition) + (it.HasBeenPurchased ? "+p" : "") + "/" + it.Cost).ToArray();
+                return StepResult.Fail("no sellable '" + (any ? "any" : want) + "' item in the blueprint (items: " + string.Join(", ", seen) + ")");
+            }
             string name = Defs.Name(pick.Definition);
             l.BuildEvents.OnCursorDeleteObject.InvokeSafe(pick);
             return bp.Items.Contains(pick) ? StepResult.Fail("the delete did not take (" + name + " still in the blueprint)") : StepResult.Pass("deleted " + name + " from the blueprint");
