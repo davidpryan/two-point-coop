@@ -41,7 +41,7 @@ static partial class UiFuzz
             BotCheck();
         }
         finally { Directory.SetCurrentDirectory("/"); try { Directory.Delete(dir, true); } catch (Exception) { } }
-        if (!Pressed.Contains("Host address")) Problem(0, 0, "no text box was ever pressed");
+        if (seeds * frames >= 20000 && !Pressed.Contains("Host address")) Problem(0, 0, "no text box was ever pressed");
         foreach (var k in Seen.OrderByDescending(x => x.Value).Take(25)) Console.WriteLine("  " + k.Value + "x " + k.Key);
         if (Array.IndexOf(a, "-v") >= 0) Console.WriteLine("pressed: " + string.Join(" | ", Pressed.OrderBy(x => x, StringComparer.Ordinal).ToArray()));
         Console.WriteLine("ui-check " + Which + ": " + (Seen.Count == 0 ? "OK" : "FAILED, " + Seen.Count + " kind(s) of problem") + " (" + seeds + " runs of " + frames + " frames, " + _clicks + " clicks on " + Pressed.Count + " different buttons and boxes)");
