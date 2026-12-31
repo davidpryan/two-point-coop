@@ -669,3 +669,10 @@ Checks: build, reflect-check 0 FAIL, patch-check 0 failed (261 patch classes, ho
 | S29-P5 | The digest saw patients only as a count (`people.patients`). | Added `slow.treated`: hash of "NetId:outcome" of treated stream patients. The host lists those treated 15 s ago or more (real time) and sends them as entity prop `tx`; a client lists only patients its frames showed as such, so it never runs ahead; slow.* counts only after 30 s. Diff detail logs "treated N: id:outcome ...". |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed (263 patch classes on 228 methods, +2), scenario-lint 0 errors, ALL SUITES PASSED. Hook inventory regenerated (DoctorSeePatient.OnUpdate, Patient.LeaveHospital); the inventory tool now takes Unity modules the cloud reference copy lacks from tools/patch-check's made-up libraries (Behavior Designer's Task names Physics2DModule). Not run in the game. Next PC run: coop-suite, coop-marathon, coop-random; grep the client log for "treatment holds", "timed out", "pleave", "unparked in place", "slow.treated".
+
+## Sweep 30 (2026-12-31, regression review of sweeps 25-29, [IL])
+
+| # | Finding | Status |
+|---|---|---|
+| S30-1 | `UnparkInPlace` (S29-P4) also brought back patients parked because they had already left, were sent home or died on the client; they kept that mode, were never snapped again and stood frozen or parked again every 180 s. | Fixed: only a patient not leaving comes back in place; others are recreated as before. |
+| S30-2 | `cdays` was sent only when the host's value changed (or every 60 s), while each copy counts campaign days on its own; `slow.campaigns` could resync. | Fixed: every running campaign is sent every 10 s tick. |

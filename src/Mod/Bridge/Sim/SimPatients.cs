@@ -161,6 +161,10 @@ namespace TwoPointCoop.Mod.Bridge
             Character c;
             if (!Sim.Parked.TryGetValue(id, out c)) c = Find<Character>(id);
             if (c == null || c.HasBeenDestroyed() || Game.Level == null) return false;
+            // only a patient parked mid-visit comes back in place: one that already walked out, was sent home or died here keeps that
+            // mode, is never snapped again (KeepLocalWalk) and would stand frozen or park again; recreate it as before (S30-1)
+            var pt = c as Patient;
+            if (pt != null) { bool gone = true; try { gone = pt.IsLeavingHospital() || pt.CurrentMode == Patient.Mode.Dead; } catch (Exception) { } if (gone) return false; }
             Sim.Parked.Remove(id);
             ApplyDepth++;
             try

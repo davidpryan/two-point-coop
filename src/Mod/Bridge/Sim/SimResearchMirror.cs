@@ -84,7 +84,9 @@ namespace TwoPointCoop.Mod.Bridge
                         var c = it.GetComponent<MarketingCampaignComponent>();
                         if (c == null || c.ActiveCampaign == null) continue;
                         int id = Ids.IdOf(it); if (id == 0) continue;
-                        if (_campBook.Changed(Inv.S(id), c.TimeRemainingInDays, full)) days.Add(new KeyValuePair<int, int>(id, c.TimeRemainingInDays));
+                        // every running campaign every tick (few items): a day counts down only while staff are in the room, decided on each copy,
+                        // so a client can drift while the host's value stands still, and slow.campaigns would resync after 30 s (S30-2)
+                        if (_campBook.Changed(Inv.S(id), c.TimeRemainingInDays, true)) days.Add(new KeyValuePair<int, int>(id, c.TimeRemainingInDays));
                     }
                 }
                 if (days.Count > 0)
