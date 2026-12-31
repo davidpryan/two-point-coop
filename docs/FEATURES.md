@@ -238,6 +238,9 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 | Arrows to players and pings off screen | **done** (untested in-game): `Overlay.EdgeArrow`, maths in Core `EdgeArrows.cs` (also for spots behind the camera) | - | - |
 | Remove a player | **done** (host): `CoopSession.RemovePlayer` / `AllowBack` / `Removed`, `RemovedPlayers.cs`; the player leaves as on a normal leave (edit locks and holds freed) and is refused for this hosting session until allowed back. Limits: `docs/SECURITY.md`. | - | - |
 | Show or hide feed, chat, other players' cursors | **done**: tick boxes in the window, kept in `coop.cfg` (`show_feed`, `show_chat`, `show_cursors`) | - | - |
+| Settings in the window, first-time help | **done** (untested in-game): Core `PlayerSettings.cs` (table, key rules, file), `WindowHelp.cs`; drawn by both `CoopUi.cs`. Clashing keys are refused with the reason. | - | - |
+| Quick messages | **done** (untested in-game): Core `QuickChat`, ordinary chat lines; "Look at my ping" pings the last spot pointed at | - | - |
+| Who everybody waits for | **done** (untested in-game): `CoopSession.LoadingWait` ("The game is paused while Bob is getting the hospital (43%)"), drawn above the sync badge on every copy; optional fields `lp<i>` (percent) and `pj` (paused by a join) on `players` | - | - |
 | Optimistic settings refused by the host (policy, cosmetic) | **done [IL]** (`RestorePolicy`: refusal triggers a resync) | On `ActionRefused` of an optimistic action, restore the host's value. | P2 |
 
 ---

@@ -1,7 +1,8 @@
 # Two Point Museum co-op settings. Optional: the co-op window (F8) works without this file.
 # To use it, rename it to coop.cfg and keep it next to TPM.exe (the game folder).
-# Lines are key=value; '#' starts a comment. The window writes your name, the address, port, password,
-# recent hosts and the show_ switches back here by itself.
+# You never have to edit it: the co-op window's Settings change the keys, the player limit, waiting times and reconnects,
+# and it writes your name, the address, port, password, recent hosts and the show_ switches here by itself.
+# Lines are key=value; '#' starts a comment. Your own comments stay.
 
 # Your name, shown to the other players.
 name=
@@ -14,7 +15,7 @@ port=7787
 password=
 # Host: players including the host (2 to 4).
 max_players=4
-# Key that opens the co-op window (F1..F12). Ctrl+key hosts, Shift+key joins, Ctrl+Shift+key leaves.
+# Key that opens the co-op window (F1..F12, Insert, PageUp, PageDown). Ctrl+key hosts, Shift+key joins, Ctrl+Shift+key leaves.
 hotkey=F8
 # 0 = no co-op window (hotkeys and log only), if the window causes trouble.
 ui=1
@@ -29,6 +30,9 @@ pingkey=G
 jumpkey=H
 # 1 = list this computer's co-op game under "Games on your network" and look for others there. 0 = neither.
 lan=1
+# Host over the internet: ask your router to forward the port by itself (UPnP) while you host. 0 = off (forward it by hand).
+upnp=1
+# The window also adds help_seen=1 once you know how co-op works. Delete that line to see the first-time help again.
 
 # Client: reconnect attempts after a lost link (0 = never), first wait in seconds (doubles each try), longest wait.
 retries=5

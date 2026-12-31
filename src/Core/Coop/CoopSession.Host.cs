@@ -82,7 +82,7 @@ namespace TwoPointCoop.Core.Coop
                 var l = new List<PlayerInfo>();
                 var me = LocalCursorSafe();
                 l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0, Held = me != null ? HeldText.Clean(me.Held) : "", Doing = me != null ? PresenceText.Clean(me.Doing) : "" });
-                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, Doing = p.Doing, PingMs = p.RttMs, Loading = p.Loading, Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
+                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, Doing = p.Doing, PingMs = p.RttMs, Loading = p.Loading, LoadPercent = LoadPercentOf(p.Index), Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
                 return l;
             }
         }
@@ -871,6 +871,7 @@ namespace TwoPointCoop.Core.Coop
             if (peers.Count == 0) return;
             var list = Players;
             var v = new Dictionary<string, string> { { "n", Wire.S(list.Count) } };
+            if (_pausedByJoin) v["pj"] = "1";
             for (int i = 0; i < list.Count; i++)
             {
                 var pl = list[i];
@@ -878,6 +879,7 @@ namespace TwoPointCoop.Core.Coop
                 if (!string.IsNullOrEmpty(pl.Held)) v["hd" + i] = pl.Held;
                 if (!string.IsNullOrEmpty(pl.Doing)) v["do" + i] = pl.Doing;
                 v["r" + i] = Wire.S(pl.PingMs); v["l" + i] = pl.Loading ? "1" : "0";
+                if (pl.LoadPercent >= 0) v["lp" + i] = Wire.S(pl.LoadPercent);   // not in the signature below: once a second is enough
                 v["pm" + i] = Wire.S(pl.Perms); v["st" + i] = Wire.S(pl.Status);
                 // echo of the client's own timestamp and how long the host held it, so that client can measure its round trip
                 var pe = _peers.FirstOrDefault(q => q.Index == pl.Index && !q.Dropped);
@@ -885,7 +887,7 @@ namespace TwoPointCoop.Core.Coop
             }
             if (!force)
             {
-                var sb = new System.Text.StringBuilder();
+                var sb = new System.Text.StringBuilder(_pausedByJoin ? "p" : "");
                 for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(Wire.Get(v, "hd" + i)).Append('|').Append(Wire.Get(v, "do" + i)).Append('|').Append(v["l" + i]).Append(';');
                 string sig = sb.ToString();
                 bool same = sig == _playersSig;

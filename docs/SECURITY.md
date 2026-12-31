@@ -17,6 +17,10 @@ trusts its host (a friend whose game it joins); a hostile host is out of scope.
 | Hostile fields | Names cut to 32 printable characters without rich-text tags, keys to 128; cursor numbers that are not finite (or beyond a million) become 0 before they are passed on. What a player is doing (`do`) and holds (`hd`) are cut to one short line of printable characters by the host and again by each player. | `PlayerNames`, `PresenceText`, `HeldText` |
 | A player who will not behave | The host removes them (two clicks). They are told, dropped as on a normal leave, and refused for the rest of this hosting session until the host allows them back. | `CoopSession.RemovePlayer`, `RemovedPlayers` |
 
+The host's player list also carries how far a loading player is (`lp`, 0 to 100, anything else counts as unknown) and whether the
+pause is for them (`pj`). Only the host sends it; the text around it is made on each copy. Quick messages are ordinary chat:
+the same cleaning and the same limit of 5 in 5 seconds.
+
 ## Games on your network (UDP)
 
 While hosting over TCP the host also answers UDP questions on the same port number (`LanDiscovery.cs`, suite

@@ -48,7 +48,7 @@ Player guides: **[Hospital](docs/players/HOSPITAL.md)**, **[Museum (experimental
 
 Everyone needs their own copy of the game with Unity Mod Manager and this mod installed (same mod version: the host refuses others).
 
-1. **Open the co-op window**: press **F8** (change it with `hotkey=` in `coop.cfg`), or click **Co-op** at the top right of the main menu. Enter your name.
+1. **Open the co-op window**: press **F8** (change it under **Settings** in the window), or click **Co-op** at the top right of the main menu. Enter your name.
 2. **Host** (one player): load a save or start a hospital, then press **Host this game** (TCP, port 7777 by default). You may also press Host at the main menu: hosting starts as soon as a level is running. The window shows the phase, who has joined, their ping and whether they are still loading.
 3. **Join** (the others): at the main menu or in any game, type the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port) and press **Join**. The host's hospital is streamed to you and loaded; your own saves are never touched. When it works you see "Joined the host's game". **Leave** returns you to the main menu without saving the host's hospital.
 4. Playing: every copy runs the game; the host decides. Requests the host refuses (not enough money, a room in the way...) pop up as a red notice at the top of your screen. Other players' cursors show as coloured markers with their names. Notices also tell you when someone joins, leaves, or the game is being resynced.

@@ -77,7 +77,7 @@ The host lets at most 6 new players join a minute. Your game tries again by itse
 
 ### "the game is full"
 
-At most 4 players including the host (Museum: `max_players=` on the host). Someone has to leave first.
+At most 4 players including the host (Museum: **Most players** under **Settings** on the host). Someone has to leave first.
 
 ### "The host is not in a hospital yet" / "The host is changing level"
 
@@ -124,7 +124,7 @@ Press "Report a desync" in the co-op window (any player). Every copy writes a fo
 ### Lag or slow joining
 
 - Pings over about 150 ms make requests feel slow; a VPN with a direct connection (Tailscale shows "direct" rather than "relay") helps.
-- The host's whole save is sent at join. Large hospitals or museums on slow uploads take a while (numbers in [HOSTING.md](HOSTING.md#what-your-internet-line-can-handle)); the wait limit counts only once the download has finished, so raise `load_timeout=` on the host only if a slow computer is dropped while loading the save itself.
+- The host's whole save is sent at join. Large hospitals or museums on slow uploads take a while (numbers in [HOSTING.md](HOSTING.md#what-your-internet-line-can-handle)); the wait limit counts only once the download has finished, so raise **Wait for a slow loader** (co-op window, **Settings**) on the host only if a slow computer is dropped while loading the save itself.
 - A player whose link dies without notice (router reboot, sleep) is dropped after 30 s of silence and reconnects by itself.
 
 ### Visitors or staff walk differently on each screen (Museum)

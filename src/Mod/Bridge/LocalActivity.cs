@@ -128,8 +128,9 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("look at spot", ex); return false; }
         }
 
-        /// <summary>The keys the game's own controls use now (Rewired keyboard maps, the player's changes included). Empty when they cannot be read.</summary>
-        public static HashSet<KeyCode> GameKeys()
+        /// <summary>The keys the game's own controls use now (Rewired keyboard maps, the player's changes included). Empty when they cannot be read.
+        /// <paramref name="all"/>: also the maps that are off now (at the main menu the keys used in a hospital are).</summary>
+        public static HashSet<KeyCode> GameKeys(bool all = false)
         {
             var res = new HashSet<KeyCode>();
             try
@@ -139,7 +140,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (player == null) return res;
                 foreach (var map in player.controllers.maps.GetMaps(Rewired.ControllerType.Keyboard, 0))
                 {
-                    if (map == null || !map.enabled) continue;
+                    if (map == null || !map.enabled && !all) continue;
                     foreach (var e in map.GetElementMaps()) if (e != null && e.keyCode != KeyCode.None) res.Add(e.keyCode);
                 }
             }

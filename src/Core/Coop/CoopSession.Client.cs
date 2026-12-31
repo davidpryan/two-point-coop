@@ -386,14 +386,14 @@ namespace TwoPointCoop.Core.Coop
             int n = (int)Wire.GetLong(v, "n");
             var list = new List<PlayerInfo>();
             for (int i = 0; i < n && i < 16; i++)
-                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), Held = HeldText.Clean(Wire.Get(v, "hd" + i)), Doing = PresenceText.Clean(Wire.Get(v, "do" + i)), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
+                list.Add(new PlayerInfo { Index = (int)Wire.GetLong(v, "i" + i), Name = Wire.Get(v, "n" + i), CursorX = Wire.GetFloat(v, "x" + i), CursorY = Wire.GetFloat(v, "y" + i), CursorZ = Wire.GetFloat(v, "z" + i), Held = HeldText.Clean(Wire.Get(v, "hd" + i)), Doing = PresenceText.Clean(Wire.Get(v, "do" + i)), PingMs = (int)Wire.GetLong(v, "r" + i, -1), Loading = Wire.Get(v, "l" + i) == "1", LoadPercent = Wire.Get(v, "l" + i) == "1" ? LoadingText.Percent(Wire.GetLong(v, "lp" + i, -1)) : -1, Perms = (int)Wire.GetLong(v, "pm" + i, (int)PermCategory.All), Status = (int)Wire.GetLong(v, "st" + i) });
             for (int i = 0; i < list.Count; i++)
                 if (list[i].Index == LocalIndex && v.ContainsKey("e" + i))
                 {
                     long rtt = (long)(_now * 1000.0) - Wire.GetLong(v, "e" + i) - Wire.GetLong(v, "h" + i);
                     if (rtt >= 0 && rtt < 60000) _rttMs = (int)rtt;
                 }
-            _clientPlayers = list;
+            _clientPlayers = list; _waitForLoader = Wire.Get(v, "pj") == "1";
             if (State == ClientState.Active) ShowOthers(list, LocalIndex);
         }
 

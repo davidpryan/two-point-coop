@@ -25,7 +25,8 @@ Play
   Join: type the host's address and press "Join". Your own saves are never touched.
 
 Settings (optional)
-  coop.cfg next to TPH.exe. The installer puts it there; every setting is explained in it.
+  Press Settings in the co-op window: keys, automatic port opening, reconnects and more. No file to edit.
+  The window keeps them in coop.cfg next to TPH.exe.
 
 Guide, firewall, VPN and troubleshooting:
   https://github.com/davidpryan/two-point-coop/blob/main/docs/PLAYING.md

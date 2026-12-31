@@ -22,16 +22,30 @@ namespace TpmCoop.Ui
         static Key _key = Key.F8, _chat = Key.T, _ping = Key.G, _jump = Key.H;
         static bool _inited;
 
-        public static string KeyName { get { return _key.ToString(); } }
-        public static string PingName { get { return _ping == Key.None ? "" : _ping.ToString(); } }
-        public static string JumpName { get { return _jump == Key.None ? "" : _jump.ToString(); } }
+        static string Text(Key k) { return k == Key.None ? "" : KeyNames.Label(k.ToString()) ?? k.ToString(); }
+        public static string KeyName { get { return Text(_key); } }
+        public static string PingName { get { return Text(_ping); } }
+        public static string JumpName { get { return Text(_jump); } }
+        public static string ChatName { get { return Text(_chat); } }
+
+        /// <summary>The key in use for a setting of the window. Outside a session the ping and look keys are not picked yet: what coop.cfg says.</summary>
+        public static string Shown(string setting)
+        {
+            if (setting == PlayerSettings.WindowKey) return _key.ToString();
+            if (Runner.Session != null && setting == PlayerSettings.PingKey) return _ping.ToString();
+            if (Runner.Session != null && setting == PlayerSettings.LookKey) return _jump.ToString();
+            return CoopCfg.Current.Get(setting);
+        }
+
+        /// <summary>The Settings changed a key: it counts at once.</summary>
+        public static void Changed() { ReadWindowKey(); PickKeys(); }
         public static string Help { get { return KeyName + " window, Ctrl+" + KeyName + " host, Shift+" + KeyName + " join, Ctrl+Shift+" + KeyName + " leave"; } }
         public static string InGameHelp
         {
             get
             {
-                return (_chat == Key.None ? "Enter" : "Enter or " + _chat) + ": chat.  Hold Tab: players and ping." + (_ping == Key.None ? "" : "  " + _ping + ": ping the spot under the pointer.")
-                    + (_jump == Key.None ? "" : "  " + _jump + ": look at the latest ping.");
+                return (_chat == Key.None ? "Enter" : "Enter or " + ChatName) + ": chat.  Hold Tab: players and ping." + (_ping == Key.None ? "" : "  " + PingName + ": ping the spot under the pointer.")
+                    + (_jump == Key.None ? "" : "  " + JumpName + ": look at the latest ping.");
             }
         }
 
@@ -42,7 +56,7 @@ namespace TpmCoop.Ui
             {
                 var c = CoopCfg.Current;
                 if (c == null) return;
-                var used = new HashSet<string>(LocalView.UsedKeys(), StringComparer.Ordinal) { KeyName.ToLowerInvariant() };
+                var used = new HashSet<string>(LocalView.UsedKeys(), StringComparer.Ordinal) { _key.ToString().ToLowerInvariant() };
                 _chat = Take("chat", "T", false, used);
                 _ping = Take("ping", c.PingKey, c.PingKeyChosen, used, "B", "N", "J", "K", "L", "P", "U", "Y");
                 _jump = Take("look", c.JumpKey, c.JumpKeyChosen, used, "J", "K", "L", "Y", "U", "N", "M");
@@ -63,20 +77,22 @@ namespace TpmCoop.Ui
 
         public static void Tick()
         {
-            if (!_inited)
-            {
-                _inited = true;
-                var cfg = CoopCfg.Current;
-                Key k;
-                if (cfg != null && Enum.TryParse(cfg.Hotkey, true, out k) && k != Key.None) _key = k;
-                else if (cfg != null) CoopPlugin.Say("[coop] coop.cfg: bad hotkey '" + cfg.Hotkey + "', using F8");
-            }
+            if (!_inited) { _inited = true; ReadWindowKey(); }
+            if (UiInput.JustChoseKey) return;   // the key was pressed for the Settings
             if (UiInput.Pressed(_key)) WindowKey();
             if (Runner.Session == null || UiInput.JustTyped || LocalView.GameEditingText()) return;
             if (UiInput.Held(Key.LeftCtrl) || UiInput.Held(Key.RightCtrl) || UiInput.Held(Key.LeftAlt)) return;
             if (CoopUi.CanOpenChat && (UiInput.Pressed(Key.Enter) || UiInput.Pressed(Key.NumpadEnter) || UiInput.Pressed(_chat))) CoopUi.OpenChat();
             else if (UiInput.Pressed(_ping)) CoopUi.PingHere();
             else if (UiInput.Pressed(_jump)) CoopUi.LookAtPing();
+        }
+
+        static void ReadWindowKey()
+        {
+            var cfg = CoopCfg.Current;
+            Key k;
+            if (cfg != null && Enum.TryParse(cfg.Hotkey, true, out k) && Enum.IsDefined(typeof(Key), k) && k != Key.None) _key = k;
+            else if (cfg != null) CoopPlugin.Say("[coop] coop.cfg: bad hotkey '" + cfg.Hotkey + "', using " + _key);
         }
 
         static void WindowKey()
