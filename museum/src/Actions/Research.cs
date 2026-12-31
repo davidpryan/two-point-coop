@@ -21,8 +21,8 @@ namespace TpmCoop
     ///    it as a "foreign" project for that room (<see cref="Foreign"/>; counted in the digest so it does not look like drift).
     ///  * Progress is host-owned: clients do not run ResearchManager.Contribute themselves (blocked); the host's points per room go out
     ///    in HostState.Extra["rsch"] ("room:project:points;..."), and a completion goes out as decision research.done (room, project,
-    ///    points before, points added), which the client replays through Contribute so the game's own completion runs [guess: completion
-    ///    happens inside Contribute when the points reach the cost].</summary>
+    ///    points before, points added, host seed and id counter), which the client replays through Contribute so the game's own completion
+    ///    runs [asm: completion and its rewards happen inside Contribute when the points reach the cost].</summary>
     public static class Research
     {
         public static void Register()
@@ -154,17 +154,26 @@ namespace TpmCoop
             }
         }
 
-        internal static void EmitDone(RoomInstance room, long defId, float before, float points)
+        /// <summary>Record: long room, long project, float points before, float points added, then (batch 27c, optional so an
+        /// older peer's record still reads) the HostOnly.SeedWithCounter record from before Contribute. Completion runs
+        /// RewardUtils.GiveAllRewards(def.Rewards, ...) inside Contribute [asm 0x3298ef0: points reach ResearchPoints -&gt;
+        /// GiveAllRewards, EndProject, Complete = true, then the deferred events], and rewards can create level objects (items,
+        /// staff) and draw random numbers, so the client replays under the host's random state and id counter.</summary>
+        internal static void EmitDone(RoomInstance room, long defId, float before, float points, byte[] seed)
         {
             if (!DecisionHub.HostLive || room == null) return;
             long id = GameIds.HostId(room);
-            DecisionHub.Emit("research.done", Sys.S(id), new Sys.W().L(id).L(defId).F(before).F(points).ToArray());
+            var w = new Sys.W().L(id).L(defId).F(before).F(points);
+            if (seed != null) { var r = new Sys.R(seed); HostOnly.WriteSeed(w, HostOnly.ReadSeed(r)); w.L(r.L()); }
+            DecisionHub.Emit("research.done", Sys.S(id), w.ToArray());
         }
 
         static void OnDone(string subject, int occ, byte[] payload)
         {
             var r = new Sys.R(payload);
             long roomId = r.L(), defId = r.L(); float before = r.F(), points = r.F();
+            byte[] seed = null; long nid = 0;
+            if (r.More) { seed = HostOnly.ReadSeed(r); nid = r.L(); }
             var rm = ResearchManager.Instance;
             var room = GameIds.Room(roomId);
             if (rm == null || room == null) return;
@@ -174,7 +183,11 @@ namespace TpmCoop
             var p = rm.GetActiveProject(room, out def);
             if (p == null || p.DefinitionID.ID != defId) { CoopPlugin.Say("[coop] research.done: room " + roomId + " runs no project " + defId + " here"); return; }
             p.Points = before;
-            rm.Contribute(points, room);   // Applying: the client-side block lets it through; same points, same completion as the host
+            if (seed == null) { rm.Contribute(points, room); return; }   // Applying: the client-side block lets it through
+            byte[] mine = HostOnly.Seed();
+            HostOnly.SetSeed(seed);
+            try { using (GameIds.PinCounter(nid)) rm.Contribute(points, room); }   // same points, seed and ids: same completion and rewards
+            finally { HostOnly.SetSeed(mine); }
         }
 
         internal static void ResetForeign() { Foreign.Clear(); }
@@ -233,8 +246,8 @@ namespace TpmCoop
     [HarmonyPatch(typeof(ResearchManager), nameof(ResearchManager.Contribute))]
     static class Res_ContributeScope
     {
-        public struct St { public bool On; public ResearchProject P; public long Def; public float Before; }
-        static bool Prefix(ResearchManager __instance, RoomInstance room, out St __state)
+        public struct St { public bool On; public ResearchProject P; public long Def; public float Before; public HostOnly.St H; public byte[] Seed; }
+        static bool Prefix(ResearchManager __instance, float points, RoomInstance room, out St __state)
         {
             __state = default(St);
             if (DecisionHub.BlockLocal) return false;
@@ -247,6 +260,14 @@ namespace TpmCoop
                     ResearchProjectDefinition def;
                     var p = __instance.GetActiveProject(room, out def);
                     if (p != null) { __state.P = p; __state.Def = p.DefinitionID.ID; __state.Before = p.Points; }
+                    // Batch 27c: a call that will complete the project (the game's test: points + added >= ResearchPoints) runs the
+                    // rewards inside it. Count it in the HostOnly depth (a generator a reward reaches, e.g. RewardCrime_StartRaid, is
+                    // then replayed by the client's research.done rather than also sent on its own) and keep the seed and id counter.
+                    if (p != null && def != null && p.Points + points >= def.ResearchPoints - 0.001f)
+                    {
+                        HostOnly.Pre(out __state.H);
+                        __state.Seed = __state.H.Emit ? __state.H.Seed : HostOnly.SeedWithCounter();
+                    }
                 }
                 catch (Exception) { }
             }
@@ -260,12 +281,12 @@ namespace TpmCoop
                 ResearchProjectDefinition def;
                 var now = __instance.GetActiveProject(room, out def);
                 bool done = __state.P.Complete || now == null || now.Pointer != __state.P.Pointer;
-                if (done) Research.EmitDone(room, __state.Def, __state.Before, points);
+                if (done) Research.EmitDone(room, __state.Def, __state.Before, points, __state.Seed);
             }
             catch (Exception ex) { CoopPlugin.Error("research done", ex); }
         }
         /// <summary>The sim scope ends here, not in the postfix: a finalizer also runs when Contribute throws.</summary>
-        static void Finalizer(St __state) { if (__state.On && Sys.SimDepth > 0) Sys.SimDepth--; }
+        static void Finalizer(St __state) { if (__state.On && Sys.SimDepth > 0) Sys.SimDepth--; HostOnly.End(__state.H); }
     }
 
     /// <summary>The player ends research from the research widget's confirmation (the only UI caller of EndProject). Room

@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
@@ -49,14 +50,75 @@ namespace TpmCoop
     /// <summary>Raid starts without hooking StartActiveRaid: its Nullable&lt;CrimeRaid.SaveData&gt; parameter breaks the native
     /// trampoline (live PC test: access violation). Its callers are hooked instead:
     ///  * CrimeManager.OnUpdate (the raid timer calls StartActiveRaid directly): on a client the timer is held off for the call
-    ///    (_nextActiveRaidTime = MaxValue, restored after), so only the host's timer starts raids; on the host (outside a raid, to keep the per-frame cost down) a raid that began
-    ///    during the call is announced as crime.raid with the seed taken before the call.
+    ///    (_nextActiveRaidTime = MaxValue, restored after), so only the host's timer starts raids; on the host (only when the timer is due, to keep the per-frame cost down) the call is counted in the
+    ///    HostOnly depth and a raid that began during it is announced as crime.raid with the random state as it was when
+    ///    StartActiveRaid began (the seed from before the call, advanced past the caller's own Random.Range: RaidScope.AfterDraw).
     ///  * StartRandomRaid, StartRaid, RewardCrime_StartRaid.Apply, TwitchEvent_CrimeEpidemic.OnApply: HostOnly (a client's own
     ///    call is skipped; the host announces the raid it started).
     /// The load paths (CustomLoad, StartDefaultRaid) are not hooked and run as is on every copy.</summary>
     static class RaidScope
     {
-        public sealed class St { public HostOnly.St H; public bool Host; public IntPtr Before; public byte[] Seed; public double HeldTimer; public bool Held; }
+        public sealed class St { public HostOnly.St H; public bool Host; public IntPtr Before; public byte[] Seed; public double HeldTimer; public bool Held; public int DrawMin, DrawMax; public bool Draw; }
+
+        /// <summary>How many UnityEngine.Random draws the caller makes before it reaches StartActiveRaid [asm, GameAssembly of 2026-12]:
+        /// OnUpdate's timer: idx = Raids.FindIndex(_OnUpdate_b__78_0), then Random.Range(0, idx &gt;= 0 ? n - 1 : n), then a prerequisite walk
+        /// (no draws) and StartActiveRaid (or StartDefaultRaid). StartRandomRaid and TwitchEvent_CrimeEpidemic.OnApply: CanStartRaid, then
+        /// ArrayUtils.RandomItem(Config.Levels[_level].Raids) = one Random.Range(0, n) (skipped when n == 0), then StartActiveRaid.
+        /// StartRaid and RewardCrime_StartRaid.Apply call StartActiveRaid directly (no draws). All draws are the RandomRangeInt icall
+        /// (the pointer at RVA 0x6763df8 is what UnityEngine.Random::RandomRangeInt jumps through).
+        /// The client replays StartActiveRaid alone, so the host's seed must be the state after that draw: see <see cref="AfterDraw"/>.</summary>
+        internal enum Caller { None, Timer, RandomItem }
+
+        static Il2CppSystem.Collections.Generic.List<CrimeRaidDefinition> LevelRaids(CrimeManager m)
+        {
+            var cfg = m.Config;
+            if (cfg == null || cfg.Levels == null) return null;
+            int lv = m._level;
+            if (lv < 0 || lv >= cfg.Levels.Count) return null;
+            var l = cfg.Levels[lv];
+            return l != null ? l.Raids : null;
+        }
+
+        /// <summary>Host, before the caller runs: the Random.Range arguments the caller is about to use.</summary>
+        internal static void PlanDraw(St st, CrimeManager m, Caller c)
+        {
+            st.Draw = false;
+            if (c == Caller.None || m == null) return;
+            try
+            {
+                var raids = LevelRaids(m);
+                int n = raids != null ? raids.Count : 0;
+                if (n <= 0) return;   // no raid can start (RandomItem skips its draw; OnUpdate skips the timer branch)
+                int max = n;
+                if (c == Caller.Timer)
+                {
+                    int idx = -1;
+                    for (int i = 0; i < n; i++) if (m._OnUpdate_b__78_0(raids[i])) { idx = i; break; }
+                    if (idx >= 0) max = n - 1;
+                }
+                st.DrawMin = 0; st.DrawMax = max; st.Draw = true;
+            }
+            catch (Exception ex) { CoopPlugin.Error("raid draw plan", ex); }
+        }
+
+        /// <summary>A SeedWithCounter record advanced by one Random.Range(min, max) call: the same icall the game made, so a draw that
+        /// Unity skips (min == max) is skipped here too. The host's live state is put back afterwards.</summary>
+        internal static byte[] AfterDraw(byte[] seed, int min, int max)
+        {
+            var r = new Sys.R(seed);
+            byte[] state = HostOnly.ReadSeed(r);
+            long nid = r.L();
+            byte[] live = HostOnly.Seed();
+            try
+            {
+                HostOnly.SetSeed(state);
+                unitycore::UnityEngine.Random.Range(min, max);
+                var w = new Sys.W();
+                HostOnly.WriteSeed(w, HostOnly.Seed());
+                return w.L(nid).ToArray();
+            }
+            finally { HostOnly.SetSeed(live); }
+        }
 
         static IntPtr _lastAnnounced;
 
@@ -88,14 +150,24 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("crime raid announce", ex); }
         }
 
-        internal static bool Pre(out St st)
+        internal static bool Pre(out St st, Caller c = Caller.None)
         {
             st = new St();
             bool run = HostOnly.Pre(out st.H);
-            if (run && st.H.Emit) { st.Host = true; st.Before = Current(); st.Seed = st.H.Seed; }
+            if (run && st.H.Emit) { st.Host = true; st.Before = Current(); st.Seed = st.H.Seed; PlanDraw(st, CrimeManager.Instance, c); }
             return run;
         }
-        internal static void Post(St st) { if (st != null && st.Host) Announce(st.Before, st.Seed); }
+        internal static void Post(St st)
+        {
+            if (st == null || !st.Host) return;
+            byte[] seed = st.Seed;
+            if (seed != null && st.Draw)
+            {
+                try { seed = AfterDraw(seed, st.DrawMin, st.DrawMax); }
+                catch (Exception ex) { CoopPlugin.Error("raid seed advance", ex); }
+            }
+            Announce(st.Before, seed);
+        }
         internal static void End(St st) { if (st != null) HostOnly.End(st.H); }
     }
 
@@ -115,7 +187,9 @@ namespace TpmCoop
                 }
                 // Only when the timer is due (OnUpdate's own test: !IsInActiveRaid && GameTime.time > _nextActiveRaidTime), so the
                 // host does not snapshot the random state every frame.
-                if (DecisionHub.HostLive && !__instance.IsInActiveRaid && GameTime.time > __instance._nextActiveRaidTime) __state = new RaidScope.St { Host = true, Before = RaidScope.Current(), Seed = HostOnly.SeedWithCounter() };
+                // The call is counted in the HostOnly depth (RaidScope.Pre), like the other raid starters, so a generator nested in the
+                // raid start is not emitted on its own as well (the client's crime.raid replay runs it).
+                if (DecisionHub.HostLive && !__instance.IsInActiveRaid && GameTime.time > __instance._nextActiveRaidTime) RaidScope.Pre(out __state, RaidScope.Caller.Timer);
             }
             catch (Exception ex) { CoopPlugin.Error("raid timer", ex); }
         }
@@ -128,13 +202,14 @@ namespace TpmCoop
                 else RaidScope.Post(__state);
             }
             catch (Exception ex) { CoopPlugin.Error("raid timer end", ex); }
+            finally { if (!__state.Held) RaidScope.End(__state); }
         }
     }
 
     [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.StartRandomRaid))]
     static class Raid_StartRandom
     {
-        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state); }
+        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state, RaidScope.Caller.RandomItem); }
         static void Postfix(RaidScope.St __state) { RaidScope.Post(__state); }
         static void Finalizer(RaidScope.St __state) { RaidScope.End(__state); }
     }
@@ -158,7 +233,7 @@ namespace TpmCoop
     [HarmonyPatch(typeof(TwitchEvent_CrimeEpidemic), nameof(TwitchEvent_CrimeEpidemic.OnApply))]
     static class Raid_Twitch
     {
-        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state); }
+        static bool Prefix(out RaidScope.St __state) { return RaidScope.Pre(out __state, RaidScope.Caller.RandomItem); }
         static void Postfix(RaidScope.St __state) { RaidScope.Post(__state); }
         static void Finalizer(RaidScope.St __state) { RaidScope.End(__state); }
     }

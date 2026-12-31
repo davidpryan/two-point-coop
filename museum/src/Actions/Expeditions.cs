@@ -24,7 +24,11 @@ namespace TpmCoop
     ///   exped.reward: poi, host Random seed, reward id             (covered by exped.complete: WorldMapLocationPOI.SelectReward runs inside OnExpeditionComplete)
     /// Both are called by each copy's own expedition sim at about the same game time. A client that reaches the call after the
     /// host's decision arrived runs it under the host's Random state (same pick [guess]); one that gets there first runs it
-    /// locally, and for dilemmas the host's id then overwrites Expedition.DilemmaID. Reward picks that ran first are only logged.</summary>
+    /// locally, and for dilemmas the host's id then overwrites Expedition.DilemmaID (UpdateDilemma's only effect is that one
+    /// field store [asm 0x30d3b50: Random.value against the dilemma chance, ChooseRandomDilemma, then DilemmaID], so both copies
+    /// end the same). Reward picks: ExpeditionManager.SelectReward has no callers [xref: CallerCount 0], so Exp_SelectReward and
+    /// exped.reward never run; the reward is picked by WorldMapLocationPOI.SelectReward inside OnExpeditionComplete, which a
+    /// client only runs under the host's exped.complete seed (held until it arrives).</summary>
     public static class Expeditions
     {
         public static void Register()
@@ -439,8 +443,10 @@ namespace TpmCoop
                 long picked = __instance.DilemmaID.ID;
                 if (DecisionHub.HostLive)
                 {
-                    long last;   // announce changes only
-                    if (Expeditions.LastDilemma.TryGetValue(__state.Poi, out last) && last == picked) return;
+                    // Batch 27c: every pick is announced. UpdateDilemma's only direct caller is the Expedition constructor [xref], so
+                    // this runs once per expedition; the old "announce changes only" skipped a second expedition to the same POI with
+                    // the same pick (often 0, no dilemma), which left the client's own pick standing and a stale RanLocally mark that
+                    // made it drop the host's next dilemma for that POI.
                     Expeditions.LastDilemma[__state.Poi] = picked;
                     var w = new Sys.W().L(__state.Poi);
                     HostOnly.WriteSeed(w, __state.Seed);
