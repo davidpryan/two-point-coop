@@ -93,6 +93,7 @@ namespace TwoPointCoop.Mod.Net
 
         void Update()
         {
+            Log.Flush();   // UMM lines written off the main thread (UPnP)
             try
             {
                 var bridge = GameBridge.Instance;

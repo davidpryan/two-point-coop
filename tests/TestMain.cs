@@ -18,6 +18,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("Netprofile", NetprofileTest.Run),
             new KeyValuePair<string, Func<int>>("Internet", InternetTest.Run),
             new KeyValuePair<string, Func<int>>("Upnp", UpnpTest.Run),
+            new KeyValuePair<string, Func<int>>("Transport", TransportTest.Run),
             new KeyValuePair<string, Func<int>>("BigJoin", BigJoinTest.Run),
             new KeyValuePair<string, Func<int>>("Security", SecurityTest.Run),
             new KeyValuePair<string, Func<int>>("WireFuzz", WireFuzzTest.Run),
