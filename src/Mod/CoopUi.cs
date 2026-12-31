@@ -219,7 +219,7 @@ namespace TwoPointCoop.Mod
         /// <summary>What drawing the interface costs (logged by CoopRunner).</summary>
         internal static readonly CostMeter Cost = new CostMeter("interface");
 
-        void OnGUI() { Cost.Begin(Time.frameCount); try { Gui(); } finally { Cost.End(); } }
+        void OnGUI() { Cost.Begin(Time.frameCount); int fb = FrameBudget.Enter(FrameBudget.S.Ui); try { Gui(); } finally { FrameBudget.Exit(fb); Cost.End(); } }
 
         void Gui()
         {
@@ -598,7 +598,7 @@ namespace TwoPointCoop.Mod
 
         // ---------------------------------------------------------------------------------------------------------------
 
-        void DrawWindow(int id) { Cost.Begin(Time.frameCount); try { WindowBody(); } finally { Cost.End(); } }   // Unity calls it after OnGUI
+        void DrawWindow(int id) { Cost.Begin(Time.frameCount); int fb = FrameBudget.Enter(FrameBudget.S.Ui); try { WindowBody(); } finally { FrameBudget.Exit(fb); Cost.End(); } }   // Unity calls it after OnGUI
 
         void WindowBody()
         {

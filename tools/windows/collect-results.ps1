@@ -3,7 +3,8 @@
   Copy the logs of the test copies into one results folder and print a short summary.
 .DESCRIPTION
   For each copy: Mods\TwoPointCoop\autotest.log and probe.log, Player.log, coop.cfg, and any UMM log in the copy's
-  root, into <Out>\<name>\. Writes <Out>\summary.txt (the AUTOTEST DONE line, the scenario's skip count and every FAIL / SKIP line per copy).
+  root, into <Out>\<name>\. Writes <Out>\summary.txt (the AUTOTEST DONE line, the scenario's skip count, every FAIL / SKIP line, the TIMING worst frame line and the
+  count of probe.log "[coop] slow frame" lines per copy).
   Read-only on the copies; writes only under -Out (which must be inside -Root). Exit code 1 when a copy has no
   AUTOTEST DONE line or reports fail > 0.
 #>
@@ -54,6 +55,13 @@ foreach ($name in $Names) {
     $skips = @($lines | Where-Object { $_ -match '\] SKIP ' })
     $summary.Add('scenario ' + $scen + ' on ' + $name + ': ' + $skips.Count + ' skipped')
     foreach ($l in $lines) { if ($l -match '\] (FAIL|SKIP|ABORT) ') { $summary.Add($l) } }
+    # S35-F1: the run's slowest frame by mod section (bot TIMING line) and how many "[coop] slow frame" lines probe.log has
+    foreach ($l in $lines) { if ($l -match 'TIMING worst frame: ') { $summary.Add($l) } }
+    $probe = Join-Path $dest 'probe.log'
+    if (Test-Path -LiteralPath $probe) {
+        $slow = @(Select-String -LiteralPath $probe -SimpleMatch '[coop] slow frame ')
+        if ($slow.Count -gt 0) { $summary.Add('probe.log: ' + $slow.Count + ' slow frame line(s), first: ' + $slow[0].Line) }
+    }
 }
 $text = ($summary -join "`r`n") + "`r`n"
 [System.IO.File]::WriteAllText((Join-Path $Out 'summary.txt'), $text, (New-Object System.Text.UTF8Encoding($false)))

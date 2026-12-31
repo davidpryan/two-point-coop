@@ -229,6 +229,13 @@ namespace TwoPointCoop.Mod.Bridge
 
         public HostState ReadHostState()
         {
+            int fb = FrameBudget.Enter(FrameBudget.S.HostState);   // S35-F1
+            try { return ReadHostStateBody(); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        HostState ReadHostStateBody()
+        {
             var s = new HostState { Epoch = Ids.Epoch, LevelId = LevelId };
             try
             {
@@ -264,6 +271,13 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: take the host's balance, date, speed and user pause. Balance is written through the Balance setter
         /// (fires OnBalanceUpdated only, no income/expense events). Reputation is derived by each copy's own sim, not applied.</summary>
         public void ApplyHostState(HostState s)
+        {
+            int fb = FrameBudget.Enter(FrameBudget.S.HostState);   // S35-F1
+            try { ApplyHostStateBody(s); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        void ApplyHostStateBody(HostState s)
         {
             if (s == null || Role == CoopRole.Host || !InLevel) return;
             float advance = 0f;
@@ -439,6 +453,13 @@ namespace TwoPointCoop.Mod.Bridge
 
         public IDictionary<string, string> Digest()
         {
+            int fb = FrameBudget.Enter(FrameBudget.S.Digest);   // S35-F1
+            try { return DigestBody(); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        IDictionary<string, string> DigestBody()
+        {
             var d = new Dictionary<string, string>(StringComparer.Ordinal);
             try
             {
@@ -500,6 +521,13 @@ namespace TwoPointCoop.Mod.Bridge
 
         public CoopPlayerInfo LocalCursor()
         {
+            int fb = FrameBudget.Enter(FrameBudget.S.Ui);   // S35-F1
+            try { return LocalCursorBody(); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        CoopPlayerInfo LocalCursorBody()
+        {
             var p = new CoopPlayerInfo { Index = LocalPlayer, Name = LocalName, Held = HeldLabel.Current(), Doing = LocalActivity.Current };
             try
             {
@@ -511,6 +539,13 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         public void ShowCursors(IList<CoopPlayerInfo> players)
+        {
+            int fb = FrameBudget.Enter(FrameBudget.S.Ui);   // S35-F1
+            try { ShowCursorsBody(players); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        void ShowCursorsBody(IList<CoopPlayerInfo> players)
         {
             var keep = new HashSet<int>();
             if (players != null)

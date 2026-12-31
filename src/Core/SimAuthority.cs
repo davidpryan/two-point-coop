@@ -46,7 +46,12 @@ namespace TwoPointCoop.Core
         readonly Dictionary<int, int> _rolled = new Dictionary<int, int>();
         readonly Dictionary<int, int> _treated = new Dictionary<int, int>();
         readonly Dictionary<int, double> _hostAt = new Dictionary<int, double>();
+        readonly HashSet<int> _caughtUp = new HashSet<int>();
         public int HostFirst, LocalFirst, Corrected, Agreed;
+        /// <summary>Sweep 35 (S35-T1): treatments that ended here early because the host's had ended first (the client's session was
+        /// made due when the host's frames showed the patient treated), and patients the host despawned after its treatment ended
+        /// while this copy had not treated them (still queuing, walking or waiting here: the host's departure came first).</summary>
+        public int CaughtUp, HostEnded;
 
         /// <summary>The host's outcome for this patient, or -1 when none has arrived.</summary>
         public int HostOutcome(int patient) { int o; return _host.TryGetValue(patient, out o) ? o : -1; }
@@ -73,14 +78,22 @@ namespace TwoPointCoop.Core
         public TreatFix Treated(int patient, int outcome)
         {
             _treated[patient] = outcome;
+            bool caughtUp = _caughtUp.Remove(patient);
             int h = HostOutcome(patient);
             if (h < 0) { LocalFirst++; return TreatFix.None; }
-            if (h == outcome) { HostFirst++; return TreatFix.None; }
+            if (h == outcome) { if (caughtUp) CaughtUp++; else HostFirst++; return TreatFix.None; }
             Corrected++;
             return Fix(outcome, h);
         }
 
         public int TreatedOutcome(int patient) { int o; return _treated.TryGetValue(patient, out o) ? o : -1; }
+
+        /// <summary>This copy's treatment session of the patient was made due now because the host's treatment had ended (S35-T1);
+        /// the coming <see cref="Treated"/> counts as "caught up" instead of "host first".</summary>
+        public void MarkCaughtUp(int patient) { _caughtUp.Add(patient); }
+
+        /// <summary>The host despawned a patient whose treatment had ended on the host while it was never treated here (S35-T1).</summary>
+        public void EndedByHost(int patient) { HostEnded++; }
 
         /// <summary>The host's outcome arrived.</summary>
         public TreatFix OnHost(int patient, int hostOutcome, double at)
@@ -110,10 +123,10 @@ namespace TwoPointCoop.Core
         }
 
         /// <summary>The patient is gone (despawned): drop everything about it.</summary>
-        public void Forget(int patient) { _host.Remove(patient); _hostAt.Remove(patient); _rolled.Remove(patient); _treated.Remove(patient); }
-        public void Clear() { _host.Clear(); _hostAt.Clear(); _rolled.Clear(); _treated.Clear(); }
+        public void Forget(int patient) { _host.Remove(patient); _hostAt.Remove(patient); _rolled.Remove(patient); _treated.Remove(patient); _caughtUp.Remove(patient); }
+        public void Clear() { _host.Clear(); _hostAt.Clear(); _rolled.Clear(); _treated.Clear(); _caughtUp.Clear(); }
         public int Count { get { return Math.Max(_host.Count, Math.Max(_rolled.Count, _treated.Count)); } }
-        public string Report() { return "treatments: host first " + HostFirst + ", local first " + LocalFirst + ", agreed late " + Agreed + ", corrected " + Corrected; }
+        public string Report() { return "treatments: host first " + HostFirst + ", caught up " + CaughtUp + ", local first " + LocalFirst + ", agreed late " + Agreed + ", corrected " + Corrected + ", ended by the host first " + HostEnded; }
     }
 
     /// <summary>

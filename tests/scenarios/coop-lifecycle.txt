@@ -1,7 +1,7 @@
 # Two-copy session lifecycle scenario (host A, client B). Written against the decompile, never run in the game yet.
 # (a) the client leaves and rejoins, (b) the host saves then loads while the client is connected (the client follows),
 # (c) the client's own save files stay untouched, (d) a killed connection drops the client cleanly and the host keeps running,
-# (e) the client's load, quickload and restart are refused by ClientLoadGuard.
+# (e) the client's load, quickload and restart are refused by ClientLoadGuard, (f) the link cut during the client's level load.
 # After leave-session the client's role is Solo until it joins again: address it as [B] (its coop.cfg name), not [client].
 log coop-lifecycle starting as %role
 [host] new-sandbox balance=1000000 timeout=300
@@ -62,6 +62,20 @@ expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 [host] wait-session timeout=900
 barrier reconnected timeout=900
 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+
+# (f) sweep 27 S27-J1 / sweep 35 S35-T2: the link is cut while the client loads the host's level. The game's load can't be stopped:
+# the orphaned load lands paused (never saved here), the runner reconnects with a fresh save, and the copies match again.
+# kill-link when=loading waits for the load to start here and logs "LINK CUT DURING THE CLIENT'S LEVEL LOAD" when it fires.
+[B] leave-session timeout=180 critical=0
+[host] wait-clients 0 timeout=120 critical=0
+[B] join-host
+[B] kill-link when=loading after=2 timeout=300 critical=0
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=900
+barrier recut timeout=900
+expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[B] expect-saves-unchanged critical=0
 
 # (e) the client tries to quickload, load a save and restart: ClientLoadGuard refuses all three and the level stays.
 [B] quickload timeout=60 critical=0

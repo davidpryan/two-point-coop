@@ -8,6 +8,12 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: when the host's doctor finishes a treatment before a joined player's copy does, the player's copy now finishes it
+  at once with the host's result, instead of leaving the patient in the room until the host's patient walks out.
+- Hospital: a frame that takes 100 ms or more now leaves a "[coop] slow frame" line in probe.log that says how long each part
+  of the mod took in that frame and how much was the game itself, with the actions and host decisions applied in it (the
+  first 10, then one a minute). The cost line every 5 minutes is followed by the slowest frame since the last one, and the
+  test bot's TIMING lines give the slowest frame of the run. Two probes no longer make garbage every frame.
 - Both mods (Steam): if Steam loses its connection to a player for a moment and throws away what it was sending, the
   player now reconnects and gets a fresh copy of the game, instead of carrying on with missing or garbled updates.
 - Both mods (Steam): leaving or removing a player no longer cuts off the last message (the goodbye or the reason) before it is sent.

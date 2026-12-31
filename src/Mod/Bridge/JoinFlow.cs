@@ -251,6 +251,9 @@ namespace TwoPointCoop.Mod.Bridge
         static bool _joinLoadInFlight;
         static bool _inFlightSawLoading;
 
+        /// <summary>Test bot (kill-link when=loading, S35-T2): the game's load of the host's level has started and is not over.</summary>
+        internal static bool JoinLevelLoadInFlight { get { return _joinLoadInFlight; } }
+
         /// <summary>A load of the host's snapshot is in progress (the join flow's load step, or its coroutine still running).</summary>
         internal static bool JoinLoadInProgress
         {

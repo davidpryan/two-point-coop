@@ -92,7 +92,7 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_HireExpiryTick
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
-        static void Postfix() { try { GameBridge.HireExpiryTick(); } catch (Exception ex) { Log.Error("Bridge_HireExpiryTick", ex); } }
+        static void Postfix() { int fb = FrameBudget.Enter(FrameBudget.S.Sim); try { GameBridge.HireExpiryTick(); } catch (Exception ex) { Log.Error("Bridge_HireExpiryTick", ex); } finally { FrameBudget.Exit(fb); } }
     }
 
     [HarmonyPatch] static class Bridge_HireListRows

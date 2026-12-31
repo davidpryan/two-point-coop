@@ -98,11 +98,32 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pending;
         }
 
-        /// <summary>kill-link (client): closes the connection with no goodbye. The runner then reconnects as after a lost link.</summary>
+        /// <summary>kill-link (client): closes the connection with no goodbye. The runner then reconnects as after a lost link.
+        /// when=loading [after=S]: wait until this copy is loading the host's level (the join flow's App.LoadLevel ran and the game's
+        /// load coroutine runs), S seconds into it (default 2), then cut (sweep 27 S27-J1, sweep 35 S35-T2). Fails when the load ends
+        /// before the cut. Give it a timeout that covers the save transfer (timeout=300).</summary>
         public static StepResult KillLink(StepCtx c)
         {
-            if (Settings.Role != Role.Client) return StepResult.Skip("client only");
-            return Net.CoopRunner.KillLink() ? StepResult.Pass("connection killed") : StepResult.Fail("no connection to kill");
+            bool whenLoading = string.Equals(c.Line.Opt("when"), "loading", StringComparison.OrdinalIgnoreCase);
+            // right after join-host the runner may not have taken the join yet (role still Solo): only the host skips then
+            if (whenLoading ? Settings.Role == Role.Host : Settings.Role != Role.Client) return StepResult.Skip("client only");
+            if (!whenLoading)
+                return Net.CoopRunner.KillLink() ? StepResult.Pass("connection killed") : StepResult.Fail("no connection to kill");
+            var app = Game.App;
+            bool inFlight = Bridge.GameBridge.JoinLevelLoadInFlight, loading = app != null && app.IsLoading;
+            float now = UnityEngine.Time.realtimeSinceStartup;
+            if (!c.State.ContainsKey("seen"))
+            {
+                if (!inFlight || !loading) { c.Note = "waiting for the host's level load to start here; in flight=" + inFlight + " loading=" + loading + "; " + Net.CoopRunner.Phase; return StepResult.Pending; }
+                c.State["seen"] = now;
+                Log.Write("[coop] test bot: the host's level load started here; cutting the link in " + c.Line.OptNum("after", 2).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s");
+            }
+            if (!inFlight || !loading) return StepResult.Fail("the level load ended before the cut (in flight=" + inFlight + " loading=" + loading + ")");
+            float into = now - c.Get<float>("seen");
+            if (into < (float)c.Line.OptNum("after", 2)) { c.Note = "loading the host's level, " + into.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s in"; return StepResult.Pending; }
+            if (!Net.CoopRunner.KillLink()) return StepResult.Fail("loading the host's level but no connection to kill (" + Net.CoopRunner.Phase + ")");
+            Log.Write("[coop] test bot: LINK CUT DURING THE CLIENT'S LEVEL LOAD (" + into.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s into the load)");
+            return StepResult.Pass("connection killed during the client's level load, " + into.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s in");
         }
 
         /// <summary>wait-clients N (host): exactly N clients Active (0 = the dropped client is gone and the host still runs).</summary>

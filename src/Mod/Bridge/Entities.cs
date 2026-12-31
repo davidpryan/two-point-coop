@@ -327,6 +327,13 @@ namespace TwoPointCoop.Mod.Bridge
 
         public IList<NetEntityState> ReadEntities()
         {
+            int fb = FrameBudget.Enter(FrameBudget.S.Entities);   // S35-F1
+            try { return ReadEntitiesBody(); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        IList<NetEntityState> ReadEntitiesBody()
+        {
             var list = _entityList;
             list.Clear();
             try
@@ -366,6 +373,13 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: snap characters that drifted more than 4 m from the host's position, and create (up to 5 per call)
         /// patients the host has and we do not. Staff we do not have are only counted (hires arrive as actions).</summary>
         public void ApplyEntities(IList<NetEntityState> host)
+        {
+            int fb = FrameBudget.Enter(FrameBudget.S.Entities);   // S35-F1
+            try { ApplyEntitiesBody(host); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        void ApplyEntitiesBody(IList<NetEntityState> host)
         {
             if (host == null || Role == Core.Coop.Role.Host || !InLevel) return;
             int snapped = 0, created = 0, missing = 0, held = 0;
@@ -470,6 +484,13 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         public void ApplyDecision(string domain, string subject, int occurrence, byte[] payload)
+        {
+            int fb = FrameBudget.Enter(FrameBudget.S.Decide);   // S35-F1
+            try { FrameBudget.NoteDecision(domain); ApplyDecisionBody(domain, subject, occurrence, payload); }
+            finally { FrameBudget.Exit(fb); }
+        }
+
+        void ApplyDecisionBody(string domain, string subject, int occurrence, byte[] payload)
         {
             if (Role == Core.Coop.Role.Host || !InLevel) return;
             ApplyDepth++;

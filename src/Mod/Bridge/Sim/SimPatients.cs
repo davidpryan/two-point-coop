@@ -222,6 +222,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: the host despawned this NetId (called by ApplyDespawnDecision before it destroys the character).</summary>
         internal void SimDespawned(int id)
         {
+            try { TreatDespawnCheck(id); } catch (Exception ex) { Log.Error("TreatDespawnCheck", ex); }   // S35-T1, before the books forget it
             Sim.Departures.Despawn(id);
             Sim.Parked.Remove(id);
             Sim.SpawnSeeds.Remove(id); Sim.Returning.Remove(id);
@@ -340,6 +341,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var b = GameBridge.Instance; int id = b.Ids.IdOf(__instance);
                 if (id == 0) return;
                 b.TreatSessionEnded(id, GameTime.time);
+                b.NoteTreatedHere(id, (int)outcome);   // S35-T1 diagnostics
                 int effective = (int)outcome;
                 if (outcome == Treatment.Outcome.Death && !GameBridge.Dying(__instance))
                 {

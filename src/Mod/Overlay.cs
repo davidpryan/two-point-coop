@@ -67,13 +67,15 @@ namespace TwoPointCoop.Mod
         // this player's own activity (sent with the cursor): input every frame, the game's state twice a second, only in a session
         void Update()
         {
+            if (Net.CoopRunner.Session == null) { try { if (_ticking) { _ticking = false; Bridge.LocalActivity.Reset(); } } catch (Exception) { } return; }
+            int fb = FrameBudget.Enter(FrameBudget.S.Ui);   // S35-F1
             try
             {
-                if (Net.CoopRunner.Session == null) { if (_ticking) { _ticking = false; Bridge.LocalActivity.Reset(); } return; }
                 _ticking = true;
                 Bridge.LocalActivity.Tick();
             }
             catch (Exception) { }
+            finally { FrameBudget.Exit(fb); }
         }
         bool _ticking;
 

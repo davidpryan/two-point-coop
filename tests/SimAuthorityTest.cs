@@ -57,6 +57,14 @@ static class SimAuthorityTest
         b.OnHost(8, TreatOutcome.Cured);
         Check(b.HostAt(8) == -1 && b.HostOutcomeSince(8, 12.0) == TreatOutcome.Cured, "an outcome without a time always counts");
         b.Forget(8); Check(b.HostAt(8) == -1, "forget drops the arrival time");
+        // sweep 35 (S35-T1): a session made due because the host's ended first counts as caught up, not host first
+        int hf = b.HostFirst;
+        b.OnHost(9, TreatOutcome.Cured); b.MarkCaughtUp(9);
+        Check(b.Treated(9, TreatOutcome.Cured) == TreatFix.None && b.CaughtUp == 1 && b.HostFirst == hf, "caught-up end counted as caught up");
+        b.OnHost(10, TreatOutcome.Cured);
+        Check(b.Treated(10, TreatOutcome.Cured) == TreatFix.None && b.HostFirst == hf + 1 && b.CaughtUp == 1, "the caught-up mark is used once");
+        b.EndedByHost(11);
+        Check(b.HostEnded == 1 && b.Report().Contains("caught up 1") && b.Report().Contains("ended by the host first 1"), "report lists caught up and ended by the host first: " + b.Report());
         b.Clear();
         Check(b.Count == 0 && b.Report().Contains("corrected"), "clear and report");
     }

@@ -138,10 +138,17 @@ namespace TwoPointCoop.Mod.Probes
                 float now = Time.timeScale;
                 if (now == _last) return;   // log only on change
                 float prev = _last; _last = now;
-                P.Hit("GameTime.UpdateTimeScale", () => "timeScale " + prev + " -> " + now + " index=" + __instance.TimeScaleIndex + " pausedByUser=" + __instance.IsPausedByUser
-                    + " pausedByMenu=" + __instance.IsPausedByMenu + " superPaused=" + __instance.IsSuperPaused);
+                Report(__instance, prev, now);
             }
             catch (Exception) { }
+        }
+
+        // S35-F2: the lambda's captures (the parameter among them) made a closure object on every call, change or not; in a method
+        // of its own it is made only when the scale changed
+        static void Report(GameTime gt, float prev, float now)
+        {
+            P.Hit("GameTime.UpdateTimeScale", () => "timeScale " + prev + " -> " + now + " index=" + gt.TimeScaleIndex + " pausedByUser=" + gt.IsPausedByUser
+                + " pausedByMenu=" + gt.IsPausedByMenu + " superPaused=" + gt.IsSuperPaused);
         }
     }
 
@@ -155,9 +162,15 @@ namespace TwoPointCoop.Mod.Probes
             {
                 if (__instance.Day == _day && __instance.Month == _month && __instance.Year == _year) return;
                 _day = __instance.Day; _month = __instance.Month; _year = __instance.Year;
-                P.Hit("TimelineManager.DayTick", () => "date=" + (_day + 1) + "/" + (_month + 1) + "/" + (_year + 1) + " totalDays=" + __instance.TotalGameDaysPassed + " balance=" + P.Bal());
+                Report(__instance);
             }
             catch (Exception) { }
+        }
+
+        // S35-F2: as Probe_UpdateTimeScale, the closure is made only on a new day, not every frame
+        static void Report(TimelineManager tm)
+        {
+            P.Hit("TimelineManager.DayTick", () => "date=" + (_day + 1) + "/" + (_month + 1) + "/" + (_year + 1) + " totalDays=" + tm.TotalGameDaysPassed + " balance=" + P.Bal());
         }
     }
 

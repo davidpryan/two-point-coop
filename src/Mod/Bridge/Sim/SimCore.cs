@@ -193,6 +193,7 @@ namespace TwoPointCoop.Mod.Bridge
                     RouteProps(pt, props);   // SimRouting.cs
                     if (pt.IsLeavingHospital()) props["lv"] = "1";   // leaving here: a client does not snap it (S29-P2)
                     if (HostTreatedSettled(pt)) props["tx"] = Inv.S((int)pt.TreatmentOutcome);   // slow.treated (S29-P5, SimTreatFlow.cs)
+                    if (pt.TreatmentOutcome != Treatment.Outcome.Unknown) props["tdn"] = Inv.S((int)pt.TreatmentOutcome);   // treated now: a client's session catches up (S35-T1)
                 }
             }
             catch (Exception ex) { Log.Error("SimProps", ex); }
@@ -221,6 +222,7 @@ namespace TwoPointCoop.Mod.Bridge
                         Refl.SetProp(pt, "DiagnosisCertainty", Mathf.Clamp(host, 0f, 100f));
                     ApplyRouteProps(pt, props);   // SimRouting.cs
                     NoteHostTreated(pt, props);   // SimTreatFlow.cs: slow.treated
+                    NoteHostTreatedNow(pt, props);   // SimTreatFlow.cs: the host's treatment ended (S35-T1)
                 }
             }
             catch (Exception ex) { Log.Error("ApplySimProps", ex); }
@@ -444,6 +446,6 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_SimTick
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MainScript), "Update"); }
-        static void Postfix() { try { var b = GameBridge.Instance; if (b != null) b.SimTick(); } catch (Exception ex) { Log.Error("SimTick", ex); } }
+        static void Postfix() { int fb = FrameBudget.Enter(FrameBudget.S.Sim); try { var b = GameBridge.Instance; if (b != null) b.SimTick(); } catch (Exception ex) { Log.Error("SimTick", ex); } finally { FrameBudget.Exit(fb); } }
     }
 }
