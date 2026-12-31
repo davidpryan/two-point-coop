@@ -62,12 +62,17 @@ You can also press Host at the main menu; hosting starts as soon as a hospital i
 2. The host's hospital is sent to you: a bar shows how much has arrived, the speed and the time left. Then it loads. "Joined the host's game" means it worked.
 3. **Leave** takes you back to the main menu.
 
-Your own saves are never touched. Nothing you do in the host's hospital is saved on your computer; the hospital lives in the host's save.
+Your own saves are never touched. The hospital lives in the host's save. The one exception is **Keep playing solo** (offered when a session ends for good): it writes a new sandbox save, or uses an empty career slot.
+
+Achievements you earn in a friend's hospital are yours to keep. Stars and unlocks earned there are not kept after you leave. A failed join never touches your saves.
 
 ### While playing
 
 - Everything you do is a request to the host. If the host refuses (not enough money, a room in the way...), a red notice explains why and nothing changes.
 - On a slow connection, a small marker such as "Bench: waiting for the host" shows where you placed or changed something until the host has answered. If the host refuses, the marker says so for a moment. Requests that have no spot show as one line at the bottom of the screen.
+- The host decides when staff take breaks and how treatments turn out.
+- If a room edit removes something you bought, you get the money back.
+- On a slow connection, your calendar may briefly wait for the host's.
 - Only one player edits a room at a time. A room someone else is editing shows their name, such as "Alice is editing".
 - Other players' cursors show as coloured markers with their names. If a player is out of view, an arrow at the edge of the screen points to them.
 - The player list in the F8 window (or hold **Tab**) shows what each player is doing, such as "editing the GP's Office" or "away". **Go to** moves your camera to a player.
@@ -77,8 +82,9 @@ Your own saves are never touched. Nothing you do in the host's hospital is saved
 - The host can remove a player: press **Remove** next to their name, then **Sure?**. They cannot join again until the host presses **Allow back** or stops hosting.
 - Notices tell you when someone joins, leaves, or when the game resyncs (it reloads the host's hospital to fix a difference; that is normal and takes a few seconds).
 - If the host stops hosting, a banner says so and offers **Return to the main menu**. If the connection drops or the host's game crashes, the mod tries to reconnect by itself (5 times by default) before showing the banner.
+- If the connection drops while you are still loading, you end up in the host's hospital, paused, with **Keep playing solo**. If you choose **Leave** instead, you go back to the main menu without saving.
 - When the host changes level, everyone follows; the game pauses with a banner until the host is back.
-- Time speed and pause are the host's: other players' speed buttons send a request.
+- Time speed and pause are the host's: other players' speed buttons send a request. You can pick any normal speed, or the host's current speed if that is faster.
 
 ## Connecting over the internet
 

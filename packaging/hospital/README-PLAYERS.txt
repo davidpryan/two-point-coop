@@ -23,6 +23,7 @@ Play
   F8 (or "Co-op" on the main menu) opens the co-op window.
   Host: load a hospital, press "Host this game" (TCP port 7777). Tell your friends your address.
   Join: type the host's address and press "Join". Your own saves are never touched.
+  One exception: "Keep playing solo" writes a new sandbox save, or uses an empty career slot.
 
 Settings (optional)
   Press Settings in the co-op window: keys, automatic port opening, reconnects and more. No file to edit.

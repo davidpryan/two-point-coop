@@ -115,7 +115,8 @@ The host's game decides; every copy runs the game and the host's results are rep
 
 - **The host's save is the game.** The host saves as normal; the hospital lives in the host's save file and autosaves.
 - **Clients never save the host's hospital.** While you are in someone else's hospital, saving and autosave are blocked on your copy and nothing is written to your save slots.
-- **Your own career is untouched.** The joining player's own saves, career progress and profile stay as they were. (Stars and level completion in the host's career are mirrored into your view of the map while you play, but are not written to your files.)
+- **Your own saves are untouched**, with one exception: **Keep playing solo** writes a new sandbox save, or uses an empty career slot.
+- **Achievements are kept.** A joining player keeps the achievements earned in a friend's hospital. Stars and unlocks earned there are not kept after you leave. (The host's stars show on your map while you play.) Your profile may change when unlocks happen.
 - When the host leaves or stops hosting, players see "the host left"; the host continues from their save. To continue a session later, the host loads their save and hosts again, and everyone joins again.
 
 ## 7. Troubleshooting
