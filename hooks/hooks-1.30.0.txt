@@ -6,10 +6,12 @@ H	Bridge_AlienFlash	TH20.AlienComponent.SetAlienAppearancePending(System.Boolean
 H	Bridge_AmbulanceDispatch	TH20.UI.AmbulanceSelectionMenu.OnRowAssignClicked(TH20.UI.RibbonDispatchRow;TH20.UI.AmbulanceSelectionMenu+AssignButtonMode)	nonpublic	instance
 H	Bridge_AmbulancePatients	TH20.CharacterManager.CreateAmbulancePatients(System.Collections.Generic.Dictionary`2[[TH20.IllnessDefinition, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null],[TH20.WeightedIllness, Assembly-CSharp, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]];System.Int32;System.Int32;System.String)	public	instance
 H	Bridge_AnachronisticArrival	TH20.AnachronisticManager+SpawnPatientOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
+H	Bridge_ApplyBackupLevelSave	TH20.SaveSystem.ApplyBackupLevelSave(System.String)	public	instance
 H	Bridge_ApplyRoomChanges	TH20.BuildingLogic.ApplyRoomChanges(TH20.Room;TH20.FloorPlan;TH20.IWallVisualOverrideDefinition;TH20.IFloorVisualOverrideDefinition)	nonpublic	instance
 H	Bridge_AssignResearch	TH20.ResearchManager.AssignProject(TH20.ResearchProject;TH20.RoomItem)	public	instance
 H	Bridge_AutoPromote	TH20.Staff.AutoPromote()	public	instance
 H	Bridge_AutoSave	TH20.App.AutoSaveDeferred()	public	instance
+H	Bridge_BackupLevelBox	TH20.BackupSaveBox.ShowLevelBackup(TH20.LevelConfig;TH20.SaveFileHeader)	public	instance
 H	Bridge_CampaignDestroyScope	TH20.MarketingCampaignComponent.Destroy()	public	instance
 H	Bridge_CancelEditSell	TH20.HospitalHUDManager+<>c__DisplayClass51_1.<TryQuitEditRoomPrompt>b__0(System.Int32)	nonpublic	instance
 H	Bridge_CancelMoveSell	TH20.CursorRoomItem.DestroyRoomItem()	nonpublic	instance
@@ -26,6 +28,7 @@ H	Bridge_CreateObjectiveName	TH20.LevelScriptManager.CreateObjective(System.Stri
 H	Bridge_CreatePatient	TH20.CharacterManager.CreatePatient(TH20.IllnessDefinition;UnityEngine.Vector3;TH20.PatientDefinition;System.Boolean;System.Boolean;System.Int32;System.String)	public	instance
 H	Bridge_CursorDeleteObject	TH20.BuildEvents.CursorDeleteObject(TH20.ICursorSelectable)	nonpublic	instance
 H	Bridge_DecreaseSpeed	TH20.GameTime.DecreaseTimeScale(System.Boolean)	public	instance
+H	Bridge_DeleteLevelSave	TH20.SaveSystem.DeleteLevelSave(System.String;System.Int32)	public	instance
 H	Bridge_DeleteRoomInternal	TH20.BuildEvents.DeleteRoomInternal(TH20.Room)	nonpublic	instance
 H	Bridge_DestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Character)	public	instance
 H	Bridge_DiagnosisLetterAnswer	TH20.NotificationDiagnosisDecision.OnDiagnosisDecision(System.Int32)	nonpublic	instance

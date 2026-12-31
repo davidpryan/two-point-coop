@@ -515,3 +515,29 @@ Not yet run on the PC. Next run: coop-client-actions, coop-systems, coop-lifecyc
 | S23-G6 | `CurrentMode.ToString()` per staff per entity frame. | Fixed: cached names (`ModeName`). |
 
 Not yet run on the PC. Next run: coop-suite and career-hostfirst (lsmsg "earlier showing" lines, no stuck scripts), coop-lifecycle (host quits from its pause menu: client banner clears), marathon (probe.log size, "BRIDGE ids: released" lines, no new desyncs).
+
+## Sweep 24 speed (2026-12-31)
+
+Timing from PC runs 259 (career), 260 (events), 263 (random-long bad link) on 0.14.67.
+
+| # | Finding | Status |
+|---|---|---|
+| S24-T1 | Client hire/reject-applicant in random-actions pended on an empty pool until the sub-step timeout (run 263: 26 of them, 20 s each, counted as "timeout" = bad). A client cannot fill the pool. | With `wait=` on a client and an empty pool, `Ops.Hire`/`ActionOps.RejectApplicant` return `Steps.Waiting` (expect=either: skip). coop-random-long adds `[host] fill-applicants Assistant 2` after each `fill-applicants Janitor 3`. ~250-500 s per random-long run. |
+| S24-T2 | `Steps.Waiting` held every missing-target sub-step (wait=1) for a second. | wait<=1 ends on the first poll when `Requests.Settled` (host always; client in step, no buffered host steps, none of its last 50 requests pending); otherwise it waits the second as before. ~1 s per missing target. |
+| S24-T3 | coop-events: L97 client challenge-answer expect=either sat out the default 20 s; requeue waited 60 s with no patients (run 260). | `wait=3` and requeue `wait=15 timeout=45` (both skip, never fail). `speed 3` already holds from L141 to L164, so none added; no wait-until condition exists for queued patients, so `wait-seconds 20` stays (it overlaps the client's queue step). `racoon-bin`: run 260's "unknown item" predates f3006d8 (falls back to the plain "Bin"; the game's bin list is in asset data, not the decompile), no change. ~17-62 s. |
+| S24-T4 | Research shelve on a client waited a fixed 15 s for the replay, ignoring `wait=`. | `min(15, wait)`. Run 263: 3 shelves with nothing to shelve, ~14 s each. |
+| S24-T5 | coop-career part 5 waited ~33 s for the 30 s slow-key threshold. | New test step `slow-key-seconds <s\|default>` (sets `CoopSession.Options.SlowKeySeconds`, read on every compare); the client uses 8 s for the drift and restores the default after `barrier drift`. ~22 s. |
+| S24-T6 | Could skipped applicant waits trip random-actions' "more than half bad" rule? | No: they now end as skip, which counts for neither side (before, they were "timeout", which counted as bad). |
+
+Not yet run on the PC. Next run: coop-random-long (RANDOM lines "no Janitor applicant", fewer timeouts), coop-events, coop-career (resync within ~15 s of drift-objective).
+## Sweep 24 saves
+
+| # | Finding | Status |
+|---|---|---|
+| S24-S1 | A failed join/resync load could delete or overwrite the client's own save: App.LoadLevelCoroutine, on a restore exception, calls `BackupSaveBox.ShowLevelBackup(host level config, backup)`, which works on the client's `CurrentSaveSlot`: no backup = `DeleteLevelSave(..., deleteBackups:true)` at once; with one, "Restart" deletes and "Load backup" overwrites. | Fixed: `Bridge_BackupLevelBox` prefix skips the box while `GameBridge.JoinLoadInProgress` (the join's Loading step, or the game's load coroutine still running after a mid-load cancel, `_joinLoadInFlight` cleared by `JoinLoadTick`/OnLevelLoaded) and calls `JoinFail` with `LoadFailure` "your own saves were not touched". Defence in depth: `Bridge_DeleteLevelSave` / `Bridge_ApplyBackupLevelSave` refuse during that window (only BackupSaveBox calls them; ApplyBackupLevelSave is small and may be inlined, the box guard is the real fix). Hooks regenerated. |
+| S24-S2 | Copies on one PC shared `temporaryCachePath/coop/coopsnap.sav`: a host's snapshot for a third copy rewrote the file another copy was still loading. | Fixed: per process and role, `coopsnap-<pid>-host.sav`, `coopsnap-<pid>-join.sav`, `coopsandbox-<pid>.set`; deletes only touch this process's names; once per process, `coopsnap*`/`coopsandbox*` files older than a day are removed. |
+| S24-S3 | Scratch files were never removed. | Fixed: host deletes its snapshot right after reading it into memory (nothing on disk is needed to send it); client deletes its save/settings copies in `EndJoin` (load over, either way) or, if the load coroutine is still running after a cancel, when it ends; `EndSession` deletes this process's files too. |
+| S24-S4 | A joining player's own profile, Steam achievements and PlayFab leaderboard stats are changed by career progress mirrored from the host (CareerMirror AwardSilver/AwardStar, region achievements, UserProfile.SaveToFile on unlocks). | Intended: ol chose on 2026-12-31 that joining players earn it along with the host. Not gated. |
+
+Not yet run on the PC. Next run: any join/resync (no `coopsnap*` file of that process left in `temporaryCachePath/coop/` after the join; per-pid names), a 3-copy join if available, check-owner-untouched.
+

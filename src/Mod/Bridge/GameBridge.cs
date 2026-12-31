@@ -92,6 +92,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             CoopRole was = Role;
             CancelJoin(why);
+            DeleteScratch(true, !_joinLoadInFlight);   // this process's scratch files (a load still in flight: JoinLoadTick, S24-S3)
             ClearLifecycle();
             Role = CoopRole.Solo;
             LocalPlayer = 0;

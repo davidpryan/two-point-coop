@@ -285,6 +285,7 @@ namespace TwoPointCoop.Mod.Bot
             try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), MapStaff(c.Line.Arg(0)), true); }
             catch (Exception) { return StepResult.Fail("usage: reject-applicant <Doctor|Nurse|Assistant|Janitor>"); }
             JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            if (pool.Applicants.Count == 0 && Client && c.Line.Opts.ContainsKey("wait")) return Steps.Waiting(c.Line, "no " + type + " applicant");   // as hire (S24-T1)
             if (pool.Applicants.Count == 0)
             {
                 // as hire: the host runs the clock at the fastest speed until one applies (a client waits on the host's clock)
@@ -478,7 +479,7 @@ namespace TwoPointCoop.Mod.Bot
                 }
                 if (item != null) break;
             }
-            if (item == null && op == "shelve" && Client && ctx.Elapsed < 15f) { ctx.Note = "waiting for the host's replay of the earlier research select to reach this copy"; return StepResult.Pending; }
+            if (item == null && op == "shelve" && Client && ctx.Elapsed < Math.Min(15f, (float)ctx.Line.OptNum("wait", 15))) { ctx.Note = "waiting for the host's replay of the earlier research select to reach this copy"; return StepResult.Pending; }
             if (item == null) return StepResult.Fail(op == "shelve" ? "no research item has a project to shelve" : "no free research item (every research item is busy; shelve one first)");
             if (op == "shelve")
             {

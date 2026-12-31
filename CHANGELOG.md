@@ -8,6 +8,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital tests: faster runs: a client's hire or applicant reject in random-actions skips at once when the pool is empty, a wait=1 step skips on its first poll when nothing is in flight, coop-events and coop-career wait less (new `slow-key-seconds` step).
+- Hospital: a client whose join or resync load fails no longer loses or overwrites its own save of the host's level (the game's "corrupt save" box is skipped and the join fails cleanly); several copies on one PC no longer share one scratch save file, and the scratch files are deleted after use.
 - Hospital: long sessions use less memory and a smaller log; a client no longer stays frozen when the host quits or loads from its pause menu; a repeated level message or a second visit of the same challenge no longer gets closed or ended by mistake on a client.
 - Hospital: players on PCs set to some languages (Swedish, Norwegian, Finnish and others) no longer resync over and over once a room is built.
 - All games (direct/TCP play): an unexpected network error on one connection now drops that player instead of closing the game; a host whose game falls behind a big save transfer no longer piles it up in memory (the sender is slowed instead); stopping hosting while the router was renewing the port forward no longer leaves the port open for up to an hour.
