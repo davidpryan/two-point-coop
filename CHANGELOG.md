@@ -8,6 +8,11 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Hospital 0.14.69
 
+- Hospital: research progress now follows the host's for joined players (re-sent every 10 s), and a reward given while a joined player replays the host's objective can no longer complete a research project on their copy only. A marketing campaign now ends when the host's ends, and its days left follow the host's. Prices set through co-op stay within the prices menu's range.
+- Hospital: a joined player's patients now get the host's treatment result before their treatment ends (the host decides it when the treatment starts; a treatment that ends first on the player's copy waits up to 20 game seconds for it), so cures, deaths and their side effects (health, traits, achievements, career cure streak) no longer happen once locally and then get corrected.
+- Hospital: patients walking out, or inside a diagnosis or treatment room, are no longer pulled back to the host's position on a joined player's screen twice a second.
+- Hospital: patients no longer leave on a joined player's copy for reasons only that copy saw (no diagnosis room left, a challenge patient's timer, an alien); they leave when the host's patient does.
+- Hospital: a patient that a joined player's copy had hidden while the host still had it comes back where it was, instead of starting its visit over as a new patient.
 - Both games: chat and the "who did what" list have a dark ground, so the players' colours are readable over a busy hospital or museum.
 - Hospital: the chat and ping keys work again after the chat box was closed by a level change or a resync while you were typing (they stayed dead until the next click). The co-op window no longer flickers when the router answers while it is open. Long chat messages take several lines instead of being cut off.
 - Museum: with the co-op window open, the chat box no longer lies on its bottom buttons.

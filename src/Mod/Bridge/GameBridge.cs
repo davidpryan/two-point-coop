@@ -490,6 +490,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (cm != null) d["people.patients"] = Inv.S(StreamPatientCount());
                 DigestHashes(d);   // item/research/plot/loan/salary hashes of request-first state (DigestHashes.cs)
                 SlowDigest(d);   // slow.objectives, slow.quals: compared only once a difference lasts (SlowDigest.cs, Core SlowKeys.cs)
+                if (cm != null) TreatedDigest(d, cm);   // slow.treated: NetId and outcome of treated stream patients (Sim/SimTreatFlow.cs, S29-P5)
             }
             catch (Exception ex) { Log.Error("Digest", ex); }
             return d;

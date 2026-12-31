@@ -27,7 +27,9 @@ namespace TwoPointCoop.Mod.Bridge
             if (p == null) { Sim.Counters.Skipped(SimDomains.Research); Log.Write("BRIDGE sim: research " + def + " is not a project here"); return; }
             if (!d.Repeatable && p.IsComplete()) { Sim.Counters.Skipped(SimDomains.Research); return; }   // already done here: a second CompleteResearchProject gives the rewards twice
             p.SetComplete();
-            rm.CompleteResearchProject(p);
+            ResearchGate.Deciding = p;   // the only completion a client lets through (Bridge_SimResearchComplete)
+            try { rm.CompleteResearchProject(p); }
+            finally { ResearchGate.Deciding = null; }
             if (d.Repeatable) p.ResearchedPoints = 0f;
             Sim.Counters.Applied(SimDomains.Research);
             Log.Write("BRIDGE sim: research " + def + " completed (host)");
@@ -233,6 +235,15 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>Client research gate (S29-R1). SimGate.ClientBlocks is false during any replay, so an objective reward replay
+    /// (ApplyObjectiveDecision -> Finish -> GiveAllRewards -> AddPoints) ran vanilla and could complete a project locally.</summary>
+    internal static class ResearchGate
+    {
+        /// <summary>The project ApplyResearchDecision is completing (null outside it).</summary>
+        public static ResearchProject Deciding;
+        public static bool ClientInLevel { get { var b = GameBridge.Instance; return b != null && b.Role == CoopRole.Client && b.InLevel; } }
+    }
+
     // ---- patches -------------------------------------------------------------------------------------------------------
 
     /// <summary>Client research points: this copy's own sim still adds them (the bar moves), but never past just under the total:
@@ -244,7 +255,16 @@ namespace TwoPointCoop.Mod.Bridge
         {
             try
             {
-                if (!SimGate.ClientBlocks || __instance.IsComplete()) return true;
+                if (!ResearchGate.ClientInLevel || __instance.IsComplete()) return true;
+                if (GameBridge.Applying)
+                {
+                    // a replay (objective / chend reward, S29-R1): the host's points arrive with the research progress mirror ("rpts");
+                    // adding them here too could complete the project, or put the reward on a repeatable project the host's earlier
+                    // "research" decision just restarted (the host's completion goes out before the reward's objective decision)
+                    SimGate.Blocked(SimDomains.Research, "points " + Defs.Name(__instance.Definition));
+                    __result = false;
+                    return false;
+                }
                 float before = __instance.ResearchedPoints;
                 bool held;
                 float after = ResearchHold.Add(before, points, __instance.Definition.ResearchPoints, out held);
@@ -265,7 +285,8 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "CompleteResearchProject"); }
         static bool Prefix(ResearchProject project)
         {
-            if (!SimGate.ClientBlocks) return true;
+            // a client completes a project only inside the host's research decision, never during another replay (S29-R1)
+            if (!ResearchGate.ClientInLevel || (project != null && ReferenceEquals(project, ResearchGate.Deciding))) return true;
             SimGate.Blocked(SimDomains.Research, Defs.Name(project.Definition));
             return false;
         }

@@ -1100,8 +1100,36 @@ namespace TwoPointCoop.Mod.Bridge
             Type t = typeof(Room).Assembly.GetType(a.Get("type"));
             object def = t == null ? null : Defs.Find(t, a.Get("def"));
             if (def == null) { refuse = "unknown price modifier " + a.Get("type") + "/" + a.Get("def"); return false; }
-            Game.FinanceManager.PriceModifiers.SetModifier((IPriceModifier)def, Inv.I(a.Get("value")));
+            int value = Inv.I(a.Get("value"));
+            if (Role != Core.Coop.Role.Client)
+            {
+                // S29-R4: the prices menu clamps to its row's range (PricesMenu2Row.cs:169); a request could carry any int. The host
+                // clamps to the same range and broadcasts what it applied.
+                int min, max; PriceRange(def, out min, out max);
+                int clamped = Mathf.Clamp(value, min, max);
+                if (clamped != value) { Log.Write("BRIDGE price " + a.Get("def") + ": " + value + " clamped to " + clamped + " (menu range " + min + ".." + max + ")"); value = clamped; }
+                a.Args["value"] = Inv.S(value);
+            }
+            Game.FinanceManager.PriceModifiers.SetModifier((IPriceModifier)def, value);
             return true;
+        }
+
+        /// <summary>The prices menu's range for a modifier (PricesMenu2.cs:140-171, from LevelConfig.GetPriceModifiablesConfig): rooms use
+        /// the diagnosis range, illnesses the treatment range, a FinanceModifier its Modifiable row's. Unknown: the config defaults (-50..50).</summary>
+        static void PriceRange(object def, out int min, out int max)
+        {
+            min = -50; max = 50;
+            try
+            {
+                var cfg = Game.Level == null || Game.Level.Config == null ? null : Game.Level.Config.GetPriceModifiablesConfig();
+                if (cfg == null) return;
+                if (def is RoomDefinition) { min = cfg.DiagnosisPercentageMin; max = cfg.DiagnosisPercentageMax; return; }
+                if (def is IllnessDefinition) { min = cfg.TreatmentPercentageMin; max = cfg.TreatmentPercentageMax; return; }
+                if (cfg.Modifiables != null)
+                    foreach (PriceModifiablesConfig.Modifiable m in cfg.Modifiables)
+                        if (m != null && m.FinanceModifier != null && ReferenceEquals(m.FinanceModifier.Instance, def)) { min = m.PercentageMin; max = m.PercentageMax; return; }
+            }
+            catch (Exception ex) { Log.Error("PriceRange", ex); }
         }
 
         /// <summary>MarketingCampaignDefinition is abstract: the assets are SharedInstance of its three subclasses, so Defs.Find on the base type

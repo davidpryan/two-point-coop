@@ -111,7 +111,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>A new level/bind or the end of a session: nothing about the old objects is kept.</summary>
         internal void SimReset(string why)
         {
-            _condBook.Clear(); _upgSent.Clear(); _nextCond = 0f;
+            _condBook.Clear(); _upgSent.Clear(); _nextCond = 0f; ResearchMirrorReset(); CampaignEnding = false;
             if (Sim.Parked.Count > 0 || Sim.Treatments.Count > 0) Log.Write("BRIDGE sim: reset (" + why + "); " + Sim.Departures.Report() + "; " + Sim.Treatments.Report());
             Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear(); Sim.SpawnSeeds.Clear(); Sim.Returning.Clear();
             Sim.Departures.Clear(); Sim.Treatments.Clear(); Sim.ChallengeKeys.Clear();
@@ -122,6 +122,7 @@ namespace TwoPointCoop.Mod.Bridge
             HostChallengeScore = null; HostChallengeResult = null; HostChallengeEnding = null; LastGhost = null;
             SimMoreReset();
             PestReset();   // SimPests.cs
+            TreatFlowReset();   // SimTreatFlow.cs
         }
 
         // ---- decisions -------------------------------------------------------------------------------------------------------
@@ -132,6 +133,7 @@ namespace TwoPointCoop.Mod.Bridge
             switch (domain)
             {
                 case SimDomains.Treat: ApplyTreatDecision(payload); return true;
+                case SimLeave.Domain: ApplyLeaveDecision(payload); return true;   // SimTreatFlow.cs
                 case SimDomains.Death: ApplyPatientModeDecision(payload, true); return true;
                 case SimDomains.RageQuit: ApplyPatientModeDecision(payload, false); return true;
                 case SimDomains.Ghost: ApplyGhostDecision(payload); return true;
@@ -148,6 +150,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimDomains.ItemExplode: ApplyItemExplodeDecision(payload); return true;
                 case SimDomains.ItemWreck: ApplyItemWreckDecision(payload); return true;
                 case SimSpawned.Domain: ApplySpawnedDecision(payload); return true;   // SimSpawned.cs
+                case SimMirrorDomains.ResearchPoints: case SimMirrorDomains.CampaignDays: case SimMirrorDomains.CampaignEnd: return ApplyMirrorDecision(domain, payload);   // SimResearchMirror.cs
                 default: return ApplyMoreSimDecision(domain, subject, payload);   // SimChallenges.cs, SimEmergency.cs, SimStats.cs
             }
         }
@@ -184,6 +187,8 @@ namespace TwoPointCoop.Mod.Bridge
                     if (pt.Health != null) props["hp"] = StatMirror.Q(pt.Health.Value(), 1f);
                     props["dx"] = StatMirror.Q(pt.DiagnosisCertainty, 1f);
                     RouteProps(pt, props);   // SimRouting.cs
+                    if (pt.IsLeavingHospital()) props["lv"] = "1";   // leaving here: a client does not snap it (S29-P2)
+                    if (HostTreatedSettled(pt)) props["tx"] = Inv.S((int)pt.TreatmentOutcome);   // slow.treated (S29-P5, SimTreatFlow.cs)
                 }
             }
             catch (Exception ex) { Log.Error("SimProps", ex); }
@@ -206,6 +211,7 @@ namespace TwoPointCoop.Mod.Bridge
                     if (props.TryGetValue("dx", out v) && StatMirror.TryParse(v, out host) && Math.Abs(host - pt.DiagnosisCertainty) >= 1f)
                         Refl.SetProp(pt, "DiagnosisCertainty", Mathf.Clamp(host, 0f, 100f));
                     ApplyRouteProps(pt, props);   // SimRouting.cs
+                    NoteHostTreated(pt, props);   // SimTreatFlow.cs: slow.treated
                 }
             }
             catch (Exception ex) { Log.Error("ApplySimProps", ex); }
@@ -228,7 +234,15 @@ namespace TwoPointCoop.Mod.Bridge
             var release = Sim.Departures.HostFrame(ids, Time.realtimeSinceStartup);
             foreach (int id in release)
             {
-                if (ids.Contains(id)) ReleaseParked(id, "parked too long while the host still has it", true);
+                if (ids.Contains(id))
+                {
+                    // the host still has it: show it again where the host has it, with its state kept (S29-P4); destroying it made the
+                    // next frame recreate it as a fresh patient that started its visit over
+                    NetEntityState he = null;
+                    foreach (var e in host) if (e.NetId == id) { he = e; break; }
+                    if (he == null || !UnparkInPlace(id, new Vector3(he.X, he.Y, he.Z), "parked too long while the host still has it"))
+                        ReleaseParked(id, "parked too long while the host still has it", true);
+                }
                 else ReleaseParked(id, "the host's frames no longer list it");
             }
         }
@@ -370,13 +384,13 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
             }
-            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); SimSpawnedTick(); SimVipResendTick(); }
+            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); SimResearchMirrorTick(now); SimSpawnedTick(); SimVipResendTick(); }
             SimMoreTick(now);   // SimChallenges.cs: challenge counters, limbo rooms, stats, ambulance loads
             if (now >= Sim.NextReport)
             {
                 Sim.NextReport = now + 120f;
                 string c = Sim.Counters.Report();
-                if (c.Length > 0) Log.Write("BRIDGE sim summary: " + c + (Role == CoopRole.Client ? "; " + Sim.Treatments.Report() + "; " + Sim.Departures.Report() + "; " + Sim.Routes.Report() + "; " + Sim.Loads.Report() : ""));
+                if (c.Length > 0) Log.Write("BRIDGE sim summary: " + c + "; " + TreatFlowReport() + (Role == CoopRole.Client ? "; " + Sim.Treatments.Report() + "; " + Sim.Departures.Report() + "; " + Sim.Routes.Report() + "; " + Sim.Loads.Report() : ""));
             }
         }
     }

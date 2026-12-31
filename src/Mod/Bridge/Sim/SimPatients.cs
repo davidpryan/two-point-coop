@@ -134,7 +134,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (!Sim.Parked.TryGetValue(id, out c)) c = Find<Character>(id);
             Sim.Parked.Remove(id);
             Ids.Remove(id);
-            Sim.Treatments.Forget(id); Sim.Routes.Forget(id);   // the books are per patient and would only grow
+            Sim.Treatments.Forget(id); Sim.Routes.Forget(id); TreatFlowForget(id);   // the books are per patient and would only grow
             byte[] seed; Sim.SpawnSeeds.TryGetValue(id, out seed); Sim.SpawnSeeds.Remove(id);
             var pt = c as Patient;
             if (hostHasIt && pt != null)
@@ -154,6 +154,26 @@ namespace TwoPointCoop.Mod.Bridge
             Log.Write("BRIDGE sim: parked net=" + id + " removed locally (" + why + ")");
         }
 
+        /// <summary>Client: a parked character the host's frames still list after the park limit: turn its behaviour and visual back on
+        /// where the host has it, keeping its state (S29-P4). If its own sim removes it again it is parked again. False when it is gone.</summary>
+        internal bool UnparkInPlace(int id, Vector3 pos, string why)
+        {
+            Character c;
+            if (!Sim.Parked.TryGetValue(id, out c)) c = Find<Character>(id);
+            if (c == null || c.HasBeenDestroyed() || Game.Level == null) return false;
+            Sim.Parked.Remove(id);
+            ApplyDepth++;
+            try
+            {
+                try { if (c.Visual != null) c.Visual.SetActive(true); } catch (Exception ex) { Log.Error("Unpark visual", ex); }
+                try { c.EnableBehaviour(true); } catch (Exception ex) { Log.Error("Unpark behaviour", ex); }
+                try { c.Position = pos; } catch (NullReferenceException) { }
+            }
+            finally { ApplyDepth--; }
+            Log.Write("BRIDGE sim: parked net=" + id + " unparked in place (" + why + "; " + (c is Patient ? ((Patient)c).CurrentMode.ToString() : "") + ")");
+            return true;
+        }
+
         /// <summary>Client: the host despawned this NetId (called by ApplyDespawnDecision before it destroys the character).</summary>
         internal void SimDespawned(int id)
         {
@@ -163,6 +183,7 @@ namespace TwoPointCoop.Mod.Bridge
             Sim.Treatments.Forget(id);
             Sim.Routes.Forget(id);
             Sim.FrameMade.Remove(id);
+            TreatFlowForget(id);
         }
 
         // ---- ghosts --------------------------------------------------------------------------------------------------
@@ -201,19 +222,28 @@ namespace TwoPointCoop.Mod.Bridge
 
     // ---- patches -------------------------------------------------------------------------------------------------------
 
-    /// <summary>The one treatment roll (GameAlgorithms.CalculateTreatmentOutcome, called at treatment start by
-    /// SetupStaffPatientInteraction and at the end by DiagnosisTreatmentComponent when nothing is pending). Host: report it. Client: use
-    /// the host's when it has arrived, else roll locally as a provisional value (picks the animation; the host's replaces it as
-    /// Patient.PendingTreatmentOutcome before the treatment ends, or is corrected afterwards).</summary>
+    /// <summary>The one treatment roll (GameAlgorithms.CalculateTreatmentOutcome). In 1.30.0 the game calls it only from
+    /// DiagnosisTreatmentComponent.ProcessTreatment at the END of a treatment, when Patient.PendingTreatmentOutcome is Unknown. Host:
+    /// SimTreatFlow.cs rolls it early (while DoctorSeePatient runs the treatment) and ProcessTreatment's call returns that kept outcome
+    /// (no second draw); every real roll is reported (ptreat). Client: use the host's when it has arrived (it is normally already the
+    /// pending outcome then), else roll locally (the treatment end waited up to TreatHoldSeconds for the host's; corrected afterwards).</summary>
     [HarmonyPatch] static class Bridge_SimTreatOutcome
     {
         static MethodBase TargetMethod() { return P.Find(typeof(GameAlgorithms), "CalculateTreatmentOutcome"); }
-        static bool Prefix(Patient patient, ref Treatment.Outcome __result, out bool __state)
+        static bool Prefix(Patient patient, Staff staff, Room room, ref Treatment.Outcome __result, out bool __state)
         {
             __state = false;
             try
             {
-                if (!SimGate.ClientBlocks || patient == null) return true;
+                if (patient == null) return true;
+                if (SimGate.HostReports)
+                {
+                    Treatment.Outcome early;
+                    if (GameBridge.EarlyRolling || !GameBridge.Instance.TakeEarlyRoll(patient, staff, room, out early)) return true;
+                    __result = early; __state = true;   // already reported when it was rolled
+                    return false;
+                }
+                if (!SimGate.ClientBlocks) return true;
                 var b = GameBridge.Instance; int id = b.Ids.IdOf(patient);
                 int h = id == 0 ? -1 : b.Sim.Treatments.HostOutcome(id);
                 if (h < 0) return true;
@@ -227,7 +257,7 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (patient == null) return;
-                if (SimGate.HostReports) { GameBridge.Instance.EmitTreatment(patient, __result); return; }
+                if (SimGate.HostReports) { if (!__state) GameBridge.Instance.EmitTreatment(patient, __result); return; }
                 if (SimGate.ClientBlocks && !__state)
                 {
                     int id = GameBridge.Instance.Ids.IdOf(patient);

@@ -15,12 +15,14 @@ namespace TwoPointCoop.Mod.Bridge
     //   slow.quals       completed qualifications per staff member with a NetId (sorted definition names). Hires bring them (action),
     //                    a finished course is the host's "squal" decision; a course in progress is left out (trainees reach the
     //                    training room on each copy's own sim). Leaving staff and the host's held new hire are left out, as for salaries.
+    //   slow.campaigns   running marketing campaigns: item NetId, campaign, days remaining (S29-R2). Days count on each copy's sim
+    //                    (only while staff work in the room); the host's "cdays" every 10 s and its "cend" keep them together.
     // [IL] only.
 
     public sealed partial class GameBridge
     {
-        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher();
-        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>();
+        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher(), _sdCampHash = new LineHasher();
+        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>(), _sdCamp = new List<string>();
 
         void SlowDigest(IDictionary<string, string> d)
         {
@@ -51,6 +53,23 @@ namespace TwoPointCoop.Mod.Bridge
                     _sdQual.Add(Inv.S(id) + ":" + string.Join(",", names.ToArray()));
                 }
                 d[SlowKeys.Prefix + "quals"] = _sdQualHash.Hash(_sdQual);
+            }
+            if (lv.WorldState != null)
+            {
+                _sdCamp.Clear();
+                foreach (Room r in SyncedRooms(lv.WorldState, lv))
+                {
+                    if (r.FloorPlan == null) continue;
+                    foreach (RoomItem it in r.FloorPlan.Items)
+                    {
+                        var c = it.GetComponent<MarketingCampaignComponent>();
+                        if (c == null || c.ActiveCampaign == null) continue;
+                        int id = Ids.IdOf(it); if (id == 0) continue;
+                        _sdCamp.Add(Inv.S(id) + ":" + Defs.Name(c.ActiveCampaign) + ":" + Inv.S(c.TimeRemainingInDays));
+                    }
+                }
+                _sdCamp.Sort(StringComparer.Ordinal);
+                d[SlowKeys.Prefix + "campaigns"] = _sdCampHash.Hash(_sdCamp);
             }
         }
 

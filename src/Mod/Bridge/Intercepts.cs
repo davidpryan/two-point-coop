@@ -759,8 +759,8 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
-    /// <summary>MarketingCampaignComponent.Destroy ends the campaign (cancelled:true) when its item goes: sim. EndCampaign(false) is the timer.
-    /// Only the two cancel buttons (SelectMenuMarketing, InspectorSubDataRoomMarketing) reach Gate.</summary>
+    /// <summary>MarketingCampaignComponent.Destroy ends the campaign (cancelled:true) when its item goes: sim. EndCampaign(false) is the timer:
+    /// a host decision ("cend", SimResearchMirror.cs; a client's own is blocked). Only the two cancel buttons (SelectMenuMarketing, InspectorSubDataRoomMarketing) reach Gate.</summary>
     [HarmonyPatch] static class Bridge_CampaignDestroyScope
     {
         static MethodBase TargetMethod() { return AccessTools.Method(typeof(MarketingCampaignComponent), "Destroy"); }
@@ -771,15 +771,29 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_EndCampaign
     {
         static MethodBase TargetMethod() { return P.Find(typeof(MarketingCampaignComponent), "EndCampaign"); }
-        static bool Prefix(MarketingCampaignComponent __instance, bool cancelled)
+        static bool Prefix(MarketingCampaignComponent __instance, bool cancelled, out bool __state)
         {
+            __state = false;
             try
             {
-                if (!cancelled || !GameBridge.Active || __instance.ActiveCampaign == null) return true;
+                if (!cancelled)
+                {
+                    // the natural end (S29-R2): the host's "cend" decision; a client's own day count only runs out locally
+                    if (__instance.ActiveCampaign == null) return true;
+                    if (ResearchGate.ClientInLevel && !GameBridge.CampaignEnding) { SimGate.Blocked(SimMirrorDomains.CampaignEnd, Defs.Name(__instance.ActiveCampaign)); return false; }
+                    __state = SimGate.HostReports;
+                    return true;
+                }
+                if (!GameBridge.Active || __instance.ActiveCampaign == null) return true;
                 int id = GameBridge.Instance.Nid(__instance.Item); if (id == 0) return !GameBridge.IsClient;
                 return !GameBridge.Gate(ActionKind.StartCampaign, Intercepts.Args("item", Intercepts.S(id), "cancel", "1"));
             }
             catch (Exception ex) { Log.Error("Bridge_EndCampaign", ex); return true; }
+        }
+        static void Postfix(MarketingCampaignComponent __instance, bool __state)
+        {
+            try { if (__state && __instance.ActiveCampaign == null) GameBridge.Instance.EmitCampaignEnd(__instance.Item); }
+            catch (Exception ex) { Log.Error("Bridge_EndCampaign postfix", ex); }
         }
     }
 
