@@ -40,9 +40,11 @@ static class WindowLogicTest
         v = p.Closed("could not load", true, false, false, "this copy has no career save", 5, d);
         Check(v.Stop && v.Tell && v.Text.Contains("no career save"), "a save that can never load here: no retry: " + v.Text);
         p.Reset();
-        p.Closed("link lost", true, false, false, null, 9, d);
-        p.Closed("x " + ConnectHelp.NobodyHosting, false, false, false, null, 9, d);
-        Check(p.Closed("x " + ConnectHelp.NobodyHosting, false, false, false, null, 9, d).Stop, "a closed host game ends it after two refused tries");
+        p.Closed("link lost", true, false, false, null, 3, d);
+        v = p.Closed("x " + ConnectHelp.NobodyHosting, false, false, false, null, 3, d);
+        Check(!v.Stop && !v.Tell && !p.Closed("x " + ConnectHelp.NobodyHosting, false, false, false, null, 3, d).Stop, "a host that restarts its game gets all the tries, without a notice each");
+        v = p.Closed("x " + ConnectHelp.NobodyHosting, false, false, false, null, 3, d);
+        Check(v.Stop && v.Tell && v.Text.Contains("closed the game"), "a closed host game ends it after the tries: " + v.Text);
         Check(new ReconnectPolicy().Closed("x", true, false, false, null, 0, d).Stop, "retries=0 never tries again");
     }
 

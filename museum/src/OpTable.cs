@@ -120,6 +120,7 @@ namespace TpmCoop
             M("marketing.autooff", "marketing", "changed ", "a marketing setting");
             M("sponsor.answer", "sponsor", "answered ", "a sponsor");
             M("sponsor.cancel", "cancel sponsor", "cancelled ", "a sponsorship");
+            M("inbox", "answer message", "answered ", "a message");   // sponsor, auction and exhibit offers: each starts a deal
             M("auction.accept", "auction", "accepted ", "an auction offer");
             M("research.greenlight", "start research project", "approved ", "a research project");
             M("analysis.cancel", "cancel analysis", "cancelled ", "an exhibit analysis");
@@ -131,7 +132,6 @@ namespace TpmCoop
             M("exped.claim", "claim expedition rewards", "claimed ", "expedition rewards");
 
             // behind no permission
-            Free("inbox", "answer message", "answered ", "a message");
             Free("guest.reveal", "reveal thief", "revealed ", "a thief");
             Free("visitor.request", "start visit", "started ", "a visit");
             Free("applicant.resync", "applicant list");

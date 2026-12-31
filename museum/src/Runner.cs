@@ -125,7 +125,7 @@ namespace TpmCoop
                     if (!host && GameBusy()) { SetStatus("client: waiting for the game to finish loading before connecting"); return; }
                     Begin(bridge, host);
                 }
-                if (Session != null) { Session.Update(); Lan.PollHost(); WatchRoster(); }
+                if (Session != null) { Session.Update(); Lan.PollHost(); WatchRoster(); if (_restoreLater != null && Now - _lastRestore >= 15 && Session.State == ClientState.Active) Restore(Session, _restoreLater); }
                 if (_closeWhy != null)
                 {
                     string why = _closeWhy; bool rejected = _closeRejected;
@@ -182,7 +182,7 @@ namespace TpmCoop
 
         void Start(MuseumBridge bridge, bool host, ITransport t, bool steam)
         {
-            _hosting = host;
+            _hosting = host; _restoreLater = null;
             Sys.ResetCounters();   // nesting counters and echo tokens start clean with every session
             string name = string.IsNullOrEmpty(_cfg.Name) ? (steam ? Steam.PersonaName() : "") : _cfg.Name;
             if (string.IsNullOrEmpty(name)) name = host ? "Host" : "Player";
@@ -191,7 +191,7 @@ namespace TpmCoop
                 PlayerKey = steam ? Steam.MyKey() : "",
                 Name = name, ModVersion = FakeVersion ?? CoopPlugin.Version, Log = l => { CoopPlugin.Say(l); if (_cfg.TraceHits) Testing.Bot.Trace(l); }, Os = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX) ? "mac" : "windows",
                 MaxPlayers = _cfg.MaxPlayers, LoadTimeoutSeconds = _cfg.LoadTimeoutSeconds, AllowOtherModVersion = _cfg.AllowOtherVersion,
-                Password = _cfg.Password ?? "", Place = "museum", CategoryOf = a => OpTable.CategoryOf(a, x => HirePlace.ReservedBy(x.Get("name")) == x.Player), DescribeCategory = OpTable.DescribeCategory,
+                Password = _cfg.Password ?? "", Place = "museum", JoinerMayHaveMoreDlc = true, CategoryOf = a => OpTable.CategoryOf(a, x => HirePlace.ReservedBy(x.Get("name")) == x.Player), DescribeCategory = OpTable.DescribeCategory,
             };
             // so a host that removed this copy still knows it after a restart
             if (!host && string.IsNullOrEmpty(_cfg.Autotest)) { try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "coop-player-id.txt")); } catch (Exception) { } }
@@ -277,10 +277,22 @@ namespace TpmCoop
         {
             try
             {
-                if (s.Role != CoopRole.Client || !OpTable.NeedsRestore(a, reason) || Now - _lastRestore < 15) return;
-                _lastRestore = Now;
+                if (s.Role != CoopRole.Client || !OpTable.NeedsRestore(a, reason)) return;
+                string why = "the host refused our " + a.Get("op") + ": " + reason;
+                if (Now - _lastRestore < 15) { _restoreLater = why; return; }   // one at a time: this one follows when the wait is over
+                Restore(s, why);
+            }
+            catch (Exception ex) { CoopPlugin.Error("restore after refusal", ex); }
+        }
+        string _restoreLater;
+
+        void Restore(CoopSession s, string why)
+        {
+            try
+            {
+                _restoreLater = null; _lastRestore = Now;
                 Ui.CoopUi.Toast("Putting back what the host has...", ToastKind.Info);
-                s.RequestResync("the host refused our " + a.Get("op") + ": " + reason);
+                s.RequestResync(why);
             }
             catch (Exception ex) { CoopPlugin.Error("restore after refusal", ex); }
         }

@@ -41,8 +41,9 @@ namespace TpmCoop.Ui
             {
                 _failed = true;
                 CoopPlugin.Error("coop window: clicks may reach the museum behind it", ex);
-                try { if (_root != null) UObject.Destroy(_root); } catch (Exception) { }
-                _root = null;
+                // off, and out of the game's list first: the game must never meet a destroyed raycaster there
+                try { Unregister(); } catch (Exception) { }
+                try { if (_root != null) _root.SetActive(false); } catch (Exception) { }
             }
         }
 
@@ -56,6 +57,7 @@ namespace TpmCoop.Ui
             var app = GameApp.Instance; var im = app == null ? null : app.InputManager;
             if (im == null) return;
             if (_root == null) Make();
+            if (_parts.Count == 0) _parts.Add(MakePart());
             if (_manager != im.Pointer) { im.AddGraphicRayCaster(_caster); _manager = im.Pointer; }
             if (!_shown) { _root.SetActive(true); _shown = true; _last.Clear(); }
             if (Same(areas, scale)) return;
@@ -70,6 +72,13 @@ namespace TpmCoop.Ui
                 t.sizeDelta = new Vector2(r.width * scale, r.height * scale);
             }
             _last.Clear(); _last.AddRange(areas); _lastScale = scale; _lastH = Screen.height;
+        }
+
+        static void Unregister()
+        {
+            var app = GameApp.Instance; var im = app == null ? null : app.InputManager;
+            if (im != null && _caster != null && _manager == im.Pointer) im.RemoveGraphicRayCaster(_caster);
+            _manager = IntPtr.Zero;
         }
 
         static bool Same(List<Rect> a, float scale)

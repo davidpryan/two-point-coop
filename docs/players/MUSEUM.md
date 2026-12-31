@@ -7,7 +7,7 @@ Two to four players run one museum together. One player hosts: their game is the
 ## What every player needs
 
 - **Their own copy of Two Point Museum on Steam, the same game version as the host.** The mod was built against game build 12.1.249096. A game update can break it until the mod is updated.
-- **The same DLC packs as the host.** Joining checks this and tells you which pack is missing on which side.
+- **Every DLC pack the host has.** Joining checks this and tells you which pack is missing. Packs only you have are fine, but the host refuses items from them.
 - **BepInEx 6.0.0-be.793, IL2CPP, Windows x64** (on a Mac, the Mac package brings its own). Other BepInEx builds are untested. BepInEx 5 does not work with this game.
 - **The same co-op mod version as the host**: `TwoPointMuseumCoop-<version>-Windows.zip`.
 - **A career save** (any slot) on each joining player's copy: the host's museum is loaded inside your career. Start a career and play the first minutes once if you have never played.

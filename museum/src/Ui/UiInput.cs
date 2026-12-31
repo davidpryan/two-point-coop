@@ -101,6 +101,7 @@ namespace TpmCoop.Ui
         {
             _frame++;
             Active = false;
+            LocalView.KeepGameKeys();
             if (_focus == null && _choosing == null && _frame - _typedFrame > 2) LocalView.HoldGameKeys(false);
             try { ReadMouse(); } catch (Exception ex) { Once("mouse", ex); }
             if (_focus != null)
@@ -116,7 +117,12 @@ namespace TpmCoop.Ui
         }
 
         /// <summary>Once per frame: the game treats the pointer over these areas as over its own interface (ClickShield).</summary>
-        public static void Shield() { ClickShield.Tick(_rects, _scale); }
+        public static void Shield() { ClickShield.Tick(_frame - _paintFrame > 5 ? NoRects : _rects, _scale); }   // nothing painted lately: nothing to cover
+        static readonly List<Rect> NoRects = new List<Rect>();
+        static int _paintFrame = -10;
+        /// <summary>This GUI event draws (the others only lay out or carry input). True when that cannot be told.</summary>
+        public static bool Painting { get { try { return PaintingCore(); } catch (Exception) { return true; } } }
+        static bool PaintingCore() { Event e = Event.current; return e == null || e.type == EventType.Repaint; }
 
         static void ReadMouse()
         {
@@ -275,7 +281,7 @@ namespace TpmCoop.Ui
         static void EndCore()
         {
             Event e = Event.current;
-            if (e != null && e.type == EventType.Repaint) { _rects.Clear(); _rects.AddRange(_drawing); }
+            if (e != null && e.type == EventType.Repaint) { _rects.Clear(); _rects.AddRange(_drawing); _paintFrame = _frame; }
         }
 
         /// <summary>A part of the screen that belongs to the co-op window: no ping through it.</summary>

@@ -100,6 +100,7 @@ namespace TwoPointCoop.Mod.Net
                 var bridge = GameBridge.Instance;
                 if (bridge == null || Game.App == null) return;
                 SteamLink.Tick(Time.unscaledTime);
+                RestoreWaiting();
                 foreach (var e in _timeFold.Due(Time.realtimeSinceStartup)) CoopUi.Activity(e.Player, e.Name, e.Text);
                 if (Ctl.Mode == CoopMode.Off) { TakeSteamInvite(); }
                 if (_gen != Ctl.Generation) ApplyIntent(bridge);
@@ -349,10 +350,29 @@ namespace TwoPointCoop.Mod.Net
             try
             {
                 if (session == null || session.Role != CoopRole.Client || !RestorePolicy.NeedsRestore(a, reason)) return;
-                if (Time.realtimeSinceStartup - _lastRestore < 15f) return;
-                _lastRestore = Time.realtimeSinceStartup;
+                string why = "the host refused our " + a.Kind + ": " + reason;
+                if (Time.realtimeSinceStartup - _lastRestore < 15f) { _restoreLater = why; _restoreFor = session; return; }   // one at a time: this one follows when the wait is over
+                Restore(session, why);
+            }
+            catch (Exception ex) { Log.Error("restore after refusal", ex); }
+        }
+        string _restoreLater;
+        CoopSession _restoreFor;
+
+        void RestoreWaiting()
+        {
+            if (_restoreLater == null) return;
+            if (_restoreFor != Session) { _restoreLater = null; _restoreFor = null; return; }
+            if (Time.realtimeSinceStartup - _lastRestore >= 15f && Session.State == ClientState.Active) Restore(Session, _restoreLater);
+        }
+
+        void Restore(CoopSession session, string why)
+        {
+            try
+            {
+                _restoreLater = null; _lastRestore = Time.realtimeSinceStartup;
                 CoopUi.Toast("Putting back the host's settings...", ToastKind.Info);
-                session.RequestResync("the host refused our " + a.Kind + ": " + reason);
+                session.RequestResync(why);
             }
             catch (Exception ex) { Log.Error("restore after refusal", ex); }
         }

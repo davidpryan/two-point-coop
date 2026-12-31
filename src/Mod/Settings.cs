@@ -101,7 +101,7 @@ namespace TwoPointCoop.Mod
                 foreach (string raw in File.ReadAllLines(path))
                 {
                     string line = raw.Trim();
-                    int h = line.IndexOf('#'); if (h >= 0) line = line.Substring(0, h).Trim();
+                    int h = line.StartsWith("password", StringComparison.OrdinalIgnoreCase) ? -1 : line.IndexOf('#'); if (h >= 0) line = line.Substring(0, h).Trim();
                     int eq = line.IndexOf('='); if (eq <= 0) continue;
                     string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                     if (k == "role") { try { Role = (Role)Enum.Parse(typeof(Role), v, true); } catch (Exception) { Log.Write("coop.cfg: bad role '" + v + "'"); } }
@@ -143,7 +143,7 @@ namespace TwoPointCoop.Mod
                     if (HelpSeen) values["help_seen"] = "1";
                     foreach (var kv in Changed) values[kv.Key] = kv.Value;
                 }
-                var lines = CfgText.Update(File.Exists(path) ? File.ReadAllLines(path) : new string[0], values);
+                var lines = CfgText.Update(File.Exists(path) ? File.ReadAllLines(path) : new string[0], values, "password");
                 File.WriteAllLines(path, lines.ToArray());
                 CfgSource = path;
                 Log.Write("coop.cfg saved: name=" + PlayerName + " ip=" + HostIp + " port=" + Port);

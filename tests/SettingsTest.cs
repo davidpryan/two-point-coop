@@ -126,6 +126,9 @@ static class SettingsTest
         Check(r[7] == "password=c#drole=host" && r.Count == 9 && r[8] == "lan=0", "a value stays on its line, a new key goes to the end");
         Check(CfgText.Update(r, v, "password").SequenceEqual(r), "saving again changes nothing");
         Check(CfgText.Update(new string[0], v).Count == 4, "a new file");
+        var hash = new Dictionary<string, string> { { "name", "Al #1" }, { "password", "a#b" } };
+        var h = CfgText.Update(new[] { "name = x  # yours" }, hash, "password");
+        Check(!h[0].Contains("Al #") && h.Any(l => l.EndsWith("a#b")) && CfgText.Update(h, hash, "password").SequenceEqual(h), "a # in a value never becomes a comment, a password keeps it: " + string.Join("|", h.ToArray()));
     }
 
     static void Templates()

@@ -57,6 +57,8 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>A client whose link has more than this waiting to be sent (it is not reading, or cannot keep up) is dropped. 0 = never.</summary>
         public long MaxBacklogBytes = 8L * 1024 * 1024;
         public bool AllowOtherModVersion;
+        /// <summary>Host: a joiner may own content packs the host lacks (its game takes the host's level as it is). Missing one the host has is refused either way.</summary>
+        public bool JoinerMayHaveMoreDlc;
         /// <summary>What a level is called in messages for players ("hospital", "museum").</summary>
         public string Place = "hospital";
         /// <summary>The game's own rule for which permission an action needs; null = Permissions.CategoryOf by kind. A game that sends most

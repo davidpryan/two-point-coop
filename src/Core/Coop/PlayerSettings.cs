@@ -231,7 +231,7 @@ namespace TwoPointCoop.Core.Coop
         public static List<string> Update(IEnumerable<string> lines, IEnumerable<KeyValuePair<string, string>> values, string noComment = null)
         {
             var want = new Dictionary<string, string>(StringComparer.Ordinal);
-            foreach (var kv in values) want[kv.Key] = OneLine(kv.Value);
+            foreach (var kv in values) want[kv.Key] = kv.Key == noComment ? OneLine(kv.Value) : OneLine(kv.Value).Replace("#", "");   // a # starts a comment: it would cut the value off and add one more comment on every save
             var res = new List<string>(); var done = new HashSet<string>();
             foreach (string raw in lines)
             {

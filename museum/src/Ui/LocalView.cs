@@ -179,7 +179,26 @@ namespace TpmCoop.Ui
         {
             if (on == _blocked) return;
             _blocked = on;
-            try { HoldCore(on); } catch (Exception ex) { Once("game keys", ex); }
+            try
+            {
+                if (on)
+                {
+                    bool was = EditingCore();
+                    HoldCore(true);
+                    // the game's own answer is only of use while our call does not change it (else it would never read false again)
+                    _ownAnswer = was || !EditingCore(); _wasEditing = was;
+                }
+                else HoldCore(_ownAnswer && EditingCore());   // a text box of the game was clicked meanwhile: its keys stay held
+            }
+            catch (Exception ex) { Once("game keys", ex); }
+        }
+        static bool _ownAnswer, _wasEditing;
+
+        /// <summary>Once per frame: a text box of the game that closes while the player types here gave the keys back; take them again.</summary>
+        public static void KeepGameKeys()
+        {
+            if (!_blocked || !_ownAnswer) return;
+            try { bool now = EditingCore(); if (_wasEditing && !now) HoldCore(true); _wasEditing = now; } catch (Exception ex) { Once("game keys", ex); }
         }
         static void HoldCore(bool on) { var app = GameApp.Instance; if (app != null) app.OnEditingTextChanged(on); }
 

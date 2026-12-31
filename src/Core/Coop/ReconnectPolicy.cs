@@ -24,9 +24,8 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>The host was reached at least once. Before that a refused connection does not count against the limit: the host may
         /// still be loading.</summary>
         public bool Reached { get; private set; }
-        int _goneInRow;
 
-        public void Reset() { Attempt = 0; Reached = false; _goneInRow = 0; }
+        public void Reset() { Attempt = 0; Reached = false; }
         public void Joined() { Attempt = 0; }
 
         /// <param name="why">why the session closed</param>
@@ -43,13 +42,9 @@ namespace TwoPointCoop.Core.Coop
             if (hostLeft) return Final("The host ended the co-op session.");
             if (!string.IsNullOrEmpty(permanent)) return Final("Can't join: " + permanent.TrimEnd('.') + ".");
             Attempt++;
-            // a host that has gone (the game closed: the port refuses) won't come back within the tries; two refusals in a row end it
-            // with one message instead of one per try
-            if (Reached && why != null && why.Contains(ConnectHelp.NobodyHosting))
-            {
-                if (++_goneInRow >= 2) return Final("The host has closed the game: nobody is hosting there now. Join again from the co-op window when they host again.");
-            }
-            else _goneInRow = 0;
+            // a host whose game closed or crashed refuses the port until it hosts again: the same tries as any lost link, without a notice each
+            bool gone = why != null && why.Contains(ConnectHelp.NobodyHosting);
+            if (Reached && gone && Attempt > retries) return Final("The host has closed the game: nobody is hosting there now. Join again from the co-op window when they host again.");
             if (Reached && Attempt > retries)
                 return Final("Could not get back into the host's game after " + retries + (retries == 1 ? " try. " : " tries. ") + PhaseText.Sentence(why));
             // the first try of a new join failed: say it once; later tries only show in the status line

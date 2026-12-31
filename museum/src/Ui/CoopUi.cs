@@ -297,6 +297,7 @@ namespace TpmCoop.Ui
             {
                 if (!_inited) return;
                 float scale = Math.Max(1f, Math.Min(2.5f, Screen.height / 1080f));
+                if (_open) scale = Math.Max(0.6f, Math.Min(scale, Screen.height / (_h + 70f)));   // the window has no scroll bar: it shrinks to fit a small screen
                 Matrix4x4 old = GUI.matrix;
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
                 try { UiInput.BeginDraw(scale); DrawAll(scale); }
@@ -314,10 +315,11 @@ namespace TpmCoop.Ui
             float sw = Screen.width / scale, sh = Screen.height / scale;
             var s = Runner.Session; var c = CoopCfg.Current;
             bool live = Live && c != null;
-            if (live) Overlay.Draw(scale, s, Pings, c.ShowCursors);
-            if (live && c.ShowFeed) DrawFeed(sw);
-            if (live && c.ShowChat) DrawChat(sh);
-            if (s != null) DrawBadge(s, sw, sh, live ? s.LoadingWait : null);
+            bool paint = UiInput.Painting;   // what only shows something is drawn once a frame
+            if (live && paint) Overlay.Draw(scale, s, Pings, c.ShowCursors);
+            if (live && paint && c.ShowFeed) DrawFeed(sw);
+            if (live && c.ShowChat) DrawChat(sh, paint);
+            if (s != null && paint) DrawBadge(s, sw, sh, live ? s.LoadingWait : null);
             if (_open) DrawWindow();
             else
             {
@@ -327,8 +329,8 @@ namespace TpmCoop.Ui
                 var p = Receiving();
                 if (p != null) { float bw = Math.Min(480f, sw - 20f); Bar(new Rect((sw - bw) / 2f, sh - 106f, bw, 24f), p); }
             }
-            DrawToasts(sw);
-            if (live && !_chatOpen && !UiInput.JustTyped && UiInput.Held(UnityEngine.InputSystem.Key.Tab) && !LocalView.GameEditingText()) DrawPlayerList(s, sw, sh);
+            if (paint) DrawToasts(sw);
+            if (live && paint && !_chatOpen && !UiInput.JustTyped && UiInput.Held(UnityEngine.InputSystem.Key.Tab) && !LocalView.GameEditingText()) DrawPlayerList(s, sw, sh);
         }
 
         static void DrawToasts(float sw)
@@ -361,7 +363,13 @@ namespace TpmCoop.Ui
         }
 
         /// <summary>Chat lines at the bottom left, and the box to type in while it is open.</summary>
-        static void DrawChat(float sh)
+        static void DrawChat(float sh, bool paint)
+        {
+            if (paint) DrawChatLines(sh);
+            if (_chatOpen) DrawChatBox(sh);
+        }
+
+        static void DrawChatLines(float sh)
         {
             int lines;
             var list = Chat.Recent(Runner.Now, _chatOpen ? 12 : 7, _chatOpen ? 0 : 18);
@@ -374,7 +382,10 @@ namespace TpmCoop.Ui
                 y -= lines * Skin.LineHeight + 2;
                 Skin.Shadow(new Rect(10, y, 680, lines * Skin.LineHeight + 4), text, l.From < 0 ? new Color(Skin.Warn.r, Skin.Warn.g, Skin.Warn.b, a) : Skin.Player(l.From, a));
             }
-            if (!_chatOpen) return;
+        }
+
+        static void DrawChatBox(float sh)
+        {
             var r = new Rect(10, sh - 58, 560, 24);
             UiInput.Cover(r);
             UiInput.Field(r, _chat);

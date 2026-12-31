@@ -58,6 +58,7 @@ namespace TpmCoop.Ui
                 if (c == null) return;
                 var used = new HashSet<string>(LocalView.UsedKeys(), StringComparer.Ordinal) { _key.ToString().ToLowerInvariant() };
                 _chat = Take("chat", "T", false, used);
+                if (c.JumpKeyChosen) used.Add(c.JumpKey.ToLowerInvariant());   // the player's own choice: ping must not move onto it
                 _ping = Take("ping", c.PingKey, c.PingKeyChosen, used, "B", "N", "J", "K", "L", "P", "U", "Y");
                 _jump = Take("look", c.JumpKey, c.JumpKeyChosen, used, "J", "K", "L", "Y", "U", "N", "M");
             }

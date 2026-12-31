@@ -364,6 +364,7 @@ namespace TwoPointCoop.Core.Coop
             string os; facts.TryGetValue(JoinCheck.OsKey, out os);
             var theirs = new JoinFacts { Game = m.GameVersion, Mod = m.ModVersion, Os = os ?? "", Dlcs = m.HasFingerprint && !facts.ContainsKey(JoinCheck.NoDlcKey) ? Wire.CleanDlc(m.Dlcs) : null, Switches = "-" };
             var mine = new JoinFacts { Game = _bridge.GameVersion, Mod = _o.ModVersion, Os = _o.Os, Dlcs = _bridge.InstalledDlc == null ? null : Wire.CleanDlc(_bridge.InstalledDlc), Switches = "-" };
+            if (_o.JoinerMayHaveMoreDlc && theirs.Dlcs != null && mine.Dlcs != null) theirs.Dlcs = theirs.Dlcs.Where(mine.Dlcs.Contains).ToList();
             var items = JoinCheck.MustChange(mine, theirs, name, _o.AllowOtherModVersion);
             if (items.Count > 0) { Reject(conn, "The host refused you. " + JoinCheck.JoinerLine(items, false)); return; }
             if (!string.IsNullOrEmpty(m.Area) && m.Area != _bridge.LevelId) Say(name + " is in level '" + m.Area + "'; it will load the host's '" + _bridge.LevelId + "'");
