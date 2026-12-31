@@ -74,6 +74,11 @@ namespace TpmCoop
             if (it != null && a.Get("inv") == "1") InventoryPlace.Unstore(it);
             else if (it == null && a.Get("inv") == "1")
             {
+                // Host: a client names an object from the host's id range (a stored exhibit both copies know) that is gone here,
+                // e.g. sold from storage meanwhile. Resolve would place another stored exhibit or make a free new item instead.
+                // A new cursor object of the client's own has an id in the client-local range (GameIds.EnterClientRange).
+                if (!replay && id > 0 && id < GameIds.ClientLocalBase && id < GameIds.Next)
+                { refuse = "that stored item is gone"; return false; }
                 // a new object from storage, a ride buy, an adoption...: only the placing copy knows its id (InventoryPlace.cs)
                 it = InventoryPlace.Resolve(a, area);
                 if (it != null && replay) BuildNet.Bind(id, it);

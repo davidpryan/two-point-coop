@@ -721,28 +721,7 @@ namespace TpmCoop
     }
 }
 
-namespace TpmCoop
-{
-    /// <summary>Room/Close is a delayed event: BuildLogic.OnRoomClose runs a frame later and reads a DynamicBuffer of the room's
-    /// ECS entity. Run AA (and the client in run Y): a player's close and another player's delete of the same room landed in
-    /// one frame, so the listener ran on a sold room whose entity was gone and died reading a garbage buffer. One player alone
-    /// can't close and sell a room in the same frame; in co-op the close of a room that no longer exists is dropped. Run AB:
-    /// the room still read as registered when the event ran, so the entity itself is checked too. Run AC: this prefix never
-    /// runs for the event: GameEvents calls listeners through delegates made with the method pointer before our patch (an
-    /// Il2CppInterop detour swaps the MethodInfo pointer, not the code), so it is kept only for a later direct call.</summary>
-    [HarmonyLib.HarmonyPatch(typeof(TPS.Game.BuildLogic), nameof(TPS.Game.BuildLogic.OnRoomClose))]
-    static class Room_CloseGone
-    {
-        static bool Prefix(ref TPS.Game.GameEvent.Room.Close e)
-        {
-            try
-            {
-                var r = e.Room;
-                if (r != null && r.IsRegistered && TPS.Core.Entities.EntityManager.Exists(r.Entity)) return true;
-                CoopPlugin.Say("[coop] room close event for a room that is gone (" + (r == null ? "null" : r.ID.ToString()) + "): skipped");
-                return false;
-            }
-            catch (System.Exception ex) { CoopPlugin.Error("room close guard", ex); return true; }
-        }
-    }
-}
+// Room_CloseGone (a prefix on BuildLogic.OnRoomClose(ref GameEvent.Room.Close)) was removed in batch 26a: Room.Close holds a
+// RoomInstance, so the interop wraps it (Il2CppSystem.ValueType) and a hook taking it by ref dies in the trampoline (batch 21).
+// Run AC showed the prefix never ran (listeners are called through delegates); the pending-close wait in ApplyDelete
+// (UiActions.CloseMayBePending) is what protects the delete.
