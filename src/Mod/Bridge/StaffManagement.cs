@@ -137,6 +137,9 @@ namespace TwoPointCoop.Mod.Bridge
             if (Role == Core.Coop.Role.Client) return true;   // the host's applicant.remove decision removes it from the pool
             JobApplicant app = FindApplicant(a.Get("applicant"));
             if (app == null) { refuse = "unknown applicant " + a.Get("applicant"); return false; }
+            // the host's player holds this applicant on the cursor (still in the pool until the drop): rejecting it now left the host's
+            // drop hiring someone every other copy had removed (same check as ApplyHire) (S27-S4)
+            if (ReferenceEquals(HeldNewApplicant(), app)) { refuse = "the host is placing that applicant"; return false; }
             foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
             {
                 var pool = Game.Level.JobApplicantManager.GetJobApplicantPool(t);

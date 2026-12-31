@@ -133,6 +133,10 @@ static class UxTest
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.RoomSetting), "a player is editing that room"), "a refused room setting needs no resync (never applied on the client)");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.PatientOrder), "the patient is leaving") && !RestorePolicy.NeedsRestore(Act(ActionKind.StaffOutfit), "that staff member is leaving"), "no reload for an order on someone who is leaving");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.RoomWhoCanUse), "unknown room 326") && !RestorePolicy.NeedsRestore(Act(ActionKind.StaffJobs), "unknown staff 12") && !RestorePolicy.NeedsRestore(Act(ActionKind.StaffBreak), "that staff member is already leaving"), "no reload when the target is gone or leaving on the host");
+        Check(!RestorePolicy.NeedsRestore(Act(ActionKind.PatientOrder, "order", "diag", "patient", "4"), "that letter was already answered") && !RestorePolicy.NeedsRestore(Act(ActionKind.PatientOrder, "order", "treat"), "x")
+            && RestorePolicy.NeedsRestore(Act(ActionKind.PatientOrder, "order", "queue"), "x") && RestorePolicy.NeedsRestore(Act(ActionKind.PatientOrder, "order", "requeue"), "x"), "S27-S1: only a queue move is optimistic");
+        Check(!RestorePolicy.NeedsRestore(Act(ActionKind.AssignStaffJob), "Ann is editing this room") && !RestorePolicy.NeedsRestore(Act(ActionKind.PatientOrder, "order", "queue"), "the host is editing this room")
+            && !RestorePolicy.NeedsRestore(Act(ActionKind.AssignStaffJob), "the host is moving that staff member") && RestorePolicy.NeedsRestore(Act(ActionKind.RoomWhoCanUse), "Ann is editing this room"), "S27-S2: no reload for a drop or queue move into a room being edited");
         Check(!RestorePolicy.NeedsRestore(Act(ActionKind.HospitalPolicy), "the game was reloaded; ask again") && !RestorePolicy.NeedsRestore(Act(ActionKind.RoomCosmetic), "not in step with the host"), "no restore when a reload is already happening");
     }
 
