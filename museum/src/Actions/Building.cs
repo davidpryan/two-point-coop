@@ -204,6 +204,21 @@ namespace TpmCoop
             // Batch 36a: a client's move carries its copy's item list; the items travel with the area. Reconciling them
             // respawned (and charged) an item sold since, and pulled back items moved out of or within the room meanwhile.
             if (!replay && move) { p.Items.Clear(); p.Removed.Clear(); }
+            if (!replay)
+            {
+                // Run BH: the client's room-plan move put the host's copied room (area 15308) at 40,52, on top of the client's own
+                // copy at 40,54 and its source room; the host applied it unchecked and the client died natively 0.3 s later
+                // (-36863, no dump). The room cursor never offers an overlapping spot: refuse a move or edit that covers a sibling.
+                var me = BuildNet.Area(p.AreaId);
+                FloorAreaInstance par = p.ParentId != 0 ? BuildNet.Area(p.ParentId) : null;
+                if (par == null && me != null) { try { par = me.ParentFloorArea; } catch (Exception) { } }
+                string other = par != null ? Renovations.Overlap(par, me, p, false) : null;
+                if (other != null)
+                {
+                    CoopPlugin.Say("[coop] " + (move ? "room.move" : "edit room") + " of area " + p.AreaId + " refused: it would overlap " + other);
+                    refuse = "the room would overlap " + other; return false;
+                }
+            }
             if (replay && a.Get("old") != "" && BuildNet.Room(p.RoomId) == null)
             {
                 // the host's edit replaced the room object: drop the old one, build the new one with the host's ids
