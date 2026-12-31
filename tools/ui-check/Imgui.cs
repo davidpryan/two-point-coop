@@ -89,18 +89,19 @@ namespace UnityEngine
     public class Event
     {
         public static Event current;
-        public EventType type; public KeyCode keyCode; public char character; public bool alt, control, command, shift; public Vector2 delta;
+        public EventType type; public KeyCode keyCode; public char character; public bool alt, control, command, shift; public Vector2 delta; public int button;
         public Vector2 Screen;   // pixels, from the top left
         public Vector2 mousePosition { get { return new Vector2(Screen.x / GUI.matrix.S - Ui.Origin.x, Screen.y / GUI.matrix.S - Ui.Origin.y); } }
         public void Use() { if (type == EventType.Layout || type == EventType.Repaint) Ui.Fault("Event.Use() on a " + type + " event"); else type = EventType.Used; }
     }
-    public enum TextAnchor { UpperLeft, MiddleLeft, MiddleCenter, MiddleRight }
+    public enum TextAnchor { UpperLeft, UpperRight, MiddleLeft, MiddleCenter, MiddleRight }
     public class RectOffset { public int left, right, top, bottom; public RectOffset(int l, int r, int t, int b) { left = l; right = r; top = t; bottom = b; } }
     public class GUIContent { public string text = "", tooltip = ""; public GUIContent() { } public GUIContent(string t) { text = t; } public GUIContent(string t, string tip) { text = t; tooltip = tip; } }
     public class GUIStyle
     {
         public TextAnchor alignment; public bool wordWrap, richText = true; public int fontSize; public string Name = "";
         public RectOffset margin = new RectOffset(4, 4, 4, 4), padding = new RectOffset(3, 3, 3, 3);
+        public sealed class State { public Texture2D background; } public State normal = new State();
         public GUIStyle() { }
         public GUIStyle(GUIStyle o) { Name = o.Name; alignment = o.alignment; wordWrap = o.wordWrap; richText = o.richText; fontSize = o.fontSize; margin = o.margin; padding = o.padding; }
         int Size { get { return fontSize > 0 ? fontSize : 13; } }
@@ -131,7 +132,7 @@ namespace UnityEngine
         public static readonly List<Control> Controls = new List<Control>();      // of the last Repaint, screen pixels
         public static readonly List<string> Drawn = new List<string>();           // every text of the last Repaint
         public static readonly List<string> Faults = new List<string>();
-        public static string Where = "";
+        public static string Where = ""; public static bool CheckText;
         public static void Fault(string what) { Faults.Add(what + (Where.Length > 0 ? "   [" + Where + "]" : "")); }
 
         internal sealed class Node
@@ -277,9 +278,11 @@ namespace UnityEngine
             var e = Event.current; float s = GUI.matrix.S;
             var abs = new Rect(r.x + Origin.x, r.y + Origin.y, r.width, r.height);
             float top = Math.Max(abs.y, Clip.y), bottom = Math.Min(abs.yMax, Clip.yMax);
-            if (e.type == EventType.Repaint) Controls.Add(new Control { Kind = kind, Text = text, Name = name, Id = id, Window = Window, Enabled = GUI.enabled, Visible = bottom - top > 8, Screen = new Rect(abs.x * s, top * s, abs.width * s, Math.Max(0, bottom - top) * s) });
+            if (e.type == EventType.Repaint) Controls.Add(new Control { Kind = kind, Text = text, Name = name, Id = id, Window = Window, Enabled = GUI.enabled && GUI.color.a > 0.5f, Visible = bottom - top > 8, Screen = new Rect(abs.x * s, top * s, abs.width * s, Math.Max(0, bottom - top) * s) });
             return GUI.enabled && Hot && Clip.Contains(new Vector2(e.Screen.x / s, e.Screen.y / s)) && abs.Contains(new Vector2(e.Screen.x / s, e.Screen.y / s));
         }
+        /// <summary>A text box the window draws and handles by itself (Museum).</summary>
+        public static void Box(string name, Rect r) { int id; NextName = name; Touch("text", "", r, out id); }
         internal static bool Press(string kind, string text, Rect r)
         {
             int id; bool on = Touch(kind, text, r, out id);
@@ -308,9 +311,17 @@ namespace UnityEngine
     {
         public static GUISkin skin = new GUISkin(); public static Color color; public static bool enabled = true; public static Matrix4x4 matrix;
         public static void Label(Rect r, string t) { Label(r, t, skin.label); }
-        public static void Label(Rect r, string t, GUIStyle s) { if (Event.current.type == EventType.Repaint) Ui.Drawn.Add(t); }
+        public static void Label(Rect r, string t, GUIStyle s) 
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            Ui.Drawn.Add(t);
+            // a line that wraps below its place, or runs past it, is text the player never sees
+            if (Ui.CheckText && r.width > 0) { var c = new GUIContent(t); if (s.wordWrap ? s.CalcHeight(c, r.width) > r.height + 6 : s.CalcSize(c).x > r.width + 6) Ui.Fault("text is cut off: '" + t + "' in " + (int)r.width + "x" + (int)r.height + ", needs " + (int)s.CalcSize(c).x + "x" + (int)s.CalcHeight(c, r.width)); }
+        }
         public static void Label(Rect r, GUIContent t, GUIStyle s) { Label(r, t.text, s); }
         public static void DrawTexture(Rect r, Texture2D t) { if (r.width < 0 || r.height < 0) Ui.Fault("a texture with a negative size " + r); }
+        public static void Box(Rect r, string t) { DrawTexture(r, null); } public static void Box(Rect r, GUIContent t, GUIStyle s) { DrawTexture(r, null); }
+        public static bool Button(Rect r, GUIContent t, GUIStyle s) { return Button(r, t.text); }
         public static bool Button(Rect r, string t) { if (skin.button.CalcSize(new GUIContent(t)).x > r.width + 3) Ui.Fault("a button is cut off: '" + t + "'"); return Ui.Press("button", t, r); }
         public static string TextField(Rect r, string t, int max) { return Ui.Edit("text", t, r, max); }
         public static void SetNextControlName(string n) { Ui.NextName = n; }

@@ -590,5 +590,8 @@ Not yet run on the PC. Next run: coop-dlc (world.electricity now has four fields
 |---|---|---|
 | UI-F1 | `CoopRunner.Reach` (the UPnP advice, set on a background thread) was read during drawing, so an answer between Layout and the event after it changed the number of controls ("Getting control N's position", window garbled for that event). | Fixed: read once per Layout (`WatchLinksCore`). Museum places its controls by hand, not affected. |
 | UI-F2 | The chat box closed by itself (resync, level change, chat switched off) while it had the focus: `keyboardControl` stayed set, so the chat, ping and look keys did nothing until the next click. | Fixed: that path and the exception path give the keyboard back. |
+| UI-F3 | Hospital: a chat line was one 640-wide line, so a message over about 100 letters lost its end (the limit is higher). | Fixed: wrapped at 90 letters, as in Museum. |
+| UI-F4 | Museum: with the window and the chat box both open, the quick-chat row lay on the window's bottom buttons and took their clicks. | Fixed: the window shrinks to leave the chat its place. Left over: at the smallest text size (1280x720, full lobby with the help open) both do not fit. |
+| UI-F5 | Museum: chat lines of wide letters wrapped once more than counted and lost the last line. | Fixed: wider place for the lines. |
 
-300 runs of 1,500 frames clean after the fixes; planted faults (no scrolling, a narrow button, focus left behind, chat left open, a live list, a missing End) are all caught.
+300 (Hospital) and 200 (Museum) runs of 1,500 frames clean after the fixes; in Hospital's, planted faults (no scrolling, a narrow button, focus left behind, chat left open, a live list, a missing End) are all caught.

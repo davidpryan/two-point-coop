@@ -37,6 +37,7 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 
 ## Testing
 - Cloud: `dotnet build museum/src/TpmCoop.csproj -c Release -p:GameDir=$HOME/tpm-build/GameDir` (after `cloud-setup.sh`),
+- Co-op window: after a change in `museum/src/Ui` run `tools/ui-check/run.sh museum` (random clicks without the game; docs/CONTEXT.md).
   `museum/tools/patchcheck.sh`, repo `tools/test.sh` (Core). CI: "Core tests (mono)" + "Core as the Museum plugin builds it".
 - PC (Hospital and Museum take turns; never both): `museum\scripts\run-autotest.ps1 -Scenario smoke-solo -Names A -Deploy -Trace`,
   then `-Scenario coop-two -Names A,B -Deploy`. No screen control, muted, low settings. Crash hunting: `-Trace`, `-Skip`, `-Only`.

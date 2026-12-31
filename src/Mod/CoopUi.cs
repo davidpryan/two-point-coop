@@ -367,15 +367,17 @@ namespace TwoPointCoop.Mod
             double now = Time.realtimeSinceStartup;
             var lines = Chat.Recent(now, _chatOpen ? 12 : 7, _chatOpen ? 0 : 18);
             var st = _chatStyle ?? (_chatStyle = MakeStyle(TextAnchor.MiddleLeft, 13));
-            float y = h - (_chatOpen ? 92 : 62) - 20 * lines.Count;
-            foreach (var l in lines)
+            float y = h - (_chatOpen ? 92 : 62);
+            for (int i = lines.Count - 1; i >= 0; i--)   // upwards from the newest: a long one takes several lines
             {
+                var l = lines[i];
                 double left = 18 - (now - l.Born);
                 float a = _chatOpen || left >= 3 ? 1f : (float)Math.Max(0, left / 3);
                 var c = l.From < 0 ? new Color(1f, 0.9f, 0.45f, a) : PlayerCol(l.From); c.a = a;
-                string text = l.From < 0 ? l.Text : l.Name + ": " + l.Text;
-                Shadowed(new Rect(10, y, 640, 20), text, c, st);
-                y += 20;
+                int n;
+                string text = TextWrap.Break(l.From < 0 ? l.Text : l.Name + ": " + l.Text, 90, out n);
+                y -= 16 * n + 4;
+                Shadowed(new Rect(10, y, 1200, 16 * n + 4), text, c, st);
             }
         }
 
