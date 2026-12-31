@@ -30,6 +30,12 @@ section body   # what "include coop-events" takes
 [host] wait-days 2 timeout=600
 barrier staged timeout=600
 expect-same-digest keys=rooms,people.staff timeout=90 critical=0
+# the client moves a queued patient to the front. Done here, two days after opening, while the queues are full: after the challenge
+# section almost every patient was leaving (PC: 10 patients, 9 leaving, none queued after 150 s; sweep 28, S28-T3)
+[client] patient-order queue wait=150 timeout=180 critical=0
+[host] wait-seconds 2
+barrier queued timeout=300
+expect-same-digest keys=people.patients timeout=90 critical=0
 [host] start-challenge list critical=0
 
 # (1) one challenge of every kind, one after the other; a day each, then the copies compare
@@ -54,7 +60,14 @@ expect-same-digest keys=challenges,people.patients timeout=90 critical=0
 barrier ev-horde timeout=600
 expect-same-digest keys=challenges,people.patients timeout=90 critical=0
 # raccoons pick the bins to raid when the attack starts and end at once without any (gap T10): place the bins they raid first,
-# then make the next raid due now (racoon-raid), so the host's "racoon" decision is sent at least once
+# then make the next raid due now (racoon-raid), so the host's "racoon" decision is sent at least once. The attack targets
+# round(bins x AttackPercentage) of them (0.5 by default) and its own timer may raid one before ours: with 3 bins the second
+# racoon-raid found none left (sweep 28, S28-T2), so place 8 (at least 4 targets).
+[host] place-item racoon-bin auto 0 critical=0
+[host] place-item racoon-bin auto 0 critical=0
+[host] place-item racoon-bin auto 0 critical=0
+[host] place-item racoon-bin auto 0 critical=0
+[host] place-item racoon-bin auto 0 critical=0
 [host] place-item racoon-bin auto 0 critical=0
 [host] place-item racoon-bin auto 0 critical=0
 [host] place-item racoon-bin auto 0 critical=0
@@ -147,7 +160,7 @@ barrier bought timeout=300
 expect-same-digest keys=balance,kudosh timeout=60 critical=0
 # (6) patient letters and queues: with only a GP's office and a pharmacy, diagnosed patients whose treatment room is missing get a
 # treatment decision letter (a low-certainty diagnosis gets a diagnosis letter). The client answers one ("wait for the room"),
-# the host the next ("send home"); the client moves a queued patient to the front.
+# the host the next ("send home"). (The client's queue move runs earlier, right after "staged".)
 [host] speed 3
 [host] wait-days 2 timeout=600
 barrier letters timeout=600
@@ -158,9 +171,6 @@ barrier letters timeout=600
 [host] wait-seconds 2
 barrier seeded timeout=300
 [client] patient-order diag choice=2 wait=30 timeout=60 critical=0
-# a queue needs patients: after the challenge section the young hospital can be empty for a minute (PC run 260: the failed
-# special-patient wave had just left; the next arrivals, a horde wave, came at 58 s), so this one waits longer
-[client] patient-order queue wait=150 timeout=180 critical=0
 # a second GP's office: the client moves a queued patient to its queue (PatientOrder requeue, a drag onto another room's queue)
 [host] build-room GPOffice auto 5 5 critical=0
 [host] wait-seconds 20

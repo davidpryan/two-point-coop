@@ -633,3 +633,16 @@ Checks: build, reflect-check 0 FAIL, patch-check 0 failed, tests all passed, soa
 | S28-K2 | Join-time ApplyMeta AwardStar → UpdateLevelProgression queued "hospital unlocked" entries the next star popup showed. | Fixed: after a mirror pass that awarded stars, the three Metagame.GetAndClearNewly* lists are cleared (as debug AwardStar does). |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed (261 patch classes, hooks unchanged), scenario-lint clean, ALL SUITES PASSED (55). Not run on the PC: coop-events (declined epidemic), a join during a VIP visit, a career join with kudosh/stars.
+## Sweep 28 items
+
+| Id | Gap | Status |
+|---|---|---|
+| S28-I1 | Upgrade levels were sent once (`_upgSent`); a client whose item was missing or on a blueprint floor plan skipped silently, and `Bridge_SimUpgradeHold` held its handyman at 0.999 for good. | Fixed (SimItems.cs): every 6th icond send (~60 s) carries every level > 0; ApplyUpgrades skips items already at that level, applies (and ends the held upgrade component) otherwise, and logs a skip for a missing or blueprint item once per item and level. |
+| S28-I2 | Condition mirror sent only host-side changes (`ItemCondBook.Changed`), so client drift was never corrected. | Fixed: every 6th send (~60 s) carries the whole set. |
+| S28-I3 | The 99 cap stopped every non-explosion breakdown on clients (RoomItem `Equals(100f, OnBrokenDownEvent)`; IsFunctional fails at MaintenanceFunctionalLevel). | Fixed: `ItemCondBook.Delta(local, host, capped)`; the cap applies only to items with a RoomItemFlammableComponent; others follow the host to 100 (overshoot by 1, clamped, so the Equals(100) callback fires) and a breakdown ignores the tolerance. Test ItemCondTest. FEATURES.md 3.3 updated. |
+| S28-I4 | A throwing wreck decision on a client skipped `Ids.Remove`/`Bind`. | Fixed: caught and logged; Remove, and Bind when the wreckage exists, run in finally. |
+| S28-T1 | coop-suite FAIL "coop-ux: expect-no-resync :: notices=0 resyncs=2" (joinedge's scripted resyncs counted). | Fixed: new bot step `mark-resyncs`; expect-no-resync counts from the last mark of the same session. coop-ux body starts with it. |
+| S28-T2 | coop-events racoon-raid: "no bins left to raid" on the second raid (3 bins, round(bins x 0.5) targets, the attack's own timer may raid first). | Fixed: 8 bins placed before the attack (>= 4 targets), both raids kept. |
+| S28-T3 | coop-events patient-order queue: no suitable patient after 150 s (9 of 10 leaving after the challenge section). | Fixed: the queue move runs right after "staged" (2 days after opening, before the challenges), with its own barrier and people.patients compare. |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed (no patch changes, hook inventory unchanged), scenario-lint 0 errors, ALL SUITES PASSED (55). Next PC run: coop-suite, coop-events, a session with machine breakdowns and an upgrade during a client's room edit.

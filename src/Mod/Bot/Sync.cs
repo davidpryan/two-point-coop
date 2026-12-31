@@ -25,16 +25,34 @@ namespace TwoPointCoop.Mod.Bot
         public static int Notices; public static string NoticeText = "";
 
         /// <summary>expect-no-resync [allow=N]: this copy saw no desync/resync notice since the session started, the host did no resync
-        /// (CoopSession.Resyncs) and no replay failed (ReplayFailures). Run it on both copies.</summary>
+        /// (CoopSession.Resyncs) and no replay failed (ReplayFailures). Run it on both copies.
+        /// Counts from the last mark-resyncs of this session when there is one (sweep 28, S28-T1).</summary>
         public static StepResult NoResync(StepCtx c)
         {
             if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
             var s = _session;
             if (s == null) return StepResult.Fail("no co-op session");
             int allow = (int)c.Line.OptNum("allow", 0);
-            string m = "notices=" + Notices + " resyncs=" + s.Resyncs + " replayFailures=" + s.ReplayFailures + " state=" + s.State;
-            if (Notices + s.Resyncs > allow || s.ReplayFailures > allow) return StepResult.Fail(m + (NoticeText.Length > 0 ? " [" + NoticeText + "]" : ""));
+            bool marked = ReferenceEquals(_markSession, s);
+            int notices = Notices - (marked ? _markNotices : 0), resyncs = s.Resyncs - (marked ? _markResyncs : 0), fails = s.ReplayFailures - (marked ? _markFails : 0);
+            string m = "notices=" + notices + " resyncs=" + resyncs + " replayFailures=" + fails + " state=" + s.State + (marked ? " (since mark-resyncs)" : "");
+            string text = marked && NoticeText.Length >= _markText ? NoticeText.Substring(_markText) : NoticeText;
+            if (notices + resyncs > allow || fails > allow) return StepResult.Fail(m + (text.Trim(' ', '|').Length > 0 ? " [" + text.Trim(' ', '|') + "]" : ""));
             return StepResult.Pass(m);
+        }
+
+        static CoopSession _markSession;
+        static int _markNotices, _markResyncs, _markFails, _markText;
+
+        /// <summary>mark-resyncs: later expect-no-resync steps in this session count notices, resyncs and replay failures from here
+        /// (a scenario body included after one that resyncs on purpose, e.g. coop-ux after coop-joinedge in coop-suite).</summary>
+        public static StepResult MarkResyncs(StepCtx c)
+        {
+            if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
+            var s = _session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            _markSession = s; _markNotices = Notices; _markResyncs = s.Resyncs; _markFails = s.ReplayFailures; _markText = NoticeText.Length;
+            return StepResult.Pass("marked at notices=" + Notices + " resyncs=" + s.Resyncs + " replayFailures=" + s.ReplayFailures);
         }
 
         /// <summary>wait-resync (host): passes once the host has resynced a client since this step began (the session's resync count

@@ -117,6 +117,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "manual-resync": return UxOps.ManualResync(c);
                 case "expect-no-resync": return Sync.NoResync(c);
                 case "wait-resync": return Sync.WaitResync(c);
+                case "mark-resyncs": return Sync.MarkResyncs(c);
                 case "drift-objective": return NeedLevel(s, EventOps.DriftObjective);
                 case "room-setting": return Requested(c, () => ActionOps.RoomSetting(s), null, 0, false);
                 case "edit-room": return ActionOps.EditRoom(c);
