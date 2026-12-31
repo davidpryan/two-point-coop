@@ -1,0 +1,1 @@
+run260-coop-events-0.14.67: probe 7a217ca (0.14.67), results dir 20261231-102918-AB. FAIL (A 104/6/34, B 61/2/81). 1 resync: slow.objectives host 5 vs client 4, during repeated VIP Inspector ends. 'racoon-bin' unknown item (FAIL 45-47) so the raccoon raid has no bins (FAIL 49, 51); client patient-order queue found no suitable patient in 60 s (FAIL 126).

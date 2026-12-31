@@ -1,0 +1,1 @@
+run263-coop-random-long-badlink-0.14.67: probe 7a217ca (0.14.67), results dir 20261231-103714-AB. FAIL (A 109/1/27, B 68/1/68). 2 resyncs, both slow.objectives: #962 client 3 vs host 2 (client blocked its own finish of r168:StaffChallenge_Resignation 5 times; host's finish arrived only after the resync), #1238 host 3 vs client 2 (client: 'objective s294 is not active here').
