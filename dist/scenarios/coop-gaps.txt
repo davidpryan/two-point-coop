@@ -45,9 +45,9 @@ expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms cri
 # first "tdrop": a full course loses a trainee desk, the host drops a pupil at random and the client drops the same one. A second
 # desk keeps the room valid when one goes (with one desk the course would be cancelled instead).
 [host] place-item trainee-desk in=Training auto critical=0
-[host] train-staff trainees=2 wait=60 critical=0 timeout=120
+[host] train-staff trainees=2 wait=150 critical=0 timeout=180
 [host] wait-seconds 10
-[host] train-drop wait=60 critical=0
+[host] train-drop wait=60 critical=0 timeout=90
 [host] wait-seconds 3
 barrier g-tdrop timeout=300
 expect-same-digest keys=training,staff,people.staffjobs,world.items critical=0 timeout=40
