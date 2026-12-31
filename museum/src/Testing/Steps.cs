@@ -77,7 +77,9 @@ namespace TpmCoop.Testing
                     // a co-op wait is pointless once the other side is gone (its outcome is already known): end it early
                     if (Bot.Role == "host" && Sync.PeerDone != null) return StepResult.Skip(Sync.PeerDone);
                     if (Bot.Role == "client" && Runner.FatalError != null) return StepResult.Skip("co-op stopped: " + Runner.FatalError);
-                    return c.Elapsed >= Num(s.Arg(0), 1) ? StepResult.Pass() : StepResult.Pending;
+                    // Batch 38a: quick=M is the wait inside an "include ... quick=1" (museum-all); alone or queued it is N
+                    double secs = s.Quick && s.Opts.ContainsKey("quick") ? s.OptNum("quick", Num(s.Arg(0), 1)) : Num(s.Arg(0), 1);
+                    return c.Elapsed >= secs ? StepResult.Pass(s.Quick && s.Opts.ContainsKey("quick") ? "quick: " + secs.ToString("0.#", Inv) + " s" : "") : StepResult.Pending;
                 case "new-sandbox": return Unattended.NewSandbox(c);
                 case "ensure-career": return Unattended.EnsureCareer(c);
                 case "join": return Join(c);
@@ -573,7 +575,8 @@ namespace TpmCoop.Testing
             if (t.IsPausedByUser && c.Get<double>("lastPress", -10) + 1.5 < c.Elapsed) { t.TogglePause(); c.State["lastPress"] = c.Elapsed; c.Note = "unpausing"; return StepResult.Pending; }
             int now = t.TimeScaleIndex;
             if (now == want && !t.IsPausedByUser) return StepResult.Pass("TimeScaleIndex=" + now);
-            if (c.Elapsed - c.Get<double>("lastPress", -10) < 1.5) return StepResult.Pending;   // let a request round-trip
+            // let a request round-trip (client); the host's (or solo) own press applies at once, so it waits a few frames only (Batch 38a)
+            if (c.Elapsed - c.Get<double>("lastPress", -10) < (Bot.Role != "client" ? 0.3 : 1.5)) return StepResult.Pending;
             if (max && !t.IsPausedByUser && !t.CanIncreaseTimeScale()) return StepResult.Pass("TimeScaleIndex=" + now + " (max)");
             if (now < want && !t.CanIncreaseTimeScale()) return StepResult.Fail("cannot increase past index " + now + " (wanted " + want + ")");
             if (now > want && !t.CanDecreaseTimeScale()) return StepResult.Fail("cannot decrease past index " + now + " (wanted " + want + ")");

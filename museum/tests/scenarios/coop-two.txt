@@ -40,7 +40,8 @@ barrier client-unpause
 # Let the museum run (top speed), then check nothing drifted.
 [host] speed max
 [client] expect-same-digest keys=speed timeout=30
-wait-seconds 60
+# quick=10 inside museum-all (include quick=1): its 20+ minutes at top speed cover the idle drift (Batch 38a)
+wait-seconds 60 quick=10
 [client] expect-same-digest keys=n.rooms,n.items,n.staff timeout=60
 expect-no-resync
 digest

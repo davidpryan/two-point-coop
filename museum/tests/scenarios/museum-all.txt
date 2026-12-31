@@ -14,25 +14,27 @@ wait-session timeout=600
 barrier joined
 
 section suites
-include coop-two
-include client-actions
-include staff-actions
-include conflicts
-include economy
-include staff-ops
-include applicants
-include items
-include plots-rooms
-include act-sweep
-include defs-sweep
-include events
+# quick=1: a "wait-seconds N quick=M" in these waits M s (Batch 38a: pure let-it-run waits the long run already covers);
+# the scenario run alone or queued (rerun-failed.ps1) waits the full N.
+include coop-two quick=1
+include client-actions quick=1
+include staff-actions quick=1
+include conflicts quick=1
+include economy quick=1
+include staff-ops quick=1
+include applicants quick=1
+include items quick=1
+include plots-rooms quick=1
+include act-sweep quick=1
+include defs-sweep quick=1
+include events quick=1
 # rooms before gaps-progress: its room-plan grow may widen the first room into the dx=12 spot that rooms copies it to,
 # and the host refuses an overlapping room since Batch 27a
-include rooms
-include gaps-progress
-include pairs
-include gaps-sweep
-include fuzz
+include rooms quick=1
+include gaps-progress quick=1
+include pairs quick=1
+include gaps-sweep quick=1
+include fuzz quick=1
 expect-no-resync allow=5
 digest
 

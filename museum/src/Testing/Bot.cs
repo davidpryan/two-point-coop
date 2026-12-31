@@ -28,6 +28,9 @@ namespace TpmCoop.Testing
         public string Text, Verb, RoleFilter;
         /// <summary>Set when the line came in through "include": the included scenario's name (its barrier prefix).</summary>
         public string Scope;
+        /// <summary>Batch 38a: set when the line came in through "include ... quick=1" (museum-all): a "wait-seconds N quick=M"
+        /// step then waits M s. For pure let-it-run waits whose drift check the rest of the long run already covers.</summary>
+        public bool Quick;
         public List<string> Args = new List<string>();
         public Dictionary<string, string> Opts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public string Arg(int i, string dflt = "") { return i < Args.Count ? Args[i] : dflt; }
@@ -348,7 +351,7 @@ namespace TpmCoop.Testing
                 if (s.Verb == "section") continue;
                 if (s.Verb != "include") { res.Add(s); continue; }
                 string name = s.Arg(0);
-                if (name.Length == 0 || s.RoleFilter != null) { errs.Add("line " + s.LineNo + ": usage: include <scenario> [section=body] [as=tag] (no role filter)"); continue; }
+                if (name.Length == 0 || s.RoleFilter != null) { errs.Add("line " + s.LineNo + ": usage: include <scenario> [section=body] [as=tag] [quick=1] (no role filter)"); continue; }
                 if (depth >= 4) { errs.Add("line " + s.LineNo + ": include '" + name + "' nested too deep"); continue; }
                 string src, text = Load(name, out src);
                 if (text == null) { errs.Add("line " + s.LineNo + ": include '" + name + "' not found"); continue; }
@@ -357,6 +360,7 @@ namespace TpmCoop.Testing
                 foreach (var e in inner) errs.Add(name + " " + e);
                 lines = Section(lines, s.Opt("section", "body"));
                 string tag = s.Opt("as", name);
+                bool quick = s.Opt("quick") == "1";
                 int n; tags.TryGetValue(tag, out n); tags[tag] = ++n;
                 if (n > 1) tag += "#" + n;
                 lines = Expand(lines, depth + 1, errs, tags);
@@ -364,6 +368,7 @@ namespace TpmCoop.Testing
                 {
                     if (t.Verb == "barrier" && t.Args.Count > 0) t.Args[0] = tag + "/" + t.Args[0];
                     t.Scope = t.Scope == null ? tag : tag + "/" + t.Scope;
+                    if (quick) t.Quick = true;
                     t.Text = tag + ": " + t.Text;
                     res.Add(t);
                 }

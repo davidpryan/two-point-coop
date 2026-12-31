@@ -124,7 +124,8 @@ wait-seconds 10
 [client] expect-same-digest keys=ev.sponsors,ev.tempexhibit,ev.adoptads,ev.visits timeout=60
 [host] force event-stop 0
 [host] force raid critical=0
-wait-seconds 20
+# quick=5 inside museum-all (include quick=1): events.txt has already run a 30 s raid there; this one is for raid-end (Batch 38a)
+wait-seconds 20 quick=5
 [host] force raid-end
 barrier g-gen2
 wait-seconds 5
