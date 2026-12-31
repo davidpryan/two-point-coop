@@ -65,12 +65,13 @@ namespace TwoPointCoop.Core.Coop
         public void Start(long token, bool loading, bool quitting) { Observe(token, loading, quitting); _seen = true; }
     }
 
-    public enum ClockAction { None, Advance, SetElapsed, Jump, Hold }
+    public enum ClockAction { None, Advance, SetElapsed, Jump, Hold, HoldAndResync }
 
     public struct ClockPlan
     {
         public ClockAction Action;
-        /// <summary>Advance: game seconds to run the client's timeline forward (its own daily/monthly logic fires). SetElapsed: the host's seconds into the day.</summary>
+        /// <summary>Advance: game seconds to run the client's timeline forward (its own daily/monthly logic fires). SetElapsed: the host's
+        /// seconds into the day. Hold / HoldAndResync: the client's lead in game seconds (its calendar waits that long).</summary>
         public double Seconds;
         public override string ToString() { return Action + (Action == ClockAction.None ? "" : " " + Seconds.ToString("0.##")); }
     }
@@ -80,22 +81,39 @@ namespace TwoPointCoop.Core.Coop
     /// into the client skipped every midnight the client's own timeline had not reached (a client-only pause: its menu, its map,
     /// a frame hitch), so daily/monthly logic never ran there. Now: behind the host, run the client's own timeline forward
     /// (TimelineManager.Update, firing OnTimelineUpdated for each day); ahead of the host inside the same day, set the seconds
-    /// back (no day boundary, nothing fires); ahead across a midnight, leave it (the host reaches it a moment later; going back
-    /// would fire that day twice). Only an absurd difference jumps (the fields are written, as before).
+    /// back (no day boundary, nothing fires); ahead across a midnight, hold the calendar until the host catches up. The calendar
+    /// never goes back across a midnight: TimelineManager would cross those midnights again and fire the day, month-end (stats,
+    /// salaries) and year-end (OnYearCompleted, awards) logic twice (Sweep 22, S22-C1). Only a client absurdly far behind jumps
+    /// forward (nothing runs twice); one absurdly far ahead holds and asks for a resync (the host's save replaces its state).
     /// </summary>
     public static class ClockSync
     {
-        public static ClockPlan Plan(long hostDays, double hostElapsed, long myDays, double myElapsed, double secondsPerDay, double tolerance = 2.0, double maxAdvanceDays = 120)
+        /// <summary>Default for maxHoldDays: a lead longer than this is not one the host will catch up with soon (copies that went
+        /// their own way): hold anyway and ask for a resync.</summary>
+        public const double MaxHoldDays = 120;
+
+        /// <summary>The same-day tolerance in game seconds: the given one, but never more than half a day. The game's day is 4 s
+        /// (GameAlgorithmsConfig.SecondsPerDay), so the 2 s default is exactly half a day there; it is not made tighter because a
+        /// HostState is up to ~0.5 s of real time old when applied, which is 1 game s at 2x and 2 game s at the bot's 4x: a smaller
+        /// tolerance would set a client's seconds back on nearly every state. Inside one day nothing fires either way.</summary>
+        public static double Tolerance(double secondsPerDay, double tolerance = 2.0)
+        {
+            double spd = secondsPerDay <= 0 ? 1 : secondsPerDay;
+            return Math.Max(0, Math.Min(tolerance, spd * 0.5));
+        }
+
+        public static ClockPlan Plan(long hostDays, double hostElapsed, long myDays, double myElapsed, double secondsPerDay, double tolerance = 2.0, double maxAdvanceDays = 120, double maxHoldDays = MaxHoldDays)
         {
             double spd = secondsPerDay <= 0 ? 1 : secondsPerDay;
             double host = hostDays * spd + hostElapsed, mine = myDays * spd + myElapsed, diff = host - mine;
+            double tol = Tolerance(spd, tolerance);
             var p = new ClockPlan();
             // Same day: a small difference is noise. On different days the calendars must meet even when the gap is under the
             // tolerance (a day can be only a few seconds long): a client paused one moment before the host's midnight showed the
             // previous day for as long as the pause lasted.
             if (hostDays == myDays)
             {
-                if (Math.Abs(diff) <= tolerance) return p;
+                if (Math.Abs(diff) <= tol) return p;
                 if (diff > 0) { p.Action = ClockAction.Advance; p.Seconds = diff; }
                 else { p.Action = ClockAction.SetElapsed; p.Seconds = hostElapsed; }
                 return p;
@@ -103,15 +121,43 @@ namespace TwoPointCoop.Core.Coop
             if (diff > 0)
             {
                 if (diff <= maxAdvanceDays * spd) { p.Action = ClockAction.Advance; p.Seconds = diff; }
-                else { p.Action = ClockAction.Jump; }
+                else { p.Action = ClockAction.Jump; }   // forward only: midnights are skipped, none runs twice
                 return p;
             }
-            if (-diff > 1.5 * spd) { p.Action = ClockAction.Jump; return p; }
-            // Ahead across a midnight by under a day and a half: setting the date back would run that midnight's daily logic twice, so
-            // the client holds its calendar (the rest of its sim runs) for the lead and lets the host catch up. Without the hold the
-            // client kept its lead for good and drifted further ahead whenever the host's frames were slower (seen as +2 days on a PC).
-            p.Action = ClockAction.Hold; p.Seconds = -diff;
+            // Ahead across a midnight: setting the date back would run every midnight in between again (daily logic, month and year
+            // end), so the client holds its calendar (the rest of its sim runs) for the lead and lets the host catch up. Without the
+            // hold the client kept its lead for good and drifted further ahead whenever the host's frames were slower (seen as +2 days
+            // on a PC). A lead of days comes from a client that ran on while the host was frozen and its messages were late; it used
+            // to jump back past 1.5 days (S22-C1).
+            p.Seconds = -diff;
+            p.Action = -diff <= maxHoldDays * spd ? ClockAction.Hold : ClockAction.HoldAndResync;
             return p;
+        }
+
+        /// <summary>Hosts that send no day totals (fallback): copy the host's date only when it is later than this copy's, or the
+        /// same day with the seconds apart by more than the tolerance (no midnight is crossed either way). A host date earlier
+        /// than this copy's is left alone, never written back. Dates are (year, month 0-11, day 0-30).</summary>
+        public static bool FallbackJump(int hostYear, int hostMonth, int hostDay, double hostElapsed, int myYear, int myMonth, int myDay, double myElapsed, double secondsPerDay, double tolerance = 2.0)
+        {
+            long h = ((long)hostYear * 12 + hostMonth) * 32 + hostDay, m = ((long)myYear * 12 + myMonth) * 32 + myDay;
+            if (h != m) return h > m;
+            return Math.Abs(hostElapsed - myElapsed) > Tolerance(secondsPerDay, tolerance);
+        }
+    }
+
+    /// <summary>Host side of a client's SetSpeed request (Sweep 22, S22-C3): a client may ask for the game's release speeds only
+    /// (GameTime.ReleaseMaxTimeScaleIndex; the dev speeds up to 64x come from IncreaseTimeScale(useDevSpeeds) or the index setter),
+    /// or for the speed the host already runs at (the test bot fast-forwards the host at a dev speed; a client's unpause carries
+    /// that index back). The host's own requests (player 0) are not limited here.</summary>
+    public static class SpeedRule
+    {
+        public static int Allowed(int requested, int player, int current, int releaseMax, int scaleCount)
+        {
+            int top = Math.Max(0, scaleCount - 1);
+            int v = Math.Max(0, Math.Min(top, requested));
+            if (player == 0) return v;
+            int cap = Math.Max(Math.Max(0, Math.Min(top, releaseMax)), Math.Max(0, Math.Min(top, current)));
+            return Math.Min(v, cap);
         }
     }
 

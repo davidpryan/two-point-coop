@@ -159,7 +159,7 @@ namespace TpmCoop.Testing
                     {
                         long sal = 0; var sm = StaffManager.Instance;
                         var each = new List<string>();
-                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) { sal += st.Salary; each.Add(GameIds.HostId(st) + ":" + st.Salary); }
+                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) { sal += st.Salary; each.Add(GameIds.HostId(st).ToString(Inv) + ":" + st.Salary.ToString(Inv)); }
                         d["sum.salary"] = sal.ToString(Inv);
                         each.Sort(StringComparer.Ordinal);
                         d["staff.sal"] = string.Join(" ", each.ToArray());   // which staff member's salary differs (runs R-V: the client's sum is double)
@@ -174,6 +174,7 @@ namespace TpmCoop.Testing
                         // which kinds of placed item differ when n.items drifts (run AN: the host resynced the client 5 times,
                         // "out of step again after its resync (n.items)"): placed items by class, compared in the digest step logs
                         Key(d, "n.creatures", () => DigestCounts.Creatures.ToString(Inv));
+                        Key(d, "cal.month", Calendar.Months);   // batch 30d: game month (host-mirrored calendar)
                         Key(d, "items.kinds", () =>
                         {
                             var byKind = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -186,7 +187,7 @@ namespace TpmCoop.Testing
                                 string k = it.GetIl2CppType().Name;
                                 int cnt; byKind.TryGetValue(k, out cnt); byKind[k] = cnt + 1;
                             }
-                            return string.Join(",", byKind.Select(kv => kv.Key + ":" + kv.Value).ToArray());
+                            return string.Join(",", byKind.Select(kv => kv.Key + ":" + kv.Value.ToString(Inv)).ToArray());
                         });
                         // the applicant pools (gaps U2): per-pool counts, and every applicant's name key, so a pool
                         // refresh or clear on the host that the client missed shows up before a client hire picks a ghost
@@ -195,7 +196,7 @@ namespace TpmCoop.Testing
                             var jm = JobApplicantManager.Instance;
                             if (jm == null || jm.Pools == null) return null;
                             var parts = new List<string>();
-                            for (int p = 0; p < jm.Pools.Count; p++) { var pl = jm.Pools[p]; parts.Add(p + ":" + (pl == null || pl.Applicants == null ? 0 : pl.Applicants.Count) + "/" + (pl == null || pl._jobAdvertApplicants == null ? 0 : pl._jobAdvertApplicants.Count)); }
+                            for (int p = 0; p < jm.Pools.Count; p++) { var pl = jm.Pools[p]; parts.Add(p.ToString(Inv) + ":" + (pl == null || pl.Applicants == null ? 0 : pl.Applicants.Count).ToString(Inv) + "/" + (pl == null || pl._jobAdvertApplicants == null ? 0 : pl._jobAdvertApplicants.Count).ToString(Inv)); }
                             return string.Join(" ", parts.ToArray());
                         });
                         Key(d, "applicants", () =>
@@ -206,7 +207,7 @@ namespace TpmCoop.Testing
                             for (int p = 0; p < jm.Pools.Count; p++)
                             {
                                 var pl = jm.Pools[p]; if (pl == null || pl.Applicants == null) continue;
-                                foreach (var ap in pl.Applicants) if (ap != null) names.Add(p + "=" + StaffSync.NameKey(ap.Name));
+                                foreach (var ap in pl.Applicants) if (ap != null) names.Add(p.ToString(Inv) + "=" + StaffSync.NameKey(ap.Name));
                             }
                             names.Sort(StringComparer.Ordinal);
                             return string.Join(",", names.ToArray());
@@ -232,6 +233,27 @@ namespace TpmCoop.Testing
                             }
                             ids.Sort(StringComparer.Ordinal);
                             return ids.Count == 0 ? "-" : string.Join(",", ids.ToArray());
+                        });
+                        // competing upgrades and trainings (conflicts): how many placed items are being upgraded, how many staff
+                        // members have a qualification in training
+                        Key(d, "n.upgrading", () =>
+                        {
+                            int n = 0;
+                            foreach (var it in GameIds.All<GameItemInstance>())
+                                if (it != null && it.FloorArea != null && GameIds.HostId(it) < GameIds.ClientLocalBase && UiActions.Has<ECItemUpgrade>(it.Entity)) n++;
+                            return n.ToString(Inv);
+                        });
+                        Key(d, "n.training", () =>
+                        {
+                            int n = 0; var sm = StaffManager.Instance;
+                            if (sm == null || sm.Staff == null) return null;
+                            foreach (var st in sm.Staff)
+                            {
+                                var qs = st == null ? null : st.Qualifications;
+                                if (qs == null || qs._qualifications == null) continue;
+                                foreach (var q in qs._qualifications) if (q != null && q.IsTraining) { n++; break; }
+                            }
+                            return n.ToString(Inv);
                         });
                         Key(d, "ev.adoptads", () => { var ad = AnimalAdoptionManager.Instance; return ad == null ? null : ad.AdvertCount.ToString(Inv); });
                         var nw = PlacedItem(true);
@@ -803,6 +825,13 @@ namespace TpmCoop.Testing
                     long best = 0;
                     foreach (var r in GameIds.All<RoomInstance>()) { if (r == null) continue; long id = GameIds.HostId(r); if (id > best) best = id; }
                     return best > 0 ? best.ToString(Inv) : null;
+                }
+                if (v == "$newroomarea")   // the floor area of $newroom (place an item inside the newest room)
+                {
+                    var room = GameIds.Room(Sys.L(Resolve("$newroom") ?? "0"));
+                    var fa = room == null ? null : room.FloorArea;
+                    long id = fa == null ? 0 : GameIds.HostId(fa);
+                    return id > 0 ? id.ToString(Inv) : null;
                 }
                 if (v == "$item" || v == "$room")
                 {

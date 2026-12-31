@@ -385,13 +385,13 @@ namespace TpmCoop
                     if (ls != null) for (int i = 0; i < ls.Count; i++) keys.Add(NameKey(ls[i].Name));
                     keys.Sort(StringComparer.Ordinal);
                     // batch 28b: hashes the same characters as p + "/" + l + ":" + string.Join(";", keys) + ";" without building it
-                    FnvAdd(ref h, p.ToString()); FnvAdd(ref h, "/"); FnvAdd(ref h, l.ToString()); FnvAdd(ref h, ":");
+                    FnvAdd(ref h, Sys.S(p)); FnvAdd(ref h, "/"); FnvAdd(ref h, Sys.S(l)); FnvAdd(ref h, ":");
                     for (int i = 0; i < keys.Count; i++) { if (i > 0) FnvAdd(ref h, ";"); FnvAdd(ref h, keys[i]); }
                     FnvAdd(ref h, ";");
                 }
             }
             keys.Clear();
-            return h.ToString("x8");
+            return h.ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         static readonly List<string> _fpKeys = new List<string>();
@@ -865,19 +865,41 @@ namespace TpmCoop
             if (s == null || q == null) { refuse = "no such staff member or qualification"; return false; }
             if (!replay && _fired.Contains(hid)) { refuse = "that staff member is already leaving"; return false; }   // fired by the other player meanwhile
             if (s.Qualifications == null) { refuse = "staff has no qualifications"; return false; }
+            if (!replay)
+            {
+                // Batch 30a: two players pressing Train on the same staff member at once (conflicts): the second request would add a
+                // second training qualification and raise StartTraining again (charged twice). AddTrainingQualification is immediate,
+                // so the first one is already visible here.
+                if (TrainingOf(s) != null) { Refused("TrainStaff", hid, "already in training"); refuse = "that staff member is already in training"; return false; }
+                bool has = false;
+                try { foreach (var x in StaffExtras.AllQuals(s)) if (x.Definition != null && GameIds.DefId(x.Definition) == GameIds.DefId(q)) has = true; } catch (Exception) { }
+                if (has) { Refused("TrainStaff", hid, "already has that qualification"); refuse = "that staff member already has that qualification"; return false; }
+            }
             s.Qualifications.AddTrainingQualification(q);
             var e = new TPS.Game.GameEvent.Staff.StartTraining(); e.Staff = s; e.Qualification = q;
             GameEv.Raise(e);
             return true;
         }
 
+        /// <summary>The qualification this staff member is training in, or null.</summary>
+        static QualificationDefinition TrainingOf(StaffInstance s)
+        {
+            try { if (s.Qualifications != null && s.Qualifications._qualifications != null) foreach (var x in s.Qualifications._qualifications) if (x != null && x.IsTraining) return x.Definition; } catch (Exception) { }
+            return null;
+        }
+
+        static void Refused(string what, long hid, string why) { CoopPlugin.Say("[coop] " + what + " of staff " + hid + " refused: " + why); }
+
         static bool ApplyTrainCancel(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = GameIds.Staff(Sys.L(a.Get("staff")));
+            long hid = Sys.L(a.Get("staff"));
+            var s = GameIds.Staff(hid);
             if (s == null) { refuse = "no such staff member"; return false; }
-            QualificationDefinition training = null;
-            try { if (s.Qualifications != null && s.Qualifications._qualifications != null) foreach (var x in s.Qualifications._qualifications) if (x != null && x.IsTraining) training = x.Definition; } catch (Exception) { }
+            QualificationDefinition training = TrainingOf(s);
+            // Batch 30a: both players cancelling the same training at once: the second cancel found nothing in training and still
+            // raised TrainingCancelled (a second refund [guess]). Replays still run (the host already decided).
+            if (!replay && training == null) { Refused("staff.traincancel", hid, "not in training"); refuse = "that staff member is not in training"; return false; }
             if (s.Qualifications != null) s.Qualifications.RemoveTrainingQualification();
             var e = new TPS.Game.GameEvent.Staff.TrainingCancelled(); e.Staff = s; e.Qualification = training;
             GameEv.Raise(e);
@@ -1078,12 +1100,25 @@ namespace TpmCoop
                     CoopPlugin.Say("[coop] host hired an applicant that is in no shared pool (Twitch?): clients will not get this staff member");
                     return true;
                 }
+                if (Runner.IsClient && br != null && by == br.LocalPlayer && OnOwnCursor(StaffSync.ApplicantKey(a)))
+                {
+                    // batch 30c: the host took this player's hire already and the applicant is on our cursor; a second press went out as
+                    // a second HireStaff, which the host accepts for the same player (ApplyHire only refuses another player's), so the
+                    // replay raised a second hire of the same applicant
+                    Testing.Bot.Trace("[coop] hire of " + StaffSync.ApplicantKey(a) + ": already on this cursor, not asked again");
+                    return false;
+                }
                 bool skip = Sys.Capture(ActionKind.HireStaff, args);
                 Testing.Bot.Trace("[coop] hire press " + string.Join(",", args) + (skip ? ": request sent to the host" : ": hiring here"));
                 if (!skip && Runner.IsHost && br != null) HirePlace.Reserve(StaffSync.ApplicantKey(a), br.LocalPlayer);   // on our cursor until dropped
                 return !skip;
             }
             catch (Exception ex) { CoopPlugin.Error("hire intercept", ex); return true; }
+        }
+        static bool OnOwnCursor(string key)
+        {
+            try { var cm = CursorManager.Instance; return cm != null && HirePlace.FindMode(cm, key, false) != null; }
+            catch (Exception) { return false; }
         }
         internal static string[] StaffSync_Args(JobApplicant a)
         {

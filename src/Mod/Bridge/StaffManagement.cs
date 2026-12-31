@@ -68,7 +68,7 @@ namespace TwoPointCoop.Mod.Bridge
                 int id = Ids.IdOf(s); if (id == 0 || IsLeaving(s)) continue;   // walking out: gone at different moments on each copy
                 // an exclusion change this client sent and the host has not answered yet is optimistic: compare the last confirmed list
                 string excl = Optimistic.ConfirmedWhileOpen("StaffJobs|staff=" + id, UnityEngine.Time.realtimeSinceStartup) ?? ExclusionCsv(s);
-                rows.Add(new KeyValuePair<int, string>(id, id + ":" + s.Rank + ":" + excl));
+                rows.Add(new KeyValuePair<int, string>(id, Inv.S(id) + ":" + Inv.S((int)s.Rank) + ":" + excl));
             }
             rows.Sort((a, b) => a.Key.CompareTo(b.Key));
             uint h = 2166136261u;

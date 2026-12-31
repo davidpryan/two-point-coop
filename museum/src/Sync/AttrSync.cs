@@ -53,7 +53,7 @@ namespace TpmCoop
                     if (eq <= 0) continue;
                     string k = line.Substring(0, eq).Trim().ToLowerInvariant(), v = line.Substring(eq + 1).Trim();
                     if (k == "attr_sync") _on = v != "0";
-                    else if (k == "attr_per_tick") { int n; if (int.TryParse(v, out n) && n > 0 && n <= 64) _perTick = n; }
+                    else if (k == "attr_per_tick") { int n; if (int.TryParse(v, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out n) && n > 0 && n <= 64) _perTick = n; }
                 }
             }
             catch (Exception ex) { CoopPlugin.Error("attr sync config", ex); }

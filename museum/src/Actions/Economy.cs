@@ -1,3 +1,4 @@
+extern alias unitycore;
 using System;
 using HarmonyLib;
 using TPS.Game;
@@ -14,7 +15,7 @@ namespace TpmCoop
     ///   StartCampaign: room, def (MarketingCampaignDefinition id), size, auto   (MarketingCampaignManager.StartCampaign, Player only)
     ///   StartCampaign with cancel=1: room                            (RemoveCampaign(cancelled:true))
     ///   op marketing.autooff: room                                   (EndRoomAutoCampaign)
-    ///   op inbox: which (tempexhibit.choice | tempexhibit.result | sponsor | auction), choice
+    ///   op inbox: which (tempexhibit.choice | tempexhibit.result | auction), choice; sponsor is a no-op (local UI, batch 30b)
     ///   op sponsor.cancel: def (SponsorshipDefinition id)            (SponsorshipManager.CancelOffer)
     ///   op auction.accept                                            (AuctionsManager.AcceptAuction)
     /// Decisions (seeded replay): tempexhibit.offer, tempexhibit.end, sponsor.random, sponsor.initial, sponsor.bankrupt, auction.start.
@@ -81,7 +82,7 @@ namespace TpmCoop
             try
             {
                 var d = o == null ? null : o.Definition;
-                return d == null ? "" : d.Amount + "/" + d.AmountMin + "/" + d.AmountMax + "/" + d.InterestRate + "/" + d.RepaymentPeriod;
+                return d == null ? "" : Sys.S(d.Amount) + "/" + Sys.S(d.AmountMin) + "/" + Sys.S(d.AmountMax) + "/" + Sys.S(d.InterestRate) + "/" + Sys.S(d.RepaymentPeriod);
             }
             catch (Exception) { return ""; }
         }
@@ -149,13 +150,65 @@ namespace TpmCoop
             int c = Sys.I(a.Get("choice"));
             switch (a.Get("which"))
             {
-                case "tempexhibit.choice": { var m = TemporaryExhibitManager.Instance; if (m == null) break; m.OnOfferChoice(c); return true; }
-                case "tempexhibit.result": { var m = TemporaryExhibitManager.Instance; if (m == null) break; m.OnOfferResult(c); return true; }
-                case "sponsor": { var m = SponsorshipManager.Instance; if (m == null) break; m.OnSponsorOfferInboxResponse(c); return true; }
+                case "tempexhibit.choice":
+                {
+                    var m = TemporaryExhibitManager.Instance; if (m == null) break;
+                    // Batch 30b: both players can answer the same offer (the message stays in the other copy's inbox). A second
+                    // accept would spawn the exhibit again, so the host refuses an answer once the offer is gone or its exhibit exists.
+                    var o = m.Offer;
+                    if (!replay && (o == null || o.ExhibitItem.ID != 0)) { refuse = "that temporary exhibit offer was already answered"; return false; }
+                    m.OnOfferChoice(c);
+                    PopInboxOfType("InboxMessage_TemporaryExhibitOffer");
+                    return true;
+                }
+                case "tempexhibit.result":
+                {
+                    var m = TemporaryExhibitManager.Instance; if (m == null) break;
+                    if (!replay && m.Offer == null) { refuse = "that temporary exhibit result was already answered"; return false; }
+                    m.OnOfferResult(c);
+                    PopInboxOfType("InboxMessage_TemporaryExhibitSuccess", "InboxMessage_TemporaryExhibitFail", "InboxMessage_TemporaryExhibitDead", "InboxMessage_TemporaryExhibitStolen");
+                    return true;
+                }
+                // Batch 30b: OnSponsorOfferInboxResponse only opens the finance menu's sponsor page [calls.tsv: HUDManager.TryGetElement,
+                // FinanceMenu.OpenMenu], so it is local UI: replaying it opened the menu on the other player's screen (and threw in
+                // FinanceMenu_Sponsorship.RefreshData, round 19ag). The answer itself is Sponsorship/Accept|Reject (batch 10). Kept as a
+                // no-op for older peers and the gaps-sweep step.
+                case "sponsor": return true;
                 case "auction": { var m = AuctionsManager.Instance; if (m == null) break; m.OnAuctionInviteMessageResponse(c); return true; }
             }
             refuse = "unknown inbox answer " + a.Get("which");
             return false;
+        }
+
+        /// <summary>Batch 30b: removes from this copy's inbox the first still-listed message of one of the given types, the way the
+        /// answering copy's own OnChoice does. A replayed answer otherwise left the message in the other players' inboxes, where it
+        /// could be answered a second time. On the copy that answered, the message is already gone and nothing happens.</summary>
+        static void PopInboxOfType(params string[] types)
+        {
+            try
+            {
+                var all = unitycore::UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppInterop.Runtime.Il2CppType.Of<TPS.Game.UI.InboxMenu>());
+                if (all == null) return;
+                foreach (var o in all)
+                {
+                    var menu = o == null ? null : o.TryCast<TPS.Game.UI.InboxMenu>();
+                    var inbox = menu != null ? menu._inbox : null;
+                    var list = inbox != null ? inbox.Messages : null;
+                    if (list == null) continue;
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        var msg = list[i];
+                        if (msg == null) continue;
+                        string n = msg.GetIl2CppType().Name;
+                        if (Array.IndexOf(types, n) < 0) continue;
+                        inbox.Pop(msg);
+                        CoopPlugin.Say("[coop] inbox: " + n + " answered on another copy; removed here");
+                        return;
+                    }
+                    return;
+                }
+            }
+            catch (Exception ex) { CoopPlugin.Error("inbox pop", ex); }
         }
 
         internal static bool Inbox(string which, int choice, ref bool result)
@@ -293,8 +346,7 @@ namespace TpmCoop
     [HarmonyPatch(typeof(TemporaryExhibitManager), nameof(TemporaryExhibitManager.OnOfferResult))]
     static class Eco_TempResult { static bool Prefix(int choice, ref bool __result) { return Economy.Inbox("tempexhibit.result", choice, ref __result); } }
 
-    [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.OnSponsorOfferInboxResponse))]
-    static class Eco_SponsorAnswer { static bool Prefix(int choice, ref bool __result) { return Economy.Inbox("sponsor", choice, ref __result); } }
+    // Batch 30b: no hook on SponsorshipManager.OnSponsorOfferInboxResponse: it only opens the local finance menu.
 
     [HarmonyPatch(typeof(AuctionsManager), nameof(AuctionsManager.OnAuctionInviteMessageResponse))]
     static class Eco_AuctionAnswer { static bool Prefix(int choice, ref bool __result) { return Economy.Inbox("auction", choice, ref __result); } }

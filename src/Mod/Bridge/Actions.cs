@@ -1275,7 +1275,12 @@ namespace TwoPointCoop.Mod.Bridge
         {
             refuse = null;
             var gt = Game.GameTime;
-            gt.TimeScaleIndex = Inv.I(a.Get("index"), gt.TimeScaleIndex);
+            // a client gets the release speeds (or the host's current one), never the dev speeds up to 64x (S22-C3); 7 = GameTime's
+            // TimeScales length (dev max index 6, as Bridge_IncreaseSpeed); the setter clamps to it as well
+            int asked = Inv.I(a.Get("index"), gt.TimeScaleIndex);
+            int idx = SpeedRule.Allowed(asked, a.Player, gt.TimeScaleIndex, gt.ReleaseMaxTimeScaleIndex, 7);
+            if (idx != asked) Log.Write("BRIDGE speed: player " + a.Player + " asked for speed index " + asked + "; limited to " + idx);
+            gt.TimeScaleIndex = idx;
             if (a.Get("unpause") == "1" && gt.IsPausedByUser) gt.IsPausedByUser = false;
             return true;
         }
