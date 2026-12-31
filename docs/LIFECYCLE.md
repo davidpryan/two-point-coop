@@ -90,11 +90,14 @@ research *progress points* are not mirrored (only completion and availability); 
 
 | client vs host | action |
 |---|---|
-| within 2 s | nothing |
+| same day, within 2 s (at most half a day; the game's day is 4 s) | nothing |
 | behind (its pause menu, map, a hitch) | `TimelineManager.Update(diff)` outside the apply flag: each missed midnight fires `OnTimelineUpdated` (daily/monthly logic) |
 | ahead, same day | set `_elapsedTime` back (nothing fires) |
-| ahead across a midnight, under 1.5 days | hold the calendar (Bridge_ClockHold) for the lead while the rest of the sim runs; going back would fire the day twice |
-| 120+ days behind or 1.5+ days ahead (another save) | write the date fields (as before) |
+| ahead across a midnight, up to 120 days | hold the calendar (Bridge_ClockHold) for the lead while the rest of the sim runs; going back would fire every midnight, month end and year end in between twice (S22-C1) |
+| over 120 days ahead | hold as well and ask for a resync (at most every 30 s); the date is never written back |
+| 120+ days behind (another save) | write the date fields forward (midnights skipped, none twice) |
+
+A client's "host frozen" flag (the host's pause-time menu, map or popup) is cleared only by the host's state, by the session ending, or after 300 s with nothing from the host; it used to clear after 3 s, so a client on a slow link ran on alone and got days ahead (S22-C1).
 
 ## 5. The host leaves or crashes
 

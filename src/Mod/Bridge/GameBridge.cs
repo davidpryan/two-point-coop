@@ -42,6 +42,8 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: when HostFrozen last turned on (realtime), for the banner's delay.</summary>
         internal static float HostFrozenSince;
         static float _hostStateAt;
+        /// <summary>Client: realtime before which no new clock resync is asked (ClockAction.HoldAndResync).</summary>
+        static float _clockResyncAt;
         /// <summary>True when a game intercept should act (networked role and not inside our own apply).</summary>
         internal static bool Active { get { return Instance != null && Instance.Role != CoopRole.Solo && ApplyDepth == 0; } }
         internal static bool IsClient { get { return Instance != null && Instance.Role == CoopRole.Client; } }
@@ -321,15 +323,15 @@ namespace TwoPointCoop.Mod.Bridge
             Log.Write("BRIDGE kudosh mirrored from the host: " + (diff > 0 ? "+" : "") + diff + " -> " + mg.TotalSilver() + " (host " + host + ")");
         }
 
-        /// <summary>Correct the client's calendar from the host's. The comparison is on absolute game time (total days * seconds
-        /// per day + seconds into the day), not on the date: the hs a client holds is always a little old, so right after each
-        /// midnight the client is on day N+1 while the last hs still says day N. The old "date differs -> copy it" rule set the client
-        /// back across midnight every day, so TimelineManager fired OnTimelineUpdated (daily/monthly logic) twice for the same day.
-        /// Now a small lead or lag (under 2 s of game time) is left alone in both directions.</summary>
         /// <summary>Client: game seconds its calendar is ahead of the host's across a midnight; Bridge_ClockHold keeps the calendar
         /// still until it is spent. 0 on the host.</summary>
         internal static float ClockLead;
 
+        /// <summary>Correct the client's calendar from the host's. The comparison is on absolute game time (total days * seconds
+        /// per day + seconds into the day), not on the date: the hs a client holds is always a little old, so right after each
+        /// midnight the client is on day N+1 while the last hs still says day N. The old "date differs -> copy it" rule set the client
+        /// back across midnight every day, so TimelineManager fired OnTimelineUpdated (daily/monthly logic) twice for the same day.
+        /// Now a small lead or lag (ClockSync.Tolerance) is left alone in both directions, and the calendar never goes back across a midnight (S22-C1).</summary>
         static void ApplyHostClock(TimelineManager tm, HostState s, out float advance)
         {
             advance = 0f;
@@ -342,15 +344,23 @@ namespace TwoPointCoop.Mod.Bridge
                 // docs/LIFECYCLE.md "Client-only pauses": behind the host -> run this copy's own timeline forward (its daily and monthly
                 // logic fires for every midnight it missed); ahead inside the day -> set the seconds back; ahead across a midnight -> wait.
                 ClockPlan plan = ClockSync.Plan(Inv.I(td), hostElapsed, tm.TotalGameDaysPassed, mine, GameAlgorithms.Config.SecondsPerDay);
-                float lead = plan.Action == ClockAction.Hold ? (float)plan.Seconds : 0f;   // Bridge_ClockHold drains it from the calendar's time
+                bool hold = plan.Action == ClockAction.Hold || plan.Action == ClockAction.HoldAndResync;
+                float lead = hold ? (float)plan.Seconds : 0f;   // Bridge_ClockHold drains it from the calendar's time
                 if (lead > 0f && ClockLead <= 0f) Log.Write("BRIDGE clock: this copy is " + lead.ToString("0.#") + " s ahead of the host across a midnight; holding its calendar");
                 ClockLead = lead;
-                if (plan.Action == ClockAction.None || plan.Action == ClockAction.Hold) return;
+                // a lead the host will not make up soon: the calendar still never goes back (month/year end would run twice, S22-C1);
+                // the host's save replaces this copy instead (asked at most every 30 s; the host rate-limits resyncs as well)
+                if (plan.Action == ClockAction.HoldAndResync && Instance != null && Time.realtimeSinceStartup >= _clockResyncAt)
+                {
+                    _clockResyncAt = Time.realtimeSinceStartup + 30f;
+                    Instance.WantResync("clock: this copy is " + (lead / Math.Max(1f, GameAlgorithms.Config.SecondsPerDay)).ToString("0.#") + " days ahead of the host");
+                }
+                if (plan.Action == ClockAction.None || hold) return;
                 if (plan.Action == ClockAction.Advance) { advance = (float)plan.Seconds; return; }
                 if (plan.Action == ClockAction.SetElapsed) { Refl.Set(tm, "_elapsedTime", (float)plan.Seconds); return; }
                 jump = true;
             }
-            else jump = tm.Day != s.Day || tm.Month != s.Month || tm.Year != s.Year || Mathf.Abs(hostElapsed - mine) > 2f;
+            else jump = ClockSync.FallbackJump(s.Year, s.Month, s.Day, hostElapsed, tm.Year, tm.Month, tm.Day, mine, GameAlgorithms.Config.SecondsPerDay);   // forward or inside the day only
             if (!jump) return;
             Refl.Set(tm, "_day", s.Day); Refl.Set(tm, "_month", s.Month); Refl.Set(tm, "_year", s.Year);
             if (s.Extra.TryGetValue("totalDays", out v)) Refl.Set(tm, "_totalGameDaysPassed", Inv.I(v));
@@ -359,7 +369,6 @@ namespace TwoPointCoop.Mod.Bridge
             if (el != null) Refl.Set(tm, "_elapsedTime", hostElapsed);
         }
 
-        /// <summary>Client, once per frame: a frozen flag must not outlive the host's messages (session closed while the host sat in a menu).</summary>
         /// <summary>The title of the message dialogue that holds the game superPaused, or "" when none is open.</summary>
         internal static string OpenMessageTitle()
         {
@@ -372,10 +381,18 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception) { return ""; }
         }
 
+        /// <summary>Client, once per frame: a frozen flag must not outlive the session (it closed while the host sat in a menu).
+        /// Within a live session only the host's own "frozen" flag clears it: the old 3 s limit let a client on a slow link (late
+        /// host states, -Net bad-link) run on alone while the host sat in its pause menu, get days ahead, and then have its date set
+        /// back, so month and year end ran twice there (Sweep 22, S22-C1). EndSession clears the flag too; this is the last resort
+        /// for a session that never notices its host went (nothing heard for the session's longest silence limit).</summary>
         internal void HostFrozenWatchdog()
         {
-            if (!HostFrozen || Time.realtimeSinceStartup - _hostStateAt < 3f) return;
+            if (!HostFrozen) return;
+            float quiet = Time.realtimeSinceStartup - _hostStateAt;
+            if (Role == CoopRole.Client && quiet < (float)CoopSession.BusySilenceSeconds) return;
             HostFrozen = false;
+            Log.Write("BRIDGE host frozen flag cleared: " + (Role == CoopRole.Client ? "nothing from the host for " + quiet.ToString("0") + " s" : "no session"));
             try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
         }
 
