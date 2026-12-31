@@ -396,6 +396,12 @@ static class CoopSessionTest
         Check(w.Host.Session.Resyncs == 2, "slow: a load did not end it, so it does not resync again (" + w.Host.Session.Resyncs + ")");
         Check(a.Log.Any(l => l.Contains("slow.test still differs after a resync")), "slow: the client says it once");
         w.Host.Game.Slow = null; a.Game.Slow = null;
+        // a new level starts the slow keys over: a key muted in the last level counts again
+        var sk = new SlowKeys();
+        sk.Counts("slow.k", 0, 30); sk.Counts("slow.k", 31, 30); sk.Loaded(31, 30); sk.Counts("slow.k", 32, 30); sk.Counts("slow.k", 63, 30);
+        Check(sk.Muted("slow.k"), "slow: a key a load did not fix is muted");
+        sk.NewLevel();
+        Check(!sk.Muted("slow.k") && !sk.Counts("slow.k", 100, 30) && sk.Counts("slow.k", 131, 30), "slow: a new level unmutes it and it counts after the grace again");
     }
 
     static void DropAndRejoin()

@@ -44,6 +44,9 @@ namespace TwoPointCoop.Core.Coop
             _since.Clear();
         }
 
+        /// <summary>A new level: what was muted or suspect in the last one says nothing about this one (sweep 20, S20-S4).</summary>
+        public void NewLevel() { _since.Clear(); _suspect.Clear(); _muted.Clear(); }
+
         /// <summary>True when a difference in <paramref name="key"/> no longer counts (a load did not end it before).</summary>
         public bool Muted(string key) { return _muted.Contains(key); }
 

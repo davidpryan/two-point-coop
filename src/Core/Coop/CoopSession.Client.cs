@@ -185,7 +185,7 @@ namespace TwoPointCoop.Core.Coop
             _snapC.Clear();
             _save = null; _saveAt = 0;
             _saveZ = Wire.Get(v, "z") == "1"; _saveRaw = Wire.GetLong(v, "raw");
-            if (newLevel) { RaiseNotice("The host is in a new hospital: loading it..."); RaiseLife("reload", ""); }
+            if (newLevel) { _slow.NewLevel(); _slowSaid.Clear(); RaiseNotice("The host is in a new hospital: loading it..."); RaiseLife("reload", ""); }
             else if (!_joinFlag) RaiseNotice("Resyncing with the host...");
             Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
         }

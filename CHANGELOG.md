@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: a room the host refused to build no longer stays behind half-made on the host, where it could break later machine fires. A player's staff drop, item placement or hire on a plot still being built on their copy no longer fails and forces a resync. A level popup that shows a second time closes for everyone again when a player closes it. A check muted in one hospital counts again in the next.
 - Mac: the installer also sets up Two Point Museum, with a repaired build of the mod loader (BepInEx 6), which did not start or hook the game on Macs. Experimental: tested on macOS with a stand-in game, not yet with the real one. Joining is by address; Steam invites do not work in Museum on a Mac.
 - Museum: a player whose expeditions, level objectives or science materials end up different from the host's is now resynced automatically, once the difference has lasted 30 seconds. Before, nothing noticed.
 - Museum: expedition outcomes left over from an earlier level or a resync no longer carry into the next expedition to the same place.

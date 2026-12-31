@@ -42,8 +42,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (domain != RoomIdDomain) return false;
             var rd = new R(payload);
             int rid = rd.I(); string rdef = rd.S(); int gx = rd.I(), gy = rd.I();
-            Room room = null;
-            try { room = Game.Level.WorldState.GetRoomAtWorldCoord(new GridCoord(gx, gy), true, true); } catch (Exception) { }
+            Room room = RoomAtAfterPlots(() => Game.Level.WorldState.GetRoomAtWorldCoord(new GridCoord(gx, gy), true, true), "room announcement");
             if (room == null || Defs.Name(room.Definition) != rdef)
             {
                 Log.Write("BRIDGE room #" + rid + " (" + rdef + ") announced at " + gx + "," + gy + " but this copy has " + (room == null ? "no room" : Defs.Name(room.Definition)) + " there");
