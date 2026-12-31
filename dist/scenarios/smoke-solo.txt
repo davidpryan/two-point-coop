@@ -6,6 +6,7 @@ new-sandbox balance=1000000 timeout=300
 wait-until in-level timeout=60
 digest
 dump-defs
+expect-ui parts timeout=30 critical=0   # the co-op window draws, fits and gives the keyboard back
 expect balance >= 900000
 expect rooms = 0
 speed 1

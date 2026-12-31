@@ -16,10 +16,29 @@ section body   # what "include coop-ux" takes (coop-suite); the setup above and 
 barrier built timeout=600
 expect-same-digest keys=balance,rooms,items,staff critical=0
 
+# 0. The co-op window and what is drawn on the hospital: every part draws, fits and gives the keyboard back; the other player is seen;
+# a ping arrives and the look key goes to it; a room being edited shows who does.
+expect-ui parts timeout=30 critical=0
+expect-ui players timeout=30 critical=0
+barrier ui-parts timeout=120
+ui-ping critical=0
+barrier pinged timeout=120
+expect-ui look timeout=20 critical=0
+[host] edit-room GPOffice start critical=0
+barrier h-edits timeout=120
+[client] expect-ui editing timeout=20 critical=0
+barrier sign-seen timeout=120
+[host] edit-room GPOffice cancel critical=0
+barrier h-edited timeout=120
+expect-ui waiting critical=0
+
 # 1. Report a desync, pressed on the client: both copies write a bundle.
 [client] report-desync
 expect-report files=summary.txt,digest.txt,mod-log-tail.txt timeout=30 critical=0
 barrier reported timeout=300
+
+# No automatic resync so far: checked before the manual resyncs below, which count as resyncs (Sweep 21 S21-T5).
+expect-no-resync critical=0
 
 # 2. The host resyncs everybody; the client reloads and must end up identical.
 [host] manual-resync timeout=300 critical=0

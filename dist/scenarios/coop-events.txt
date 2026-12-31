@@ -80,23 +80,23 @@ expect-same-digest keys=challenges timeout=90 critical=0
 [host] wait-seconds 3
 barrier notice1 timeout=300
 [client] challenge-answer resp=0 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier answered1 timeout=300
 expect-same-digest keys=challenges timeout=60 critical=0
 [host] start-challenge VIP critical=0
 [host] wait-seconds 3
 barrier notice2 timeout=300
 [host] challenge-answer resp=1 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier answered2 timeout=300
 expect-same-digest keys=challenges timeout=60 critical=0
 # both answer the same notice: one wins, the other is told
 [host] start-challenge VIP critical=0
 [host] wait-seconds 3
 barrier notice3 timeout=300
-[client] challenge-answer resp=0 expect=either critical=0
+[client] challenge-answer resp=0 expect=either wait=3 critical=0
 [host] challenge-answer resp=1 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier answered3 timeout=300
 expect-same-digest keys=challenges timeout=60 critical=0
 
@@ -132,7 +132,7 @@ expect-same-digest keys=people.staff timeout=90 critical=0
 [host] wait-seconds 3
 barrier kudosh timeout=300
 [client] kudosh-unlock critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier bought timeout=300
 expect-same-digest keys=balance,kudosh timeout=60 critical=0
 # (6) patient letters and queues: with only a GP's office and a pharmacy, diagnosed patients whose treatment room is missing get a
@@ -148,12 +148,14 @@ barrier letters timeout=600
 [host] wait-seconds 2
 barrier seeded timeout=300
 [client] patient-order diag choice=2 wait=30 timeout=60 critical=0
-[client] patient-order queue wait=60 timeout=90 critical=0
+# a queue needs patients: after the challenge section the young hospital can be empty for a minute (PC run 260: the failed
+# special-patient wave had just left; the next arrivals, a horde wave, came at 58 s), so this one waits longer
+[client] patient-order queue wait=150 timeout=180 critical=0
 # a second GP's office: the client moves a queued patient to its queue (PatientOrder requeue, a drag onto another room's queue)
 [host] build-room GPOffice auto 5 5 critical=0
 [host] wait-seconds 20
 barrier gp2 timeout=300
-[client] patient-order requeue wait=60 timeout=90 expect=either critical=0
+[client] patient-order requeue wait=15 timeout=45 expect=either critical=0
 [host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
@@ -163,7 +165,7 @@ expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
 [host] ready-promotion Doctor critical=0
 barrier ready-promo timeout=300
 [client] promote Doctor wait=20 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier promoted timeout=300
 expect-same-digest keys=people.staff,people.salaries,balance timeout=90 critical=0
 expect-no-resync critical=0

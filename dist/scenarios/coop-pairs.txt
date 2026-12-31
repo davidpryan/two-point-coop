@@ -35,14 +35,14 @@ expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critica
 # (1) the client furnishes a room the host deletes
 [client] place-item Bench auto in=Toilets expect=either critical=0
 [host] delete-room Toilets critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p1 timeout=300
 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
 
 # (2) the host furnishes a room the client deletes
 [host] place-item Bench auto in=Toilets critical=0
 [client] delete-room Toilets expect=either critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p2 timeout=300
 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
 
@@ -52,7 +52,7 @@ expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=9
 [host] wait-seconds 3
 barrier p3 timeout=300
 [client] edit-room GPOffice cancel critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p3b timeout=300
 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
 # (3b) the same without the race: once the client holds the room, the host's placement in it is refused (edit lock)
@@ -62,21 +62,21 @@ barrier p3-held timeout=300
 [host] place-item Bench auto in=GPOffice expect=refused critical=0
 barrier p3-tried timeout=300
 [client] edit-room GPOffice cancel critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p3c timeout=300
 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0
 
 # (4) the host fires a nurse the client is giving a raise
 [host] fire-staff Nurse critical=0
 [client] set-salary Nurse +100 expect=either critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p4 timeout=300
 expect-same-digest keys=staff,people.staff,people.salaries,balance timeout=90 critical=0
 
 # (5) the client fires the assistant the host is renaming
 [client] fire-staff Assistant expect=either critical=0
 [host] rename staff Assistant Asst_Host critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p5 timeout=300
 expect-same-digest keys=staff,people.staff,names timeout=90 critical=0
 
@@ -84,7 +84,7 @@ expect-same-digest keys=staff,people.staff,names timeout=90 critical=0
 [host] room-open Pharmacy close critical=0
 [client] assign-staff Doctor Pharmacy expect=either critical=0
 [client] room-setting Pharmacy high expect=either critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p6 timeout=300
 expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critical=0
 [host] room-open Pharmacy open critical=0
@@ -92,14 +92,14 @@ expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critica
 # (7) the client deletes the staff room whose who-can-use icons the host is changing
 [host] room-who StaffRoom 0 0 critical=0
 [client] delete-room StaffRoom expect=either critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p7 timeout=300
 expect-same-digest keys=rooms,whocanuse,balance timeout=90 critical=0
 
 # (8) the host sells a bench the client is moving
 [client] move-item Bench expect=either timeout=30 critical=0
 [host] sell-item Bench critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p8 timeout=300
 expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0
 
@@ -111,14 +111,14 @@ barrier patients timeout=600
 [client] wait-until patients > 0 timeout=180 critical=0
 [client] send-home critical=0
 [host] patient-order treat critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p9 timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
 
 # (10) the client deletes the GP's office the host is assigning a doctor to
 [host] assign-staff Doctor GPOffice critical=0
 [client] delete-room GPOffice expect=either critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1
 barrier p10 timeout=300
 expect-same-digest keys=rooms,people.staff,balance timeout=90 critical=0
 [host] speed 1

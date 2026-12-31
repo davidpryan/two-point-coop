@@ -11,26 +11,32 @@
   .\run-scenarios.ps1 -Changed -Port 7787 -Deploy
   .\run-scenarios.ps1 -Scenarios coop-suite,coop-systems,coop-marathon -Port 7787
   .\run-scenarios.ps1 -Changed -AffectedOnly -DryRun
+  .\run-scenarios.ps1 -Port 7787 -Deploy -ContinueOnFail     # the whole batch in one command
 #>
 param(
     [string[]] $Scenarios = @(),
     [switch] $Changed,
     [switch] $AffectedOnly,       # with -Changed: only the affected scenarios (and the marathon), not the rest of the default list
     [switch] $NoMarathon,
+    [switch] $NoCareerPrep,       # B already has a career save: don't run career-prep before the first career scenario
     [switch] $ContinueOnFail,     # default: stop at the first failing scenario
     [int] $Port = 7787,
     [string] $Net = '',
     [string] $Root = 'F:\tph-coop-test',
     [string] $Source = 'F:\TPH',
     [int] $FailFastSeconds = 20,
-    [switch] $Deploy,             # only for the first scenario run
+    [switch] $Deploy,             # each copy gets the build before the first scenario that uses it
     [switch] $Sound,
     [switch] $DryRun              # print the order and the commands, run nothing
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $suiteMembers = @('coop-features','coop-contest','coop-client-actions','coop-two','coop-joinedge','coop-ux','coop-lifecycle')
-$defaultOrder = @('smoke-solo','coop-suite','coop-systems','coop-three','coop-four','coop-soak')
+# the whole PC batch, quick and broad first, the long ones (soak, random-long) just before the marathon. career-prep (B gets a
+# career save of its own) is put in front of the first career scenario automatically; coop-dlc skips its DLC steps without the DLC.
+$defaultOrder = @('smoke-solo','coop-suite','coop-systems','coop-events','coop-pairs','coop-random','coop-plots','coop-races',
+                  'coop-gaps','coop-dlc','coop-career','coop-three','coop-four','coop-soak','coop-random-long')
+$careerScenarios = @('coop-career','coop-career-hostfirst')
 # copies and timeout per scenario
 $plan = @{
     'smoke-solo'   = @{ Names = 'A';         Minutes = 20 }
@@ -39,6 +45,17 @@ $plan = @{
     'coop-three'   = @{ Names = 'A,B,C';     Minutes = 45 }
     'coop-four'    = @{ Names = 'A,B,C,D';   Minutes = 60 }
     'coop-soak'    = @{ Names = 'A,B';       Minutes = 40 }
+    'coop-events'  = @{ Names = 'A,B';       Minutes = 40 }
+    'coop-pairs'   = @{ Names = 'A,B';       Minutes = 40 }
+    'coop-random'  = @{ Names = 'A,B';       Minutes = 60 }
+    'coop-random-long' = @{ Names = 'A,B';   Minutes = 150 }
+    'coop-gaps'    = @{ Names = 'A,B';       Minutes = 40 }
+    'coop-plots'   = @{ Names = 'A,B';       Minutes = 25 }
+    'coop-races'   = @{ Names = 'A,B';       Minutes = 20 }
+    'coop-dlc'     = @{ Names = 'A,B';       Minutes = 30 }
+    'career-prep'  = @{ Names = 'B';         Minutes = 10 }
+    'coop-career'  = @{ Names = 'A,B';       Minutes = 50 }
+    'coop-career-hostfirst' = @{ Names = 'A,B'; Minutes = 50 }
     'coop-marathon'= @{ Names = 'A,B';       Minutes = 120 }
 }
 
@@ -79,22 +96,27 @@ if ($Scenarios.Count -gt 0) {
     if (-not ($Changed -and $AffectedOnly)) { foreach ($d in $defaultOrder) { Add-Pick $picked $d } }
 }
 $order = @($picked)
+# a career client needs a career save of its own (the join refuses otherwise): career-prep on B, once, before the first career scenario
+if (-not $NoCareerPrep -and $order -notcontains 'career-prep') {
+    $ci = -1; for ($i = 0; $i -lt $order.Count; $i++) { if ($careerScenarios -contains $order[$i]) { $ci = $i; break } }
+    if ($ci -eq 0) { $order = @('career-prep') + $order }
+    elseif ($ci -gt 0) { $order = @($order[0..($ci - 1)]) + @('career-prep') + @($order[$ci..($order.Count - 1)]) }
+}
 if (-not $NoMarathon) { $order += 'coop-marathon' }   # always last
 foreach ($s in $order) { if (-not $plan.ContainsKey($s)) { Write-Host ('[run-scenarios] no copies/timeout plan for ' + $s + '; add it to $plan'); exit 2 } }
 Write-Host ('[run-scenarios] order: ' + ($order -join ' -> '))
 
 $runner = Join-Path $PSScriptRoot 'run-autotest.ps1'
-$first = $true; $failed = @(); $ran = @()
+$deployed = @(); $failed = @(); $ran = @()
 foreach ($s in $order) {
     $names = $plan[$s].Names -split ','
     $argsList = @{ Scenario = $s; Names = $names; Port = $Port; TimeoutMinutes = $plan[$s].Minutes; Root = $Root; Source = $Source; FailFastSeconds = $FailFastSeconds }
     if ($names.Count -eq 4) { $argsList['GapSeconds'] = 40 }
     if ($Net) { $argsList['Net'] = $Net }
     if ($Sound) { $argsList['Sound'] = $true }
-    if ($Deploy -and $first) { $argsList['Deploy'] = $true }
+    if ($Deploy -and @($names | Where-Object { $deployed -notcontains $_ }).Count -gt 0) { $argsList['Deploy'] = $true; $deployed += $names }
     Write-Host ('[run-scenarios] ===== ' + $s + ' (' + ($names -join ',') + ', up to ' + $plan[$s].Minutes + ' min) =====')
     if ($DryRun) { continue }
-    $first = $false
     & $runner @argsList
     $code = $LASTEXITCODE
     $ran += $s
