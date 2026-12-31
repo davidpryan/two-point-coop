@@ -22,7 +22,7 @@ namespace TpmCoop
     /// own career or slots (Join/SaveGuard.cs).
     ///
     /// Singletons: managers derive from TPS.Core.StaticGameSystem&lt;T&gt; (static Instance). GameTime is not one; see <see cref="Time"/>.</summary>
-    public sealed class MuseumBridge : IGameBridge
+    public sealed class MuseumBridge : IGameBridge, ISnapshotSeq
     {
         public static MuseumBridge Instance { get; private set; }
         /// <summary>The level's GameTime. Set by the GameTime.Init postfix and cleared on Destroy; when that hook never fires (live
@@ -284,6 +284,9 @@ namespace TpmCoop
             try { return Snapshot.HostSave(); }
             catch (Exception ex) { CoopPlugin.Error("SaveSnapshot", ex); Snapshot.AbortRedirect(); return null; }
         }
+
+        /// <summary>The stream number the bytes SaveSnapshot last returned were captured at (two-step save; Core replays what came after).</summary>
+        public long SnapshotSeq { get { return Snapshot.LastSeq; } }
 
         public void LoadSnapshot(byte[] save, Action<bool> done) { JoinFlow.Begin(save, done); }
 

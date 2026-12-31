@@ -131,8 +131,39 @@ namespace TwoPointCoop.Core.Coop
             if (_heldDuringApply != null) { _heldDuringApply.Add(new KeyValuePair<string, Dictionary<string, string>>(topic, v)); return _seq + 1 + _heldDuringApply.Count; }
             long seq = ++_seq;
             v["seq"] = Wire.S(seq);
-            ToStream(Wire.Encode(topic, v));
+            var data = Wire.Encode(topic, v);
+            KeepBacklog(seq, data);
+            ToStream(data);
             return seq;
+        }
+
+        // ---- the recent ordered stream (batch 32b): a two-step snapshot (ISnapshotSeq, Museum) was captured at an older stream
+        // number than the one at pickup; the entries numbered in between are in neither the save nor the joiner's stream, so they are
+        // replayed to that joiner from here
+        struct BacklogEntry { public long Seq; public byte[] Data; public double At; }
+        readonly Queue<BacklogEntry> _backlog = new Queue<BacklogEntry>();
+        public const int BacklogMax = 4096;
+        public const double BacklogSeconds = 120;
+
+        void KeepBacklog(long seq, byte[] data)
+        {
+            _backlog.Enqueue(new BacklogEntry { Seq = seq, Data = data, At = _now });
+            while (_backlog.Count > BacklogMax || (_backlog.Count > 0 && _now - _backlog.Peek().At > BacklogSeconds)) _backlog.Dequeue();
+        }
+
+        /// <summary>The backlog entries numbered after capSeq up to the newest, or null when the backlog does not hold every one of them.</summary>
+        List<byte[]> BacklogAfter(long capSeq)
+        {
+            while (_backlog.Count > 0 && _now - _backlog.Peek().At > BacklogSeconds) _backlog.Dequeue();
+            var l = new List<byte[]>();
+            long want = capSeq + 1;
+            foreach (var e in _backlog)
+            {
+                if (e.Seq <= capSeq) continue;
+                if (e.Seq != want) return null;
+                l.Add(e.Data); want++;
+            }
+            return want == _seq + 1 ? l : null;
         }
 
         /// <summary>Host: push the HostState now (something important changed).</summary>
@@ -414,6 +445,8 @@ namespace TwoPointCoop.Core.Coop
 
         // the last snapshot, and the frame, stream number and level it was taken at
         byte[] _snapBytes; double _snapAt = double.NaN; long _snapSeq = -1, _snapGen = -1;
+        // the stream number the bridge says _snapBytes were captured at (ISnapshotSeq; -1: at _snapSeq, i.e. "now")
+        long _snapCapSeq = -1;
         // the packed form of _snapBytes, made at most once (packing a big save holds the host's game like the save does)
         byte[] _snapPacked; bool _snapPackTried, _toldBusy;
 
@@ -432,7 +465,10 @@ namespace TwoPointCoop.Core.Coop
             try { save = _bridge.SaveSnapshot(); }
             catch (Exception ex) { Say("SaveSnapshot threw: " + ex.Message); save = null; }
             if (save != null) Say("taking the save held the game for " + took.ElapsedMilliseconds + " ms (" + save.Length / 1024 + " KB)");
-            _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen; _snapPacked = null; _snapPackTried = false;
+            long cap = -1;
+            var sq = _bridge as ISnapshotSeq;
+            if (save != null && sq != null) { try { cap = sq.SnapshotSeq; } catch (Exception ex) { Say("SnapshotSeq threw: " + ex.Message); cap = -1; } }
+            _snapBytes = save; _snapAt = _now; _snapSeq = _seq; _snapGen = _levelGen; _snapCapSeq = cap; _snapPacked = null; _snapPackTried = false;
             return save;
         }
 
@@ -502,6 +538,7 @@ namespace TwoPointCoop.Core.Coop
             // a level change waits for the save (WaitForSave, retried every second): the pause is kept meanwhile, or it resumed and
             // paused again on each retry (Sweep 20 R6); OnReady or DropPeer ends it
             if (save == null) { if (!levelChange) JoinPauseEnd(p); return false; }
+            byte[] rawSave = save;
             if (levelChange) Resyncs++;   // the epoch was bumped once for everybody (HostLevelReady)
             else if (!join) { _epoch++; Resyncs++; }
             p.LevelGen = _levelGen; p.MetaVer = -1;
@@ -520,11 +557,23 @@ namespace TwoPointCoop.Core.Coop
             p.SentPacked = packed != null;
             p.Save = save; p.SaveAt = 0; p.EndSent = false; p.Active = false; p.Loading = true; p.LoadStart = _now; p.LastLoad = _now; p.Mismatch = 0; p.SentMark = 0; p.Drained = false;
             _snap.Drop(p.Conn);
+            // a two-step snapshot (ISnapshotSeq) captured before the entries numbered since: the stream starts at its capture and
+            // those entries follow JoinInfo to this peer only, from the backlog (the client buffers them while it loads, keyed by number)
+            long from = _seq; List<byte[]> replay = null;
+            long cap = ReferenceEquals(rawSave, _snapBytes) ? _snapCapSeq : -1;
+            if (cap >= 0 && cap < _seq)
+            {
+                replay = BacklogAfter(cap);
+                if (replay != null) { from = cap; Say("snapshot captured at #" + cap + ", now #" + _seq + ": replaying " + replay.Count + " stream entries to " + p.Name); }
+                else Say("snapshot captured at #" + cap + ", now #" + _seq + ": the backlog does not hold #" + (cap + 1) + "-#" + _seq + "; " + p.Name + " misses them (a resync follows if they matter)");
+            }
+            else if (cap > _seq) Say("snapshot captured at #" + cap + ", past the stream's #" + _seq + "; ignored");
             var info = new Dictionary<string, string>
             {
-                { "seq", Wire.S(_seq) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "z", packed != null ? "1" : "0" }, { "raw", Wire.S(rawLength) }, { "join", join ? "1" : "0" }, { "ld", Wire.S(p.LoadNo) }, { "lvl", levelChange ? "1" : "0" },
+                { "seq", Wire.S(from) }, { "ep", Wire.S(_epoch) }, { "lv", _bridge.LevelId ?? "" }, { "you", Wire.S(p.Index) }, { "size", Wire.S(save.Length) }, { "z", packed != null ? "1" : "0" }, { "raw", Wire.S(rawLength) }, { "join", join ? "1" : "0" }, { "ld", Wire.S(p.LoadNo) }, { "lvl", levelChange ? "1" : "0" },
             };
             Send(p.Conn, Wire.JoinInfo, info);
+            if (replay != null) foreach (var data in replay) _t.Send(p.Conn, data);   // same path as ToStream to a Loading peer
             Send(p.Conn, new Message { Type = MsgType.SaveBegin, Text = _bridge.LevelId ?? "", Size = save.Length });
             PumpSave(p);
             BroadcastPlayers();

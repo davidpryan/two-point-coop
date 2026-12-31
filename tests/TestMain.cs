@@ -47,6 +47,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("SimAuthority", SimAuthorityTest.Run),
             new KeyValuePair<string, Func<int>>("ItemCond", ItemCondTest.Run),
             new KeyValuePair<string, Func<int>>("Lifecycle", LifecycleTest.Run),
+            new KeyValuePair<string, Func<int>>("SnapSeq", SnapSeqTest.Run),
             new KeyValuePair<string, Func<int>>("EditLocks", EditLocksTest.Run),
             new KeyValuePair<string, Func<int>>("PendingTargets", PendingTargetsTest.Run),
             new KeyValuePair<string, Func<int>>("OpenItems", OpenItemsTest.Run),

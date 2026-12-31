@@ -144,4 +144,13 @@ namespace TwoPointCoop.Core.Coop
         void ShowCursors(IList<PlayerInfo> players);
         PlayerInfo LocalCursor();
     }
+
+    /// <summary>Optional, for a bridge whose snapshot is taken in two steps (Museum: the level is captured, the game writes the
+    /// file asynchronously, a later SaveSnapshot returns it). SnapshotSeq: the host stream number (<c>CoopSession.Seq</c>) the
+    /// bytes last returned by SaveSnapshot were captured at; -1 = "now" (the default behaviour). The host then sends JoinInfo with
+    /// that number and replays the ordered stream entries numbered after it from a short backlog, so the joiner misses none (batch 32b).</summary>
+    public interface ISnapshotSeq
+    {
+        long SnapshotSeq { get; }
+    }
 }

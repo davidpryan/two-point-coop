@@ -160,8 +160,9 @@ namespace TpmCoop
                 PatchTrace.Note("snapshot 7 file ready");
                 byte[] file = File.ReadAllBytes(_holdPath);
                 DeleteOurs(_holdPath);
-                if (file.Length >= MinSaveBytes) return Pack(file, levelId, levelName, sandbox);
-                CoopPlugin.Say("[coop] snapshot: the finished save is only " + file.Length + " bytes; starting again");
+                if (levelId != _capLevel) CoopPlugin.Say("[coop] snapshot: the finished save is of level " + _capLevel + ", the host is in level " + levelId + " now; starting again");
+                else if (file.Length >= MinSaveBytes) { LastSeq = _capSeq; return Pack(file, levelId, levelName, sandbox); }
+                else CoopPlugin.Say("[coop] snapshot: the finished save is only " + file.Length + " bytes; starting again");
             }
             _readyAt = -1f;
 
@@ -175,6 +176,7 @@ namespace TpmCoop
             PatchTrace.Note("snapshot 3 CreateSaveData");
             LevelSaveDataCreator.CreateSaveData(level, ref data);
             _table = IdAlign.HostCapture(out _saveNext);   // same moment as the save data
+            _capSeq = Runner.Session != null ? Runner.Session.Seq : -1; _capLevel = levelId;   // the stream number the save data is at (batch 32b)
             PatchTrace.Note("snapshot 4 SaveFileHeader");
             var header = new SaveFileHeader(ref data);
             try { header.SetFilePath(fi, HostName); } catch (Exception ex) { CoopPlugin.Say("[coop] snapshot: SetFilePath: " + ex.Message); }
@@ -198,6 +200,10 @@ namespace TpmCoop
         }
 
         static byte[] _table; static long _saveNext;
+        static long _capSeq = -1; static int _capLevel;
+        /// <summary>The host stream number the bytes last returned by HostSave were captured at (MuseumBridge.SnapshotSeq, Core ISnapshotSeq):
+        /// the game writes the file seconds after the capture, and the stream entries numbered meanwhile are replayed to the joiner (batch 32b).</summary>
+        public static long LastSeq = -1;
 
         static byte[] Pack(byte[] file, int levelId, string levelName, bool sandbox)
         {

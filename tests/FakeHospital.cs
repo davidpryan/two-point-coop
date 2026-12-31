@@ -10,7 +10,7 @@ using CoopPlayerInfo = TwoPointCoop.Core.Coop.PlayerInfo;
 
 /// <summary>A game-free IGameBridge: money, day, rooms/items/staff/patients as simple dictionaries. Patients appear and move through the
 /// copy's own seeded RNG, so two copies left alone would drift: only the host's decisions and entity frames keep them together.</summary>
-sealed class FakeHospital : IGameBridge, ILifecycleBridge
+sealed class FakeHospital : IGameBridge, ILifecycleBridge, ISnapshotSeq
 {
     public byte[] Meta; public readonly List<byte[]> AppliedMeta = new List<byte[]>();
     public byte[] ReadMeta() { return Meta; }
@@ -423,9 +423,16 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge
     public Action Loaded;
     /// <summary>The next this many SaveSnapshot calls answer null ("not ready yet", as Two Point Museum's asynchronous save does).</summary>
     public int PendingSaves;
+    /// <summary>SnapSeqTest: the next SaveSnapshot answers these bytes, said to be captured at stream number NextSaveSeq (a two-step
+    /// snapshot as Two Point Museum's; batch 32b). Without it SnapshotSeq is -1 ("now"), as for a bridge without ISnapshotSeq.</summary>
+    public byte[] NextSave; public long NextSaveSeq = -1;
+    long _lastCapSeq = -1;
+    public long SnapshotSeq { get { return _lastCapSeq; } }
     public byte[] SaveSnapshot()
     {
         if (PendingSaves > 0) { PendingSaves--; return null; }
+        if (NextSave != null) { var held = NextSave; NextSave = null; _lastCapSeq = NextSaveSeq; return held; }
+        _lastCapSeq = -1;
         Saves++;
         if (Saving != null) Saving();
         using (var ms = new MemoryStream())
