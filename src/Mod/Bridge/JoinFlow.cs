@@ -88,7 +88,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 var b = Instance;
                 if (b == null || _savingOwn) return false;
-                return b.Role == CoopRole.Client || b._join != null || b.HostDataLoaded;
+                return b.Role == CoopRole.Client || b._join != null || b.HostDataLoaded || b.OrphanLoadInFlight;
             }
         }
 
@@ -161,6 +161,7 @@ namespace TwoPointCoop.Mod.Bridge
         void BeginJoin(JoinPlan plan)
         {
             _join = plan;
+            _orphanLeave = false;   // joining again: a leave chosen during an earlier load no longer applies
             _modeFallbackTried = false;
             Log.Write("BRIDGE join: host level " + plan.LevelId + (plan.Sandbox ? " (sandbox)" : " (career)") + ", save " + plan.File.Length + " bytes");
             SetStep(JoinStep.Decide, "checking what this copy has loaded");
@@ -187,10 +188,14 @@ namespace TwoPointCoop.Mod.Bridge
         void EndJoin(bool ok)
         {
             if (_join == null) return;
-            if (!ok && SandboxSaveManager.CurrentSettings != null && SandboxSaveManager.CurrentSettings.Name == JoinSandboxName && !HostLevelShown)
+            if (!ok && !HostLevelShown && !_joinLoadInFlight)
             {
-                // a failed load must not leave the scratch settings current on the sandbox map
-                try { SandboxSaveManager.CurrentSettings = null; } catch (Exception) { }
+                // a failed load must not leave the scratch settings current on the sandbox map (but while the game's restore still runs
+                // it reads them: the orphaned load clears them when it ends, S27-J1)
+                ClearJoinSettings();
+                // nor leave this player's own career (or the sandbox metagame) counted as the host's: saves stayed blocked and host
+                // rewards were mirrored into it (S27-J3)
+                _hostLevel = null; _hostMetagame = null;
             }
             _join = null;
             _joinStep = JoinStep.Idle;
@@ -226,9 +231,10 @@ namespace TwoPointCoop.Mod.Bridge
             if (_join != null)
             {
                 Core.Coop.CoopSession.LoadFailure = "the host's save could not be loaded on this copy (your own saves were not touched)";
+                Core.Coop.CoopSession.LoadFailurePermanent = true;   // the same save fails the same way on every try (S27-J2)
                 JoinFail("the game could not restore the host's save of " + levelId);
             }
-            else DeleteScratch(false, true);
+            else { DeleteScratch(false, true); if (_orphanLoad) EndOrphanLoad("its restore failed"); }
         }
 
         /// <summary>Once per frame (Pump): notices the end of the game's load coroutine for the host's snapshot.</summary>
@@ -239,6 +245,90 @@ namespace TwoPointCoop.Mod.Bridge
             if (!_inFlightSawLoading && Time.realtimeSinceStartup - _loadStarted <= 5f) return;
             _joinLoadInFlight = false;
             if (_join == null) DeleteScratch(false, true);
+            if (_orphanLoad) EndOrphanLoad("the load ended without the level");
+        }
+
+        // ---- client: a session that ended while the game was loading the host's level (sweep 27, S27-J1) -----------------------
+        // The game's load coroutine can't be stopped: the host's hospital still arrives after the link was lost or the player left.
+        // CancelJoin hands the load to a one-shot handler, so that hospital is remembered as the host's (never saved here) and is then
+        // paused with the co-op banner and "Keep playing solo", as after a session that ended in the level, or quit to the menu
+        // without saving when the player chose to leave. The sandbox settings stay current until then (the restore reads them).
+
+        bool _orphanLoad, _orphanSandbox, _orphanLeave, _orphanLanded;
+        float _orphanLandedAt;
+
+        /// <summary>The game is still loading the host's level for a session that has ended.</summary>
+        internal bool OrphanLoadInFlight { get { return _orphanLoad || _orphanLanded; } }
+
+        /// <summary>CoopRunner.GiveUp while the host's level still loads: quit to the menu, unsaved, once it is up.</summary>
+        internal void LeaveAfterOrphanLoad()
+        {
+            if (!OrphanLoadInFlight) return;
+            _orphanLeave = true;
+            Log.Write("BRIDGE join: the player left while the host's level was loading: back to the main menu, unsaved, once it is up");
+        }
+
+        void OrphanLoad()
+        {
+            var app = Game.App;
+            _orphanLoad = true; _orphanLanded = false;
+            _orphanSandbox = _join != null && _join.Sandbox;
+            if (app != null) { app.OnLevelLoaded -= OnLevelLoadedForSnapshot; app.OnLevelLoaded -= OnOrphanLevelLoaded; app.OnLevelLoaded += OnOrphanLevelLoaded; }
+            Log.Write("BRIDGE join: the game is still loading the host's level; it will stay the host's (paused, never saved) when it arrives");
+        }
+
+        void OnOrphanLevelLoaded(Level level, bool restored)
+        {
+            if (Game.App != null) Game.App.OnLevelLoaded -= OnOrphanLevelLoaded;
+            if (!_orphanLoad) return;
+            _orphanLoad = false;
+            _joinLoadInFlight = false;
+            try { _hostLevel = level; ApplyJoinSandboxSettings(level, restored, _orphanSandbox); }
+            catch (Exception ex) { Log.Error("join: orphaned level loaded", ex); }
+            if (_join == null) DeleteScratch(false, true);
+            _orphanLanded = true; _orphanLandedAt = Time.realtimeSinceStartup;
+            Log.Write("BRIDGE join: the host's level arrived after the session ended");
+        }
+
+        void EndOrphanLoad(string why)
+        {
+            if (Game.App != null) Game.App.OnLevelLoaded -= OnOrphanLevelLoaded;
+            _orphanLoad = false; _orphanLeave = false;
+            if (_join == null && !HostLevelShown) { ClearJoinSettings(); _hostLevel = null; _hostMetagame = null; }
+            Log.Write("BRIDGE join: the host's level did not arrive after the session ended (" + why + ")");
+        }
+
+        /// <summary>Once per frame (Pump): an orphaned host level that is up gets paused (or left, as the player chose).</summary>
+        void OrphanTick(App app)
+        {
+            if (!_orphanLanded) return;
+            if (_join != null) { _orphanLanded = false; _orphanLeave = false; return; }   // a new join took over: it reloads or replaces it
+            if (app.IsLoading || App.IsQuitting) return;
+            if (!InLevel || !HostLevelShown)
+            {
+                if (Time.realtimeSinceStartup - _orphanLandedAt > 30f) { _orphanLanded = false; _orphanLeave = false; }
+                return;
+            }
+            _orphanLanded = false;
+            if (_orphanLeave)
+            {
+                _orphanLeave = false;
+                Log.Write("BRIDGE join: leaving the host's hospital (it finished loading after the player left) for the main menu without saving");
+                try { app.QuitToMenuDontSave(); } catch (Exception ex) { Log.Error("join: leave after load", ex); }
+                return;
+            }
+            if (Role == CoopRole.Client) return;   // a new session is live (it will send its own save)
+            ApplyDepth++;
+            try { var gt = Game.GameTime; if (gt != null && !gt.IsPausedByUser) gt.IsPausedByUser = true; }
+            catch (Exception ex) { Log.Error("orphaned level pause", ex); }
+            finally { ApplyDepth--; }
+            Log.Write("BRIDGE session ended during the load: the host's hospital stays loaded here, paused and never saved");
+        }
+
+        static void ClearJoinSettings()
+        {
+            if (SandboxSaveManager.CurrentSettings != null && SandboxSaveManager.CurrentSettings.Name == JoinSandboxName)
+                try { SandboxSaveManager.CurrentSettings = null; } catch (Exception) { }
         }
 
         /// <summary>EndSession: drop a join still in progress (the session is gone, nobody waits for it).</summary>
@@ -248,6 +338,7 @@ namespace TwoPointCoop.Mod.Bridge
             Log.Write("BRIDGE join cancelled: " + why);
             _loadDone = null;
             if (Game.App != null) Game.App.OnLevelLoaded -= OnLevelLoadedForSnapshot;
+            if (_joinLoadInFlight && !_orphanLoad) OrphanLoad();   // the game goes on loading the host's level (S27-J1)
             EndJoin(false);
         }
 
@@ -442,7 +533,12 @@ namespace TwoPointCoop.Mod.Bridge
             // not unlocked loads fine. What it does need is checked here.
             if (app.Metagame == null) { JoinFail("no metagame is loaded"); return; }
             LevelConfig cfg = app.Metagame.LevelList.GetLevelConfigByID(plan.LevelId);
-            if (cfg == null) { JoinFail("this copy has no level " + plan.LevelId); return; }
+            if (cfg == null)
+            {
+                Core.Coop.CoopSession.LoadFailure = "the host's hospital (" + plan.LevelId + ") isn't in this copy of the game (a missing DLC or an older game version?)";
+                Core.Coop.CoopSession.LoadFailurePermanent = true;
+                JoinFail("this copy has no level " + plan.LevelId); return;
+            }
             foreach (uint d in plan.Dlc)
                 if (!DLCUtils.IsDLCInstalled(d))
                 {
@@ -450,7 +546,12 @@ namespace TwoPointCoop.Mod.Bridge
                     Core.Coop.CoopSession.LoadFailurePermanent = true;
                     JoinFail("the save needs DLC " + d + " which is not installed here"); return;
                 }
-            if (Application.CanStreamedLevelBeLoaded(cfg.SceneName) == false) { JoinFail("scene " + cfg.SceneName + " is not in this install"); return; }
+            if (Application.CanStreamedLevelBeLoaded(cfg.SceneName) == false)
+            {
+                Core.Coop.CoopSession.LoadFailure = "the host's hospital map isn't in this install (a missing DLC or an older game version?)";
+                Core.Coop.CoopSession.LoadFailurePermanent = true;
+                JoinFail("scene " + cfg.SceneName + " is not in this install"); return;
+            }
 
             SaveOwnGame(app);   // a career client in its own level: keep that level, as switching levels in the game would
 
@@ -485,8 +586,13 @@ namespace TwoPointCoop.Mod.Bridge
         void OnHostLevelLoaded(Level level, bool restored)
         {
             _hostLevel = level;
+            ApplyJoinSandboxSettings(level, restored, _join != null && _join.Sandbox);
+        }
+
+        void ApplyJoinSandboxSettings(Level level, bool restored, bool sandbox)
+        {
             SandboxSettings s = SandboxSaveManager.CurrentSettings;
-            if (_join != null && _join.Sandbox && s != null && level != null)
+            if (sandbox && s != null && level != null)
             {
                 // The host ran SandboxSettings.Apply(level, playingLevel:false) when it started this sandbox: buy all plots (if
                 // Plots == 1), balance, kudosh, Metagame.RemoveExcludedResearchProjects, then the unlocks. Plots and balance are in

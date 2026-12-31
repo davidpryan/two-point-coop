@@ -268,6 +268,19 @@ namespace TwoPointCoop.Core.Coop
             BroadcastPlayers();
         }
 
+        /// <summary>The host drops a welcomed player on its own (load timeout, flooding, a slow link, broken saves): the player is told
+        /// why before the link closes, instead of seeing a bare lost link (sweep 27, S27-J4). retry: the client closes as after a lost
+        /// link and its runner tries again (a limited number of times); false: a refusal, the client stops at once (trying again can't
+        /// help, e.g. a copy that keeps breaking saves).</summary>
+        void DropTold(Peer p, string why, string tell, bool retry)
+        {
+            if (p.Dropped) return;
+            int conn = p.Conn;
+            Send(conn, new Message { Type = MsgType.Reject, Text = tell, Retry = retry });
+            _closeAt.Add(new KeyValuePair<int, double>(conn, _now + 0.5));   // time for the message to leave; nothing more is read from it
+            DropPeer(p, why, false);
+        }
+
         /// <summary>retry: only for now (the host is not in its level, or could not save): the client closes as after a lost link, so its
         /// runner tries again, instead of giving up for good as on a real refusal (another version, the game is full).</summary>
         void Reject(int conn, string text, bool retry = false)
@@ -298,7 +311,7 @@ namespace TwoPointCoop.Core.Coop
                 if (_byConn.TryGetValue(conn, out p)) { p.LastHeard = _now; _waiting.Remove(conn); }
                 return;
             }
-            if (!WithinFlood(p)) { DropPeer(p, "it sent more than " + FloodRate + " messages a second (flooding)", true); return; }
+            if (!WithinFlood(p)) { DropTold(p, "it sent more than " + FloodRate + " messages a second (flooding)", "The host dropped you: your game sent it too many messages at once.", true); return; }
             p.LastHeard = _now;
             switch (m.Type)
             {
@@ -315,7 +328,7 @@ namespace TwoPointCoop.Core.Coop
                     else if (p.Loading && LoadDrained(p))
                     {
                         // it got a broken save: send it again (whole, when the broken one was deflated)
-                        if (++p.BrokenSaves > MaxBrokenSaves) { DropPeer(p, "it reported " + p.BrokenSaves + " broken saves in a row (a broken or modded client?)", true); break; }
+                        if (++p.BrokenSaves > MaxBrokenSaves) { DropTold(p, "it reported " + p.BrokenSaves + " broken saves in a row (a broken or modded client?)", "The host dropped you: every copy of its save arrived broken here (" + p.BrokenSaves + " in a row). Check that both games run the same mod version without other mods.", false); break; }
                         if (p.SentPacked && !p.NoPack) { p.NoPack = true; Say(p.Name + " could not use the deflated save: it gets whole saves from now on"); }
                         StartLoad(p, false, true);
                     }
@@ -506,7 +519,7 @@ namespace TwoPointCoop.Core.Coop
             foreach (var p in _peers.Where(x => x.SaveWait >= 0 && !x.Dropped).ToList())
             {
                 if (_levelAway) { p.SaveRetryAt = _now + 1; continue; }   // the host left again: its next level is sent on return
-                if (_now - p.SaveWait > _o.SaveWaitSeconds) { p.SaveWait = -1; DropPeer(p, "the host could not save its new level in " + (int)_o.SaveWaitSeconds + " s", true); continue; }
+                if (_now - p.SaveWait > _o.SaveWaitSeconds) { p.SaveWait = -1; DropTold(p, "the host could not save its new level in " + (int)_o.SaveWaitSeconds + " s", "The host could not save its new level to send it to you.", true); continue; }
                 if (_now < p.SaveRetryAt) continue;
                 p.SaveRetryAt = _now + 1;
                 if (StartLoad(p, false, true, true))
@@ -771,7 +784,7 @@ namespace TwoPointCoop.Core.Coop
             var bl = _t as IPriorityBacklog;
             if (bl != null && _o.MaxBacklogBytes > 0)
                 foreach (var p in _peers.Where(x => (x.Loading || x.Active) && !x.Dropped).ToList())
-                    if (bl.PriorityBytesWaiting(p.Conn) > _o.MaxBacklogBytes) DropPeer(p, "its link cannot keep up (" + bl.PriorityBytesWaiting(p.Conn) + " bytes waiting)", true);
+                    if (bl.PriorityBytesWaiting(p.Conn) > _o.MaxBacklogBytes) DropTold(p, "its link cannot keep up (" + bl.PriorityBytesWaiting(p.Conn) + " bytes waiting)", "The host dropped you: your connection could not keep up with the game.", true);
 
             if (_o.SilenceSeconds > 0)
                 foreach (var p in _peers.Where(x => !x.Dropped).ToList())
@@ -798,7 +811,9 @@ namespace TwoPointCoop.Core.Coop
                     }
                 }
                 if (_now - p.LoadStart > _o.LoadTimeoutSeconds)
-                    DropPeer(p, p.Drained ? "did not finish loading in " + _o.LoadTimeoutSeconds + " s" : "the save transfer made no progress for " + _o.LoadTimeoutSeconds + " s", true);
+                    DropTold(p, p.Drained ? "did not finish loading in " + _o.LoadTimeoutSeconds + " s" : "the save transfer made no progress for " + _o.LoadTimeoutSeconds + " s",
+                        p.Drained ? "The host dropped you: your game did not finish loading its save in " + (int)_o.LoadTimeoutSeconds + " s."
+                                  : "The host dropped you: its save stopped arriving here for " + (int)_o.LoadTimeoutSeconds + " s.", true);
             }
 
             SaveWaitTick();

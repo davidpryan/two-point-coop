@@ -525,6 +525,13 @@ namespace TwoPointCoop.Core.Coop
         public static bool NeedsRestore(PlayerAction a, string reason)
         {
             if (a == null || !IsOptimistic(a.Kind)) return false;
+            // only a queue move is applied locally before the host answers; a letter answer or a send-for-treatment waits for the host's
+            // replay, so a refusal ("that letter was already answered": two players answered it) leaves nothing to put back (S27-S1)
+            if (a.Kind == ActionKind.PatientOrder)
+            {
+                string o = a.Get("order");
+                if (o != "queue" && o != "requeue") return false;
+            }
             // actions that carry their old value ("was") are put back locally by the bridge on refusal; no resync needed for those
             if (a.Args != null && a.Args.ContainsKey("was")) return false;
             string r = reason ?? "";
@@ -537,6 +544,11 @@ namespace TwoPointCoop.Core.Coop
             // Staff Room the host sold while the client's change was on its way, already sold on the client as well.
             if (r.StartsWith("unknown room ", StringComparison.Ordinal) || r.StartsWith("unknown item ", StringComparison.Ordinal)
                 || r.StartsWith("unknown staff ", StringComparison.Ordinal) || r.StartsWith("unknown patient ", StringComparison.Ordinal)) return false;
+            // a staff drop or queue move into a room another player is editing, or a drop of someone the host carries: the staff spot and
+            // the queue are this copy's own sim (no job was given here, the host's next replay or the digest puts any drift right); a full
+            // reload for a cursor race was far too much (S27-S2)
+            if ((a.Kind == ActionKind.AssignStaffJob || a.Kind == ActionKind.PatientOrder)
+                && (r.EndsWith(" is editing this room", StringComparison.Ordinal) || r == "the host is moving that staff member")) return false;
             return true;
         }
     }

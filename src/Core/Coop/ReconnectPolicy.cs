@@ -37,6 +37,7 @@ namespace TwoPointCoop.Core.Coop
         /// <param name="delay">the wait before try n, in seconds</param>
         public Verdict Closed(string why, bool everIn, bool rejected, bool hostLeft, string permanent, int retries, Func<int, double> delay)
         {
+            bool firstIn = everIn && !Reached;   // the host let this player in for the first time and the session closed after all
             if (everIn) Reached = true;
             if (rejected) return new Verdict { Stop = true, Text = why ?? "" };   // told when it arrived
             if (hostLeft) return Final("The host ended the co-op session.");
@@ -47,8 +48,9 @@ namespace TwoPointCoop.Core.Coop
             if (Reached && gone && Attempt > retries) return Final("The host has closed the game: nobody is hosting there now. Join again from the co-op window when they host again.");
             if (Reached && Attempt > retries)
                 return Final("Could not get back into the host's game after " + retries + (retries == 1 ? " try. " : " tries. ") + PhaseText.Sentence(why));
-            // the first try of a new join failed: say it once; later tries only show in the status line
-            return new Verdict { Tell = !Reached && Attempt == 1, Text = PhaseText.Sentence(why), Wait = delay(Attempt) };
+            // the first failure of a new join, or the first since a join worked or since the host first let this player in (a load that
+            // failed after the welcome was silent, S27-J2): say it once; later tries only show in the status line
+            return new Verdict { Tell = Attempt == 1 || firstIn, Text = PhaseText.Sentence(why), Wait = delay(Attempt) };
         }
 
         static Verdict Final(string text) { return new Verdict { Stop = true, Tell = true, Text = text }; }

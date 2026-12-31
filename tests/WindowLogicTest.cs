@@ -46,6 +46,12 @@ static class WindowLogicTest
         v = p.Closed("x " + ConnectHelp.NobodyHosting, false, false, false, null, 3, d);
         Check(v.Stop && v.Tell && v.Text.Contains("closed the game"), "a closed host game ends it after the tries: " + v.Text);
         Check(new ReconnectPolicy().Closed("x", true, false, false, null, 0, d).Stop, "retries=0 never tries again");
+        // S27-J2: a join whose first try only reached the host on a later attempt, then failed: that failure is shown once
+        p = new ReconnectPolicy();
+        p.Closed("no answer", false, false, false, null, 5, d); p.Closed("no answer", false, false, false, null, 5, d);
+        v = p.Closed("load failed", true, false, false, null, 5, d);
+        Check(!v.Stop && v.Tell, "the first failure after the host let this player in is told");
+        Check(!p.Closed("load failed", true, false, false, null, 5, d).Tell, "and not again on the next try");
     }
 
     static void Typing()
