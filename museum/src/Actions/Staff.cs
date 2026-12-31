@@ -1156,6 +1156,7 @@ namespace TpmCoop
         // applicant the host sent no staff.hire (clients then created the staff member under their own id after 10 s: one extra
         // n.staff on the client) and CheckOwnHire returned at once. The applicant is now taken in the prefix.
         static JobApplicant _ap;
+        const int HireRaiseFrames = 3;
         static void Prefix(TPS.Game.UI.HireMenuCVUI __instance, out Sys.Tap __state)
         {
             __state = Runner.Session != null ? Sys.Mark() : default(Sys.Tap);
@@ -1170,8 +1171,19 @@ namespace TpmCoop
                 try { if (ap == null) ap = __instance.JobApplicant; } catch (Exception) { }
                 var ev = EventStash.TakeLast(__state, "Staff+Hire", "HireCompleted");
                 if (Runner.IsHost) Testing.Bot.Trace("[coop] hire create: OnHire on the host " + (ev != null ? "queued its Staff/Hire" : "queued nothing") + " (applicant " + StaffSync.ApplicantKey(ap) + ", applying " + MuseumBridge.Applying + ", cursor " + HirePlace.CursorReport() + ")");
-                if (ev != null) StaffSync.HireQueued(ap, ev);
-                if (ev != null && Runner.IsHost) HirePlace.CheckOwnHire(ap);
+                if (ev != null && Runner.IsHost)
+                {
+                    // Runs BD-BG: the game aborted the host's own pickup (AbortPickup from OnHUDFocusChanged/CursorUpdate) within ms
+                    // of the press: the stashed Staff/Hire was raised inside OnHire, so the place cursor was pushed while the CV menu
+                    // was still open and closing. In the game the event is processed later. Raise it a few frames later, as the
+                    // game's own queue would, after the menu's focus has settled.
+                    BuildNet.LaterFrames(HireRaiseFrames, () =>
+                    {
+                        try { StaffSync.HireQueued(ap, ev); HirePlace.CheckOwnHire(ap); }
+                        catch (Exception ex) { CoopPlugin.Error("hire create (deferred)", ex); }
+                    });
+                }
+                else if (ev != null) StaffSync.HireQueued(ap, ev);
                 else if (Runner.IsHost && Sys.Active) Testing.Bot.Trace("[coop] hire: OnHire queued no Staff/Hire event here (applicant " + StaffSync.ApplicantKey(ap) + ")");
             }
             catch (Exception ex) { CoopPlugin.Error("hire create", ex); }

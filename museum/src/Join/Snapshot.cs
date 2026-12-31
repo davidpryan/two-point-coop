@@ -161,6 +161,9 @@ namespace TpmCoop
                 byte[] file = File.ReadAllBytes(_holdPath);
                 DeleteOurs(_holdPath);
                 if (levelId != _capLevel) CoopPlugin.Say("[coop] snapshot: the finished save is of level " + _capLevel + ", the host is in level " + levelId + " now; starting again");
+                // run BG finale: after level.nuke (same level id, a new Level object) a rejoin got a save captured before the nuke
+                // and showed the old museum (n.rooms host=17 here=30). The capture now also names the Level object.
+                else if (level.Pointer != _capLevelPtr) CoopPlugin.Say("[coop] snapshot: the finished save is of an earlier load of level " + levelId + " (reloaded or nuked since); starting again");
                 else if (file.Length >= MinSaveBytes) { LastSeq = _capSeq; return Pack(file, levelId, levelName, sandbox); }
                 else CoopPlugin.Say("[coop] snapshot: the finished save is only " + file.Length + " bytes; starting again");
             }
@@ -176,7 +179,7 @@ namespace TpmCoop
             PatchTrace.Note("snapshot 3 CreateSaveData");
             LevelSaveDataCreator.CreateSaveData(level, ref data);
             _table = IdAlign.HostCapture(out _saveNext);   // same moment as the save data
-            _capSeq = Runner.Session != null ? Runner.Session.Seq : -1; _capLevel = levelId;   // the stream number the save data is at (batch 32b)
+            _capSeq = Runner.Session != null ? Runner.Session.Seq : -1; _capLevel = levelId; _capLevelPtr = level.Pointer;   // the stream number the save data is at (batch 32b)
             PatchTrace.Note("snapshot 4 SaveFileHeader");
             var header = new SaveFileHeader(ref data);
             try { header.SetFilePath(fi, HostName); } catch (Exception ex) { CoopPlugin.Say("[coop] snapshot: SetFilePath: " + ex.Message); }
@@ -196,11 +199,18 @@ namespace TpmCoop
                 throw;
             }
             CoopPlugin.Say("[coop] snapshot: level " + levelId + " save started (SaveRepairedLevel returned " + res + "); the joiner is asked to retry while it is written");
+            // run BG gaps-edges: every join was refused because the game said "a save is already in progress (active type
+            // Metagame, 0 queued)" and that save never ended. Say so with the save system's state, so a run names it.
+            bool busyNow = SaveBusy(ss);
+            if (busyNow) { _busyStarts++; CoopPlugin.Say("[coop] snapshot: the game's save system is busy with another save (" + _busyStarts + " start(s) in a row; " + QueueState() + ", in progress " + SafeBool(() => ss.IsSaveInProgress) + ", pending " + SafeBool(() => ss.IsSavePending) + ")"); }
+            else _busyStarts = 0;
             return null;
         }
 
         static byte[] _table; static long _saveNext;
-        static long _capSeq = -1; static int _capLevel;
+        static int _busyStarts;
+        static string SafeBool(Func<bool> f) { try { return f() ? "yes" : "no"; } catch (Exception) { return "?"; } }
+        static long _capSeq = -1; static int _capLevel; static IntPtr _capLevelPtr;
         /// <summary>The host stream number the bytes last returned by HostSave were captured at (MuseumBridge.SnapshotSeq, Core ISnapshotSeq):
         /// the game writes the file seconds after the capture, and the stream entries numbered meanwhile are replayed to the joiner (batch 32b).</summary>
         public static long LastSeq = -1;
