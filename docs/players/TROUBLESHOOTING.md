@@ -28,8 +28,9 @@ If that does not solve it, work through these in order:
    - Or, in an administrator PowerShell on the host (use 7787 for Museum):
      ```powershell
      New-NetFirewallRule -DisplayName "Two Point Co-op" -Direction Inbound -Protocol TCP -LocalPort 7777 -Action Allow
+     New-NetFirewallRule -DisplayName "Two Point Co-op" -Direction Inbound -Protocol UDP -LocalPort 7777 -Action Allow
      ```
-     Remove it later with `Remove-NetFirewallRule -DisplayName "Two Point Co-op"`.
+     The second line is only for "Games on your network". Remove both later with `Remove-NetFirewallRule -DisplayName "Two Point Co-op"`.
    - Other antivirus suites (Norton, Bitdefender, Kaspersky...) have their own firewall; allow the game there too.
 5. **Over the internet without a VPN:** look at the line under "Status" in the host's co-op window (Hospital): it says whether the router opened the port by itself and which address to use. Otherwise the host's router must forward TCP 7777 (or 7787) to the host's computer, and the host's internet provider must give a public address. If the router's WAN address differs from what "what is my IP" shows, or starts with `100.64`–`100.127`, you are behind CGNAT and forwarding cannot work: use Tailscale or ZeroTier instead.
 6. **Test the port** from the joining computer in PowerShell: `Test-NetConnection <host address> -Port 7777`. `TcpTestSucceeded : True` means the network is fine and the problem is in the game; `False` means firewall, address or forwarding.

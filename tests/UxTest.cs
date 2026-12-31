@@ -241,6 +241,7 @@ static class UxTest
         a.Session.PingReceived += (f, n, x, y, z) => got["Ann"].Add(f + "|" + n + "|" + x + "," + z);
         b.Session.PingReceived += (f, n, x, y, z) => got["Bob"].Add(f + "|" + n + "|" + x + "," + z);
         Check(a.Session.SendPing(12.5f, 0f, -3f), "client ping accepted");
+        Check(CoopText.Ping(new PlayerInfo { Index = 1, PingMs = 40 }) == "40 ms" && CoopText.Ping(new PlayerInfo { Index = 1, PingMs = 250 }) == "250 ms (slow)" && CoopText.Ping(new PlayerInfo { Index = 1, PingMs = 900 }) == "900 ms (very slow)" && CoopText.Ping(new PlayerInfo { PingMs = 900 }) == "host", "a high ping is put in words");
         w.Run(2);
         string want = a.Session.LocalIndex + "|Ann|12.5,-3";
         Check(got["host"].SequenceEqual(new[] { want }) && got["Bob"].SequenceEqual(new[] { want }) && got["Ann"].SequenceEqual(new[] { want }), "client ping reaches host, the other client and the sender");

@@ -18,6 +18,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Museum: clicks on the co-op window no longer reach the museum behind it.
 - Both games: a Settings section in the co-op window, so there is no file to edit. New players see a short "How co-op works" once, and Help brings it back. Six quick messages can be sent with one click.
 - Both games: on slow connections, a marker shows what is waiting for the host and where something was refused. A room someone is editing shows their name, and other players' cursors move smoothly.
+- Both games: the player list says "slow" or "very slow" beside a high ping. The installers' optional firewall rule also covers "Games on your network" (UDP).
 - Both games: while the game is paused for someone who is joining, everyone sees who it is and how far along they are.
 - Hospital: when a session ends, a player who keeps playing alone no longer has the level's script stuck on a popup they had closed, invisible frozen patients left behind, or the old hospital kept in memory.
 - Hospital: two VIP visits (or other events) of the same kind at once no longer get mixed up on a joined player's copy, where the wrong visit ended, one VIP was left behind and a resync followed. Staff threatening to resign now do so on the host's timing on every copy, instead of each copy picking and starting its own threat (which caused a resync when one copy ran ahead).

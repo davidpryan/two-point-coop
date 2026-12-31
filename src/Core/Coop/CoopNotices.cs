@@ -78,8 +78,10 @@ namespace TwoPointCoop.Core.Coop
         public static string Ping(PlayerInfo p)
         {
             if (p.Index == 0) return "host";
-            return p.PingMs < 0 ? "-" : p.PingMs + " ms";
+            return p.PingMs < 0 ? "-" : p.PingMs + " ms" + (p.PingMs >= VerySlowMs ? " (very slow)" : p.PingMs >= SlowMs ? " (slow)" : "");
         }
+        /// <summary>From here on a player notices the wait before the host answers, and from the second one everything they do lags.</summary>
+        public const int SlowMs = 250, VerySlowMs = 600;
 
         /// <summary>"2  Alice (you)  34 ms  loading"</summary>
         public static string Row(PlayerInfo p, int localIndex)
