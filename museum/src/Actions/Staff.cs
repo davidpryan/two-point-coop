@@ -824,9 +824,11 @@ namespace TpmCoop
         static bool ApplyTrain(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = GameIds.Staff(Sys.L(a.Get("staff")));
+            long hid = Sys.L(a.Get("staff"));
+            var s = GameIds.Staff(hid);
             var q = GameIds.Def<QualificationDefinition>(Sys.L(a.Get("qual")));
             if (s == null || q == null) { refuse = "no such staff member or qualification"; return false; }
+            if (!replay && _fired.Contains(hid)) { refuse = "that staff member is already leaving"; return false; }   // fired by the other player meanwhile
             if (s.Qualifications == null) { refuse = "staff has no qualifications"; return false; }
             s.Qualifications.AddTrainingQualification(q);
             var e = new TPS.Game.GameEvent.Staff.StartTraining(); e.Staff = s; e.Qualification = q;

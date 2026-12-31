@@ -137,6 +137,9 @@ namespace TpmCoop
         static readonly Dictionary<string, string> _extra = new Dictionary<string, string>();
         static float _extraAt = -1000f;
 
+        /// <summary>Level load: the cached values are the old level's (read again on the next host state).</summary>
+        internal static void ResetCache() { _extra.Clear(); _extraAt = -1000f; }
+
         public static void ReadExtra(Dictionary<string, string> x)
         {
             float now = Sys.Now;

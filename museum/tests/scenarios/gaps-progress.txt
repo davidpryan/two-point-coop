@@ -34,6 +34,13 @@ barrier gp-exped-done
 [host] force staff-xp $staff
 barrier gp-levelled
 [client] expect-same-digest keys=staff.lv timeout=30
+# P3 (batch 26c): a client's own XP gain is skipped; after a minute at max speed levels and salaries still match the host's.
+[client] force staff-xp-local $staff critical=0
+barrier gp-xp-local
+[client] expect-same-digest keys=staff.lv timeout=30
+[host] speed max
+wait-seconds 60
+[client] expect-same-digest keys=staff.lv,sum.salary timeout=60
 [host] force research
 barrier gp-research
 [client] expect-same-digest keys=n.research timeout=30

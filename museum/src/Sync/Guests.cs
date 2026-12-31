@@ -364,6 +364,16 @@ namespace TpmCoop
             _fallbackFailures = _warpFailures = _rotateFailures = _freezeFailures = 0;
         }
 
+        /// <summary>Batch 26b: a level load (resync, join, new level). CheckLevel only notices a new Level object by its pointer, and
+        /// the purge marks the level it ran for the same way; a new Level allocated at the old one's address would keep the old
+        /// puppets (their GuestInstances from the torn-down level) and skip the next exit's purge. So both start over here.</summary>
+        public static void OnLevelLoad()
+        {
+            _level = IntPtr.Zero;
+            _purgedLevel = IntPtr.Zero;
+            Reset();
+        }
+
         static void CheckLevel()
         {
             IntPtr lv = IntPtr.Zero;

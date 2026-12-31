@@ -114,27 +114,53 @@ namespace TpmCoop
         // ---- deferred work: run on the next frame from our own GameApp.Update postfix (never inside the game method
         // that was just intercepted)
 
-        static readonly List<Action> _later = new List<Action>();
-        public static void Later(Action a) { lock (_later) _later.Add(a); }
+        // Batch 26b: each piece of work carries the level epoch it was queued in. A level load or exit starts a new epoch, and work
+        // from an older one (or any work while no level is up) is dropped: it names objects or ids of a level that is gone (a
+        // payrise salary, a queue lane to restore, a staff.jobs retry chain, a reno capture).
+        struct LaterWork { public Action A; public int Epoch; }
+        static readonly List<LaterWork> _later = new List<LaterWork>();
+        static int _epoch;
+        public static void Later(Action a) { Later(a, _epoch); }
+        static void Later(Action a, int epoch) { if (a == null) return; lock (_later) _later.Add(new LaterWork { A = a, Epoch = epoch }); }
+
+        /// <summary>A level was loaded or is being left: queued work from before is dropped.</summary>
+        internal static void NewLevel(string why)
+        {
+            int n;
+            lock (_later) { _epoch++; n = _later.Count; _later.Clear(); }
+            if (n > 0) CoopPlugin.Say("[coop] deferred: " + n + " piece(s) of work from before the " + why + " dropped");
+        }
 
         /// <summary>Frames seen by our GameApp.Update postfix (after the game's GameSystems.Update ran its delayed events).</summary>
         public static int Frame;
 
         /// <summary>Run after the game's delayed events of the next <paramref name="frames"/> frames have been processed.</summary>
-        public static void LaterFrames(int frames, Action a)
+        public static void LaterFrames(int frames, Action a) { LaterFrames(frames, a, _epoch); }
+
+        static void LaterFrames(int frames, Action a, int epoch)
         {
-            if (frames <= 1) { Later(a); return; }
-            Later(() => LaterFrames(frames - 1, a));
+            if (frames <= 1) { Later(a, epoch); return; }
+            Later(() => LaterFrames(frames - 1, a, epoch), epoch);
         }
 
         internal static void RunLater()
         {
             Frame++;
-            Action[] todo;
+            LaterWork[] todo;
             lock (_later) { if (_later.Count == 0) return; todo = _later.ToArray(); _later.Clear(); }
+            bool up = Sys.LevelUp;
+            int stale = 0;
             Suppress++;
-            try { foreach (var a in todo) { try { a(); } catch (Exception ex) { CoopPlugin.Error("build deferred", ex); } } }
+            try
+            {
+                foreach (var w in todo)
+                {
+                    if (!up || w.Epoch != _epoch) { stale++; continue; }
+                    try { w.A(); } catch (Exception ex) { CoopPlugin.Error("build deferred", ex); }
+                }
+            }
             finally { Suppress--; }
+            if (stale > 0) CoopPlugin.Say("[coop] deferred: " + stale + " piece(s) of work dropped (" + (up ? "queued for an older level" : "no level is up") + ")");
         }
 
         // ---- ids: thin forwarders to GameIds (the single id service, src/Ids/GameIds.cs)
@@ -248,7 +274,7 @@ namespace TpmCoop
     [HarmonyPatch(typeof(BuildLogic), nameof(BuildLogic.OnLevelLoad))]
     static class Build_LevelLoad
     {
-        static void Postfix() { BuildNet.ResetIds(); Decor.ResetCache(); Items.InRoomOp = 0; Decor.Depth = 0; }
+        static void Postfix() { BuildNet.NewLevel("level load"); BuildNet.ResetIds(); Decor.ResetCache(); Items.InRoomOp = 0; Decor.Depth = 0; }
     }
 
     /// <summary>Runs <see cref="BuildNet.Later"/> work once per frame (a second postfix on the same per-frame method the

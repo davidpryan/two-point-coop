@@ -47,6 +47,9 @@ namespace TpmCoop
         internal static void Fire(GameEvents.IDelayedGameEvent ev)
         {
             if (ev == null) return;
+            // Batch 26b: a held event (hire waiting for the host's counter, expedition completion) whose level is being torn down or
+            // reloaded must not reach its listeners: they would act on objects of that level.
+            if (!Sys.LevelUp) { CoopPlugin.Say("[coop] event stash: not in a level; a held event was dropped"); Drop(ev); return; }
             try { ev.Raise(); }
             catch (Exception ex) { CoopPlugin.Error("event stash raise", ex); }
             finally { try { ev.Recycle(); } catch (Exception) { } }

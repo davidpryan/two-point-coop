@@ -69,6 +69,7 @@ namespace TpmCoop.Testing
         static readonly Dictionary<string, int> _tags = new Dictionary<string, int>();
         static string _batch;
         static int _batchPass, _batchFail, _batchSkip;
+        static double _batchStart;
         public static string Role = "solo", Name = "";
 
         public static bool Running { get { return _begun && !_finished; } }
@@ -205,7 +206,7 @@ namespace TpmCoop.Testing
         }
 
         /// <summary>"hold [for=SECONDS]": keeps the game open and runs queued scenario text, so one launch serves many test batches
-        /// (scenario edits need no relaunch; a new DLL still does). Every 2 s it takes the oldest BepInEx\scenarios\queue\*.txt
+        /// (scenario edits need no relaunch; a new DLL still does). Every 0.5 s it takes the oldest BepInEx\scenarios\queue\*.txt
         /// (by name), deletes it, and splices its steps in after this one (include works inside), followed by another hold.
         /// A file whose text is just "quit" ends the run like the quit step. When a batch ends: "QUEUE DONE &lt;file&gt; pass= fail= skip=".
         /// A critical failure skips the rest of that batch only. for= ends the hold (pass) after that long with nothing queued.
@@ -216,13 +217,14 @@ namespace TpmCoop.Testing
             {
                 if (_batch != null)
                 {
-                    Out("QUEUE DONE " + _batch + " pass=" + (_pass - _batchPass) + " fail=" + (_fail - _batchFail) + " skip=" + (_skip - _batchSkip));
+                    Out("QUEUE DONE " + _batch + " pass=" + (_pass - _batchPass) + " fail=" + (_fail - _batchFail) + " skip=" + (_skip - _batchSkip)
+                        + " took=" + (Now - _batchStart).ToString("0.0", CultureInfo.InvariantCulture) + "s");
                     _batch = null; _abort = false;
                 }
                 Out("HOLD waiting for " + QueueDir + "\\*.txt (pass=" + _pass + " fail=" + _fail + " skip=" + _skip + ")");
                 c.State["poll"] = -10.0;
             }
-            double every = 2;
+            double every = 0.5;   // was 2 s: a queued batch starts sooner (one directory listing, cheap)
             if (c.Elapsed - c.Get<double>("poll", -10) < every) return StepResult.Pending;
             c.State["poll"] = c.Elapsed;
             string file = null;
@@ -253,7 +255,7 @@ namespace TpmCoop.Testing
             foreach (var kv in c.Line.Opts) again.Opts[kv.Key] = kv.Value;
             lines.Add(again);
             _steps.InsertRange(_index + 1, lines);
-            _batch = name; _batchPass = _pass; _batchFail = _fail; _batchSkip = _skip;
+            _batch = name; _batchPass = _pass; _batchFail = _fail; _batchSkip = _skip; _batchStart = Now;
             Out("QUEUE START " + name + ", " + (lines.Count - 1) + " steps");
             return StepResult.Pass("queued " + name);
         }

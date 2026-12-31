@@ -207,6 +207,15 @@ function Read-SharedLines([string] $Path) {
     } catch { return ,@() }
 }
 
+# The last line of a log that matches $Pattern (case-sensitive), or $null.
+function Get-Last([string] $Log, [string] $Pattern) {
+    # Read-SharedLines returns its array as ONE object (return ,@(...)): assign it first, never pipe or @() it directly
+    $all = Read-SharedLines $Log
+    $l = @($all | Where-Object { $_ -cmatch $Pattern })
+    if ($l.Count -eq 0) { return $null }
+    return $l[$l.Count - 1]
+}
+
 # Bytes of a file another process may still hold open.
 function Read-SharedBytes([string] $Path) {
     $fs = New-Object System.IO.FileStream($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, ([System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete))
