@@ -43,24 +43,17 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
 - Scenarios: `museum/tests/scenarios/*.txt`; step table in `AUTOTEST.md`. One boot per run: `coop-suite` and `coop-systems` include the others; `tools/pick-scenarios.sh --game museum` (map `museum/tools/scenario-map.txt`) orders affected first, soak last; `museum\scripts\run-scenarios.ps1 -Changed` runs the list and stops at the first failure (not yet run on the PC); long waits run at speed 3.
 
 ## Status (update after each PC run)
-- Runs on PC: loader, two copies, late patching, co-op window, hands-free bot through the sandbox menu. A museum loads and
-  runs with only part of the hooks (bisect run 4). The load crash (native, exit -36863) is in one of 17 patch classes:
-  Staff_TrainB, Staff_TrainCancel, Staff_ZoneDestroyedScope, Staff_ZoneHireScope, Sys_AddObjective, Sys_Adopt*, Sys_EventStart/Stop,
-  Sys_Inspection, Sys_LevelLoad, Sys_PermanentInspection, Sys_TickPump, Sys_TourBreak, Sys_TourDown (list in `AUTOTEST.md`).
-  Next: halve those 17 (keep the base 6 on), then smoke-solo with the culprit fixed, then coop-two. Run notes: `AUTOTEST.md`.
-- Crash 1 = Sys_AddObjective (ref Nullable param), confirmed. Hooks on methods with Il2CppSystem.Nullable params are refused
-  at run time (PatchGuard) and flagged NULLABLE by patchcheck. If a load still crashes: bisect with -Skip halves.
-- Crash 2 = Eco_CampaignRoomScope (16-byte stub). Crash 3: the host dies about a minute after it starts hosting (no client
-  needed?): reproduce with `run-autotest -Names A -AsHost -Scenario host-idle -Trace`.
-- Round 5: solo and host-idle pass with all hooks; coop-two host dies at its first QuickSave when the client copy starts.
-  Next: host-idle (focus loss + quicksave), then coop-two -NoSteam.
+- Runs on the PC: `museum-all` reaches AUTOTEST DONE on both copies without a crash (run AM2, then run AT: 19 min, A 322/4,
+  B 467/6, 3 resyncs; pass/fail). Latest rounds and open failures: `docs/CONTEXT.md` (Museum lines) and the end of `AUTOTEST.md`.
+- Early load and host crashes are fixed; what they taught: hooks on methods with Il2CppSystem.Nullable params are refused at run
+  time (PatchGuard) and flagged NULLABLE by patchcheck; tiny stubs (16 bytes) can't be hooked. Bisect a new load crash with -Skip halves.
 - The GameTime.Init hook never fired live; `MuseumBridge.Time` now falls back to the level's LevelAnalyticsManager._gameTime.
 - Hooks with small structs by value are suspect: `patchcheck.sh` lists them as STRUCTARG. Gap sweeps: `GAPS.md`.
 - Untested paths ranked by run-break risk (Creative-only maps, applicant pool, expeditions, long-play progress, ...): `GAPS.md` U1-U8.
 - Joins (rounds 9-11): host survives; SaveRepairedLevel only queues an async save (a Task that needs the main thread), so
   the host snapshot is two-step: first request starts the save and answers "retry", the next takes the finished scratch
   file. The game writes it as `coopsnap-host` in its own slot folder (a file outside its save root never got written,
-  round 12); the host deletes it after reading. Next: coop-two to confirm the client loads it.
+  round 12); the host deletes it after reading.
 - Repo practice: small PRs, auto-merge when both CI checks pass, assign davidpryan.
 
 ## Docs

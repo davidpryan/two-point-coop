@@ -144,7 +144,7 @@ namespace TpmCoop
                 var line = raw.Trim();
                 int at = line.IndexOf('=');
                 bool secret = at > 0 && line.Substring(0, at).Trim().Equals("password", StringComparison.OrdinalIgnoreCase);
-                if (secret) { kv["password"] = line.Substring(at + 1).Trim(); continue; }   // a # belongs to the password
+                if (secret) { kv["password"] = CfgText.ReadPassword(line.Substring(at + 1)); continue; }   // "a#b" is a password, " # note" a comment
                 int h = line.IndexOf('#'); if (h >= 0) line = line.Substring(0, h).Trim();
                 if (line.Length == 0 || line[0] == ';') continue;
                 int eq = line.IndexOf('=');

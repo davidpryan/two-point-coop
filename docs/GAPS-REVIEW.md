@@ -515,3 +515,14 @@ Not yet run on the PC. Next run: coop-client-actions, coop-systems, coop-lifecyc
 | S23-G6 | `CurrentMode.ToString()` per staff per entity frame. | Fixed: cached names (`ModeName`). |
 
 Not yet run on the PC. Next run: coop-suite and career-hostfirst (lsmsg "earlier showing" lines, no stuck scripts), coop-lifecycle (host quits from its pause menu: client banner clears), marathon (probe.log size, "BRIDGE ids: released" lines, no new desyncs).
+
+## Review of the Dec 31 merges (PRs 338-356 taken together, independent review)
+
+Both mods build and every cloud test passes; nothing below has run in a game. Fixed:
+- Core: a level change while a client still loaded the level before left the new level unpaused; a removed player's game could start loading the save; requests refused before sending all had id 0 (wrong marker).
+- Hospital: a client replaying a declined challenge no longer ends it itself (the host's `chend` does), so a same-config twin survives; a resignation threat waiting for the host's `rthreat start` starts when the session ends.
+- Museum: no reload for a refused plain staff drop; a client without Build can't sell a perk and lose the money; a host cancel clears the "upgrade asked" mark; the repeat guard compares room plans; the network list's Join honours `allow_other_version`.
+- Both: `password=abc  # note` reads as `abc` again (`CfgText.ReadPassword`).
+- Scripts: `run-scenarios.ps1 -Deploy` deploys to every copy, not only the first scenario's; `rerun-failed.ps1` fails on a missing or unfinished log and on failures it could not queue; Museum's firewall rules cover Private networks only.
+
+Open: Museum's host save is taken earlier than the stream number sent with it (Museum thread has it); a hire dropped outside any room can finish a client's plot under construction early (rare, no desync). `patchcheck.sh` needs the Cpp2IL dummies, which the shared reference folder lacks, so today's Museum hooks were not checked for folded methods in this review.

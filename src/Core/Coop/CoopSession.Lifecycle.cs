@@ -60,6 +60,9 @@ namespace TwoPointCoop.Core.Coop
             _epoch++;
             _occ.Clear();   // S23-G5: occurrence counts belong to a level (informational on clients); the table grew all session
             Say("the host is in a new level (" + (_bridge.LevelId ?? "") + "): sending it to " + _peers.Count(p => p.Active && !p.Dropped) + " client(s)");
+            // players still loading (or waiting for the save of) the level before this one: the new level came up unpaused, and
+            // JoinPauseBegin skips a peer whose pause already counts, so the host played on alone while they loaded
+            if (_peers.Any(p => p.PausedJoin && !p.Dropped)) PauseForJoin();
             foreach (var p in _peers.Where(x => (x.Active || x.SaveWait >= 0) && !x.Dropped).ToList())
             {
                 if (StartLoad(p, false, true, true)) { p.SaveWait = -1; continue; }

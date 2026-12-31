@@ -579,12 +579,14 @@ namespace TwoPointCoop.Core.Coop
             if (!_o.PauseDuringJoin || p.PausedJoin) return;
             bool any = _peers.Any(x => x.PausedJoin);
             p.PausedJoin = true;
-            if (!any)
-            {
-                bool paused = false;
-                try { paused = _bridge.ReadHostState().Paused; } catch (Exception) { }
-                if (!paused) _pausedByJoin = SetPauseInternal(true);
-            }
+            if (!any) PauseForJoin();
+        }
+
+        void PauseForJoin()
+        {
+            bool paused = false;
+            try { paused = _bridge.ReadHostState().Paused; } catch (Exception) { }
+            if (!paused) _pausedByJoin = SetPauseInternal(true);
         }
 
         void JoinPauseEnd(Peer p)

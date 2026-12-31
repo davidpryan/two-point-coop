@@ -697,7 +697,7 @@ namespace TpmCoop.Ui
                     string line = CoopText.NoMarkup(g.Line(CoopPlugin.Version));
                     float th = Math.Max(Row, Skin.HeightOf(line, w - 80));
                     Skin.Text(x + 6, y + 3, w - 80, line);
-                    if (Skin.Button(new Rect(x + w - 62, y, 62, 23), "Join", !g.Full && g.SameVersion(CoopPlugin.Version)))
+                    if (Skin.Button(new Rect(x + w - 62, y, 62, 23), "Join", !g.Full && (g.SameVersion(CoopPlugin.Version) || CoopCfg.Current.AllowOtherVersion)))
                         Later(() =>
                         {
                             _ip.Text = g.Target;

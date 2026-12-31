@@ -747,7 +747,7 @@ namespace TwoPointCoop.Mod
         void Commit()
         {
             Settings.PlayerName = (_nameText ?? "").Trim();
-            Settings.Password = _pwText ?? "";
+            Settings.Password = (_pwText ?? "").Trim();   // as coop.cfg reads it back
             Settings.Port = TypedPort();
             string h, bad; int hp;
             if (AddressParser.TryParse(_ipText, Settings.Port, out h, out hp, out bad)) Settings.HostIp = hp == Settings.Port ? h : ConnectHelp.Join(h, hp);   // only a real address is kept, without what was pasted around it
