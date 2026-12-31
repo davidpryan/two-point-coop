@@ -121,6 +121,23 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass(pw.Length == 0 ? "no password" : "password set");
         }
 
+        /// <summary>slow-key-seconds &lt;s|default&gt; (test only): how long a slow.* digest difference must last before it counts on this
+        /// copy (SessionOptions.SlowKeySeconds, 30 s; read on every compare). coop-career's drift part shortens it so it does not
+        /// sit out the full 30 s, then puts back the default (Sweep 24 S24-T5).</summary>
+        public static StepResult SlowKeySeconds(StepCtx c)
+        {
+            var s = Net.CoopRunner.Session;
+            if (s == null) return StepResult.Skip("no co-op session");
+            string a = c.Line.Arg(0);
+            double v;
+            if (a == "default") v = new TwoPointCoop.Core.Coop.SessionOptions().SlowKeySeconds;
+            else if (!double.TryParse(a, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) || v < 1 || v > 600)
+                return StepResult.Fail("usage: slow-key-seconds <1-600|default>");
+            double was = s.Options.SlowKeySeconds;
+            s.Options.SlowKeySeconds = v;
+            return StepResult.Pass("slow-key threshold " + was.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " -> " + v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s");
+        }
+
         // ---- gameplay systems
 
         /// <summary>send-home [n=0]: Patient.SendHome on the n-th numbered patient that can be sent home (menu, inspector and

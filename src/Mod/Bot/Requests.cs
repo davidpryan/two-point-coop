@@ -29,6 +29,21 @@ namespace TwoPointCoop.Mod.Bot
 
         public static int Mark { get { return _recs.Count; } }
 
+        /// <summary>True when nothing this copy sent or receives is still in flight: always on the host; on a client, it is in step
+        /// (no buffered host steps to replay) and none of its last requests waits for a verdict. Steps.Waiting skips a wait=1 step
+        /// at once only when this holds, so a target that a replay is about to create is still waited for.</summary>
+        public static bool Settled
+        {
+            get
+            {
+                if (!GameBridge.ClientLive) return true;
+                var s = _session;
+                if (s == null || !s.InStep) return false;
+                for (int i = _recs.Count - 1, k = 0; i >= 0 && k < 50; i--, k++) if (_recs[i].State == "pending") return false;
+                return true;
+            }
+        }
+
         /// <summary>The newest request of that kind with Args[arg]==value sent since <paramref name="mark"/>: "none", "pending", "applied" or
         /// "refused" (why = the host's reason). For requests the bridge raises by itself some frames after a step acted (the edit lock).</summary>
         public static string Verdict(int mark, ActionKind kind, string arg, string value, out string why)
