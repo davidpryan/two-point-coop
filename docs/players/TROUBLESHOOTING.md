@@ -16,7 +16,9 @@ Logs: Hospital `<game folder>\Mods\TwoPointCoop\probe.log`; Museum `<game folder
 
 ### "Could not connect", or the join times out
 
-Work through these in order:
+In Hospital the message itself says what is likely wrong for the address you used, and what to do next. "Nobody is hosting there now" means the computer answered but no game is open on that port; "there was no answer" means nothing came back at all (wrong address, firewall, router). The game keeps trying until you press **Leave**.
+
+If that does not solve it, work through these in order:
 
 1. **Is the host hosting?** The host's co-op window must show it is hosting and waiting for players. Hosting from the main menu starts only once a level is loaded.
 2. **Right address?** On a LAN use the host's `192.168.x.x` address (`ipconfig`), not `127.0.0.1` (that is your own computer). Over Tailscale use the host's `100.x.y.z` address. With port forwarding use the host's public IP.
@@ -32,7 +34,15 @@ Work through these in order:
 5. **Over the internet without a VPN:** look at the line under "Status" in the host's co-op window (Hospital): it says whether the router opened the port by itself and which address to use. Otherwise the host's router must forward TCP 7777 (or 7787) to the host's computer, and the host's internet provider must give a public address. If the router's WAN address differs from what "what is my IP" shows, or starts with `100.64`–`100.127`, you are behind CGNAT and forwarding cannot work: use Tailscale or ZeroTier instead.
 6. **Test the port** from the joining computer in PowerShell: `Test-NetConnection <host address> -Port 7777`. `TcpTestSucceeded : True` means the network is fine and the problem is in the game; `False` means firewall, address or forwarding.
 
-### The host cannot host (a listen error in the window or the log)
+### The host is not under "Games on your network" (Hospital)
+
+- The host must have a hospital open and be hosting, on the same network or VPN, with the same port. Press **Refresh**.
+- Windows Firewall on the host may allow only TCP: allow the game itself (step 4 above), or add UDP 7777.
+- Guest wifi, some mesh routers and most VPNs do not pass such searches on. Over Tailscale or ZeroTier a host appears only after you have joined them once by address.
+- The mod versions differ: the game is listed but **Join** is grey, and the line shows both versions.
+- Joining by address works in all these cases.
+
+### The host cannot host ("Port 7777 cannot be opened", or a listen error in the window or the log)
 
 Usually something else already uses the port, often a second copy of the game or another co-op tool. Close it, or set another `port=` in `coop.cfg` on every computer.
 
@@ -46,7 +56,7 @@ The host's checks turn a player away with a message that lists everything to cha
 
 ### Version mismatch: "the host runs co-op mod X, you run Y"
 
-Everyone installs the same zip as the host (`TwoPointCoop-X-Windows.zip` or `TwoPointMuseumCoop-X-Windows.zip`), restarts the game, and joins again. "Cannot talk to it ... protocol" means the versions are too far apart to even talk: same fix. Museum hosts can let another version in with `allow_other_version=1` in `coop.cfg`, but expect things to go out of step.
+Everyone installs the same zip as the host (`TwoPointCoop-X-Windows.zip` or `TwoPointMuseumCoop-X-Windows.zip`), double-clicks its installer, restarts the game, and joins again. "Cannot talk to it ... protocol" means the versions are too far apart to even talk: same fix. Museum hosts can let another version in with `allow_other_version=1` in `coop.cfg`, but expect things to go out of step.
 
 ### "the game: the host has release X, player 2 Y"
 
@@ -67,13 +77,21 @@ The host lets at most 6 new players join a minute. Your game tries again by itse
 
 ### "the game is full"
 
-At most 4 players including the host (Museum: `max_players=` on the host). Someone has to leave first.
+At most 4 players including the host (Museum: **Most players** under **Settings** on the host). Someone has to leave first.
 
 ### "The host is not in a hospital yet" / "The host is changing level"
 
 The host must have a level loaded before anyone can join, and joins wait while the host changes level. Try again in a moment.
 
 ## Problems in game
+
+### The installer
+
+- **"This file was opened from inside the zip"**: right-click the downloaded zip, choose Extract All, and start the installer from the new folder.
+- **"Another mod loader is already in this game folder"**: `winhttp.dll` or `doorstop_config.ini` there belongs to something else. The installer never replaces it. Remove the other loader the way it was installed, then try again.
+- **"... was not found through Steam"**: in Steam, right-click the game > Manage > Browse local files, and drag the game's `.exe` from there into the installer's window.
+- **"Could not write"**: close the game, check antivirus software, and try again. If the game is in a protected folder, right-click the installer and choose **Run as administrator**.
+- **"Windows did not let this program finish"**: scripts are turned off on this computer (common on work and school computers). Use the by-hand steps for [Hospital](../PLAYING.md#by-hand) or [Museum](MUSEUM.md#by-hand).
 
 ### Hospital: the mod says "REFUSED: game ... is not a tested version"
 
@@ -82,7 +100,7 @@ The mod is tested on game version 1.30.0 and does not start on others, to protec
 ### Hospital: the mod does not show up in Unity Mod Manager
 
 - Check the folder: `<game folder>\Mods\TwoPointCoop\Info.json` and `TwoPointCoop.dll`. A zip unpacked one level too deep (`Mods\TwoPointCoop\TwoPointCoop\...`) is not found.
-- After a game update, open `UnityModManager.exe` and press Install again for Two Point Hospital.
+- After a game update, or if antivirus software removed `winhttp.dll`, run **Install Two Point Co-op** again: it puts back what is missing.
 
 ### Museum: the game stops loading, or no Co-op button
 
@@ -106,7 +124,7 @@ Press "Report a desync" in the co-op window (any player). Every copy writes a fo
 ### Lag or slow joining
 
 - Pings over about 150 ms make requests feel slow; a VPN with a direct connection (Tailscale shows "direct" rather than "relay") helps.
-- The host's whole save is sent at join. Large hospitals or museums on slow uploads take a while (numbers in [HOSTING.md](HOSTING.md#what-your-internet-line-can-handle)); the wait limit counts only once the download has finished, so raise `load_timeout=` on the host only if a slow computer is dropped while loading the save itself.
+- The host's whole save is sent at join. Large hospitals or museums on slow uploads take a while (numbers in [HOSTING.md](HOSTING.md#what-your-internet-line-can-handle)); the wait limit counts only once the download has finished, so raise **Wait for a slow loader** (co-op window, **Settings**) on the host only if a slow computer is dropped while loading the save itself.
 - A player whose link dies without notice (router reboot, sleep) is dropped after 30 s of silence and reconnects by itself.
 
 ### Visitors or staff walk differently on each screen (Museum)

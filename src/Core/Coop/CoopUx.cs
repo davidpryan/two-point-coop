@@ -77,8 +77,22 @@ namespace TwoPointCoop.Core.Coop
         public static string Deny(ActionKind k, int mask)
         {
             PermCategory need = CategoryOf(k);
-            if (need == PermCategory.None || (mask & (int)need) == (int)need) return null;
-            return "the host has not allowed you to " + Describe(need);
+            return need == PermCategory.None || Has(mask, need) ? null : NotAllowed + Describe(need);
+        }
+
+        /// <summary>How every permission refusal starts.</summary>
+        public const string NotAllowed = "the host has not allowed you to ";
+
+        /// <summary>As above for one action, with a game's own categories and words (SessionOptions; null = the standard ones). A category
+        /// rule that fails counts as "needs everything": it must not open a door the host closed.</summary>
+        public static string Deny(PlayerAction a, int mask, Func<PlayerAction, PermCategory> categoryOf, Func<PermCategory, string> describe)
+        {
+            PermCategory need;
+            try { need = categoryOf == null ? CategoryOf(a.Kind) : categoryOf(a); } catch (Exception) { need = PermCategory.All; }
+            if (need == PermCategory.None || Has(mask, need)) return null;
+            string words = null;
+            if (describe != null) { try { words = describe(need); } catch (Exception) { } }
+            return NotAllowed + (words ?? Describe(need));
         }
 
         public static bool Has(int mask, PermCategory c) { return (mask & (int)c) == (int)c; }
@@ -113,6 +127,7 @@ namespace TwoPointCoop.Core.Coop
         public void Toggle(string key, PermCategory c) { Set(key, Permissions.With(Get(key), c, !Permissions.Has(Get(key), c))); }
         /// <summary>Null = allowed; otherwise the refusal text.</summary>
         public string Check(string key, ActionKind k) { return Permissions.Deny(k, Get(key)); }
+        public string Check(string key, PlayerAction a, SessionOptions o) { return Permissions.Deny(a, Get(key), o == null ? null : o.CategoryOf, o == null ? null : o.DescribeCategory); }
     }
 
     /// <summary>Text chat helpers: cleaning, rate limit, a bounded log. The host relays; nothing here knows the network.</summary>
@@ -308,7 +323,7 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>"Ward" -> "a Ward", "Item" starting with a vowel -> "an ...". Empty noun = the default text.</summary>
-        static string Art(string noun, string dflt)
+        internal static string Art(string noun, string dflt)
         {
             if (string.IsNullOrEmpty(noun)) return dflt;
             if (noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase)) return noun;   // "Toilets", "Wards": plural, no article
@@ -349,7 +364,7 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>"the Ward"; plural names ("Toilets") get no article, a name already starting with "the" is left alone.</summary>
-        static string The(string noun)
+        internal static string The(string noun)
         {
             if (string.IsNullOrEmpty(noun) || noun.StartsWith("the ", StringComparison.OrdinalIgnoreCase)) return noun;
             return noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase) ? noun : "the " + noun;
@@ -547,7 +562,7 @@ namespace TwoPointCoop.Core.Coop
         }
     }
 
-    public sealed class PingMark { public int From; public string Name = ""; public float X, Y, Z; public double Born; }
+    public sealed class PingMark { public int From; public string Name = ""; /* what its marker says, no markup */ public string Label = ""; public float X, Y, Z; public double Born; }
 
     /// <summary>Live ping markers: one per player (a new ping replaces that player's old one), gone after <see cref="Life"/> seconds.</summary>
     public sealed class PingBoard
@@ -566,8 +581,10 @@ namespace TwoPointCoop.Core.Coop
         public void Add(int from, string name, float x, float y, float z, double now)
         {
             _marks.RemoveAll(m => m.From == from);
-            _marks.Add(new PingMark { From = from, Name = name ?? "", X = x, Y = y, Z = z, Born = now });
+            _marks.Add(new PingMark { From = from, Name = name ?? "", Label = CoopText.NoMarkup(name) + ": ping", X = x, Y = y, Z = z, Born = now });
         }
+        /// <summary>Markers kept (some may have expired since): 0 = nothing to draw.</summary>
+        public int Count { get { return _marks.Count; } }
         /// <summary>The markers still alive at <paramref name="now"/> (expired ones are dropped).</summary>
         public List<PingMark> Active(double now)
         {

@@ -84,7 +84,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (pw.Length > 0) Settings.Password = pw == "none" ? "" : pw;
                 c.State["mark"] = MessageLog.Seq;
                 string err;
-                if (!Settings.Ctl.TryJoin(LinkKind.Tcp, Settings.HostIp + ":" + Settings.Port, Settings.Port, out err)) return wantRefusal ? StepResult.Pass("join refused at once: " + err) : StepResult.Fail("join refused: " + err);
+                if (!Settings.Ctl.TryJoin(LinkKind.Tcp, Settings.HostIp, Settings.Port, out err)) return wantRefusal ? StepResult.Pass("join refused at once: " + err) : StepResult.Fail("join refused: " + err);
                 if (!wantRefusal) return StepResult.Pass("joining " + Settings.HostIp + ":" + Settings.Port);
                 return StepResult.Pending;
             }

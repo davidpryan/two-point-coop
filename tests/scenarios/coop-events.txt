@@ -148,7 +148,9 @@ barrier letters timeout=600
 [host] wait-seconds 2
 barrier seeded timeout=300
 [client] patient-order diag choice=2 wait=30 timeout=60 critical=0
-[client] patient-order queue wait=60 timeout=90 critical=0
+# a queue needs patients: after the challenge section the young hospital can be empty for a minute (PC run 260: the failed
+# special-patient wave had just left; the next arrivals, a horde wave, came at 58 s), so this one waits longer
+[client] patient-order queue wait=150 timeout=180 critical=0
 # a second GP's office: the client moves a queued patient to its queue (PatientOrder requeue, a drag onto another room's queue)
 [host] build-room GPOffice auto 5 5 critical=0
 [host] wait-seconds 20

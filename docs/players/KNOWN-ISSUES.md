@@ -39,6 +39,9 @@ changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not list
 - Career progress (adoption offers, kudosh unlocks, outfits, world map, sticker book) stays per player; in the host's
   museum the host's career counts.
 - A joining player needs a career save on their own copy.
+- The new co-op window (chat, permissions, pings, other players' pointers) has not been used in the real game yet. If a
+  button or text box does not react, the F8 keys still host, join and leave; please send your log.
+- A click on the co-op window should no longer reach the museum behind it, but this has not been tried in the real game yet. If it does, close the window (F8) before you build.
 - First start with BepInEx takes several minutes.
 
 ## Two Point Campus (not released)

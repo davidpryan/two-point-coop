@@ -84,7 +84,7 @@ static class SecurityTest
             {
                 // a well-formed game message with hostile values
                 var vals = new Dictionary<string, string>();
-                string[] keys = { "rid", "k", "seq", "ld", "x", "y", "z", "t", "r", "hd", "a", "a.id", "a.room", "kind", "n", "blob", "p" };
+                string[] keys = { "rid", "k", "seq", "ld", "x", "y", "z", "t", "r", "hd", "do", "a", "a.id", "a.room", "kind", "n", "blob", "p" };
                 string[] nasty = { "", "-1", "99999999999999999999", "NaN", "Infinity", "-Infinity", "1e308", new string('A', 20000), "\0\u0001<b>", "9223372036854775807", "-2147483649", "0x10" };
                 for (int i = 0; i < r.Next(1, 8); i++) vals[keys[r.Next(keys.Length)]] = nasty[r.Next(nasty.Length)];
                 if (r.Next(2) == 0) vals["kind"] = r.Next(4) == 0 ? r.Next(-5, 500).ToString() : ((ActionKind)r.Next(0, 80)).ToString();

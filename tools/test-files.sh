@@ -5,6 +5,7 @@
 #   tools/test-files.sh             the files that go into test.exe
 #   tools/test-files.sh --excluded  the files left out on purpose, each with its reason
 #
+# museum/src/OpTable.cs (which permission each Museum action needs) is game-free and is in the list.
 # src/Mod/ (the game's side) is never in it. SteamTransport.cs is in the list: it is wrapped in #if !NOSTEAM and
 # the tests build with -d:NOSTEAM, so it compiles to nothing.
 set -euo pipefail
@@ -19,7 +20,7 @@ if [ "${1:-}" = "--excluded" ]; then
 fi
 skip() { local e; for e in "${EXCLUDED[@]}"; do [ "${e%%|*}" = "$1" ] && return 0; done; return 1; }
 {
-  for f in src/Core/*.cs src/Core/Net/*.cs src/Core/Coop/*.cs tests/*.cs; do
+  for f in src/Core/*.cs src/Core/Net/*.cs src/Core/Coop/*.cs museum/src/OpTable.cs tests/*.cs; do
     [ -f "$f" ] || continue
     skip "$f" || echo "$f"
   done

@@ -96,6 +96,17 @@ static class CoopSessionTest
         c = w.AddClient("NoDlc", "", g => g.Dlc = new List<string> { "base" });
         w.Run(2);
         Check(c.RejectedWith != null && c.RejectedWith.Contains("pharma"), "missing DLC is refused and named: " + Trunc(c.RejectedWith));
+        foreach (bool may in new[] { false, true })
+        {
+            w = new SimWorld("none", 3, 0, o => o.JoinerMayHaveMoreDlc = may);
+            c = w.AddClient("More", "", g => g.Dlc = new List<string> { "base", "pharma", "extra" });
+            w.Run(3);
+            Check((c.RejectedWith == null) == may, "a pack only the joiner has: " + may + " " + Trunc(c.RejectedWith));
+        }
+        w = new SimWorld("none", 3, 0, o => o.JoinerMayHaveMoreDlc = true);
+        c = w.AddClient("Less", "", g => g.Dlc = new List<string> { "base", "extra" });
+        w.Run(2);
+        Check(c.RejectedWith != null && c.RejectedWith.Contains("pharma") && !c.RejectedWith.Contains("extra"), "only the missing pack is named: " + Trunc(c.RejectedWith));
         w = new SimWorld("none", 3);
         c = w.AddClient("Dirty", "", g => g.Dlc = new List<string> { "pharma", "", "base", "pharma", "base" });
         w.RunUntil(() => w.Active(c), 10);

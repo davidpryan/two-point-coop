@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core.Coop
         sealed class Peer
         {
             public int Conn, Index;
-            public string Name = "", Key = "", Run = "";
+            public string Name = "", Key = "", Run = "", Verified = "", Claimed = "", Install = "";   // Verified: the account the network vouches for (Steam); Claimed: the key its Hello sent
             public bool Loading, Active, Dropped, PausedJoin;
             public double LoadStart, LastLoad = -1000;
             public double LastHeard;   // host clock when anything last came from this peer (SilenceSeconds)
@@ -23,13 +23,15 @@ namespace TwoPointCoop.Core.Coop
             public readonly Dictionary<long, string> Answers = new Dictionary<long, string>();   // request id -> refusal (null = taken)
             public readonly Queue<long> AnswerOrder = new Queue<long>();
             public int Mismatch; public long LoadNo;   // LoadNo: which save this peer was last sent; a Ready for an older one is stale
-            public float CurX, CurY, CurZ; public string Held = "";
+            public float CurX, CurY, CurZ; public string Held = "", Doing = ""; public long EditRoom;
             public int RttMs = -1;
             public long EchoT = -1; public double EchoAt;   // client timestamp (ms) from its last cursor message, and when it arrived (host clock)
             public long LevelGen; public long MetaVer = -1;   // lifecycle: which level generation its save came from; the last metagame version sent
             // Inflate: the joiner said it can unpack a deflated save (Hello join facts "z=1"). SentPacked: the save on its way is deflated.
             // NoPack: a deflated save came back broken once, so this peer gets whole saves from now on (no resync loop).
             public bool Inflate, SentPacked, NoPack;
+            // BrokenSaves: saves in a row it said came broken (a Resync while loading); over MaxBrokenSaves it is dropped (S21-F3)
+            public int BrokenSaves;
             // SaveWait: host clock since this peer waits for a save of the host's new level that the game could not give at once
             // (-1: not waiting); it is neither Active nor Loading meanwhile and still sees the host as away. SaveRetryAt: next ask.
             public double SaveWait = -1, SaveRetryAt;
@@ -50,6 +52,10 @@ namespace TwoPointCoop.Core.Coop
         bool _pausedByJoin;
         readonly Dictionary<string, double> _droppedAt = new Dictionary<string, double>(StringComparer.Ordinal);   // player key -> when its slot's player left
         const int AnswerCache = 2048;
+        /// <summary>Saves in a row a loading player may report broken (each is sent again at once, outside the resync limit): a real
+        /// player needs one (a deflated save it could not unpack, then a whole one). More is a broken or hostile client making the host
+        /// save its game over and over (Sweep 21 S21-F3).</summary>
+        const int MaxBrokenSaves = 3;
         /// <summary>Steady-state traffic (host state, player list, digests, entity frames) is not sent to a client whose link has this much waiting: the next one supersedes it.</summary>
         const long CongestedBytes = 128 * 1024;
 
@@ -81,8 +87,8 @@ namespace TwoPointCoop.Core.Coop
                 }
                 var l = new List<PlayerInfo>();
                 var me = LocalCursorSafe();
-                l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0, Held = me != null ? HeldText.Clean(me.Held) : "" });
-                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, PingMs = p.RttMs, Loading = p.Loading, Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
+                l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0, Held = me != null ? HeldText.Clean(me.Held) : "", Doing = me != null ? PresenceText.Clean(me.Doing) : "", EditRoom = EditRoomOf(0, me != null ? me.EditRoom : 0) });
+                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, Doing = p.Doing, EditRoom = EditRoomOf(p.Index, p.EditRoom), PingMs = p.RttMs, Loading = p.Loading, LoadPercent = LoadPercentOf(p.Index), Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
                 return l;
             }
         }
@@ -161,12 +167,12 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Messages a connection may send before a valid Hello.</summary>
         public const int MaxBeforeHello = 12;
 
-        sealed class Waiting { public double Since; public string Challenge; public int Count; }
+        sealed class Waiting { public double Since; public string Challenge, Verified = ""; public int Count; }
         readonly Dictionary<int, Waiting> _waiting = new Dictionary<int, Waiting>();
         readonly Dictionary<string, Queue<double>> _joinsBy = new Dictionary<string, Queue<double>>(StringComparer.Ordinal);
         readonly AuthFailures _authFail = new AuthFailures();
 
-        void HostConnected(int conn)
+        void HostConnected(int conn, string verified)
         {
             if (_waiting.Count >= MaxWaitingConnections)
             {
@@ -174,7 +180,7 @@ namespace TwoPointCoop.Core.Coop
                 try { _t.Disconnect(conn); } catch (Exception) { }
                 return;
             }
-            var wt = new Waiting { Since = _now };
+            var wt = new Waiting { Since = _now, Verified = verified ?? "" };
             _waiting[conn] = wt;
             if (!string.IsNullOrEmpty(_o.Password))
             {
@@ -219,7 +225,7 @@ namespace TwoPointCoop.Core.Coop
         void DropPeer(Peer p, string why, bool disconnect)
         {
             if (p.Dropped) return;
-            p.Dropped = true; p.Active = false; p.Loading = false; p.Save = null;
+            p.Dropped = true; p.Active = false; p.Loading = false; p.Save = null; p.Answers.Clear(); p.AnswerOrder.Clear();
             _droppedAt[p.Key] = _now;
             _byConn.Remove(p.Conn);
             _snap.Drop(p.Conn);
@@ -264,7 +270,7 @@ namespace TwoPointCoop.Core.Coop
             p.LastHeard = _now;
             switch (m.Type)
             {
-                case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
+                case MsgType.Bye: { string why = PlayerNames.Clean(m.Text, 120); DropPeer(p, why.Length == 0 ? "left" : why, true); break; }   // its text goes into the log: one line, bounded (S21-F2)
                 case MsgType.Resync:
                     if (m.Text == ManualResyncText) HostManualResync(p);
                     else if (p.Active && !_levelAway)
@@ -277,6 +283,7 @@ namespace TwoPointCoop.Core.Coop
                     else if (p.Loading && LoadDrained(p))
                     {
                         // it got a broken save: send it again (whole, when the broken one was deflated)
+                        if (++p.BrokenSaves > MaxBrokenSaves) { DropPeer(p, "it reported " + p.BrokenSaves + " broken saves in a row (a broken or modded client?)", true); break; }
                         if (p.SentPacked && !p.NoPack) { p.NoPack = true; Say(p.Name + " could not use the deflated save: it gets whole saves from now on"); }
                         StartLoad(p, false, true);
                     }
@@ -299,7 +306,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Ping: HostOnPing(p, v); break;
                 case Wire.Report: HostOnReport(p, v); break;
                 case Wire.Cursor:
-                    p.Held = HeldText.Clean(Wire.Get(v, "hd"));
+                    p.Held = HeldText.Clean(Wire.Get(v, "hd")); p.Doing = PresenceText.Clean(Wire.Get(v, "do")); p.EditRoom = Wire.GetRoom(v, "er");
                     p.CurX = PlayerNames.Coord(Wire.GetFloat(v, "x")); p.CurY = PlayerNames.Coord(Wire.GetFloat(v, "y")); p.CurZ = PlayerNames.Coord(Wire.GetFloat(v, "z"));
                     p.RttMs = (int)Wire.GetLong(v, "r", -1);
                     p.EchoT = Wire.GetLong(v, "t", -1); p.EchoAt = _now;
@@ -331,7 +338,12 @@ namespace TwoPointCoop.Core.Coop
             }
             if (m.ProtocolVersion != Protocol.Version)
             { Reject(conn, "The host refused you: " + Protocol.ProtocolRefusalText(_o.ModVersion, Protocol.Version, m.ModVersion, m.ProtocolVersion)); return; }
-            if (!_bridge.InLevel) { Reject(conn, "The host is not in a hospital yet: try again in a moment.", true); return; }
+            string install; facts.TryGetValue(JoinCheck.InstallKey, out install);
+            if (!InstallId.Valid(install)) install = "";
+            string runId; facts.TryGetValue(JoinCheck.RunKey, out runId);
+            runId = PlayerNames.Clean(runId, 40);
+            if (_removed.Find(PlayerNames.Clean(m.Text), wt.Verified, PlayerNames.Clean(m.PlayerKey, PlayerNames.MaxKeyLength), install, runId) != null) { Reject(conn, RemovedRejoinText); return; }
+            if (!_bridge.InLevel) { Reject(conn, "The host is not in a " + _o.Place + " yet: try again in a moment.", true); return; }
             if (_levelAway) { Reject(conn, "The host is changing level (" + _awayWhy + "): try again in a moment.", true); return; }
             string name = PlayerNames.Clean(m.Text);
             if (name.Length == 0) name = "Player";
@@ -350,16 +362,16 @@ namespace TwoPointCoop.Core.Coop
             }
 
             string os; facts.TryGetValue(JoinCheck.OsKey, out os);
-            var theirs = new JoinFacts { Game = m.GameVersion, Mod = m.ModVersion, Os = os ?? "", Dlcs = m.HasFingerprint ? Wire.CleanDlc(m.Dlcs) : null, Switches = "-" };
-            var mine = new JoinFacts { Game = _bridge.GameVersion, Mod = _o.ModVersion, Os = _o.Os, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc), Switches = "-" };
+            var theirs = new JoinFacts { Game = m.GameVersion, Mod = m.ModVersion, Os = os ?? "", Dlcs = m.HasFingerprint && !facts.ContainsKey(JoinCheck.NoDlcKey) ? Wire.CleanDlc(m.Dlcs) : null, Switches = "-" };
+            var mine = new JoinFacts { Game = _bridge.GameVersion, Mod = _o.ModVersion, Os = _o.Os, Dlcs = _bridge.InstalledDlc == null ? null : Wire.CleanDlc(_bridge.InstalledDlc), Switches = "-" };
+            if (_o.JoinerMayHaveMoreDlc && theirs.Dlcs != null && mine.Dlcs != null) theirs.Dlcs = theirs.Dlcs.Where(mine.Dlcs.Contains).ToList();
             var items = JoinCheck.MustChange(mine, theirs, name, _o.AllowOtherModVersion);
             if (items.Count > 0) { Reject(conn, "The host refused you. " + JoinCheck.JoinerLine(items, false)); return; }
             if (!string.IsNullOrEmpty(m.Area) && m.Area != _bridge.LevelId) Say(name + " is in level '" + m.Area + "'; it will load the host's '" + _bridge.LevelId + "'");
 
             // a returning player (same key) gets the same index; a stale connection of theirs is replaced
-            string run; facts.TryGetValue(JoinCheck.RunKey, out run); run = run ?? "";
+            string run = runId;
             var old = _peers.FirstOrDefault(x => x.Key == key && !x.Dropped);
-            run = PlayerNames.Clean(run, 40);
             if (old != null && string.IsNullOrEmpty(pk) && run != "" && old.Run != "" && run != old.Run)
             {
                 // no player key, so the key is the name: this is someone else with the same name (another computer), not that
@@ -393,7 +405,7 @@ namespace TwoPointCoop.Core.Coop
             }
             if (name == _o.Name || _peers.Any(x => !x.Dropped && x.Name == name)) name = name + " " + (index + 1);   // two of the same name: tell them apart in the player list
             string zf; facts.TryGetValue(Squeeze.FactKey, out zf);
-            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run, Inflate = zf == "1" };
+            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run, Verified = wt.Verified, Claimed = pk, Install = install, Inflate = zf == "1" };
             _peers.Add(p); _byConn[conn] = p;
             Say(name + " joins as player " + index);
             Send(conn, new Message { Type = MsgType.Welcome, PlayerId = index, Text = "welcome" });
@@ -552,7 +564,7 @@ namespace TwoPointCoop.Core.Coop
                 if (!StartLoad(p, false, true, true)) WaitForSave(p);
                 return;
             }
-            p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0; p.InStepAt = _now;
+            p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0; p.InStepAt = _now; p.BrokenSaves = 0;
             Say("player " + p.Index + " (" + p.Name + ") loaded and in step");
             _snap.ForceKey(p.Conn);
             SendHostState(p);
@@ -633,7 +645,7 @@ namespace TwoPointCoop.Core.Coop
         void HostProcessLocal(PlayerAction a)
         {
             string why;
-            if (!_bridge.InLevel) why = "not in a hospital";
+            if (!_bridge.InLevel) why = "not in a " + _o.Place;
             else if (HostApplyAndBroadcast(a, out why)) { RaiseApplied(0, _o.Name, a); PlayerPaused(a); return; }
             var h = ActionRefused; if (h != null) h(a, why);
         }
@@ -653,8 +665,8 @@ namespace TwoPointCoop.Core.Coop
             string cached;
             if (p.Answers.TryGetValue(a.RequestId, out cached)) { SendAnswer(p, v, cached); return; }   // a retry: same answer, nothing applied twice
             string why;
-            if (!_bridge.InLevel) why = "the host is not in a hospital";
-            else if ((why = _perms.Check(p.Key, a.Kind)) != null) Say("refused " + a.Kind + " from player " + p.Index + " (" + p.Name + "): " + why);
+            if (!_bridge.InLevel) why = "the host is not in a " + _o.Place;
+            else if ((why = _perms.Check(p.Key, a, _o)) != null) Say("refused " + a.Kind + " from player " + p.Index + " (" + p.Name + "): " + why);
             else if (HostApplyAndBroadcast(a, out why)) { why = null; RaiseApplied(p.Index, p.Name, a); PlayerPaused(a); }
             if (why != null) { var hr = ClientActionRefused; if (hr != null) hr(a, p.Name, why); }
             p.Answers[a.RequestId] = why; p.AnswerOrder.Enqueue(a.RequestId);
@@ -681,9 +693,21 @@ namespace TwoPointCoop.Core.Coop
             return p == null ? null : new[] { p.CurX, p.CurY, p.CurZ };
         }
 
+        /// <summary>A player who left stays in _peers (its name for the feed, its slot); one who joined after it under the same index makes it
+        /// useless. Without this, players coming and going under new names grew the list (and their answer caches) without end (S21-F4).</summary>
+        void PruneDropped()
+        {
+            if (_peers.Count <= _o.MaxPlayers * 2) return;
+            var keep = new HashSet<Peer>();
+            for (int i = _peers.Count - 1; i >= 0; i--) { var p = _peers[i]; if (!p.Dropped || !keep.Any(k => k.Index == p.Index)) keep.Add(p); }
+            _peers.RemoveAll(p => !keep.Contains(p));
+            foreach (var k in _droppedAt.Keys.Where(k => !_slotOf.ContainsKey(k)).ToList()) _droppedAt.Remove(k);
+        }
+
         void HostTick()
         {
             DoorTick();
+            PruneDropped();
             // the shared snapshot is only for joiners of the same frame; a late-game save is tens of MB, not kept after
             if (_snapBytes != null && _snapAt != _now) { _snapBytes = null; _snapPacked = null; _snapPackTried = false; }
             for (int i = _closeAt.Count - 1; i >= 0; i--)
@@ -905,12 +929,16 @@ namespace TwoPointCoop.Core.Coop
             if (peers.Count == 0) return;
             var list = Players;
             var v = new Dictionary<string, string> { { "n", Wire.S(list.Count) } };
+            if (_pausedByJoin) v["pj"] = "1";
             for (int i = 0; i < list.Count; i++)
             {
                 var pl = list[i];
                 v["i" + i] = Wire.S(pl.Index); v["n" + i] = pl.Name; v["x" + i] = Wire.S(pl.CursorX); v["y" + i] = Wire.S(pl.CursorY); v["z" + i] = Wire.S(pl.CursorZ);
                 if (!string.IsNullOrEmpty(pl.Held)) v["hd" + i] = pl.Held;
+                if (!string.IsNullOrEmpty(pl.Doing)) v["do" + i] = pl.Doing;
+                if (pl.EditRoom > 0) v["er" + i] = Wire.S(pl.EditRoom);
                 v["r" + i] = Wire.S(pl.PingMs); v["l" + i] = pl.Loading ? "1" : "0";
+                if (pl.LoadPercent >= 0) v["lp" + i] = Wire.S(pl.LoadPercent);   // not in the signature below: once a second is enough
                 v["pm" + i] = Wire.S(pl.Perms); v["st" + i] = Wire.S(pl.Status);
                 // echo of the client's own timestamp and how long the host held it, so that client can measure its round trip
                 var pe = _peers.FirstOrDefault(q => q.Index == pl.Index && !q.Dropped);
@@ -918,8 +946,8 @@ namespace TwoPointCoop.Core.Coop
             }
             if (!force)
             {
-                var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(Wire.Get(v, "hd" + i)).Append('|').Append(v["l" + i]).Append(';');
+                var sb = new System.Text.StringBuilder(_pausedByJoin ? "p" : "");
+                for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(Wire.Get(v, "hd" + i)).Append('|').Append(Wire.Get(v, "do" + i)).Append('|').Append(Wire.Get(v, "er" + i)).Append('|').Append(v["l" + i]).Append(';');
                 string sig = sb.ToString();
                 bool same = sig == _playersSig;
                 _playersSig = sig;
@@ -929,6 +957,13 @@ namespace TwoPointCoop.Core.Coop
             var data = Wire.Encode(Wire.Players, v);
             foreach (var p in peers) if (!Congested(p)) _t.Send(p.Conn, data);
             ShowOthers(list, 0);
+        }
+
+        /// <summary>The room a player edits: the game side's edit locks when it keeps them (a client's own word is then not asked), else what the player said.</summary>
+        long EditRoomOf(int player, long said)
+        {
+            if (_o.EditRoomOf == null) return said > 0 ? said : 0;
+            try { return Math.Max(0, _o.EditRoomOf(player)); } catch (Exception) { return 0; }
         }
 
         void ShowOthers(IList<PlayerInfo> all, int me)

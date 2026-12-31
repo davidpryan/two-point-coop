@@ -102,12 +102,72 @@ namespace TwoPointCoop.Mod.Bridge
             string sched = all == null ? null : all.Where(kv => ReferenceEquals(kv.Value, s)).Select(kv => kv.Key).FirstOrDefault();
             string cfg = Defs.Name(Refl.Get(c, "_definition"));
             if (string.IsNullOrEmpty(sched) || cfg == "") { Log.Write("BRIDGE challenge: scheduled " + c.GetType().Name + " not sent (schedule or config has no name)"); return; }
-            Decide("challenge", "sched", new W().S(cfg).S(sched).Bytes(TakeChallengeSeed()).ToArray());
-            Log.Write("BRIDGE challenge: schedule " + sched + " started " + cfg + " (sent)");
+            string tag = ChallengeInstanceTag(c);
+            Decide("challenge", "sched", new W().S(cfg).S(sched).Bytes(TakeChallengeSeed()).S(tag).ToArray());
+            Log.Write("BRIDGE challenge: schedule " + sched + " started " + cfg + (tag.Length > 0 ? " as " + tag : "") + " (sent)");
+        }
+
+        // ---- several live challenges of one config ----------------------------------------------------------------------
+
+        // Every challenge of a config had the key "c<config>". With two live at once (PC run 260, coop-events: four VIP inspections),
+        // the host's end, VIP and answers for one went to whichever the client found first: the client ended the wrong visit, bound
+        // two host VIPs to one visitor (net 198 left behind, "missing=1") and kept one objective more than the host (slow.objectives
+        // 5 vs 4, a resync). A challenge started while another of its config is live is tagged now: UniqueReference (empty for
+        // challenges, saved with the level, never used by the game for them: Challenge.ShouldAddToExpiredObjectivesList is false)
+        // = "coop#<n>", chosen by the host and sent with the challenge decision; ObjKey becomes "c<config>#n<n>".
+
+        const string InstanceRefPrefix = "coop#";
+
+        /// <summary>The instance part of a challenge's key ("n3"), or null for an untagged one.</summary>
+        static string ChallengeInstance(Challenge c)
+        {
+            string r = c == null ? null : c.UniqueReference;
+            return r != null && r.StartsWith(InstanceRefPrefix, StringComparison.Ordinal) && r.Length > InstanceRefPrefix.Length ? "n" + r.Substring(InstanceRefPrefix.Length) : null;
+        }
+
+        /// <summary>Host: tag a challenge that was just created when another live challenge has its config. Returns the tag ("" = none).</summary>
+        internal string ChallengeInstanceTag(Challenge c)
+        {
+            var lsm = Game.Level == null ? null : Game.Level.LevelScriptManager;
+            if (ChallengeInstance(c) != null) return c.UniqueReference;
+            if (c == null || lsm == null || c is ChallengeAmbulanceEmergency) return "";
+            string cfg = Defs.Name(Refl.Get(c, "_definition"));
+            if (cfg == "") return "";
+            bool other = false; int top = Sim.ChallengeSeq;
+            foreach (LevelObjective o in lsm.ActiveObjectives)
+            {
+                var oc = o as Challenge;
+                if (oc == null || ReferenceEquals(oc, c)) continue;
+                string inst = ChallengeInstance(oc); int n;
+                if (inst != null && int.TryParse(inst.Substring(1), out n) && n > top) top = n;   // tags loaded from a save
+                if (oc.State != Objective.ObjectiveState.Finished && Defs.Name(Refl.Get(oc, "_definition")) == cfg) other = true;
+            }
+            if (!other) return "";
+            Sim.ChallengeSeq = top + 1;
+            string tag = InstanceRefPrefix + Inv.S(Sim.ChallengeSeq);
+            SetChallengeInstance(c, tag);
+            return tag;
+        }
+
+        /// <summary>Give a challenge its instance tag (host: just tagged; client: the host's tag from the challenge decision).</summary>
+        internal void SetChallengeInstance(Challenge c, string tag)
+        {
+            if (c == null || string.IsNullOrEmpty(tag) || !tag.StartsWith(InstanceRefPrefix, StringComparison.Ordinal)) return;
+            c.UniqueReference = tag;
+            Sim.ChallengeKeys.Remove(c);   // a key cached before the tag (during its creation) is stale
+            Log.Write("BRIDGE challenge: " + Defs.Name(Refl.Get(c, "_definition")) + " is " + ObjKey(c) + " (another of its config is live)");
+        }
+
+        /// <summary>The challenge ChallengeManager.CreateNewChallenge just added (the last of its active list).</summary>
+        internal static Challenge NewestManagedChallenge()
+        {
+            var cm = Game.Level == null ? null : Game.Level.ChallengeManager;
+            var list = cm == null ? null : Refl.Get(cm, "_activeChallengeList") as List<Challenge>;
+            return list == null || list.Count == 0 ? null : list[list.Count - 1];
         }
 
         /// <summary>Client: create the host's scheduled challenge on the same schedule, with the host's random state.</summary>
-        internal void ApplySchedulePlay(string cfgName, string sched, byte[] seed)
+        internal void ApplySchedulePlay(string cfgName, string sched, byte[] seed, string tag = null)
         {
             var all = Schedules(); ChallengeSchedule s;
             var cfg = Defs.Find<ChallengeConfig>(cfgName);
@@ -119,6 +179,7 @@ namespace TwoPointCoop.Mod.Bridge
             try { c = cfg.CreateChallenge(Game.Level); }
             finally { RandSeed.Restore(prev); }
             if (c == null) return;
+            SetChallengeInstance(c, tag);
             Refl.Set(s, "_activeChallenge", c);
             Game.Level.LevelScriptManager.AddObjective(c);
             Log.Write("BRIDGE challenge: schedule " + sched + " started " + cfgName + " (host" + (prev != null ? ", seeded" : "") + ")");

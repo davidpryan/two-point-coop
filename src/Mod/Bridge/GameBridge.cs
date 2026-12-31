@@ -95,13 +95,16 @@ namespace TwoPointCoop.Mod.Bridge
             LocalPlayer = 0;
             DecisionSink = null;
             Nested = 0;
+            EndSessionLeftovers(was, why);
             ResetLevelState("session ended: " + why);
+            // nothing keeps the old level alive while this player goes on alone (sweep 21, S21-L4)
+            Ids.NewEpoch(null); _numberedLevel = null; _lsmsgLevel = null; ClockLead = 0;
             if (HostFrozen)
             {
                 HostFrozen = false;
                 try { var gt = Game.GameTime; if (gt != null) Refl.Call(gt, "UpdateTimeScale"); } catch (Exception) { }
             }
-            try { Overlay.RetainRemoteCursors(new HashSet<int>()); } catch (Exception) { }
+            try { Overlay.RetainRemoteCursors(new HashSet<int>()); Overlay.SetEditing(null, -1); } catch (Exception) { }
             if (was == CoopRole.Client && HostLevelShown && InLevel)
             {
                 ApplyDepth++;
@@ -467,7 +470,7 @@ namespace TwoPointCoop.Mod.Bridge
 
         public CoopPlayerInfo LocalCursor()
         {
-            var p = new CoopPlayerInfo { Index = LocalPlayer, Name = LocalName, Held = HeldLabel.Current() };
+            var p = new CoopPlayerInfo { Index = LocalPlayer, Name = LocalName, Held = HeldLabel.Current(), Doing = LocalActivity.Current };
             try
             {
                 var cm = Game.CursorManager;
@@ -485,9 +488,10 @@ namespace TwoPointCoop.Mod.Bridge
                 {
                     if (p == null || p.Index == LocalPlayer) continue;
                     keep.Add(p.Index);
-                    Overlay.SetRemoteCursor(p.Index, new Vector3(p.CursorX, p.CursorY, p.CursorZ), (string.IsNullOrEmpty(p.Name) ? "player " + p.Index : p.Name) + (string.IsNullOrEmpty(p.Held) ? "" : " [" + p.Held + "]"));
+                    Overlay.SetRemoteCursor(p.Index, new Vector3(p.CursorX, p.CursorY, p.CursorZ), PresenceText.CursorLabel(p), string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name, PresenceText.HasSpot(p));
                 }
             Overlay.RetainRemoteCursors(keep);
+            Overlay.SetEditing(players, LocalPlayer);
         }
     }
 }

@@ -174,6 +174,13 @@ namespace TpmCoop
             _step = s; _phase = phase;
         }
 
+        /// <summary>Trying again cannot help: the session stops instead of reconnecting, and the player reads why.</summary>
+        static void FinishForGood(string why)
+        {
+            TwoPointCoop.Core.Coop.CoopSession.LoadFailure = why; TwoPointCoop.Core.Coop.CoopSession.LoadFailurePermanent = true;
+            Finish(false, why);
+        }
+
         static void Finish(bool ok, string why)
         {
             var d = _done;
@@ -287,7 +294,7 @@ namespace TpmCoop
             if (gm != null && gm.TryCast<GameModeFrontend>() != null)
             {
                 int slot = app.SaveSystem.MostRecentMetagameSaveSlotIndex;
-                if (slot < 0) { Finish(false, "this copy has no career save: start a career once (any slot), then join"); return; }
+                if (slot < 0) { FinishForGood("this copy of the game has no career save. Start a career once (any slot), then join again"); return; }
                 gm.Cast<GameModeFrontend>().OnContinueSaveSlot(slot);
                 _careerSaid = 0; SetStep(Step.StartingCareer, "continuing this copy's career (slot " + (slot + 1) + ") from the main menu");
                 return;
@@ -349,7 +356,7 @@ namespace TpmCoop
         {
             LevelConfig cfg = null;
             try { cfg = lm.GetLevelConfig(new LevelID(_plan.LevelId)); } catch (Exception) { }
-            if (cfg == null) Finish(false, "this copy has no level " + _plan.LevelId + " (" + _plan.LevelName + "); DLC missing?");
+            if (cfg == null) FinishForGood("this copy of the game does not have the host's museum \"" + _plan.LevelName + "\" (level " + _plan.LevelId + "). It probably belongs to a DLC you do not own");
             return cfg;
         }
 

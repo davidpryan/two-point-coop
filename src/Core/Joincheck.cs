@@ -32,6 +32,10 @@ namespace TwoPointCoop.Core
         public const string OsKey = "os", SwitchesKey = "sw";
         /// <summary>Appended by newer clients: SessionOptions.RunId (not a join check; older hosts keep and ignore it).</summary>
         public const string RunKey = "run";
+        /// <summary>Hello join fact: the joiner's random installation id (Coop/RemovedPlayers.cs InstallId).</summary>
+        public const string InstallKey = "inst";
+        /// <summary>Hello join fact: this copy could not read its DLC list, so an empty list means "not known", not "none".</summary>
+        public const string NoDlcKey = "nodlc";
         /// <summary>Most items listed; the rest are counted.</summary>
         public const int MaxItems = 8;
 
@@ -108,7 +112,7 @@ namespace TwoPointCoop.Core
         {
             switch ((os ?? "").Trim().ToLowerInvariant())
             {
-                case "windows": return "unzip TwoPointCoop-" + version + "-Windows.zip over the old one (or run its installer)";
+                case "windows": return "unzip TwoPointCoop-" + version + "-Windows.zip and double-click its installer";
                 // Unzipping installs nothing on a Mac: the installer must run again. No version in the zip name, since the Mac
                 // zip is named after the Hospital mod version and also carries Museum (another version).
                 case "mac": return "unzip the newest TwoPointCoop-...-Mac.zip and open \"Install Two Point Co-op.command\" in it again (unzipping alone installs nothing)";

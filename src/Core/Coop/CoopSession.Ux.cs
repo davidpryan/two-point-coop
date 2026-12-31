@@ -36,7 +36,7 @@ namespace TwoPointCoop.Core.Coop
             if (_role == Role.Host)
             {
                 if (index == 0) return _o.Name;
-                var p = _peers.FirstOrDefault(x => x.Index == index);
+                var p = _peers.LastOrDefault(x => x.Index == index);   // the newest holder of the index, not one who left before it (S21-F4)
                 if (p != null && !string.IsNullOrEmpty(p.Name)) return p.Name;
             }
             else
@@ -78,6 +78,39 @@ namespace TwoPointCoop.Core.Coop
         public bool TogglePermission(int index, PermCategory c)
         {
             return SetPermissions(index, Permissions.With(PermissionsOf(index), c, !Permissions.Has(PermissionsOf(index), c)));
+        }
+
+        // ------------------------------------------------------------ removing a player (host)
+
+        /// <summary>What a removed player reads (a real refusal, so their copy does not try again by itself).</summary>
+        public const string RemovedText = "The host removed you from the game. To join again, ask the host to allow you back.";
+        public const string RemovedRejoinText = "The host removed you from this game earlier. Ask the host to allow you back, then join again.";
+        readonly RemovedPlayers _removed = new RemovedPlayers();
+
+        /// <summary>Host: players removed in this hosting session and not allowed back yet.</summary>
+        public IList<RemovedPlayer> Removed { get { return _removed.All; } }
+
+        /// <summary>Host: removes a connected player (loading or playing). They are told, leave as on a normal leave (edit locks, holds, join
+        /// pause), and cannot join this hosting session again until <see cref="AllowBack"/>. False for the host itself or an unknown player.</summary>
+        public bool RemovePlayer(int index)
+        {
+            if (_role != Role.Host || _disposed || index == 0) return false;
+            var p = _peers.FirstOrDefault(x => x.Index == index && !x.Dropped);
+            if (p == null) return false;
+            _removed.Add(p.Name, p.Verified, p.Claimed, p.Install, p.Run);
+            Send(p.Conn, new Message { Type = MsgType.Reject, Text = RemovedText });
+            _closeAt.Add(new KeyValuePair<int, double>(p.Conn, _now + 2));   // time for the message to leave; nothing more is read from it
+            DropPeer(p, "removed by the host", false);
+            HostChat(-1, "", p.Name + " was removed by the host");
+            return true;
+        }
+
+        /// <summary>Host: a removed player may join again.</summary>
+        public bool AllowBack(int id)
+        {
+            if (_role != Role.Host || !_removed.Allow(id)) return false;
+            Say("removed player #" + id + " may join again");
+            return true;
         }
 
         // ------------------------------------------------------------ chat

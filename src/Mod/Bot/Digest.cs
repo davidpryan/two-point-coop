@@ -118,6 +118,9 @@ namespace TwoPointCoop.Mod.Bot
         /// <summary>True when the key is a bridge digest key (the ordered-stream ones; compared once the client applied the host's number).</summary>
         public static bool IsBridgeKey(string key) { return key.StartsWith("world.", StringComparison.OrdinalIgnoreCase) || key.StartsWith("people.", StringComparison.OrdinalIgnoreCase); }
 
+        /// <summary>True for the value TryGetText gives when a digest threw ("error: X"); never equal to anything.</summary>
+        public static bool IsError(string v) { return v != null && v.StartsWith("error:", StringComparison.Ordinal); }
+
         public static bool TextEquals(string a, string b)
         {
             double x, y;

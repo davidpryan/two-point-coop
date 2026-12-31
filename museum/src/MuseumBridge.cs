@@ -136,8 +136,8 @@ namespace TpmCoop
 
         public string GameVersion { get { return _version; } }
 
-        /// <summary>TODO: read owned DLC (TPS.Core.DLC). Empty means Joincheck compares nothing.</summary>
-        public IList<string> InstalledDlc { get { return new List<string>(); } }
+        /// <summary>The content packs this copy owns ("pack 1"), or null when the game cannot tell (then nothing is compared at a join).</summary>
+        public IList<string> InstalledDlc { get { return Dlc.Installed(); } }
 
         // ---- actions
 
@@ -202,14 +202,17 @@ namespace TpmCoop
 
         public void ApplyHostState(HostState s)
         {
-            if (!InLevel) return;
-            GameIds.ReadHostState(s);
+            if (!InLevel || s == null) return;
+            try { GameIds.ReadHostState(s); } catch (Exception ex) { CoopPlugin.Error("apply host state ids", ex); }
             Applying = true;
             try
             {
                 var fm = FinanceManager.Instance;
                 if (fm != null && fm.Balance != s.Balance) fm.Balance = s.Balance;
-                if (Time.TimeScaleIndex != s.SpeedIndex) Time.TimeScaleIndex = s.SpeedIndex;
+                // a speed index this copy's GameTime does not have (bad packet, other build) is ignored, not written
+                var scales = Time.TimeScales;
+                bool okSpeed = s.SpeedIndex >= 0 && (scales == null || s.SpeedIndex < scales.Length);
+                if (okSpeed && Time.TimeScaleIndex != s.SpeedIndex) Time.TimeScaleIndex = s.SpeedIndex;
                 if (Time.IsPausedByUser != s.Paused) Time.IsPausedByUser = s.Paused;
                 string v;
                 var tp = TicketPriceManager.Instance;
@@ -284,10 +287,16 @@ namespace TpmCoop
 
         public void LoadSnapshot(byte[] save, Action<bool> done) { JoinFlow.Begin(save, done); }
 
-        // ---- cursors (not yet)
+        // ---- cursors (Ui/LocalView.cs reads this copy's, Ui/Overlay.cs draws the others')
 
-        public void ShowCursors(IList<PlayerInfo> players) { }
-        public PlayerInfo LocalCursor() { return new PlayerInfo { Index = LocalPlayer }; }
+        public void ShowCursors(IList<PlayerInfo> players) { Ui.Overlay.Players = players; }
+
+        public PlayerInfo LocalCursor()
+        {
+            var p = new PlayerInfo { Index = LocalPlayer };
+            try { Ui.LocalView.Fill(p); } catch (Exception) { }
+            return p;
+        }
 
         public static int I(string s, int dflt)
         {

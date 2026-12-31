@@ -75,7 +75,9 @@ namespace TpmCoop
         internal static string RefusalToast(PlayerAction a, string reason)
         {
             if (a == null || CoopText.IsSilentRefusal(a, reason)) return null;
-            string t = CoopText.RefusedText(a, reason);
+            string label = null;
+            try { label = OpTable.Label(a); } catch (Exception) { }
+            string t = CoopText.RefusedText(a, reason, label);
             if (IsLocalFirst(a)) t += " (the change stays on your screen only until the next resync)";
             return t;
         }
