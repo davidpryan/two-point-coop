@@ -113,6 +113,7 @@ namespace TpmCoop
             // the second half of a hire the host already allowed: CategoryOf lets the player who holds the applicant finish it
             S("hire.place", "place new staff", null, null);
             S("hire.cancel", "cancel hire", null, null);
+            S("hire.hold", "hire in progress", null, null);   // host only: re-sends a hire in flight after a load (batch 31b)
 
             // money, research, expeditions
             M("price.global", "change prices", "changed ", "prices");

@@ -38,6 +38,7 @@ namespace TpmCoop
         {
             ActionRegistry.OnOp("hire.place", Sys.H(ApplyPlace));
             ActionRegistry.OnOp("hire.cancel", Sys.H(ApplyCancel));
+            ActionRegistry.OnOp("hire.hold", Sys.H(ApplyHold));
         }
 
         internal static void Reset() { _reserved.Clear(); _pending.Clear(); _remoteDrops.Clear(); _hostSal.Clear(); TpmCoop.Actions.HireCursorTrace.Aborted.Clear(); }
@@ -57,10 +58,12 @@ namespace TpmCoop
 
         // ---- reservations: an applicant on some player's cursor cannot be hired by anyone else
 
-        internal static void Reserve(string key, int player)
+        internal static void Reserve(string key, int player) { Reserve(key, player, 0f); }
+
+        static void Reserve(string key, int player, float age)
         {
             if (string.IsNullOrEmpty(key)) return;
-            _reserved[key] = new Res { Player = player, At = Sys.Now };
+            _reserved[key] = new Res { Player = player, At = Sys.Now - age };
         }
 
         internal static void Unreserve(string key) { if (key != null) _reserved.Remove(key); }
@@ -88,13 +91,45 @@ namespace TpmCoop
 
         /// <summary>Host: a player (re)loaded the museum or left, so nothing of theirs is on a cursor any more. Live 2026-12-15 (O1):
         /// a reservation kept for a client that had reloaded counted as a hire in flight on the host only (n.staff host=N+1 for the
-        /// rest of the run) and blocked the host's own hire of that applicant for 180 s.</summary>
+        /// rest of the run) and blocked the host's own hire of that applicant for 180 s.
+        /// Batch 31b (three or more players): PlayerJoined/PlayerLeft fire on the host only, but every client keeps the reservations
+        /// its replayed HireStaff made, so a third copy kept the leaver's for up to 180 s (n.staff one ahead of the host there).
+        /// The host now frees each one everywhere with hire.cancel.</summary>
         internal static void DropPlayer(int player)
         {
             var gone = new List<string>();
             foreach (var kv in _reserved) if (kv.Value.Player == player) gone.Add(kv.Key);
             foreach (var k in gone) _reserved.Remove(k);
             if (gone.Count > 0) { DigestCounts.Invalidate(); CoopPlugin.Say("[coop] hires: dropped " + gone.Count + " reservation(s) of player " + player + " (reloaded or left)"); }
+            if (Runner.IsHost && Sys.Active) foreach (var k in gone) Sys.Op("hire.cancel", "name", k);
+        }
+
+        /// <summary>Host, Session.PlayerJoined (a join or a resync load is complete). Batch 31b: the save a copy loads carries no
+        /// reservations, so a joiner (or a client that reloaded) counted none for the hires other players still had on their
+        /// cursors, and its n.staff read one behind the host's until that drop (with two copies only after a join during the host's
+        /// own hire; with three also another client's). The host re-sends every live reservation, with its age, as hire.hold.</summary>
+        internal static void PlayerJoined(int player)
+        {
+            DropPlayer(player);
+            if (!Runner.IsHost || !Sys.Active) return;
+            InFlight();   // drops expired ones first
+            var live = new List<KeyValuePair<string, Res>>(_reserved);
+            foreach (var kv in live)
+                Sys.Op("hire.hold", "name", kv.Key, "p", Sys.S(kv.Value.Player), "age", Sys.S(Math.Max(0f, Sys.Now - kv.Value.At)));
+            if (live.Count > 0) CoopPlugin.Say("[coop] hires: " + live.Count + " reservation(s) re-sent for player " + player + "'s load");
+        }
+
+        static bool ApplyHold(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (!replay) { refuse = "only the host sends hire holds"; return false; }   // the host's own goes out done (never applied there)
+            int p = Sys.I(a.Get("p"), -1);
+            float age = Sys.F(a.Get("age"));
+            if (p < 0 || age < 0f || age >= ReserveSeconds) return true;   // nothing (left) to hold
+            // the stream is ordered: a hire.place or hire.cancel the host takes later frees it here too
+            Reserve(a.Get("name"), p, age);
+            DigestCounts.Invalidate();
+            return true;
         }
 
         /// <summary>Hires in flight: applicants reserved for some player who has not dropped them yet (expired ones are dropped).

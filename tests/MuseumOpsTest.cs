@@ -82,6 +82,7 @@ static class MuseumOpsTest
         Check(Cat(Act(ActionKind.SetPause)) == PermCategory.Speed && Cat(Act(ActionKind.TakeLoan)) == PermCategory.Finance, "standard kinds as in the other games");
         Check(Cat(Op("hire.place")) == PermCategory.Staff && OpTable.CategoryOf(Op("hire.place"), a => true) == PermCategory.None && OpTable.CategoryOf(Op("hire.cancel"), a => false) == PermCategory.Staff
             && OpTable.CategoryOf(Op("staff.jobs"), a => true) == PermCategory.Staff, "a hire the host allowed can be finished after the switch went off, nothing else can");
+        Check(Cat(Op("hire.hold")) == PermCategory.Staff && OpTable.CategoryOf(Op("hire.hold"), a => true) == PermCategory.Staff, "hire.hold (host only, batch 31b) is classified and never let through as a finishing hire");
         foreach (var c in Permissions.Each) Check(!string.IsNullOrEmpty(OpTable.DescribeCategory(c)), "words for " + c + ": " + OpTable.DescribeCategory(c));
     }
 

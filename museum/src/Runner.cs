@@ -220,7 +220,7 @@ namespace TpmCoop
             s.Closed += r => { if (_closeWhy == null) _closeWhy = r; };
             s.LoadProgress += (got, total) => _progress.Report(got, total, Now);
             _roster.Reset(); _nextRoster = 0;
-            s.PlayerJoined += (i, n) => { CoopPlugin.Say("[coop] player " + i + " joined: " + n); try { HirePlace.DropPlayer(i); } catch (Exception) { } try { ItemRepair.HostSendAfterLoad(); } catch (Exception) { } };
+            s.PlayerJoined += (i, n) => { CoopPlugin.Say("[coop] player " + i + " joined: " + n); try { HirePlace.PlayerJoined(i); } catch (Exception) { } try { ItemRepair.HostSendAfterLoad(); } catch (Exception) { } };
             s.PlayerLeft += (i, n) => { _leftCount++; _lastLeft = n; CoopPlugin.Say("[coop] player " + i + " left: " + n); try { HirePlace.DropPlayer(i); } catch (Exception) { } };
             s.ActionRefused += ClientRequests.OnRefused;   // batch 30c: log, plain-words toast with the game's label (not for silent repeats), staff cleanup, repeat guard
             s.ActionRefused += (a, r) => Ui.Overlay.Refused(s, a, r);   // at the spot
