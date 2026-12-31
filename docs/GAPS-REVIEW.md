@@ -463,3 +463,9 @@ Three unplanned resyncs, all `slow.objectives`, and one bot FAIL.
 
 Next PC run: coop-events (VIP section: no "missing=1" after the second VIP, no slow.objectives desync; look for "is cChallenge_VIP_Inspector#n" lines), random-long on the bad link (look for "resignation threat ... (sent)"/"(host)" pairs and no `slow.objectives` desync; if one recurs, diff the two "diff detail ... objectives" lines).
 
+
+## Sweep 22 (2026-12-31, locale, [IL])
+
+| # | Finding | Status |
+|---|---|---|
+| S22-L1 | `world.roomsettings` appended -1 with the PC's culture; Mono writes U+2212 for the minus in sv, nb, fi and others, so a host and client in different locales never matched and resynced over and over. | Fixed: `Inv.S`. Also staff ranks and the electricity digest (not negative today). |

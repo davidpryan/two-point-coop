@@ -48,7 +48,7 @@ namespace TwoPointCoop.Mod.Bridge
         void DlcDigest(IDictionary<string, string> d)
         {
             var ch = ActiveElectricity(); if (ch == null) return;
-            d["world.electricity"] = ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.Applicants) + "/" + ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.PatientFlow);
+            d["world.electricity"] = Inv.S(ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.Applicants)) + "/" + Inv.S(ch.GetElectricityAllocation(ChallengeElectricity.ElectricityType.PatientFlow));
         }
     }
 

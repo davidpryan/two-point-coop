@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: players on PCs set to some languages (Swedish, Norwegian, Finnish and others) no longer resync over and over once a room is built.
 - Hospital: when a session ends, a player who keeps playing alone no longer has the level's script stuck on a popup they had closed, invisible frozen patients left behind, or the old hospital kept in memory.
 - Hospital: two VIP visits (or other events) of the same kind at once no longer get mixed up on a joined player's copy, where the wrong visit ended, one VIP was left behind and a resync followed. Staff threatening to resign now do so on the host's timing on every copy, instead of each copy picking and starting its own threat (which caused a resync when one copy ran ahead).
 - Hospital: a room the host refused to build no longer stays behind half-made on the host, where it could break later machine fires. A player's staff drop, item placement or hire on a plot still being built on their copy no longer fails and forces a resync. A level popup that shows a second time closes for everyone again when a player closes it. A check muted in one hospital counts again in the next.
