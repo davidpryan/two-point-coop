@@ -7,7 +7,8 @@
 #  3. client-actions and two (after contest, whose expect-no-resync counts from the session start; client-actions leaves a
 #     5000000 balance for what follows),
 #  4. joinedge (builds its own GPOffice/Pharmacy/Bench next to features' rooms; it leaves and rejoins, so it uses [B]),
-#  5. ux (manual resyncs and a desync report; after joinedge, whose expect-no-resync checks follow its own rejoins),
+#  5. ux (manual resyncs and a desync report; after joinedge, whose expect-no-resync checks follow its own rejoins; its body starts
+#     with mark-resyncs, so its expect-no-resync does not count joinedge's two scripted resyncs),
 #  6. lifecycle last (it quicksaves and quickloads, kills the link and rewinds the world to its own save).
 # The suite starts with the largest balance of the three (features' 5000000) so the later bodies can still afford their rooms.
 log coop-suite starting as %role

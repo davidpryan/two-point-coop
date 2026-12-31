@@ -52,6 +52,25 @@ expect-same-digest keys=speed,paused
 barrier sell
 expect-same-digest keys=balance,items,hospital-items
 
+# ---- a room edit that removes a purchased item (request EditRoom; Sweep 25 S25-E1): the client puts a bench in its GP office, deletes
+# it inside a blueprint edit (its local refund is dropped by the balance mirror) and accepts; the host refunds the bench when it applies
+# the edit, so both balances rise by its sell value. Paused, so no wages or upkeep move the balance meanwhile.
+[client] place-item Bench auto in=GPOffice critical=0
+barrier editbench
+[host] pause on
+[host] set-money 2000000
+barrier editpaused
+[client] wait-until balance = 2000000 timeout=60 critical=0
+[client] edit-room GPOffice start mode=blueprint critical=0
+[client] edit-room-delete any critical=0
+[client] edit-room-accept critical=0
+barrier editaccept
+[host] wait-until balance > 2000000 timeout=30 critical=0
+[client] wait-until balance > 2000000 timeout=30 critical=0
+expect-same-digest keys=balance,rooms,items,hospital-items critical=0
+[host] pause off
+barrier editunpaused
+
 # ---- deliberate refusals: the host says no, nothing changes anywhere, the copies stay in step
 # 1. a room on top of the one that exists (the host checks the site)
 [client] build-room GPOffice overlap 5 5 expect=refused
