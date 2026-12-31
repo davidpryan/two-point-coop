@@ -57,6 +57,7 @@ namespace TwoPointCoop.Core.Coop
                 return;
             }
             _awayStream.Clear(); _awayStreamLost = false;   // the new level's snapshot carries the stream number on
+            _backlog.Clear();   // a snapshot captured in the old level must not be topped up with the new level's entries (batch 32b)
             _epoch++;
             _occ.Clear();   // S23-G5: occurrence counts belong to a level (informational on clients); the table grew all session
             Say("the host is in a new level (" + (_bridge.LevelId ?? "") + "): sending it to " + _peers.Count(p => p.Active && !p.Dropped) + " client(s)");
