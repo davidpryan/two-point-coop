@@ -44,7 +44,16 @@ tools/build-core.sh      # bin/TwoPointCoop.Core.dll, with the Steam transport
 NOSTEAM=1 tools/build-core.sh   # without it
 ```
 
-Long randomized sessions (2-4 players over simulated links, no game): `tools/soak.sh [seeds]` runs the `CoopHarden` fuzz (churn, duplicates and reordering, network changes, forced and corrupted resyncs) and `CoopSoak` (`tests/CoopSoakTest.cs`: the host saving and changing level mid-game, clients running their own patient sim under host authority, one player on a much worse link, every player going for the same object in the same tick, drops while loading, and every request ending exactly once) over that many seeds each, and prints each failure with the command that reruns its seed (`COOP_FUZZ_ONLY=<seed>` / `COOP_SOAK_ONLY=<seed>`, the latter with log tails). The normal test run does 12 and 10 seeds.
+Long randomized sessions, no game: `tools/soak.sh [seeds] [first seed]` runs every seeded suite below, split over the cores, and prints each failure with the command that reruns its seed. Each suite has `COOP_<X>_SEEDS`, `_FROM` and (most) `_ONLY`. Use a first seed nobody ran yet (seeds 1-12 run in every test run). A run of 400 takes about 1.5 minutes on 4 cores.
+
+| Suite (`COOP_<X>_`) | What it does to the session |
+|---|---|
+| `SessionStress` (`STRESS`) | Everything at once, with the rules checked on every step: permissions, removing and allowing back, strangers at the door, a password, failed and throwing loads, silent dead links, saves not ready yet (Museum), every resync button, slow digest keys, new levels, menus. "Calm" seeds break nothing and must see no desync at all. Plus a session of `COOP_STRESS_LONG` simulated hours that checks no table grows |
+| `CoopSoak` (`SOAK`), `CoopHarden` (`FUZZ`), `CoopFour` (`FOUR`) | Churn, duplicated and reordered messages, network changes, corrupted copies, level changes, everybody after the same object, edit locks |
+| `TcpChaos` (`TCP`) | Real loopback sockets through a proxy that splits, stalls, cuts, resets, half-closes and silently swallows the byte stream |
+| `P2PSession` (`P2P`), `Internet` (`NET`), `SnapChain` (`SNAP`), `WireFuzz` (`WIRE`) | Pretend Steam; far-away, mobile and slow-upload lines; delta snapshots; hostile bytes |
+
+**What these cannot prove.** The game is a stand-in (`tests/FakeHospital.cs`, about 20 action kinds on dictionaries). They test the shared session: joining, ordering, requests, permissions, resyncs, reconnects. They say nothing about: whether a hook fires or applies the right thing in the real game; state the real digests leave out; save and load of a real level; game crashes, frame times and memory; the window as drawn; real Steam accounts, routers and firewalls. A clean soak means "the session is not the cause", never "the feature works": that still takes a PC run.
 
 The Steam path is tested over a pretend Steam (`tests/FakeSteam.cs`: lobbies with owner hand-over, reliable ordered messages per pair with latency, an upload rate and a send buffer that refuses when full): `tests/P2PSessionTest.cs` runs four-player joins, big saves on the bulk lane, leaving, crashes and rejoins, a slow upload and a randomized run (`COOP_P2P_SEEDS`). `P2PTransport.Host/Join` and `P2PRejoin.Clock` take an optional clock for this. `tests/LeaveTest.cs` checks over loopback TCP that a goodbye survives the transport being disposed right after it.
 

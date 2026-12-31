@@ -36,7 +36,7 @@ static class SessionStressTest
         var sw = Stopwatch.StartNew();
         try
         {
-            RemovedWithRequestWaiting(); LockoutIsForNow(); SlowKeyChain(); SlowKeyWhileAway();
+            RemovedWithRequestWaiting(); LockoutIsForNow(); SlowKeyChain(); SlowKeyWhileAway(); OldLevelLoaded(false); OldLevelLoaded(true);
             double seconds = Env("COOP_STRESS_SECONDS", 100);
             int only = (int)Env("COOP_STRESS_ONLY", 0);
             if (only > 0) { verbose = true; new Play(only, seconds).Go(); }
@@ -117,6 +117,27 @@ static class SessionStressTest
         Check(during == 0 && w.Host.Session.Resyncs == 0, "45 s in a menu do not age a short difference (" + w.Host.Session.Resyncs + " resyncs)");
         w.Host.Game.Slow = "o3"; w.Run(28); int early = w.Host.Session.Resyncs; w.Run(10);
         Check(early == 0 && w.Host.Session.Resyncs == 1, "one that lasts 30 s of play is still resynced (" + early + ", then " + w.Host.Session.Resyncs + ")");
+    }
+
+    /// <summary>A player still loading a level when the host moves to another and then opens and closes a menu: their copy never plays the
+    /// old level, whether the load ends after the menu or while it is open.</summary>
+    static void OldLevelLoaded(bool duringMenu)
+    {
+        var w = new SimWorld("none", 80); var hg = w.Host.Game; var hs = w.Host.Session;
+        hg.SpawnPatients = false; hg.Local(new PlayerAction { Kind = ActionKind.BuildRoom });
+        var c = w.AddClient("Old", "old", g => g.DeferLoads = true);
+        w.RunUntil(() => c.Game.PendingLoad != null, 10);
+        hg.InLevelFlag = false; hs.HostLevelChanging("loading"); w.Run(1);
+        hg.Rooms.Clear(); hg.Rooms[hg.NextId++] = "new"; hg.Level = "hospital-2"; hg.InLevelFlag = true; hs.HostLevelReady(false); w.Run(1);
+        c.Game.DeferLoads = false;
+        hs.HostLevelChanging("menu"); w.Run(1);
+        if (duringMenu) { c.Game.CompleteLoad(); w.Run(1); }
+        hs.HostLevelReady(true);
+        var a = new PlayerAction { Kind = ActionKind.DeleteRoom }; a.Args["id"] = hg.Rooms.Keys.First().ToString(); hg.Local(a);
+        w.Run(1);
+        if (!duringMenu) c.Game.CompleteLoad();
+        bool ok = w.RunUntil(() => w.Active(c) && c.Game.Level == "hospital-2" && w.Differences() == "", 10);
+        Check(ok && c.Session.ReplayFailures == 0, "a player who loaded the level before the host's (" + (duringMenu ? "ready during" : "ready after") + " a menu) goes straight to the new one (" + c.Session.ReplayFailures + " failed replays, " + w.Differences() + ")");
     }
 
     sealed class Player

@@ -42,6 +42,9 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Museum: expedition outcomes left over from an earlier level or a resync no longer carry into the next expedition to the same place.
 
 - Test bot: `place-item racoon-bin` falls back to the plain Bin when no raccoon-attack config names its bins, so coop-events' raccoon steps have bins to raid (PC run 260: "unknown item 'racoon-bin'").
+- All games: a joined player no longer reloads the host's game for no reason after the host was in a menu or on the map for a while, or when following the host's level objectives a few seconds behind on a slow connection.
+- All games: a player still loading when the host starts another level no longer plays the old level for a moment, with the new one's changes applied to it, if the host also opens a menu.
+- All games: when someone types wrong passwords and the host locks the door for a minute, a friend whose connection drops in that minute keeps trying instead of being sent to the menu. A player the host removes no longer keeps "waiting for the host" marks.
 
 ## Hospital 0.14.67
 
