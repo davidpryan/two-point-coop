@@ -273,7 +273,8 @@ static class SecurityTest
         {
             var g = w.AddClient("G" + i, "kG" + i, null, o => o.Password = "guess" + i);
             w.RunUntil(() => g.Session.State == ClientState.Closed, 20);
-            if (g.RejectedWith != null && g.RejectedWith.Contains("too many")) refusedFast++;
+            string why = g.RejectedWith ?? g.ClosedWith;   // refused for now: a friend reconnecting in that minute keeps trying
+            if (why != null && why.Contains("too many")) refusedFast++;
         }
         Check(refusedFast >= 10, "after " + SessionAuth.MaxFailures + " wrong passwords further guesses are turned away for a while (" + refusedFast + " of 20)");
         Check(w.Active(right), "the player already in stays");

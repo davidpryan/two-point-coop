@@ -25,7 +25,8 @@ static class CoopFourTest
             else
             {
                 if (!int.TryParse(Environment.GetEnvironmentVariable("COOP_FOUR_SEEDS"), out n) || n <= 0) n = 12;
-                for (int s = 1; s <= n; s++) Fuzz(s, false);
+                int from = TestSeeds.From("COOP_FOUR_FROM");
+                for (int s = from; s < from + n; s++) Fuzz(s, false);
             }
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }

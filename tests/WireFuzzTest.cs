@@ -32,13 +32,14 @@ static class WireFuzzTest
         {
             var corpus = Corpus();
             Check(corpus.Count > 50, "captured " + corpus.Count + " real messages of both directions as the fuzz corpus");
-            Decoders(corpus, 2101);
-            WireFields(2102);
-            Inflate(2103);
-            HostileMember(2104);
-            ResyncLoop(2105);
-            JoinChurn(2106);
-            ClientFuzz(corpus, 2107);
+            int seedBase = 10 * (TestSeeds.From("COOP_WIRE_FROM") - 1);
+            Decoders(corpus, 2101 + seedBase);
+            WireFields(2102 + seedBase);
+            Inflate(2103 + seedBase);
+            HostileMember(2104 + seedBase);
+            ResyncLoop(2105 + seedBase);
+            JoinChurn(2106 + seedBase);
+            ClientFuzz(corpus, 2107 + seedBase);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "WFUZZ PASSED" : "WFUZZ: " + failed + " FAILED");

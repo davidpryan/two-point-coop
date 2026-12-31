@@ -46,7 +46,7 @@ static class InternetTest
             }
             foreach (string p in new[] { "far-away", "mobile", "slow-upload", "mixed" })
                 if (string.IsNullOrEmpty(only) || only == p)
-                    for (int s = 1; s <= seeds; s++) Play(p, s, !string.IsNullOrEmpty(only));
+                    for (int s = TestSeeds.From("COOP_NET_FROM"), end = s + seeds; s < end; s++) Play(p, s, !string.IsNullOrEmpty(only));
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine((failed == 0 ? "INET PASSED" : "INET: " + failed + " FAILED") + " (" + watch.ElapsedMilliseconds + " ms)");
