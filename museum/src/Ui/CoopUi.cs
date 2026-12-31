@@ -365,7 +365,7 @@ namespace TpmCoop.Ui
         static float ScaleFor(bool window)
         {
             float scale = Math.Max(1f, Math.Min(2.5f, Screen.height / 1080f));
-            return window ? Math.Max(0.6f, Math.Min(scale, Screen.height / (_h + 70f))) : scale;
+            return window ? Math.Max(0.6f, Math.Min(scale, Screen.height / (_h + (_chatOpen ? Y0 + 96f : 70f)))) : scale;   // the chat box and its buttons below it
         }
 
         static void DrawAll(float scale)
@@ -438,7 +438,7 @@ namespace TpmCoop.Ui
                 string text = TextWrap.Break(CoopText.NoMarkup(l.From < 0 ? l.Text : l.Name + ": " + l.Text), 90, out lines);
                 float a = _chatOpen ? 1f : Fade(l.Born, 18);
                 y -= lines * Skin.LineHeight + 2;
-                Skin.Shadow(new Rect(10, y, 680, lines * Skin.LineHeight + 4), text, l.From < 0 ? new Color(Skin.Warn.r, Skin.Warn.g, Skin.Warn.b, a) : Skin.Player(l.From, a));
+                Skin.Shadow(new Rect(10, y, 780, lines * Skin.LineHeight + 4), text, l.From < 0 ? new Color(Skin.Warn.r, Skin.Warn.g, Skin.Warn.b, a) : Skin.Player(l.From, a));
             }
         }
 
