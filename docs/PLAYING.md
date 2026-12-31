@@ -48,12 +48,12 @@ Everything above was checked against Two Point Hospital 1.30.0 and UMM's Doorsto
 
 Press **F8** in game (or click **Co-op** top right on the main menu) to open the co-op window. Type your name first.
 
-- **Host**: load a hospital (a save or a new one) and press **Host this game**. The window shows the phase, who has joined, their ping, and whether they are still loading. Pressing Host at the main menu works too: hosting starts when a hospital is loaded. Give your friends your address and the port.
-- **Join**: at the main menu or in any game, type the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port) and press **Join**. The host's hospital is streamed to you and loaded. "Joined the host's game" means it worked. **Leave** returns you to the main menu.
+- **Host**: load a hospital (a save or a new one) and press **Host this game**. The window shows the phase, who has joined, their ping, and whether they are still loading. Pressing Host at the main menu works too: hosting starts when a hospital is loaded. Friends on your network see your game in their window; to the others, send an address with the **Copy** buttons ("Same network", "VPN address", "Internet").
+- **Join**: at the main menu or in any game, press **Join** beside the host under **Games on your network** or **Joined before**, or give the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port; **Paste** takes the whole line the host sent) and press **Join**. The host's hospital is sent to you, with a bar for how much has arrived and the time left, and loaded. "Joined the host's game" means it worked. **Leave** returns you to the main menu.
 - Default port: **TCP 7777**, the same for everyone (`port=` in `coop.cfg`).
 - The window has more: **Tab** (hold) shows a players overlay, **Enter** or **T** opens chat, **G** drops a ping marker at your cursor (everyone sees it with your name for 5 seconds; the window has a Ping button too; `pingkey=` in `coop.cfg` changes the key, `pingkey=none` turns it off), another player's cursor label shows what they are holding in brackets (a staff member, an item, a room), the host sets per-player permissions (Build, Staff, Money, Speed).
 
-Optional settings: copy `coop.cfg` from the mod folder next to `TPH.exe` (the game folder; the mod reads it there, not from `Mods\`). The window also saves your name, last address and port there.
+Optional settings: copy `coop.cfg` from the mod folder next to `TPH.exe` (the game folder; the mod reads it there, not from `Mods\`). The window also saves your name, last address, port, password and the last 5 hosts there.
 
 ## 4. Network: getting friends to the host
 
@@ -61,7 +61,7 @@ The joining players must reach the host's TCP port (7777 unless changed). Host's
 
 0. **Automatic (UPnP)**: hosting over TCP asks the router to forward the port and shows the public address to give out, or says the line is behind CGNAT / a second router (`upnp=0` in `coop.cfg` turns it off; never during autotests).
 
-1. **Same network (LAN)**: use the host's local address (`ipconfig`, "IPv4 Address", usually `192.168.x.x`).
+1. **Same network (LAN)**: the host is listed under "Games on your network" (`lan=0` in `coop.cfg` turns that off). Not listed: use the "Same network" address from the host's window (usually `192.168.x.x`).
 2. **Tailscale or ZeroTier (recommended over the internet)**: everyone installs it and joins the same network; friends join with the host's VPN address (Tailscale: `100.x.y.z`). No router changes, works behind CGNAT. Tailscale shows "direct" instead of "relay" when the connection is good; relays add lag.
 3. **Router port forward**: forward TCP 7777 to the host's computer and give out the public IP ("what is my IP"). It fails behind CGNAT (the router's WAN address differs from the public one, or starts with `100.64` to `100.127`); use a VPN then.
 4. **Steam lobby (experimental)**: choose "Steam" in the window; the host presses **Host via Steam** and sends the lobby code, or uses **Invite friends**. It is complete in code and tests but has not been run between two real Steam accounts; if it does not connect, use TCP.
@@ -71,6 +71,7 @@ The joining players must reach the host's TCP port (7777 unless changed). Host's
 - `install-player.ps1 -GameDir ... -ModZip ... -Firewall` in an **administrator** PowerShell (it asks for confirmation first), or directly:
   `New-NetFirewallRule -DisplayName "Two Point Co-op (TCP 7777)" -Direction Inbound -Protocol TCP -LocalPort 7777 -Action Allow -Profile Private`
   Remove it later with `Remove-NetFirewallRule -DisplayName "Two Point Co-op (TCP 7777)"`.
+  This opens only what joining needs. To be listed under "Games on your network" as well, add the same rule with `-Protocol UDP` (allowing the game itself covers both).
 - Start > "Allow an app through Windows Firewall" > find Two Point Hospital / TPH.
 
 Test from a joining computer: `Test-NetConnection <host address> -Port 7777`. `TcpTestSucceeded : True` means the network is fine.
@@ -110,7 +111,7 @@ The host's game decides; every copy runs the game and the host's results are rep
 
 Short version; the full list is [players/TROUBLESHOOTING.md](players/TROUBLESHOOTING.md).
 
-- **"Could not connect"**: host not hosting yet (hospital must be loaded), wrong address (not `127.0.0.1`), wrong port, firewall (section 4), forward/CGNAT. Use `Test-NetConnection`.
+- **"Could not connect"**: the message says what is likely wrong and what to try. Usual causes: host not hosting yet (hospital must be loaded), wrong address (not `127.0.0.1`), wrong port, firewall (section 4), forward/CGNAT. Use `Test-NetConnection`.
 - **Refused: "the host runs co-op mod X, you run Y"**: install the same zip as the host, restart the game. "protocol" mismatch is the same fix.
 - **Refused: "the game: the host has release X, player 2 Y"**: different game versions or a beta branch. Everyone on 1.30.0, Betas > None.
 - **Refused: "DLC ...: on for the host, off for you"**: enable or install the same DLC, or both play without it.

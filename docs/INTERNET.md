@@ -54,6 +54,20 @@ The soak (`CoopSoak`) now rotates through all six profiles (`none`, `good-wifi`,
    to use Steam or a VPN. Hospital mod: on by default, `upnp=0` turns it off, never with `autotest=`. Museum can use
    the same class from its runner.
 
+## Getting in: addresses, failures, progress
+
+- `AddressParser` (Core/Coop) finds the address in what people paste (a whole sentence, quotes, "port 7777") and refuses
+  the rest, two different addresses included. `RecentHosts` keeps the last 5 that worked (`recent=` in `coop.cfg`).
+- `ConnectHelp` (Core/Net) turns a failed connect into what is likely wrong and what to do, by error and by kind of address
+  (own computer, private, 100.64/10, link-local, public, IPv6). The system's own error goes to the log. Every "refused"
+  text contains `ConnectHelp.NobodyHosting`: the runner counts those to stop retrying a host that closed its game.
+- `LanDiscovery` (Core/Net): the "Games on your network" question and answer, both polled from the frame without a thread;
+  limits in `docs/SECURITY.md`. A VPN carries no broadcasts, so nearby addresses joined before are asked directly.
+- `JoinProgress` and `PhaseText` (Core/Coop): the download line and the status line. The host's percent for a loading player
+  is `CoopSession.LoadPercentOf`, from its own send queue (nothing extra on the wire).
+- Tests: suites `Connect` and `LanDiscovery`. Only Hospital's window uses these so far, except `AddressParser` and
+  `ConnectHelp`, which every game gets through `CoopController` and `Transport`.
+
 Not changed: Steam P2P (`P2PTransport`) already relays through Valve when NAT traversal fails; the Steam-invites
 thread owns that path and can run it through `NetProfile.Wrap`.
 

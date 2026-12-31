@@ -49,14 +49,16 @@ Press **F8** in game (or click **Co-op** at the top right of the main menu) to o
 
 1. Load a save or start a hospital.
 2. Press **Host this game**. The window shows who has joined, their ping, and whether they are still loading.
-3. Tell your friends your address (see "Connecting over the internet" below). The default port is **7777** (TCP).
+3. Friends on your network find your game by themselves. For the others, press **Copy** next to the right address in the window and send it to them (see "Connecting over the internet" below). The default port is **7777** (TCP).
+4. While someone joins, the status line says how far they are ("Bob is getting your hospital (43%)").
 
 You can also press Host at the main menu; hosting starts as soon as a hospital is loaded. The game pauses while someone is loading in and carries on when they are ready. Saving works as normal and only happens on your computer.
 
 ### Join
 
-1. At the main menu or in any game, type the host's address in the window, such as `192.168.1.20`, or `100.64.0.5:7780` for another port.
-2. Press **Join**. The host's hospital is sent to you and loaded. "Joined the host's game" means it worked.
+1. At the main menu or in any game, open the window and pick the host under **Games on your network** or **Joined before** (your last 5 hosts), and press **Join** there.
+   Or give the address: copy what the host sent you and press **Paste**. A whole line such as "Players can join at 203.0.113.7:7777" is fine. You can also type it, such as `192.168.1.20`, or `100.64.0.5:7780` for another port. Then press **Join**.
+2. The host's hospital is sent to you: a bar shows how much has arrived, the speed and the time left. Then it loads. "Joined the host's game" means it worked.
 3. **Leave** takes you back to the main menu.
 
 Your own saves are never touched. Nothing you do in the host's hospital is saved on your computer; the hospital lives in the host's save.
@@ -83,7 +85,7 @@ The joining players must be able to reach the host's port 7777 (TCP). The host's
 
 ## Settings file (optional)
 
-The window saves your name, last address and port to `coop.cfg` in the game folder (next to `TPH.exe`). The zip carries a documented template `TwoPointCoop\coop.cfg` (only the settings a player needs: port, hotkey, reconnects, how long the host waits for a slow loader); copy it next to `TPH.exe` if you want to change those. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
+The window saves your name, last address, port, password and the last 5 hosts you joined to `coop.cfg` in the game folder (next to `TPH.exe`). The zip carries a documented template `TwoPointCoop\coop.cfg` (only the settings a player needs: port, hotkey, reconnects, the list of games on your network, how long the host waits for a slow loader); copy it next to `TPH.exe` if you want to change those. Every player must use the same port. Fuller guide: [../PLAYING.md](../PLAYING.md).
 
 ## Reporting a bug
 

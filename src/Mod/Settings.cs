@@ -11,7 +11,8 @@ namespace TwoPointCoop.Mod
     /// Client reconnects: "retries=5" (attempts after a lost or failed connection; 0 = never retry), "retry_seconds=2"
     /// (first wait, doubled per attempt up to "retry_max_seconds=30"). Host: "load_timeout=300" (seconds a joining client
     /// may take to get its game ready and load the save before it is dropped; counted from the end of the save transfer).
-    /// Host over TCP: "upnp=0" stops it asking the router to forward the port.</summary>
+    /// Host over TCP: "upnp=0" stops it asking the router to forward the port. "lan=0": no "games on your network" (neither
+    /// answering nor asking). "recent=" is the window's own list of hosts joined before.</summary>
     public static class Settings
     {
         public static Role Role = Role.Solo;
@@ -29,6 +30,10 @@ namespace TwoPointCoop.Mod
         public static float LoadTimeoutSeconds = 300f;
         /// <summary>Host over TCP: ask the router to forward the port (UPnP) while hosting. "upnp=0" in coop.cfg turns it off.</summary>
         public static bool Upnp = true;
+        /// <summary>"Games on your network": answer when hosting, ask when joining. "lan=0" in coop.cfg turns it off.</summary>
+        public static bool Lan = true;
+        /// <summary>The last hosts joined over TCP ("recent=" in coop.cfg, written by the window's Save).</summary>
+        public static readonly TwoPointCoop.Core.Coop.RecentHosts Recent = new TwoPointCoop.Core.Coop.RecentHosts();
         /// <summary>Key that opens the co-op window ("hotkey=F8" in coop.cfg; any UnityEngine.KeyCode name).</summary>
         public static string Hotkey = "F8";
         /// <summary>Key that drops a ping marker at the cursor ("pingkey=G" in coop.cfg; any KeyCode name, "none" turns it off).</summary>
@@ -62,6 +67,8 @@ namespace TwoPointCoop.Mod
                     else if (k == "retry_seconds") { float f; if (TryF(v, out f) && f > 0f) RetrySeconds = f; }
                     else if (k == "retry_max_seconds") { float f; if (TryF(v, out f) && f > 0f) RetryMaxSeconds = f; }
                     else if (k == "upnp") Upnp = !(v == "0" || v.ToLowerInvariant() == "false" || v.ToLowerInvariant() == "off");
+                    else if (k == "lan") Lan = !(v == "0" || v.ToLowerInvariant() == "false" || v.ToLowerInvariant() == "off");
+                    else if (k == "recent") Recent.FromCfg(v, Port);
                     else if (k == "load_timeout") { float f; if (TryF(v, out f) && f >= 10f) LoadTimeoutSeconds = f; }
                     else if (k == "hotkey") { if (v.Length > 0) Hotkey = v; }
                     else if (k == "pingkey") { if (v.Length > 0) PingKey = v; }
@@ -69,12 +76,12 @@ namespace TwoPointCoop.Mod
                     else if (k == "allow_untested") AllowUntestedVersion = v == "1" || v.ToLowerInvariant() == "true";
                 }
                 Log.Write("coop.cfg read from " + path + ": role=" + Role + " ip=" + HostIp + " port=" + Port + " allow_untested=" + AllowUntestedVersion
-                    + " retries=" + Retries + " retry_seconds=" + RetrySeconds + " retry_max_seconds=" + RetryMaxSeconds + " load_timeout=" + LoadTimeoutSeconds + " upnp=" + (Upnp ? 1 : 0));
+                    + " retries=" + Retries + " retry_seconds=" + RetrySeconds + " retry_max_seconds=" + RetryMaxSeconds + " load_timeout=" + LoadTimeoutSeconds + " upnp=" + (Upnp ? 1 : 0) + " lan=" + (Lan ? 1 : 0));
             }
             catch (Exception ex) { Log.Error("coop.cfg", ex); }
         }
 
-        /// <summary>Writes name, ip and port back to coop.cfg: lines already there are updated in place (comments and every other
+        /// <summary>Writes name, ip, port, password and the recent hosts back to coop.cfg: lines already there are updated in place (comments and every other
         /// setting stay as they are), missing ones are appended, and a missing file is created. Role is never written: a game
         /// starts solo unless the file says otherwise. Returns an error text or null.</summary>
         public static string Save()
@@ -83,6 +90,7 @@ namespace TwoPointCoop.Mod
             {
                 string path = Path.Combine(Directory.GetCurrentDirectory(), "coop.cfg");
                 var values = new Dictionary<string, string> { { "name", PlayerName ?? "" }, { "ip", HostIp ?? "" }, { "port", Port.ToString() }, { "password", Password ?? "" } };
+                if (Recent.Items.Count > 0) values["recent"] = Recent.ToCfg();
                 var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path)) : new List<string>();
                 var done = new HashSet<string>();
                 for (int i = 0; i < lines.Count; i++)

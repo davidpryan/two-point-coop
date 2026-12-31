@@ -16,6 +16,23 @@ trusts its host (a friend whose game it joins); a hostile host is out of scope.
 | Malformed packets | Everything is decoded with `SafeReader`: a string or block longer than the rest of the message is refused before any allocation (the plain `BinaryReader` allocated from the length prefix: a 12-byte packet made the host try to allocate 4 GB). Every handler runs under a guard; an action kind must be a defined name (no "999"). | `Protocol.Decode`, `Wire.ReadAction` |
 | Hostile fields | Names cut to 32 printable characters without rich-text tags, keys to 128; cursor numbers that are not finite (or beyond a million) become 0 before they are passed on. | `PlayerNames` |
 
+## Games on your network (UDP)
+
+While hosting over TCP the host also answers UDP questions on the same port number (`LanDiscovery.cs`, suite
+`LanDiscovery`). It says its player name, TCP port, players and limit, whether there is a password, the mod version and
+a random number for this session. No level name, no addresses, no account.
+
+| Threat | Defence |
+|---|---|
+| Used to flood somebody else (amplification) | A question must be exactly 256 bytes, an answer is at most 163. |
+| Asked from the internet | Only private (10/8, 172.16/12, 192.168/16), link-local, 100.64/10 and loopback addresses are answered. |
+| Flooding | 2 answers a second for one address (6 at once), 20 a second for all (40 at once), at most 32 packets read a frame, at most 256 addresses remembered. |
+| Junk | Anything but a whole question for this game is dropped before anything is looked up. |
+| False answers to a joining player | Only answers from nearby addresses that repeat the round's random 64-bit number count; names are cleaned like every player name, numbers checked, at most 16 games listed. The list only fills in the address: the join itself runs the usual checks. |
+
+The joining player's question goes out from a temporary port and only while the join part of the window is open. Nothing
+is opened or sent with `lan=0` or in automated test runs. If the UDP port cannot be opened, hosting carries on without it.
+
 Fuzzing in the suite: 3 runs of 5,000 packets each (random bytes, truncated and byte-flipped real messages, game
 messages with hostile values, message types a client never sends with huge sizes), before and after a Hello, with the
 attacker reconnecting whenever it is closed. Checks: the host's frame never throws, its memory grows by under 64 MB,
