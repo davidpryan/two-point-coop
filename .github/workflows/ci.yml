@@ -108,7 +108,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      # Built only when its sources change: its package servers (nuget.bepinex.dev, nuget.samboy.dev) are down now and then.
+      - uses: actions/cache@v4
+        id: loader
+        with:
+          path: out
+          key: mac-museum-loader-${{ hashFiles('mac/bepinex/**', 'mac/dobby/**', 'tools/build-mac-bepinex.sh', 'museum/hello/Patcher/**', 'tests/mac/fake-il2cpp/Probe/**') }}
       - name: Build BepInEx 6 and its hook library with the Mac fixes
+        if: steps.loader.outputs.cache-hit != 'true'
         run: WITH_UNPATCHED=1 tools/build-mac-bepinex.sh out
       - name: Rosetta
         run: arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
