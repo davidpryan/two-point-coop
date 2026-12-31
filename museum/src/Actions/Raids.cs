@@ -156,7 +156,21 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("crime raid announce", ex); }
         }
 
-        internal static bool Pre(out St st, Caller c = Caller.None)
+        /// <summary>Batch 30d: whether OnUpdate's due timer reaches a raid start (crime on, the level has raids) [asm].</summary>
+        internal static bool TimerCanStart(CrimeManager m)
+        {
+            try
+            {
+                if (!m.Enabled) return false;
+                var raids = LevelRaids(m);
+                return raids != null && raids.Count > 0;
+            }
+            catch (Exception) { return true; }
+        }
+
+        static int _noRaid;
+
+                internal static bool Pre(out St st, Caller c = Caller.None)
         {
             st = new St();
             bool run = HostOnly.Pre(out st.H);
@@ -173,6 +187,9 @@ namespace TpmCoop
                 catch (Exception ex) { CoopPlugin.Error("raid seed advance", ex); }
             }
             Announce(st.Before, seed);
+            // batch 30d: a due timer that started no raid (StartDefaultRaid with nothing to start [guess]) kept its nested generators
+            // in the depth: say so for the PC run
+            if (st.Draw && Current() == st.Before && _noRaid++ < 5) CoopPlugin.Say("[coop] raid starter (timer or random) ran but no raid started");
         }
         internal static void End(St st) { if (st != null) HostOnly.End(st.H); }
     }
@@ -200,7 +217,13 @@ namespace TpmCoop
                 // host does not snapshot the random state every frame.
                 // The call is counted in the HostOnly depth (RaidScope.Pre), like the other raid starters, so a generator nested in the
                 // raid start is not emitted on its own as well (the client's crime.raid replay runs it).
-                if (DecisionHub.HostLive && !__instance.IsInActiveRaid && GameTime.time > __instance._nextActiveRaidTime) RaidScope.Pre(out __state, RaidScope.Caller.Timer);
+                // Batch 30d: OnUpdate returns at once when !Enabled and skips the timer branch when the level's Raids list is empty
+                // [asm: Enabled at +0x20, ArrayUtils.IsNotEmpty(Config.Levels[_level].Raids) before the draw], and neither resets the
+                // timer, so it stayed due every frame: the host took a seed every frame and kept the whole OnUpdate (StartRevealCriminal
+                // included) in the HostOnly depth, where a nested generator was neither sent nor replayed. Now only a timer that
+                // reaches StartActiveRaid or StartDefaultRaid is counted.
+                if (DecisionHub.HostLive && !__instance.IsInActiveRaid && GameTime.time > __instance._nextActiveRaidTime && RaidScope.TimerCanStart(__instance))
+                    RaidScope.Pre(out __state, RaidScope.Caller.Timer);
             }
             catch (Exception ex) { CoopPlugin.Error("raid timer", ex); }
         }

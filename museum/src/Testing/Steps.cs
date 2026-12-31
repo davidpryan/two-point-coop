@@ -173,6 +173,7 @@ namespace TpmCoop.Testing
                         // which kinds of placed item differ when n.items drifts (run AN: the host resynced the client 5 times,
                         // "out of step again after its resync (n.items)"): placed items by class, compared in the digest step logs
                         Key(d, "n.creatures", () => DigestCounts.Creatures.ToString(Inv));
+                        Key(d, "cal.month", Calendar.Months);   // batch 30d: game month (host-mirrored calendar)
                         Key(d, "items.kinds", () =>
                         {
                             var byKind = new SortedDictionary<string, int>(StringComparer.Ordinal);

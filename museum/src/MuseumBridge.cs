@@ -191,6 +191,7 @@ namespace TpmCoop
             var tp = TicketPriceManager.Instance;
             if (tp != null) s.Extra["ticket"] = tp.TicketPrice.ToString(Inv);
             s.Extra["t"] = GameTime.time.ToString("R", Inv);
+            Calendar.Read(s.Extra);   // batch 30d: the client's Timeline follows the host's
             PatchTrace.Note("bridge ReadHostState ids");
             GameIds.WriteHostState(s);
             PatchTrace.Note("bridge ReadHostState extra");
@@ -218,6 +219,7 @@ namespace TpmCoop
                     if (price != tp.TicketPrice) tp.SetTicketPrice(price);
                 }
                 MuseumSystems.ApplyExtra(s.Extra);
+                Calendar.Apply(s.Extra, Time);
             }
             catch (Exception ex) { CoopPlugin.Error("apply host state", ex); }
             finally { Applying = false; }
