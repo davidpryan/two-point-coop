@@ -18,13 +18,60 @@ namespace TwoPointCoop.Mod.Bridge
 
         const int SnapMagic = 0x33534E50;   // "PNS3"
         internal static string SnapshotRedirect;     // set while saving: SaveSystem.GetFullPathFromSaveName answers with this path
-        internal const string SnapshotName = "coopsnap";
+        // Scratch names are per process and role: test copies on one PC share one temporaryCachePath, so a host writing its
+        // snapshot for a third copy must not rewrite the file a second copy is still loading (sweep 24, S24-S2).
+        internal const string ScratchPrefix = "coopsnap";
+        static readonly int Pid = CurrentPid();
+        /// <summary>Host: the save name given to SaveLevelImplementationInner (Bridge_SnapshotPath redirects it).</summary>
+        internal static readonly string SnapshotName = ScratchPrefix + "-" + Pid + "-host";
+        /// <summary>Client: the host's level save is written under this name for App.LoadLevel.</summary>
+        internal static readonly string JoinSnapName = ScratchPrefix + "-" + Pid + "-join";
+        internal static readonly string JoinSandboxFile = "coopsandbox-" + Pid + ".set";
+
+        static int CurrentPid()
+        {
+            try { return System.Diagnostics.Process.GetCurrentProcess().Id; } catch (Exception) { return new System.Random().Next(1, int.MaxValue); }
+        }
+
+        static bool _staleSwept;
 
         static string ScratchDir()
         {
             string d = Path.Combine(Application.temporaryCachePath, "coop");
             Directory.CreateDirectory(d);
+            if (!_staleSwept)
+            {
+                // once per process: leftovers of copies that crashed or were killed, older than a day (never a live copy's)
+                _staleSwept = true;
+                try
+                {
+                    foreach (string f in Directory.GetFiles(d))
+                    {
+                        string n = Path.GetFileName(f);
+                        if (!n.StartsWith(ScratchPrefix, StringComparison.Ordinal) && !n.StartsWith("coopsandbox", StringComparison.Ordinal)) continue;
+                        try { if (DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > TimeSpan.FromDays(1)) File.Delete(f); } catch (Exception) { }
+                    }
+                }
+                catch (Exception) { }
+            }
             return d;
+        }
+
+        /// <summary>Deletes this process's scratch files: the host's snapshot (and any backups the save wrote next to it)
+        /// and/or the client's copy of the host's save and sandbox settings. Never another process's.</summary>
+        static void DeleteScratch(bool host, bool join)
+        {
+            try
+            {
+                string d = Path.Combine(Application.temporaryCachePath, "coop");
+                if (!Directory.Exists(d)) return;
+                var globs = new List<string>();
+                if (host) globs.Add(SnapshotName + "*");
+                if (join) { globs.Add(JoinSnapName + "*"); globs.Add(JoinSandboxFile); }
+                foreach (string g in globs)
+                    foreach (string f in Directory.GetFiles(d, g)) { try { File.Delete(f); } catch (Exception) { } }
+            }
+            catch (Exception) { }
         }
 
         public byte[] SaveSnapshot()
@@ -35,7 +82,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 BindManifest manifest = HostNumber();   // host: stable NetIds (new objects only) for rooms/items/staff/patients, manifest rides with the save
                 string path = Path.Combine(ScratchDir(), SnapshotName + ".sav");
-                foreach (string f in Directory.GetFiles(Path.GetDirectoryName(path), SnapshotName + "*")) { try { File.Delete(f); } catch (Exception) { } }
+                DeleteScratch(true, false);
                 var app = Game.App;
                 object saveData = Refl.Call(app, "CreateSaveData");
                 SnapshotRedirect = path;
@@ -44,6 +91,7 @@ namespace TwoPointCoop.Mod.Bridge
                 finally { SnapshotRedirect = null; }
                 if (!ok || !File.Exists(path)) { Log.Write("BRIDGE SaveSnapshot: game wrote no file (bankrupt level?)"); return null; }
                 byte[] file = File.ReadAllBytes(path);
+                DeleteScratch(true, false);   // the bytes are in memory now: nothing on disk is needed to send them (S24-S3)
                 Log.Write("BRIDGE SaveSnapshot: " + file.Length + " bytes, epoch " + Ids.Epoch);
                 SandboxSettings sandbox = SandboxSaveManager.CurrentSettings;
                 var w = new W().I(SnapMagic).S(LevelId).I(Ids.Epoch).B(sandbox != null);
@@ -52,7 +100,7 @@ namespace TwoPointCoop.Mod.Bridge
                 w.I(dlc.Count); foreach (uint d in dlc) w.I(unchecked((int)d));
                 return w.Bytes(file).Bytes(manifest.Encode()).ToArray();
             }
-            catch (Exception ex) { Log.Error("SaveSnapshot", ex); SnapshotRedirect = null; return null; }
+            catch (Exception ex) { Log.Error("SaveSnapshot", ex); SnapshotRedirect = null; DeleteScratch(true, false); return null; }
             finally { TakeHeldItemAgain(held); }
         }
 
@@ -160,6 +208,7 @@ namespace TwoPointCoop.Mod.Bridge
             try { EndLoadedPickups(); } catch (Exception ex) { Log.Error("LoadSnapshot: pickups", ex); }   // SnapshotHeld.cs
             BindManifest m = _join != null ? _join.Manifest : null;
             if (m != null) ClientBind(m);
+            _joinLoadInFlight = false;   // the game's load is over (EndJoin deletes the scratch save and settings)
             FinishLoad(restored);
         }
 
@@ -177,8 +226,9 @@ namespace TwoPointCoop.Mod.Bridge
         {
             Nested = 0;   // a native action that threw must not leave the suppression counter raised
             LifecycleTick(); LifecycleClientTick();   // Lifecycle/: the host's level coming and going, the client's hold
-            if (_loadDone == null) return;
             var app = Game.App; if (app == null) return;
+            JoinLoadTick(app);   // JoinFlow.cs: the BackupSaveBox guard ends with the game's load coroutine
+            if (_loadDone == null) return;
             if (!JoinLoading) { AdvanceJoin(); return; }
             if (app.IsLoading) _sawLoading = true;
             else if (_sawLoading || Time.realtimeSinceStartup - _loadStarted > 5f) { Log.Write("BRIDGE LoadSnapshot: load ended without OnLevelLoaded"); FinishLoad(false); }

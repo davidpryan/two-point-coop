@@ -530,3 +530,13 @@ Timing from PC runs 259 (career), 260 (events), 263 (random-long bad link) on 0.
 | S24-T6 | Could skipped applicant waits trip random-actions' "more than half bad" rule? | No: they now end as skip, which counts for neither side (before, they were "timeout", which counted as bad). |
 
 Not yet run on the PC. Next run: coop-random-long (RANDOM lines "no Janitor applicant", fewer timeouts), coop-events, coop-career (resync within ~15 s of drift-objective).
+## Sweep 24 saves
+
+| # | Finding | Status |
+|---|---|---|
+| S24-S1 | A failed join/resync load could delete or overwrite the client's own save: App.LoadLevelCoroutine, on a restore exception, calls `BackupSaveBox.ShowLevelBackup(host level config, backup)`, which works on the client's `CurrentSaveSlot`: no backup = `DeleteLevelSave(..., deleteBackups:true)` at once; with one, "Restart" deletes and "Load backup" overwrites. | Fixed: `Bridge_BackupLevelBox` prefix skips the box while `GameBridge.JoinLoadInProgress` (the join's Loading step, or the game's load coroutine still running after a mid-load cancel, `_joinLoadInFlight` cleared by `JoinLoadTick`/OnLevelLoaded) and calls `JoinFail` with `LoadFailure` "your own saves were not touched". Defence in depth: `Bridge_DeleteLevelSave` / `Bridge_ApplyBackupLevelSave` refuse during that window (only BackupSaveBox calls them; ApplyBackupLevelSave is small and may be inlined, the box guard is the real fix). Hooks regenerated. |
+| S24-S2 | Copies on one PC shared `temporaryCachePath/coop/coopsnap.sav`: a host's snapshot for a third copy rewrote the file another copy was still loading. | Fixed: per process and role, `coopsnap-<pid>-host.sav`, `coopsnap-<pid>-join.sav`, `coopsandbox-<pid>.set`; deletes only touch this process's names; once per process, `coopsnap*`/`coopsandbox*` files older than a day are removed. |
+| S24-S3 | Scratch files were never removed. | Fixed: host deletes its snapshot right after reading it into memory (nothing on disk is needed to send it); client deletes its save/settings copies in `EndJoin` (load over, either way) or, if the load coroutine is still running after a cancel, when it ends; `EndSession` deletes this process's files too. |
+
+Not yet run on the PC. Next run: any join/resync (no `coopsnap*` file of that process left in `temporaryCachePath/coop/` after the join; per-pid names), a 3-copy join if available, check-owner-untouched.
+
