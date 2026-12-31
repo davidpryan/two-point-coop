@@ -39,8 +39,9 @@ namespace TpmCoop
         /// career data, say). Keys: slow.exped (POI id:stage per expedition), slow.objectives (active/ended objective counts),
         /// slow.sci (science material id:amount: ScienceMaterialManager.ModifyAmount runs from expedition rewards, workshop projects
         /// and mulching on each copy; mulching is not a synced action, so a client's own mulch left its materials apart).
-        /// Not staff levels: XP still accrues on every copy (Lvl_Up only reports the host's), so a client can level up on its own
-        /// clock and a key would resync for it; the bot's staff.lv compare covers the decision instead.</summary>
+        /// slow.staff.lv (host staff id:qualification id=level for every qualification, batch 26c: clients no longer gain XP on
+        /// their own (Lvl_Up blocks Qualifications.Increase outside an apply), so levels change only through the host's staff.level
+        /// decision and the AttrSync qualification snapshot; a lost one now shows up here).</summary>
         static void SlowKeys()
         {
             var em = ExpeditionManager.Instance;
@@ -68,6 +69,20 @@ namespace TpmCoop
             {
                 int act = lo._objectives != null ? lo._objectives.Count : 0, ended = lo._savedEndedObjectives != null ? lo._savedEndedObjectives.Count : 0;
                 _cache["slow.objectives"] = act.ToString(Inv) + "/" + ended.ToString(Inv);
+            }
+            var sm = StaffManager.Instance;
+            if (sm != null && sm.Staff != null)
+            {
+                var parts = new List<string>();
+                foreach (var st in sm.Staff)
+                {
+                    if (st == null) continue;
+                    long id = GameIds.HostId(st);
+                    foreach (var q in StaffExtras.AllQuals(st))
+                        if (q.Definition != null) parts.Add(id.ToString(Inv) + ":" + GameIds.DefId(q.Definition).ToString(Inv) + "=" + StaffSync.QualLevel(q, 0).ToString(Inv));
+                }
+                parts.Sort(StringComparer.Ordinal);
+                _cache["slow.staff.lv"] = parts.Count == 0 ? "-" : string.Join(",", parts.ToArray());
             }
         }
 

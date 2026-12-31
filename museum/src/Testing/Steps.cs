@@ -939,8 +939,8 @@ namespace TpmCoop.Testing
                         if (what == "event") m.Start(def); else m.Stop(def);
                         break;
                     }
-                    case "staff-xp": case "research": case "award": case "repossess": case "steal": case "unsteal": case "visitor": case "permanent-inspection": case "items-list": return ForceGap(c, what);
-                    default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
+                    case "staff-xp": case "staff-xp-local": case "research": case "award": case "repossess": case "steal": case "unsteal": case "visitor": case "permanent-inspection": case "items-list": return ForceGap(c, what);
+                    default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|staff-xp-local [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
                 }
             }
             catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }

@@ -287,6 +287,7 @@ namespace TpmCoop
             public W D(double v) { _w.Write(v); return this; }
             public W B(bool v) { _w.Write(v); return this; }
             public W S(string v) { _w.Write(v ?? ""); return this; }
+            public W Raw(byte[] v) { if (v != null) _w.Write(v); return this; }
             public byte[] ToArray() { _w.Flush(); return _m.ToArray(); }
         }
 
