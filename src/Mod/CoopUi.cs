@@ -336,6 +336,17 @@ namespace TwoPointCoop.Mod
             GUI.color = old;
         }
 
+        static readonly GUIContent _measured = new GUIContent();
+        /// <summary>Text on a dark ground just its size: a player's colour alone is hard to read on a busy hospital.</summary>
+        static void Backed(Rect r, string text, Color c, GUIStyle st, bool right)
+        {
+            _measured.text = text;
+            float bw = Mathf.Min(r.width, st.CalcSize(_measured).x + 6f);
+            var old = GUI.color; GUI.color = new Color(0f, 0f, 0f, 0.6f * c.a);
+            GUI.DrawTexture(new Rect(right ? r.xMax - bw + 3f : r.x - 3f, r.y, bw, r.height), Texture2D.whiteTexture); GUI.color = old;
+            Shadowed(r, text, c, st);
+        }
+
         /// <summary>The last few applied actions at the top right: "B built GP Office", coloured per player, fading out.</summary>
         void DrawFeed(float w)
         {
@@ -350,7 +361,7 @@ namespace TwoPointCoop.Mod
                 double left = MaxAge - (now - en.Born);
                 float a = left >= Fade ? 1f : (float)Math.Max(0, left / Fade);
                 var c = PlayerCol(en.Player); c.a = a;
-                Shadowed(new Rect(w - 420, y, 410, 20), ActivityFeed.Line(en), c, st);
+                Backed(new Rect(w - 610, y, 600, 20), ActivityFeed.Line(en), c, st, true);
                 y += 20;
             }
         }
@@ -377,7 +388,7 @@ namespace TwoPointCoop.Mod
                 int n;
                 string text = TextWrap.Break(l.From < 0 ? l.Text : l.Name + ": " + l.Text, 90, out n);
                 y -= 16 * n + 4;
-                Shadowed(new Rect(10, y, 1200, 16 * n + 4), text, c, st);
+                Backed(new Rect(10, y, 1200, 16 * n + 4), text, c, st, false);
             }
         }
 
@@ -830,11 +841,11 @@ namespace TwoPointCoop.Mod
         void DrawSetup()
         {
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Your name", GUILayout.Width(80));
+            GUILayout.Label("Your name", GUILayout.Width(90));
             GUI.SetNextControlName("coop.name"); _nameText = GUILayout.TextField(_nameText ?? "", 24);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            GUILayout.Label(new GUIContent("Password", "Host: players must type it to join (empty = none). Joining: the host's password."), GUILayout.Width(80));
+            GUILayout.Label(new GUIContent("Password", "Host: players must type it to join (empty = none). Joining: the host's password."), GUILayout.Width(90));
             GUI.SetNextControlName("coop.pw"); _pwText = GUILayout.PasswordField(_pwText ?? "", '*', 64);
             GUILayout.EndHorizontal();
             int sel = GUILayout.Toolbar(_linkSel, LinkNames);
@@ -846,7 +857,7 @@ namespace TwoPointCoop.Mod
             if (link == LinkKind.Tcp)
             {
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("Port", GUILayout.Width(80));
+                GUILayout.Label("Port", GUILayout.Width(90));
                 GUI.SetNextControlName("coop.port"); _portText = GUILayout.TextField(_portText ?? "", 5, GUILayout.Width(70));
                 if (GUILayout.Button(inLevel ? "Host this game" : "Host (after loading a save)"))
                     Later(() =>
@@ -858,7 +869,7 @@ namespace TwoPointCoop.Mod
                 GUILayout.EndHorizontal();
                 GUILayout.Space(6);
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("Host address", GUILayout.Width(80));
+                GUILayout.Label("Host address", GUILayout.Width(90));
                 GUI.SetNextControlName("coop.ip"); _ipText = GUILayout.TextField(_ipText ?? "", AddressParser.MaxText);
                 if (GUILayout.Button("Paste", GUILayout.Width(52))) Later(PasteAddress);
                 if (GUILayout.Button("Join", GUILayout.Width(70))) Later(JoinAddress);
@@ -872,7 +883,7 @@ namespace TwoPointCoop.Mod
                 if (GUILayout.Button(inLevel ? "Host via Steam" : "Host via Steam (after loading a save)"))
                     Later(() => { Commit(); string e; if (!Settings.Ctl.TryHost(LinkKind.Steam, Settings.Port, out e)) Toast(e, ToastKind.Error); });
                 GUILayout.BeginHorizontal();
-                GUILayout.Label("Lobby code", GUILayout.Width(80));
+                GUILayout.Label("Lobby code", GUILayout.Width(90));
                 GUI.SetNextControlName("coop.code"); _codeText = GUILayout.TextField(_codeText ?? "", 24);
                 if (GUILayout.Button("Join", GUILayout.Width(70)))
                     Later(() => { Commit(); string e; if (!Settings.Ctl.TryJoin(LinkKind.Steam, _codeText, Settings.Port, out e)) Toast(e, ToastKind.Error); });
