@@ -70,7 +70,18 @@ foreach ($c in $copies) {
 }
 if ($Quit) { Say 'Quit queued: run-autotest.ps1 will see AUTOTEST DONE, compare the baselines and collect the logs.'; exit 0 }
 
-$deadline = (Get-Date).AddMinutes($TimeoutMinutes)
+# The copies run-autotest.ps1 started (pids.json): a copy that crashed or was stopped ends the wait for it at once,
+# instead of after -TimeoutMinutes (a held copy that exits never writes QUEUE DONE or AUTOTEST DONE).
+$recorded = @{}
+$pidFile = Join-Path $Root 'pids.json'
+if (Test-Path -LiteralPath $pidFile) {
+    # assign first: Windows PowerShell 5.1's ConvertFrom-Json writes a JSON array as ONE object
+    $json = $null
+    try { $json = Get-Content -LiteralPath $pidFile -Raw | ConvertFrom-Json } catch { Say ('NOTE: could not read ' + $pidFile + '; a copy that exits is noticed only at the timeout') }
+    foreach ($r in @($json)) { if ($r -and $r.name) { $recorded[([string]$r.name).ToUpperInvariant()] = $r } }
+}
+$t0 = Get-Date
+$deadline = $t0.AddMinutes($TimeoutMinutes)
 $done = @{}
 $bad = 0
 while ($done.Count -lt $copies.Count) {
@@ -81,12 +92,21 @@ while ($done.Count -lt $copies.Count) {
             $end = Get-Last $c.Log 'AUTOTEST DONE'
             if ($end) { $d = 'RUN ENDED: ' + $end }
         }
+        if (-not $d) {
+            $rec = $recorded[$c.Name.ToUpperInvariant()]
+            if ($rec -and -not (Get-RecordedProcess $rec $Root)) {
+                Start-Sleep -Seconds 2   # its last log lines may still be landing
+                $d = Get-Last $c.Log ('QUEUE DONE ' + [regex]::Escape($stamp) + '\b')
+                if (-not $d) { $d = 'RUN ENDED: copy exited (pid ' + $rec.pid + ') without QUEUE DONE' }
+            }
+        }
         if ($d) { $done[$c.Name] = $d; Say ($c.Name + ': ' + $d) }
     }
     if ($done.Count -ge $copies.Count) { break }
     if ((Get-Date) -gt $deadline) { Say ('TIMEOUT after ' + $TimeoutMinutes + ' minutes.'); $bad++; break }
-    Start-Sleep -Seconds 3
+    Start-Sleep -Seconds 2
 }
+Say ('Batch ' + $stamp + ' took ' + [math]::Round(((Get-Date) - $t0).TotalSeconds) + ' s')
 
 foreach ($c in $copies) {
     $all = Read-SharedLines $c.Log
