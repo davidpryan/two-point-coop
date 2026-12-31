@@ -4,6 +4,7 @@ using System.Reflection;
 using HarmonyLib;
 using TH20;
 using TwoPointCoop.Core;
+using TwoPointCoop.Mod.Probes;
 using CoopRole = TwoPointCoop.Core.Coop.Role;
 
 namespace TwoPointCoop.Mod.Bridge
@@ -171,6 +172,24 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimMirrorDomains.CampaignEnd: ApplyCampaignEndDecision(payload); return true;
                 default: return false;
             }
+        }
+    }
+
+    /// <summary>MarketingCampaignComponent.OnTimelineUpdated (S32-4). The game ends a campaign only when its day count reaches exactly 0;
+    /// a client's own end is blocked (Bridge_EndCampaign: the host's "cend"), so its count would go on below 0. Client: at 0 (or
+    /// below) with a campaign running, the day is skipped, so the count stays at 0 until the host's cend (or cdays) comes.</summary>
+    [HarmonyPatch] static class Bridge_SimCampaignDay
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(MarketingCampaignComponent), "OnTimelineUpdated"); }
+        static bool Prefix(MarketingCampaignComponent __instance, ref int ____timeRemainingInDays)
+        {
+            try
+            {
+                if (!ResearchGate.ClientInLevel || __instance.ActiveCampaign == null || ____timeRemainingInDays > 0) return true;
+                ____timeRemainingInDays = 0;
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimCampaignDay", ex); return true; }
         }
     }
 }

@@ -285,10 +285,14 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(ResearchManager), "CompleteResearchProject"); }
         static bool Prefix(ResearchProject project)
         {
-            // a client completes a project only inside the host's research decision, never during another replay (S29-R1)
-            if (!ResearchGate.ClientInLevel || (project != null && ReferenceEquals(project, ResearchGate.Deciding))) return true;
-            SimGate.Blocked(SimDomains.Research, Defs.Name(project.Definition));
-            return false;
+            try
+            {
+                // a client completes a project only inside the host's research decision, never during another replay (S29-R1)
+                if (!ResearchGate.ClientInLevel || project == null || ReferenceEquals(project, ResearchGate.Deciding)) return true;
+                SimGate.Blocked(SimDomains.Research, Defs.Name(project.Definition));
+                return false;
+            }
+            catch (Exception ex) { Log.Error("Bridge_SimResearchComplete", ex); return true; }
         }
         static void Postfix(ResearchProject project)
         {

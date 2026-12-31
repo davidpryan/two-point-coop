@@ -12,20 +12,27 @@ namespace TwoPointCoop.Mod.Bridge
     // Sweep 29 (docs/GAPS-REVIEW.md S29-P1, S29-P3): the treatment outcome is rolled early on the host, and patient departures that
     // each copy decided on its own clock are the host's. [IL] only: built from the decompile, never run in the game yet.
     //
-    // Treatment (S29-P1). In 1.30.0 the only roll is DiagnosisTreatmentComponent.ProcessTreatment (DTC.cs:121), at the END of the
-    // treatment, when Patient.PendingTreatmentOutcome is Unknown (nothing in the game sets it). DoctorSeePatient (TH20.BTA) runs the
+    // Treatment (S29-P1, corrected in sweep 32 S32-2). In 1.30.0 the game rolls in two places: SetupStaffPatientInteraction.OnUpdate
+    // (TH20.BTA, :53-57) rolls when the staff and patient interactions are found, sets Patient.PendingTreatmentOutcome and the two
+    // interactions' "TreatmentOutcome" animation variables (the setup roll, early); DiagnosisTreatmentComponent.ProcessTreatment
+    // (DTC.cs:121) rolls at the END only when PendingTreatmentOutcome is still Unknown (no setup ran). DoctorSeePatient (TH20.BTA) runs the
     // whole treatment: OnStart notes the start time, OnUpdate returns Running until the illness's treatment duration has passed, then
     // adds/initialises the DiagnosisTreatmentComponent and returns Success; OnEnd runs Process -> ProcessTreatment -> Treated. The host's
     // outcome therefore used to reach a client only after the host's own end, so the client rolled first (TreatmentBook "local first")
     // and ran its own outcome's side effects. Now:
-    //   * host: while its DoctorSeePatient runs a treatment (a known doctor, the patient in its interaction, no outcome yet), it rolls
+    //   * host: a setup roll is reported (ptreat) like any real roll and drops a kept early roll of ours. When no setup roll came
+    //     (PendingTreatmentOutcome still Unknown) while its DoctorSeePatient runs a treatment (a known doctor, the patient in its interaction), it rolls
     //     once with the same call and inputs ProcessTreatment uses (GameAlgorithms.CalculateTreatmentOutcome(patient, doctor, room),
     //     so the odds and the ToughLuckBalancer draws per treatment are unchanged), which emits ptreat right away (the roll's postfix),
     //     and keeps it in EarlyRolls. ProcessTreatment's own call then returns the kept outcome for the same patient, doctor and room
     //     (no second draw, no second ptreat); another doctor or room (an interrupted treatment done again elsewhere) rolls afresh.
     //   * client: when its DoctorSeePatient's duration is up and the host's outcome has not arrived, the end is held (the start time
     //     moved so the duration is not up yet) for at most HoldSeconds of game time; the host's ptreat then sets PendingTreatmentOutcome
-    //     and the game applies the host's outcome. After the timeout the old path runs (local roll, corrected later).
+    //     and the game applies the host's outcome. After the timeout the old path runs (local roll, corrected later). A host outcome
+    //     counts for this only when it arrived after the patient's previous treatment session here ended (Treated ran, or a session
+    //     with another start was seen: an interrupted treatment done again), so a re-treatment does not reuse the earlier one (S32-1).
+    //     No hold either when the pending outcome came with the host's save (a join or resync: the book knows nothing of the patient,
+    //     S32-3).
     //
     // Departures (S29-P3). Patient.LeaveHospital (Patient.cs:749) is also called by per-copy causes: no diagnosis room left (:613), a
     // challenge patient running out of time (ChallengeEarthquakePatients/ChallengeSpecialPatient), an alien (AlienComponent). On a
@@ -42,20 +49,25 @@ namespace TwoPointCoop.Mod.Bridge
         readonly Dictionary<Patient, EarlyRoll> _earlyRolls = new Dictionary<Patient, EarlyRoll>();
         /// <summary>Client: game time (GameTime.time) at which a treatment end started waiting for the host's outcome, per patient NetId.</summary>
         readonly Dictionary<int, float> _treatHolds = new Dictionary<int, float>();
+        sealed class TreatSession { public float Start, Seen; }
+        /// <summary>Client: the treatment session seen last per patient NetId (DoctorSeePatient's start, last update), and when the
+        /// patient's previous session here ended (game time). A host outcome that arrived before that end is an earlier session's.</summary>
+        readonly Dictionary<int, TreatSession> _treatSessions = new Dictionary<int, TreatSession>();
+        readonly Dictionary<int, float> _treatEnded = new Dictionary<int, float>();
         internal static bool EarlyRolling;
         internal const float TreatHoldSeconds = 20f;
-        int _rollEarly, _rollEarlyUsed, _rollAtEnd, _holds, _holdsGot, _holdsTimedOut;
+        int _rollEarly, _rollEarlyUsed, _rollSetup, _rollAtEnd, _holds, _holdsGot, _holdsTimedOut;
 
         internal string TreatFlowReport()
         {
             return Role == Core.Coop.Role.Host
-                ? "treatment rolls: early " + _rollEarly + " (used " + _rollEarlyUsed + "), at the end " + _rollAtEnd
+                ? "treatment rolls: early " + (_rollSetup + _rollEarly) + " (game setup " + _rollSetup + ", ours " + _rollEarly + ", used " + _rollEarlyUsed + "), at the end " + _rollAtEnd
                 : "treatment holds: " + _holds + " (host outcome came " + _holdsGot + ", timed out " + _holdsTimedOut + ")";
         }
 
         void TreatFlowReset()
         {
-            _earlyRolls.Clear(); _treatHolds.Clear(); EarlyRolling = false;
+            _earlyRolls.Clear(); _treatHolds.Clear(); _treatSessions.Clear(); _treatEnded.Clear(); EarlyRolling = false;
             _hostTx.Clear(); _sdTx.Clear(); _txSeen.Clear();
         }
 
@@ -88,10 +100,13 @@ namespace TwoPointCoop.Mod.Bridge
             if (_rollEarly <= 5) Log.Write("BRIDGE sim: treatment of net=" + Ids.IdOf(p) + " rolled early on the host: " + TreatOutcome.Name((int)o));
         }
 
-        /// <summary>Host, in ProcessTreatment's roll: the early outcome for this patient, doctor and room (taken once).</summary>
+        /// <summary>Host, in the game's roll: the early outcome for this patient, doctor and room (taken once) when it is
+        /// ProcessTreatment's roll. A roll without the DiagnosisTreatmentComponent (added just before ProcessTreatment) is the game's
+        /// setup roll (SetupStaffPatientInteraction): a fresh draw, reported, and any kept early roll of ours is dropped (S32-2).</summary>
         internal bool TakeEarlyRoll(Patient p, Staff doctor, Room room, out Treatment.Outcome o)
         {
             o = Treatment.Outcome.Unknown;
+            if (p != null && p.GetComponent<DiagnosisTreatmentComponent>() == null) { _earlyRolls.Remove(p); _rollSetup++; return false; }
             EarlyRoll e;
             if (p == null || !_earlyRolls.TryGetValue(p, out e)) { _rollAtEnd++; return false; }
             _earlyRolls.Remove(p);
@@ -113,15 +128,18 @@ namespace TwoPointCoop.Mod.Bridge
             foreach (Patient p in gone) _earlyRolls.Remove(p);
         }
 
-        /// <summary>Client, inside DoctorSeePatient.OnUpdate: true while the treatment end must wait for the host's outcome.</summary>
-        internal bool HoldTreatmentEnd(Patient p, Room room, float start)
+        /// <summary>Client, inside DoctorSeePatient.OnUpdate: true while the treatment end must wait for the host's outcome.
+        /// When it must, the start is moved so the duration is just not up (the game's own check is "start + duration < now").</summary>
+        internal bool HoldTreatmentEnd(Patient p, Room room, ref float start)
         {
             if (p == null || room == null || p.ReasonUsingRoom != ReasonUseRoom.Treatment || p.TreatmentOutcome != Treatment.Outcome.Unknown) return false;
             int id = Ids.IdOf(p);
             if (id == 0) return false;
+            NoteTreatSession(id, start);
             float since;
             bool holding = _treatHolds.TryGetValue(id, out since);
-            if (Sim.Treatments.HostOutcome(id) >= 0)
+            bool fromSave = p.PendingTreatmentOutcome != Treatment.Outcome.Unknown && Sim.Treatments.RolledOutcome(id) < 0 && Sim.Treatments.HostOutcome(id) < 0;
+            if (FreshHostOutcome(id) >= 0 || fromSave)
             {
                 if (holding)
                 {
@@ -142,13 +160,43 @@ namespace TwoPointCoop.Mod.Bridge
                 _treatHolds[id] = since = now; _holds++;
                 if (_holds <= 5) Log.Write("BRIDGE sim: treatment of net=" + id + " is due here before the host's outcome; holding up to " + TreatHoldSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s (game)");
             }
-            if (now - since < TreatHoldSeconds) return true;
+            if (now - since < TreatHoldSeconds)
+            {
+                start = now - p.Illness.GetTreatmentDuration(room, p.Level.ResearchManager) + 0.05f;
+                _treatSessions[id].Start = start;   // our own move, not a new session
+                return true;
+            }
             _treatHolds.Remove(id); _holdsTimedOut++;
             Log.Write("BRIDGE sim: treatment of net=" + id + " waited " + TreatHoldSeconds.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " s (game) for the host's outcome; rolled here (corrected when it comes)");
             return false;
         }
 
-        internal void TreatFlowForget(int id) { _treatHolds.Remove(id); _hostTx.Remove(id); }
+        /// <summary>Client: a DoctorSeePatient start other than the one seen last is a new session; the previous one ended when it was
+        /// last seen.</summary>
+        void NoteTreatSession(int id, float start)
+        {
+            float now = GameTime.time;
+            TreatSession s;
+            if (!_treatSessions.TryGetValue(id, out s)) { _treatSessions[id] = new TreatSession { Start = start, Seen = now }; return; }
+            if (Math.Abs(s.Start - start) > 0.001f) { TreatSessionEnded(id, s.Seen); s.Start = start; }
+            s.Seen = now;
+        }
+
+        /// <summary>Client: a treatment session of this patient ended here (Patient.Treated ran, or it was interrupted).</summary>
+        internal void TreatSessionEnded(int id, float at)
+        {
+            float was;
+            if (!_treatEnded.TryGetValue(id, out was) || at > was) _treatEnded[id] = at;
+        }
+
+        /// <summary>Client: the host's outcome for this patient's current treatment session, or -1 (none, or an earlier session's).</summary>
+        internal int FreshHostOutcome(int id)
+        {
+            float ended;
+            return Sim.Treatments.HostOutcomeSince(id, _treatEnded.TryGetValue(id, out ended) ? ended : -1);
+        }
+
+        internal void TreatFlowForget(int id) { _treatHolds.Remove(id); _treatSessions.Remove(id); _treatEnded.Remove(id); _hostTx.Remove(id); }
 
         // ---- departures (S29-P3) ------------------------------------------------------------------------------------------
 
@@ -300,9 +348,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (room == null) return;
                 var b = GameBridge.Instance;
                 if (host) { b.HostEarlyRoll(p, RefGet(DoctorField.GetValue(__instance)) as Staff, room, ____seePatientStart); return; }
-                // the game's own check is "start + duration < now": with this start the duration is just not up yet
-                if (b.HoldTreatmentEnd(p, room, ____seePatientStart))
-                    ____seePatientStart = GameTime.time - p.Illness.GetTreatmentDuration(room, p.Level.ResearchManager) + 0.05f;
+                b.HoldTreatmentEnd(p, room, ref ____seePatientStart);
             }
             catch (Exception ex) { Log.Error("Bridge_SimDoctorSeePatient", ex); }
         }

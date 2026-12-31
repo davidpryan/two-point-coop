@@ -30,16 +30,57 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var r = new R(payload);
             int id = r.I(), outcome = r.I();
-            TreatFix fix = Sim.Treatments.OnHost(id, outcome);
+            TreatFix fix = Sim.Treatments.OnHost(id, outcome, GameTime.time);   // the arrival time: SimTreatFlow.cs FreshHostOutcome (S32-1)
             Patient p = Find<Patient>(id);
             if (p == null) { Sim.Counters.Skipped(SimDomains.Treat); return; }
             Sim.Counters.Applied(SimDomains.Treat);
             if (fix == TreatFix.SetPending)
             {
-                if (p.TreatmentOutcome == Treatment.Outcome.Unknown) p.PendingTreatmentOutcome = (Treatment.Outcome)outcome;
+                if (p.TreatmentOutcome == Treatment.Outcome.Unknown)
+                {
+                    p.PendingTreatmentOutcome = (Treatment.Outcome)outcome;
+                    SetTreatmentAnimation(p, outcome);
+                }
                 return;
             }
             CorrectTreatment(p, id, fix, outcome);
+        }
+
+        /// <summary>Client (S32-2): the game's setup roll also put its outcome in the "TreatmentOutcome" animation variable of the
+        /// patient's and the staff's interactions (SetupStaffPatientInteraction). Put the host's there too: as a pending variable (used
+        /// when the interaction starts) and, when the interaction has started, on the animators that have that parameter.</summary>
+        void SetTreatmentAnimation(Patient p, int outcome)
+        {
+            try
+            {
+                ObjectInteraction pi = p.Interaction ?? p.ReservedInteraction;
+                if (pi == null) return;
+                RoomItem item = pi.ParentRoomItem;
+                SetInteractionOutcome(pi, p, outcome);
+                if (item == null) return;
+                Room room = item.OwningRoom;
+                List<Staff> staff = room == null ? null : room.StaffWorkingInRoom;
+                if (staff == null) return;
+                foreach (Staff s in staff)
+                {
+                    ObjectInteraction si = s == null ? null : (s.Interaction ?? s.ReservedInteraction);
+                    if (si != null && ReferenceEquals(si.ParentRoomItem, item)) SetInteractionOutcome(si, s, outcome);
+                }
+            }
+            catch (Exception ex) { Log.Error("SetTreatmentAnimation", ex); }
+        }
+
+        static void SetInteractionOutcome(ObjectInteraction oi, Character c, int outcome)
+        {
+            oi.AddPendingVariable("TreatmentOutcome", outcome);
+            if (!ReferenceEquals(c.Interaction, oi)) return;   // not started yet: the pending variable is applied when it starts
+            SetAnimatorOutcome(c.Animator, outcome);
+            if (oi.ParentRoomItem != null && oi.ParentRoomItem.Visual != null) SetAnimatorOutcome(oi.ParentRoomItem.Visual.Animator, outcome);
+        }
+
+        static void SetAnimatorOutcome(Animator a, int outcome)
+        {
+            if (a != null && a.HasParameter("TreatmentOutcome")) a.SetInteger("TreatmentOutcome", outcome);
         }
 
         /// <summary>The local treatment ended with another outcome than the host's: make it the host's.</summary>
@@ -226,11 +267,13 @@ namespace TwoPointCoop.Mod.Bridge
 
     // ---- patches -------------------------------------------------------------------------------------------------------
 
-    /// <summary>The one treatment roll (GameAlgorithms.CalculateTreatmentOutcome). In 1.30.0 the game calls it only from
-    /// DiagnosisTreatmentComponent.ProcessTreatment at the END of a treatment, when Patient.PendingTreatmentOutcome is Unknown. Host:
-    /// SimTreatFlow.cs rolls it early (while DoctorSeePatient runs the treatment) and ProcessTreatment's call returns that kept outcome
-    /// (no second draw); every real roll is reported (ptreat). Client: use the host's when it has arrived (it is normally already the
-    /// pending outcome then), else roll locally (the treatment end waited up to TreatHoldSeconds for the host's; corrected afterwards).</summary>
+    /// <summary>The treatment roll (GameAlgorithms.CalculateTreatmentOutcome). In 1.30.0 the game calls it from
+    /// SetupStaffPatientInteraction when the treatment interactions are set up (sets PendingTreatmentOutcome; early) and from
+    /// DiagnosisTreatmentComponent.ProcessTreatment at the END only when PendingTreatmentOutcome is still Unknown (S32-2). Host: when no
+    /// setup roll came, SimTreatFlow.cs rolls it early (while DoctorSeePatient runs the treatment) and ProcessTreatment's call returns
+    /// that kept outcome (no second draw); every real roll is reported (ptreat). Client: use the host's for this treatment session when
+    /// it has arrived (FreshHostOutcome: not an earlier session's), else roll locally (the treatment end waits up to TreatHoldSeconds
+    /// for the host's; corrected afterwards).</summary>
     [HarmonyPatch] static class Bridge_SimTreatOutcome
     {
         static MethodBase TargetMethod() { return P.Find(typeof(GameAlgorithms), "CalculateTreatmentOutcome"); }
@@ -249,7 +292,7 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 if (!SimGate.ClientBlocks) return true;
                 var b = GameBridge.Instance; int id = b.Ids.IdOf(patient);
-                int h = id == 0 ? -1 : b.Sim.Treatments.HostOutcome(id);
+                int h = id == 0 ? -1 : b.FreshHostOutcome(id);
                 if (h < 0) return true;
                 __result = (Treatment.Outcome)h; __state = true;
                 return false;
@@ -296,6 +339,7 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!SimGate.ClientBlocks) return;
                 var b = GameBridge.Instance; int id = b.Ids.IdOf(__instance);
                 if (id == 0) return;
+                b.TreatSessionEnded(id, GameTime.time);
                 int effective = (int)outcome;
                 if (outcome == Treatment.Outcome.Death && !GameBridge.Dying(__instance))
                 {
