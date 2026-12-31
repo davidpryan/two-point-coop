@@ -402,5 +402,9 @@ Silent deaths and odd timings around a level change, the join and a resync, foun
 | S20-R5 | A host action or decision during a same-level away was dropped while the stream number advanced: gap, then resync. | Fixed: stream messages are kept while away (cap 5000), sent after "back", discarded for a new level. Test `SameLevelStream`. |
 | S20-R6 | Waiting for its new level's save, the host paused and resumed on every retry. | Fixed: a level change keeps the join pause while the peer waits for the save; OnReady/DropPeer end it. Test `SaveWaitPausesOnce`. |
 | S20-R7 | A resync refused only by MinResyncSeconds was logged as "the host's save is not ready yet". | Fixed: the log says it waits for the rate limit. Checked in `ResyncDuringJoinLoad`. |
+| S20-S1 | Host: a refused new BuildRoom (plan.Build returned null) left its `new Room` alive with no floor plan; it stays subscribed to the level's events and threw at later machine fires. [IL] | Fixed: ApplyBuildRoom discards it (`DiscardPlan(null, room)`). PC: any refused build in coop-races. |
+| S20-S2 | Client: a staff drop, an item found by position, a hire's drop and a "roomid" announcement on a plot still building on this copy found no room (only BuildRoom finished bought plots first). [IL] | Fixed: `RoomAtAfterPlots` finishes bought plots and looks again. PC: coop-random-long. |
+| S20-S3 | Host: a show-immediately level message shown a second time under the same key was "closed already", so a client's close of it was swallowed and the client's script stayed held. [IL] | Fixed: the host forgets a closed key when the message shows again. Not on the PC yet (no level found that repeats one). |
+| S20-S4 | Client: slow keys muted (or suspect) in one level stayed muted for the whole session. | Fixed: `SlowKeys.NewLevel` on a level change. Core test in `SlowKeysInSession`. |
 
 Not yet run on the PC: coop-lifecycle (level change, quickload, kill-link reconnect) covers these paths.
