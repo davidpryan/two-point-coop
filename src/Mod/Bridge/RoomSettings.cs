@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Text;
 using HarmonyLib;
 using TH20;
+using TwoPointCoop.Core;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Mod.Probes;
 
@@ -81,6 +82,23 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>world.roomsettings: hash of every built room's synced settings, keyed by NetId. Follows the action stream only.</summary>
+        /// <summary>Sweep 36 (S36-S2): who-can-use membership as 0/1 per member, groups split by '|'. RoomWhoCanUse is request-first (client
+        /// toggles are blocked, Bridge_WhoCanUseToggle) and nothing else writes it (ToggleMember's only callers are the two room menus), so it
+        /// follows the stream like the other settings here; a refused or lost toggle used to drift with no key.</summary>
+        static string WhoCanUseLine(WhoCanUseRoom w)
+        {
+            if (w == null || w.Definition == null) return "";
+            var groups = new List<bool[]>();
+            for (int g = 0; g < w.Definition.Length; g++)
+            {
+                var def = w.Definition[g]; int n = def == null || def.Members == null ? 0 : def.Members.Length;
+                var flags = new bool[n];
+                for (int m = 0; m < n; m++) flags[m] = w.IsMember(g, m);
+                groups.Add(flags);
+            }
+            return DigestLines.Groups(groups);
+        }
+
         void RoomSettingsDigest(IDictionary<string, string> d)
         {
             var ws = Game.WorldState; if (ws == null) return;
@@ -95,6 +113,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var x = r.GetComponent<RoomExtraStaffJobsComponent>(); sb.Append(',').Append(Inv.S(x == null ? -1 : x.NumExtraStaff));   // Inv: some cultures write -1 with U+2212 (sweep 22, S22-L1)
                 var u = r.GetComponent<RoomUseTypeComponent>(); sb.Append(',').Append(Inv.S(u == null ? -1 : (u.Diagnosis ? 1 : 0) + (u.Treatment ? 2 : 0)));
                 var e = r.GetComponent<RoomUseEraComponent>(); sb.Append(',').Append(Inv.S(e == null ? -1 : (e.EraPrehistory ? 1 : 0) + (e.EraMedieval ? 2 : 0) + (e.EraPresent ? 4 : 0)));
+                sb.Append(',').Append(WhoCanUseLine(r.WhoCanUse));   // S36-S2: RoomWhoCanUse is request-first too
                 lines.Add(sb.ToString());
             }
             lines.Sort(StringComparer.Ordinal);

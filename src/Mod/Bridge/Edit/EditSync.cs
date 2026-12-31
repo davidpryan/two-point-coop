@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using TH20;
+using TwoPointCoop.Core;
 using TwoPointCoop.Core.Coop;
 using TwoPointCoop.Mod.Probes;
 
@@ -119,6 +120,66 @@ namespace TwoPointCoop.Mod.Bridge
                 return false;
             }
             catch (Exception ex) { Log.Error("EditGuardPrefix", ex); return true; }
+        }
+    }
+
+    /// <summary>Sweep 36 (S36-S1): the open state of the room this copy put into blueprint edit, from just before the edit closed it
+    /// (TransitionToEditRoomBlueprintState, BuildingLogic.cs:221). A cancelled edit (LeaveCurrentState(false) :370-379) calls Room.Open()
+    /// unconditionally, on the editor's copy only: a room the players had closed came back open there and stayed closed on every other
+    /// copy (no action, no digest key; patients and staff then used it on one copy only). Now the cancel closes it again. An accepted edit
+    /// opens the room on every copy (ApplyRoomChanges' Close/Open runs in the host's apply and every replay), and a client's accept is
+    /// turned into a cancel (Bridge_TransitionToNullState) whose room the host's replay then opens. Solo play keeps the game's behaviour.
+    /// Not covered: a copy that loads a save made during the host's blueprint edit (its load-time cancel opens the room; no record there).</summary>
+    internal static class EditOpenState
+    {
+        public static Room Room; public static bool WasOpen = true;
+        /// <summary>The room is in blueprint edit on this copy: the state it had before (else its own state).</summary>
+        public static bool Reported(Room r) { return DigestLines.ReportedOpen(r.IsOpen, ReferenceEquals(r, Room) && InBlueprintEdit(r), WasOpen); }
+        static bool InBlueprintEdit(Room r)
+        {
+            var bl = Game.Level == null ? null : Game.Level.BuildingLogic;
+            return bl != null && bl.CurrentState == BuildingLogic.State.EditRoomBlueprint && ReferenceEquals(EditSync.EditedRoom(bl), r);
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_EditBlueprintOpenRecord
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "TransitionToEditRoomBlueprintState"); }
+        static void Prefix(Room room, out bool __state) { __state = room == null || room.IsOpen; }
+        static void Postfix(BuildingLogic __instance, Room room, bool __state)
+        {
+            try
+            {
+                if (room == null || __instance.CurrentState != BuildingLogic.State.EditRoomBlueprint || !ReferenceEquals(EditSync.EditedRoom(__instance), room)) return;
+                EditOpenState.Room = room; EditOpenState.WasOpen = __state;
+            }
+            catch (Exception ex) { Log.Error("Bridge_EditBlueprintOpenRecord", ex); }
+        }
+    }
+
+    [HarmonyPatch] static class Bridge_EditCancelReclose
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "LeaveCurrentState"); }
+        static void Prefix(BuildingLogic __instance, bool applyChanges, out Room __state)
+        {
+            __state = null;
+            try { if (!applyChanges && __instance.CurrentState == BuildingLogic.State.EditRoomBlueprint) __state = EditSync.EditedRoom(__instance); }
+            catch (Exception) { }
+        }
+        static void Postfix(Room __state)
+        {
+            try
+            {
+                Room room = __state;
+                if (room == null || !ReferenceEquals(room, EditOpenState.Room)) return;
+                bool was = EditOpenState.WasOpen;
+                EditOpenState.Room = null; EditOpenState.WasOpen = true;
+                var b = GameBridge.Instance;   // not Active: a cancel inside an apply counts too
+                if (b == null || b.Role == TwoPointCoop.Core.Coop.Role.Solo || !DigestLines.CloseAfterEditCancel(was, room.IsOpen)) return;
+                room.Close();
+                Log.Write("BRIDGE edit cancel: room " + b.Nid(room) + " closed again (it was closed before the edit)");
+            }
+            catch (Exception ex) { Log.Error("Bridge_EditCancelReclose", ex); }
         }
     }
 

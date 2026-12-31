@@ -32,7 +32,9 @@ H	Bridge_DeleteLevelSave	TH20.SaveSystem.DeleteLevelSave(System.String;System.In
 H	Bridge_DeleteRoomInternal	TH20.BuildEvents.DeleteRoomInternal(TH20.Room)	nonpublic	instance
 H	Bridge_DestroyCharacter	TH20.CharacterManager.DestroyCharacter(TH20.Character)	public	instance
 H	Bridge_DiagnosisLetterAnswer	TH20.NotificationDiagnosisDecision.OnDiagnosisDecision(System.Int32)	nonpublic	instance
+H	Bridge_EditBlueprintOpenRecord	TH20.BuildingLogic.TransitionToEditRoomBlueprintState(TH20.Room)	public	instance
 H	Bridge_EditBlueprintStartGuard	TH20.BuildingLogic.TransitionToEditRoomBlueprintState(TH20.Room)	public	instance
+H	Bridge_EditCancelReclose	TH20.BuildingLogic.LeaveCurrentState(System.Boolean)	nonpublic	instance
 H	Bridge_EditObjectsStartGuard	TH20.BuildingLogic.TransitionToEditRoomObjectsState(TH20.Room)	public	instance
 H	Bridge_EditTick	TH20.MainScript.Update()	nonpublic	instance
 H	Bridge_ElectricityDecrement	TH20.ChallengeElectricity.DecrementAllocation(TH20.ChallengeElectricity+ElectricityType)	public	instance
