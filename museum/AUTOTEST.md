@@ -220,6 +220,7 @@ turns that off) on top of the muted low-settings file.
 | `wait-clients N` | host: exactly N clients active | |
 | `wait-until no-session` | the session is gone (client: Closed) | |
 | `window open\|close`, `expect-ui` | the F8 window; fails on draw errors or when it cannot draw | `CoopUi` |
+| `expect-ui parts\|look\|players\|editing\|waiting`, `ui-ping` | parts: walks through window, help, settings, a key choice and chat; each must draw, fit and hold the game's keys only while typing (Core `UiCheck`). `ui-ping` then, on the other copy, `look`: the look key brings the camera to that ping. players: names and spots of the others. editing / waiting: such a sign was on screen | `CoopUi`, `Overlay` |
 | `status` | logs `STATUS phase= mode= stopped= lastError= fatal= session= status=` | |
 | `expect-toast <text>` | a notice with that text was shown (every notice is logged as `TOAST kind: text`) | |
 | `force vip\|inspection\|sponsor\|sponsor-initial\|bankrupt-offer\|tempexhibit\|tempexhibit-end [1\|0]\|adoption\|adopt-pool\|auction\|raid\|raid-end\|event [n]\|event-stop [n]` | host: runs that generator now (its HostOnly hook emits it to clients) | `VisitorManager.CreateVIP/CreateInspection`, `SponsorshipManager.GenerateRandomOffer`, `TemporaryExhibitManager.GenerateOffer`, `AnimalAdoptionManager.GenerateAdoption`, `AuctionsManager.StartAuction`, `CrimeManager.StartRandomRaid` |

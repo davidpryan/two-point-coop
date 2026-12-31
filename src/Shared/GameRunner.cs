@@ -230,6 +230,7 @@ namespace TwoPointCoop.Shared
             CoopMode was = _prevMode; _prevMode = _ctl.Mode;
             if (_link != null || _transport != null) Stop("changed by the player");
             if (was == CoopMode.Join && _ctl.Mode != CoopMode.Join) GiveUp();
+            _steamHost = 0;   // a new choice: not the friend joined before
             _fatal = null; _attempt = 0; _reached = false; _leftCount = 0; _lastLeft = null;
             _closeWhy = null; _closeRejected = false; _nextTry = 0; _got = _total = 0;
             _roster.Reset();

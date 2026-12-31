@@ -463,6 +463,12 @@ Three unplanned resyncs, all `slow.objectives`, and one bot FAIL.
 
 Next PC run: coop-events (VIP section: no "missing=1" after the second VIP, no slow.objectives desync; look for "is cChallenge_VIP_Inspector#n" lines), random-long on the bad link (look for "resignation threat ... (sent)"/"(host)" pairs and no `slow.objectives` desync; if one recurs, diff the two "diff detail ... objectives" lines).
 
+## Co-op window review (2026-12-31, two independent reviews of the merged UI code)
+
+17 findings and 10 per-frame costs, by tracing the code; fixed in the same PR except where noted. Hospital: window taller than 720p, second reload after a restore, Unity Mod Manager's
+panel overwritten, banner over the chat and badge, markers tiny at 4K, key repeats, keyboard focus left behind. Museum: Steam join to the previous friend, second reload, game keys
+held twice, Esc and Close reaching the game, typed settings lost, overlay off for good after 4 errors. Left: typing in Museum looks up about 65 keys a frame while IMGUI sends none.
+In-game proof still needed: `expect-ui parts|players|look|editing|waiting` (smoke-solo, coop-ux, Museum smoke-solo and coop-two).
 
 ## Sweep 22 (2026-12-31, locale, [IL])
 

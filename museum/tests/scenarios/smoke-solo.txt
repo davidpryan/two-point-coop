@@ -3,6 +3,7 @@ log smoke-solo starting as %role (%name)
 new-sandbox map=0 mode=0
 wait-until in-level timeout=60
 digest
+expect-ui parts timeout=30   # the co-op window draws, fits and gives the keyboard back
 speed 2
 expect speed = 2
 pause on

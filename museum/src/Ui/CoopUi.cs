@@ -70,6 +70,7 @@ namespace TpmCoop.Ui
         {
             Config.SetOpen(false); UiInput.EndChoosing();
             var c = CoopCfg.Current;
+            if (!_open && _inited && c != null && (_name.Text.Trim() != c.Name || _pw.Text.Trim() != c.Password || TypedPort() != c.Port || _ip.Text != _ipWas)) Commit();   // typed, and closed without Host or Join
             if (_open && c != null) _help = HelpText.ShowByItself(c.HelpSeen, c.Recent.Items.Count, CoopCfg.Ctl.Active, TestRun);
         }
 
@@ -77,6 +78,46 @@ namespace TpmCoop.Ui
 
         // for the autotest bot (Testing/Steps.cs): window state, draw errors and every notice shown, in order
         public static bool WindowOpen { get { return _open; } set { if (_open != value) { _open = value; OpenChanged(); } if (!value && UiInput.Focus != _chat) UiInput.Focus = null; } }
+        internal static UiCheckHost TestHost()
+        {
+            return new UiCheckHost
+            {
+                Show = p => Later(() => ShowPart(p)), WindowOpen = () => _open, ChatOpen = () => _chatOpen, Errors = () => _errors + Overlay.Errors, Drawing = () => UiHost.Drawing && !UiHost.Dead && UiInput.Drew, KeysHeld = () => LocalView.HoldingKeys,
+                Live = () => Live && CoopCfg.Current.ShowChat, Fit = Fit,
+            };
+        }
+
+        static string Fit()
+        {
+            float h = Screen.height / ScaleFor(true);
+            if (Screen.height < 700) return null;   // smaller than any screen the game supports: the smallest text size is used
+            return _h > 50f && Y0 + _h <= h + 1f ? null : "the window does not fit: " + _h + " high from " + Y0 + " on a screen " + h + " high (" + Screen.width + "x" + Screen.height + ")";
+        }
+
+        static void ShowPart(string p)
+        {
+            switch (p)
+            {
+                case "window": WindowOpen = true; _help = false; break;
+                case "help": _help = true; break;
+                case "settings": _help = false; Config.SetOpen(true); break;
+                case "key": Config.Choose(PlayerSettings.Find(PlayerSettings.PingKey), Runner.Now); break;
+                case "nokey": Config.Cancel(); break;
+                case "closed": WindowOpen = false; break;
+                case "chat": OpenChat(); break;
+                case "nochat": CloseChat(); break;
+            }
+        }
+
+        /// <summary>The bot's look key. Null = no ping of another player yet.</summary>
+        internal static Vector3? TestLook()
+        {
+            var m = PingWords.Latest(Runner.Now);
+            if (m == null) return null;
+            GoTo(m.X, m.Y, m.Z);
+            return new Vector3(m.X, m.Y, m.Z);
+        }
+
         public static int DrawErrors { get { return _errors; } }
         public static readonly List<string> ToastLog = new List<string>();
         public static bool ChatOpen { get { return _chatOpen; } }
@@ -104,7 +145,7 @@ namespace TpmCoop.Ui
         public static void ResetSession()
         {
             Config.Cancel(); Pings.Clear(); PingWords.Clear(); Feed.Clear(); Chat.Clear(); CloseChat(); _lastPerms = (int)PermCategory.All; _haveSpot = false;
-            Overlay.Players = null; LocalView.Reset(); Hotkeys.PickKeys();
+            Overlay.ResetSession(); LocalView.Reset(); Hotkeys.PickKeys();
         }
 
         /// <summary>An action of any player was applied: one line in the "who did what" list.</summary>
@@ -156,7 +197,8 @@ namespace TpmCoop.Ui
 
         // ---- once per frame
 
-        static bool InLevel { get { var b = MuseumBridge.Instance; return b != null && b.InLevel; } }
+        static bool InLevel { get { return _inLevel; } }
+        static bool _inLevel;   // asked once per frame, in Tick: the window reads it many times
         /// <summary>In the running game together: chat, pings and the lists are on.</summary>
         static bool Live { get { var s = Runner.Session; return s != null && s.State == ClientState.Active && InLevel; } }
 
@@ -166,6 +208,7 @@ namespace TpmCoop.Ui
         public static void Tick()
         {
             if (!_inited) Guard("start", Init);
+            var bridge = MuseumBridge.Instance; _inLevel = bridge != null && bridge.InLevel; _players = null;
             Guard("input", UiInput.Tick);
             Guard("click shield", UiInput.Shield);
             if (_later.Count > 0)
@@ -189,6 +232,7 @@ namespace TpmCoop.Ui
             if (c == null) return;
             _name.Text = c.Name; _pw.Text = c.Password; _port.Text = c.Port.ToString();
             _ip.Text = c.HostIp == "127.0.0.1" ? "" : c.HostIp;   // the setting's default is this computer: nobody to join there
+            _ipWas = _ip.Text;
         }
 
         /// <summary>The keyboard is the Settings' exactly while they wait for a key.</summary>
@@ -225,18 +269,24 @@ namespace TpmCoop.Ui
             else Toast("The host changed your permissions: " + Permissions.Denied(now), ToastKind.Warn);
         }
 
+        static int _linkPart; static double _linksAt; static bool _wasSearching;
+
         /// <summary>The lists of the join and host parts. The search for games on the network runs only while the join part is on screen.</summary>
         static void WatchLinks()
         {
             var ctl = CoopCfg.Ctl; var c = CoopCfg.Current;
             if (c == null) return;
-            if (_open && !Config.Open && !ctl.Active && !_steamPart)
+            bool join = _open && !Config.Open && !ctl.Active && !_steamPart, host = _open && ctl.Mode == CoopMode.Host && ctl.Link == LinkKind.Tcp;
+            int part = join ? 1 : host ? 2 : 0;
+            if (join) Runner.Lan.PollSearch(TypedPort());
+            if (part == _linkPart && part != 0 && Runner.Now < _linksAt && Runner.Lan.Searching == _wasSearching) return;   // the lists are made anew twice a second
+            _linkPart = part; _linksAt = Runner.Now + 0.5; _wasSearching = Runner.Lan.Searching;
+            if (join)
             {
-                Runner.Lan.PollSearch(TypedPort());
                 _games = Runner.Lan.Games(); _recent = new List<string>(c.Recent.Items);
             }
             else if (_games.Count > 0 || _recent.Count > 0 || Runner.Lan.Searching) { Runner.Lan.StopSearch(); _games = new List<LanGame>(); _recent = new List<string>(); }
-            if (_open && ctl.Mode == CoopMode.Host && ctl.Link == LinkKind.Tcp)
+            if (host)
             {
                 _shares = Runner.Lan.Shares(ctl.Port);
                 string pub = Runner.PublicAddress;
@@ -295,9 +345,8 @@ namespace TpmCoop.Ui
         {
             try
             {
-                if (!_inited) return;
-                float scale = Math.Max(1f, Math.Min(2.5f, Screen.height / 1080f));
-                if (_open) scale = Math.Max(0.6f, Math.Min(scale, Screen.height / (_h + 70f)));   // the window has no scroll bar: it shrinks to fit a small screen
+                if (!_inited || UiInput.LayingOut) return;
+                float scale = ScaleFor(_open);
                 Matrix4x4 old = GUI.matrix;
                 GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
                 try { UiInput.BeginDraw(scale); DrawAll(scale); }
@@ -308,6 +357,13 @@ namespace TpmCoop.Ui
                 UiInput.Focus = null; _chatOpen = false; Config.Cancel(); UiInput.EndChoosing();   // a throw must not leave the game's keyboard blocked
                 if (_errors++ < 5) CoopPlugin.Error("coop ui", ex);
             }
+        }
+
+        /// <summary>The window has no scroll bar: it shrinks to fit a small screen.</summary>
+        static float ScaleFor(bool window)
+        {
+            float scale = Math.Max(1f, Math.Min(2.5f, Screen.height / 1080f));
+            return window ? Math.Max(0.6f, Math.Min(scale, Screen.height / (_h + 70f))) : scale;
         }
 
         static void DrawAll(float scale)
@@ -443,6 +499,10 @@ namespace TpmCoop.Ui
             Skin.Shadow(r, p.Text(Runner.Now), Skin.White, 1);
         }
 
+        static IList<CoopPlayerInfo> _players; static CoopSession _playersOf;
+        /// <summary>The players as of this frame (the host makes the list anew on every read).</summary>
+        static IList<CoopPlayerInfo> PlayersOf(CoopSession s) { if (_players == null || !ReferenceEquals(s, _playersOf)) { _players = s.Players; _playersOf = s; } return _players; }
+
         static string PlayerRow(CoopPlayerInfo p, CoopSession s)
         {
             string perms = Permissions.Denied(p.Perms);
@@ -452,7 +512,7 @@ namespace TpmCoop.Ui
         /// <summary>Hold Tab: everybody in the game with ping, state and what the host lets them do.</summary>
         static void DrawPlayerList(CoopSession s, float sw, float sh)
         {
-            var list = s.Players;
+            var list = PlayersOf(s);
             float rw = 700, rh = 74 + 24 * list.Count, y = sh * 0.2f;
             var r = new Rect((sw - rw) / 2f, y, rw, rh);
             Skin.Fill(r, new Color(0f, 0f, 0f, 0.82f));
@@ -553,8 +613,10 @@ namespace TpmCoop.Ui
             c.Name = _name.Text.Trim(); c.Password = _pw.Text.Trim(); c.Port = TypedPort();
             string h, bad; int hp;
             if (AddressParser.TryParse(_ip.Text, c.Port, out h, out hp, out bad)) c.HostIp = hp == c.Port ? h : ConnectHelp.Join(h, hp);   // only a real address is kept
+            _ipWas = _ip.Text;
             Save();
         }
+        static string _ipWas = "";
 
         static void Save() { string err = CoopCfg.Current.Save(); _saveNote = err == null ? "" : "Could not save coop.cfg: " + err; }
 
@@ -739,7 +801,7 @@ namespace TpmCoop.Ui
 
         static float DrawPlayers(CoopSession s, float x, float y, float w)
         {
-            var list = s.Players;
+            var list = PlayersOf(s);
             if (list.Count == 0) return y;
             var c = CoopCfg.Current;
             bool hosting = s.Role == CoopRole.Host;

@@ -117,11 +117,27 @@ namespace TpmCoop.Ui
         }
 
         /// <summary>Once per frame: the game treats the pointer over these areas as over its own interface (ClickShield).</summary>
-        public static void Shield() { ClickShield.Tick(_frame - _paintFrame > 5 ? NoRects : _rects, _scale); }   // nothing painted lately: nothing to cover
-        static readonly List<Rect> NoRects = new List<Rect>();
+        public static void Shield()
+        {
+            // our buttons act when the mouse goes down: what they closed stays covered until it is up again, or that click would end on the museum
+            bool down = false;
+            try { down = LeftDown(); } catch (Exception ex) { Once("mouse button", ex); }
+            if (down && _covered.Count > 0) { _downFrame = _frame; if (_rects.Count > 0 && _frame - _paintFrame <= 5) KeepLarger(); }
+            else if (_frame - _downFrame > 1) { _covered.Clear(); if (_frame - _paintFrame <= 5) _covered.AddRange(_rects); }   // nothing painted lately: nothing to cover
+            ClickShield.Tick(_covered, _scale);
+        }
+        static void KeepLarger() { foreach (var r in _rects) if (!_covered.Contains(r)) _covered.Add(r); }
+        static bool LeftDown() { var m = UnityEngine.InputSystem.Mouse.current; return m != null && m.leftButton.isPressed; }
+        static readonly List<Rect> _covered = new List<Rect>();
+        static int _downFrame = -10;
+        /// <summary>Painted within the last frames.</summary>
+        public static bool Drew { get { return _frame - _paintFrame <= 5; } }
         static int _paintFrame = -10;
         /// <summary>This GUI event draws (the others only lay out or carry input). True when that cannot be told.</summary>
         public static bool Painting { get { try { return PaintingCore(); } catch (Exception) { return true; } } }
+        /// <summary>This GUI event only asks for sizes: everything here has fixed places, so there is nothing to do.</summary>
+        public static bool LayingOut { get { try { return LayoutCore(); } catch (Exception) { return false; } } }
+        static bool LayoutCore() { Event e = Event.current; return e != null && e.type == EventType.Layout; }
         static bool PaintingCore() { Event e = Event.current; return e == null || e.type == EventType.Repaint; }
 
         static void ReadMouse()
@@ -184,9 +200,21 @@ namespace TpmCoop.Ui
 
         /// <summary>A key by its name, pressed this frame (hotkeys: always from the Input System, as F8).</summary>
         public static bool Pressed(Key k) { try { return k != Key.None && PressedCore(k); } catch (Exception ex) { Once("hotkey", ex); return false; } }
-        static bool PressedCore(Key k) { var kb = Keyboard.current; var c = kb == null ? null : kb[k]; return c != null && c.wasPressedThisFrame; }
+        static bool PressedCore(Key k) { var c = Control(k); return c != null && c.wasPressedThisFrame; }
         public static bool Held(Key k) { try { return HeldCore(k); } catch (Exception ex) { Once("held key", ex); return false; } }
-        static bool HeldCore(Key k) { var kb = Keyboard.current; var c = kb == null ? null : kb[k]; return c != null && c.isPressed; }
+        // the hotkeys are read every frame: each key is looked up once per keyboard
+        static readonly Dictionary<Key, UnityEngine.InputSystem.Controls.KeyControl> _controls = new Dictionary<Key, UnityEngine.InputSystem.Controls.KeyControl>();
+        static IntPtr _controlsOf;
+        static UnityEngine.InputSystem.Controls.KeyControl Control(Key k)
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return null;
+            if (kb.Pointer != _controlsOf) { _controls.Clear(); _controlsOf = kb.Pointer; }
+            UnityEngine.InputSystem.Controls.KeyControl c;
+            if (!_controls.TryGetValue(k, out c)) _controls[k] = c = kb[k];
+            return c;
+        }
+        static bool HeldCore(Key k) { var c = Control(k); return c != null && c.isPressed; }
 
         // ---- typing
 
@@ -255,7 +283,7 @@ namespace TpmCoop.Ui
         static void ImguiKey(Event e)
         {
             char c = e.character;
-            if (c != '\0' && c != '\n' && c != '\r' && c != '\t' && c != 27 && c != 8 && c != 127) { if (!e.control || e.alt) Type("=" + c); return; }
+            if (c != '\0' && c != '\n' && c != '\r' && c != '\t' && c != 27 && c != 8 && c != 127) { if ((!e.control || e.alt) && !e.command) { Type("=" + c); return; } if (e.keyCode == KeyCode.None) return; }
             switch (e.keyCode)
             {
                 case KeyCode.Backspace: Type("Back"); break;

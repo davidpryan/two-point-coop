@@ -20,7 +20,7 @@ namespace TpmCoop.Testing
         {
             "log", "quicksave", "quickload", "exped", "career-level", "fake-version", "draw", "focus", "wait-seconds", "new-sandbox", "ensure-career", "join", "wait-until", "wait-session", "expect-peer", "speed", "pause", "ticket",
             "digest", "expect", "expect-same-digest", "barrier", "expect-no-resync", "quit", "to-menu", "resync",
-            "hire", "sell-item", "act", "pin", "unpin", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
+            "hire", "sell-item", "act", "pin", "unpin", "force", "fuzz", "room-plan", "leave", "window", "status", "expect-ui", "ui-ping", "wait-clients", "expect-toast", "mark", "expect-change", "hold", "include", "section", // hold runs in Bot; include/section are handled by Bot.Expand at load; never run
         };
 
         public static bool Known(string verb) { return Verbs.Contains(verb); }
@@ -99,7 +99,8 @@ namespace TpmCoop.Testing
                 case "leave": CoopCfg.Ctl.Leave(); return StepResult.Pass("left; " + StatusLine());
                 case "window": CoopUi.WindowOpen = c.Line.Arg(0) != "close"; return StepResult.Pass("window " + (CoopUi.WindowOpen ? "open" : "closed"));
                 case "status": Bot.Out("STATUS " + StatusLine()); return StepResult.Pass();
-                case "expect-ui": return CoopUi.DrawErrors > 0 ? StepResult.Fail(CoopUi.DrawErrors + " window draw error(s), see LogOutput") : UiHost.Dead ? StepResult.Fail("the window cannot draw (UiHost dead)") : StepResult.Pass("window drew without errors");
+                case "expect-ui": return ExpectUi(c);
+                case "ui-ping": return UiPing(c);
                 case "wait-clients": return WaitClients(c);
                 case "expect-toast": return ExpectToast(c);
                 case "sell-item": return SellItem(c);
@@ -878,6 +879,64 @@ namespace TpmCoop.Testing
         }
 
         /// <summary>"expect-toast &lt;text&gt;": a notice containing the text was shown on this copy (any time so far).</summary>
+        /// <summary>ui-ping: pings where this copy's camera looks (the ping key; no mouse moves in a test).</summary>
+        static StepResult UiPing(StepCtx c)
+        {
+            var s = Runner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            var at = LocalView.CameraSpot();
+            return s.SendPing(at.x, at.y, at.z) ? StepResult.Pass("pinged " + at.x.ToString("0.0", Inv) + ", " + at.z.ToString("0.0", Inv)) : StepResult.Fail("the ping was not sent");
+        }
+
+        /// <summary>expect-ui [errors|parts|look|players|editing|waiting]: errors (default): nothing went wrong while drawing so far. parts: opens the
+        /// window, help, settings, a key choice and the chat, and checks each for errors, fit and who has the keyboard (Core UiCheck). look: the look
+        /// key brings the camera to another player's ping. players: every other player has a name and a known spot. editing / waiting: such a sign
+        /// has been on this copy's screen since the start (waiting: passes with a note when the link was too fast for one).</summary>
+        static StepResult ExpectUi(StepCtx c)
+        {
+            string what = c.Line.Arg(0);
+            if (CoopUi.DrawErrors + Overlay.Errors > 0) return StepResult.Fail(CoopUi.DrawErrors + " window and " + Overlay.Errors + " overlay drawing error(s), see LogOutput");
+            if (what == "" || what == "errors") return UiHost.Dead ? StepResult.Fail("the co-op window cannot draw (OnGUI never arrived)") : StepResult.Pass(UiHost.Drawing ? "drawing" : "no draw yet");
+            object o;
+            if (what == "parts")
+            {
+                UiCheck ui;
+                if (c.State.TryGetValue("ui", out o)) ui = (UiCheck)o; else c.State["ui"] = ui = new UiCheck(CoopUi.TestHost());
+                string r = ui.Step(Runner.Now);
+                c.Note = "at " + ui.Part;
+                return r == null ? StepResult.Pending : r.Length == 0 ? StepResult.Pass(ui.Done) : StepResult.Fail(r);
+            }
+            var s = Runner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            switch (what)
+            {
+                case "look":
+                    if (!c.State.TryGetValue("to", out o))
+                    {
+                        var to = CoopUi.TestLook();
+                        if (to == null) c.Note = "no ping of another player yet"; else c.State["to"] = to.Value;
+                        return StepResult.Pending;
+                    }
+                    var want = (unitycore::UnityEngine.Vector3)o; var at = LocalView.CameraSpot();
+                    double d = Math.Sqrt((at.x - want.x) * (at.x - want.x) + (at.z - want.z) * (at.z - want.z));
+                    c.Note = "the camera is " + d.ToString("0.0", Inv) + " m from the ping";
+                    return d < 3 ? StepResult.Pass(c.Note) : StepResult.Pending;
+                case "players":
+                    int n = 0; bool all = true; c.Note = "";
+                    foreach (var p in s.Players)
+                    {
+                        if (p.Index == s.LocalIndex) continue;
+                        n++; bool spot = PresenceText.HasSpot(p);
+                        if (!spot || string.IsNullOrEmpty(p.Name)) all = false;
+                        c.Note += CoopText.Row(p, s.LocalIndex) + (spot ? "  " : " (no spot)  ");
+                    }
+                    return n > 0 && all ? StepResult.Pass(c.Note) : StepResult.Pending;
+                case "editing": c.Note = "no editing sign seen"; return Overlay.MostEditing > 0 ? StepResult.Pass(Overlay.MostEditing + " at once") : StepResult.Pending;
+                case "waiting": return StepResult.Pass(Overlay.MostWaiting > 0 ? Overlay.MostWaiting + " at once" : "none: no request waited long enough for a marker (fast link)");
+            }
+            return StepResult.Fail("usage: expect-ui [errors|parts|look|players|editing|waiting]");
+        }
+
         static StepResult ExpectToast(StepCtx c)
         {
             string want = string.Join(" ", c.Line.Args.ToArray());

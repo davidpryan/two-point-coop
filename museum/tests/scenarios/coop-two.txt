@@ -12,6 +12,16 @@ digest
 # The client's own museum is the host's now: same counts and money.
 [client] expect-same-digest keys=balance,speed,n.rooms,n.items,n.staff balance-tolerance=0 timeout=60
 
+# The co-op window and what is drawn on the museum: every part draws, fits and gives the keyboard back; the other player is seen; a ping
+# arrives and the look key goes to it.
+expect-ui parts timeout=30
+expect-ui players timeout=30
+barrier ui-parts
+ui-ping
+barrier pinged
+expect-ui look timeout=20
+expect-ui waiting
+
 # Host drives time; the client follows.
 [host] speed 2
 barrier host-speed

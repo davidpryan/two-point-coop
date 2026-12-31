@@ -43,6 +43,60 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pending;
         }
 
+        /// <summary>ui-ping: pings where this copy's camera looks (the ping key; no mouse moves in a test).</summary>
+        public static StepResult UiPing(StepCtx c)
+        {
+            if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
+            var cam = Game.Level == null ? null : Game.Level.CameraLogic;
+            if (cam == null) return StepResult.Fail("no camera");
+            var at = cam.GetTargetFocalPoint();
+            return CoopUi.TestPing(at) ? StepResult.Pass("pinged " + at) : StepResult.Fail("the ping was not sent");
+        }
+
+        /// <summary>expect-ui [parts|look|players|editing|waiting]: the co-op interface works in the running game. parts (default): opens the window,
+        /// help, settings, a key choice and the chat, and checks each for drawing errors, fit and who has the keyboard (Core UiCheck). look: the look
+        /// key brings the camera to another player's ping. players: every other player has a name and a known spot. editing / waiting: such a sign
+        /// has been on this copy's screen since the start (waiting: skipped when the link was too fast for one).</summary>
+        public static StepResult ExpectUi(StepCtx c)
+        {
+            string what = c.Line.Arg(0, "parts");
+            if (Overlay.Errors > 0) return StepResult.Fail(Overlay.Errors + " overlay drawing error(s), see the log");
+            if (what == "parts")
+            {
+                var ui = c.Get<UiCheck>("ui");
+                if (ui == null) c.State["ui"] = ui = new UiCheck(CoopUi.TestHost());
+                string r = ui.Step(UnityEngine.Time.realtimeSinceStartup);
+                c.Note = "at " + ui.Part;
+                return r == null ? StepResult.Pending : r.Length == 0 ? StepResult.Pass(ui.Done) : StepResult.Fail(r);
+            }
+            if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
+            var s = Net.CoopRunner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            switch (what)
+            {
+                case "look":
+                    if (!c.Get<bool>("jumped"))
+                    {
+                        var to = CoopUi.TestLook();
+                        if (to == null) { c.Note = "no ping of another player yet"; return StepResult.Pending; }
+                        c.State["to"] = to.Value; c.State["jumped"] = true;
+                        return StepResult.Pending;
+                    }
+                    var cam = Game.Level == null ? null : Game.Level.CameraLogic;
+                    if (cam == null) return StepResult.Fail("no camera");
+                    var d = cam.GetFocalPoint() - c.Get<UnityEngine.Vector3>("to"); d.y = 0f;
+                    c.Note = "the camera is " + d.magnitude.ToString("0.0") + " m from the ping";
+                    return d.magnitude < 3f ? StepResult.Pass(c.Note) : StepResult.Pending;
+                case "players":
+                    var others = s.Players.Where(p => p.Index != s.LocalIndex).ToList();
+                    c.Note = string.Join(", ", others.Select(p => CoopText.Row(p, s.LocalIndex) + (PresenceText.HasSpot(p) ? "" : " (no spot)")).ToArray());
+                    return others.Count > 0 && others.All(p => !string.IsNullOrEmpty(p.Name) && PresenceText.HasSpot(p)) ? StepResult.Pass(c.Note) : StepResult.Pending;
+                case "editing": c.Note = "no editing sign seen"; return Overlay.MostEditing > 0 ? StepResult.Pass(Overlay.MostEditing + " at once") : StepResult.Pending;
+                case "waiting": return Overlay.MostWaiting > 0 ? StepResult.Pass(Overlay.MostWaiting + " at once") : StepResult.Skip("no request waited long enough for a marker (fast link)");
+            }
+            return StepResult.Fail("usage: expect-ui [parts|look|players|editing|waiting]");
+        }
+
         /// <summary>manual-resync: client = the Resync button (RequestManualResync), host = "Resync all players" (ResyncAll). Then waits for the
         /// reload to be seen and finished (client: Loading, then Active in a level again; host: clients dropped out of Active, then back).</summary>
         public static StepResult ManualResync(StepCtx c)

@@ -169,6 +169,10 @@ namespace TpmCoop.Ui
         // ---- the game's keyboard
 
         static bool _blocked;
+        /// <summary>For the test bot: held here, or (once the player is done typing) still held in the game although none of its boxes is in use.</summary>
+        public static bool HoldingKeys { get { if (_blocked) return true; try { return EditingCore(); } catch (Exception) { return false; } } }
+        /// <summary>Where the game's camera looks.</summary>
+        public static Vector3 CameraSpot() { return AudioAmbienceManager.GetCameraFocalPoint(); }
 
         /// <summary>True while the player types in one of the game's own text boxes (a name). Not meaningful while we hold the keys.</summary>
         public static bool GameEditingText() { if (_blocked) return false; try { return EditingCore(); } catch (Exception ex) { Once("game text box", ex); return false; } }
@@ -183,12 +187,10 @@ namespace TpmCoop.Ui
             {
                 if (on)
                 {
-                    bool was = EditingCore();
-                    HoldCore(true);
-                    // the game's own answer is only of use while our call does not change it (else it would never read false again)
-                    _ownAnswer = was || !EditingCore(); _wasEditing = was;
+                    _wasEditing = EditingCore(); _ownAnswer = true;
+                    if (!_wasEditing) Take();   // else the game holds them itself: asking twice could lose its list of what to switch back on
                 }
-                else HoldCore(_ownAnswer && EditingCore());   // a text box of the game was clicked meanwhile: its keys stay held
+                else if (!_ownAnswer || !EditingCore()) HoldCore(false);   // a text box of the game is in use: its keys stay held, and the game gives them back
             }
             catch (Exception ex) { Once("game keys", ex); }
         }
@@ -197,9 +199,15 @@ namespace TpmCoop.Ui
         /// <summary>Once per frame: a text box of the game that closes while the player types here gave the keys back; take them again.</summary>
         public static void KeepGameKeys()
         {
-            if (!_blocked || !_ownAnswer) return;
-            try { bool now = EditingCore(); if (_wasEditing && !now) HoldCore(true); _wasEditing = now; } catch (Exception ex) { Once("game keys", ex); }
+            if (!_blocked) return;
+            try { EatEsc(); } catch (Exception ex) { Once("game Esc", ex); }
+            if (!_ownAnswer) return;
+            try { bool now = EditingCore(); if (_wasEditing && !now) Take(); _wasEditing = _ownAnswer && now; } catch (Exception ex) { Once("game keys", ex); }
         }
+        /// <summary>The game's own answer is only of use while our call does not change it (else it would never read false again).</summary>
+        static void Take() { HoldCore(true); _ownAnswer = !EditingCore(); }
+        /// <summary>The Esc that ends typing here is read apart from the other keys: it must not open the game's menu as well.</summary>
+        static void EatEsc() { var app = GameApp.Instance; var im = app == null ? null : app.InputManager; if (im != null) im.ConsumeEscapeKeyJustPressed(); }
         static void HoldCore(bool on) { var app = GameApp.Instance; if (app != null) app.OnEditingTextChanged(on); }
 
         /// <summary>Lower-case names of the keyboard keys the game's own controls use; empty when they cannot be read.</summary>

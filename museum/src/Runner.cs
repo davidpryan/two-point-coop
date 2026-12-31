@@ -125,7 +125,8 @@ namespace TpmCoop
                     if (!host && GameBusy()) { SetStatus("client: waiting for the game to finish loading before connecting"); return; }
                     Begin(bridge, host);
                 }
-                if (Session != null) { Session.Update(); Lan.PollHost(); WatchRoster(); if (_restoreLater != null && Now - _lastRestore >= 15 && Session.State == ClientState.Active) Restore(Session, _restoreLater); }
+                if (Session != null) { Session.Update(); Lan.PollHost(); WatchRoster(); if (Session.State == ClientState.Loading) _restoreLater = null;   // a fresh copy is on its way: it puts that right too
+                    if (_restoreLater != null && Now - _lastRestore >= 15 && Session.State == ClientState.Active) Restore(Session, _restoreLater); }
                 if (_closeWhy != null)
                 {
                     string why = _closeWhy; bool rejected = _closeRejected;
@@ -344,6 +345,7 @@ namespace TpmCoop
             CoopMode was = _prevMode; _prevMode = Ctl.Mode;
             if (Session != null || _transport != null) Stop("changed by the player");
             if (was == CoopMode.Join && Ctl.Mode != CoopMode.Join) GiveUp();   // leaving a host's game: back to the menu, nothing saved
+            _steamHost = 0;   // a new choice: not the friend joined before
             _fatal = null; _again.Reset(); _leftCount = 0; _lastLeft = null;
             _closeWhy = null; _closeRejected = false; _nextTry = 0; _progress.Reset(); _lastWhy = null; _waiting = null;
             _roster.Reset();
