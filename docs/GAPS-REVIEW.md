@@ -583,3 +583,17 @@ Not yet run on the PC. Next run: coop-dlc (world.electricity now has four fields
 | Id | Gap | Status |
 |---|---|---|
 | S26-K1 | CoopSoak seed 9309 (far-away+chaos): S3 "replay of RepayLoan #89 failed: no loan". A host state sent at #372 was held back (reorder chaos) behind act #373 (TakeLoan); the client applied it at #373, which set loans back to 0, so the host's repay at #375 failed. The bisect to merge 165501831a was a seed shift: its conflict resolution only touched player rows. Only reachable with reordering (TCP and Steam keep order), so not player-facing. | Fixed: `CoopSession.OnHostState` drops a state whose `sq` is behind the client's applied stream (the next state includes those actions); a state ahead still waits. Test `HostStateBehindStreamDropped` in CoopSoakTest. Soaks 400 from 9100 and 400 from 20001 clean. |
+
+## Sweep 27 staff and money
+
+| Id | Gap | Status |
+|---|---|---|
+| S27-S1 | Two players answering the same patient letter: the host's "that letter was already answered" made the client resync (RestorePolicy treated every PatientOrder as optimistic, but only queue moves change anything locally). | Fixed: `RestorePolicy.NeedsRestore` treats a PatientOrder as optimistic only for order=queue/requeue. Test in UxTest. |
+| S27-S2 | A staff drop or queue move touching a room another player is editing ("X is editing this room"), or a drop of staff the host carries ("the host is moving that staff member"), forced a full resync. Clients keep no lock table, so the Gate can't pre-check. | Fixed: NeedsRestore exempts those refusals for AssignStaffJob and PatientOrder (staff spot and queue are this copy's sim; the digest is the net). Room settings refused by a lock still restore. Test in UxTest. |
+| S27-S3 | Host accepted staff already in (or heading to) training for a second course, and more trainees than the room seats. | Fixed: ApplyTraining (host) refuses when the trainer (not a guest) or a trainee fails `IsReadyForTraining`, or trainees > `FloorPlan.MaxCapacity`. |
+| S27-S4 | ApplyReject lacked ApplyHire's held-applicant check. | Fixed: refuses "the host is placing that applicant". |
+| S27-M1 | A client behind the host wrote the host's completed month/year onto its still-open period; its own month/year end then added staff counts, salaries and month sums again. | Fixed: `mstats` m/y never apply to the current period (`TryApplyStats(allowCurrent:false)`); they wait in PendingStats and ClientPeriodEnd (OnTimelineUpdated postfix, after the game's month/year end) applies them to the closed period. |
+| S27-M2 | ApplyResearch lacked the greenlight-fee check, ApplyTraining the guest trainer upfront + per-pupil check. | Fixed: host-only CanAfford checks (greenlight skipped for blueprint items, as the game charges none). |
+| S27-M3 | Medical reputation mirror had no effect: ReputationTracker.Update rebuilds the total from per-illness records every frame. | Fixed: HostState extra `rep.ill` ("def:value;...") carries per-illness reputations; the client sets its records (adds missing, zeroes absent) and the next Update recomputes normalised values and totals. |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed, scenario-lint clean, ALL SUITES PASSED (55), soak 400 from 31001 clean. Not yet run on the PC: coop-gaps (training/research), coop-features (letters, staff drops during edits), a month end with a lagging client.

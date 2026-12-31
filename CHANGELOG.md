@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: two players answering the same patient letter, or a joined player dropping staff or moving a queue into a room someone is editing, no longer forces a full resync. The host refuses a second course for staff already in training, too many trainees for a room, a guest trainer or research greenlight fee the hospital can't afford, and rejecting an applicant the host is placing. Joined players' month and year reports no longer double-count, and their medical reputation now follows the host's.
+
 ## Hospital 0.14.68
 
 - Hospital: a joined player who removes a bought item while editing a room (deleting it in the blueprint, or shrinking the room over it) now gets the refund, as the host does. Moving an item out of a room someone is editing, or editing a room while another player moves one of its items or an item the edit sells, is refused instead of duplicating or losing the item. An edit of a room without its edit lock is refused, items in a room edit count as already paid for only when they really continue an existing item, and a joined player's blueprint is cancelled when another player changes that room first.

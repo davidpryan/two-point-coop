@@ -1183,6 +1183,9 @@ namespace TwoPointCoop.Mod.Bridge
             if (Role != Core.Coop.Role.Client && assigned.Project != null) { refuse = "that item is already researching"; return false; }
             // the research menu lists only valid projects (not complete, not excluded here, unlocked or prerequisites met) (S25-D4)
             if (Role != Core.Coop.Role.Client && !proj.IsValid(Game.Level)) { refuse = "that research project isn't available (finished, excluded here or its prerequisites aren't met)"; return false; }
+            // the research menu greys Start out when the greenlight fee is not affordable; the fee is paid on every assignment (S27-M2)
+            if (Role != Core.Coop.Role.Client && !(item.FloorPlan is BlueprintFloorPlan) && !Game.FinanceManager.CanAfford(pdef.GreenlightCost))
+            { refuse = "cannot afford the greenlight fee (" + pdef.GreenlightCost + ")"; return false; }
             Game.Level.ResearchManager.AssignProject(proj, item);
             return true;
         }
@@ -1212,6 +1215,22 @@ namespace TwoPointCoop.Mod.Bridge
                 // StartTraining has no guard: a second course in a busy room (two players) replaced the teacher and kept the old pupils
                 if (!logic.IsAvailable) { refuse = "that training room is already in use"; return false; }
                 if (IsLeaving(trainer) || trainees.Exists(t => IsLeaving(t))) { refuse = "that staff member is already leaving"; return false; }
+                // the training menu lists only staff who are not on (or on the way to) a course already, and never more pupils than the
+                // room seats (TrainingMenu.CalculateAvailableTrainers/Trainees): two players booked one doctor on two courses (S27-S3)
+                if ((!(trainer is GuestTrainer) && !trainer.IsReadyForTraining()) || trainees.Exists(t => !t.IsReadyForTraining()))
+                { refuse = "that staff member is already in training"; return false; }
+                if (room.FloorPlan != null && trainees.Count > room.FloorPlan.MaxCapacity) { refuse = "too many trainees for that room"; return false; }
+                // a guest trainer's upfront fee and per-pupil cost (TrainingMenu.CanAffordGuestTrainer) (S27-M2)
+                var guest = trainer as GuestTrainer;
+                if (guest != null)
+                {
+                    var skill = guest.Definition.GetSkill(course);
+                    if (skill != null)
+                    {
+                        int cost = skill.GetUpfrontCost(guest.Level) + skill.GetCostPerTrainee(guest.Level) * trainees.Count;
+                        if (!Game.FinanceManager.CanAfford(cost)) { refuse = "cannot afford the guest trainer (" + cost + ")"; return false; }
+                    }
+                }
             }
             logic.StartTraining(course, trainer, trainees);
             return true;

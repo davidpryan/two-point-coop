@@ -62,20 +62,24 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var r = new R(payload);
             string key = r.S(), blob = r.S();
-            if (TryApplyStats(key, blob)) { Sim.Counters.Applied(SimMoreDomains.MonthStats); return; }
+            // a completed month or year never lands on this copy's still-open period: the game's own month/year end then adds its staff
+            // counts, salaries and month sums on top of the host's final numbers (S27-M1). It waits for this copy's period end instead.
+            bool done = subject == "m" || subject == "y";
+            if (TryApplyStats(key, blob, !done)) { Sim.Counters.Applied(SimMoreDomains.MonthStats); return; }
             if (subject == "m" || subject == "y") { Sim.PendingStats.Put(key, blob); Log.Write("BRIDGE sim: the host's statistics for " + key + " wait for this copy's period end"); }
             else Sim.Counters.Skipped(SimMoreDomains.MonthStats);   // a pending period this copy is not in (yet): the next one comes in 15 s
         }
 
-        /// <summary>Client: write the host's numbers onto this copy's statistics of the same period. False when this copy has none yet.</summary>
-        bool TryApplyStats(string key, string blob)
+        /// <summary>Client: write the host's numbers onto this copy's statistics of the same period. False when this copy has none yet, or
+        /// (allowCurrent false: a completed month/year) when that period is still open here.</summary>
+        bool TryApplyStats(string key, string blob, bool allowCurrent)
         {
             var db = Stats(); if (db == null) return false;
             if (key == "c") { object cum = Refl.Get(db, "_cumulativeLevelStats"); if (cum == null) return false; FieldBlob.Apply(cum, blob); return true; }
             bool month = key.StartsWith("m|");
             object target = null;
             object cur = Refl.Get(db, month ? "_currentMonthStats" : "_currentYearStats");
-            if (DateKey(month ? "m" : "y", cur) == key) target = cur;
+            if (DateKey(month ? "m" : "y", cur) == key) { if (!allowCurrent) return false; target = cur; }
             else
             {
                 var list = Refl.Get(db, month ? "_monthlyStats" : "_yearStats") as System.Collections.IList;
@@ -90,7 +94,7 @@ namespace TwoPointCoop.Mod.Bridge
         internal void ClientPeriodEnd()
         {
             if (Sim.PendingStats.Count == 0) return;
-            int n = Sim.PendingStats.Drain(TryApplyStats);
+            int n = Sim.PendingStats.Drain((k, b) => TryApplyStats(k, b, false));   // completed periods only (S27-M1)
             if (n > 0) Log.Write("BRIDGE sim: " + n + " of the host's month/year statistics applied at this copy's period end");
         }
     }

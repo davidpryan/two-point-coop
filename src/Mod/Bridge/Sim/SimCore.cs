@@ -247,12 +247,57 @@ namespace TwoPointCoop.Mod.Bridge
                 {
                     var rep = Game.Level == null ? null : Game.Level.ReputationTracker;
                     if (rep != null) foreach (string f in RepFields) Sim.MirrorCache["rep." + f] = StatMirror.Q((float)Refl.Get(rep, f), 0.01f);
+                    if (rep != null) Sim.MirrorCache["rep.ill"] = IllnessRepText(rep);
                     var pr = Game.Level == null ? null : Game.Level.PrestigeTracker;
                     if (pr != null) Sim.MirrorCache["prestige"] = StatMirror.Q((float)Refl.Get(pr, "_totalPoints"), 0.1f);
                 }
                 catch (Exception ex) { Log.Error("SimReadState", ex); }
             }
             foreach (var kv in Sim.MirrorCache) s.Extra[kv.Key] = kv.Value;
+        }
+
+        /// <summary>Host: the per-illness reputations ("def:value;..."; values near 0 left out). ReputationTracker.Update rebuilds the medical
+        /// total from these every frame, so mirroring only the total had no effect on a client (S27-M3).</summary>
+        static string IllnessRepText(ReputationTracker rep)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var kv in rep.IllnessReputations)
+            {
+                if (kv.Key == null || kv.Value == null || Math.Abs(kv.Value.Reputation) < 0.005f) continue;
+                string n = Defs.Name(kv.Key);
+                if (n.Length == 0 || n.IndexOf(':') >= 0 || n.IndexOf(';') >= 0) continue;
+                if (sb.Length > 0) sb.Append(';');
+                sb.Append(n).Append(':').Append(StatMirror.Q(kv.Value.Reputation, 0.01f));
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Client: put the host's per-illness reputations on this copy's records (missing ones added, others zeroed); the game's
+        /// next Update recomputes each record's normalised value and the medical total from them. True when something changed.</summary>
+        static bool ApplyIllnessRep(ReputationTracker rep, string text)
+        {
+            var host = new Dictionary<string, float>(StringComparer.Ordinal);
+            foreach (string part in text.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int c = part.LastIndexOf(':'); float v;
+                if (c > 0 && StatMirror.TryParse(part.Substring(c + 1), out v)) host[part.Substring(0, c)] = v;
+            }
+            bool changed = false;
+            var recs = rep.IllnessReputations;
+            foreach (var kv in recs)
+            {
+                if (kv.Key == null || kv.Value == null) continue;
+                float v; if (!host.TryGetValue(Defs.Name(kv.Key), out v)) v = 0f;
+                if (Math.Abs(kv.Value.Reputation - v) >= 0.01f) { kv.Value.Reputation = v; changed = true; }
+            }
+            foreach (var kv in host)
+            {
+                var def = Defs.Find<IllnessDefinition>(kv.Key);
+                if (def == null || recs.ContainsKey(def)) continue;
+                recs.Add(def, new ReputationTracker.IllnessRecord { Reputation = kv.Value });
+                changed = true;
+            }
+            return changed;
         }
 
         static readonly string[] RepFields = { "_totalMedicalReputation", "_totalPatientReputation", "_desiredTotalPatientReputation", "_totalStaffReputation", "_desiredTotalStaffReputation", "_totalPricesReputation", "_totalSpecialReputation", "_normalisedMedicalReputation", "_normalisedStaffReputation" };
@@ -272,6 +317,8 @@ namespace TwoPointCoop.Mod.Bridge
                         if (!s.Extra.TryGetValue("rep." + f, out v) || !StatMirror.TryParse(v, out host)) continue;
                         if (Math.Abs((float)Refl.Get(rep, f) - host) >= 0.01f) { Refl.Set(rep, f, host); changed = true; }
                     }
+                    string ill;
+                    if (s.Extra.TryGetValue("rep.ill", out ill) && ApplyIllnessRep(rep, ill ?? "")) changed = true;
                     if (changed) Refl.Call(rep, "CalculateOverallHospitalReputation");   // fires OnReputationChangedEvent when the overall value moved
                 }
                 var pr = Game.Level == null ? null : Game.Level.PrestigeTracker;
