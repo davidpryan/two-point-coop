@@ -23,6 +23,11 @@ static class ItemCondTest
         Check(ItemCondBook.Delta(80f, 20f) == -60f, "repaired on the host: correct down");
         Check(ItemCondBook.Delta(50f, 100f) == 49f, "a host value at 100 is capped, the explosion is a decision");
         Check(ItemCondBook.Delta(99.5f, 100f) == 0f, "already at the cap: nothing");
+        Check(ItemCondBook.Delta(50f, 100f, false) == 50f, "an item that cannot explode follows the host to 100 (breakdown)");
+        Check(ItemCondBook.Delta(99f, 100f, false) == 1f, "a breakdown at 100 is never left to the tolerance");
+        Check(ItemCondBook.Delta(100f, 100f, false) == 0f, "already broken down: nothing");
+        Check(ItemCondBook.Delta(100f, 20f, false) == -80f, "repaired on the host: the breakdown is undone");
+        Check(ItemCondBook.Delta(50f, 51f, false) == 0f, "uncapped: tolerance still applies under 100");
         Check(ItemRules.CountsInDigest("None", false, 500, false) && ItemRules.CountsInDigest("BrokenMachine", false, 3000, false), "bought items count in the digest");
         Check(!ItemRules.CountsInDigest("Litter", false, 0, false) && !ItemRules.CountsInDigest("MedicalWaste", false, 0, false) && !ItemRules.CountsInDigest("Ghost", false, 0, false), "janitor clutter does not count");
         Check(!ItemRules.CountsInDigest("Litter", false, 100, false), "clutter does not count even with a price");

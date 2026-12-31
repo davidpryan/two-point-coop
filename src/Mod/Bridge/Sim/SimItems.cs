@@ -12,7 +12,7 @@ namespace TwoPointCoop.Mod.Bridge
 {
     // Item outcomes (docs/BRIDGE.md, "Sim outcomes"): machine fire, explosion and wreckage are host decisions keyed by item NetId; the
     // wreckage item takes the host's NetId. Item condition (RoomItem.MaintenanceLevel: breakdown, repair, fire and earthquake damage)
-    // is mirrored from the host every 10 s for the items that moved. Items RoomItemAlgorithms.SpawnItem makes (litter, vomit, props,
+    // is mirrored from the host every 10 s for the items that moved, and the whole set about every 60 s. Items RoomItemAlgorithms.SpawnItem makes (litter, vomit, props,
     // ectoplasm, debris, splats) stay local: the janitors and animations of each copy clean them, and they are not worth the bandwidth
     // or the NetIds. The digest counts only priced items whose definition never came out of SpawnItem (ItemRules.CountsInDigest,
     // SimSpawned.cs). [IL] only.
@@ -70,14 +70,18 @@ namespace TwoPointCoop.Mod.Bridge
     {
         readonly ItemCondBook _condBook = new ItemCondBook();
         float _nextCond;
+        int _condTick;
 
-        /// <summary>Host, every frame (SimTick): the condition of the items that moved since the last send.</summary>
+        /// <summary>Host, every frame (SimTick): the condition of the items that moved since the last send. Every 6th send (about 60 s)
+        /// carries the whole set, condition and every upgrade level above 0, so a client that drifted or missed one (an item it did not
+        /// have yet, or one on a blueprint floor plan then) is corrected (sweep 28, S28-I1/I2).</summary>
         internal void SimItemsTick(float now)
         {
             if (now < _nextCond || Game.WorldState == null) return;
             _nextCond = now + 10f;
             try
             {
+                bool full = ++_condTick % 6 == 0;
                 var alive = new HashSet<int>();
                 var changed = new List<KeyValuePair<int, int>>();
                 var upgrades = new List<KeyValuePair<int, int>>();
@@ -87,14 +91,14 @@ namespace TwoPointCoop.Mod.Bridge
                     if (r.FloorPlan == null) continue;
                     foreach (RoomItem it in r.FloorPlan.Items)
                     {
-                        UpgradeChanged(it, upgrades, seen);
+                        UpgradeChanged(it, upgrades, seen, full);
                         var m = it.MaintenanceLevel;
                         if (m == null || !SimItems.Persistent(it)) continue;
                         int id = Ids.IdOf(it);
                         if (id == 0) continue;
                         alive.Add(id);
                         float v = m.Value();
-                        if (_condBook.Changed(id, v)) changed.Add(new KeyValuePair<int, int>(id, ItemCondBook.Encode(v)));
+                        if (_condBook.Changed(id, v) || full) changed.Add(new KeyValuePair<int, int>(id, ItemCondBook.Encode(v)));
                     }
                 }
                 _condBook.Keep(alive);
@@ -122,8 +126,11 @@ namespace TwoPointCoop.Mod.Bridge
                 RoomItem it = Find<RoomItem>(id);
                 var m = it == null ? null : it.MaintenanceLevel;
                 if (m == null || it.FloorPlan is BlueprintFloorPlan) continue;
-                float d = ItemCondBook.Delta(m.Value(), host);
+                // only an item that can explode is held under 100 (the explode decision); any other follows the host's breakdown (S28-I3)
+                bool capped = it.GetComponent<RoomItemFlammableComponent>() != null;
+                float d = ItemCondBook.Delta(m.Value(), host, capped);
                 if (d == 0f) continue;
+                if (!capped && host >= 100f) d += 1f;   // clamped at 100 by AttributeFloat: lands exactly on the Equals(100) breakdown
                 SimItems.Mirroring = true;
                 try { m.Modify(d, 1f); applied++; }
                 finally { SimItems.Mirroring = false; }
@@ -144,13 +151,13 @@ namespace TwoPointCoop.Mod.Bridge
 
         internal void UpgradeNow() { _nextCond = 0f; }
 
-        void UpgradeChanged(RoomItem it, List<KeyValuePair<int, int>> upgrades, HashSet<int> seen)
+        void UpgradeChanged(RoomItem it, List<KeyValuePair<int, int>> upgrades, HashSet<int> seen, bool full)
         {
             int id = Ids.IdOf(it); if (id == 0) return;
             seen.Add(id);
             int lvl = it.UpgradeLevel, sent;
             bool known = _upgSent.TryGetValue(id, out sent);
-            if (known ? sent == lvl : lvl == 0) return;
+            if (known ? sent == lvl && !(full && lvl > 0) : lvl == 0) return;
             _upgSent[id] = lvl;
             upgrades.Add(new KeyValuePair<int, int>(id, lvl));
         }
@@ -162,6 +169,8 @@ namespace TwoPointCoop.Mod.Bridge
             foreach (var kv in upgrades) w.I(kv.Key).I(kv.Value);
         }
 
+        readonly HashSet<long> _upgMissLogged = new HashSet<long>();
+
         int ApplyUpgrades(R r)
         {
             int n = r.I(), applied = 0;
@@ -169,7 +178,13 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 int id = r.I(), lvl = r.I();
                 RoomItem it = Find<RoomItem>(id);
-                if (it == null || it.FloorPlan is BlueprintFloorPlan || it.UpgradeLevel == lvl) continue;
+                if (it == null || it.FloorPlan is BlueprintFloorPlan)
+                {
+                    // the periodic full send (every ~60 s) tries again; logged once per item and level
+                    if (_upgMissLogged.Add(id * 64L + lvl)) Log.Write("BRIDGE sim: upgrade of item net=" + id + " to level " + lvl + " skipped: item " + (it == null ? "unknown here" : "on a blueprint floor plan") + " (retried with the next full send)");
+                    continue;
+                }
+                if (it.UpgradeLevel == lvl) continue;
                 if (it.UpgradeLevel > lvl) { Log.Write("BRIDGE sim: item net=" + id + " is upgrade level " + it.UpgradeLevel + " here, " + lvl + " on the host"); continue; }
                 var comp = it.GetComponent<RoomItemUpgradeComponent>();
                 Staff staff = comp != null && comp.Job != null ? comp.Job.GetStaff() : null;
@@ -223,14 +238,21 @@ namespace TwoPointCoop.Mod.Bridge
             var c = it == null ? null : it.GetComponent<RoomItemFlammableComponent>();
             if (c == null) { Sim.Counters.Skipped(SimDomains.ItemWreck); Log.Write("BRIDGE sim: wreckage for item net=" + id + ": item unknown here"); return; }
             SimItems.Capturing = true; SimItems.Captured = null;
+            bool threw = false;
             try { Refl.Call(c, "SwitchToWreckage"); }
-            finally { SimItems.Capturing = false; }
-            var w = SimItems.Captured; SimItems.Captured = null;
-            Ids.Remove(it);
-            if (w != null && wid > 0) Ids.Bind(wid, w);
-            else if (wid > 0) Log.Write("BRIDGE sim: wreckage net=" + wid + " was not spawned here");
+            catch (Exception ex) { threw = true; Log.Error("wreckage net=" + wid + " for item net=" + id, ex); }
+            finally
+            {
+                // even when SwitchToWreckage threw part way, the old item's NetId goes and the wreckage (if it was spawned) takes the
+                // host's, so the copies keep numbering the same items (S28-I4)
+                SimItems.Capturing = false;
+                var w = SimItems.Captured; SimItems.Captured = null;
+                Ids.Remove(it);
+                if (w != null && wid > 0) Ids.Bind(wid, w);
+                else if (wid > 0) Log.Write("BRIDGE sim: wreckage net=" + wid + " was not spawned here");
+            }
             Sim.Counters.Applied(SimDomains.ItemWreck);
-            Log.Write("BRIDGE sim: item net=" + id + " became wreckage net=" + wid + " (host)");
+            Log.Write("BRIDGE sim: item net=" + id + " became wreckage net=" + wid + " (host)" + (threw ? " after an error" : ""));
         }
     }
 

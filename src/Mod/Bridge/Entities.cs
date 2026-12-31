@@ -83,6 +83,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 m.Entries.AddRange(NetBinder.HostSync(Ids, CollectSynced()));
                 SimSpawned.Dirty = true;   // the joining/resynced copy gets the host's sim item definitions after the save (SimSpawned.cs)
+                VipResend = true;   // S28-C3: and the "vip" binding of a visit already under way (SimChallenges.cs)
                 KeyNewApplicants();
                 foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
                 {

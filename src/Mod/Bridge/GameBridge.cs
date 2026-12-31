@@ -309,13 +309,16 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("AdvanceClock", ex); }
         }
 
-        /// <summary>Client in a sandbox join: keep the join metagame's kudosh equal to the host's (it is host state: earned at level
+        /// <summary>Client (sandbox or career join): keep the join metagame's kudosh equal to the host's (it is host state: earned at level
         /// end or spent on unlocks there). Only the number; unlocks the host bought are not carried (see docs/BRIDGE.md).</summary>
         void MirrorKudosh(HostState s)
         {
             string v; if (!s.Extra.TryGetValue("kudosh", out v)) return;
             var mg = Game.Level == null ? null : Game.Level.Metagame;
-            if (mg == null || _join == null || !_join.Sandbox || !ReferenceEquals(mg, _joinMetagame)) return;
+            // S28-K1: career joins too (the in-memory metagame the host's level was loaded into, never saved). A client's own
+            // AwardSilver (level-end kudosh, BTA) left it above the host's until CareerMirror resent, which it does only when the
+            // host's progress bytes change. Both set the host's TotalSilver, so they never pull against each other.
+            if (mg == null || _join == null || !ReferenceEquals(mg, _join.Sandbox ? _joinMetagame : _hostMetagame)) return;
             int host = Inv.I(v), diff = host - mg.TotalSilver();
             if (diff == 0) return;
             mg.AwardSilver(diff);

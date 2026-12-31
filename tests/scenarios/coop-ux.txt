@@ -10,6 +10,7 @@ log coop-ux starting as %role
 barrier joined timeout=600
 
 section body   # what "include coop-ux" takes (coop-suite); the setup above and the quit below stay out
+mark-resyncs   # in coop-suite, coop-joinedge resynced on purpose before this body: count from here
 [host] build-room GPOffice auto 5 5
 [host] place-item Reception auto 0
 [host] hire Doctor room=GPOffice

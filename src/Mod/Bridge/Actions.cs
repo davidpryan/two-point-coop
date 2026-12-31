@@ -1356,6 +1356,14 @@ namespace TwoPointCoop.Mod.Bridge
                 if (Role == Core.Coop.Role.Client) { Log.Write("BRIDGE challenge " + stage + " " + key + ": no such active challenge here; skipped (state follows the host)"); return true; }
                 refuse = "no such active challenge"; return false;
             }
+            // S28-C2: the debrief is issued by each copy's own calendar (_daysUntilIssuingDebrief): a client a day behind has no debrief
+            // yet when the host's answer comes, so the handler did nothing and the popup came up later, unanswerable. Issue it first.
+            if (stage == "debrief" && Role == Core.Coop.Role.Client && ch is Challenge
+                && ((Challenge)ch).ChallengeStatus == Challenge.ChallengeState.WaitingToIssueDebrief)
+            {
+                Log.Write("BRIDGE challenge debrief " + key + ": host answered before this copy issued it; issuing now");
+                Refl.Call((Challenge)ch, "IssueChallengeDebrief");
+            }
             var notice = Refl.Get(ch, field) as NotificationMessage;
             if (notice == null && Role != Core.Coop.Role.Client) { refuse = "challenge is not waiting for that answer"; return false; }
             if (notice != null) Game.Level.Notifications.Remove(notice);

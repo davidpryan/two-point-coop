@@ -370,7 +370,7 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
             }
-            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); SimSpawnedTick(); }
+            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); SimSpawnedTick(); SimVipResendTick(); }
             SimMoreTick(now);   // SimChallenges.cs: challenge counters, limbo rooms, stats, ambulance loads
             if (now >= Sim.NextReport)
             {
