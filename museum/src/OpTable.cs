@@ -114,6 +114,7 @@ namespace TpmCoop
             S("hire.place", "place new staff", null, null);
             S("hire.cancel", "cancel hire", null, null);
             S("hire.hold", "hire in progress", null, null);   // host only: re-sends a hire in flight after a load (batch 31b)
+            S("staff.leaving", "staff walking out", null, null);   // host only: re-sends fired staff still walking out after a load (batch 35b)
 
             // money, research, expeditions
             M("staff.payrise", "pay rise", "answered ", "a pay rise request");   // batch 31c: raises a salary, as SetSalary (Money) does
