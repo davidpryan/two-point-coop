@@ -54,7 +54,8 @@ function Run([string] $Pkg, [string] $Action, [string[]] $Answers, [string[]] $M
     $a = (@($More | ForEach-Object { if ($_ -like '-*') { $_ } else { Quote $_ } }) -join ' ') + ' -NoBrowser'
     if (($More -notcontains '-Downloads')) { $a += ' -Downloads ' + (Quote (Join-Path $T 'Downloads')) }
     $i = New-Object System.Diagnostics.ProcessStartInfo
-    if ($Win) { $i.FileName = $env:ComSpec; $i.Arguments = '/d /s /c "' + (Quote (Join-Path $Pkg ($Action + ' Two Point Co-op.cmd'))) + ' ' + $a + ' 2>&1"' }
+    # call: without it cmd.exe reports 0 for a batch file that ends with exit /b inside a block.
+    if ($Win) { $i.FileName = $env:ComSpec; $i.Arguments = '/d /s /c "call ' + (Quote (Join-Path $Pkg ($Action + ' Two Point Co-op.cmd'))) + ' ' + $a + ' 2>&1"' }
     else { $i.FileName = (Get-Process -Id $PID).Path; $i.Arguments = '-NoProfile -File ' + (Quote (P $Pkg 'installer/setup.ps1')) + ' -Action ' + $Action + ' ' + $a }
     $i.UseShellExecute = $false; $i.RedirectStandardInput = $true; $i.RedirectStandardOutput = $true; $i.WorkingDirectory = $T
     $p = [System.Diagnostics.Process]::Start($i)
@@ -109,7 +110,8 @@ try {
     if ($Win) { Set-Content -LiteralPath (P $Dl 'UnityModManagerInstaller (1).zip') -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
     Run $old Install @('') $S
     Ok 'installs' ($Code -eq 0 -and (Said 'Installed the co-op mod 0\.9\.0'))
-    Ok 'asks exactly once' (([regex]::Matches($Out, 'Continue\?')).Count -eq 1)
+    # Windows PowerShell does not print the question when its input is not a keyboard. One answer was given, and a second question would find none and stop.
+    Ok 'asks exactly once' ($Code -eq 0 -and ($Win -or ([regex]::Matches($Out, 'Continue\?')).Count -eq 1))
     Ok 'found the game in the third library, not the test copy' ((Said ([regex]::Escape('Game folder: ' + $H))) -and (Snap $Copy) -eq $CopyClean)
     Ok 'mod files' ((Text (P $H "$Mod/TwoPointCoop.dll")) -eq 'mod 0.9.0' -and (Has $H "$Mod/Info.json") -and (Has $H 'coop.cfg'))
     Ok 'Unity Mod Manager, with the Harmony next to it' ((Text (P $H "$Umm/UnityModManager.dll")) -eq 'umm' -and (Text (P $H "$Umm/0Harmony.dll")) -eq 'harmony' -and (Has $H "$Umm/0Harmony12.dll") -and (Text (P $H "$Umm/Config.xml")) -match 'TH20\.Bootstrapper\.Awake:Before')
