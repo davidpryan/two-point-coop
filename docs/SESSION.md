@@ -44,7 +44,7 @@ Everything except the save stream and entity frames is a `MsgType.Game` message:
 | `meta` | H to C | the host's metagame progress (`b` = base64 `CareerState`, `v` version), at 0.5 Hz on change and right after a client is in step |
 | `join.info` `lvl=1` | H to C | the snapshot is of a new host level (not a repair resync) |
 | `dig` / `dig.res` | H to C / C to H | host digest + `seq`; client's `st` = `ok`, `diff` (with `d.<key>`) or `skip` |
-| `cur` / `players` | C to H / H to all | cursors and the player list with names and cursors: 10 Hz while a cursor moves or a player joins, leaves or loads, otherwise once a second (heartbeat, ping echo) |
+| `cur` / `players` | C to H / H to all | cursors and the player list with names and cursors: 10 Hz while a cursor moves or a player joins, leaves or loads, otherwise once a second (heartbeat, ping echo). Optional per player: `hd` held object, `do` activity, `er` the room being edited (from the host's edit locks where the game has them) |
 | `Resync`, `Bye` | either | client asks for a fresh snapshot; goodbye |
 
 ## Flows

@@ -67,6 +67,7 @@ static class MuseumOpsTest
         Check(stale.Count == 0, "OpTable has no action that is not registered: [" + string.Join(", ", stale.ToArray()) + "]");
         var free = OpTable.Names.Where(o => Cat(Op(o)) == PermCategory.None).OrderBy(o => o, StringComparer.Ordinal).ToList();
         Check(free.SequenceEqual(Free.OrderBy(o => o, StringComparer.Ordinal)), "free on purpose, and no others: " + string.Join(", ", free.ToArray()));
+        Check(OpTable.IsBackground(Op("applicant.resync")) && OpTable.IsBackground(Op("cons")) && !OpTable.IsBackground(Op("inbox")) && !OpTable.IsBackground(Op("tint")) && !OpTable.IsBackground(new PlayerAction { Kind = ActionKind.PlaceItem }), "what the copies tell each other is not shown as a waiting request");
         var bare = OpTable.Names.Where(o => string.IsNullOrEmpty(OpTable.Label(Op(o)))).ToList();
         Check(bare.Count == 0, "every action has a name for refusals");
         var loose = kinds.Where(k => Permissions.CategoryOf((ActionKind)Enum.Parse(typeof(ActionKind), k)) == PermCategory.None).ToList();

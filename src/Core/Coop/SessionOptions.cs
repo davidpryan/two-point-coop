@@ -64,6 +64,8 @@ namespace TwoPointCoop.Core.Coop
         public Func<PlayerAction, PermCategory> CategoryOf;
         /// <summary>The game's words for a permission ("build, edit or sell ..."), for refusals; null = Permissions.Describe.</summary>
         public Func<PermCategory, string> DescribeCategory;
+        /// <summary>Host: the room (NetId) a player edits by the game side's edit locks, 0 = none; shown to everyone (PlayerInfo.EditRoom). Null: the game has no such locks, each player says it themselves.</summary>
+        public Func<int, long> EditRoomOf;
         public bool PauseDuringJoin = true;
         /// <summary>Host: send the join snapshot deflated when it gets much smaller (protocol 2 peers only; always, there is no other kind).</summary>
         public bool PackSave = true;

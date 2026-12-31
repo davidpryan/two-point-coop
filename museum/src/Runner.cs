@@ -228,6 +228,7 @@ namespace TpmCoop
                 if (!CoopText.IsSilentRefusal(a, r)) Ui.CoopUi.Toast(CoopText.RefusedText(a, r, OpTable.Label(a)), ToastKind.Error);
                 StaffSync.OnRefused(a, r);
             };
+            s.ActionRefused += (a, r) => Ui.Overlay.Refused(s, a, r);   // at the spot
             s.ActionRefused += (a, r) => RestoreIfShown(s, a, r);
             if (host && steam)
             {

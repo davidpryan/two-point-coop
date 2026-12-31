@@ -78,6 +78,8 @@ If the game itself uses T, G or H, the mod picks another key or leaves it out; t
 ### While playing
 
 - What other players do arrives as requests; the host's game accepts or refuses them.
+- On a slow connection, a small marker such as "Bench: waiting for the host" shows where you placed or changed something until the host has answered. If the host refuses, the marker says so for a moment. Requests that have no spot show as one line at the bottom of the screen.
+- A room someone else has open for editing shows their name, such as "Alice is editing". It is only a hint: try not to edit the same room at the same time. **Other pointers** in the window hides these names and the other players' pointers.
 - **Visitors and staff can walk differently on each screen.** Each copy runs its own visitor AI; money, ratings, buildings and exhibits come from the host and stay the same.
 - Not synced yet: queues, rides, item customisation and upgrades, perks, staff breaks and promotions, drawing staff zones. Leave those to the host.
 - **See each other:** every player has a colour. Their name follows their pointer, with what they are placing or doing; a name at the edge of the screen shows the direction of someone further away. **Go to** in the window moves your view to them.

@@ -53,6 +53,9 @@ namespace TwoPointCoop.Core.Coop
         public string Get(string k, string dflt = "") { string v; return Args.TryGetValue(k, out v) ? v : dflt; }
     }
 
+    /// <summary>A request of this client the host has not answered yet, and when it was first sent (session clock).</summary>
+    public struct WaitingRequest { public PlayerAction Action; public double SentAt; }
+
     /// <summary>State the host owns and every client mirrors (latest value wins, resent periodically).</summary>
     public class HostState
     {
@@ -76,6 +79,8 @@ namespace TwoPointCoop.Core.Coop
         public string Held = "";
         /// <summary>What this player is doing now ("editing the GP's Office", "in the staff menu", "away"); "" = nothing special (PresenceText). Optional "do" field.</summary>
         public string Doing = "";
+        /// <summary>The room (NetId) this player is editing, 0 = none. From the host's edit locks where the game has them (SessionOptions.EditRoomOf), else as that player says. For showing only. Optional "er" field.</summary>
+        public long EditRoom;
         /// <summary>Round trip to the host in milliseconds (0 for the host itself, -1 = not measured yet).</summary>
         public int PingMs = -1;
         /// <summary>True while this player is still getting the host's save (not yet in step).</summary>

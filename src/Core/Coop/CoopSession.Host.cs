@@ -23,7 +23,7 @@ namespace TwoPointCoop.Core.Coop
             public readonly Dictionary<long, string> Answers = new Dictionary<long, string>();   // request id -> refusal (null = taken)
             public readonly Queue<long> AnswerOrder = new Queue<long>();
             public int Mismatch; public long LoadNo;   // LoadNo: which save this peer was last sent; a Ready for an older one is stale
-            public float CurX, CurY, CurZ; public string Held = "", Doing = "";
+            public float CurX, CurY, CurZ; public string Held = "", Doing = ""; public long EditRoom;
             public int RttMs = -1;
             public long EchoT = -1; public double EchoAt;   // client timestamp (ms) from its last cursor message, and when it arrived (host clock)
             public long LevelGen; public long MetaVer = -1;   // lifecycle: which level generation its save came from; the last metagame version sent
@@ -81,8 +81,8 @@ namespace TwoPointCoop.Core.Coop
                 }
                 var l = new List<PlayerInfo>();
                 var me = LocalCursorSafe();
-                l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0, Held = me != null ? HeldText.Clean(me.Held) : "", Doing = me != null ? PresenceText.Clean(me.Doing) : "" });
-                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, Doing = p.Doing, PingMs = p.RttMs, Loading = p.Loading, Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
+                l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0, Held = me != null ? HeldText.Clean(me.Held) : "", Doing = me != null ? PresenceText.Clean(me.Doing) : "", EditRoom = EditRoomOf(0, me != null ? me.EditRoom : 0) });
+                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, Doing = p.Doing, EditRoom = EditRoomOf(p.Index, p.EditRoom), PingMs = p.RttMs, Loading = p.Loading, Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
                 return l;
             }
         }
@@ -279,7 +279,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Ping: HostOnPing(p, v); break;
                 case Wire.Report: HostOnReport(p, v); break;
                 case Wire.Cursor:
-                    p.Held = HeldText.Clean(Wire.Get(v, "hd")); p.Doing = PresenceText.Clean(Wire.Get(v, "do"));
+                    p.Held = HeldText.Clean(Wire.Get(v, "hd")); p.Doing = PresenceText.Clean(Wire.Get(v, "do")); p.EditRoom = Wire.GetRoom(v, "er");
                     p.CurX = PlayerNames.Coord(Wire.GetFloat(v, "x")); p.CurY = PlayerNames.Coord(Wire.GetFloat(v, "y")); p.CurZ = PlayerNames.Coord(Wire.GetFloat(v, "z"));
                     p.RttMs = (int)Wire.GetLong(v, "r", -1);
                     p.EchoT = Wire.GetLong(v, "t", -1); p.EchoAt = _now;
@@ -877,6 +877,7 @@ namespace TwoPointCoop.Core.Coop
                 v["i" + i] = Wire.S(pl.Index); v["n" + i] = pl.Name; v["x" + i] = Wire.S(pl.CursorX); v["y" + i] = Wire.S(pl.CursorY); v["z" + i] = Wire.S(pl.CursorZ);
                 if (!string.IsNullOrEmpty(pl.Held)) v["hd" + i] = pl.Held;
                 if (!string.IsNullOrEmpty(pl.Doing)) v["do" + i] = pl.Doing;
+                if (pl.EditRoom > 0) v["er" + i] = Wire.S(pl.EditRoom);
                 v["r" + i] = Wire.S(pl.PingMs); v["l" + i] = pl.Loading ? "1" : "0";
                 v["pm" + i] = Wire.S(pl.Perms); v["st" + i] = Wire.S(pl.Status);
                 // echo of the client's own timestamp and how long the host held it, so that client can measure its round trip
@@ -886,7 +887,7 @@ namespace TwoPointCoop.Core.Coop
             if (!force)
             {
                 var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(Wire.Get(v, "hd" + i)).Append('|').Append(Wire.Get(v, "do" + i)).Append('|').Append(v["l" + i]).Append(';');
+                for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(Wire.Get(v, "hd" + i)).Append('|').Append(Wire.Get(v, "do" + i)).Append('|').Append(Wire.Get(v, "er" + i)).Append('|').Append(v["l" + i]).Append(';');
                 string sig = sb.ToString();
                 bool same = sig == _playersSig;
                 _playersSig = sig;
@@ -896,6 +897,13 @@ namespace TwoPointCoop.Core.Coop
             var data = Wire.Encode(Wire.Players, v);
             foreach (var p in peers) if (!Congested(p)) _t.Send(p.Conn, data);
             ShowOthers(list, 0);
+        }
+
+        /// <summary>The room a player edits: the game side's edit locks when it keeps them (a client's own word is then not asked), else what the player said.</summary>
+        long EditRoomOf(int player, long said)
+        {
+            if (_o.EditRoomOf == null) return said > 0 ? said : 0;
+            try { return Math.Max(0, _o.EditRoomOf(player)); } catch (Exception) { return 0; }
         }
 
         void ShowOthers(IList<PlayerInfo> all, int me)
