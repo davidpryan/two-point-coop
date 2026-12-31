@@ -84,7 +84,7 @@ namespace TwoPointCoop.Mod.Bridge
         bool ApplyObjectiveAbandon(PlayerAction a, out string refuse)
         {
             refuse = null;
-            if (Role != CoopRole.Host) return true;   // the end arrives as the host's objective/chend decision (sent before this replay)
+            if (Role != CoopRole.Host) return true;   // the end arrives as the host's objective/chend decision (sent right after this replay since PR 343; either order is handled)
             string key = a.Get("obj");
             LevelObjective o = FindObjective(key);
             if (o == null || o.State == Objective.ObjectiveState.Finished) { refuse = "that objective has already ended"; return false; }

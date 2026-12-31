@@ -174,6 +174,8 @@ namespace TpmCoop
     [HarmonyPatch(typeof(CrimeManager), nameof(CrimeManager.OnUpdate))]
     static class Raid_Timer
     {
+        static readonly RaidScope.St _held = new RaidScope.St { Held = true };
+
         static void Prefix(CrimeManager __instance, out RaidScope.St __state)
         {
             __state = null;
@@ -181,7 +183,10 @@ namespace TpmCoop
             {
                 if (DecisionHub.BlockLocal)
                 {
-                    __state = new RaidScope.St { Held = true, HeldTimer = __instance._nextActiveRaidTime };
+                    // batch 28b: one reused state for the client's per-frame hold (OnUpdate does not nest; only Held and HeldTimer
+                    // are read on this path) instead of a new object every frame
+                    __state = _held;
+                    _held.HeldTimer = __instance._nextActiveRaidTime;
                     __instance._nextActiveRaidTime = double.MaxValue;
                     return;
                 }
