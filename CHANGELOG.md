@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.69
 
 - Both games: chat and the "who did what" list have a dark ground, so the players' colours are readable over a busy hospital or museum.
 - Hospital: the chat and ping keys work again after the chat box was closed by a level change or a resync while you were typing (they stayed dead until the next click). The co-op window no longer flickers when the router answers while it is open. Long chat messages take several lines instead of being cut off.
