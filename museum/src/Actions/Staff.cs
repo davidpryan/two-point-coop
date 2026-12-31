@@ -810,8 +810,26 @@ namespace TpmCoop
         {
             if (st == null) return false;
             try { if (st.IsDestroying) return false; } catch (Exception) { }
+            if (Leaving(st)) return false;
             return !_fired.Contains(GameIds.HostId(st));
         }
+
+        /// <summary>Run BH: after a resync load the client counted the host's fired walkers again (n.staff host=6 here=7 right
+        /// after every resync, 3 resyncs in a row did not help): the fired marks are not in the save and staff.leaving is only
+        /// re-sent on a join. The game's own mark is in the save: LeaveLevel enables EECLeaving on the walker (an enableable,
+        /// serialised component), so a copy that loaded the save sees it too. Falls back to the marks if the lookup throws.</summary>
+        static bool Leaving(StaffInstance st)
+        {
+            if (_leavingBroken) return false;
+            try
+            {
+                var e = st.Entity;
+                return TPS.Core.Entities.EntityManager.Exists(e) && TPS.Core.Entities.EntityManager.HasComponent<EECLeaving>(e)
+                    && TPS.Core.Entities.EntityManager.IsComponentEnabled<EECLeaving>(e);
+            }
+            catch (Exception ex) { _leavingBroken = true; CoopPlugin.Say("[coop] staff leaving check unavailable (" + ex.GetType().Name + "); using fired marks only"); return false; }
+        }
+        static bool _leavingBroken;
 
         /// <summary>Batch 35b, host, Session.PlayerJoined: the fired marks are cleared by a copy's level load (ResetHires), so a
         /// joiner or a resynced client would count the host's walkers again if the save carries them. Like hire.hold, the host
