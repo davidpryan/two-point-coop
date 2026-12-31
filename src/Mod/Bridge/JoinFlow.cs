@@ -20,7 +20,8 @@ namespace TwoPointCoop.Mod.Bridge
     //          -> StartJoinLoad: App.LoadLevel(host config, scratch save header, ignoreSave:false, saveOldLevel:false)
     //
     // What can be written to disk on the client (nothing else is):
-    // * Application.temporaryCachePath/coop/: coopsnap.sav (the host's level save) and coopsandbox.set (its sandbox settings).
+    // * Application.temporaryCachePath/coop/: coopsnap-<pid>-join.sav (the host's level save) and coopsandbox-<pid>.set (its
+    //   sandbox settings), named per process so test copies on one PC never share a file; deleted once the load is over.
     // * Joining a sandbox host: an empty folder Sandbox/<hash of "TwoPointCoop-join"> under the game's cloud save folder,
     //   because SaveSystem lists the current sandbox's folder as soon as the settings become current (Directory.GetFiles
     //   throws on a missing folder). Saves are blocked while the host's data is loaded, so it stays empty; it has no
@@ -138,7 +139,7 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 try
                 {
-                    string path = Path.Combine(ScratchDir(), "coopsandbox.set");
+                    string path = Path.Combine(ScratchDir(), JoinSandboxFile);
                     File.WriteAllBytes(path, blob);
                     s = Refl.Call(app.SandboxSaveManager, "LoadSandboxSave", path) as SandboxSettings;
                 }
@@ -194,6 +195,50 @@ namespace TwoPointCoop.Mod.Bridge
             _join = null;
             _joinStep = JoinStep.Idle;
             _joinPhase = null;
+            // the scratch save and settings are not needed once the load is over; while the game's load coroutine may still
+            // read them (a session that ended mid-load), JoinLoadTick deletes them when it ends
+            if (!_joinLoadInFlight) DeleteScratch(false, true);
+        }
+
+        // ---- client: a failed restore must never touch this player's saves (sweep 24, S24-S1) ------------------------------
+        // App.LoadLevelCoroutine, when the restore throws, calls BackupSaveBox.ShowLevelBackup(host level config, ...), which works on
+        // this copy's own slot (SaveSystem.CurrentSaveSlot): with no backup it deletes the player's save of that level at once
+        // (DeleteLevelSave, deleteBackups:true), with one its buttons delete it or overwrite it with the backup. The host's level
+        // is not the player's, so while our load is in flight that box is never shown and the join fails cleanly instead.
+
+        /// <summary>Set by StartJoinLoad just before App.LoadLevel; cleared by JoinLoadTick when the game's load is over (it
+        /// outlives a join cancelled mid-load, as the coroutine keeps running).</summary>
+        static bool _joinLoadInFlight;
+        static bool _inFlightSawLoading;
+
+        /// <summary>A load of the host's snapshot is in progress (the join flow's load step, or its coroutine still running).</summary>
+        internal static bool JoinLoadInProgress
+        {
+            get { var b = Instance; return _joinLoadInFlight || (b != null && b.JoinLoading); }
+        }
+
+        /// <summary>Bridge_BackupLevelBox: the game would offer to delete or restore this player's save of the host's level.</summary>
+        internal void RefuseLevelBackupBox(string levelId)
+        {
+            Log.Write("BRIDGE join: the game could not restore the host's save of " + levelId + "; its backup box (which deletes or replaces"
+                + " this copy's own save of that level) was not shown and no save of this player was touched");
+            _joinLoadInFlight = false;   // the coroutine is past the restore: the scratch file is free
+            if (_join != null)
+            {
+                Core.Coop.CoopSession.LoadFailure = "the host's save could not be loaded on this copy (your own saves were not touched)";
+                JoinFail("the game could not restore the host's save of " + levelId);
+            }
+            else DeleteScratch(false, true);
+        }
+
+        /// <summary>Once per frame (Pump): notices the end of the game's load coroutine for the host's snapshot.</summary>
+        void JoinLoadTick(App app)
+        {
+            if (!_joinLoadInFlight) return;
+            if (app.IsLoading) { _inFlightSawLoading = true; return; }
+            if (!_inFlightSawLoading && Time.realtimeSinceStartup - _loadStarted <= 5f) return;
+            _joinLoadInFlight = false;
+            if (_join == null) DeleteScratch(false, true);
         }
 
         /// <summary>EndSession: drop a join still in progress (the session is gone, nobody waits for it).</summary>
@@ -417,18 +462,19 @@ namespace TwoPointCoop.Mod.Bridge
             }
             if (plan.Sandbox != (SandboxSaveManager.CurrentSettings != null)) { JoinFail("host " + (plan.Sandbox ? "plays a sandbox" : "plays the career") + " and this copy does not (Level.IsSandbox() reads a static)"); return; }
 
-            string path = Path.Combine(ScratchDir(), SnapshotName + ".sav");
+            string path = Path.Combine(ScratchDir(), JoinSnapName + ".sav");
             File.WriteAllBytes(path, plan.File);
             // SetFilePath computes a display name from Name with a regex, so Name must be set first (null threw ArgumentNullException
             // in the first in-game run). App.LoadLevelCoroutine only reads FilePath from a manually chosen header.
             var header = new SaveFileHeader { Name = "TwoPointCoop", LevelID = plan.LevelId };
-            header.SetFilePath(path, SnapshotName + ".sav");
+            header.SetFilePath(path, JoinSnapName + ".sav");
             Role = CoopRole.Client;   // from here on the client role is live: the restore must not spawn, hire or save on its own
             _hostMetagame = app.Metagame;
             _sawLoading = false; _loadStarted = Time.realtimeSinceStartup;
             SetStep(JoinStep.Loading, "loading the host's level " + plan.LevelId);
             app.OnLevelLoaded += OnLevelLoadedForSnapshot;
             OwnLoadDepth++;   // ClientLoadGuard: the host's level is the one load a client makes
+            _joinLoadInFlight = true; _inFlightSawLoading = false;   // BackupSaveBox guard, until the game's load coroutine is over
             try { app.LoadLevel(cfg, header, false, false); }
             finally { OwnLoadDepth--; }
             if (app.MetagameMap != null && app.MetagameMap.IsVisible) app.MetagameMap.CloseAfterLoad();

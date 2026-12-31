@@ -817,6 +817,9 @@ namespace TwoPointCoop.Mod.Bot
             try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), MapStaff(c.Line.Arg(0)), true); }
             catch (Exception) { return StepResult.Fail("unknown staff type '" + c.Line.Arg(0) + "' (Doctor, Nurse, Assistant (=receptionist), Janitor)"); }
             JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            // a client cannot fill the pool (it fills on the host's clock): with wait= (random-actions sub-steps) give up at once
+            // instead of holding the block for the whole step timeout (Sweep 24 S24-T1)
+            if (pool.Applicants.Count == 0 && TwoPointCoop.Mod.Bridge.GameBridge.ClientLive && c.Line.Opts.ContainsKey("wait")) return Steps.Waiting(c.Line, "no " + type + " applicant");
             if (pool.Applicants.Count == 0)
             {
                 // the pool fills over game time (30-45 s of real time at normal speed in PC runs): the host runs the clock at the

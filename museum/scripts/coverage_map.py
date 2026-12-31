@@ -40,6 +40,8 @@ FORCE_COVERS = {
     "steal": ["crime.steal"], "unsteal": ["crime.steal"], "visitor": ["visitor.start"],
     "permanent-inspection": ["visitor.permanent"], "items-list": ["items.list"],
     "applicants-refill": ["applicant.add"], "applicants-clear": ["applicant.clear"], "applicants-remove": ["applicant.remove"],
+    "year-end": ["awards.year"], "awards-close": ["awards.claim", "awards.reward"],
+    "hire-hold": ["hire.hold"], "hire-hold-end": ["hire.cancel"],
 }
 # what "fuzz" may pick (Testing/Fuzz.cs)
 FUZZ_COVERS = ["SetSpeed", "SetPause", "SetPrice", "HireStaff", "SellItem", "PlaceItem", "MoveItem", "TakeLoan",
