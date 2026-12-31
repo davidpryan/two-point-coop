@@ -156,7 +156,9 @@ namespace TpmCoop
             var p = RoomPlan.Read(a.Blob);
             if (p == null) { refuse = "bad room plan"; return false; }
             if (replay && BuildNet.Area(p.AreaId) != null) return Reconcile(a, p, true, out refuse);   // a repeat
+            if (!replay && !Geom.PlanOk(p, "build room", out refuse)) return false;   // batch 40a: no tiles / off the map
             if (!replay && !Funds.Check(Math.Max(p.Cost, BuildNet.I(a.Get("cost"))), "the room", out refuse)) return false;
+            if (!replay && p.ParentId == 0) Geom.Warn("build room: plan has no parent area, overlap not checked");
             if (!replay && p.ParentId != 0)
             {
                 // two players placing rooms on the same tiles at once: each cursor only saw its own copy's rooms, so the host
@@ -164,6 +166,7 @@ namespace TpmCoop
                 var par = BuildNet.Area(p.ParentId);
                 string other = par != null ? Renovations.Overlap(par, null, p, false) : null;
                 if (other != null) { refuse = "the room would overlap " + other; return false; }
+                Geom.RoomTypeCheck(p, par, "build room");   // batch 40a: the game's room-type rule, warn only
             }
             FloorAreaInstance fa;
             // live 2026-12-15 (O1): the host died natively ~12 s after a client's room-plan copy; mark where it gets to
@@ -204,6 +207,7 @@ namespace TpmCoop
             // Batch 36a: a client's move carries its copy's item list; the items travel with the area. Reconciling them
             // respawned (and charged) an item sold since, and pulled back items moved out of or within the room meanwhile.
             if (!replay && move) { p.Items.Clear(); p.Removed.Clear(); }
+            if (!replay && !Geom.PlanOk(p, move ? "room.move" : "edit room", out refuse)) return false;   // batch 40a
             if (!replay)
             {
                 // Run BH: the client's room-plan move put the host's copied room (area 15308) at 40,52, on top of the client's own
@@ -213,6 +217,7 @@ namespace TpmCoop
                 FloorAreaInstance par = p.ParentId != 0 ? BuildNet.Area(p.ParentId) : null;
                 if (par == null && me != null) { try { par = me.ParentFloorArea; } catch (Exception) { } }
                 string other = par != null ? Renovations.Overlap(par, me, p, false) : null;
+                if (par == null) Geom.Warn((move ? "room.move" : "edit room") + " of area " + p.AreaId + ": no parent area found, overlap not checked");
                 if (other != null)
                 {
                     CoopPlugin.Say("[coop] " + (move ? "room.move" : "edit room") + " of area " + p.AreaId + " refused: it would overlap " + other);
@@ -394,6 +399,16 @@ namespace TpmCoop
             if (plot == null) { refuse = "no plot " + a.Get("plot"); return false; }
             var bl = BuildLogic.Instance;
             if (bl == null) { refuse = "no build logic"; return false; }
+            if (!replay)
+            {
+                // batch 40a: as plot.start (run U), a second start of a plot already being built added a second set of its scenery
+                FloorAreaPlotInstance pa = null;
+                try { pa = plot.FloorArea == null ? null : plot.FloorArea.TryCast<FloorAreaPlotInstance>(); } catch (Exception) { }
+                bool started = false;
+                try { started = pa != null && (pa.IsBeingBuilt || pa.IsBuilt || !pa.IsUnbuilt); } catch (Exception) { }
+                if (started) { refuse = "that plot is already being built"; CoopPlugin.Say("[coop] buy plot " + a.Get("plot") + " refused: " + refuse); return false; }
+                if (pa == null) Geom.Warn("buy plot " + a.Get("plot") + ": its floor area is not a plot");
+            }
             using (GameIds.Pin(a)) bl.StartBuildPlot(plot, a.Get("up") == "1");   // the host's id counter (stamped before its own run)
             return true;
         }

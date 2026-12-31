@@ -258,6 +258,13 @@ namespace TpmCoop
             long hostId = BuildNet.L(a.Get("item"));
             var it = hostId != 0 ? BuildNet.Item(hostId) : null;
             V3 pa = BuildNet.V(a.Get("a")), pb = BuildNet.V(a.Get("b"));
+            if (!replay)
+            {
+                // batch 40a: the game builds the drawn piece segment by segment between the end points; the cursor stays on a plot
+                float len = (pb - pa).magnitude;
+                if (len > 4096f) { refuse = "that wall is too long"; CoopPlugin.Say("[coop] proc refused: end points " + len.ToString("0") + " units apart"); return false; }
+                if (len > 512f) Geom.Warn("proc: end points " + len.ToString("0") + " units apart");
+            }
             bool existed = it != null;
             if (it == null)
             {
