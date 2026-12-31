@@ -6,6 +6,14 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.70
+
+- Hospital: research progress now follows the host's for joined players (re-sent every 10 s), and a reward given while a joined player replays the host's objective can no longer complete a research project on their copy only. A marketing campaign now ends when the host's ends, and its days left follow the host's. Prices set through co-op stay within the prices menu's range.
+- Hospital: a joined player's patients now get the host's treatment result before their treatment ends (the host decides it when the treatment starts; a treatment that ends first on the player's copy waits up to 20 game seconds for it), so cures, deaths and their side effects (health, traits, achievements, career cure streak) no longer happen once locally and then get corrected.
+- Hospital: patients walking out, or inside a diagnosis or treatment room, are no longer pulled back to the host's position on a joined player's screen twice a second.
+- Hospital: patients no longer leave on a joined player's copy for reasons only that copy saw (no diagnosis room left, a challenge patient's timer, an alien); they leave when the host's patient does.
+- Hospital: a patient that a joined player's copy had hidden while the host still had it comes back where it was, instead of starting its visit over as a new patient.
+
 ## Hospital 0.14.69
 
 - Both games: chat and the "who did what" list have a dark ground, so the players' colours are readable over a busy hospital or museum.

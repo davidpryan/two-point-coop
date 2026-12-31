@@ -49,6 +49,9 @@ namespace TwoPointCoop.Mod.Bridge
                     rows.Sort(StringComparer.Ordinal);
                     Log.Write("BRIDGE diff detail (" + who + ") objectives " + rows.Count + ": " + string.Join(" ", rows.ToArray()));
                 }
+                // Sweep 29: slow.treated hashes "NetId:outcome" of treated stream patients (a client lists only those the host shows as treated)
+                if (keys.Any(k => k == Core.Coop.SlowKeys.Prefix + "treated"))
+                    Log.Write("BRIDGE diff detail (" + who + ") treated " + b.TreatedDigestRows());
             }
             catch (Exception ex) { Log.Error("LogDiffDetail", ex); }
         }

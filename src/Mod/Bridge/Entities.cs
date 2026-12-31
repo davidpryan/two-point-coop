@@ -366,7 +366,7 @@ namespace TwoPointCoop.Mod.Bridge
         public void ApplyEntities(IList<NetEntityState> host)
         {
             if (host == null || Role == Core.Coop.Role.Host || !InLevel) return;
-            int snapped = 0, created = 0, missing = 0;
+            int snapped = 0, created = 0, missing = 0, held = 0;
             ApplyDepth++;
             try
             {
@@ -381,6 +381,10 @@ namespace TwoPointCoop.Mod.Bridge
                         ApplySimProps(c, e.Props);
                         // never yank a character the local player is carrying (CursorStaffHeld drives its position every frame)
                         if (c is Staff && c.GetComponent<StaffPickedUpState>() != null) continue;
+                        // a patient walking out, or inside a room (diagnosis, treatment, ward) on either copy: its own walk or interaction
+                        // here is left alone; a snap twice a second fought it (S29-P2). It is snapped again once it is back in the corridor.
+                        var pt = c as Patient;
+                        if (pt != null && KeepLocalWalk(pt, pos, e.Props)) { held++; continue; }
                         // a character being torn down (despawn, walking out) has no transform left: skip it, not the rest of the list
                         // (PC run 0.14.27 coop-suite: one NullReferenceException in set_Position ended the whole apply)
                         try { if ((c.Position - pos).sqrMagnitude > 16f) { c.Position = pos; snapped++; } }
@@ -422,12 +426,29 @@ namespace TwoPointCoop.Mod.Bridge
                 float t = Time.realtimeSinceStartup;
                 if (created > 0 || t >= _snapLogAt)
                 {
-                    Log.Write("BRIDGE ApplyEntities snapped=" + snapped + " created=" + created + " missing=" + missing + " (" + _snapFrames + " frame(s), " + _snapTotal + " snapped since the last line)");
+                    Log.Write("BRIDGE ApplyEntities snapped=" + snapped + " created=" + created + " missing=" + missing + " not snapped (leaving or in a room)=" + held + " (" + _snapFrames + " frame(s), " + _snapTotal + " snapped since the last line)");
                     _snapFrames = 0; _snapTotal = 0; _snapLogAt = t + 10f;
                 }
             }
         }
         int _snapFrames, _snapTotal; float _snapLogAt;
+
+        /// <summary>Client: a patient whose position is not snapped to the host's: leaving on either copy ("lv" from the host), or
+        /// inside a room that is not the corridor (using one here, or standing in one here or at the host's position).</summary>
+        bool KeepLocalWalk(Patient p, Vector3 hostPos, Dictionary<string, string> props)
+        {
+            try
+            {
+                string lv;
+                if (p.IsLeavingHospital() || (props.TryGetValue("lv", out lv) && lv == "1")) return true;
+                Room using_ = p.RoomUsing;
+                if (using_ != null && using_.Definition != null && !using_.Definition.IsHospitalOrBay) return true;
+                var ws = Game.Level == null ? null : Game.Level.WorldState;
+                if (ws == null) return false;
+                return ws.GetRoomAtWorldCoord(p.Position, false, true) != null || ws.GetRoomAtWorldCoord(hostPos, false, true) != null;
+            }
+            catch (Exception) { return false; }   // no transform (being removed): the snap below skips it too
+        }
 
         // ---- host-only randomness: decisions ---------------------------------------------------------------------------
 

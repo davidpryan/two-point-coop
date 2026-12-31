@@ -1202,3 +1202,14 @@ Suite at HOLD: A 342/16, B 497/13. Totals: A 575/31, B 837/28.
 - Room-plan copy steps still hit "the room would overlap floor area 3" (scenario clash; PR 346 text did not clear it).
 - n.staff: B sometimes behind now (staff-ops 162 "changed by -3"); slow.staff.lv diffs 3; ev.sponsors host=4 here=3 in gaps-sweep.
 - New game-log lines: FloorAreaInstance.SetParent NullReferenceException on quit (A), Graphics.CopyTexture null destination (B, 2x).
+
+### Round 19bh (2026-12-31 13:27-13:45 PC): smoke-solo, coop-two, museum-all-hold on f75407c; client crash in rooms
+- smoke-solo A 13/0; coop-two A 24/0, B 31/0; every expect-ui step passed (PR 344/352/355 window, players, look, waiting).
+- Hold suite: B died silently (-36863, no dump, no WER entry) at 13:45:06, 0.3 s after its own room-plan move (rooms 408) of
+  the host's copied room (area 15308): anchor 14,23 -> 20,26, which is exactly the client's own copy (room 187 moved 0,4 tiles
+  under parent 3) and touches the source room. The host had applied the move unchecked. The host now refuses a client's
+  room.move / EditRoom whose tiles cover a sibling floor area (Renovations.Overlap, the build check of 27a). Museum PC runs paused.
+- At death: A 264/9, B 352/9. Room copies now pass (PR 369: "moved 0,4 tiles", "moved -6,0"); all 6 host hires pass (PR 365).
+- B did 6 in-place resyncs in 8 min: n.staff host=6 here=7 again 0.3 s after each load ("resync 3 in a row did not help");
+  act-sweep 328 / defs-sweep 338 n.staff +1 on B, staff-ops 235 "changed by -2", conflicts 141/148 n.upgrading 0. Sent to
+  the gaps thread (staff.leaving is host-only; a fresh load may count staff walking out).
