@@ -26,6 +26,12 @@ namespace TwoPointCoop.Mod.Bridge
 
         /// <summary>Raised on a client when binding found a difference it cannot repair (host objects missing here); the runner asks the host for a resync.</summary>
         public event Action<string> ResyncWanted;
+        /// <summary>Client: ask the runner for a resync (ResyncWanted) for a reason other than binding.</summary>
+        internal void WantResync(string why)
+        {
+            Log.Write("BRIDGE resync wanted: " + why);
+            var h = ResyncWanted; if (h != null) h(why);
+        }
         int _bindFailures;
         /// <summary>Summary of the last client bind, for logs and tests.</summary>
         public string LastBindSummary = "";

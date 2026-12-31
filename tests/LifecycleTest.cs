@@ -70,13 +70,102 @@ static class LifecycleTest
         Check(pm.Action == ClockAction.Advance && Math.Abs(pm.Seconds - 0.7) < 1e-6, "behind across a midnight by less than the tolerance: still advance (a pause would freeze the old day)");
         var hd = ClockSync.Plan(10, 50, 11, 20, spd);
         Check(hd.Action == ClockAction.Hold && Math.Abs(hd.Seconds - 30) < 1e-6, "ahead across a midnight: hold the calendar for the lead (" + hd.Seconds + " s), no rewind");
-        Check(ClockSync.Plan(10, 5, 14, 5, spd).Action == ClockAction.Jump, "ahead by days: jump");
+        var ad = ClockSync.Plan(10, 5, 14, 5, spd);
+        Check(ad.Action == ClockAction.Hold && Math.Abs(ad.Seconds - 4 * 60) < 1e-6, "ahead by days: hold for the whole lead, never jump back (S22-C1)");
+        Check(ClockSync.Plan(10, 5, 10 + 121, 5, spd).Action == ClockAction.HoldAndResync, "ahead by an absurd lead: hold and ask for a resync, still no jump back");
         Check(ClockSync.Plan(1000, 5, 10, 5, spd).Action == ClockAction.Jump, "a client months behind (a different save): jump instead of replaying everything");
         // the days a client must run through are exactly the days it missed
         long mine = 10; double el = 5; long host = 14; double hel = 20;
         var a = ClockSync.Plan(host, hel, mine, el, spd);
         double t = el + a.Seconds; int fired = 0; while (t >= spd) { t -= spd; mine++; fired++; }
         Check(fired == 4 && mine == host && Math.Abs(t - hel) < 1e-6, "advance fires one day per missed midnight (" + fired + ") and lands on the host's time");
+        ClockGameDay();
+        ClockFrozenHostSlowLink();
+        Speeds();
+    }
+
+    /// <summary>The game's own day: GameAlgorithmsConfig.SecondsPerDay = 4.</summary>
+    static void ClockGameDay()
+    {
+        const double spd = 4;
+        Check(Math.Abs(ClockSync.Tolerance(spd) - 2) < 1e-9 && Math.Abs(ClockSync.Tolerance(60) - 2) < 1e-9 && Math.Abs(ClockSync.Tolerance(2) - 1) < 1e-9, "same-day tolerance: 2 s, at most half a day");
+        Check(ClockSync.Plan(10, 1, 10, 2.5, spd).Action == ClockAction.None, "spd 4: 1.5 s apart inside the day: nothing");
+        var se = ClockSync.Plan(10, 0.5, 10, 3, spd);
+        Check(se.Action == ClockAction.SetElapsed && se.Seconds == 0.5, "spd 4: ahead 2.5 s inside the day: seconds set back (no midnight)");
+        var ad = ClockSync.Plan(11, 0.5, 10, 3.9, spd);
+        Check(ad.Action == ClockAction.Advance && Math.Abs(ad.Seconds - 0.6) < 1e-6, "spd 4: behind across a midnight by 0.6 s: advance");
+        var h1 = ClockSync.Plan(10, 3.9, 11, 0.2, spd);
+        Check(h1.Action == ClockAction.Hold && Math.Abs(h1.Seconds - 0.3) < 1e-6, "spd 4: just past midnight ahead of the host: hold");
+        var h2 = ClockSync.Plan(100, 2, 107, 2, spd);
+        Check(h2.Action == ClockAction.Hold && Math.Abs(h2.Seconds - 28) < 1e-6, "spd 4: a week ahead: hold 28 s (it used to jump back past 1.5 days)");
+        var f = ClockSync.Plan(100, 2, 100 + 200, 2, spd);
+        Check(f.Action == ClockAction.HoldAndResync && Math.Abs(f.Seconds - 800) < 1e-6, "spd 4: 200 days ahead: hold and resync");
+        Check(ClockSync.Plan(400, 2, 100, 2, spd).Action == ClockAction.Jump, "spd 4: 300 days behind: jump forward (skips midnights, none twice)");
+        // hosts that send no day totals: never write an earlier date back
+        Check(!ClockSync.FallbackJump(1, 2, 3, 1, 1, 2, 4, 1, spd), "fallback: host a day earlier: no jump back");
+        Check(!ClockSync.FallbackJump(1, 11, 30, 3.9, 2, 0, 0, 0.1, spd), "fallback: host at the old year's last moment, this copy in the new year: no jump back (year end would run twice)");
+        Check(ClockSync.FallbackJump(1, 2, 5, 1, 1, 2, 4, 1, spd) && ClockSync.FallbackJump(2, 0, 0, 0, 1, 11, 30, 3, spd), "fallback: host later: jump forward");
+        Check(ClockSync.FallbackJump(1, 2, 3, 0.1, 1, 2, 3, 3.5, spd) && !ClockSync.FallbackJump(1, 2, 3, 1, 1, 2, 3, 2.5, spd), "fallback: same day, seconds over / under the tolerance");
+    }
+
+    /// <summary>Finding S22-C1 at the Core level: the host sits in its pause menu (frozen), the link is silent for 20 s (under the 30 s
+    /// silence limit) and the client ran on alone at 2x. Its calendar must hold, never go back: count the midnights, month ends and
+    /// year ends a client timeline (the game's TimelineManager.Update loop) crosses while the host's clock runs through the same span.</summary>
+    static void ClockFrozenHostSlowLink()
+    {
+        const double spd = 4, dt = 0.25;   // a HostState every 0.25 s of real time
+        var host = new MiniTimeline(spd, 335 * 1, 3.0);   // day 335 of year 0 (December, a month and a year end ahead)
+        var cl = new MiniTimeline(spd, 335 * 1, 3.0);
+        // 20 s of real time at 2x with the host frozen: the host's clock stands, the client's runs alone (the old 3 s watchdog)
+        for (double t = 0; t < 20; t += dt) cl.Update(2 * dt);
+        Check(cl.TotalDays - host.TotalDays == 10, "client ran 10 days ahead while the host was frozen (" + (cl.TotalDays - host.TotalDays) + ")");
+        // the host comes back and both run at 2x; the client applies each HostState through ClockSync (as GameBridge.ApplyHostClock)
+        double lead = 0; int jumps = 0;
+        for (double t = 0; t < 120; t += dt)
+        {
+            host.Update(2 * dt);
+            double step = 2 * dt, held = Math.Min(step, lead); lead -= held; cl.Update(step - held);   // Bridge_ClockHold
+            var p = ClockSync.Plan(host.TotalDays, host.Elapsed, cl.TotalDays, cl.Elapsed, spd);
+            lead = p.Action == ClockAction.Hold || p.Action == ClockAction.HoldAndResync ? p.Seconds : 0;
+            if (p.Action == ClockAction.Advance) cl.Update(p.Seconds);
+            else if (p.Action == ClockAction.SetElapsed) cl.Elapsed = p.Seconds;
+            else if (p.Action == ClockAction.Jump) { jumps++; cl.Set(host); }
+        }
+        Check(jumps == 0, "no jump back after the host returns (" + jumps + ")");
+        Check(cl.TotalDays == host.TotalDays && Math.Abs(cl.Elapsed - host.Elapsed) <= ClockSync.Tolerance(spd), "the client's calendar met the host's (" + cl.TotalDays + " vs " + host.TotalDays + ")");
+        Check(host.YearEnds == 1 && cl.Midnights == host.Midnights && cl.MonthEnds == host.MonthEnds && cl.YearEnds == host.YearEnds, "each midnight, month end and year end ran once on the client (midnights " + cl.Midnights + "/" + host.Midnights + ", months " + cl.MonthEnds + "/" + host.MonthEnds + ", years " + cl.YearEnds + "/" + host.YearEnds + ")");
+    }
+
+    /// <summary>TimelineManager.Update's loop (decompile TimelineManager.cs:69-91), counting what it fires.</summary>
+    sealed class MiniTimeline
+    {
+        static readonly int[] Days = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+        readonly double _spd;
+        public double Elapsed; public long TotalDays; public int Day, Month, Year, Midnights, MonthEnds, YearEnds;
+        public MiniTimeline(double spd, int dayOfYear, double elapsed)
+        {
+            _spd = spd; Elapsed = elapsed; TotalDays = dayOfYear;
+            int d = dayOfYear; while (d >= Days[Month]) { d -= Days[Month]; Month++; } Day = d;
+        }
+        public void Update(double dt)
+        {
+            Elapsed += dt;
+            while (Elapsed >= _spd)
+            {
+                Elapsed -= _spd; Day++; TotalDays++; Midnights++;
+                if (Day == Days[Month]) { Day = 0; Month++; MonthEnds++; if (Month >= 12) { Month = 0; Year++; YearEnds++; } }
+            }
+        }
+        public void Set(MiniTimeline o) { Elapsed = o.Elapsed; TotalDays = o.TotalDays; Day = o.Day; Month = o.Month; Year = o.Year; }
+    }
+
+    /// <summary>S22-C3: the host limits a client's SetSpeed to the release speeds (GameTime.ReleaseMaxTimeScaleIndex = 2 of 7).</summary>
+    static void Speeds()
+    {
+        Check(SpeedRule.Allowed(6, 1, 1, 2, 7) == 2 && SpeedRule.Allowed(5, 2, 0, 2, 7) == 2, "a client's dev speed is limited to the release max");
+        Check(SpeedRule.Allowed(2, 1, 0, 2, 7) == 2 && SpeedRule.Allowed(0, 1, 2, 2, 7) == 0, "release speeds pass");
+        Check(SpeedRule.Allowed(3, 1, 3, 2, 7) == 3 && SpeedRule.Allowed(6, 1, 3, 2, 7) == 3, "the host's own current speed (the bot's 4x) may be asked back, no higher");
+        Check(SpeedRule.Allowed(6, 0, 0, 2, 7) == 6 && SpeedRule.Allowed(99, 0, 0, 2, 7) == 6 && SpeedRule.Allowed(-3, 1, 0, 2, 7) == 0, "the host is not limited; out-of-range indexes clamp");
     }
 
     // ---- CareerState

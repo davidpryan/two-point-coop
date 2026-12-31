@@ -91,10 +91,10 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 if (r.Definition == null || r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) continue;
                 int id = Ids.IdOf(r); if (id == 0) continue;
-                var sb = new StringBuilder().Append(id).Append(':').Append(r.HighPriorityJobs ? 1 : 0);
-                var x = r.GetComponent<RoomExtraStaffJobsComponent>(); sb.Append(',').Append(x == null ? -1 : x.NumExtraStaff);
-                var u = r.GetComponent<RoomUseTypeComponent>(); sb.Append(',').Append(u == null ? -1 : (u.Diagnosis ? 1 : 0) + (u.Treatment ? 2 : 0));
-                var e = r.GetComponent<RoomUseEraComponent>(); sb.Append(',').Append(e == null ? -1 : (e.EraPrehistory ? 1 : 0) + (e.EraMedieval ? 2 : 0) + (e.EraPresent ? 4 : 0));
+                var sb = new StringBuilder().Append(Inv.S(id)).Append(':').Append(r.HighPriorityJobs ? 1 : 0);
+                var x = r.GetComponent<RoomExtraStaffJobsComponent>(); sb.Append(',').Append(Inv.S(x == null ? -1 : x.NumExtraStaff));   // Inv: some cultures write -1 with U+2212 (sweep 22, S22-L1)
+                var u = r.GetComponent<RoomUseTypeComponent>(); sb.Append(',').Append(Inv.S(u == null ? -1 : (u.Diagnosis ? 1 : 0) + (u.Treatment ? 2 : 0)));
+                var e = r.GetComponent<RoomUseEraComponent>(); sb.Append(',').Append(Inv.S(e == null ? -1 : (e.EraPrehistory ? 1 : 0) + (e.EraMedieval ? 2 : 0) + (e.EraPresent ? 4 : 0)));
                 lines.Add(sb.ToString());
             }
             lines.Sort(StringComparer.Ordinal);

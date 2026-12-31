@@ -108,6 +108,8 @@ namespace TwoPointCoop.Core.Net
             public long PriorityBytes;   // queued priority bytes not yet written to the socket (Interlocked, #258)
             public int Closed;
             public volatile bool Writing;
+            public long Queued;   // S22-N6: received Data bytes in _events not yet taken by TryDequeue (Interlocked)
+            public readonly ManualResetEvent Drained = new ManualResetEvent(true);   // set while Queued is below LowWater
             public string InKey, OutKey;   // tests only (#300): this end's and the other end's key in the in-flight book
         }
 
@@ -121,7 +123,60 @@ namespace TwoPointCoop.Core.Net
 
         public void Poll() { }
 
-        public bool TryDequeue(out NetEvent e) { return _events.TryDequeue(out e); }
+        public bool TryDequeue(out NetEvent e)
+        {
+            if (!_events.TryDequeue(out e)) return false;
+            if (e.Kind == NetEventKind.Data && e.Data != null) Taken(e.ConnId, e.Data.Length);
+            return true;
+        }
+
+        /// <summary>
+        /// S22-N6 receive backpressure: when more than HighWaterBytes of one connection's messages wait in the event queue
+        /// (the game is slower than the link, e.g. a frame hitch during a 500 MB save stream), its receive thread stops
+        /// reading until the queue is below LowWaterBytes. TCP flow control then slows the sender instead of this copy
+        /// holding the backlog in memory. A wait never outlives a close: it wakes every 100 ms to check.
+        /// </summary>
+        public static long HighWaterBytes = 32L * 1024 * 1024, LowWaterBytes = 16L * 1024 * 1024;
+
+        /// <summary>Tests only: how often a receive thread stopped reading because its queue was full.</summary>
+        public static int TestStalls;
+        /// <summary>Tests only: receive threads running now.</summary>
+        public static int TestReceiving;
+        /// <summary>Tests only: runs in Adopt just before a new connection is added (to dispose or fail there). Null in the game.</summary>
+        public static Action<Transport> TestAdoptHook;
+
+        /// <summary>Received bytes of this connection waiting in the event queue (0 for an unknown one).</summary>
+        public long ReceivedBytesWaiting(int connId)
+        {
+            Conn c;
+            return _conns.TryGetValue(connId, out c) ? Math.Max(0, Interlocked.Read(ref c.Queued)) : 0;
+        }
+
+        void Queue(Conn c, byte[] data)
+        {
+            _events.Enqueue(new NetEvent { Kind = NetEventKind.Data, ConnId = c.Id, Data = data });
+            if (Interlocked.Add(ref c.Queued, data.Length) > HighWaterBytes) { try { c.Drained.Reset(); } catch (ObjectDisposedException) { } }
+        }
+
+        void Taken(int connId, int bytes)
+        {
+            Conn c;
+            if (!_conns.TryGetValue(connId, out c)) return;   // closed: its receive thread no longer waits
+            if (Interlocked.Add(ref c.Queued, -bytes) < LowWaterBytes) { try { c.Drained.Set(); } catch (ObjectDisposedException) { } }
+        }
+
+        /// <summary>Blocks the receive thread while the connection's queue is over the high mark; false when closed meanwhile.</summary>
+        bool WaitForRoom(Conn c)
+        {
+            if (Interlocked.Read(ref c.Queued) <= HighWaterBytes) return true;
+            Interlocked.Increment(ref TestStalls);
+            while (c.Closed == 0 && !_disposed)
+            {
+                if (Interlocked.Read(ref c.Queued) < LowWaterBytes) return true;
+                c.Drained.WaitOne(100);
+            }
+            return false;
+        }
 
         public static int ConnectTimeoutSeconds = 12;
 
@@ -369,9 +424,12 @@ namespace TwoPointCoop.Core.Net
         {
             while (!_disposed)
             {
-                try { Adopt(_listener.AcceptTcpClient(), false); }
+                TcpClient accepted = null;
+                try { accepted = _listener.AcceptTcpClient(); Adopt(accepted, false); }
                 catch (Exception ex)
                 {
+                    // S22-N3: a socket reset between accept and setup (NoDelay throws) is closed, not leaked.
+                    if (accepted != null) { try { accepted.Close(); } catch (Exception) { } }
                     if (_disposed) return;
                     _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = "Accept failed: " + ex.Message });
                     Thread.Sleep(200);
@@ -394,7 +452,10 @@ namespace TwoPointCoop.Core.Net
                 if (c.InKey != null) { _testDead.TryRemove(c.InKey, out gone); _testDead.TryRemove(c.OutKey, out gone); }   // a port used again
                 TestBook(outgoing ? c.OutKey : c.InKey, outgoing ? 1 : -1);
             }
+            var hook = TestAdoptHook; if (hook != null) hook(this);
             _conns[c.Id] = c;
+            // S22-N2: Dispose may have run between the check above and the insert, and its close loop missed this one.
+            if (_disposed) { Close(c, false, true); return; }
             string remote = "";
             try { remote = Ep(client.Client.RemoteEndPoint); } catch { }
             _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, ConnId = c.Id, Text = remote });
@@ -404,6 +465,7 @@ namespace TwoPointCoop.Core.Net
 
         void ReceiveLoop(Conn c)
         {
+            Interlocked.Increment(ref TestReceiving);
             try
             {
                 // Read through a buffer: a burst of small messages (each a 4-byte length and its body) is one socket read
@@ -414,6 +476,7 @@ namespace TwoPointCoop.Core.Net
                 byte[] sliceBuf = null;   // one buffer for every slice of this connection, grown when a larger one comes (was a new array per slice)
                 while (c.Closed == 0)
                 {
+                    if (!WaitForRoom(c)) break;
                     if (!ReadExact(stream, header, 4)) break;
                     int len = BitConverter.ToInt32(header, 0);
                     if (len < 0)
@@ -428,7 +491,7 @@ namespace TwoPointCoop.Core.Net
                         bulk.Write(sliceBuf, 0, n);
                         if ((len & LastFlag) != 0)
                         {
-                            _events.Enqueue(new NetEvent { Kind = NetEventKind.Data, ConnId = c.Id, Data = bulk.ToArray() });
+                            Queue(c, bulk.ToArray());
                             if (TestCounting) TestBook(c.InKey, -1);
                             bulk.SetLength(0);   // kept for the next bulk message: its buffer already has the size (was a new stream that doubled up to it again)
                         }
@@ -437,14 +500,23 @@ namespace TwoPointCoop.Core.Net
                     if (len == 0 || len > Protocol.MaxMessageBytes) break;
                     var body = new byte[len];
                     if (!ReadExact(stream, body, len)) break;
-                    _events.Enqueue(new NetEvent { Kind = NetEventKind.Data, ConnId = c.Id, Data = body });
+                    Queue(c, body);
                     if (TestCounting) TestBook(c.InKey, -1);
                 }
             }
             catch (IOException) { }
             catch (ObjectDisposedException) { }
             catch (SocketException) { }
+            catch (Exception ex) { Unexpected(c, "receive", ex); }   // S22-N1: anything else (InvalidOperationException from GetStream on a closed client) would kill Mono on this thread
             Close(c, true);
+            Interlocked.Decrement(ref TestReceiving);
+        }
+
+        /// <summary>S22-N1: an unexpected error on a connection's thread ends the connection with a reason in the log, never the process.</summary>
+        void Unexpected(Conn c, string where, Exception ex)
+        {
+            try { if (c.Closed == 0 && !_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, ConnId = c.Id, Text = "connection " + c.Id + " " + where + " stopped: " + ex.GetType().Name + ": " + ex.Message }); }
+            catch (Exception) { }
         }
 
         /// <summary>
@@ -502,6 +574,7 @@ namespace TwoPointCoop.Core.Net
             catch (ObjectDisposedException) { }
             catch (SocketException) { }
             catch (InvalidOperationException) { }
+            catch (Exception ex) { Unexpected(c, "send", ex); }   // S22-N1
             Close(c, true);
         }
 
@@ -548,6 +621,7 @@ namespace TwoPointCoop.Core.Net
                 TestDrop(c.InKey);
             }
             try { c.Wake.Set(); } catch { }
+            try { c.Drained.Set(); } catch { }   // a receive thread waiting for room sees Closed at once
             try { c.Client.Close(); } catch { }
             if (notify && !_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Disconnected, ConnId = c.Id });
         }

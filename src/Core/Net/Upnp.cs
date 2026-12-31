@@ -178,6 +178,12 @@ namespace TwoPointCoop.Core.Net
         string _service, _control, _client;
         int _lease;
         volatile bool _disposed;
+        // S22-N4: Add and Remove talk to the router one at a time. Without it a renewal's Add still on its way could land
+        // after Dispose's Remove and leave the port forwarded for up to a lease (an hour). Add refuses once disposed;
+        // the mapping is removed at most once.
+        readonly object _soapGate = new object();
+        volatile bool _mapped;
+        bool _removed;
         Thread _thread;
         readonly AutoResetEvent _wake = new AutoResetEvent(false);
 
@@ -214,16 +220,16 @@ namespace TwoPointCoop.Core.Net
                 try { WanIp = UpnpText.Tag(Soap("GetExternalIPAddress", null), "NewExternalIPAddress"); } catch (Exception ex) { Say("public address unknown: " + ex.Message); }
                 string err = Add(LeaseSeconds);
                 if (err != null && err.Contains("725")) err = Add(0);   // OnlyPermanentLeasesSupported
+                if (_disposed) { Remove(); return; }   // hosting stopped while the router answered: close it again (no-op if nothing was mapped)
                 if (err != null) { Why = err; State = UpnpState.Failed; Say("mapping refused: " + err); return; }
                 State = UpnpState.Mapped;
-                if (_disposed) { Remove(); return; }   // hosting stopped while the router answered: close it again
                 Say("TCP " + Port + " -> " + _client + ":" + Port + " on " + Router + " (lease " + (_lease == 0 ? "permanent" : _lease + " s") + "), public address " + (WanIp ?? "?") + " (" + UpnpText.Classify(WanIp) + ")");
                 while (!_disposed && _lease > 0)
                 {
                     _wake.WaitOne(_lease * 1000 / 2);
                     if (_disposed) break;
                     string e2 = Add(_lease);
-                    if (e2 != null) Say("renewal failed: " + e2);
+                    if (e2 != null && !_disposed) Say("renewal failed: " + e2);
                 }
             }
             catch (Exception ex) { if (!_disposed) { Why = ex.Message; State = UpnpState.Failed; Say("failed: " + ex.Message); } }
@@ -231,8 +237,10 @@ namespace TwoPointCoop.Core.Net
 
         string Add(int lease)
         {
+            lock (_soapGate)
             try
             {
+                if (_disposed || _removed) return "stopped";
                 Soap("AddPortMapping", new List<KeyValuePair<string, string>>
                 {
                     new KeyValuePair<string, string>("NewRemoteHost", ""),
@@ -245,6 +253,7 @@ namespace TwoPointCoop.Core.Net
                     new KeyValuePair<string, string>("NewLeaseDuration", lease.ToString(CultureInfo.InvariantCulture)),
                 });
                 _lease = lease;
+                _mapped = true;
                 return null;
             }
             catch (Exception ex) { return ex.Message; }
@@ -256,15 +265,18 @@ namespace TwoPointCoop.Core.Net
             if (_disposed) return;
             _disposed = true;
             _wake.Set();
-            if (State != UpnpState.Mapped) return;
+            if (!_mapped) return;   // an Add still on its way: Run removes it when it sees _disposed
             var t = new Thread(Remove) { IsBackground = true, Name = "Coop UPnP remove" };
             t.Start();
         }
 
         void Remove()
         {
+            lock (_soapGate)
             try
             {
+                if (!_mapped || _removed) return;
+                _removed = true;
                 Soap("DeletePortMapping", new List<KeyValuePair<string, string>>
                 {
                     new KeyValuePair<string, string>("NewRemoteHost", ""),

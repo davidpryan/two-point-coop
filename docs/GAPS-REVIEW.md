@@ -463,3 +463,32 @@ Three unplanned resyncs, all `slow.objectives`, and one bot FAIL.
 
 Next PC run: coop-events (VIP section: no "missing=1" after the second VIP, no slow.objectives desync; look for "is cChallenge_VIP_Inspector#n" lines), random-long on the bad link (look for "resignation threat ... (sent)"/"(host)" pairs and no `slow.objectives` desync; if one recurs, diff the two "diff detail ... objectives" lines).
 
+
+## Sweep 22 (2026-12-31, locale, [IL])
+
+| # | Finding | Status |
+|---|---|---|
+| S22-L1 | `world.roomsettings` appended -1 with the PC's culture; Mono writes U+2212 for the minus in sv, nb, fi and others, so a host and client in different locales never matched and resynced over and over. | Fixed: `Inv.S`. Also staff ranks and the electricity digest (not negative today). |
+## Sweep 22 threads (2026-12-31, TCP transport, UPnP, log)
+
+Review of the background threads in `src/Core/Net/Transport.cs`, `src/Core/Net/Upnp.cs` and `src/Mod/Log.cs`. Tests: new suite `Transport` (tests/TransportTest.cs) and two cases in `Upnp`. Game-free only; not yet run on the PC.
+
+| # | Finding | Status |
+|---|---|---|
+| S22-N1 | `ReceiveLoop` caught only IOException/ObjectDisposedException/SocketException: an InvalidOperationException (GetStream on a client closed by a failed send) escaped a background thread, which kills Mono (the game). | Fixed: a last `catch (Exception)` in the receive and send loops closes the connection and queues an Error event with the reason. Test calls both loops with an unconnected client. |
+| S22-N2 | `Adopt` checked `_disposed` before inserting into `_conns`; a Dispose in between missed the new connection (its send loop then closed it, but a Connected event was still announced). | Fixed: re-check after the insert and close silently. Test (`TestAdoptHook` disposes the host mid-Adopt): no Connected event, peer sees the close. |
+| S22-N3 | An exception in `Adopt` on the accept thread (NoDelay on a reset socket) leaked the accepted TcpClient. | Fixed: AcceptLoop closes it. Test: hook throws, peer sees the close, host keeps accepting. |
+| S22-N4 | UPnP renewal `Add` could race Dispose's `Remove` (Remove finished first: port forwarded until the lease ended, up to an hour); Remove could also run twice. | Fixed: SOAP Add/Remove under one lock, Add refuses once disposed, Remove only if mapped and at most once; Run removes when it sees `_disposed` after an Add. Tests: fake router with a slow Add (threaded), dispose during the first Add and during a renewal: last finished call is the one Delete. |
+| S22-N5 | UPnP logs via `Log.Write` from its thread: the file write was locked, but `Time.frameCount` and UMM's logger are main-thread only. | Fixed: `Log` records the main thread in `Init`; off-thread lines still go to probe.log at once (frame -1) and are queued for UMM, handed over by the next main-thread Write or `Log.Flush()` at the top of `CoopRunner.Update`. |
+| S22-N6 | No receive backpressure: a game slower than the link (frame hitch during a save stream of up to 512 MB) let the event queue grow without bound. | Fixed: per-connection `Queued` bytes (Interlocked, up on enqueue of Data, down in TryDequeue); over `HighWaterBytes` (32 MB) the receive thread stops reading and waits on a ManualResetEvent in 100 ms steps (rechecking Closed/_disposed; Close sets it) until below `LowWaterBytes` (16 MB). Overshoot is at most one message (1 MB). Tests: 30 MB through a 2 MB cap to a slow consumer, all in order, peak under cap + 1 MB; close and dispose during a stall end the receive thread within ms. |
+## Sweep 22 time (2026-12-31)
+
+Review of the clock, freeze and speed paths. A day is 4 game seconds (GameAlgorithmsConfig.SecondsPerDay).
+
+| # | Finding | Status |
+|---|---|---|
+| S22-C1 | HIGH. `HostFrozenWatchdog` cleared `HostFrozen` after 3 s without a HostState. With the host in its pause-time menu and the link quiet 3-30 s (`-Net bad-link`, under the 30 s silence limit) the client ran alone and got days ahead; the next HostState planned a Jump (lead > 1.5 days) and wrote the date back, so TimelineManager crossed those midnights again: day logic, month end (stats, salaries) and `OnYearCompleted` (awards) twice on the client. | Fixed: within a live session only the host's `frozen` flag clears it (EndSession clears it; last resort 300 s of silence, `CoopSession.BusySilenceSeconds`, logged). `ClockSync.Plan` never goes back across a midnight: ahead up to 120 days holds the calendar (Bridge_ClockHold), beyond that holds and asks for a resync (`HoldAndResync`, every 30 s at most); Jump is forward only. The no-totals fallback (`ClockSync.FallbackJump`) writes the host's date only when it is later or the same day. Test `ClockFrozenHostSlowLink` replays the case with TimelineManager's loop: midnights/month/year ends match the host's. [IL] |
+| S22-C2 | ClockSync tests used 60 s days; at the game's 4 s the fixed 2 s same-day tolerance is half a day. | Tests at spd 4 added (same day, midnight both ways, a week ahead, 200 days ahead, 300 behind, fallback). Tolerance is now `min(2 s, half a day)` (`ClockSync.Tolerance`): not tighter, since a HostState is up to ~0.5 s real old (1 game s at 2x, 2 at the bot's 4x) and nothing fires inside a day. |
+| S22-C3 | Host `ApplySpeed` took any index from a client (dev speeds up to 64x via `IncreaseTimeScale(useDevSpeeds)` / the index setter). | Fixed: `SpeedRule.Allowed` limits a client (player != 0) to `GameTime.ReleaseMaxTimeScaleIndex` (2 = 2x) or the host's current index (the bot fast-forwards the host at index 3; a client's unpause may carry it back); logged when limited. No scenario has a client ask above 2 except `coop-systems` (expects refused by permissions). |
+
+Not yet run on the PC. Next run: coop-client-actions, coop-systems, coop-lifecycle and random-long on `-Net bad-link`: no "BRIDGE host frozen flag cleared" during play, no date written back (no day count going down in client digests), "holding its calendar" after a host menu then catching up, no "resync wanted: clock" in normal runs.

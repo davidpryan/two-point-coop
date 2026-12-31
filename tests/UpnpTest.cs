@@ -18,7 +18,7 @@ static class UpnpTest
 
     public static int Run()
     {
-        try { Parsing(); Router("203.0.113.7", false); Router("100.72.1.2", true); NoRouter(); }
+        try { Parsing(); Router("203.0.113.7", false); Router("100.72.1.2", true); NoRouter(); DisposeDuringAdd(false); DisposeDuringAdd(true); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "UPNP PASSED" : "UPNP: " + failed + " FAILED");
         return failed;
@@ -59,6 +59,10 @@ static class UpnpTest
         public readonly List<string> Calls = new List<string>();
         public readonly List<string> Bodies = new List<string>();
         public string Wan; public bool PermanentOnly; public bool Chunked;
+        /// <summary>S22-N4: AddPortMapping answers this late; each call is then served on its own thread (a real router answers a Delete meanwhile).</summary>
+        public int AddDelayMs;
+        /// <summary>Mapping calls in the order the router finished them.</summary>
+        public readonly List<string> Done = new List<string>();
         public int Port { get { return ((IPEndPoint)_l.LocalEndpoint).Port; } }
         volatile bool _stop;
         public FakeRouter() { _l = new TcpListener(IPAddress.Loopback, 0); _l.Start(); new Thread(Loop) { IsBackground = true }.Start(); }
@@ -68,7 +72,8 @@ static class UpnpTest
             {
                 TcpClient c;
                 try { c = _l.AcceptTcpClient(); } catch { return; }
-                try { using (c) Serve(c); } catch (Exception) { }
+                if (AddDelayMs > 0) { var cc = c; new Thread(() => { try { using (cc) Serve(cc); } catch (Exception) { } }) { IsBackground = true }.Start(); }
+                else try { using (c) Serve(c); } catch (Exception) { }
             }
         }
         void Serve(TcpClient c)
@@ -101,6 +106,8 @@ static class UpnpTest
             else if (action == "AddPortMapping" && PermanentOnly && !body.Contains("<NewLeaseDuration>0<")) { code = 500; content = "<s:Envelope><s:Body><s:Fault><detail><UPnPError><errorCode>725</errorCode><errorDescription>OnlyPermanentLeasesSupported</errorDescription></UPnPError></detail></s:Fault></s:Body></s:Envelope>"; }
             else if (action == "AddPortMapping" || action == "DeletePortMapping") content = "<s:Envelope><s:Body><u:" + action + "Response/></s:Body></s:Envelope>";
             else { code = 404; content = ""; }
+            if (action == "AddPortMapping" && AddDelayMs > 0) Thread.Sleep(AddDelayMs);
+            if (action == "AddPortMapping" || action == "DeletePortMapping") lock (Calls) Done.Add(action);
             byte[] cb = Encoding.UTF8.GetBytes(content);
             string head = "HTTP/1.1 " + code + (code == 200 ? " OK" : " Error") + "\r\nContent-Type: text/xml\r\n" + (Chunked ? "Transfer-Encoding: chunked\r\n" : "Content-Length: " + cb.Length + "\r\n") + "Connection: close\r\n\r\n";
             byte[] hb = Encoding.ASCII.GetBytes(head);
@@ -130,6 +137,36 @@ static class UpnpTest
             bool deleted = Wait(() => { lock (r.Calls) return r.Calls.Contains("DeletePortMapping"); }, 3000) && Wait(() => m.State == UpnpState.Removed, 1000);
             Check(deleted, wan + ": stopping hosting closes the port again");
         }
+    }
+
+    /// <summary>
+    /// S22-N4: hosting stops while an Add is on its way to the router (the first one, or a renewal). The port must end
+    /// closed: the Delete is sent after the Add has finished, and only once.
+    /// </summary>
+    static void DisposeDuringAdd(bool renewal)
+    {
+        int lease = UpnpMapper.LeaseSeconds;
+        string what = renewal ? "a renewal" : "the first mapping";
+        try
+        {
+            if (renewal) UpnpMapper.LeaseSeconds = 1;   // renews every 500 ms
+            using (var r = new FakeRouter { Wan = "203.0.113.7", AddDelayMs = 400 })
+            {
+                var m = new UpnpMapper { Discover = ms => new List<string> { "http://127.0.0.1:" + r.Port + "/desc.xml" }, InternalClient = "192.168.1.50" };
+                m.Start(7787);
+                int addsBefore = renewal ? 2 : 1;
+                Wait(() => { lock (r.Calls) return r.Calls.Count(x => x == "AddPortMapping") >= addsBefore; }, 5000);
+                Thread.Sleep(50);   // the Add is being answered
+                m.Dispose();
+                Thread.Sleep(1200);
+                List<string> done; lock (r.Calls) done = r.Done.ToList();
+                int deletes = done.Count(x => x == "DeletePortMapping");
+                Check(done.Count > 0 && done[done.Count - 1] == "DeletePortMapping" && deletes == 1,
+                    "hosting stopped during " + what + ": the port ends closed, removed once (" + string.Join(",", done) + ")");
+                Check(done.Count(x => x == "AddPortMapping") == addsBefore, "hosting stopped during " + what + ": no Add after it (" + string.Join(",", done) + ")");
+            }
+        }
+        finally { UpnpMapper.LeaseSeconds = lease; }
     }
 
     static void NoRouter()

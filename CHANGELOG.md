@@ -8,6 +8,9 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: players on PCs set to some languages (Swedish, Norwegian, Finnish and others) no longer resync over and over once a room is built.
+- All games (direct/TCP play): an unexpected network error on one connection now drops that player instead of closing the game; a host whose game falls behind a big save transfer no longer piles it up in memory (the sender is slowed instead); stopping hosting while the router was renewing the port forward no longer leaves the port open for up to an hour.
+- Hospital: a joined player on a slow connection no longer runs ahead while the host sits in a menu and then has its date set back, which could pay salaries, close the month or give the yearly awards twice on that copy. A joined player can no longer set the host's game to the hidden developer speeds.
 - Both games: the Windows zips have "Install Two Point Co-op", which you double-click to install or update. It finds your game through Steam and helps you get the mod loader. "Uninstall Two Point Co-op" removes the mod and keeps your saves and settings.
 - Hospital: joining is easier. The co-op window lists games on your network (`lan=0` turns this off) and the last 5 hosts you joined. Paste takes the whole line a friend sent, and the host has Copy buttons for each address.
 - Hospital: when a connection fails, the message says what is probably wrong and what to try. Joining shows progress, speed and time left. Long notices wrap instead of being cut off.
