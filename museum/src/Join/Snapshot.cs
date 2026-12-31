@@ -20,7 +20,8 @@ namespace TpmCoop
     /// "retry"); the redirect stays set (SaveGuard.cs: GetLevelFileInfo / GetFileInfoFromSaveName answer with our scratch
     /// file) until the file is complete, and the next HostSave (the client's retry, or a resync) takes the finished file.
     ///
-    /// Scratch folder: BepInEx\coop-scratch next to the game (per copy, so two copies on one PC never share it).
+    /// Scratch folder: BepInEx\coop-scratch next to the game; file names carry the process id (two copies started from one
+    /// install share the folder).
     ///
     /// Layout: int magic "TPM1", int format, string game version, int level id, string level name, bool sandbox,
     /// long NextLevelID, int length + bytes of the save file.
@@ -29,8 +30,59 @@ namespace TpmCoop
     {
         const int Magic = 0x314D5054;   // "TPM1"
         const int Format = 3;   // 2: + the save's counter and the id table (IdAlign); 3: + the sandbox settings (SandboxSync)
-        public const string HostName = "coopsnap-host";
-        public const string ClientName = "coopsnap";
+        /// <summary>Per process (batch 36b, as Hospital's S24-S2): two copies started from one install share BepInEx\coop-scratch,
+        /// and copies with the same product name share the game's save folder, so fixed names let one copy's snapshot or join file
+        /// be rewritten or deleted under another. Deletes only touch this process's names; stale ones (a day old) go once.</summary>
+        public static readonly string HostName = "coopsnap-host-" + Pid();
+        public static readonly string ClientName = "coopsnap-" + Pid();
+        const string HostPrefix = "coopsnap-host", ClientPrefix = "coopsnap";
+
+        static string Pid()
+        {
+            try { return System.Diagnostics.Process.GetCurrentProcess().Id.ToString(System.Globalization.CultureInfo.InvariantCulture); }
+            catch (Exception) { return new Random().Next(1, int.MaxValue).ToString(System.Globalization.CultureInfo.InvariantCulture); }
+        }
+
+        /// <summary>True for a file of ours: the name is <paramref name="ours"/> followed by '.', '_', '-' or the end, never a digit
+        /// (coopsnap-host-12 must not take coopsnap-host-123's files).</summary>
+        internal static bool IsOurs(string fileName, string ours)
+        {
+            if (fileName == null || !fileName.StartsWith(ours, StringComparison.OrdinalIgnoreCase)) return false;
+            return fileName.Length == ours.Length || !char.IsDigit(fileName[ours.Length]);
+        }
+
+        static bool _staleScratch, _staleSaves;
+
+        /// <summary>Once per process and folder: remove co-op scratch files (any process's, older builds' fixed names too) older than
+        /// a day; a running copy rewrites its own within seconds, so nothing in use is that old.</summary>
+        internal static void DeleteStale(string dir, string prefix, ref bool done)
+        {
+            if (done) return;
+            done = true;
+            try
+            {
+                if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+                int n = 0;
+                foreach (var f in Directory.GetFiles(dir, prefix + "*"))
+                {
+                    try { if (DateTime.UtcNow - File.GetLastWriteTimeUtc(f) > TimeSpan.FromDays(1)) { File.Delete(f); n++; } } catch (Exception) { }
+                }
+                if (n > 0) CoopPlugin.Say("[coop] snapshot: removed " + n + " stale co-op scratch file(s) from " + dir);
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>Client: this process's copy of the host's save (BepInEx\coop-scratch), once no load reads it any more.</summary>
+        public static void DeleteClientScratch()
+        {
+            try
+            {
+                string dir = ScratchDir();
+                foreach (var f in Directory.GetFiles(dir, ClientName + "*"))
+                    if (IsOurs(Path.GetFileName(f), ClientName)) { try { File.Delete(f); } catch (Exception) { } }
+            }
+            catch (Exception) { }
+        }
 
         /// <summary>Set from the start of a snapshot save until its file is complete (or <see cref="HoldSeconds"/> pass): the file
         /// the game must write instead of a slot file. Side effect while held: another save the game starts in that window also
@@ -101,6 +153,7 @@ namespace TpmCoop
         {
             string d = Path.Combine(BepInEx.Paths.BepInExRootPath, "coop-scratch");
             Directory.CreateDirectory(d);
+            DeleteStale(d, ClientPrefix, ref _staleScratch);
             return d;
         }
 
@@ -175,6 +228,7 @@ namespace TpmCoop
             string path = PathOf(fi);
             if (fi == null || string.IsNullOrEmpty(path)) { CoopPlugin.Say("[coop] snapshot: the game gave no file for the snapshot save (" + got + ")"); return null; }
             DeleteOurs(path);
+            DeleteStale(Path.GetDirectoryName(path), HostPrefix, ref _staleSaves);
             var data = new LevelSaveData();
             PatchTrace.Note("snapshot 3 CreateSaveData");
             LevelSaveDataCreator.CreateSaveData(level, ref data);
@@ -246,7 +300,8 @@ namespace TpmCoop
             {
                 string dir = Path.GetDirectoryName(path);
                 if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
-                foreach (var f in Directory.GetFiles(dir, HostName + "*")) { try { File.Delete(f); } catch (Exception) { } }
+                foreach (var f in Directory.GetFiles(dir, HostName + "*"))
+                    if (IsOurs(Path.GetFileName(f), HostName)) { try { File.Delete(f); } catch (Exception) { } }
             }
             catch (Exception) { }
         }

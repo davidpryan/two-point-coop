@@ -192,9 +192,18 @@ namespace TpmCoop
             refuse = null;
             if (a.Get("op") == "room.move") Testing.Bot.Trace("[coop] room.move " + (replay ? "replay" : "request") + " from player " + (a.Player + 1) + " area " + a.Get("area") + " done=" + a.Get("done"));
             if (BuildNet.AlreadyDone(a, replay)) return true;
+            bool move = a.Get("op") == "room.move";
+            // Batch 36a: a room someone else has open in edit mode. Host: refuse a client's edit/move of it. Client: a replay
+            // from another player changes the room under this player's blueprint: cancel the blueprint first.
+            long edRoom = EditTarget(a);
+            if (replay) CancelStaleEdit(edRoom, a);
+            else { string who = EditedBy(edRoom, a.Player); if (who != null) { CoopPlugin.Say("[coop] " + (move ? "room.move" : "edit room") + " " + edRoom + " refused: " + who); refuse = who; return false; } }
             if (!replay && a.Get("reno") == "1") return Renovations.ApplyRequest(a, out refuse);   // Renovations.cs
             var p = RoomPlan.Read(a.Blob);
             if (p == null) { refuse = "bad room plan"; return false; }
+            // Batch 36a: a client's move carries its copy's item list; the items travel with the area. Reconciling them
+            // respawned (and charged) an item sold since, and pulled back items moved out of or within the room meanwhile.
+            if (!replay && move) { p.Items.Clear(); p.Removed.Clear(); }
             if (replay && a.Get("old") != "" && BuildNet.Room(p.RoomId) == null)
             {
                 // the host's edit replaced the room object: drop the old one, build the new one with the host's ids
@@ -215,7 +224,14 @@ namespace TpmCoop
             refuse = null;
             if (BuildNet.AlreadyDone(a, replay)) return true;
             var room = BuildNet.Room(BuildNet.L(a.Get("room")));
+            if (replay) CancelStaleEdit(BuildNet.L(a.Get("room")), a);   // Batch 36a: before the room goes
             if (room == null) { if (replay) return true; refuse = "no room " + a.Get("room"); return false; }
+            if (!replay)
+            {
+                // Batch 36a: the host's or another client's blueprint of this room would outlive it
+                string who = EditedBy(BuildNet.L(a.Get("room")), a.Player);
+                if (who != null) { CoopPlugin.Say("[coop] delete room " + a.Get("room") + " refused: " + who); refuse = who; return false; }
+            }
             // Batch 30a: both players deleting the same room while its sale waits for a pending close: the second request would
             // schedule a second sale and broadcast the delete twice
             if (!replay && Selling(BuildNet.Id(room))) { CoopPlugin.Say("[coop] delete room " + a.Get("room") + " refused: already being deleted"); refuse = "that room is already being deleted"; return false; }
@@ -261,7 +277,81 @@ namespace TpmCoop
                 try { fa = r == null ? null : r.FloorArea; } catch (Exception) { }
                 if (fa != null && fa.Pointer == area.Pointer) { why = "that room is being deleted"; return false; }
             }
+            if (HostEditingArea(area)) { why = "the host is editing that room"; return false; }   // Batch 36a
             return true;
+        }
+
+        // ---- Batch 36a: rooms open in edit mode (Museum has no edit locks; the host's own cursor is exact, clients' come
+        // from their presence, PlayerInfo.EditRoom, polled about twice a second)
+
+        /// <summary>Host id of the room this copy's own cursor has open in room edit (or renovation) mode, 0 = none.</summary>
+        internal static long LocalEditing()
+        {
+            try
+            {
+                var cm = CursorManager.Instance;
+                var m = cm == null ? null : cm._mode;
+                var b = m == null ? null : m.TryCast<CursorModeRoomBuild>();
+                if (b == null) return 0;
+                if (b._editMode != CursorModeRoomBuild.EditMode.EditBuilding && b._editMode != CursorModeRoomBuild.EditMode.EditRenovation) return 0;
+                return Ui.WorldSpots.Edited(b);
+            }
+            catch (Exception) { return 0; }
+        }
+
+        /// <summary>The room (host id) an EditRoom / room.move / DeleteRoom names, 0 = unknown.</summary>
+        static long EditTarget(PlayerAction a)
+        {
+            long r = BuildNet.L(a.Get("old"));
+            if (r == 0) r = BuildNet.L(a.Get("room"));
+            if (r == 0 && a.Get("op") == "room.move")
+            {
+                try { var fa = BuildNet.Area(BuildNet.L(a.Get("area"))); var own = fa == null ? null : fa.OwnerRoomInstance; r = own == null ? 0 : BuildNet.Id(own); } catch (Exception) { }
+            }
+            return r;
+        }
+
+        /// <summary>Host: who other than <paramref name="player"/> has this room open in edit mode ("the host is editing that
+        /// room"), or null.</summary>
+        internal static string EditedBy(long room, int player)
+        {
+            if (room == 0 || !Runner.IsHost) return null;
+            var br = MuseumBridge.Instance;
+            int me = br == null ? 0 : br.LocalPlayer;
+            if (player != me && LocalEditing() == room) return "the host is editing that room";
+            try
+            {
+                var s = Runner.Session;
+                if (s == null) return null;
+                foreach (var pi in s.Players)
+                    if (pi != null && pi.Index != me && pi.Index != player && !pi.Loading && pi.EditRoom == room)
+                        return (string.IsNullOrEmpty(pi.Name) ? "another player" : pi.Name) + " is editing that room";
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        /// <summary>Host: true when the host's own cursor has the room of this floor area open in edit mode (an item placed,
+        /// moved or sold there would race the host's blueprint, whose completion is native).</summary>
+        internal static bool HostEditingArea(FloorAreaInstance area)
+        {
+            if (area == null || !Runner.IsHost) return false;
+            long ed = LocalEditing();
+            if (ed == 0) return false;
+            try { var own = area.OwnerRoomInstance; return own != null && BuildNet.Id(own) == ed; } catch (Exception) { return false; }
+        }
+
+        /// <summary>Client: another player's replay edits, moves or deletes the room this player has open in edit mode. The
+        /// blueprint is stale (and would hold a dead room after a delete): cancel it, with a toast.</summary>
+        static void CancelStaleEdit(long room, PlayerAction a)
+        {
+            if (room == 0 || !Runner.IsClient) return;
+            var br = MuseumBridge.Instance;
+            if (br != null && a.Player == br.LocalPlayer) return;
+            if (LocalEditing() != room) return;
+            CoopPlugin.Say("[coop] room " + room + " changed by player " + (a.Player + 1) + " (" + a.Kind + " " + a.Get("op") + "): cancelling this player's edit of it");
+            try { BuildLogic.CancelBuildNoPrompt(); } catch (Exception ex) { CoopPlugin.Error("cancel stale edit", ex); }
+            try { Ui.CoopUi.Toast("Another player changed the room you were editing; your edit was cancelled", ToastKind.Warn); } catch (Exception) { }
         }
 
         static void SellNow(long id)
@@ -410,6 +500,12 @@ namespace TpmCoop
                 return false;
             }
 
+            if (!replay)
+            {
+                // Batch 36a: a client's edit buys the items its plan adds; nothing checked the money (a build does)
+                long cost = NewItemsCost(fa, p);
+                if (!Funds.Check(cost, "the room edit", out refuse)) { CoopPlugin.Say("[coop] edit area " + fa.ID + " refused: " + refuse); return false; }
+            }
             var tiles = BuildNet.Tiles(p.Tiles);
             var parent = BuildNet.Area(p.ParentId);
             bool reparent = parent != null && (fa.ParentFloorArea == null || fa.ParentFloorArea.Pointer != parent.Pointer);
@@ -533,13 +629,14 @@ namespace TpmCoop
                 }
             }
             var claimed = new HashSet<long>();
+            int stale = 0;
             foreach (var w in p.Items)
             {
                 try
                 {
-                    var it = BuildNet.Item(w.Id);
-                    if (it != null && BuildNet.DefId(it.Definition) != w.Def) it = null;
-                    if (it == null && !p.Full) it = SamePlace(fa, w, claimed);   // a blueprint copy of an unchanged item
+                    bool skip;
+                    var it = Find(fa, p, w, claimed, !replay, out skip);
+                    if (skip) { stale++; continue; }
                     if (it != null) claimed.Add(it.ID);
                     if (it == null)
                     {
@@ -554,6 +651,45 @@ namespace TpmCoop
                 }
                 catch (Exception ex) { CoopPlugin.Error("reconcile: item " + w.Id, ex); }
             }
+            if (stale > 0) CoopPlugin.Say("[coop] edit area " + fa.ID + ": skipped " + stale + " stale item(s) (sold or moved out of the room since the client's blueprint)");
+        }
+
+        /// <summary>The local item a plan entry stands for, or null for a new one. Batch 36a, <paramref name="request"/> (a
+        /// client's edit on the host): <paramref name="skip"/> when the entry is stale: an item from the host's id range that
+        /// is gone here (sold or deleted since the client opened its blueprint: respawning it bought it again), or one that now
+        /// stands outside this room (moved out since: moving it back yanked it from another room). A new blueprint item has a
+        /// client-local id (GameIds.ClientLocalBase and up).</summary>
+        static GameItemInstance Find(FloorAreaInstance fa, RoomPlan p, RoomPlan.It w, HashSet<long> claimed, bool request, out bool skip)
+        {
+            skip = false;
+            var it = BuildNet.Item(w.Id);
+            if (it != null && BuildNet.DefId(it.Definition) != w.Def) it = null;
+            if (it == null && !p.Full) it = SamePlace(fa, w, claimed);   // a blueprint copy of an unchanged item
+            if (!request) return it;
+            if (it == null) { if (w.Id > 0 && w.Id < GameIds.ClientLocalBase) skip = true; }
+            else if (it.FloorArea == null || it.FloorArea.Pointer != fa.Pointer) skip = true;
+            return it;
+        }
+
+        /// <summary>Batch 36a: what a client's edit plan would buy (the items <see cref="ReconcileItems"/> would spawn).</summary>
+        static long NewItemsCost(FloorAreaInstance fa, RoomPlan p)
+        {
+            long cost = 0;
+            var claimed = new HashSet<long>();
+            foreach (var w in p.Items)
+            {
+                try
+                {
+                    bool skip;
+                    var it = Find(fa, p, w, claimed, true, out skip);
+                    if (skip) continue;
+                    if (it != null) { claimed.Add(it.ID); continue; }
+                    var def = BuildNet.Def<GameItemDefinition>(w.Def);
+                    if (def != null) cost += def.Cost;
+                }
+                catch (Exception) { }
+            }
+            return cost;
         }
 
         /// <summary>An unclaimed item of the same definition at (almost) the same spot in this area: how a client's blueprint
