@@ -169,6 +169,7 @@ static class SessionStressTest
             _profile = new[] { "none", "good-wifi", "bad-link", "far-away", "mobile", "slow-upload" }[_r.Next(6)];
             _w = new SimWorld(_profile, seed + 9000, _r.Next(6) == 0 ? 200 * 1024 : 8 * 1024, o => { o.Password = _password; });
             var g = _w.Host.Game; g.Money = 500000; g.SpawnApplicants = true;
+            if (_asyncSave) g.TwoStepSeconds = 0.2 + _r.NextDouble() * 3;
             Ledger(_w.Host, "host");
             g.OnHostApply = OnHostApply;
             _w.Host.Session.ChatReceived += (f, n, t) => { };
@@ -329,7 +330,6 @@ static class SessionStressTest
                 Did("resync-button");
             }
             if (P(0.05)) { g.Meta = BitConverter.GetBytes(++_meta); Did("career"); }
-            if (_asyncSave && g.PendingSaves == 0 && P(0.3)) g.PendingSaves = _r.Next(1, 4);
             // a digest key each copy changes on its own clock
             if (P(0.03) && _players.All(p => p.SlowAt < 0)) { g.Slow = "s" + (++_slowNo); foreach (var p in _players) { p.SlowTo = g.Slow; p.SlowAt = now + _r.NextDouble() * 20; } Did("slow-key"); }
             foreach (var p in _players) if (p.SlowAt >= 0 && now >= p.SlowAt) { p.M.Game.Slow = p.SlowTo; p.SlowAt = -1; }
@@ -401,7 +401,7 @@ static class SessionStressTest
             foreach (var p in _players)
             {
                 var m = p.M;
-                if (m.Game.PendingLoad != null && (_r.NextDouble() < 0.04 || wait == 0)) m.Game.CompleteLoad();
+                if (m.Game.PendingLoad != null && (_r.NextDouble() < 0.04 || wait < 1)) m.Game.CompleteLoad();
                 if (m.Session.State != ClientState.Closed || p.Removed) continue;
                 if (m.RejectedWith != null && m.RejectedWith.Contains("the game is full") && StrangerAbout) { }   // a stranger has the slot: tries again until they leave
                 else if (m.RejectedWith != null && !m.RejectedWith.StartsWith("The host removed you")) Bad(p.Name + " was refused for good: " + m.RejectedWith);
@@ -504,11 +504,11 @@ static class SessionStressTest
             foreach (var m in _lostPatient) m.Game.Orphans = 0;
             foreach (var p in _players) { p.M.Game.Loaded = null; if (p.Removed) AllowBack(p); if (p.M.End.Dark) _w.Hub.Drop(p.M.End); }
             _w.SetNet(0.05, 0.01, 0, 0);
-            g.PendingSaves = 0; g.SpawnPatients = false; g.SpawnApplicants = false; g.Frozen = true;
+            g.SpawnPatients = false; g.SpawnApplicants = false; g.Frozen = true;
             s.RequestPause(false);
             Func<bool> done = () =>
             {
-                Runners(0); Rules();
+                Runners(0.9); Rules();
                 foreach (var m in _lostPatient) m.Game.Orphans = 0;
                 foreach (var p in _players) if (p.SlowAt >= 0) { p.M.Game.Slow = p.SlowTo; p.SlowAt = -1; }
                 return s.LoadingCount == 0 && _players.All(p => _w.Active(p.M)) && _w.Differences() == "" && Shown() == "";

@@ -428,7 +428,21 @@ sealed class FakeHospital : IGameBridge, ILifecycleBridge, ISnapshotSeq
     public byte[] NextSave; public long NextSaveSeq = -1;
     long _lastCapSeq = -1;
     public long SnapshotSeq { get { return _lastCapSeq; } }
+    /// <summary>Saves as Two Point Museum does (museum/src/Join/Snapshot.cs): the first call captures the level and answers null, a call
+    /// this many seconds later gets those bytes and the stream number they were captured at; too old, or of another level: starts over.</summary>
+    public double TwoStepSeconds;
+    byte[] _step; double _stepAt; long _stepSeq; string _stepLevel; int _twoStepLoads;
+    public int TwoStepSaves { get { return _twoStepLoads; } }
     public byte[] SaveSnapshot()
+    {
+        if (TwoStepSeconds <= 0) return SaveNow();
+        if (_step != null && _clock - _stepAt < TwoStepSeconds) return null;
+        if (_step != null && _clock - _stepAt < TwoStepSeconds + 30 && _stepLevel == Level) { var b = _step; _step = null; _lastCapSeq = _stepSeq; _twoStepLoads++; return b; }
+        _step = SaveNow(); _stepAt = _clock; _stepSeq = Session.Seq; _stepLevel = Level;
+        return null;
+    }
+
+    byte[] SaveNow()
     {
         if (PendingSaves > 0) { PendingSaves--; return null; }
         if (NextSave != null) { var held = NextSave; NextSave = null; _lastCapSeq = NextSaveSeq; return held; }
