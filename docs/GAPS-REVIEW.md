@@ -647,3 +647,14 @@ Checks: build, reflect-check 0 FAIL, patch-check 0 failed (261 patch classes, ho
 | S28-T3 | coop-events patient-order queue: no suitable patient after 150 s (9 of 10 leaving after the challenge section). | Fixed: the queue move runs right after "staged" (2 days after opening, before the challenges), with its own barrier and people.patients compare. |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed (no patch changes, hook inventory unchanged), scenario-lint 0 errors, ALL SUITES PASSED (55). Next PC run: coop-suite, coop-events, a session with machine breakdowns and an upgrade during a client's room edit.
+
+## Sweep 29 research
+
+| Id | Gap | Status |
+|---|---|---|
+| S29-R1 | `SimGate.ClientBlocks` is false during any replay, so `Bridge_SimResearchPoints` / `Bridge_SimResearchComplete` let vanilla run there: an objective reward replay (ApplyObjectiveDecision → Finish → GiveAllRewards → AddPoints) could complete a project on the client only. Side case: the host completes a repeatable project from a reward; its "research" decision goes before the objective decision, so the replayed reward added the points again to the restarted project. | Fixed (SimProgress.cs `ResearchGate`): on a client in a level, CompleteResearchProject runs only for the project ApplyResearchDecision is completing (`ResearchGate.Deciding`); AddPoints during a replay is blocked (the host's points arrive with "rpts"), live sim points keep the 0.999 hold. |
+| S29-R2 | A campaign's natural end ran on each copy's day count (`OnTimelineUpdated` counts a day only with staff in the room); `EndCampaign(false)` was not gated. | Fixed (SimResearchMirror.cs, Intercepts.cs `Bridge_EndCampaign`): host postfix sends "cend" (item NetId); a client's EndCampaign(false) is blocked outside it (`GameBridge.CampaignEnding`). "cdays" (host's days remaining per running campaign, changed ones every 10 s, all every 60 s) written on clients. Digest key `slow.campaigns` (item, campaign, days). |
+| S29-R3 | Research progress was never mirrored. | Fixed: "rpts" every 10 s (changed projects; all under way every 6th send): client sets ResearchedPoints, capped at `ResearchHold.Cap` x total, so completion stays the host's decision. |
+| S29-R4 | `ApplyPrice` wrote any int from a request. | Fixed: the host clamps to the prices menu's range (`LevelConfig.GetPriceModifiablesConfig()`: rooms diagnosis min/max, illnesses treatment min/max, FinanceModifier rows their Modifiable's; defaults -50..50) and broadcasts the clamped value. |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed (261 patch classes, hook inventory unchanged), scenario-lint clean, ALL SUITES PASSED (55). Not run on the PC: a campaign running to its end, research completion through an objective reward, coop-features prices.

@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: research progress now follows the host's for joined players (re-sent every 10 s), and a reward given while a joined player replays the host's objective can no longer complete a research project on their copy only. A marketing campaign now ends when the host's ends, and its days left follow the host's. Prices set through co-op stay within the prices menu's range.
 - Both games: chat and the "who did what" list have a dark ground, so the players' colours are readable over a busy hospital or museum.
 - Hospital: the chat and ping keys work again after the chat box was closed by a level change or a resync while you were typing (they stayed dead until the next click). The co-op window no longer flickers when the router answers while it is open. Long chat messages take several lines instead of being cut off.
 - Museum: with the co-op window open, the chat box no longer lies on its bottom buttons.

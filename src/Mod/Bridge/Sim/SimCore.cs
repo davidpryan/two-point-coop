@@ -111,7 +111,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>A new level/bind or the end of a session: nothing about the old objects is kept.</summary>
         internal void SimReset(string why)
         {
-            _condBook.Clear(); _upgSent.Clear(); _nextCond = 0f;
+            _condBook.Clear(); _upgSent.Clear(); _nextCond = 0f; ResearchMirrorReset(); CampaignEnding = false;
             if (Sim.Parked.Count > 0 || Sim.Treatments.Count > 0) Log.Write("BRIDGE sim: reset (" + why + "); " + Sim.Departures.Report() + "; " + Sim.Treatments.Report());
             Sim.Parked.Clear(); Sim.FrameMade.Clear(); Sim.MirrorCache.Clear(); Sim.SpawnSeeds.Clear(); Sim.Returning.Clear();
             Sim.Departures.Clear(); Sim.Treatments.Clear(); Sim.ChallengeKeys.Clear();
@@ -148,6 +148,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimDomains.ItemExplode: ApplyItemExplodeDecision(payload); return true;
                 case SimDomains.ItemWreck: ApplyItemWreckDecision(payload); return true;
                 case SimSpawned.Domain: ApplySpawnedDecision(payload); return true;   // SimSpawned.cs
+                case SimMirrorDomains.ResearchPoints: case SimMirrorDomains.CampaignDays: case SimMirrorDomains.CampaignEnd: return ApplyMirrorDecision(domain, payload);   // SimResearchMirror.cs
                 default: return ApplyMoreSimDecision(domain, subject, payload);   // SimChallenges.cs, SimEmergency.cs, SimStats.cs
             }
         }
@@ -370,7 +371,7 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 foreach (int id in Sim.Departures.Expired(now)) ReleaseParked(id, "parked too long");
             }
-            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); SimSpawnedTick(); SimVipResendTick(); }
+            if (Role == CoopRole.Host) { SimHostYearWatch(); SimItemsTick(now); SimResearchMirrorTick(now); SimSpawnedTick(); SimVipResendTick(); }
             SimMoreTick(now);   // SimChallenges.cs: challenge counters, limbo rooms, stats, ambulance loads
             if (now >= Sim.NextReport)
             {
