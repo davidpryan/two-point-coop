@@ -32,6 +32,8 @@ namespace TwoPointCoop.Core
         public const string OsKey = "os", SwitchesKey = "sw";
         /// <summary>Appended by newer clients: SessionOptions.RunId (not a join check; older hosts keep and ignore it).</summary>
         public const string RunKey = "run";
+        /// <summary>Hello join fact: the joiner's random installation id (Coop/RemovedPlayers.cs InstallId).</summary>
+        public const string InstallKey = "inst";
         /// <summary>Most items listed; the rest are counted.</summary>
         public const int MaxItems = 8;
 

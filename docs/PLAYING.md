@@ -52,6 +52,10 @@ Press **F8** in game (or click **Co-op** top right on the main menu) to open the
 - **Join**: at the main menu or in any game, type the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port) and press **Join**. The host's hospital is streamed to you and loaded. "Joined the host's game" means it worked. **Leave** returns you to the main menu.
 - Default port: **TCP 7777**, the same for everyone (`port=` in `coop.cfg`).
 - The window has more: **Tab** (hold) shows a players overlay, **Enter** or **T** opens chat, **G** drops a ping marker at your cursor (everyone sees it with your name for 5 seconds; the window has a Ping button too; `pingkey=` in `coop.cfg` changes the key, `pingkey=none` turns it off), another player's cursor label shows what they are holding in brackets (a staff member, an item, a room), the host sets per-player permissions (Build, Staff, Money, Speed).
+- **See what the others are doing**: the player list and the Tab overlay show each player's activity ("editing the GP's Office", "in the staff menu", "away" after 2 minutes without input). A coloured arrow at the edge of the screen points to a player or ping that is out of view.
+- **Go there**: **Go to** next to a player's name moves your camera to them. When someone pings, a line says so and **H** moves your camera there (`jumpkey=` in `coop.cfg`; if the game already uses H, the mod takes the next free key and the window shows it). Only your own view moves.
+- **Less on screen**: the tick boxes in the window hide the who-did-what lines, the chat, or the other players' cursors and names. They are remembered.
+- **Remove a player** (host): press **Remove** next to their name, then **Sure?**. They see that you removed them and cannot join again while you host, until you press **Allow back**. To keep a stranger out for good, set a password as well.
 
 Optional settings: copy `coop.cfg` from the mod folder next to `TPH.exe` (the game folder; the mod reads it there, not from `Mods\`). The window also saves your name, last address and port there.
 

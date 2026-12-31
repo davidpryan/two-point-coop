@@ -467,7 +467,7 @@ namespace TwoPointCoop.Mod.Bridge
 
         public CoopPlayerInfo LocalCursor()
         {
-            var p = new CoopPlayerInfo { Index = LocalPlayer, Name = LocalName, Held = HeldLabel.Current() };
+            var p = new CoopPlayerInfo { Index = LocalPlayer, Name = LocalName, Held = HeldLabel.Current(), Doing = LocalActivity.Current };
             try
             {
                 var cm = Game.CursorManager;
@@ -485,7 +485,7 @@ namespace TwoPointCoop.Mod.Bridge
                 {
                     if (p == null || p.Index == LocalPlayer) continue;
                     keep.Add(p.Index);
-                    Overlay.SetRemoteCursor(p.Index, new Vector3(p.CursorX, p.CursorY, p.CursorZ), (string.IsNullOrEmpty(p.Name) ? "player " + p.Index : p.Name) + (string.IsNullOrEmpty(p.Held) ? "" : " [" + p.Held + "]"));
+                    Overlay.SetRemoteCursor(p.Index, new Vector3(p.CursorX, p.CursorY, p.CursorZ), PresenceText.CursorLabel(p), string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name, PresenceText.HasSpot(p));
                 }
             Overlay.RetainRemoteCursors(keep);
         }

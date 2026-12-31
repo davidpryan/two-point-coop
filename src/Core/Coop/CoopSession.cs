@@ -132,7 +132,7 @@ namespace TwoPointCoop.Core.Coop
         {
             switch (e.Kind)
             {
-                case NetEventKind.Connected: if (_role == Role.Host) HostConnected(e.ConnId); else ClientConnected(e.ConnId); break;
+                case NetEventKind.Connected: if (_role == Role.Host) HostConnected(e.ConnId, e.PeerKey); else ClientConnected(e.ConnId); break;
                 case NetEventKind.Disconnected: if (_role == Role.Host) HostDisconnected(e.ConnId); else ClientDisconnected(e.ConnId); break;
                 case NetEventKind.Error:
                     Say("transport error: " + e.Text);
@@ -249,6 +249,8 @@ namespace TwoPointCoop.Core.Coop
                 v["x"] = Wire.S(p.CursorX); v["y"] = Wire.S(p.CursorY); v["z"] = Wire.S(p.CursorZ);
                 string h = HeldText.Clean(p.Held);
                 if (h.Length > 0) v["hd"] = h;   // optional: an older host ignores it
+                string d = PresenceText.Clean(p.Doing);
+                if (d.Length > 0) v["do"] = d;
             }
             return v;
         }

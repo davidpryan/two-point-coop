@@ -14,12 +14,24 @@ trusts its host (a friend whose game it joins); a hostile host is out of scope.
 | Join spam (each join saves the host's game and pauses it) | 6 joins a minute for new players, 12 a minute for each returning player (its own allowance); over: refused for now (the joiner retries). | `OnHello` |
 | Flooding | Every message of a welcomed player costs a token (burst 600, 200 a second; play sends ~15): over, the player is dropped. Action requests have their own bucket (burst 60, 20 a second): over, refused "slow down", not applied. | `WithinFlood`, `OnRequest` |
 | Malformed packets | Everything is decoded with `SafeReader`: a string or block longer than the rest of the message is refused before any allocation (the plain `BinaryReader` allocated from the length prefix: a 12-byte packet made the host try to allocate 4 GB). Every handler runs under a guard; an action kind must be a defined name (no "999"). | `Protocol.Decode`, `Wire.ReadAction` |
-| Hostile fields | Names cut to 32 printable characters without rich-text tags, keys to 128; cursor numbers that are not finite (or beyond a million) become 0 before they are passed on. | `PlayerNames` |
+| Hostile fields | Names cut to 32 printable characters without rich-text tags, keys to 128; cursor numbers that are not finite (or beyond a million) become 0 before they are passed on. What a player is doing (`do`) and holds (`hd`) are cut to one short line of printable characters by the host and again by each player. | `PlayerNames`, `PresenceText`, `HeldText` |
+| A player who will not behave | The host removes them (two clicks). They are told, dropped as on a normal leave, and refused for the rest of this hosting session until the host allows them back. | `CoopSession.RemovePlayer`, `RemovedPlayers` |
 
 Fuzzing in the suite: 3 runs of 5,000 packets each (random bytes, truncated and byte-flipped real messages, game
 messages with hostile values, message types a client never sends with huge sizes), before and after a Hello, with the
 attacker reconnecting whenever it is closed. Checks: the host's frame never throws, its memory grows by under 64 MB,
 the honest player keeps playing and is answered, copies agree.
+
+## Removing a player: how they are recognised, and the limits
+
+A joiner is refused when any of these matches a removed player:
+
+- **Steam**: the account Steam itself vouches for. Changing the name, the mod or the computer does not help; another Steam account does.
+- **TCP (LAN, VPN, open port)**: a random id of the mod installation (`player-id.txt` in the mod's folder, made on the first join; it says nothing about the computer or the person, and only the host receives it) and the id of the running game. A new name or a restart does not help. These are the joiner's own word: someone who deletes the file and restarts, or changes the mod, can come back.
+- The **name** counts only for a joiner that sends no id at all, so a friend with the same name is not shut out.
+
+The network address is not used: players in one house, on one VPN, or behind one provider can share it. To keep someone out for good over
+TCP, stop hosting and host again with a new password. The list is not saved: it ends when the host stops hosting.
 
 Not covered: encryption of the game traffic (TCP is plain; use a VPN such as Tailscale, or Steam, if that matters),
 denial of service by raw bandwidth (an ISP-level problem), a malicious host.
