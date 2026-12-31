@@ -785,6 +785,9 @@ namespace TpmCoop.Testing
         /// <summary>"sell-item": sells the placed, sellable item with the lowest entity id (the same item on every copy, ids are
         /// shared after the join) through BuildLogic.SellItem, the sell button's call, and waits until it is gone. On a client
         /// it is a request. Run on both copies at once it is a competing sell of one item.</summary>
+        /// "sell-item item=$sellable" sells that item (pinned before the go barrier): batch 35c, run BG Conflicts#2 "n.items -1
+        /// changed by -2": with the lowest id picked when the step started, the copy that had already applied the other's sale
+        /// picked the next item, so two items went. An item that is already gone passes (the other copy's sale got there first).
         static StepResult SellItem(StepCtx c)
         {
             if (!Settled(c)) return StepResult.Pending;
@@ -793,13 +796,17 @@ namespace TpmCoop.Testing
                 long id = c.Get<long>("id");
                 return GameIds.Item(id) == null ? StepResult.Pass("item " + id + " gone (" + c.Get<string>("what") + ")") : StepResult.Pending;
             }
-            GameItemInstance best = null;
-            foreach (var it in GameIds.All<GameItemInstance>())
+            GameItemInstance best;
+            string want = c.Line.Opt("item");
+            if (want.Length > 0)
             {
-                if (it == null || it.FloorArea == null || !it.AddedToWorld || !it.CanBeSold) continue;
-                if (it.GetIl2CppType().Name.IndexOf("Animal", StringComparison.OrdinalIgnoreCase) >= 0) continue;
-                if (best == null || it.ID < best.ID) best = it;
+                string r = Resolve(want);
+                long wid; if (r == null || !long.TryParse(r, NumberStyles.Integer, Inv, out wid)) wid = 0;
+                if (wid == 0) return StepResult.Fail("nothing for " + want);
+                best = GameIds.Item(wid);
+                if (best == null) return StepResult.Pass("item " + wid + " already gone (the other copy's sale came first)");
             }
+            else best = LowestSellable();
             if (best == null) return c.Elapsed > 10 ? StepResult.Fail("no placed item that can be sold") : StepResult.Pending;
             string what = (best.Definition != null ? best.Definition.name : "?") + (best.HasBeenPurchased ? "" : ", not purchased");
             c.State["id"] = best.ID;
@@ -807,6 +814,19 @@ namespace TpmCoop.Testing
             c.Note = "selling item " + best.ID + " (" + what + ")";
             BuildLogic.SellItem(best, true, false, false, true);
             return StepResult.Pending;
+        }
+
+        /// <summary>The placed, sellable item with the lowest entity id (not an animal): the same item on every copy.</summary>
+        static GameItemInstance LowestSellable()
+        {
+            GameItemInstance best = null;
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null || !it.AddedToWorld || !it.CanBeSold) continue;
+                if (it.GetIl2CppType().Name.IndexOf("Animal", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                if (best == null || it.ID < best.ID) best = it;
+            }
+            return best;
         }
 
         // ---- generic actions, session control and what the player sees
@@ -930,6 +950,19 @@ namespace TpmCoop.Testing
                         }
                     ids = ids.Distinct().OrderBy(x => x).ToList();
                     return ids.Count > n ? ids[n].ToString(Inv) : null;
+                }
+                if (v == "$sellable")   // batch 35c: what sell-item would sell (pin it before a competing sell)
+                {
+                    var si = LowestSellable();
+                    return si == null ? null : si.ID.ToString(Inv);
+                }
+                if (v == "$sponsor")   // batch 35c: lowest definition id among the sponsorship offers on this copy (a real offer to answer/cancel)
+                {
+                    var sm = SponsorshipManager.Instance;
+                    if (sm == null || sm._offers == null) return null;
+                    long best = long.MaxValue;
+                    foreach (var kv in sm._offers) { if (kv.Key == null) continue; long id = GameIds.DefId(kv.Key); if (id > 0 && id < best) best = id; }
+                    return best == long.MaxValue ? null : best.ToString(Inv);
                 }
                 if (v == "$plot")
                 {

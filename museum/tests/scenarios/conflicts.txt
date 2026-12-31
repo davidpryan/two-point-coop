@@ -120,13 +120,17 @@ mark n.items
 barrier client-sold
 expect-change n.items -1 settle=3
 [client] expect-same-digest keys=n.items timeout=60
+# Batch 35c: the item is pinned before the go barrier. Picked at the step's start, a copy that had already applied the
+# other's sale chose the next item and two went (run BG: "changed by -2").
 barrier both-sell-ready
+pin $sellable
 mark n.items
 barrier both-sell-go
-sell-item
+sell-item item=$sellable
 barrier both-sold
 expect-change n.items -1 settle=10
 [client] expect-same-digest keys=n.items timeout=60
+unpin $sellable
 
 # Building: both copy the first room to the same spot (12 m along x, free floor in rooms.txt) at once. The host refuses the
 # later plan as overlapping (Batch 27a), so exactly one room is added and both agree.

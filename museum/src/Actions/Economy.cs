@@ -1,5 +1,6 @@
 extern alias unitycore;
 using System;
+using System.Collections.Generic;
 using HarmonyLib;
 using TPS.Game;
 using TwoPointCoop.Core.Coop;
@@ -41,7 +42,7 @@ namespace TpmCoop
 
             HostOnly.On("tempexhibit.offer", (sub, r) => { var m = TemporaryExhibitManager.Instance; if (m != null) m.GenerateOffer(); });
             HostOnly.On("tempexhibit.end", (sub, r) => { var m = TemporaryExhibitManager.Instance; if (m != null) m.EndOffer(r.B()); });
-            HostOnly.On("sponsor.random", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateRandomOffer(r.F()); });
+            HostOnly.On("sponsor.random", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) ReplaySponsorRandom(m, r); });
             HostOnly.On("sponsor.initial", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateInitialOffers(); });
             HostOnly.On("sponsor.bankrupt", (sub, r) => { var m = SponsorshipManager.Instance; if (m != null) m.GenerateBankruptcyOffer(r.F()); });
             HostOnly.On("auction.start", (sub, r) =>
@@ -218,6 +219,54 @@ namespace TpmCoop
             return false;
         }
 
+        // ---- sponsor cancel + replacement offer (batch 35c)
+        //
+        // CancelOffer (reject button, sponsor.cancel, a sponsored item destroyed) does _becomeAvailabe.Remove, _availableOffers.Add(def),
+        // _offers.Remove(def), then tail-calls GenerateRandomOffer [asm 0x32c6c60], which picks from _availableOffers. On the host that
+        // generator is emitted as sponsor.random. Before PR 343 the host's stream carried that decision BEFORE the client's action,
+        // so the client generated from a list that did not hold the cancelled def yet (an empty list made nothing: run BG, build
+        // 08ada4d, "ev.sponsors host=4 here=3"), then the cancel removed the offer. PR 343 sends decisions after their action, which
+        // fixes that order; the same miss remains when the host cancels from its simulation (a sponsored item destroyed,
+        // OnItemDestroyed) before the client's own copy does, or for a peer that still orders the old way. Now the decision names the
+        // def the host had just cancelled; a client that still offers it runs CancelOffer itself inside the seeded replay (its nested
+        // GenerateRandomOffer then runs under the host's seed, as on the host) and remembers the def, so the later replay of the
+        // action skips its CancelOffer. A host-local cancel arrives before the decision: the def is gone by then and the plain
+        // generator runs as before.
+
+        /// <summary>Host: definition id of the regular offer whose CancelOffer is running (0 = none).</summary>
+        internal static long CancellingDef;
+        /// <summary>Client: defs already cancelled by a sponsor.random decision, whose action replay is still to come.</summary>
+        static readonly HashSet<long> _cancelledByDecision = new HashSet<long>();
+
+        internal static void ResetSponsorState() { CancellingDef = 0; _cancelledByDecision.Clear(); }
+
+        static void ReplaySponsorRandom(SponsorshipManager m, Sys.R r)
+        {
+            float t = r.F();
+            long cancel = r.Left >= 8 ? r.L() : 0;   // older hosts send only the time
+            if (cancel != 0 && m._offers != null)
+            {
+                SponsorshipDefinition def; SponsorshipOffer offer;
+                if (m.TryGetSponsorshipDefinition(new SponsorshipDefinitionID(cancel), out def) && def != null
+                    && m._offers.TryGetValue(def, out offer) && offer != null)
+                {
+                    Testing.Bot.Trace("[coop] sponsor.random: cancelling sponsorship " + cancel + " first (the host's cancel comes after this decision)");
+                    m.CancelOffer(offer);   // runs its nested GenerateRandomOffer under the host's seed
+                    _cancelledByDecision.Add(cancel);   // after the call: the prefix would otherwise skip this one
+                    return;
+                }
+            }
+            m.GenerateRandomOffer(t);
+        }
+
+        /// <summary>Client: true when a sponsor.random decision already ran this cancel (skip the native call once).</summary>
+        internal static bool CancelAlreadyReplayed(long def)
+        {
+            if (def == 0 || !Runner.IsClient || !_cancelledByDecision.Remove(def)) return false;
+            Testing.Bot.Trace("[coop] sponsor cancel " + def + ": already run with the host's replacement offer");
+            return true;
+        }
+
         static bool ApplySponsorCancel(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
@@ -354,11 +403,19 @@ namespace TpmCoop
     [HarmonyPatch(typeof(SponsorshipManager), nameof(SponsorshipManager.CancelOffer))]
     static class Eco_SponsorCancel
     {
-        static bool Prefix(SponsorshipOffer offer)
+        static bool Prefix(SponsorshipManager __instance, SponsorshipOffer offer, out long __state)
         {
+            __state = Economy.CancellingDef;
             if (offer == null || offer.Definition == null) return true;
-            return !Sys.Op("sponsor.cancel", "def", Sys.S(GameIds.DefId(offer.Definition)));
+            long def = GameIds.DefId(offer.Definition);
+            if (Economy.CancelAlreadyReplayed(def)) return false;   // batch 35c (also a client's own later OnItemDestroyed cancel)
+            if (Sys.Op("sponsor.cancel", "def", Sys.S(def))) return false;
+            // batch 35c: the replacement offer's decision names the cancelled def (not the bankruptcy offer: that path makes a bankruptcy offer)
+            if (DecisionHub.HostLive && (__instance.BankruptcyOffer == null || __instance.BankruptcyOffer.Pointer != offer.Pointer))
+                Economy.CancellingDef = def;
+            return true;
         }
+        static void Finalizer(long __state) { Economy.CancellingDef = __state; }
     }
 
     [HarmonyPatch(typeof(AuctionsManager), nameof(AuctionsManager.AcceptAuction))]
@@ -390,7 +447,11 @@ namespace TpmCoop
     static class Eco_SponsorRandom
     {
         static bool Prefix(out HostOnly.St __state, ref bool __result) { if (HostOnly.Pre(out __state)) return true; __result = false; return false; }
-        static void Postfix(HostOnly.St __state, float timeUntilAvailable) { HostOnly.Post(__state, "sponsor.random", "", new Sys.W().F(timeUntilAvailable)); }
+        static void Postfix(HostOnly.St __state, float timeUntilAvailable)
+        {
+            // batch 35c: + the def whose CancelOffer called this generator (0 = none), see Economy.ReplaySponsorRandom
+            HostOnly.Post(__state, "sponsor.random", "", new Sys.W().F(timeUntilAvailable).L(Economy.CancellingDef));
+        }
         static void Finalizer(HostOnly.St __state) { HostOnly.End(__state); }
     }
 

@@ -98,6 +98,7 @@ namespace TpmCoop
             SimDepth = 0;
             HostOnly.ResetDepth();
             SellGate.ResetDepth();
+            Economy.ResetSponsorState();
             Items.InRoomOp = 0;
             Rides.Depth = 0;
             Decor.Depth = 0;
