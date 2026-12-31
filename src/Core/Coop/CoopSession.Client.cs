@@ -173,6 +173,9 @@ namespace TwoPointCoop.Core.Coop
             // a state that already includes confirmed actions this copy has not replayed yet (they are late or buffered behind a gap):
             // applying it now and replaying them afterwards would count them twice, or replay them against numbers they already changed
             if (sq > _applied) { _hsHeld = s; _hsHeldSq = sq; return; }
+            // and one from before confirmed actions this copy has already replayed (it was held back behind them on the way): applying it
+            // would undo them (a loan taken at #373 gone again, then the repay at #375 fails with "no loan"); the next state includes them
+            if (sq >= 0 && sq < _applied) return;
             _hsHeld = null;
             _bridge.ApplyHostState(s);
         }
