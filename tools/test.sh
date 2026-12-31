@@ -18,7 +18,7 @@ if [ $# -eq 0 ]; then tools/reflect-check/run.sh --skip-if-missing; fi
 # Every hook of the Hospital mod applied to the real game code (about 5 s; skips without the game DLLs).
 if [ $# -eq 0 ]; then tools/patch-check/run.sh --skip-if-missing; fi
 # Both co-op windows clicked through at random on a stand-in for Unity's interface (about 15 s; needs no game DLLs, so CI runs it too).
-if [ $# -eq 0 ]; then tools/ui-check/run.sh 20 1500; fi
+if [ $# -eq 0 ]; then tools/ui-check/run.sh 60 500; fi
 # Fingerprint tool self-test on two tiny compiled assemblies (about 1 s; skips without Mono.Cecil).
 if [ $# -eq 0 ]; then tools/fingerprint/selftest.sh; fi
 # Scenario lint: unknown steps, misspelt options, filtered barriers (no game needed; catches what would otherwise waste a PC run).

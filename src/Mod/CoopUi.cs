@@ -146,7 +146,7 @@ namespace TwoPointCoop.Mod
         }
 
         /// <summary>A new session starts or ends: forget the old feed and chat.</summary>
-        public static void ResetSession() { Config.Cancel(); _haveWorld = false; Pings.Clear(); _pingNotes.Clear(); _keysChecked = false; Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
+        public static void ResetSession() { Config.Cancel(); _haveWorld = false; Pings.Clear(); _pingNotes.Clear(); _keysChecked = false; Feed.Clear(); Chat.Clear(); if (_chatOpen) { try { GUIUtility.keyboardControl = 0; } catch (Exception) { } } _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
 
         void Init()
         {
@@ -450,7 +450,7 @@ namespace TwoPointCoop.Mod
         {
             IList<TwoPointCoop.Core.Coop.PlayerInfo> list;
             try { list = PlayersOf(s); } catch (Exception) { return; }
-            float rw = 640, rh = 70 + 26 * list.Count;
+            float rw = 700, rh = 70 + 26 * list.Count;
             var r = new Rect((w - rw) / 2f, h * 0.2f, rw, rh);
             var old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.8f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = old;
@@ -476,7 +476,7 @@ namespace TwoPointCoop.Mod
             if (LifecycleUi.Showing) return;   // the banner in its place says it
             if (s.Sync == SyncLevel.Ok || (wait != null && s.Sync == SyncLevel.Busy)) return;
             var c = s.Sync == SyncLevel.Busy ? new Color(1f, 0.9f, 0.45f) : new Color(1f, 0.55f, 0.5f);
-            Badge((s.Sync == SyncLevel.Bad ? "! " : "") + s.SyncDetail, c, w, 60f, 560f);
+            Badge((s.Sync == SyncLevel.Bad ? "! " : "") + s.SyncDetail, c, w, 60f, Mathf.Min(760f, w - 20f));
         }
 
         void Badge(string text, Color c, float w, float fromBottom, float max)
@@ -653,7 +653,8 @@ namespace TwoPointCoop.Mod
         void FitWindow(float h)
         {
             if (!_open) { _tall = false; _bodyHeight = 0; return; }
-            _bodyMax = Mathf.Max(120f, h - Chrome);
+            float room = Mathf.Max(120f, h - Chrome);
+            if (room != _bodyMax) { _bodyMax = room; _rect.height = 10; }   // another resolution: a window never shrinks by itself
             if (!_tall && _rect.height > h - 10f) { _tall = true; _bodyHeight = 0; _rect.height = 10; }
             else if (_tall && _bodyHeight > 0 && _bodyHeight < _bodyMax - 30f) { _tall = false; _rect.height = 10; }
         }
