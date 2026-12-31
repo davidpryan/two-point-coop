@@ -26,6 +26,7 @@ static class MuseumOpsTest
     {
         "guest.reveal", "visitor.request",      // answers to something the museum asks or shows; no money, building or staff in the host's hands
         "applicant.resync",                              // sent by the mod itself when its applicant list differs
+        "awards.claim",                                  // batch 31a: closing the year-end ceremony; the host gives the rewards once
         "cons", "upgrade.done", "reno.area", "reno.drop", "reno.done",   // the host's own progress reports; the host refuses them from a client
     };
 

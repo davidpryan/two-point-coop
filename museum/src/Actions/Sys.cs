@@ -399,7 +399,7 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("level load reset", ex); }
             // Batch 26b: per-level state that pointed at the old level's objects or ids
             try { GuestSync.OnLevelLoad(); } catch (Exception ex) { CoopPlugin.Error("level load reset (guests)", ex); }
-            try { RaidScope.Reset(); InventoryPlace.Reset(); UiActions.ClosedAt.Clear(); MuseumSystems.ResetCache(); Ui.GameToast.Messages = null; }
+            try { RaidScope.Reset(); Awards.Reset(); InventoryPlace.Reset(); UiActions.ClosedAt.Clear(); MuseumSystems.ResetCache(); Ui.GameToast.Messages = null; }
             catch (Exception ex) { CoopPlugin.Error("level load reset (caches)", ex); }
         }
     }

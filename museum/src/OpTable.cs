@@ -132,6 +132,7 @@ namespace TpmCoop
             M("exped.claim", "claim expedition rewards", "claimed ", "expedition rewards");
 
             // behind no permission
+            Free("awards.claim", "year-end awards", "collected ", "the year's awards");   // batch 31a: the host gives them once to both copies
             Free("guest.reveal", "reveal thief", "revealed ", "a thief");
             Free("visitor.request", "start visit", "started ", "a visit");
             Free("applicant.resync", "applicant list");
