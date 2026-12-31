@@ -245,6 +245,7 @@ namespace TwoPointCoop.Mod.Bridge
             LifecycleTick(); LifecycleClientTick();   // Lifecycle/: the host's level coming and going, the client's hold
             var app = Game.App; if (app == null) return;
             JoinLoadTick(app);   // JoinFlow.cs: the BackupSaveBox guard ends with the game's load coroutine
+            OrphanTick(app);     // JoinFlow.cs: a host level that arrived after its session ended (S27-J1)
             if (_loadDone == null) return;
             if (!JoinLoading) { AdvanceJoin(); return; }
             if (app.IsLoading) _sawLoading = true;

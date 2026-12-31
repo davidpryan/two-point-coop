@@ -108,6 +108,14 @@ namespace TwoPointCoop.Core.Coop
         public void Dispose()
         {
             if (_disposed) return;
+            // a host that stops while a join holds the game paused: the join pause was the session's, so it goes with it (S27-J6)
+            if (_role == Role.Host && _pausedByJoin)
+            {
+                _pausedByJoin = false;
+                foreach (var p in _peers) p.PausedJoin = false;
+                Say("hosting stopped during a join: resuming the game the join had paused");
+                Guard(() => SetPauseInternal(false), "join pause end");
+            }
             _disposed = true;
             _bridge.LocalAction -= OnLocalAction;
             try { if (_role == Role.Host) HostBye(); else ClientBye(); } catch (Exception) { }

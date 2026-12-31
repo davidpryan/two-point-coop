@@ -597,3 +597,15 @@ Not yet run on the PC. Next run: coop-dlc (world.electricity now has four fields
 | S27-M3 | Medical reputation mirror had no effect: ReputationTracker.Update rebuilds the total from per-illness records every frame. | Fixed: HostState extra `rep.ill` ("def:value;...") carries per-illness reputations; the client sets its records (adds missing, zeroes absent) and the next Update recomputes normalised values and totals. |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed, scenario-lint clean, ALL SUITES PASSED (55), soak 400 from 31001 clean. Not yet run on the PC: coop-gaps (training/research), coop-features (letters, staff drops during edits), a month end with a lagging client.
+## Sweep 27 join
+
+| Id | Gap | Status |
+|---|---|---|
+| S27-J1 | Session ended during the client's level load (Stop → EndSession → CancelJoin unhooked OnLevelLoadedForSnapshot): `_hostLevel` never set, so the host's hospital ran unpaused (saves only blocked by `_hostMetagame`), no banner; GiveUp did nothing while loading; EndJoin(false) cleared the join sandbox settings while the restore still read them. | Fixed (JoinFlow.cs): CancelJoin with `_joinLoadInFlight` hands the load to a one-shot `OnOrphanLevelLoaded` (sets `_hostLevel`, applies sandbox settings); `OrphanTick` pauses it once in the level (the usual paused/never-saved + Keep playing solo state), or QuitToMenuDontSave when GiveUp ran meanwhile (`LeaveAfterOrphanLoad`). EndJoin keeps settings while the load is in flight; a load that ends without the level clears them (`EndOrphanLoad`). A new join takes over. Not run in the game yet. |
+| S27-J2 | Permanent load failures (restore refused, no level, scene missing) retried 5 times silently; `Tell = !Reached && Attempt == 1` never told a failure after the welcome. | Fixed: those set `LoadFailurePermanent`; ReconnectPolicy tells when `Attempt == 1` or the host let the player in for the first time. Test WindowLogicTest Reconnect. |
+| S27-J3 | After a failed career join `_hostMetagame` still named the player's own career (saves blocked, host rewards mirrored). | Fixed: EndJoin(false) with the host level not shown (and no load in flight) clears `_hostLevel`/`_hostMetagame`. |
+| S27-J4 | Host dropped players (load timeout, flooding, slow link, broken saves, save wait) with a bare disconnect. | Fixed: `DropTold` sends a Reject with the reason, closes 0.5 s later. Retry=true except broken saves (refusal, the client stops). Tests CoopSoakTest DropsSayWhy, WireFuzz ResyncLoop. |
+| S27-J5 | A Steam invite accepted mid-session was held and used after the session. | Fixed: CoopRunner takes it every tick; while hosting or in a game (not a stopped join) it is dropped with a log line and a warning toast. |
+| S27-J6 | Stop hosting during a join left the host paused (Dispose didn't undo `_pausedByJoin`). | Fixed: Dispose resumes first when `_pausedByJoin` (a pause a player took over stays). Test CoopSoakTest HostStopsDuringJoin. |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed, tests all passed, soak 400 from 32001 clean. Next PC run: coop-lifecycle (leave/kill-link during the client's load), coop-joinedge.

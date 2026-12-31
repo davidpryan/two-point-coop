@@ -120,7 +120,7 @@ namespace TwoPointCoop.Mod.Net
                 SteamLink.Tick(Time.unscaledTime);
                 RestoreWaiting();
                 foreach (var e in _timeFold.Due(Time.realtimeSinceStartup)) CoopUi.Activity(e.Player, e.Name, e.Text);
-                if (Ctl.Mode == CoopMode.Off) { TakeSteamInvite(); }
+                TakeSteamInvite();   // every tick: an invite accepted mid-session is dropped now, not held and used later (S27-J5)
                 if (_gen != Ctl.Generation) ApplyIntent(bridge);
                 if (Ctl.Mode == CoopMode.Off) return;
                 if (Session == null)
@@ -450,6 +450,8 @@ namespace TwoPointCoop.Mod.Net
             try
             {
                 var app = Game.App;
+                // the host's level is still loading (the session ended mid-load): leave once it is up (S27-J1)
+                if (bridge != null && bridge.OrphanLoadInFlight) { bridge.LeaveAfterOrphanLoad(); return; }
                 if (bridge != null && app != null && bridge.HostDataLoaded && !app.IsLoading && !TH20.App.IsQuitting)
                 {
                     Log.Write("[coop] client: leaving the host's hospital for the main menu without saving");
@@ -497,6 +499,12 @@ namespace TwoPointCoop.Mod.Net
         {
             ulong lobby = SteamLink.TakePendingLobby();
             if (lobby == 0) return;
+            if (Ctl.Mode != CoopMode.Off && (Session != null || _fatal == null))   // hosting or in (or joining) a game; a stopped join may take it
+            {
+                Log.Write("[coop] Steam invite to lobby " + lobby + " ignored: this copy is already " + (Ctl.Mode == CoopMode.Host ? "hosting" : "in a co-op game") + " (leave it first)");
+                CoopUi.Toast("Steam invite ignored: leave the current co-op game first, then accept the invite again.", ToastKind.Warn);
+                return;
+            }
             string err;
             if (Ctl.TryJoin(LinkKind.Steam, P2PTransport.LobbyCode(lobby), Ctl.Port, out err)) CoopUi.Toast("Joining the invited Steam lobby", ToastKind.Info);
             else CoopUi.Toast(err, ToastKind.Error);

@@ -382,6 +382,8 @@ static class WireFuzzTest
         Check(saves <= 6, "40 'my save was broken' replies make the host save " + saves + " times (bounded), then " + (raw.Closed ? "it is dropped" : "refused"));
         string why; lock (w.Host.Log) why = w.Host.Log.LastOrDefault(l => l.Contains("broken save") || l.Contains("Loop")) ?? "";
         Check(raw.Closed && why.Contains("broken"), "the host closes it with a clear log line: " + why);
+        var told = raw.Got.LastOrDefault(m => m.Type == MsgType.Reject);
+        Check(told != null && !told.Retry && (told.Text ?? "").Contains("broken"), "and tells it why, as a refusal it won't retry (S27-J4): " + (told == null ? "no Reject" : told.Text + " retry=" + told.Retry));
         Check(w.Active(h1) && h1.ClosedWith == null && HonestAnswered(w, h1), "the honest player keeps playing");
         // an honest client that got one broken save still gets it again at once
         var w2 = new SimWorld("good-wifi", seed + 50);

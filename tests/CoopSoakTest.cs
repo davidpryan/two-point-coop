@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); HostStateBehindStreamDropped(); ReplayFailureAsksResync(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin();
+            HostStateWaitsForStream(); HostStateBehindStreamDropped(); ReplayFailureAsksResync(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin(); HostStopsDuringJoin(); DropsSayWhy();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -488,6 +488,39 @@ static class CoopSoakTest
         d.Game.CompleteLoad();
         w.RunUntil(() => w.Active(d), 30); w.Run(1);
         Check(!w.Host.Game.Paused && !a.Game.Paused, "and resumes it when nobody touched the pause");
+    }
+
+    /// <summary>S27-J6: the host stops hosting while a join holds the game paused: the join pause goes with the session.</summary>
+    static void HostStopsDuringJoin()
+    {
+        var w = new SimWorld("good-wifi", 4011);
+        w.Host.Game.SpawnPatients = false;
+        var b = w.AddClient("B", "kb", g => g.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null, 30);
+        Check(w.Host.Game.Paused, "a join pauses the host");
+        w.Host.Session.Dispose();
+        Check(!w.Host.Game.Paused, "stopping hosting during the join resumes the game (" + string.Join(",", w.Host.Game.PauseLog.ToArray()) + ")");
+        // a pause the host set itself during the join stays
+        var w2 = new SimWorld("good-wifi", 4012);
+        w2.Host.Game.SpawnPatients = false;
+        var c = w2.AddClient("C", "kc", g => g.DeferLoads = true);
+        w2.RunUntil(() => c.Game.PendingLoad != null, 30);
+        w2.Host.Session.RequestPause(false); w2.Run(1); w2.Host.Session.RequestPause(true); w2.Run(1);
+        w2.Host.Session.Dispose();
+        Check(w2.Host.Game.Paused, "a pause a player set during the join is not undone when hosting stops");
+    }
+
+    /// <summary>S27-J4: a player the host drops on its own is told why; a reason trying again can't fix stops the client at once.</summary>
+    static void DropsSayWhy()
+    {
+        var w = new SimWorld("none", 4013, 0, o => o.LoadTimeoutSeconds = 5);
+        var stuck = w.AddClient("Stuck", "", g => g.DeferLoads = true);
+        w.Run(8);
+        Check(stuck.ClosedWith != null && stuck.ClosedWith.Contains("did not finish loading") && stuck.RejectedWith == null && !stuck.Session.HostSaidBye,
+            "a load timeout is told to the client, which may try again (closed: " + stuck.ClosedWith + ", rejected: " + stuck.RejectedWith + ")");
+        var p = new ReconnectPolicy();
+        var v = p.Closed(stuck.ClosedWith, true, false, false, null, 3, n => n);
+        Check(!v.Stop && v.Tell && v.Text.Length > 0, "the first failure after the host let the player in is shown: " + v.Text);
     }
 
     static double Now;
