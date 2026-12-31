@@ -1,0 +1,5 @@
+# Shell scripts run on Macs (they ship in the Mac download) and in Git Bash, so never with Windows line endings.
+*.sh text eol=lf
+*.command text eol=lf
+packaging/mac/README.txt text eol=lf
+*.patch text eol=lf

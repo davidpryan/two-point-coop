@@ -1,0 +1,30 @@
+name: Mac loader to draft release
+
+# Copies the Museum mod loader for Mac from a CI run into a draft release, from where a cloud session can fetch it (it
+# can't reach the storage behind CI artifacts). Drafts are only visible to people who can write to this repo.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: CI run on main that has the mac-museum-loader artifact
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  draft:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mac-museum-loader
+          path: out
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run_id }}
+        run: gh release create "mac-loader-$RUN" out/BepInEx-Museum-macos-x64.zip -R "$GITHUB_REPOSITORY" --draft --title "Mac loader (CI run $RUN)" --notes "Working file for tools/package.sh mac. Not a release; delete after use."
