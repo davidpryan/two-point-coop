@@ -34,10 +34,10 @@ namespace TwoPointCoop.Core
     }
 
     /// <summary>
-    /// Client: the host's treatment outcomes per patient NetId, and what the local sim did. The host rolls the outcome where the game
-    /// does (GameAlgorithms.CalculateTreatmentOutcome, at treatment start) and sends it; the client's own roll at the same spot is only
-    /// provisional (it picks the animation), and the outcome that the game applies at the end of the treatment is the host's when it
-    /// has arrived by then (Patient.PendingTreatmentOutcome). When the host's arrives after the local end, <see cref="OnHost"/> says how
+    /// Client: the host's treatment outcomes per patient NetId, and what the local sim did. The host rolls the outcome early, while its
+    /// doctor runs the treatment (src/Mod/Bridge/Sim/SimTreatFlow.cs; the game itself rolls only at the end), and sends it; a client's
+    /// treatment end waits a bounded time for it, and the outcome that the game applies at the end of the treatment is the host's when
+    /// it has arrived by then (Patient.PendingTreatmentOutcome); otherwise the client's own roll is applied and corrected. When the host's arrives after the local end, <see cref="OnHost"/> says how
     /// to correct. The latest host outcome for a patient wins (a re-treatment after an interruption rolls again).
     /// </summary>
     public sealed class TreatmentBook

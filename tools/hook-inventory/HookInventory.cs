@@ -20,7 +20,12 @@ static class HookInventory
             string n = new AssemblyName(e.Name).Name;
             if (n == "0Harmony" || n == "UnityModManager") { string h = n == "0Harmony" ? harmony : Path.Combine(Path.GetDirectoryName(modDll), "ref", "UnityModManager.dll"); return File.Exists(h) ? Assembly.LoadFrom(h) : null; }
             string p = Path.Combine(managed, n + ".dll");
-            return File.Exists(p) ? Assembly.LoadFrom(p) : null;
+            if (File.Exists(p)) return Assembly.LoadFrom(p);
+            // the cloud reference copy holds only what the mod's build needs; a Unity module it lacks (Behavior Designer's Task names
+            // UnityEngine.Physics2DModule, so TH20.BTA.DoctorSeePatient failed "VTable setup") comes from the libraries
+            // tools/patch-check made up, when that ran. Assembly-CSharp itself is always the real one.
+            string made = Path.Combine(Path.Combine(Path.GetDirectoryName(modDll), "patch-check"), Path.Combine("game", n + ".dll"));
+            return n.StartsWith("UnityEngine", StringComparison.Ordinal) && File.Exists(made) ? Assembly.LoadFrom(made) : null;
         };
         Assembly harmonyAsm = Assembly.LoadFrom(harmony);
         Assembly game = Assembly.LoadFrom(Path.Combine(managed, "Assembly-CSharp.dll"));
