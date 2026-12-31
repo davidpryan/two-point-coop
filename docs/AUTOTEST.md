@@ -124,6 +124,7 @@ All go through `Steps.Requested`: host and solo run the op natively (the bridge 
 | `cosmetic <RoomType> floor\|wall` | `RoomFloorPlanVisual.FloorVisualOverride/WallVisualOverride` setters inside `CosmeticGate.Scope` |
 | `accept-objective` | the first `NotificationOptionalObjective`'s delegate with choice 0 (SKIP when none is on offer) |
 | `edit-room-accept` | host: `BuildingLogic.TryAcceptRoomChanges` (the editor's accept), waits for the editor to close. Pair with `edit-room <Type> start mode=blueprint` |
+| `edit-room-delete [ItemDef\|any]` | both roles, in an open blueprint edit: deletes the first purchased, sellable blueprint item (by definition name, or any non-required one) via `BuildEvents.OnCursorDeleteObject`, as a delete click does |
 | `pick-up-staff [StaffType] [n=0]` | host: `CharacterEvents.OnStaffPickup(staff, null)` (the inspector's pick-up button): staff on the cursor with `StaffPickedUpState` |
 | `drop-staff [room=<Type>]` | host: the click-drop sequence of `CursorStaffHeld.CursorUpdate` (`RequestExit`, `OnRequestStaffDrop`, pop the cursor mode); passes when the pickup state is gone |
 | `hire-hold [StaffType]` | host: `CharacterEvents.OnStaffHireEvent(applicant)` (hire button): new hire held on the cursor, not hired |

@@ -92,18 +92,19 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_EditBlueprintStartGuard
     {
         static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "TransitionToEditRoomBlueprintState"); }
-        static bool Prefix(Room room) { return EditGuardPrefix.Allowed(room); }
+        static bool Prefix(Room room) { return EditGuardPrefix.Allowed(room, true); }
     }
 
     [HarmonyPatch] static class Bridge_EditObjectsStartGuard
     {
         static MethodBase TargetMethod() { return P.Find(typeof(BuildingLogic), "TransitionToEditRoomObjectsState"); }
-        static bool Prefix(Room room) { return EditGuardPrefix.Allowed(room); }
+        static bool Prefix(Room room) { return EditGuardPrefix.Allowed(room, true); }
     }
 
     static class EditGuardPrefix
     {
-        public static bool Allowed(Room room)
+        /// <summary><paramref name="edit"/>: the host starts editing the room, refused too while a client moves one of its items (S25-E2).</summary>
+        public static bool Allowed(Room room, bool edit = false)
         {
             try
             {
@@ -111,6 +112,7 @@ namespace TwoPointCoop.Mod.Bridge
                 var b = GameBridge.Instance;
                 int rid = b.Nid(room); if (rid == 0) return true;
                 string why = b.Locks.Check(rid, 0, GameBridge.NameOfPlayer);
+                if (why == null && edit) why = b.EditHoldConflict(rid, 0);
                 if (why == null) return true;
                 Log.Write("BRIDGE edit-lock: host refused: " + why);
                 CoopUi.Toast(why, ToastKind.Warn);
@@ -164,9 +166,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (rid > 0)
                 {
                     int holder;
-                    if (!Locks.TryAcquire(rid, 0, out holder))
+                    string held = Locks.HolderOf(rid) == 0 ? null : EditHoldConflict(rid, 0);   // S25-E2: a client moves an item of that room
+                    if (held != null || !Locks.TryAcquire(rid, 0, out holder))
                     {
-                        string why = Locks.Check(rid, 0, NameOfPlayer);
+                        string why = held ?? Locks.Check(rid, 0, NameOfPlayer);
                         Log.Write("BRIDGE edit-lock: host edit cancelled: " + why);
                         CoopUi.Toast(why, ToastKind.Warn);
                         try { bl.TransitionToNullState(false); } catch (Exception ex) { Log.Error("EditTick cancel", ex); }
@@ -201,6 +204,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             var l = new List<int>();
             int r = RoomIdOfArgs(args); if (r > 0) l.Add(r);
+            int ir = ItemRoomOfArgs(args); if (ir > 0 && ir != r) l.Add(ir);   // S25-E2: a move out of a room checks the item's own room too
             string v;
             if (args.TryGetValue("qroom", out v)) { int q = Inv.I(v); if (q > 0) l.Add(q); }
             if (args.TryGetValue("sell", out v) && v.Length > 0)
@@ -234,6 +238,42 @@ namespace TwoPointCoop.Mod.Bridge
                 try { RoomItem it = Find<RoomItem>(v); if (it != null && it.FloorPlan != null && it.OwningRoom != null) return Ids.IdOf(it.OwningRoom); } catch (Exception) { }
             }
             return 0;
+        }
+
+        /// <summary>The room (NetId) the item named by "item" stands in now (0 = none).</summary>
+        int ItemRoomOfArgs(IDictionary<string, string> args)
+        {
+            string v;
+            if (!args.TryGetValue("item", out v)) return 0;
+            try { RoomItem it = Find<RoomItem>(v); if (it != null && it.FloorPlan != null && it.OwningRoom != null) return Ids.IdOf(it.OwningRoom); } catch (Exception) { }
+            return 0;
+        }
+
+        /// <summary>Host: a player other than <paramref name="player"/> is moving an item of this room (an edit would rebuild it under them).</summary>
+        internal string EditHoldConflict(int rid, int player)
+        {
+            return HoldConflict(ActionKind.EditRoom, new Dictionary<string, string> { { "room", Inv.S(rid) } }, player);
+        }
+
+        /// <summary>Client (S25-E4): another player's replay changes the room this copy is editing (it reached the host before this copy's
+        /// lock did). The blueprint was taken from the old room: cancel the local edit before the replay runs.</summary>
+        void CancelStaleEdit(PlayerAction a)
+        {
+            switch (a.Kind)
+            {
+                case ActionKind.PlaceItem: case ActionKind.MoveItem: case ActionKind.SellItem: case ActionKind.DeleteRoom: case ActionKind.EditRoom: case ActionKind.BuildRoom: break;
+                default: return;
+            }
+            try
+            {
+                var bl = Game.Level.BuildingLogic; if (bl == null) return;
+                Room r = EditSync.EditedRoom(bl); int rid = r == null ? 0 : Ids.IdOf(r);
+                if (rid == 0 || !RoomIdsOfArgs(a.Kind, a.Args).Contains(rid)) return;
+                Log.Write("BRIDGE edit: player " + a.Player + "'s " + a.Kind + " changes room " + rid + " while this copy edits it: cancelling the local edit");
+                CoopUi.Toast("Another player changed the room you were editing", ToastKind.Warn);
+                bl.TransitionToNullState(false);
+            }
+            catch (Exception ex) { Log.Error("CancelStaleEdit", ex); }
         }
 
         /// <summary>Host-native actions (done=1 raises, Gate): true = block, a client holds the room.</summary>
@@ -282,6 +322,8 @@ namespace TwoPointCoop.Mod.Bridge
                 // then be blocked by the lock at the Gate after the game had already done it, on the host's copy only.
                 CursorRoomItem cur; RoomItem held = HeldItem(out cur);
                 if (held != null && held.FloorPlan != null && ReferenceEquals(held.FloorPlan.OwningRoom, room)) { refuse = "the host is moving an item in this room"; return false; }
+                string moving = EditHoldConflict(rid, a.Player);   // S25-E2: another client is moving an item of that room
+                if (moving != null) { refuse = moving; return false; }
                 int holder;
                 if (!Locks.TryAcquire(rid, a.Player, out holder)) { refuse = Locks.Check(rid, a.Player, NameOfPlayer); return false; }
                 Log.Write("BRIDGE edit-lock: player " + a.Player + " edits room " + rid);

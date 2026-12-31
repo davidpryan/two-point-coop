@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: a joined player who removes a bought item while editing a room (deleting it in the blueprint, or shrinking the room over it) now gets the refund, as the host does. Moving an item out of a room someone is editing, or editing a room while another player moves one of its items or an item the edit sells, is refused instead of duplicating or losing the item. An edit of a room without its edit lock is refused, items in a room edit count as already paid for only when they really continue an existing item, and a joined player's blueprint is cancelled when another player changes that room first.
 - Both games: a note after the password in `coop.cfg` (`password=abc  # note`) is no longer read as part of the password. When the host moves on to another level while someone is still loading, the new level waits for them too. A removed player's game no longer starts loading the host's save.
 - Hospital: declining one of two challenges of the same kind no longer ends the other on joined players' copies. After "Keep playing solo", a staff member who had threatened to resign no longer gets stuck in that state.
 - Museum: a refused staff move no longer reloads your whole museum. You can't sell a perk while the host has building turned off for you (the perk was lost without the money).

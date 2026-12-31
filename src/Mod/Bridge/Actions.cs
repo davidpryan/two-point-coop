@@ -32,6 +32,7 @@ namespace TwoPointCoop.Mod.Bridge
                 else if (Role == Core.Coop.Role.Host && (reason = ItemHoldGuard(action)) != null) ok = false;   // another client is moving that item
                 else
                 {
+                    if (Role == Core.Coop.Role.Client && replay && action.Player != LocalPlayer) CancelStaleEdit(action);   // S25-E4
                     if (Role == Core.Coop.Role.Client) ReleaseHeldFor(action, affected);   // this player is moving the item the replay changes
                     switch (action.Kind)
                     {
@@ -117,6 +118,10 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 room = Find<Room>(a.Get("room"));
                 if (room == null) { refuse = "unknown room " + a.Get("room"); return false; }
+                // S25-E4: the editor must hold the room's edit lock (its EditLock on=1 travels ahead of the accept on the same channel).
+                // Without it the room may have changed since the blueprint was taken. The host's own edits arrive done=1 and never get here.
+                if (Role != Core.Coop.Role.Client && Locks.HolderOf(Inv.I(a.Get("room"))) != a.Player)
+                { refuse = "edit of room " + a.Get("room") + " without its edit lock (player " + a.Player + ", holder " + Locks.HolderOf(Inv.I(a.Get("room"))) + ")"; return false; }
             }
             else
             {
@@ -134,19 +139,31 @@ namespace TwoPointCoop.Mod.Bridge
             if (fp == null) { if (!edit) DiscardPlan(null, room); return false; }
 
             bool replay = Role == Core.Coop.Role.Client;
+            List<RoomItem> dropped = null;
             if (!replay)
             {
                 string why = CheckRoomSite(plan, edit ? room : null, fp);
                 if (why != null) { refuse = why; DiscardPlan(fp, edit ? null : room); return false; }
+                HostPurchasedFlags(plan, fp);   // S25-E4: "already paid for" only for items the blob really continues
                 int cost = edit ? 0 : fp.Definition._cost;
                 foreach (RoomItem it in fp.Items) if (!it.HasBeenPurchased) cost += it.Cost;
-                if (!fm.CanAfford(cost)) { refuse = "cannot afford " + cost; DiscardPlan(fp, edit ? null : room); return false; }
+                int credit = 0;
+                if (edit) { dropped = DroppedPurchased(room, a, plan); foreach (RoomItem it in dropped) credit += it.SellValue(); }
+                if (!fm.CanAfford(cost - credit)) { refuse = "cannot afford " + cost; DiscardPlan(fp, edit ? null : room); return false; }
             }
 
             IWallVisualOverrideDefinition wall = Defs.AssetByName<WallVisualOverrideDefinition>(plan.WallOverride);
             IFloorVisualOverrideDefinition floor = Defs.AssetByName<FloorVisualOverrideDefinition>(plan.FloorOverride);
 
             SellForEdit(a);   // items of other floor plans the editor sold on accept (SellInvalidItems)
+            if (dropped != null && dropped.Count > 0)
+            {
+                // S25-E1: the old room's purchased items the result does not carry on (deleted in the client's blueprint, where its local
+                // refund was dropped, or sold by its accept as blueprint items, PendingSkip): the refund the host's own edit gets natively
+                int sum = 0;
+                foreach (RoomItem it in dropped) { sum += it.SellValue(); level.BuildEvents.OnRoomItemSold.InvokeSafe(it); }
+                Log.Write("BRIDGE EditRoom room " + a.Get("room") + ": refunded " + dropped.Count + " purchased item(s) the edit dropped (" + sum + ")");
+            }
             if (edit)
             {
                 // what BuildingLogic.TransitionToEditRoomBlueprintState does to the room before the blueprint is accepted
@@ -164,6 +181,53 @@ namespace TwoPointCoop.Mod.Bridge
             // NetIds: by blob entry (RoomPlan.Built), never by position; kept items keep their NetId (see BindEditIds).
             BindEditIds(room, a, plan);
             return true;
+        }
+
+        /// <summary>Host (S25-E4): a blob entry counts as already paid for only when it continues an existing item of the edited room
+        /// (FromSrc) or is a hospital window of the room type's own window definition (free, AddHospitalWindow marks them purchased).
+        /// Anything else the client flagged Purchased is charged like a new item.</summary>
+        void HostPurchasedFlags(RoomPlan plan, FloorPlan fp)
+        {
+            string windowDef = null;
+            try { var wd = Game.WorldState.GetRoomWindowDefinition(fp.Definition._type); if (wd != null) windowDef = Defs.Name(wd); } catch (Exception) { }
+            int cleared = 0;
+            for (int i = 0; i < plan.Items.Count && i < plan.Built.Count; i++)
+            {
+                RoomItem it = plan.Built[i];
+                if (it == null || !it.HasBeenPurchased || plan.FromSrc[i]) continue;
+                if (plan.Items[i].Window && windowDef != null && plan.Items[i].Def == windowDef) continue;
+                it.HasBeenPurchased = false; cleared++;
+            }
+            if (cleared > 0) Log.Write("BRIDGE room blob: " + cleared + " item(s) flagged purchased continue no existing item: charged as new");
+        }
+
+        /// <summary>Host, EditRoom (S25-E1): the purchased items of the room before the edit that no blob entry continues (FromSrc) and the
+        /// edit's "sell" list does not already sell. Hospital windows (free) and UGC items (never synced) are left out.</summary>
+        List<RoomItem> DroppedPurchased(Room room, PlayerAction a, RoomPlan plan)
+        {
+            var carried = new HashSet<int>();
+            for (int i = 0; i < plan.Items.Count && i < plan.FromSrc.Length; i++) if (plan.FromSrc[i] && plan.Items[i].SrcId > 0) carried.Add(plan.Items[i].SrcId);
+            var sold = new HashSet<int>(SellIdsOf(a.Args));
+            var l = new List<RoomItem>();
+            if (room.FloorPlan == null) return l;
+            foreach (RoomItem it in room.FloorPlan.Items)
+            {
+                if (it == null || it.HasBeenDestroyed() || !it.HasBeenPurchased || it.IsHospitalWindow || it.Cost == 0 || !(it.Definition is RoomItemDefinition)) continue;
+                int id = Ids.IdOf(it);
+                if (id != 0 && (carried.Contains(id) || sold.Contains(id))) continue;
+                l.Add(it);
+            }
+            return l;
+        }
+
+        /// <summary>The NetIds of an edit's "sell" list (items of other floor plans its accept sold).</summary>
+        static List<int> SellIdsOf(IDictionary<string, string> args)
+        {
+            var l = new List<int>();
+            string v;
+            if (args != null && args.TryGetValue("sell", out v) && !string.IsNullOrEmpty(v))
+                foreach (string s in v.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) { int id = Inv.I(s); if (id > 0) l.Add(id); }
+            return l;
         }
 
         /// <summary>"the GP's Office": the room's localised type name, never its internal id.</summary>
@@ -607,7 +671,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (held == null || affected == null) return false;
             switch (a.Kind)
             {
-                case ActionKind.SellItem: case ActionKind.MoveItem: case ActionKind.DeleteRoom: case ActionKind.EditRoom: break;
+                case ActionKind.SellItem: case ActionKind.MoveItem: case ActionKind.DeleteRoom: case ActionKind.EditRoom: case ActionKind.BuildRoom: break;
                 default: return false;
             }
             if (affected.Contains(held)) return true;
@@ -740,7 +804,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Host: the client this hold belongs to, when another player's action would sell/move the item or delete/edit its room.</summary>
         string ItemHoldGuard(PlayerAction a) { return HoldConflict(a.Kind, a.Args, a.Player); }
 
-        string HoldConflict(ActionKind kind, IDictionary<string, string> args, int player)
+        internal string HoldConflict(ActionKind kind, IDictionary<string, string> args, int player)
         {
             if (Holds.Count == 0 || args == null) return null;
             double now = Time.realtimeSinceStartup;
@@ -751,13 +815,16 @@ namespace TwoPointCoop.Mod.Bridge
                     int h = Holds.HolderOf(Inv.I(args.ContainsKey("item") ? args["item"] : "0"), now);
                     return h >= 0 && h != player ? HolderName(h) + " is moving that item" : null;
                 }
-                case ActionKind.DeleteRoom: case ActionKind.EditRoom:
+                case ActionKind.DeleteRoom: case ActionKind.EditRoom: case ActionKind.BuildRoom:
                 {
-                    int rid = Inv.I(args.ContainsKey("room") ? args["room"] : "0");
-                    if (rid <= 0) return null;
+                    int rid = kind == ActionKind.BuildRoom ? 0 : Inv.I(args.ContainsKey("room") ? args["room"] : "0");
+                    var sell = kind == ActionKind.DeleteRoom ? new List<int>() : SellIdsOf(args);   // S25-E3: items the edit's accept sells
+                    if (rid <= 0 && sell.Count == 0) return null;
                     foreach (var kv in Holds.All)
                     {
                         if (kv.Value == player || Holds.HolderOf(kv.Key, now) < 0) continue;
+                        if (sell.Contains(kv.Key)) return HolderName(kv.Value) + " is moving an item this edit sells";
+                        if (rid <= 0) continue;
                         RoomItem it = Find<RoomItem>(kv.Key);
                         Room r = it == null || it.FloorPlan == null ? null : it.FloorPlan.OwningRoom;
                         if (r != null && Ids.IdOf(r) == rid) return HolderName(kv.Value) + " is moving an item in this room";
