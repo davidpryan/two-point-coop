@@ -186,6 +186,13 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("inventory place unstore", ex); }
         }
 
+        /// <summary>Batch 38b: whether the item is a stored exhibit (listed in Inventory.ReturnedEntities).</summary>
+        internal static bool IsStored(GameItemInstance it)
+        {
+            try { var inv = Inv; var set = inv != null && it != null ? inv.ReturnedEntities : null; return set != null && set.Contains(it.Entity); }
+            catch (Exception) { return false; }
+        }
+
         static GameItemInstance FromReturned(Inventory inv, long def)
         {
             var set = inv.ReturnedEntities;

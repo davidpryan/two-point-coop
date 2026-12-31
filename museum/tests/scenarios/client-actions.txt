@@ -40,7 +40,8 @@ barrier both-ticket
 wait-seconds 5
 [client] expect-same-digest keys=ticket timeout=30
 
-wait-seconds 30
+# quick=5 inside museum-all (include quick=1), whose later suites keep the museum running (Batch 38a)
+wait-seconds 30 quick=5
 [client] expect-same-digest keys=speed,paused,ticket,n.rooms,n.items,n.staff timeout=60
 expect-no-resync
 digest

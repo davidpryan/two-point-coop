@@ -165,7 +165,13 @@ namespace TpmCoop
                 case "tempexhibit.result":
                 {
                     var m = TemporaryExhibitManager.Instance; if (m == null) break;
-                    if (!replay && m.Offer == null) { refuse = "that temporary exhibit result was already answered"; return false; }
+                    // Batch 38b: no refusal. [asm 0x32de160] OnOfferResult pays the reward (FinanceManager.ModifyBalance) only when
+                    // Offer != null, then calls EndOffer(true); [asm 0x32ddac0] EndOffer returns at once when Offer is null, else
+                    // marks the objective and sets Offer = null. So a repeat answer is a native no-op (nothing paid twice), while
+                    // the Dead and Stolen messages are sent after OnFishDied/OnExhibitStolen already ran EndOffer [calls.tsv] (and
+                    // SendCompleteMessage calls EndOffer on one path), so Offer is null when they are answered: the 30b guard
+                    // refused every such answer and left the message in the host's inbox. Applying always also pops it there.
+                    if (!replay && m.Offer == null) CoopPlugin.Say("[coop] inbox: temporary exhibit result answered with no open offer (native no-op)");
                     m.OnOfferResult(c);
                     PopInboxOfType("InboxMessage_TemporaryExhibitSuccess", "InboxMessage_TemporaryExhibitFail", "InboxMessage_TemporaryExhibitDead", "InboxMessage_TemporaryExhibitStolen");
                     return true;

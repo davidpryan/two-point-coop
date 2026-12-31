@@ -649,9 +649,14 @@ namespace TpmCoop
                         Items.Spawn(def, fa, w.Lp, w.Rot, w.Var, replay ? w.Id : 0, chargeNew && !replay);
                         continue;
                     }
-                    bool sameArea = it.FloorArea != null && it.FloorArea.Pointer == fa.Pointer;
+                    // Batch 38b: a stored exhibit (Inventory.ReturnedEntities) put in the blueprint leaves storage the game's way
+                    // first (no-op otherwise); an item on a nested area or a door/window the room owns keeps its own area (the
+                    // plan's Lp is its LocalPosition there), anything else is moved onto this room's area.
+                    InventoryPlace.Unstore(it);
+                    var home = HomeArea(fa, it) ?? fa;
+                    bool sameArea = it.FloorArea != null && it.FloorArea.Pointer == home.Pointer;
                     if (!sameArea || (it.LocalPosition - w.Lp).sqrMagnitude > 1e-4f || Math.Abs(it.LocalRotation - w.Rot) > 0.01f)
-                        Items.MoveTo(it, fa, w.Lp, w.Rot);
+                        Items.MoveTo(it, home, w.Lp, w.Rot);
                 }
                 catch (Exception ex) { CoopPlugin.Error("reconcile: item " + w.Id, ex); }
             }
@@ -671,8 +676,36 @@ namespace TpmCoop
             if (it == null && !p.Full) it = SamePlace(fa, w, claimed);   // a blueprint copy of an unchanged item
             if (!request) return it;
             if (it == null) { if (w.Id > 0 && w.Id < GameIds.ClientLocalBase) skip = true; }
-            else if (it.FloorArea == null || it.FloorArea.Pointer != fa.Pointer) skip = true;
+            else if (HomeArea(fa, it) == null && !InventoryPlace.IsStored(it)) skip = true;
             return it;
+        }
+
+        /// <summary>Batch 38b: the area a plan item of room area <paramref name="fa"/> stays on, or null when the item stands outside
+        /// the room: its FloorArea is <paramref name="fa"/> or a descendant of it (ParentFloorArea chain), or it is one of the
+        /// room's OwnedDoors/OwnedWindows (both are listed in the plan by <see cref="RoomPlan.Capture"/>, and a wall item's FloorArea
+        /// may be the area on the other side [guess]). Before, only FloorArea == fa counted, so a client's edit dropped items on
+        /// a nested area, owned doors on another area and stored exhibits placed in the blueprint as "stale".</summary>
+        static FloorAreaInstance HomeArea(FloorAreaInstance fa, GameItemInstance it)
+        {
+            FloorAreaInstance own = null;
+            try { own = it.FloorArea; } catch (Exception) { }
+            for (var a = own; a != null; )
+            {
+                if (a.Pointer == fa.Pointer) return own;
+                FloorAreaInstance up = null;
+                try { up = a.ParentFloorArea; } catch (Exception) { }
+                if (up != null && up.Pointer == a.Pointer) break;
+                a = up;
+            }
+            try { if (own != null && (Contains(fa.OwnedDoors, it) || Contains(fa.OwnedWindows, it))) return own; } catch (Exception) { }
+            return null;
+        }
+
+        static bool Contains(Il2CppSystem.Collections.Generic.List<GameItemInstance> list, GameItemInstance it)
+        {
+            if (list == null) return false;
+            foreach (var x in list) if (x != null && x.Pointer == it.Pointer) return true;
+            return false;
         }
 
         /// <summary>Batch 36a: what a client's edit plan would buy (the items <see cref="ReconcileItems"/> would spawn).</summary>
