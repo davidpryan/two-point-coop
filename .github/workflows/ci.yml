@@ -54,6 +54,8 @@ jobs:
           diff -u <(printf '%s\n' BepInEx/patchers/TpmCoopPreloadFix.dll BepInEx/plugins/TpmCoop/TpmCoop.dll README-coop.txt coop.cfg.example tools/install-bepinex-player.ps1) /tmp/m.txt
           diff -u <(printf '%s\n' BepInEx/plugins/TpcCoop/TpcCoop.dll README-coop.txt coop.cfg.example) /tmp/c.txt
           (cd "$DIST" && sha256sum -c SHA256SUMS.txt)
+      - name: Mac stand-in for UnityModManager offers every member the mod uses
+        run: python3 tools/umm-standin-check.py
       - name: Mac package (placeholder DLLs, real BepInEx checked by SHA-256)
         run: |
           mkdir -p /tmp/fake/mac

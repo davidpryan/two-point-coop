@@ -39,7 +39,7 @@ static class JoincheckTest {
         Check(all[2].StartsWith("DLC Pebberley: on for the host, off for P2"), "the DLC only the host has (" + all[2] + ")");
         Check(all[3].StartsWith("switch ") && all[3].Contains("pithost") && all[3].Contains("turn it on"), "the both-copies switch on at the host: turn it on (" + all[3] + ")");
         List<string> macJoiner = JoinCheck.MustChange(F("1.30.0", "0.9.0", "windows", "", "-"), F("1.30.0", "0.8.9", "mac", "", "-"), "Ann", false);
-        Check(macJoiner.Count == 1 && macJoiner[0].Contains("-Mac.zip"), "a Mac joiner of a Windows host is told the Mac installer (" + string.Join(" | ", macJoiner.ToArray()) + ")");
+        Check(macJoiner.Count == 1 && macJoiner[0].Contains("-Mac.zip") && macJoiner[0].Contains("Install Two Point Co-op.command") && !macJoiner[0].Contains("over the old one") && !macJoiner[0].Contains("TwoPointCoop-0.9.0-Mac"), "a Mac joiner of a Windows host is told to run the Mac installer again, no version in the zip name (" + string.Join(" | ", macJoiner.ToArray()) + ")");
         Check(JoinCheck.MustChange(host, F("1.30.0", "0.8.9", "windows", "Pebberley,Bloomsbury", PrecheckSw("pithost")), "P2", true).Count == 0, "other mod versions allowed: the mod version is not a change");
         Check(JoinCheck.MustChange(host, F("", "0.9.0", "", null, null), "P2", false).Count == 0, "an older build (no game version, DLC or switches sent): nothing guessed");
         List<string> extra = JoinCheck.MustChange(F("1.30.0", "0.9.0", "", "", "-"), F("1.30.0", "0.9.0", "", "Pebberley", "-"), "P2", false);

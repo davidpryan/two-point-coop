@@ -32,6 +32,9 @@ find_app() {
   done
   return 1
 }
+# Is a program from this folder running? A fixed-string match: game paths may hold ( ) + [ which a regex would misread.
+# The path goes in through the environment so that this check's own command line does not match it.
+running_in() { ps -axo command= 2>/dev/null | COOP_IN="$1" awk 'index($0, ENVIRON["COOP_IN"]) && index($0, ".app/Contents/MacOS/") { f = 1 } END { exit !f }'; }
 put() { mkdir -p "$(dirname "$2")" && cp -R "$1" "$2" || skip "Could not write to $GAME. Check that the disk is not full or read-only."; }
 
 # Sets NAME, ID, MARK and MOD for hospital or museum.
@@ -47,7 +50,7 @@ install_game() {   # install_game <hospital|museum> <game folder>
   APPDIR="$HOME/Applications/$NAME Co-op.app"
   echo; echo "$NAME: $GAME"
   APP="$(find_app "$GAME" "$MARK")" || skip "This folder does not hold the Mac version of the game: $GAME"
-  pgrep -f "$APP/Contents/MacOS/" >/dev/null 2>&1 && skip "The game is running. Quit it and run the installer again."
+  running_in "$APP/Contents/MacOS/" && skip "The game is running. Quit it and run the installer again."
   exe="$APP/Contents/MacOS/$(defaults read "$APP/Contents/Info" CFBundleExecutable)"
 
   # The mod loaders run in the game's Intel build.
@@ -75,7 +78,10 @@ Continue?" || skip "The game was left as it was."
   fi
 
   # ---- copy ----
-  if [ -f "$GAME/BepInEx/core/$CORE" ] && [ ! -f "$GAME/BepInEx/installed-by-two-point-coop" ]; then
+  if [ -d "$GAME/BepInEx/core" ] && [ ! -f "$GAME/BepInEx/installed-by-two-point-coop" ]; then
+    # Someone else's BepInEx: keep it when it is the kind this mod needs; otherwise (e.g. BepInEx 6 where 5 is needed)
+    # stop without deleting anything, as replacing it would break their other mods.
+    [ -f "$GAME/BepInEx/core/$CORE" ] || skip "Another version of BepInEx (the mod loader) is already in $GAME/BepInEx and was left as it is. It is not the one this mod needs ($CORE is missing). Move the BepInEx folder somewhere else (other mods there need it), then run the installer again."
     echo "BepInEx (the mod loader) is already there; keeping it."
     [ -f "$GAME/libdoorstop.dylib" ] || put "$P/loader/libdoorstop.dylib" "$GAME/libdoorstop.dylib"
   else

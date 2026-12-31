@@ -10,10 +10,14 @@ else
   NAME="Two Point Hospital" APPID=535930
   SIGN="$GAME/BepInEx/plugins/TwoPointCoop/mac-status.txt"    # written by the mod
 fi
-WATCH="${COOP_WATCH_SECONDS:-60}"
+LOG="$GAME/BepInEx/LogOutput.log"                             # BepInEx's own log, rewritten at every start
+# A first start under Rosetta (Apple silicon) translates the whole game first, which can take minutes.
+if [ "$(uname -m 2>/dev/null)" = arm64 ]; then WATCH="${COOP_WATCH_SECONDS:-180}"; else WATCH="${COOP_WATCH_SECONDS:-60}"; fi
 
 say() { osascript -e 'on run argv' -e 'display dialog (item 1 of argv) with title "Two Point Co-op" buttons {"OK"} default button 1' -e 'end run' -- "$1" >/dev/null 2>&1; }
-running() { pgrep -f "$GAME/.*[.]app/Contents/MacOS/" >/dev/null 2>&1; }
+# Is the game running? A fixed-string match (game paths may hold ( ) + [ which a regex would misread); the path goes in
+# through the environment so that this check's own command line does not match it.
+running() { ps -axo command= 2>/dev/null | COOP_IN="$GAME/" awk 'index($0, ENVIRON["COOP_IN"]) && index($0, ".app/Contents/MacOS/") { f = 1 } END { exit !f }'; }
 
 steam_help() {
   printf '"%s/start-coop.sh" %%command%%' "$GAME" | pbcopy
@@ -43,7 +47,7 @@ if [ "$APPID" = 2185060 ] && ! ls "$GAME/BepInEx/interop/"*.dll >/dev/null 2>&1;
 Press OK to start."
 fi
 
-rm -f "$SIGN"
+rm -f "$SIGN" "$LOG"      # so that either one being there afterwards means it was written by this start
 "$GAME/start-coop.sh" >"$GAME/BepInEx/coop-launch.log" 2>&1 &
 pid=$!
 i=0
@@ -57,5 +61,12 @@ while [ $i -lt "$WATCH" ]; do
     exit 0
   fi
 done
-[ -f "$SIGN" ] || steam_help "The game started, but the co-op mod did not load."
+if [ ! -f "$SIGN" ]; then
+  # BepInEx ran (so Steam kept the launch options), but the mod did not report: not a Steam problem.
+  if [ "$SIGN" != "$LOG" ] && [ -f "$LOG" ]; then
+    say "The game started and BepInEx (the mod loader) ran, but the co-op mod did not report that it loaded. If the Co-op button is not on the main menu, quit the game and run the installer again. If that does not help, please report this with the file $LOG."
+  else
+    steam_help "The game started, but the co-op mod did not load."
+  fi
+fi
 exit 0
