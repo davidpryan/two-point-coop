@@ -69,6 +69,26 @@ barrier room2 timeout=180
 barrier room2-done timeout=180
 expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0
 
+# ---------------- room setting contest and race (sweep 19, S19-1): a ward's diagnosis use type (RoomSetting diag), the client setting it one
+# way while the host sets it off and on again (the values are absolute: whichever lands last in the host's stream wins on both copies), then the client's change in flight while the host
+# sells the ward (refused as "unknown room", no reload). Ward settings were covered only without a refusal or race.
+[host] build-room Ward auto 6 6 critical=0
+[host] wait-seconds 2
+barrier ward timeout=180
+[client] room-setting Ward diag 0 expect=either critical=0
+[host] room-setting Ward diag 0 critical=0
+[host] room-setting Ward diag 1 critical=0
+[host] wait-seconds 4
+barrier ward1-done timeout=180
+expect-same-digest keys=world.roomsettings timeout=60 critical=0
+barrier ward2 timeout=180
+[client] room-setting Ward treat 0 expect=either critical=0
+[host] wait-seconds 0.3
+[host] delete-room Ward critical=0
+[host] wait-seconds 4
+barrier ward2-done timeout=180
+expect-same-digest keys=rooms,world.rooms,world.roomsettings,balance timeout=60 critical=0
+
 barrier end timeout=180
 expect-no-resync critical=0
 section end
