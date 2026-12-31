@@ -48,6 +48,15 @@ static class SimAuthorityTest
         Check(b.HostOutcome(7) == TreatOutcome.Cured, "latest host outcome wins");
         b.Forget(7);
         Check(b.HostOutcome(7) == -1 && b.TreatedOutcome(7) == -1, "forget drops a despawned patient");
+        // a re-treatment: the host's outcome counts only when it arrived after the earlier session ended (sweep 32, S32-1)
+        b.OnHost(8, TreatOutcome.Cured, 10.0);
+        Check(b.HostAt(8) == 10.0 && b.HostOutcomeSince(8, -1) == TreatOutcome.Cured && b.HostOutcomeSince(8, 5.0) == TreatOutcome.Cured, "host outcome after the session end counts");
+        Check(b.HostOutcomeSince(8, 12.0) == -1, "host outcome from an earlier session does not count");
+        b.OnHost(8, TreatOutcome.Death, 15.0);
+        Check(b.HostOutcomeSince(8, 12.0) == TreatOutcome.Death, "the new host outcome counts");
+        b.OnHost(8, TreatOutcome.Cured);
+        Check(b.HostAt(8) == -1 && b.HostOutcomeSince(8, 12.0) == TreatOutcome.Cured, "an outcome without a time always counts");
+        b.Forget(8); Check(b.HostAt(8) == -1, "forget drops the arrival time");
         b.Clear();
         Check(b.Count == 0 && b.Report().Contains("corrected"), "clear and report");
     }

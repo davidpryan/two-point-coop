@@ -45,10 +45,24 @@ namespace TwoPointCoop.Core
         readonly Dictionary<int, int> _host = new Dictionary<int, int>();
         readonly Dictionary<int, int> _rolled = new Dictionary<int, int>();
         readonly Dictionary<int, int> _treated = new Dictionary<int, int>();
+        readonly Dictionary<int, double> _hostAt = new Dictionary<int, double>();
         public int HostFirst, LocalFirst, Corrected, Agreed;
 
         /// <summary>The host's outcome for this patient, or -1 when none has arrived.</summary>
         public int HostOutcome(int patient) { int o; return _host.TryGetValue(patient, out o) ? o : -1; }
+
+        /// <summary>When the host's outcome arrived (the caller's clock, e.g. game time), or -1 when none has, or it came without a time.</summary>
+        public double HostAt(int patient) { double t; return _hostAt.TryGetValue(patient, out t) ? t : -1; }
+
+        /// <summary>The host's outcome, but only when it arrived after <paramref name="since"/> (a re-treatment must not reuse the
+        /// outcome of an earlier session); -1 otherwise.</summary>
+        public int HostOutcomeSince(int patient, double since)
+        {
+            int o = HostOutcome(patient);
+            double at;
+            if (o < 0 || since < 0 || !_hostAt.TryGetValue(patient, out at)) return o;   // no session end, or no arrival time: it counts
+            return at > since ? o : -1;
+        }
 
         /// <summary>The client's own roll at treatment start (used only until the host's arrives).</summary>
         public void Rolled(int patient, int outcome) { _rolled[patient] = outcome; }
@@ -69,9 +83,17 @@ namespace TwoPointCoop.Core
         public int TreatedOutcome(int patient) { int o; return _treated.TryGetValue(patient, out o) ? o : -1; }
 
         /// <summary>The host's outcome arrived.</summary>
+        public TreatFix OnHost(int patient, int hostOutcome, double at)
+        {
+            TreatFix f = OnHost(patient, hostOutcome);
+            _hostAt[patient] = at;
+            return f;
+        }
+
         public TreatFix OnHost(int patient, int hostOutcome)
         {
             _host[patient] = hostOutcome;
+            _hostAt.Remove(patient);
             int local;
             if (!_treated.TryGetValue(patient, out local)) return TreatFix.SetPending;
             if (local == hostOutcome) { Agreed++; return TreatFix.None; }
@@ -88,8 +110,8 @@ namespace TwoPointCoop.Core
         }
 
         /// <summary>The patient is gone (despawned): drop everything about it.</summary>
-        public void Forget(int patient) { _host.Remove(patient); _rolled.Remove(patient); _treated.Remove(patient); }
-        public void Clear() { _host.Clear(); _rolled.Clear(); _treated.Clear(); }
+        public void Forget(int patient) { _host.Remove(patient); _hostAt.Remove(patient); _rolled.Remove(patient); _treated.Remove(patient); }
+        public void Clear() { _host.Clear(); _hostAt.Clear(); _rolled.Clear(); _treated.Clear(); }
         public int Count { get { return Math.Max(_host.Count, Math.Max(_rolled.Count, _treated.Count)); } }
         public string Report() { return "treatments: host first " + HostFirst + ", local first " + LocalFirst + ", agreed late " + Agreed + ", corrected " + Corrected; }
     }

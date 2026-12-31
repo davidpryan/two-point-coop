@@ -124,6 +124,7 @@ H	Bridge_SimBreakEndIdle	TH20.Staff.Idle()	public	instance
 H	Bridge_SimBreakEndWork	TH20.Staff.StartWork(TH20.Job)	public	instance
 H	Bridge_SimBreakFit	TH20.Staff.IsFitForWork()	public	instance
 H	Bridge_SimBreakStart	TH20.Staff+TakeBreakModeChange.Update()	public	instance
+H	Bridge_SimCampaignDay	TH20.MarketingCampaignComponent.OnTimelineUpdated(System.Int32;System.Int32;System.Int32)	nonpublic	instance
 H	Bridge_SimChallengeResult	TH20.Challenge.OnChallengeFinished()	nonpublic	instance
 H	Bridge_SimChallengeReward	TH20.ChallengeReward.FindRewardForScore(System.Int32)	public	instance
 H	Bridge_SimDeath	TH20.Patient.Death()	nonpublic	instance
