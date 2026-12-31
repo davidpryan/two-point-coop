@@ -40,6 +40,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("staff.reject", Sys.H(ApplyReject));
             ActionRegistry.OnOp("staff.advert", Sys.H(ApplyAdvert));
             ActionRegistry.On(ActionKind.FireStaff, Sys.H(ApplyFire));
+            ActionRegistry.OnOp("staff.leaving", Sys.H(ApplyLeaving));
             Sys.OnTick(WatchSession);
             ActionRegistry.On(ActionKind.SetSalary, Sys.H(ApplySalary));
             ActionRegistry.OnOp("staff.payrise", Sys.H(ApplyPayrise));
@@ -797,8 +798,55 @@ namespace TpmCoop
             if (s != null && _fired.Count > 0) { CoopPlugin.Say("[coop] new session: " + _fired.Count + " fired-staff marks cleared"); _fired.Clear(); }
         }
 
-        internal static void MarkFired(long hostId) { if (hostId != 0) _fired.Add(hostId); }
+        internal static void MarkFired(long hostId) { if (hostId != 0 && _fired.Add(hostId)) DigestCounts.Invalidate(); }
         internal static bool IsFired(long hostId) { return _fired.Contains(hostId); }
+
+        /// <summary>Batch 35b: a staff member the digest and the bot's staff keys count: not destroyed and not fired. A fired staff
+        /// member stays in StaffManager.Staff while walking out and leaves it only when the game destroys them at the exit
+        /// (StaffManager.OnStaffDestroyed), which each copy's own walk decides, and a resync load did not bring the walkers back.
+        /// Run BG (staff-ops): B lost 3 at once and n.staff host=5 here=3 lasted 33 digests through resyncs. The fire op itself is
+        /// stream-ordered, so a staff member drops out of n.staff at the same stream position on every copy.</summary>
+        internal static bool Counted(StaffInstance st)
+        {
+            if (st == null) return false;
+            try { if (st.IsDestroying) return false; } catch (Exception) { }
+            return !_fired.Contains(GameIds.HostId(st));
+        }
+
+        /// <summary>Batch 35b, host, Session.PlayerJoined: the fired marks are cleared by a copy's level load (ResetHires), so a
+        /// joiner or a resynced client would count the host's walkers again if the save carries them. Like hire.hold, the host
+        /// re-sends the fired staff still in its list (staff.leaving). Returns how many went out (-1 when not a live host).</summary>
+        internal static int ResendLeaving()
+        {
+            if (!Runner.IsHost || !Sys.Active || _fired.Count == 0) return Runner.IsHost && Sys.Active ? 0 : -1;
+            var sm = StaffManager.Instance;
+            if (sm == null || sm.Staff == null) return 0;
+            var ids = new List<string>();
+            foreach (var st in sm.Staff)
+            {
+                if (st == null) continue;
+                long hid = GameIds.HostId(st);
+                if (_fired.Contains(hid)) ids.Add(Sys.S(hid));
+            }
+            if (ids.Count == 0) return 0;
+            Sys.Op("staff.leaving", "ids", string.Join(",", ids.ToArray()));
+            return ids.Count;
+        }
+
+        static bool ApplyLeaving(PlayerAction a, bool replay, out string refuse)
+        {
+            refuse = null;
+            if (!replay) { refuse = "only the host sends leaving staff"; return false; }   // the host's own goes out done (never applied there)
+            int n = 0;
+            foreach (var part in (a.Get("ids") ?? "").Split(','))
+            {
+                long hid = Sys.L(part);
+                if (hid == 0 || _fired.Contains(hid)) continue;
+                _fired.Add(hid); n++;
+            }
+            if (n > 0) { DigestCounts.Invalidate(); Testing.Bot.Trace("[coop] staff.leaving: " + n + " fired staff member(s) marked as leaving"); }
+            return true;
+        }
 
         static bool ApplyFire(PlayerAction a, bool replay, out string refuse)
         {
@@ -813,6 +861,7 @@ namespace TpmCoop
                 refuse = "that staff member is already leaving"; return false;
             }
             _fired.Add(hid);
+            DigestCounts.Invalidate();
             var e = new TPS.Game.GameEvent.Staff.Fire(); e.Staff = s;
             GameEv.Raise(e);
             return true;

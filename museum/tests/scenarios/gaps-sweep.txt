@@ -87,8 +87,10 @@ expect-no-resync allow=1
 [host] force tempexhibit
 barrier offers-up
 [client] act inbox which=sponsor choice=0
-[client] act sponsor.answer def=$def:SponsorshipDefinition yes=0
-[client] act sponsor.cancel def=$def:SponsorshipDefinition
+# batch 35c: $sponsor = a def that is offered (the lowest def often was not, or was by chance); the reject and the cancel each
+# make a replacement offer on the host, which the client must match (ev.sponsors below)
+[client] act sponsor.answer def=$sponsor yes=0
+[client] act sponsor.cancel def=$sponsor
 [client] act inbox which=tempexhibit.choice choice=0
 [client] act adopt.animal def=$def:ExhibitDefinition seed=1 sex=0 quality=0 care=0 advert=0 sick=0
 [client] act adopt.dismiss def=$def:ExhibitDefinition seed=1

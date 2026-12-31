@@ -12,7 +12,7 @@ namespace TpmCoop
     /// triggers the host's resync of that client).
     ///
     /// Keys: n.rooms (RoomInstance, plots included), n.items (GameItemInstance placed in a floor area [guess: carried or inventory
-    /// items have none]), n.staff (StaffManager.Staff), n.exped (ExpeditionManager._expeditions), n.loans (active loans),
+    /// items have none]), n.staff (StaffManager.Staff less fired staff walking out, batch 35b), n.exped (ExpeditionManager._expeditions), n.loans (active loans),
     /// n.research (rooms with an active research project, foreign ones included: Research.Foreign). [IL names]
     ///
     /// Cost: one pass over the level's entity directory for rooms and items; cached for at most 1 s and recomputed after any applied
@@ -84,7 +84,7 @@ namespace TpmCoop
                 var one = new List<long>();
                 foreach (var st in sm.Staff)
                 {
-                    if (st == null) continue;
+                    if (!StaffSync.Counted(st)) continue;   // batch 35b: as n.staff, walkers leave at each copy's own pace
                     long id = GameIds.HostId(st);
                     foreach (var q in StaffExtras.AllQuals(st))
                         if (q.Definition != null) parts.Add(id.ToString(Inv) + ":" + GameIds.DefId(q.Definition).ToString(Inv) + "=" + StaffSync.QualLevel(q, 0).ToString(Inv));
@@ -281,7 +281,13 @@ namespace TpmCoop
             try
             {
                 var sm = StaffManager.Instance;
-                if (sm != null && sm.Staff != null) _cache["n.staff"] = sm.Staff.Count.ToString(Inv);
+                if (sm != null && sm.Staff != null)
+                {
+                    // batch 35b: staff walking out after a fire leave the list at each copy's own pace; count only staff kept
+                    int n = 0;
+                    foreach (var st in sm.Staff) if (StaffSync.Counted(st)) n++;
+                    _cache["n.staff"] = n.ToString(Inv);
+                }
                 var em = ExpeditionManager.Instance;
                 if (em != null && em._expeditions != null) _cache["n.exped"] = em._expeditions.Count.ToString(Inv);
                 var lm = LoanManager.Instance;
