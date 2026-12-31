@@ -22,7 +22,7 @@
 .PARAMETER ModDir      The unzipped mod folder, instead of -ModZip (default when this script runs from inside one).
 .PARAMETER BepInExZip  The BepInEx 6 IL2CPP x64 zip you downloaded (only needed when BepInEx is not installed yet).
 .PARAMETER Port        Host port for the firewall rule (default: Museum 7787, Campus 7797; must match port= in coop.cfg).
-.PARAMETER Firewall    Also add an inbound TCP allow rule for -Port (asks first; administrator PowerShell). Only a TCP host needs it;
+.PARAMETER Firewall    Also add inbound TCP and UDP allow rules for -Port, UDP for "Games on your network" (asks first; administrator PowerShell). Only a TCP host needs it;
                        Steam friends co-op needs no open port.
 .PARAMETER DryRun      Say what would be done; change nothing.
 .EXAMPLE
@@ -119,14 +119,16 @@ if (-not $DryRun) {
 
 # ---- firewall (optional, the only change outside the game folder) -----------------------------------------------
 if ($Firewall) {
-    $rule = $G.Name + ' co-op (TCP ' + $Port + ')'
-    if ($DryRun) { Say ('[dry run] would add an inbound Windows Firewall rule "' + $rule + '"') }
+    $rule = $G.Name + ' co-op (TCP ' + $Port + ')'; $udp = $G.Name + ' co-op (UDP ' + $Port + ')'
+    if ($DryRun) { Say ('[dry run] would add the inbound Windows Firewall rules "' + $rule + '" and "' + $udp + '"') }
     else {
         $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
         if (-not $admin) { Say 'Skipping the firewall rule: run PowerShell as administrator for -Firewall.' }
-        elseif ((Read-Host ('Add inbound firewall rule "' + $rule + '"? (y/n)')) -eq 'y') {
-            New-NetFirewallRule -DisplayName $rule -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow | Out-Null
-            Say ('Added firewall rule "' + $rule + '"')
+        elseif ((Read-Host ('Add inbound firewall rules "' + $rule + '" and "' + $udp + '"? (y/n)')) -eq 'y') {
+            foreach ($r in @(@($rule, 'TCP'), @($udp, 'UDP'))) {
+                if (-not (Get-NetFirewallRule -DisplayName $r[0] -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName $r[0] -Direction Inbound -Protocol $r[1] -LocalPort $Port -Action Allow | Out-Null }
+            }
+            Say 'Added the firewall rules.'
         }
     }
 }

@@ -23,7 +23,7 @@
 .PARAMETER UmmDir    Unity Mod Manager folder you already unzipped.
 .PARAMETER UmmUrl    Direct https link to the Unity Mod Manager zip (downloaded into memory, nothing is saved outside the game folder).
 .PARAMETER Port      Host port for the firewall rule (default 7777; must match port= in coop.cfg).
-.PARAMETER Firewall  Also add an inbound TCP allow rule for -Port (asks for confirmation; needs an administrator PowerShell). Only the host needs this.
+.PARAMETER Firewall  Also add inbound TCP and UDP allow rules for -Port, UDP so the game shows up under "Games on your network" (asks for confirmation; needs an administrator PowerShell). Only the host needs this.
 .PARAMETER DryRun    Say what would be done; change nothing.
 .EXAMPLE
   .\install-player.ps1 -GameDir "C:\Program Files (x86)\Steam\steamapps\common\Two Point Hospital" -ModZip .\TwoPointCoop-0.10.0-Windows.zip -UmmZip .\UnityModManager.zip -DryRun
@@ -162,18 +162,21 @@ if (-not $DryRun) { Say ('Installed Two Point Co-op ' + $modVersion + ' into ' +
 if ($Firewall) {
     $ruleName = 'Two Point Co-op (TCP ' + $Port + ')'
     Say ''
-    Say ('Firewall: allow inbound TCP ' + $Port + ' so friends can join your hosted game (only the host needs this).')
-    if ($DryRun) { Say ('[dry run] would ask, then run: New-NetFirewallRule -DisplayName "' + $ruleName + '" -Direction Inbound -Protocol TCP -LocalPort ' + $Port + ' -Action Allow -Profile Private') }
+    $udpName = 'Two Point Co-op (UDP ' + $Port + ')'
+    Say ('Firewall: allow inbound TCP ' + $Port + ' so friends can join your hosted game, and UDP ' + $Port + ' so they see it under "Games on your network" (only the host needs this).')
+    if ($DryRun) { Say ('[dry run] would ask, then run: New-NetFirewallRule -DisplayName "' + $ruleName + '" -Direction Inbound -Protocol TCP -LocalPort ' + $Port + ' -Action Allow -Profile Private, and the same for UDP') }
     else {
         $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
         if (-not $admin) { Say 'Not running as administrator, so the rule was NOT added. Re-run this script in an administrator PowerShell with -Firewall, or see docs/PLAYING.md.' }
-        elseif (Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue) { Say ('The rule "' + $ruleName + '" already exists.') }
+        elseif ((Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue) -and (Get-NetFirewallRule -DisplayName $udpName -ErrorAction SilentlyContinue)) { Say 'Both rules already exist.' }
         else {
-            $answer = Read-Host ('Add the rule "' + $ruleName + '" (inbound TCP ' + $Port + ', Private networks only)? Type yes to confirm')
+            $answer = Read-Host ('Add the rules "' + $ruleName + '" and "' + $udpName + '" (inbound, Private networks only)? Type yes to confirm')
             if ($answer -eq 'yes') {
-                New-NetFirewallRule -DisplayName $ruleName -Direction Inbound -Protocol TCP -LocalPort $Port -Action Allow -Profile Private | Out-Null
-                Say ('Rule added. Remove it later with: Remove-NetFirewallRule -DisplayName "' + $ruleName + '"')
-                Say 'Note: it covers Private networks. If Windows calls your network or VPN "Public", change that or add -Profile Public yourself.'
+                foreach ($r in @(@($ruleName, 'TCP'), @($udpName, 'UDP'))) {
+                    if (-not (Get-NetFirewallRule -DisplayName $r[0] -ErrorAction SilentlyContinue)) { New-NetFirewallRule -DisplayName $r[0] -Direction Inbound -Protocol $r[1] -LocalPort $Port -Action Allow -Profile Private | Out-Null }
+                }
+                Say ('Rules added. Remove them later with: Remove-NetFirewallRule -DisplayName "' + $ruleName + '", "' + $udpName + '"')
+                Say 'Note: they cover Private networks. If Windows calls your network or VPN "Public", change that or add -Profile Public yourself.'
             } else { Say 'Not added.' }
         }
     }
