@@ -333,6 +333,9 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("Bridge_SimItemWreck", ex); }
             return true;
         }
+        // SwitchToWreckage threw (S20-S1 showed this path can): the Postfix never ran, and Capturing stayed on for the whole process,
+        // so SimSpawned.Learn was skipped from then on (sweep 21, S21-L3). A void finalizer does not swallow the exception.
+        static void Finalizer() { SimItems.Capturing = false; }
         static void Postfix(RoomItemFlammableComponent __instance, St __state)
         {
             try

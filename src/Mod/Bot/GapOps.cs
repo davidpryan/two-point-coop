@@ -102,7 +102,11 @@ namespace TwoPointCoop.Mod.Bot
                 return StepResult.Pending;
             }
             int choice; if (!int.TryParse(c.Line.Arg(0), out choice)) choice = -1;
-            return StepResult.Pass("answered " + Steps.AnswerOpenMessage(choice));
+            string answered = Steps.AnswerOpenMessage(choice);
+            // null: no dialogue object behind the title; "? X": answering threw. Neither answered anything (Sweep 21 S21-T2)
+            if (answered == null) return StepResult.Fail("message '" + title + "' is shown but no open message was found to answer");
+            if (answered.StartsWith("? ", StringComparison.Ordinal)) return StepResult.Fail("answering '" + title + "' threw: " + answered.Substring(2));
+            return StepResult.Pass("answered " + answered);
         }
 
         /// <summary>break-item [ItemDefName|any] [level=100] (host): wears a machine down (RoomItem.MaintenanceLevel.SetValue with
