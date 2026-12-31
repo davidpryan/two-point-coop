@@ -8,6 +8,13 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Both games: the Windows zips have "Install Two Point Co-op", which you double-click to install or update. It finds your game through Steam and helps you get the mod loader. "Uninstall Two Point Co-op" removes the mod and keeps your saves and settings.
+- Hospital: joining is easier. The co-op window lists games on your network (`lan=0` turns this off) and the last 5 hosts you joined. Paste takes the whole line a friend sent, and the host has Copy buttons for each address.
+- Hospital: when a connection fails, the message says what is probably wrong and what to try. Joining shows progress, speed and time left. Long notices wrap instead of being cut off.
+- Hospital: see what each player is doing ("editing the GP's Office", "away"). Go to moves your camera to a player, H to the latest ping, and arrows point to players and pings out of view.
+- Hospital: the host can remove a player and allow them back. You can hide other players' cursors, and the display choices are remembered.
+- Museum: the co-op window now has what Hospital's has: password, games on your network, recent hosts, Copy and Paste, a download bar, chat, who did what, pings, other players' pointers, the Tab list, host permissions, Remove and Allow back, resync buttons and desync reports.
+- Museum: joining checks that both players have the same DLC packs.
 - Mac: the installer also sets up Two Point Museum, with a repaired build of the mod loader (BepInEx 6), which did not start or hook the game on Macs. Experimental: tested on macOS with a stand-in game, not yet with the real one. Joining is by address; Steam invites do not work in Museum on a Mac.
 - Museum: a player whose expeditions, level objectives or science materials end up different from the host's is now resynced automatically, once the difference has lasted 30 seconds. Before, nothing noticed.
 - Museum: expedition outcomes left over from an earlier level or a resync no longer carry into the next expedition to the same place.

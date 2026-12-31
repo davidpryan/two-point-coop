@@ -68,9 +68,15 @@ namespace TwoPointCoop.Core.Coop
         {
             try
             {
-                if (File.Exists(path)) { string old = File.ReadAllText(path).Trim(); if (Valid(old)) return old; }
+                // the second word ties the id to this computer and folder: a mod folder copied to a friend gets its own id
+                string place = StateHash.Hash(Environment.MachineName + "|" + Path.GetFullPath(path).ToLowerInvariant());
+                if (File.Exists(path))
+                {
+                    var old = File.ReadAllText(path).Trim().Split(' ');
+                    if (old.Length == 2 && Valid(old[0]) && old[1] == place) return old[0];
+                }
                 string id = Guid.NewGuid().ToString("N");
-                File.WriteAllText(path, id);
+                File.WriteAllText(path, id + " " + place);
                 return id;
             }
             catch (Exception) { return ""; }

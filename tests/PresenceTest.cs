@@ -148,6 +148,9 @@ static class PresenceTest
             Check(InstallId.Valid(id) && InstallId.LoadOrCreate(f) == id, "an installation keeps its id");
             File.WriteAllText(f, "junk;inst=x"); string id2 = InstallId.LoadOrCreate(f);
             Check(InstallId.Valid(id2) && id2 != id && InstallId.LoadOrCreate(f) == id2, "a damaged file is replaced");
+            string copy = Path.Combine(dir, "copied-id.txt"); File.Copy(f, copy);
+            string id3 = InstallId.LoadOrCreate(copy);
+            Check(InstallId.Valid(id3) && id3 != id2 && InstallId.LoadOrCreate(copy) == id3, "a copied mod folder gets its own id");
             Check(InstallId.LoadOrCreate(Path.Combine(dir, "no", "such", "dir")) == "", "nowhere to keep it: none");
         }
         finally { Directory.Delete(dir, true); }

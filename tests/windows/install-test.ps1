@@ -75,7 +75,7 @@ try {
     $Steam = Join-Path $T 'Steam'; $LibB = Join-Path $T 'Disk B'; $LibC = Join-Path $T 'Disk C & more!'; $Dl = Join-Path $T 'Downloads'
     [void](New-Item -ItemType Directory -Path $Dl)
     $vdf = "`"libraryfolders`"`n{`n"
-    $n = 0; foreach ($l in @($Steam, $LibB, $LibC)) { $vdf += "`t`"$n`"`n`t{`n`t`t`"path`"`t`t`"" + $l.Replace('\', '\\') + "`"`n`t`t`"apps`"`n`t`t{`n`t`t`t`"535930`"`t`t`"123456`"`n`t`t}`n`t}`n"; $n++ }
+    $n = 0; foreach ($l in @($Steam, 'Q:\Unplugged Library', $LibB, $LibC)) { $vdf += "`t`"$n`"`n`t{`n`t`t`"path`"`t`t`"" + $l.Replace('\', '\\') + "`"`n`t`t`"apps`"`n`t`t{`n`t`t`t`"535930`"`t`t`"123456`"`n`t`t}`n`t}`n"; $n++ }
     Put (P $Steam 'steamapps/libraryfolders.vdf') ($vdf + "}`n")
     [void](New-Item -ItemType Directory -Path (P $LibB 'steamapps'))
     $H = P $LibC 'steamapps/common/Two Point Hospital'; New-Hospital $H
@@ -139,6 +139,8 @@ try {
     Run $new Uninstall @('') $S; Ok 'another mod: keeps Unity Mod Manager' ($Code -eq 0 -and (Said 'other mods: OtherMod') -and -not (Has $H "$Mod/TwoPointCoop.dll") -and (Has $H 'winhttp.dll') -and (Has $H "$Umm/UnityModManager.dll"))
     Ok 'keeps settings, logs and the other mod' ((Text (P $H 'coop.cfg')) -eq 'name=Ann' -and (Has $H "$Mod/probe.log") -and (Has $H 'Mods/OtherMod/Info.json'))
     Remove-Item -Recurse -LiteralPath (P $H 'Mods/OtherMod'); Remove-Item -LiteralPath (P $H "$Mod/probe.log")
+    Run $new Install @('') $S; Put (P $H "$Mod/TwoPointCoop.dll") 'updated by hand'; $before = Snap $H
+    Run $new Uninstall @('') $S; Ok 'the mod was updated another way: removes nothing and says what to do' ($Code -eq 2 -and (Said 'updated in another way') -and (Snap $H) -eq $before)
     Run $new Install @('') $S; Put (P $H "$Umm/UnityModManager.xml") 'changed by someone'
     # From the installed copy, which removes itself while it runs.
     Run (P $H $Mod) Uninstall @('') @()

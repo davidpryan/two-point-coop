@@ -69,7 +69,8 @@ function Get-SteamFolders {
 function Get-Libraries {
     $seen = @{}; $r = @()
     foreach ($s in @(Get-SteamFolders)) {
-        if (-not $s) { continue }
+        # A Steam folder or library on a drive that is not connected now: Join-Path would throw.
+        if (-not $s -or -not (Test-Path -LiteralPath $s)) { continue }
         $list = @($s)
         foreach ($sub in @('steamapps', 'config')) {
             $vdf = Join-Path (Join-Path $s $sub) 'libraryfolders.vdf'
@@ -82,7 +83,7 @@ function Get-Libraries {
         foreach ($l in $list) {
             try { $full = Get-Full $l } catch { continue }
             $key = $full.ToLowerInvariant()
-            if (-not $seen.ContainsKey($key)) { $seen[$key] = 1; $r += $full }
+            if (-not $seen.ContainsKey($key) -and (Test-Path -LiteralPath $full)) { $seen[$key] = 1; $r += $full }
         }
     }
     return $r
@@ -307,6 +308,10 @@ function Uninstall-Mod {
     if ($remove.Count -eq 0) {
         if (-not $old) { Say 'The co-op mod is not installed in this game. Nothing was changed.'; exit 0 }
         Stop-Setup ('The co-op mod here (' + $old + ') was not put there by this installer, or its files were changed since, so nothing was removed. To remove it by hand, delete ' + (Split-Path -Parent (Under $G.InGame)) + '.')
+    }
+    # The mod itself was replaced since (by hand, or with Unity Mod Manager): removing only the rest would leave it running.
+    if ($changed -contains $G.InGame) {
+        Stop-Setup ('The co-op mod here (' + $old + ') was updated in another way after this installer put it there, so nothing was removed. Run "Install Two Point Co-op" once and then uninstall again, or delete ' + (Split-Path -Parent (Under $G.InGame)) + ' by hand.')
     }
     Say ''
     Say 'This will:'

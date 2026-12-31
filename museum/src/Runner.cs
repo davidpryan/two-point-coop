@@ -194,7 +194,7 @@ namespace TpmCoop
                 Password = _cfg.Password ?? "", Place = "museum", CategoryOf = a => OpTable.CategoryOf(a, x => HirePlace.ReservedBy(x.Get("name")) == x.Player), DescribeCategory = OpTable.DescribeCategory,
             };
             // so a host that removed this copy still knows it after a restart
-            if (!host) { try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "coop-player-id.txt")); } catch (Exception) { } }
+            if (!host && string.IsNullOrEmpty(_cfg.Autotest)) { try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "coop-player-id.txt")); } catch (Exception) { } }
             var s = new CoopSession(bridge, t, host ? CoopRole.Host : CoopRole.Client, opt, () => Now);
             PatchTrace.Rearm(host ? "hosting" : "joining");
             Session = s;
@@ -406,6 +406,19 @@ namespace TpmCoop
         {
             get
             {
+                // drawn on every GUI event: rebuilt at most 4 times a second, and at once when the session changes
+                var r = Instance; var s = Session; double now = Now;
+                string key = Ctl.Generation + "|" + (s == null ? "" : s.State.ToString()) + "|" + (r == null ? "" : r._fatal ?? r._waiting);
+                if (_phase == null || key != _phaseKey || !ReferenceEquals(s, _phaseOf) || now - _phaseAt >= 0.25 || now < _phaseAt)
+                { _phase = BuildPhase(); _phaseKey = key; _phaseOf = s; _phaseAt = now; }
+                return _phase;
+            }
+        }
+        static string _phase, _phaseKey; static object _phaseOf; static double _phaseAt;
+
+        static string BuildPhase()
+        {
+            {
                 var r = Instance;
                 if (r == null) return "Co-op is not running";
                 var s = Session;
@@ -421,8 +434,9 @@ namespace TpmCoop
                     var p2p = r._transport as P2PTransport;
                     if (p2p != null) { i.LobbyReady = p2p.LobbyReady; if (p2p.LobbyReady) i.LobbyCode = P2PTransport.LobbyCode(p2p.LobbyId); }
                     i.Playing = s.ActivePlayers.Count;
-                    foreach (var p in s.Players) if (p.Index != 0 && p.Loading) i.Loading.Add(new System.Collections.Generic.KeyValuePair<string, int>(p.Name, s.LoadPercentOf(p.Index)));
-                    i.Connecting = s.Players.Count - 1 - i.Playing - i.Loading.Count;
+                    var all = s.Players;
+                    foreach (var p in all) if (p.Index != 0 && p.Loading) i.Loading.Add(new System.Collections.Generic.KeyValuePair<string, int>(p.Name, s.LoadPercentOf(p.Index)));
+                    i.Connecting = all.Count - 1 - i.Playing - i.Loading.Count;
                     if (r._leftCount > 0) i.LastLeft = r._lastLeft ?? "";
                 }
                 else if (s != null)

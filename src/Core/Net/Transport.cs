@@ -323,7 +323,7 @@ namespace TwoPointCoop.Core.Net
             if (_disposed) return;
             bool own = tried != null && LocalAddresses.IsOwn(tried);
             _events.Enqueue(new NetEvent { Kind = NetEventKind.Note, Text = "connect to " + ConnectHelp.Join(host, port) + (tried != null ? " (" + tried + ")" : "") + " failed: " + error + (string.IsNullOrEmpty(detail) ? "" : ", " + detail) });
-            _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = ConnectHelp.Text(host, port, tried, error, own, detail), Final = error == SocketError.InvalidArgument || error == SocketError.AddressNotAvailable });
+            _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = ConnectHelp.Text(host, port, tried, error, own, detail), Final = error == SocketError.InvalidArgument   /* AddressNotAvailable can pass (a network that just came back) */ });
         }
 
         /// <summary>The socket error behind an exception; an address the system cannot even parse is InvalidArgument.</summary>

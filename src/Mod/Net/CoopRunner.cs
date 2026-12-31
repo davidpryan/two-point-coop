@@ -165,7 +165,7 @@ namespace TwoPointCoop.Mod.Net
             if (string.IsNullOrEmpty(name)) name = host ? "Host" : "Player";
             // the session prefixes its own lines with "[coop] host <name>: " / "[coop] client <name>: "
             var opt = new SessionOptions { Name = name, ModVersion = Main.ModVersion, Os = Application.platform == RuntimePlatform.OSXPlayer ? "mac" : "windows", Log = Log.Write, LoadTimeoutSeconds = Settings.LoadTimeoutSeconds, PlayerKey = key, Password = Settings.Password ?? "" };
-            if (!host) try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Log.FilePath), "player-id.txt")); } catch (Exception) { }   // so a host that removed us still knows us after a restart
+            if (!host && string.IsNullOrEmpty(Settings.AutoTest)) try { opt.InstallId = InstallId.LoadOrCreate(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Log.FilePath), "player-id.txt")); } catch (Exception) { }   // so a host that removed us still knows us after a restart
             bridge.LocalName = name;
             if (host) bridge.BeginHosting();   // a client becomes Client only when it starts loading the host's save
             // test copies only: "netsim=" in coop-test.flag puts a simulated network between the session and the transport
@@ -504,6 +504,19 @@ namespace TwoPointCoop.Mod.Net
         {
             get
             {
+                // drawn on every GUI event: rebuilt at most 4 times a second, and at once when the session changes
+                var r = Instance; var s = Session; double now = Time.realtimeSinceStartup;
+                string key = Ctl.Generation + "|" + (s == null ? "" : s.State.ToString()) + "|" + (r == null ? "" : r._fatal ?? r._waiting);
+                if (_phase == null || key != _phaseKey || !ReferenceEquals(s, _phaseOf) || now - _phaseAt >= 0.25 || now < _phaseAt)
+                { _phase = BuildPhase(); _phaseKey = key; _phaseOf = s; _phaseAt = now; }
+                return _phase;
+            }
+        }
+        static string _phase, _phaseKey; static object _phaseOf; static double _phaseAt;
+
+        static string BuildPhase()
+        {
+            {
                 var r = Instance;
                 if (r == null) return "Co-op is not running";
                 var s = Session;
@@ -519,8 +532,9 @@ namespace TwoPointCoop.Mod.Net
                     var p2p = r._transport as P2PTransport;
                     if (p2p != null) { i.LobbyReady = p2p.LobbyReady; if (p2p.LobbyReady) i.LobbyCode = P2PTransport.LobbyCode(p2p.LobbyId); }
                     i.Playing = s.ActivePlayers.Count;
-                    foreach (var p in s.Players) if (p.Index != 0 && p.Loading) i.Loading.Add(new System.Collections.Generic.KeyValuePair<string, int>(p.Name, s.LoadPercentOf(p.Index)));
-                    i.Connecting = s.Players.Count - 1 - i.Playing - i.Loading.Count;
+                    var all = s.Players;
+                    foreach (var p in all) if (p.Index != 0 && p.Loading) i.Loading.Add(new System.Collections.Generic.KeyValuePair<string, int>(p.Name, s.LoadPercentOf(p.Index)));
+                    i.Connecting = all.Count - 1 - i.Playing - i.Loading.Count;
                     if (r._leftCount > 0) i.LastLeft = r._lastLeft ?? "";
                 }
                 else if (s != null)
