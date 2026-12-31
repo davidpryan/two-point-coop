@@ -257,6 +257,26 @@ namespace TpmCoop.Testing
                             return n.ToString(Inv);
                         });
                         Key(d, "ev.adoptads", () => { var ad = AnimalAdoptionManager.Instance; return ad == null ? null : ad.AdvertCount.ToString(Inv); });
+                        // batch 33b (drift nobody saw): staff zone assignment (AssignStaffJob; zone ids are made on each copy
+                        // by zone painting, so not a session key), storage (inv.sell, inventory placement, expedition rewards;
+                        // TotalItems counts the player's career perks too, so not a session key) and guests (host-owned
+                        // puppets on clients: arrivals and departures lag)
+                        Key(d, "staff.zone", () =>
+                        {
+                            var sm = StaffManager.Instance;
+                            if (sm == null || sm.Staff == null) return null;
+                            var parts = new List<string>();
+                            foreach (var st in sm.Staff) if (st != null) parts.Add(GameIds.HostId(st).ToString(Inv) + ":" + st.ZoneID.ToString(Inv));
+                            parts.Sort(StringComparer.Ordinal);
+                            return parts.Count == 0 ? "-" : string.Join(",", parts.ToArray());
+                        });
+                        Key(d, "inv", () =>
+                        {
+                            var iv = Inventory.Instance;
+                            if (iv == null) return null;
+                            return iv.TotalItems.ToString(Inv) + "/" + (iv.ReturnedEntities == null ? 0 : iv.ReturnedEntities.Count).ToString(Inv);
+                        });
+                        Key(d, "n.guests", () => { var cm = CharacterManager.Instance; return cm == null || cm.GuestInstances == null ? null : cm.GuestInstances.Count.ToString(Inv); });
                         var nw = PlacedItem(true);
                         if (nw != null)
                         {

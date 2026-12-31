@@ -81,3 +81,36 @@ checked indirectly by `expect-no-resync` and the digest counts during long runs 
 
 Player experience not checked: what the client sees during a long join (progress text), version mismatch on join,
 a client joining a museum much larger than the sandbox, save and load while a client is connected, two clients.
+
+## Drift detection
+
+Which digest key would catch a lasting difference between copies (batch 33b). S = session digest (`DigestCounts`, `MuseumBridge.Digest`; mismatch -> resync), slow = session `slow.*` (counts after 30 s), B = bot only (`Testing/Steps.cs`, `GapSteps.cs`), none = blind.
+
+| System | Key(s) | Notes |
+|---|---|---|
+| Rooms | S `n.rooms`; B `rooms.open`, `plots.*` | open/closed state bot only |
+| Items | S `n.items`; B `items.kinds`, `newest.*`, `n.creatures` | creatures and litter are simulation, left out of `n.items` |
+| Item upgrades | slow `slow.upgrades`; B `n.upgrading` | level histogram, not per id |
+| Item condition, exhibit buzz | none | AttrSync-mirrored simulation |
+| Staff count | S `n.staff` | hires in flight counted |
+| Staff levels, training | slow `slow.staff.lv`; B `staff.lv`, `n.training` | |
+| Staff jobs, zones | slow `slow.staff.ex`; B `staff.zone`, `zones` | zone ids made per copy |
+| Salaries | B `sum.salary`, `staff.sal` | |
+| Applicants | B `n.applicants`, `applicants` | host `pools` hash in HostState |
+| Guests | B `n.guests` | host-owned puppets; positions never compared |
+| Storage | B `inv` | TotalItems includes career perks |
+| Research | S `n.research` (active) | completed projects are per career |
+| Science materials | slow `slow.sci` | |
+| Expeditions | S `n.exped`; slow `slow.exped`; B `exped` | |
+| Objectives | slow `slow.objectives` | counts only |
+| Loans | S `n.loans` | |
+| Money, speed, pause | B `balance`, `speed`, `paused` | host-mirrored, never session |
+| Ticket price | S `ticket` | |
+| Shop/cafe prices, cafe menus | none | GlobalPrices changes on month start and rating |
+| Decor (tiles, wallpaper, tint) | none | |
+| Rides, tracks | B `track.h`, `queues` | |
+| Raids, thieves | B `stolen` | |
+| Events, sponsors, campaigns | B `ev.*`, `n.campaigns` | |
+| Awards | B `awards` | |
+| Calendar | B `cal.month` | |
+| Unlocks | none | each player's career |

@@ -240,6 +240,10 @@ namespace TpmCoop
         static readonly Dictionary<long, float> _selling = new Dictionary<long, float>();
 
         /// <summary>A pending sale older than 2 s is stale (its deferred work was dropped by a level exit): ids repeat across levels.</summary>
+        /// <summary>Batch 33a: level load. A sale whose deferred SellNow was dropped by the level exit left its mark for good (AreaUsable
+        /// walks every mark on each placement).</summary>
+        internal static void ResetLevel() { _selling.Clear(); }
+
         static bool Selling(long id) { float t; return _selling.TryGetValue(id, out t) && Sys.Now - t < 2f; }
 
         /// <summary>Batch 30a, host: false (with a reason) when items must not go into this floor area any more: it is destroyed, or
