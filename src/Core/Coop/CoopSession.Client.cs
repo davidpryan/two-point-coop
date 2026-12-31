@@ -218,7 +218,24 @@ namespace TwoPointCoop.Core.Coop
             }
             _saveIn = true;
             long gen = _loadGen;
-            _bridge.LoadSnapshot(bytes, ok =>
+            bool answered = false;
+            var done = LoadDone(gen);
+            try { _bridge.LoadSnapshot(bytes, ok => { answered = true; done(ok); }); }
+            catch (Exception ex)
+            {
+                if (answered) throw;   // the load was answered; what threw after it is not a load failure
+                // the game threw on the save (a broken one from a buggy host): it would wait in Loading until the host's load limit
+                // dropped it; ends as a failed load does (S21-F5)
+                Say("loading the host's save threw: " + ex.GetType().Name + ": " + ex.Message);
+                if (gen != _loadGen || State == ClientState.Closed) return;
+                Send(_hostConn, new Message { Type = MsgType.Bye, Text = "load failed" });
+                CloseClient("could not load the host's save: the game threw " + ex.GetType().Name);
+            }
+        }
+
+        Action<bool> LoadDone(long gen)
+        {
+            return ok =>
             {
                 if (_disposed || gen != _loadGen) return;
                 // the link died (or the host refused us) while the game was loading: the session is over, it must not come back to life
@@ -238,7 +255,7 @@ namespace TwoPointCoop.Core.Coop
                 DrainOrdered();
                 if (_joinFlag) { _joinFlag = false; var j = Joined; if (j != null) j(); }
                 if (_resyncAfterLoad && State == ClientState.Active) { _resyncAfterLoad = false; Say("sending the resync asked for during the load"); Send(_hostConn, new Message { Type = MsgType.Resync }); }
-            });
+            };
         }
 
         // ---- actions

@@ -30,6 +30,8 @@ namespace TwoPointCoop.Core.Coop
             // Inflate: the joiner said it can unpack a deflated save (Hello join facts "z=1"). SentPacked: the save on its way is deflated.
             // NoPack: a deflated save came back broken once, so this peer gets whole saves from now on (no resync loop).
             public bool Inflate, SentPacked, NoPack;
+            // BrokenSaves: saves in a row it said came broken (a Resync while loading); over MaxBrokenSaves it is dropped (S21-F3)
+            public int BrokenSaves;
             // SaveWait: host clock since this peer waits for a save of the host's new level that the game could not give at once
             // (-1: not waiting); it is neither Active nor Loading meanwhile and still sees the host as away. SaveRetryAt: next ask.
             public double SaveWait = -1, SaveRetryAt;
@@ -50,6 +52,10 @@ namespace TwoPointCoop.Core.Coop
         bool _pausedByJoin;
         readonly Dictionary<string, double> _droppedAt = new Dictionary<string, double>(StringComparer.Ordinal);   // player key -> when its slot's player left
         const int AnswerCache = 2048;
+        /// <summary>Saves in a row a loading player may report broken (each is sent again at once, outside the resync limit): a real
+        /// player needs one (a deflated save it could not unpack, then a whole one). More is a broken or hostile client making the host
+        /// save its game over and over (Sweep 21 S21-F3).</summary>
+        const int MaxBrokenSaves = 3;
         /// <summary>Steady-state traffic (host state, player list, digests, entity frames) is not sent to a client whose link has this much waiting: the next one supersedes it.</summary>
         const long CongestedBytes = 128 * 1024;
 
@@ -219,7 +225,7 @@ namespace TwoPointCoop.Core.Coop
         void DropPeer(Peer p, string why, bool disconnect)
         {
             if (p.Dropped) return;
-            p.Dropped = true; p.Active = false; p.Loading = false; p.Save = null;
+            p.Dropped = true; p.Active = false; p.Loading = false; p.Save = null; p.Answers.Clear(); p.AnswerOrder.Clear();
             _droppedAt[p.Key] = _now;
             _byConn.Remove(p.Conn);
             _snap.Drop(p.Conn);
@@ -264,7 +270,7 @@ namespace TwoPointCoop.Core.Coop
             p.LastHeard = _now;
             switch (m.Type)
             {
-                case MsgType.Bye: DropPeer(p, string.IsNullOrEmpty(m.Text) ? "left" : m.Text, true); break;
+                case MsgType.Bye: { string why = PlayerNames.Clean(m.Text, 120); DropPeer(p, why.Length == 0 ? "left" : why, true); break; }   // its text goes into the log: one line, bounded (S21-F2)
                 case MsgType.Resync:
                     if (m.Text == ManualResyncText) HostManualResync(p);
                     else if (p.Active && !_levelAway)
@@ -277,6 +283,7 @@ namespace TwoPointCoop.Core.Coop
                     else if (p.Loading && LoadDrained(p))
                     {
                         // it got a broken save: send it again (whole, when the broken one was deflated)
+                        if (++p.BrokenSaves > MaxBrokenSaves) { DropPeer(p, "it reported " + p.BrokenSaves + " broken saves in a row (a broken or modded client?)", true); break; }
                         if (p.SentPacked && !p.NoPack) { p.NoPack = true; Say(p.Name + " could not use the deflated save: it gets whole saves from now on"); }
                         StartLoad(p, false, true);
                     }
@@ -552,7 +559,7 @@ namespace TwoPointCoop.Core.Coop
                 if (!StartLoad(p, false, true, true)) WaitForSave(p);
                 return;
             }
-            p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0; p.InStepAt = _now;
+            p.Loading = false; p.Active = true; p.Save = null; p.Mismatch = 0; p.InStepAt = _now; p.BrokenSaves = 0;
             Say("player " + p.Index + " (" + p.Name + ") loaded and in step");
             _snap.ForceKey(p.Conn);
             SendHostState(p);
@@ -681,9 +688,21 @@ namespace TwoPointCoop.Core.Coop
             return p == null ? null : new[] { p.CurX, p.CurY, p.CurZ };
         }
 
+        /// <summary>A player who left stays in _peers (its name for the feed, its slot); one who joined after it under the same index makes it
+        /// useless. Without this, players coming and going under new names grew the list (and their answer caches) without end (S21-F4).</summary>
+        void PruneDropped()
+        {
+            if (_peers.Count <= _o.MaxPlayers * 2) return;
+            var keep = new HashSet<Peer>();
+            for (int i = _peers.Count - 1; i >= 0; i--) { var p = _peers[i]; if (!p.Dropped || !keep.Any(k => k.Index == p.Index)) keep.Add(p); }
+            _peers.RemoveAll(p => !keep.Contains(p));
+            foreach (var k in _droppedAt.Keys.Where(k => !_slotOf.ContainsKey(k)).ToList()) _droppedAt.Remove(k);
+        }
+
         void HostTick()
         {
             DoorTick();
+            PruneDropped();
             // the shared snapshot is only for joiners of the same frame; a late-game save is tens of MB, not kept after
             if (_snapBytes != null && _snapAt != _now) { _snapBytes = null; _snapPacked = null; _snapPackTried = false; }
             for (int i = _closeAt.Count - 1; i >= 0; i--)

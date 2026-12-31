@@ -21,5 +21,9 @@ messages with hostile values, message types a client never sends with huge sizes
 attacker reconnecting whenever it is closed. Checks: the host's frame never throws, its memory grows by under 64 MB,
 the honest player keeps playing and is answered, copies agree.
 
+Suite `WireFuzz` (`tests/WireFuzzTest.cs`, Sweep 21) fuzzes the decoders on their own (mutated real traffic, length and varint
+bombs, garbage Wire fields, zip bombs), a welcomed hostile player (broken blobs, replays, resync loops, huge texts), join churn and
+a client fed broken host messages. A loading player may report at most 3 broken saves in a row before it is dropped.
+
 Not covered: encryption of the game traffic (TCP is plain; use a VPN such as Tailscale, or Steam, if that matters),
 denial of service by raw bandwidth (an ISP-level problem), a malicious host.
