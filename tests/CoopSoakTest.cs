@@ -25,7 +25,7 @@ static class CoopSoakTest
         var sw = Stopwatch.StartNew();
         try
         {
-            HostStateWaitsForStream(); HostStateBehindStreamDropped(); ReplayFailureAsksResync(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin(); HostStopsDuringJoin(); DropsSayWhy();
+            HostStateWaitsForStream(); HostStateBehindStreamDropped(); ReplayFailureAsksResync(); StaleHostStateIgnored(); LoadFinishedAfterLinkLost(); NamesakesBothPlay(); NamesakeReconnects(); RejectRetryOnWire(); OneSavePerFrame(); PauseDuringJoin(); HostStopsDuringJoin(); JoinPauseGrace(); DropsSayWhy();
             int only;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_SOAK_ONLY"), out only)) { verbose = true; Soak(only); }
             else
@@ -508,6 +508,40 @@ static class CoopSoakTest
         w2.Host.Session.RequestPause(false); w2.Run(1); w2.Host.Session.RequestPause(true); w2.Run(1);
         w2.Host.Session.Dispose();
         Check(w2.Host.Game.Paused, "a pause a player set during the join is not undone when hosting stops");
+    }
+
+    /// <summary>Batch 37b: with JoinPauseGraceSeconds, a loading player's lost link keeps the join pause a while; the same player's new
+    /// join takes it over; nobody coming back resumes after the grace; a player who leaves on purpose ends it at once. 0 = as before.</summary>
+    static void JoinPauseGrace()
+    {
+        var w = new SimWorld("good-wifi", 4014, 0, o => o.JoinPauseGraceSeconds = 10);
+        w.Host.Game.SpawnPatients = false;
+        var a = w.AddClient("A", "ka", g => g.DeferLoads = true);
+        w.RunUntil(() => a.Game.PendingLoad != null, 30);
+        Check(w.Host.Game.Paused, "grace: a join pauses the host");
+        w.Hub.Drop(a.End); w.Run(3);
+        Check(w.Host.Game.Paused, "grace: the joiner's link drops mid-load, the host stays paused (" + string.Join(",", w.Host.Game.PauseLog.ToArray()) + ")");
+        var again = w.AddClient("A", "ka", g => g.DeferLoads = true);
+        w.RunUntil(() => again.Game.PendingLoad != null, 30);
+        w.Run(12);   // past the first grace: the new join holds the pause now
+        Check(w.Host.Game.Paused, "grace: the returning player's join holds the pause past the grace");
+        again.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(again), 30); w.Run(1);
+        Check(!w.Host.Game.Paused, "grace: and its finished load resumes the game");
+        // nobody comes back: resumed after the grace
+        var b = w.AddClient("B", "kb", g => g.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null, 30);
+        w.Hub.Drop(b.End); w.Run(5);
+        Check(w.Host.Game.Paused, "grace: still paused 5 s after the drop");
+        w.Run(7);
+        Check(!w.Host.Game.Paused, "grace: resumed when the player did not come back in 10 s");
+        // off by default: the drop resumes at once
+        var w2 = new SimWorld("good-wifi", 4015);
+        w2.Host.Game.SpawnPatients = false;
+        var c = w2.AddClient("C", "kc", g => g.DeferLoads = true);
+        w2.RunUntil(() => c.Game.PendingLoad != null, 30);
+        w2.Hub.Drop(c.End); w2.Run(3);
+        Check(!w2.Host.Game.Paused, "grace off (default): a dropped joiner resumes the game at once");
     }
 
     /// <summary>S27-J4: a player the host drops on its own is told why; a reason trying again can't fix stops the client at once.</summary>

@@ -104,10 +104,12 @@ namespace TpmCoop
     [HarmonyPatch(typeof(EndOfYearAwards), nameof(EndOfYearAwards.OnYearEnd))]
     static class Awards_YearEnd
     {
-        static bool Prefix(out HostOnly.St __state)
+        static bool Prefix(EndOfYearAwards __instance, out HostOnly.St __state)
         {
             bool run = HostOnly.Pre(out __state);
             if (run && !DecisionHub.ClientLive) Awards._given = false;   // host (or solo): a new year-end, rewards not given yet
+            // batch 37a: the GiveRewards postfix sends awards.reward only when the native flag was clear; a new year-end clears it
+            if (run && DecisionHub.HostLive) { try { __instance._rewardsGiven = false; } catch (Exception) { } }
             if (run && HostOnly.Replaying) Awards._given = false;        // client: the host's year-end replayed
             return run;
         }
@@ -144,6 +146,7 @@ namespace TpmCoop
         static bool Prefix(EndOfYearAwards __instance, out HostOnly.St __state)
         {
             __state = default(HostOnly.St);
+            _ran = false;
             if (Awards._given) return false;   // this year-end's rewards are already on this copy
             if (DecisionHub.ClientLive && !HostOnly.Replaying)
             {
@@ -151,14 +154,24 @@ namespace TpmCoop
                 if (!MuseumBridge.Applying && BuildNet.Request(BuildNet.Op("awards.claim"))) CoopPlugin.Say("[coop] awards rewards asked from the host");
                 return false;
             }
-            return HostOnly.Pre(out __state);
+            if (!HostOnly.Pre(out __state)) return false;
+            // Batch 37a: _given is reset by a level load, the native flag comes from the save. A close or awards.claim after a
+            // load (the message still in the inbox) ran the native no-op here but emitted awards.reward, and every client
+            // (which clears its native flag for the replay) gave the trophies a second time.
+            _nativeBefore = false;
+            try { _nativeBefore = __instance._rewardsGiven; } catch (Exception) { }
+            _ran = true;
+            return true;
         }
+        static bool _ran, _nativeBefore;
         static void Postfix(EndOfYearAwards __instance, HostOnly.St __state)
         {
-            if (DecisionHub.ClientLive && !HostOnly.Replaying) return;   // skipped above
+            if (!_ran) return;   // skipped above (already given, a client's own close, or HostOnly refused): nothing was given
+            _ran = false;
             Awards._given = true;
             try { __instance._rewardsGiven = true; } catch (Exception) { }
             if (!__state.Emit) return;
+            if (_nativeBefore) { CoopPlugin.Say("[coop] awards rewards were already given in this save: not sent again"); return; }
             try
             {
                 var w = new Sys.W();

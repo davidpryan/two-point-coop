@@ -73,6 +73,10 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Host: the room (NetId) a player edits by the game side's edit locks, 0 = none; shown to everyone (PlayerInfo.EditRoom). Null: the game has no such locks, each player says it themselves.</summary>
         public Func<int, long> EditRoomOf;
         public bool PauseDuringJoin = true;
+        /// <summary>Host: when a player whose join holds the game paused loses the link (or is dropped with a "try again"), the join pause
+        /// stays up to this many seconds for them to come back; the returning player's new join takes it over. 0 (the default) resumes at
+        /// once, as before. A player who left on purpose (Bye) or was removed by the host never holds it.</summary>
+        public double JoinPauseGraceSeconds = 0;
         /// <summary>Host: send the join snapshot deflated when it gets much smaller (protocol 2 peers only; always, there is no other kind).</summary>
         public bool PackSave = true;
         public int ChunkBytes = Protocol_ChunkBytes;

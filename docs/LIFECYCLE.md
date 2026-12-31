@@ -23,7 +23,7 @@ complete -> next level) or `App.QuitToMenuCoroutine`, so each shows as *left* th
   its own actions, ignores stale stream, and shows the banner "The host is changing level. Paused until it is back." with a **Return to the main
   menu** button. A client that never hears again is not timed out (the transport does that).
 * **Ready, a new level**: one new epoch for everybody, then every active client gets a snapshot (`StartLoad(levelChange)`): the host pauses (like a
-  join, `PauseDuringJoin`) until all are in step; each client reloads through the **join flow** (JoinFlow.cs), which already handles being in the host's
+  join, `PauseDuringJoin`; a loading player whose link drops keeps the pause up to `JoinPauseGraceSeconds`, default 0, Museum 20) until all are in step; each client reloads through the **join flow** (JoinFlow.cs), which already handles being in the host's
   level, on the map, in the other game mode or at the main menu. A client still loading the old level when this happens gets the new one as soon as
   it reports ready (`Peer.LevelGen`). `join.info lvl=1` makes the client toast "The host is in a new hospital: loading it...".
   If the game cannot give the save at once (`SaveSnapshot` returns null; Two Point Museum saves asynchronously), the client

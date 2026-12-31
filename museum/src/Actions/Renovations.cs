@@ -172,7 +172,8 @@ namespace TpmCoop
             string other = Overlap(fa, p);
             if (other != null) { refuse = "the room would overlap " + other; return false; }
             var news = ParseNew(a.Get("rnew"));
-            long cost = BuildNet.I(a.Get("tilecost"));
+            long tileCost = Math.Max(0, TileCost.Bounded(fa, p, BuildNet.I(a.Get("tilecost"))));   // batch 37b: clamped to the game's tile prices
+            long cost = tileCost;
             foreach (var n in news) { var d = BuildNet.Def<GameItemDefinition>(n.Def); if (d != null) cost += d.Cost; }
             if (!Funds.Check(cost, "the renovation", out refuse)) return false;
 
@@ -193,7 +194,7 @@ namespace TpmCoop
                 try { it.WorldPosition = kv.Value; it.SyncItemGameObjectWithPosition(); }
                 catch (Exception ex) { CoopPlugin.Error("renovation: keep item " + kv.Key, ex); }
             }
-            BuildNet.Charge(BuildNet.I(a.Get("tilecost")), FinanceManager.BudgetType.Building);
+            BuildNet.Charge(tileCost, FinanceManager.BudgetType.Building);
             foreach (var n in news)
             {
                 var def = BuildNet.Def<GameItemDefinition>(n.Def);

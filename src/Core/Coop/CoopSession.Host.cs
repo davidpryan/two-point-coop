@@ -12,6 +12,7 @@ namespace TwoPointCoop.Core.Coop
             public int Conn, Index;
             public string Name = "", Key = "", Run = "", Verified = "", Claimed = "", Install = "";   // Verified: the account the network vouches for (Steam); Claimed: the key its Hello sent
             public bool Loading, Active, Dropped, PausedJoin;
+            public double GraceUntil = -1;   // a dropped peer's join pause held until then (SessionOptions.JoinPauseGraceSeconds)
             public double LoadStart, LastLoad = -1000;
             public double LastHeard;   // host clock when anything last came from this peer (SilenceSeconds)
             // The load limit counts from the end of the save transfer: over a slow internet upload the transfer alone can take
@@ -245,7 +246,7 @@ namespace TwoPointCoop.Core.Coop
         {
             _waiting.Remove(conn);
             Peer p;
-            if (_byConn.TryGetValue(conn, out p)) DropPeer(p, "connection lost", false);
+            if (_byConn.TryGetValue(conn, out p)) DropPeer(p, "connection lost", false, true);
         }
 
         void HostBye()
@@ -254,7 +255,7 @@ namespace TwoPointCoop.Core.Coop
                 Send(p.Conn, new Message { Type = MsgType.Bye, Text = "the host left" });
         }
 
-        void DropPeer(Peer p, string why, bool disconnect)
+        void DropPeer(Peer p, string why, bool disconnect, bool grace = false)
         {
             if (p.Dropped) return;
             p.Dropped = true; p.Active = false; p.Loading = false; p.Save = null; p.Answers.Clear(); p.AnswerOrder.Clear();
@@ -263,7 +264,12 @@ namespace TwoPointCoop.Core.Coop
             _snap.Drop(p.Conn);
             if (disconnect) { try { _t.Disconnect(p.Conn); } catch (Exception) { } }
             Say("player " + p.Index + " (" + p.Name + ") left: " + why);
-            JoinPauseEnd(p);
+            if (grace && p.PausedJoin && _pausedByJoin && _o.JoinPauseGraceSeconds > 0)
+            {
+                p.GraceUntil = _now + _o.JoinPauseGraceSeconds;
+                Say("keeping the join pause up to " + _o.JoinPauseGraceSeconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s for " + p.Name + " to come back");
+            }
+            else JoinPauseEnd(p);
             var h = PlayerLeft; if (h != null) h(p.Index, p.Name);
             BroadcastPlayers();
         }
@@ -278,7 +284,7 @@ namespace TwoPointCoop.Core.Coop
             int conn = p.Conn;
             Send(conn, new Message { Type = MsgType.Reject, Text = tell, Retry = retry });
             _closeAt.Add(new KeyValuePair<int, double>(conn, _now + 0.5));   // time for the message to leave; nothing more is read from it
-            DropPeer(p, why, false);
+            DropPeer(p, why, false, retry);
         }
 
         /// <summary>retry: only for now (the host is not in its level, or could not save): the client closes as after a lost link, so its
@@ -424,7 +430,7 @@ namespace TwoPointCoop.Core.Coop
                 key = name + "#" + run;
                 old = _peers.FirstOrDefault(x => x.Key == key && !x.Dropped);
             }
-            if (old != null) { Say(name + " came back before the old connection was noticed lost; replacing it"); DropPeer(old, "replaced by a new connection", true); }
+            if (old != null) { Say(name + " came back before the old connection was noticed lost; replacing it"); DropPeer(old, "replaced by a new connection", true, true); }
             int index;
             if (!_slotOf.TryGetValue(key, out index))
             {
@@ -646,6 +652,8 @@ namespace TwoPointCoop.Core.Coop
             // (PlayerPaused), so this join pauses again even while the earlier joiner still loads (S25-P2)
             p.PausedJoin = true;
             if (!_pausedByJoin) PauseForJoin();
+            // the same player coming back within the grace: this join holds the pause now
+            foreach (var old in _peers.Where(x => x != p && x.Dropped && x.PausedJoin && x.Key == p.Key).ToList()) { old.GraceUntil = -1; JoinPauseEnd(old); }
         }
 
         void PauseForJoin()
@@ -658,7 +666,7 @@ namespace TwoPointCoop.Core.Coop
         void JoinPauseEnd(Peer p)
         {
             if (!p.PausedJoin) return;
-            p.PausedJoin = false;
+            p.PausedJoin = false; p.GraceUntil = -1;
             if (_pausedByJoin && !_peers.Any(x => x.PausedJoin)) { _pausedByJoin = false; SetPauseInternal(false); }
         }
 
@@ -767,7 +775,7 @@ namespace TwoPointCoop.Core.Coop
         {
             if (_peers.Count <= _o.MaxPlayers * 2) return;
             var keep = new HashSet<Peer>();
-            for (int i = _peers.Count - 1; i >= 0; i--) { var p = _peers[i]; if (!p.Dropped || !keep.Any(k => k.Index == p.Index)) keep.Add(p); }
+            for (int i = _peers.Count - 1; i >= 0; i--) { var p = _peers[i]; if (!p.Dropped || p.PausedJoin || !keep.Any(k => k.Index == p.Index)) keep.Add(p); }
             _peers.RemoveAll(p => !keep.Contains(p));
             foreach (var k in _droppedAt.Keys.Where(k => !_slotOf.ContainsKey(k)).ToList()) _droppedAt.Remove(k);
         }
@@ -775,6 +783,11 @@ namespace TwoPointCoop.Core.Coop
         void HostTick()
         {
             DoorTick();
+            foreach (var p in _peers.Where(x => x.Dropped && x.PausedJoin && x.GraceUntil >= 0 && _now >= x.GraceUntil).ToList())
+            {
+                Say(p.Name + " did not come back in " + _o.JoinPauseGraceSeconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s: ending the join pause");
+                JoinPauseEnd(p);
+            }
             PruneDropped();
             // the shared snapshot is only for joiners of the same frame; a late-game save is tens of MB, not kept after
             if (_snapBytes != null && _snapAt != _now) { _snapBytes = null; _snapPacked = null; _snapPackTried = false; }
@@ -794,7 +807,7 @@ namespace TwoPointCoop.Core.Coop
                     // level's load holds everyone paused for it, Sweep 20 R3)
                     if (!p.Active) { p.LastHeard = _now; continue; }
                     if (_now - p.LastHeard > _o.SilenceSeconds)
-                        DropPeer(p, "nothing heard from it for " + (int)(_now - p.LastHeard) + " s (the connection died)", true);
+                        DropPeer(p, "nothing heard from it for " + (int)(_now - p.LastHeard) + " s (the connection died)", true, true);
                 }
 
             foreach (var p in _peers.Where(x => x.Loading && !x.Dropped).ToList())
