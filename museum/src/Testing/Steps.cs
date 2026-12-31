@@ -1251,6 +1251,14 @@ namespace TpmCoop.Testing
                 string why;
                 if (!CopySpot(c, dx, dz, out room, out fa, out plan, out why)) return StepResult.Fail("room-plan copy: " + why);
             }
+            else if (mode == "move")
+            {
+                // run BH: a fixed dx/dz move put area 15308 on top of the client's own copy and touching its source; the host
+                // applied it unchecked and the client died 0.3 s later. The host now refuses an overlapping move (PR 382), so the
+                // step picks the free spot nearest dx/dz the same way the copy does, with the moving room's own tiles left free.
+                string why;
+                if (!CopySpot(c, dx, dz, out room, out fa, out plan, out why, true)) return StepResult.Fail("room-plan move: " + why);
+            }
             else
             {
                 string srcId = Resolve(c.Line.Opt("src", "$room"));
@@ -1313,11 +1321,11 @@ namespace TpmCoop.Testing
         /// tile meets a sibling area under the same parent (Renovations.Overlap, what the host refuses on) and, in the first
         /// pass, every tile lies on the parent's tiles (the bot's edge guess, as room-plan grow uses). Deterministic, so the
         /// host and the client pick the same spot from the same state (conflicts: the host refuses the later of the two).</summary>
-        static bool CopySpot(StepCtx c, float dx, float dz, out RoomInstance room, out FloorAreaInstance fa, out RoomPlan plan, out string why)
+        static bool CopySpot(StepCtx c, float dx, float dz, out RoomInstance room, out FloorAreaInstance fa, out RoomPlan plan, out string why, bool move = false)
         {
             room = null; fa = null; plan = null; why = "no rooms";
             List<RoomInstance> srcs;
-            string src = c.Line.Opt("src", "");
+            string src = c.Line.Opt("src", move ? "$room" : "");
             if (src != "")
             {
                 string id = Resolve(src);
@@ -1354,6 +1362,7 @@ namespace TpmCoop.Testing
                 foreach (var sib in GameIds.All<FloorAreaInstance>())
                 {
                     if (sib == null || sib.ParentFloorArea == null || sib.ParentFloorArea.Pointer != parent.Pointer) continue;
+                    if (move && sib.Pointer == f.Pointer) continue;   // a move leaves its own tiles
                     var st = sib.TilesSelf; var an = sib.LocalAnchorGrid;
                     if (st == null) continue;
                     for (int y = 0; y < st.Height; y++) for (int x = 0; x < st.Width; x++) if (st[x, y]) occ.Add(Key(an.X + x, an.Y + y));
@@ -1389,19 +1398,19 @@ namespace TpmCoop.Testing
                     if (!found) continue;
                     var anc = p.Anchor; anc.X = a0x + bx; anc.Y = a0y + by; p.Anchor = anc;
                     p.Lp = new unitycore::UnityEngine.Vector3(p.Lp.x + bx * tile, p.Lp.y, p.Lp.z + by * tile);
-                    string hit = Renovations.Overlap(parent, null, p, false);
+                    string hit = Renovations.Overlap(parent, move ? f : null, p, false);
                     if (hit != null) { notes.Add(GameIds.HostId(r) + ": the host check still sees " + hit); break; }
                     room = r; fa = f; plan = p;
                     c.State["spot"] = "room " + GameIds.HostId(r) + " (" + tiles.Width + "x" + tiles.Height + " tiles, area " + GameIds.HostId(f) + ") moved "
                         + bx + "," + by + " tiles (asked " + wantX + "," + wantY + ")" + (edges ? "" : ", edge check off");
-                    Bot.Out("room-plan copy: " + c.State["spot"]);
+                    Bot.Out("room-plan " + (move ? "move" : "copy") + ": " + c.State["spot"]);
                     return true;
                 }
                 if (notes.Count == 0 || !notes[notes.Count - 1].StartsWith(GameIds.HostId(r) + ":", StringComparison.Ordinal))
                     notes.Add(GameIds.HostId(r) + ": no free spot within " + span + " tiles");
                 if (src != "" || notes.Count >= 6) break;
             }
-            why = "no room has a free spot for a copy [" + string.Join("; ", notes.ToArray()) + "]";
+            why = "no room has a free spot for a " + (move ? "move" : "copy") + " [" + string.Join("; ", notes.ToArray()) + "]";
             return false;
         }
 
