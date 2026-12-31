@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: cancelling a room's blueprint edit no longer reopens a room the players had closed on the editor's copy only (the game reopens it on cancel; the other copies kept it closed). Rooms' open/closed state (`slow.roomopen`) and "who can use" settings (`world.roomsettings`) are now compared between copies, so a difference is resynced instead of lasting unseen.
+- Hospital: the treatment catch-up for joined players now uses the host's result also when the player's treatment had restarted (for example after the
+  doctor was interrupted), instead of the player's copy rolling its own result and correcting it afterwards.
+
 ## Hospital 0.14.72
 
 - Hospital: when the host's doctor finishes a treatment before a joined player's copy does, the player's copy now finishes it

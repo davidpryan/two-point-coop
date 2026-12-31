@@ -66,6 +66,10 @@ static class DigestLinesTest
         Check(DigestLines.Item("Bench", 3.5f, 4.0001f, -90f) == DigestLines.Item("Bench", 3.50001f, 3.9999f, 270f), "an item replayed with float noise has the same line");
         Check(DigestLines.Item("Bench", 3.5f, 4f, 0f) != DigestLines.Item("Bench", 4f, 4f, 0f), "half a tile apart is different");
         Check(DigestLines.Flags(new[] { true, false, true }) == "101", "flags");
+        Check(DigestLines.Groups(new List<bool[]> { new[] { true, false }, new[] { true } }) == "10|1" && DigestLines.Groups(new List<bool[]>()) == "" && DigestLines.Groups(null) == "", "who-can-use groups");
+        Check(DigestLines.Groups(new List<bool[]> { new[] { true }, new[] { false, true } }) != DigestLines.Groups(new List<bool[]> { new[] { true, false }, new[] { true } }), "who-can-use group boundaries count");
+        Check(DigestLines.ReportedOpen(false, true, true) && !DigestLines.ReportedOpen(true, true, false) && DigestLines.ReportedOpen(true, false, false) && !DigestLines.ReportedOpen(false, false, true), "a room in local blueprint edit reports its open state from before the edit");
+        Check(DigestLines.CloseAfterEditCancel(false, true) && !DigestLines.CloseAfterEditCancel(true, true) && !DigestLines.CloseAfterEditCancel(false, false), "a cancelled edit closes again only a room that was closed before it");
 
         // loose binding
         var ids = new NetIds<Obj>();

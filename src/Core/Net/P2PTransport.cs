@@ -504,7 +504,7 @@ namespace TwoPointCoop.Core.Net
             }
 
             peer.LastHeard = now;
-            uint seq = BitConverter.ToUInt32(packet, 5);
+            uint seq = (uint)(packet[5] | packet[6] << 8 | packet[7] << 16 | packet[8] << 24);   // as Hand writes it (S36-R2)
             if (seq != peer.RecvSeq)
             {
                 Break(peer, "packet " + seq + " came when " + peer.RecvSeq + " was due (Steam lost a session and what it held)");
@@ -588,7 +588,8 @@ namespace TwoPointCoop.Core.Net
         /// </summary>
         bool Hand(Peer p, byte[] packet)
         {
-            Buffer.BlockCopy(BitConverter.GetBytes(p.SendSeq), 0, packet, 5, 4);
+            uint seq = p.SendSeq;   // little-endian, as BitConverter.ToUInt32 reads it on the x86/ARM players; no 4-byte array per packet (S36-R2)
+            packet[5] = (byte)seq; packet[6] = (byte)(seq >> 8); packet[7] = (byte)(seq >> 16); packet[8] = (byte)(seq >> 24);
             if (!_steam.Send(p.Id, packet)) return false;
             unchecked { p.SendSeq++; }
             return true;

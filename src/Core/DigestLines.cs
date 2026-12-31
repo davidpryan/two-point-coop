@@ -49,6 +49,25 @@ namespace TwoPointCoop.Core
             return (def ?? "") + "@" + hx.ToString(CultureInfo.InvariantCulture) + "," + hz.ToString(CultureInfo.InvariantCulture) + "r" + deg.ToString(CultureInfo.InvariantCulture);
         }
 
+        /// <summary>A room's "who can use" membership (WhoCanUseRoom groups of member flags) as 0/1 per member, groups split by '|'
+        /// ("" for a room type with no groups). Sweep 36 (S36-S2): part of world.roomsettings.</summary>
+        public static string Groups(IList<bool[]> groups)
+        {
+            if (groups == null) return "";
+            var parts = new string[groups.Count];
+            for (int i = 0; i < parts.Length; i++) parts[i] = groups[i] == null ? "" : Flags(groups[i]);
+            return string.Join("|", parts);
+        }
+
+        /// <summary>Sweep 36 (S36-S1): the open flag a copy reports for a room in slow.roomopen. A room this copy has in blueprint edit is
+        /// closed by the edit here only (BuildingLogic.TransitionToEditRoomBlueprintState), so it reports the state it had before the edit,
+        /// which every other copy still has.</summary>
+        public static bool ReportedOpen(bool isOpen, bool inLocalEdit, bool openBeforeEdit) { return inLocalEdit ? openBeforeEdit : isOpen; }
+
+        /// <summary>Sweep 36 (S36-S1): after a cancelled blueprint edit (LeaveCurrentState(false), which calls Room.Open() unconditionally on
+        /// the editor's copy only) the room must be closed again when it was closed before the edit and is open now.</summary>
+        public static bool CloseAfterEditCancel(bool openBeforeEdit, bool isOpenNow) { return !openBeforeEdit && isOpenNow; }
+
         /// <summary>Flags as a string of 0/1 (plots bought, loans active), in list order.</summary>
         public static string Flags(IList<bool> flags)
         {

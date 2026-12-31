@@ -161,6 +161,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (holding) { _treatHolds.Remove(id); _holdsGot++; }
                 if (start + dur >= at)
                 {
+                    // S36-R1: this session's setup may have rolled here (a session that restarted after the host's ptreat came); the
+                    // end applies PendingTreatmentOutcome, so it must be the host's
+                    int ho = FreshHostOutcome(id);
+                    if ((int)p.PendingTreatmentOutcome != ho) { p.PendingTreatmentOutcome = (Treatment.Outcome)ho; SetTreatmentAnimation(p, ho); }
                     start = at - dur - 0.05f;
                     _treatSessions[id].Start = start;   // our own move, not a new session
                     Sim.Treatments.MarkCaughtUp(id); _caughtUp++;
@@ -259,6 +263,7 @@ namespace TwoPointCoop.Mod.Bridge
             int id = Ids.IdOf(p);
             if (id == 0 || _hostDone.ContainsKey(id)) return;
             _hostDone[id] = o;
+            Sim.Treatments.HostDone(id, o);   // S36-R1: final, also for a session here that restarted after the host's ptreat came
             if (p.TreatmentOutcome != Treatment.Outcome.Unknown) return;   // treated here already
             _hostDoneFirst++;
             if (_hostDoneFirst <= 5)

@@ -17,12 +17,15 @@ namespace TwoPointCoop.Mod.Bridge
     //                    training room on each copy's own sim). Leaving staff and the host's held new hire are left out, as for salaries.
     //   slow.campaigns   running marketing campaigns: item NetId, campaign, days remaining (S29-R2). Days count on each copy's sim
     //                    (only while staff work in the room); the host's "cdays" every 10 s and its "cend" keep them together.
+    //   slow.roomopen    the NetIds of built rooms that are closed (S36-S1). Open/close is an action (OpenCloseRoom), but rooms also
+    //                    close or open on a copy's own sim (an electricity blackout, a training course reopening its room) and a blueprint
+    //                    edit closes the room on the editor's copy only: that room reports its state from before the edit (EditOpenState).
     // [IL] only.
 
     public sealed partial class GameBridge
     {
-        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher(), _sdCampHash = new LineHasher();
-        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>(), _sdCamp = new List<string>();
+        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher(), _sdCampHash = new LineHasher(), _sdOpenHash = new LineHasher();
+        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>(), _sdCamp = new List<string>(), _sdClosed = new List<string>();
 
         void SlowDigest(IDictionary<string, string> d)
         {
@@ -70,6 +73,15 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 _sdCamp.Sort(StringComparer.Ordinal);
                 d[SlowKeys.Prefix + "campaigns"] = _sdCampHash.Hash(_sdCamp);
+                _sdClosed.Clear();
+                foreach (Room r in SyncedRooms(lv.WorldState, lv))
+                {
+                    if (r.Definition == null || r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) continue;
+                    int id = Ids.IdOf(r); if (id == 0) continue;
+                    if (!EditOpenState.Reported(r)) _sdClosed.Add(Inv.S(id));
+                }
+                _sdClosed.Sort(StringComparer.Ordinal);
+                d[SlowKeys.Prefix + "roomopen"] = _sdOpenHash.Hash(_sdClosed);
             }
         }
 
