@@ -18,6 +18,7 @@ namespace TpmCoop.Ui
         {
             var m = Messages;
             if (m == null) return;
+            if (!Sys.LevelUp) { Messages = null; return; }   // Batch 26b: the instance is the level's; it may be gone after a leave or reload
             try
             {
                 var app = GameApp.Instance;

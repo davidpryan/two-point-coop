@@ -55,6 +55,7 @@ param(
     [switch] $AsHost,              # one copy only: role=host instead of solo (hosts with no client; scenario host-idle)
     [switch] $Sound,               # leave game audio on (default: mute=1 in coop.cfg, and the low prefs mute too)
     [switch] $Force,               # start even with little free RAM or Two Point Hospital running
+    [switch] $FreshScenarios,      # delete each copy's BepInEx\scenarios\*.txt overrides first, so the DLL's own scenarios run
     [switch] $DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -211,6 +212,24 @@ foreach ($c in $copies) {
         else { $lines.Add(''); $lines.Add('[Logging.Disk]'); $lines.Add('InstantFlushing = true'); $changed = $true }
         if ($changed) { Write-PrivateText $bcfg (($lines -join "`r`n") + "`r`n") $Root; Say ($c.Name + ': BepInEx.cfg Logging.Disk InstantFlushing = true') }
     }
+    # Override files in BepInEx\scenarios win over the scenarios built into the DLL, and queue-scenario.ps1 leaves copies of
+    # the repo's files there: after a git pull they are stale. -FreshScenarios deletes them; otherwise name the ones that differ.
+    $ovDir = Join-Path $c.Dir 'BepInEx\scenarios'
+    if (Test-Path -LiteralPath $ovDir) {
+        $ovFiles = @(Get-ChildItem -LiteralPath $ovDir -Filter '*.txt' -File -ErrorAction SilentlyContinue)
+        if ($FreshScenarios) {
+            foreach ($f in $ovFiles) { Assert-Writable $f.FullName $Root; Remove-Item -LiteralPath $f.FullName -Force }
+            if ($ovFiles.Count -gt 0) { Say ($c.Name + ': removed ' + $ovFiles.Count + ' scenario override file(s) (-FreshScenarios)') }
+        } else {
+            $stale = @()
+            foreach ($f in $ovFiles) {
+                $src = Join-Path $museum ('tests\scenarios\' + $f.Name)
+                if (-not (Test-Path -LiteralPath $src)) { $stale += $f.Name; continue }
+                if ((Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash) { $stale += $f.Name }
+            }
+            if ($stale.Count -gt 0) { Say ('NOTE: ' + $c.Name + ': ' + $stale.Count + ' override file(s) in ' + $ovDir + ' differ from museum\tests\scenarios and win over the DLL (-FreshScenarios removes them): ' + ($stale -join ', ')) }
+        }
+    }
     # a stale DONE line from an earlier run must not count
     if (Test-Path -LiteralPath $c.Log) { Assert-Writable $c.Log $Root; Remove-Item -LiteralPath $c.Log -Force }
     if (-not $NoLowPrefs) {
@@ -222,13 +241,7 @@ foreach ($c in $copies) {
 
 # ---- run -----------------------------------------------------------------------------------------------------------------------
 $records = @(); $procs = @{}; $finished = @{}; $timedOut = $false; $stopped = $false; $startupBlocked = $false
-function Get-Last([string] $Log, [string] $Pattern) {
-    # Read-SharedLines returns its array as ONE object (return ,@(...)): assign it first, never pipe or @() it directly
-    $all = Read-SharedLines $Log
-    $l = @($all | Where-Object { $_ -cmatch $Pattern })
-    if ($l.Count -eq 0) { return $null }
-    return $l[$l.Count - 1]
-}
+# Get-Last (last log line matching a pattern) is in tpm-common.ps1 (queue-scenario.ps1 and rerun-failed.ps1 use it too)
 try {
     $k = 0
     foreach ($c in $copies) {

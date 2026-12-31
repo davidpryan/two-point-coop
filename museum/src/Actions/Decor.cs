@@ -264,7 +264,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Finalizer(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaTileMaterials), nameof(FloorAreaTileMaterials.ModifyRectangleDiagonal))]
@@ -284,7 +284,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Finalizer(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaTileMaterials), nameof(FloorAreaTileMaterials.ModifyTileTriangle))]
@@ -303,7 +303,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Finalizer(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     /// <summary>The floor tool's fill (bucket) mode: CursorModeFloorTiles.OnDragEnd calls FloodFillDiagonalsAndWalls and, when it
@@ -353,7 +353,7 @@ namespace TpmCoop
             var wc = wallCoord;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("add", Decor.WallpaperOwner(__instance), wc, wallpaper, side, isInternal), out __state);
         }
-        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Finalizer(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaWallpaper), nameof(FloorAreaWallpaper.AddSingle))]
@@ -365,7 +365,7 @@ namespace TpmCoop
             var wc = wallCoord;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("single", floorArea ?? Decor.WallpaperOwner(__instance), wc, wallpaper, side, isInternal), out __state);
         }
-        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Finalizer(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaWallpaper), nameof(FloorAreaWallpaper.ModifyFill))]
@@ -376,7 +376,7 @@ namespace TpmCoop
             totalChanged = 0;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("fill", floorArea ?? Decor.WallpaperOwner(__instance), wallCoord, wallpaper, startSide, isInternal), out __state);
         }
-        static void Postfix(ref int totalChanged, PlayerAction __state) { Decor.Done(__state, totalChanged); }
+        static void Finalizer(ref int totalChanged, PlayerAction __state) { Decor.Done(__state, totalChanged); }
     }
 
     [HarmonyPatch(typeof(FloorAreaWallpaper), nameof(FloorAreaWallpaper.Remove))]
@@ -388,7 +388,7 @@ namespace TpmCoop
             var wc = wallCoord;
             return Decor.Gate(Decor.WallpaperMode, () => WpArgs.Make("remove", Decor.WallpaperOwner(__instance), wc, null, WallCustomisationSide.None, isInternal), out __state);
         }
-        static void Postfix(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
+        static void Finalizer(ref int numChanged, PlayerAction __state) { Decor.Done(__state, numChanged); }
     }
 
     /// <summary>The wallpaper cursor's erase. In remove mode (LandscapeManager.PlaceMode == 1) CursorModeWallpaper.AddWallpaper
@@ -437,7 +437,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state, 1); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state, 1); }
     }
 
     // ---- landscaping (the cursor mode's own methods: they only run for the player)
@@ -470,7 +470,7 @@ namespace TpmCoop
     {
         static bool Prefix(Landscape landscape, LandscapeBrush brush, GridCoord start, GridCoord end, out PlayerAction __state)
         { return Decor.Gate(true, () => LsArgs.Brush(LsArgs.Make("splat", landscape, start, end, null), brush), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.Splat), new[] { typeof(Landscape), typeof(LandscapeBrush), typeof(Il2CppSystem.Collections.Generic.List<GridCoord>) })]
@@ -478,7 +478,7 @@ namespace TpmCoop
     {
         static bool Prefix(Landscape landscape, LandscapeBrush brush, Il2CppSystem.Collections.Generic.List<GridCoord> cells, out PlayerAction __state)
         { return Decor.Gate(true, () => LsArgs.Brush(LsArgs.Make("splat", landscape, null, null, cells), brush), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.SplatAttribute), new[] { typeof(Landscape), typeof(GridCoord), typeof(GridCoord), typeof(LandscapeCellAttributeMap.Attributes), typeof(LandscapeCellAttributeMap.Attributes), typeof(bool), typeof(bool) })]
@@ -495,7 +495,7 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.SplatAttribute), new[] { typeof(Landscape), typeof(Il2CppSystem.Collections.Generic.List<GridCoord>), typeof(LandscapeCellAttributeMap.Attributes), typeof(LandscapeCellAttributeMap.Attributes), typeof(bool), typeof(bool) })]
@@ -512,48 +512,48 @@ namespace TpmCoop
                 return a;
             }, out __state);
         }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.BulldozeTerrain), new[] { typeof(Landscape), typeof(GridCoord), typeof(GridCoord) })]
     static class Land_DozeTerrainRect
     {
         static bool Prefix(Landscape landscape, GridCoord start, GridCoord end, out PlayerAction __state) { return Decor.Gate(true, () => LsArgs.Make("dozeTerrain", landscape, start, end, null), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.BulldozeTerrain), new[] { typeof(Landscape), typeof(Il2CppSystem.Collections.Generic.List<GridCoord>) })]
     static class Land_DozeTerrainCells
     {
         static bool Prefix(Landscape landscape, Il2CppSystem.Collections.Generic.List<GridCoord> cells, out PlayerAction __state) { return Decor.Gate(true, () => LsArgs.Make("dozeTerrain", landscape, null, null, cells), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.BulldozeLandscapeObject), new[] { typeof(Landscape), typeof(GridCoord), typeof(GridCoord) })]
     static class Land_DozeObjectRect
     {
         static bool Prefix(Landscape landscape, GridCoord start, GridCoord end, out PlayerAction __state) { return Decor.Gate(true, () => LsArgs.Make("dozeObject", landscape, start, end, null), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.BulldozeLandscapeObject), new[] { typeof(Landscape), typeof(Il2CppSystem.Collections.Generic.List<GridCoord>) })]
     static class Land_DozeObjectCells
     {
         static bool Prefix(Landscape landscape, Il2CppSystem.Collections.Generic.List<GridCoord> cells, out PlayerAction __state) { return Decor.Gate(true, () => LsArgs.Make("dozeObject", landscape, null, null, cells), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.BulldozeTerrainVisibility), new[] { typeof(Landscape), typeof(GridCoord), typeof(GridCoord) })]
     static class Land_DozeVisRect
     {
         static bool Prefix(Landscape landscape, GridCoord start, GridCoord end, out PlayerAction __state) { return Decor.Gate(true, () => LsArgs.Make("dozeVis", landscape, start, end, null), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 
     [HarmonyPatch(typeof(CursorModeLandscaping), nameof(CursorModeLandscaping.BulldozeTerrainVisibility), new[] { typeof(Landscape), typeof(Il2CppSystem.Collections.Generic.List<GridCoord>) })]
     static class Land_DozeVisCells
     {
         static bool Prefix(Landscape landscape, Il2CppSystem.Collections.Generic.List<GridCoord> cells, out PlayerAction __state) { return Decor.Gate(true, () => LsArgs.Make("dozeVis", landscape, null, null, cells), out __state); }
-        static void Postfix(PlayerAction __state) { Decor.Done(__state); }
+        static void Finalizer(PlayerAction __state) { Decor.Done(__state); }
     }
 }

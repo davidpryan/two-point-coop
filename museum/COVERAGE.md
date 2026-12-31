@@ -44,6 +44,13 @@ check rather than every later one. Fail-fast only acts when a copy exits, so a F
 To rerun single scenarios after a fix without another launch, use `museum-hold` and `queue-scenario.ps1` (see
 AUTOTEST.md, "Many batches on one launch"): the copies stay open between batches.
 
+### Faster runs
+
+`museum-all-hold` = museum-all's suites, then hold (no ending, no quit). `rerun-failed.ps1` queues only the scenarios
+that failed into the held copies, so a scenario-text fix is retested in minutes with no relaunch (boot, licence check,
+join and baseline each cost minutes per launch); `queue-scenario.ps1 -Scenario museum-all -Section finale` runs the
+session-ending part last. See AUTOTEST.md, "Many batches on one launch".
+
 `gaps-sweep` sends one request for every synced action no other scenario reaches, plus the remaining host generators
 (`force sponsor-initial`, `bankrupt-offer`, `tempexhibit-end`, `adopt-pool`, `event`, `event-stop`, `raid-end`). Many of
 its targets do not exist in a fresh sandbox, so a refusal is acceptable there; a crash, resync or digest mismatch is not.

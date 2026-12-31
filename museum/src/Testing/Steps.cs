@@ -480,6 +480,13 @@ namespace TpmCoop.Testing
                     var pm = cm != null ? HirePlace.FindMode(cm, c.Get<string>("key"), true) : null;
                     if (pm != null && (pm._exiting || HirePlace.Drop(pm, HirePlace.DropSpot(pm)))) c.State["dropped"] = true;   // retried each frame until accepted
                 }
+                // only after the drop: CursorModePlaceCharacter.OnHUDFocusChanged calls AbortPickup (call graph), so closing a HUD
+                // menu while the new hire is still on the cursor ends the pickup
+                if (c.State.ContainsKey("cvOpen") && c.State.ContainsKey("dropped"))
+                {
+                    c.State.Remove("cvOpen");
+                    try { var cv0 = StaffExtras.FindUi<TPS.Game.UI.HireMenuCVUI>(); if (cv0 != null) cv0.CloseMenu(null); } catch (Exception) { }
+                }
                 // Our own staff member, by name: run AN, the host's first of two back-to-back hire steps passed when the client's
                 // hire landed (n.staff rose), with its own still on the cursor; the next press then lost that one (failed at 303/492).
                 if (c.State.ContainsKey("key") && HasStaff(c.Get<string>("key"))) return StepResult.Pass("hired " + c.Get<string>("key") + " (n.staff " + before + " -> " + staff + ")");
@@ -497,12 +504,7 @@ namespace TpmCoop.Testing
                 }
                 // Runs BD-BE: the game aborted the host's pickup inside OnHire for many applicants (BE: every one tried, so
                 // skipping them drained the pools). The CV menu was closed in the same frame as OnHire; it now closes once the
-                // staff member is dropped or 3 s after the press. An abort is only traced now.
-                if (c.State.ContainsKey("cvOpen") && (c.State.ContainsKey("dropped") || c.Elapsed - c.Get<double>("pressedAt", c.Elapsed) > 3))
-                {
-                    c.State.Remove("cvOpen");
-                    try { var cv0 = StaffExtras.FindUi<TPS.Game.UI.HireMenuCVUI>(); if (cv0 != null) cv0.CloseMenu(null); } catch (Exception) { }
-                }
+                // staff member is dropped. An abort is only traced now.
                 if (!c.State.ContainsKey("abortSaid") && c.State.ContainsKey("key"))
                 {
                     float ab;
@@ -535,6 +537,7 @@ namespace TpmCoop.Testing
                     bool full = false; try { var jm0 = JobApplicantManager.Instance; full = jm0 != null && !jm0.CanSpawnMoreStaff; } catch (Exception) { }
                     // free our own reservation: run AY's failed host hires left "reserved 1, 2, 3", each counted as a hire in flight
                     if (c.State.ContainsKey("key") && Bot.Role == "host") { HirePlace.CancelOwn(c.Get<string>("key")); }
+                    if (c.State.ContainsKey("cvOpen")) { c.State.Remove("cvOpen"); try { var cv1 = StaffExtras.FindUi<TPS.Game.UI.HireMenuCVUI>(); if (cv1 != null) cv1.CloseMenu(null); } catch (Exception) { } }
                     return StepResult.Fail("the hire never reached the cursor in 20 s (n.staff " + staff + (full ? ", the museum cannot take more staff" : "") + "; " + HirePlace.CursorReport() + ")");
                 }
                 // dropped by us and counted (the name check above can miss if the staff member's name record differs)
@@ -939,8 +942,8 @@ namespace TpmCoop.Testing
                         if (what == "event") m.Start(def); else m.Stop(def);
                         break;
                     }
-                    case "staff-xp": case "research": case "award": case "repossess": case "steal": case "unsteal": case "visitor": case "permanent-inspection": case "items-list": return ForceGap(c, what);
-                    default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
+                    case "staff-xp": case "staff-xp-local": case "research": case "award": case "repossess": case "steal": case "unsteal": case "visitor": case "permanent-inspection": case "items-list": return ForceGap(c, what);
+                    default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|staff-xp-local [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
                 }
             }
             catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }

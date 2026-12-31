@@ -10,7 +10,10 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 - Mac: the installer also sets up Two Point Museum, with a repaired build of the mod loader (BepInEx 6), which did not start or hook the game on Macs. Experimental: tested on macOS with a stand-in game, not yet with the real one. Joining is by address; Steam invites do not work in Museum on a Mac.
 - Museum: a player whose expeditions, level objectives or science materials end up different from the host's is now resynced automatically, once the difference has lasted 30 seconds. Before, nothing noticed.
+- Museum: staff experience and level-ups now come only from the host, so a staff member can no longer level up sooner (or earn a different rank) on a joined player's screen.
 - Museum: expedition outcomes left over from an earlier level or a resync no longer carry into the next expedition to the same place.
+
+- Test bot: `place-item racoon-bin` falls back to the plain Bin when no raccoon-attack config names its bins, so coop-events' raccoon steps have bins to raid (PC run 260: "unknown item 'racoon-bin'").
 
 ## Hospital 0.14.67
 

@@ -74,6 +74,11 @@ namespace TpmCoop
             if (it != null && a.Get("inv") == "1") InventoryPlace.Unstore(it);
             else if (it == null && a.Get("inv") == "1")
             {
+                // Host: a client names an object from the host's id range (a stored exhibit both copies know) that is gone here,
+                // e.g. sold from storage meanwhile. Resolve would place another stored exhibit or make a free new item instead.
+                // A new cursor object of the client's own has an id in the client-local range (GameIds.EnterClientRange).
+                if (!replay && id > 0 && id < GameIds.ClientLocalBase && id < GameIds.Next)
+                { refuse = "that stored item is gone"; return false; }
                 // a new object from storage, a ride buy, an adoption...: only the placing copy knows its id (InventoryPlace.cs)
                 it = InventoryPlace.Resolve(a, area);
                 if (it != null && replay) BuildNet.Bind(id, it);
@@ -111,9 +116,25 @@ namespace TpmCoop
                 refuse = "no item " + a.Get("item"); return false;
             }
             if (!replay && !it.CanBeSold && a.Get("mode") != "release") { refuse = "that item cannot be sold"; return false; }
-            if (a.Get("mode") == "release") BuildLogic.ReleaseAnimal(it, true, false, false, true);
+            bool release = a.Get("mode") == "release";
+            if (release) BuildLogic.ReleaseAnimal(it, true, false, false, true);
             else BuildLogic.SellItem(it, true, false, false, true);
-            return true;
+            if (SoldGone(it)) return true;
+            // The outer call may only have opened a confirmation prompt [guess: SellGate's postfix allows for one]. The
+            // Execute methods are the ones that do the sale (run AC: SellBuilding -> ExecuteSellItem), so finish it with them
+            // rather than broadcast a sale this copy has not done.
+            CoopPlugin.Say("[coop] sell apply: item " + a.Get("item") + " still placed after " + (release ? "ReleaseAnimal" : "SellItem") + "; running the Execute call");
+            if (release) BuildLogic.ExecuteReleaseAnimal(it, true, false, false, true);
+            else BuildLogic.ExecuteSellItem(it, true, false, false, true);
+            if (SoldGone(it)) return true;
+            if (replay) { CoopPlugin.Say("[coop] sell replay: item " + a.Get("item") + " is still placed here"); return true; }
+            refuse = "the sale did not go through on the host"; return false;
+        }
+
+        static bool SoldGone(GameItemInstance it)
+        {
+            try { return !TPS.Core.Entities.ManagedEntity.Exists(it) || !it.AddedToWorld; }
+            catch (Exception) { return true; }
         }
 
         // ---- game-side operations used by the handlers (one place to fix after the first live test)
