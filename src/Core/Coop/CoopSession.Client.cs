@@ -18,6 +18,9 @@ namespace TwoPointCoop.Core.Coop
 
         int _hostConn = -1;
         byte[] _save; int _saveAt; bool _saveZ; long _saveRaw; long _loadGen, _loadNo;
+        // _saveIn: the whole save arrived (SaveEnd), so only this copy's own game is loading it and the host owes nothing more;
+        // _resyncAfterLoad: a resync asked while loading, sent once the load is done (Sweep 20 R4)
+        bool _saveIn, _resyncAfterLoad;
         bool _joinFlag;
         int _rttMs = -1;   // measured from the host's echo in the player list
         List<PlayerInfo> _clientPlayers = new List<PlayerInfo>();
@@ -32,6 +35,7 @@ namespace TwoPointCoop.Core.Coop
         {
             _hostConn = conn;
             State = ClientState.Handshake;
+            _lastHeardHost = _now;   // the silence limit runs from here: a host that never answers the hello is given up (Sweep 20 R2)
             SendHello(null);
         }
 
@@ -180,6 +184,7 @@ namespace TwoPointCoop.Core.Coop
             _gapSince = -1;
             _loadGen++;
             State = ClientState.Loading;
+            _saveIn = false; _resyncAfterLoad = false;   // this save is the fresh state a resync would have asked for
             foreach (var d in _ask.NewEpoch()) { PendAct pa; if (_pend.TryGetValue(d.Key, out pa)) { var h = ActionRefused; if (h != null) h(pa.Action, "the game was reloaded; ask again"); } }
             _pend.Clear();
             _snapC.Clear();
@@ -194,6 +199,10 @@ namespace TwoPointCoop.Core.Coop
         public void RequestResync(string reason)
         {
             if (_hostConn < 0 || State == ClientState.Closed) return;
+            // asked while the save loads (the bridge binding its entities before it reports done): the host reads a Resync from a
+            // loading client as "your save was broken", so it sent the save again at once and never deflated one for it again
+            // (Sweep 20 R4). It goes once this copy is in step, where the host's usual resync limits apply.
+            if (State == ClientState.Loading) { Say("resync wanted while loading (" + reason + "): asking once the load is done"); _resyncAfterLoad = true; return; }
             Say("asking for a resync: " + reason);
             Send(_hostConn, new Message { Type = MsgType.Resync });
         }
@@ -207,6 +216,7 @@ namespace TwoPointCoop.Core.Coop
                 try { bytes = Squeeze.Unpack(bytes, _saveRaw > Protocol.MaxSaveBytes ? -1 : _saveRaw); }
                 catch (Exception ex) { Say("the deflated save did not unpack (" + ex.Message + "): asking again"); Send(_hostConn, new Message { Type = MsgType.Resync }); return; }
             }
+            _saveIn = true;
             long gen = _loadGen;
             _bridge.LoadSnapshot(bytes, ok =>
             {
@@ -227,6 +237,7 @@ namespace TwoPointCoop.Core.Coop
                 Say("loaded the host's save; in step from #" + _applied);
                 DrainOrdered();
                 if (_joinFlag) { _joinFlag = false; var j = Joined; if (j != null) j(); }
+                if (_resyncAfterLoad && State == ClientState.Active) { _resyncAfterLoad = false; Say("sending the resync asked for during the load"); Send(_hostConn, new Message { Type = MsgType.Resync }); }
             });
         }
 
@@ -291,22 +302,31 @@ namespace TwoPointCoop.Core.Coop
                 if (pa.Tries < 2 && State == ClientState.Active) { pa.Tries++; Say("no answer for " + p.What + "; asking again"); SendAsk(pa); }
                 else { var h = ActionRefused; if (h != null) h(pa.Action, "the host did not answer; nothing changed here"); }
             }
-            if (State != ClientState.Active) { _lastHeardHost = _now; return; }
-            if (_hostAway) _lastHeardHost = _now;
-            else if (_o.SilenceSeconds > 0 && _now - _lastHeardHost > (_hostBusy ? Math.Max(_o.SilenceSeconds, BusySilenceSeconds) : _o.SilenceSeconds))
+            // The host owes this copy messages in the handshake (it answers a hello at once), while the save comes (chunks, and the
+            // player list every second) and in step. Only after SaveEnd, while this copy's own game loads the save, is a long quiet
+            // fine. A wait that reset the timer in the handshake and the transfer never gave up on a host that died (Sweep 20 R2).
+            bool owed = State == ClientState.Active || State == ClientState.Handshake || (State == ClientState.Loading && !_saveIn);
+            if (!owed) { _lastHeardHost = _now; return; }
+            // the host away from its level (loading another, the menu) or saving may hold its game for minutes, but it says "away"
+            // again every few seconds: a long limit instead of none, which waited forever for a host that died away (Sweep 20 R1)
+            double silence = (_hostBusy || _hostAway) ? Math.Max(_o.SilenceSeconds, BusySilenceSeconds) : _o.SilenceSeconds;
+            if (_o.SilenceSeconds > 0 && _now - _lastHeardHost > silence)
             {
                 Say("nothing heard from the host for " + (int)(_now - _lastHeardHost) + " s; the connection is taken as lost");
                 try { if (_hostConn >= 0) _t.Disconnect(_hostConn); } catch (Exception) { }
                 CloseClient("the connection to the host was lost (nothing heard for " + (int)(_now - _lastHeardHost) + " s)");
                 return;
             }
-            if (_now >= _nextCurC && !_hostAway)
+            if (State != ClientState.Active) return;
+            if (_now >= _nextCurC)
             {
                 _nextCurC = _now + 1.0 / _o.CursorHz;
                 var cv = ReadCursorValues(LocalCursorSafe());
-                // an idle cursor is a heartbeat once a second (the host's round trip echo rides on it), a moving one 10 times a second
+                // an idle cursor is a heartbeat once a second (the host's round trip echo rides on it), a moving one 10 times a second.
+                // While the host is away only the heartbeat goes: the host drops a player that died meanwhile before it sends the new
+                // level (that player held everyone paused for the load limit, Sweep 20 R3)
                 string sig = Wire.Get(cv, "x") + "|" + Wire.Get(cv, "y") + "|" + Wire.Get(cv, "z") + "|" + Wire.Get(cv, "hd");
-                if (sig != _curSig || _now - _curSentAt >= IdleCursorSeconds)
+                if ((sig != _curSig && !_hostAway) || _now - _curSentAt >= IdleCursorSeconds)
                 {
                     _curSig = sig; _curSentAt = _now;
                     cv["t"] = Wire.S((long)(_now * 1000.0)); cv["r"] = Wire.S(_rttMs);

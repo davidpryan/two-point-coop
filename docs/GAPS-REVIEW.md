@@ -389,3 +389,18 @@ Cloud review after sweeps 17 to 19 has nothing further to fix without a game. Th
 - S18-3: workshop room templates with workshop items (needs a workshop item on the test copies, and an in-game check of refusing the blueprint accept).
 - DLC-only paths (T12): need copies with the DLC.
 
+## Sweep 20 (2026-12-31, failure and reconnect paths, Core tests)
+
+Silent deaths and odd timings around a level change, the join and a resync, found with failing simulator tests (`tests/InternetTest.cs`, `tests/LifecycleTest.cs`). Every row's test failed before the fix.
+
+| # | Finding | Status |
+|---|---|---|
+| S20-R1 | A client waited forever for a host that died while away (level change, menu): its silence timer reset while away, it stopped its heartbeat, and the host sent nothing while away. | Fixed: the host repeats "away" every 2 s, the client keeps its 1 Hz heartbeat and applies the long limit (BusySilenceSeconds, 300 s) while away. Test `HostDiesAway`. |
+| S20-R2 | A client never gave up in the handshake or the save transfer (timer reset whenever not Active). | Fixed: the silence limit applies in the handshake and while loading until SaveEnd (own game loading after that is free). A joiner is told "busy" before the host's join save, so a long save still waits. Tests `HostSilentInHandshake`, `HostSilentMidTransfer`; `NoFalseSilence` still passes. |
+| S20-R3 | A client that died while the host was away held everyone paused for LoadTimeout (120 s) after the new level. | Fixed: the host counts silence of active players while away (they heartbeat), so it drops them before the load. Test `ClientDiesWhileHostAway`. |
+| S20-R4 | A resync asked during the join load (ClientBind before done) was taken by the host as a broken save: an immediate second save and NoPack for that peer. | Fixed client-side: kept and sent after Ready (the host's MinResyncSeconds retry then serves it). Test `ResyncDuringJoinLoad`. |
+| S20-R5 | A host action or decision during a same-level away was dropped while the stream number advanced: gap, then resync. | Fixed: stream messages are kept while away (cap 5000), sent after "back", discarded for a new level. Test `SameLevelStream`. |
+| S20-R6 | Waiting for its new level's save, the host paused and resumed on every retry. | Fixed: a level change keeps the join pause while the peer waits for the save; OnReady/DropPeer end it. Test `SaveWaitPausesOnce`. |
+| S20-R7 | A resync refused only by MinResyncSeconds was logged as "the host's save is not ready yet". | Fixed: the log says it waits for the rate limit. Checked in `ResyncDuringJoinLoad`. |
+
+Not yet run on the PC: coop-lifecycle (level change, quickload, kill-link reconnect) covers these paths.
