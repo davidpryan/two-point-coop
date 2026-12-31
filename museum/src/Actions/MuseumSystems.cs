@@ -42,7 +42,7 @@ namespace TpmCoop
             HostOnly.On("event.stop", (s, r) =>
             {
                 var m = LevelWideEventsManager.Instance; var d = GameIds.Def<LevelWideEventDefinition>(r.L());
-                if (m != null && d != null) m.Stop(d);
+                if (m != null && d != null) m.Stop(d); else CoopPlugin.Say("[coop] level event stop " + s + " not found");
             });
             HostOnly.On("adopt.generate", (s, r) => { var m = AnimalAdoptionManager.Instance; if (m != null) m.GenerateAdoption(); });
             HostOnly.On("adopt.pool", (s, r) => { var m = AnimalAdoptionManager.Instance; if (m != null) m.RegeneratePool(); });
@@ -136,6 +136,9 @@ namespace TpmCoop
         // read at most every 0.2 s and copied from the cache in between (docs/SESSION.md rule 9).
         static readonly Dictionary<string, string> _extra = new Dictionary<string, string>();
         static float _extraAt = -1000f;
+
+        /// <summary>Level load: the cached values are the old level's (read again on the next host state).</summary>
+        internal static void ResetCache() { _extra.Clear(); _extraAt = -1000f; }
 
         public static void ReadExtra(Dictionary<string, string> x)
         {

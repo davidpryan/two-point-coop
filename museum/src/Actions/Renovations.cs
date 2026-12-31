@@ -46,10 +46,18 @@ namespace TpmCoop
         /// the host's save at its next resync. The room cursor never offers such a shape; a request is checked here.</summary>
         internal static string Overlap(FloorAreaInstance fa, RoomPlan p, bool edges = false)
         {
+            FloorAreaInstance parent = null;
+            try { parent = fa.ParentFloorArea; } catch (Exception) { }
+            return Overlap(parent, fa, p, edges);
+        }
+
+        /// <summary>The same check for a plan in <paramref name="parent"/>; <paramref name="skip"/> (may be null: a new room) is the
+        /// area the plan replaces.</summary>
+        internal static string Overlap(FloorAreaInstance parent, FloorAreaInstance skip, RoomPlan p, bool edges)
+        {
             try
             {
                 var tiles = BuildNet.Tiles(p.Tiles);
-                var parent = fa.ParentFloorArea;
                 if (tiles == null || parent == null) return null;
                 var mine = new HashSet<long>();
                 for (int y = 0; y < tiles.Height; y++)
@@ -74,7 +82,7 @@ namespace TpmCoop
             siblings:
                 foreach (var sib in GameIds.All<FloorAreaInstance>())
                 {
-                    if (sib == null || sib.Pointer == fa.Pointer || sib.ParentFloorArea == null || sib.ParentFloorArea.Pointer != parent.Pointer) continue;
+                    if (sib == null || (skip != null && sib.Pointer == skip.Pointer) || sib.ParentFloorArea == null || sib.ParentFloorArea.Pointer != parent.Pointer) continue;
                     var st = sib.TilesSelf; var an = sib.LocalAnchorGrid;
                     if (st == null) continue;
                     for (int y = 0; y < st.Height; y++)
@@ -100,7 +108,7 @@ namespace TpmCoop
                 plan.AreaId = GameIds.HostId(main);
                 plan.ParentId = BuildNet.Id(main.ParentFloorArea);
                 plan.FaDef = BuildNet.DefId(main.Definition);
-                if (orig != null) { plan.RoomId = orig.ID; plan.RoomDef = BuildNet.DefId(orig.Definition); }
+                if (orig != null) { plan.RoomId = GameIds.HostId(orig); plan.RoomDef = BuildNet.DefId(orig.Definition); }
                 plan.Lp = main.LocalPosition;
                 plan.Anchor = main.LocalAnchorGrid;
                 plan.Tiles = BuildNet.Tiles(main.TilesSelf);

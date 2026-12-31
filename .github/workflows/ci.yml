@@ -116,6 +116,19 @@ jobs:
       - name: Install, start, uninstall against a pretend game
         run: tests/mac/install-test.sh pkg/*-Mac.zip
 
+  museum-scenarios:
+    name: Museum scenario lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint autotest scenarios (verbs, act names, includes, barriers per role)
+        run: python3 museum/scripts/scenario_lint.py
+      - name: Coverage map still builds
+        run: |
+          python3 museum/scripts/coverage_map.py
+          git diff --quiet museum/COVERAGE-MAP.md || echo "::warning::museum/COVERAGE-MAP.md is stale: run python3 museum/scripts/coverage_map.py and commit it"
+
   museum-core:
     name: Core as the Museum plugin builds it (.NET)
     runs-on: ubuntu-24.04

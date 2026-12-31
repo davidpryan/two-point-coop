@@ -157,6 +157,8 @@ namespace TpmCoop
             }
             if (!replay)
             {
+                // two players pressing upgrade on the same item: the second request would raise RequestUpgrade again (charged twice)
+                if (UiActions.Has<ECItemUpgrade>(it.Entity)) { refuse = "that item is already being upgraded"; return false; }
                 long cost = 0;
                 try { var up = it.Definition == null ? null : it.Definition.GetNextUpgrade(it.UpgradeLevel); if (up == null) { refuse = "that item has no further upgrade"; return false; } cost = up.Cost; }
                 catch (Exception) { }
@@ -192,7 +194,9 @@ namespace TpmCoop
             }
             if (made != null && newId != 0 && made.ID != newId && BuildNet.Local(newId) != made.ID)
             {
-                if (!GameIds.Rebind(made, newId)) BuildNet.Map(newId, made.ID);
+                // Map, not GameIds.Rebind: an item's ECS entity keeps its old id (ECManagedEntityRef), so a re-keyed item would no
+                // longer be found from its entity (Rebind's own contract)
+                BuildNet.Map(newId, made.ID);
             }
             return true;
         }
@@ -217,6 +221,7 @@ namespace TpmCoop
             long hostId = BuildNet.L(a.Get("item"));
             var it = hostId != 0 ? BuildNet.Item(hostId) : null;
             V3 pa = BuildNet.V(a.Get("a")), pb = BuildNet.V(a.Get("b"));
+            bool existed = it != null;
             if (it == null)
             {
                 if (!replay && hostId != 0) { refuse = "no item " + hostId; return false; }
@@ -227,10 +232,23 @@ namespace TpmCoop
                 if (!replay && !Funds.Check(def.Cost, "that item", out refuse)) return false;
                 using (GameIds.Pin(a)) it = CursorModePlaceProceduralItem.CreateGameItem(def, pa, false);
                 if (it == null) { refuse = "the game could not create the item"; return false; }
-                if (replay && hostId != 0 && it.ID != hostId && !GameIds.Rebind(it, hostId)) BuildNet.Map(hostId, it.ID);
-                if (replay) BuildNet.Bind(hostId, it);
+                if (replay) BuildNet.Bind(hostId, it);   // maps a different id (no Rebind: the item's ECS entity keeps its id)
             }
             bool bought = it.HasBeenPurchased;
+            // a repeat of a replay (the same drawn item, already placed here with the same end points) must not raise
+            // Item/Place a second time
+            bool repeat = false;
+            if (replay && existed)
+            {
+                try
+                {
+                    var b0 = it.ProceduralBuilder;
+                    repeat = it.AddedToWorld && it.IsRegistered && b0 != null
+                        && (b0.PositionA - pa).sqrMagnitude < 1e-4f && (b0.PositionB - pb).sqrMagnitude < 1e-4f;
+                }
+                catch (Exception) { repeat = false; }
+            }
+            if (repeat) { ApplyLook(it, a); return true; }
             try
             {
                 var b = it.ProceduralBuilder;

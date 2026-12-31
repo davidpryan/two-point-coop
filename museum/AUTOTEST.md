@@ -87,7 +87,7 @@ The same text is in `D:\tpm-coop-test\results\<timestamp>\run.txt`. The run is o
 `Results in ...`, or when an `ERROR:` line appears (refused before starting).
 
 Options: `-Port 7787` (Hospital and Kingmaker test copies use 7777), `-TimeoutMinutes 30`, `-GapSeconds 40` (between starts),
-`-ExitGraceSeconds 30` (time to quit by themselves after DONE), `-Force` (start with less than 4 GB free RAM per copy or with
+`-ExitGraceSeconds 30` (time to quit by themselves after DONE), `-FreshScenarios` (delete scenario override files first), `-Force` (start with less than 4 GB free RAM per copy or with
 Two Point Hospital running), `-NoLowPrefs`, `-Width/-Height` (960x540). One name (`-Names A`) runs that copy with `role=solo`.
 Up to 4 names: the first is the host, the rest clients.
 
@@ -111,8 +111,41 @@ Only scenarios with a `section body` can be queued (others would boot and join a
 text edits need no rebuild or relaunch because override files win; a new TpmCoop.dll still needs a relaunch. A batch
 that ends the session (`session-life`, `level.nuke`) leaves later batches without a session, so queue those last.
 
+Faster fix-retest loop (no relaunch between a full run and the reruns of what failed):
+
+    .\run-autotest.ps1 -Scenario museum-all-hold -Names A,B -Deploy -Trace -TimeoutMinutes 240   # every suite, then hold
+    .\rerun-failed.ps1 -List                     # the scenarios whose FAIL lines name them, nothing queued
+    .\rerun-failed.ps1                           # queues just those, one batch each, session-ending ones last
+    #   (edit scenario text, run rerun-failed.ps1 again: a scenario whose latest batch passed no longer counts)
+    .\queue-scenario.ps1 -Scenario museum-all -Section finale    # level.nuke + session-life (ends the session)
+    .\queue-scenario.ps1 -Quit
+
+`museum-all-hold` runs the same suites as `museum-all` (it includes its `section suites`; steps log as
+`museum-all: <scenario>: ...`) and holds instead of running the ending; `museum-all` run by itself is unchanged (section
+lines are markers only). After a plain `museum-all` run, launch `museum-hold` and use `rerun-failed.ps1 -From last` (the
+newest results folder) or `-From <results folder>`. `rerun-failed.ps1` maps each FAIL to the innermost include tag and the
+step's line (`STEP n (line L)`) to a section; boot, join, quit and the suites-wide `expect-no-resync` are listed as not
+queueable. `-Quit` queues quit after the batches.
+
+`queue-scenario.ps1` (fixed: it called `Get-Last`, which only `run-autotest.ps1` defined; now in tpm-common.ps1) stops
+waiting for a copy that exits (pids.json) instead of running into `-TimeoutMinutes`, polls every 2 s and prints how long the
+batch took; `QUEUE DONE` lines end `took=Ns`; the bot looks for queued files every 0.5 s (was 2 s).
+
+Queued scenario text stays in `BepInEx\scenarios` and wins over the DLL's scenarios in later launches too: `run-autotest.ps1`
+now prints a NOTE naming override files that differ from the repo, and `-FreshScenarios` (new, off by default) deletes them
+before the start.
+
 If the run was interrupted (the shell was killed), run `.\stop-copies.ps1`. It stops only what `pids.json` lists and
 removes `pids.json` once they are gone.
+
+### Lint before a PC run
+
+`python3 museum/scripts/scenario_lint.py [name ...]` (stdlib only, seconds; CI runs it on every push) checks every
+scenario against the bot's own source: unknown verbs, `act` names with no `ActionRegistry.On`/`OnOp` handler, `force`/`exped`/
+`draw`/`room-plan` subcommands, `expect`/`wait-until` forms, `$placeholders` that `Steps.Resolve` does not know, `fuzz actions=`,
+option keys no step reads, includes (missing file, missing section, role filter, nesting past 4), steps after a role's `quit`,
+and the barrier sequence per role after include expansion (host A against each client), which catches the barrier one copy
+waits at forever. Exit 1 on errors; `--strict` fails on warnings too. Known false positives go in its `ALLOW` table.
 
 ## Results
 
@@ -194,7 +227,7 @@ turns that off) on top of the muted low-settings file.
 | `fuzz [seconds=120] [every=1.5] [seed=1] [actions=a,b]` | random valid actions from this copy every `every` s without waiting (Testing/Fuzz.cs); TRACE `fuzz n action args` per action | |
 | `room-plan copy\|move [src=$room] [dx=12] [dz=0]` | copy: BuildRoom request for a copy of the source room moved dx/dz; move: room.move request for the source room. Waits for n.rooms / the new position. No placement check | `RoomPlan` (Building.cs) |
 | `include <name> [section=body] [as=tag]` | splices another scenario's steps in at load, so several scenarios share one boot and one join: only its lines between `section body` and the next `section` line (the whole file if it has none). Its barriers become `<tag>/<name>` (tag = the name, a repeat gets `#2`), its steps log as `<tag>: ...`. No role filter on the include line; nesting up to 4 | `Bot.Expand` |
-| `hold [for=SECONDS]` | keeps the copy open and runs queued scenario text: every 2 s it takes the oldest `BepInEx\scenarios\queue\*.txt`, deletes it and splices its steps (include works) in after itself, followed by another `hold`. Logs `HOLD waiting`, `QUEUE START <file>` and `QUEUE DONE <file> pass= fail= skip=`. A file holding just `quit` ends the run (AUTOTEST DONE, then exit). A critical failure inside a batch logs `QUEUE STOPPED` and skips only the rest of that batch. `for=` ends the hold after that long with nothing queued. The queue folder is emptied at startup | `Bot.Hold` |
+| `hold [for=SECONDS]` | keeps the copy open and runs queued scenario text: every 0.5 s it takes the oldest `BepInEx\scenarios\queue\*.txt`, deletes it and splices its steps (include works) in after itself, followed by another `hold`. Logs `HOLD waiting`, `QUEUE START <file>` and `QUEUE DONE <file> pass= fail= skip= took=Ns`. A file holding just `quit` ends the run (AUTOTEST DONE, then exit). A critical failure inside a batch logs `QUEUE STOPPED` and skips only the rest of that batch. `for=` ends the hold after that long with nothing queued. The queue folder is emptied at startup | `Bot.Hold` |
 | `section <name>` | a marker for `include` only; dropped at load | |
 
 Timing: every PASS/FAIL line ends `[N s]` (how long that step took), and before `AUTOTEST DONE` the bot writes

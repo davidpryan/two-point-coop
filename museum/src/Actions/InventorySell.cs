@@ -57,7 +57,17 @@ namespace TpmCoop
             {
                 var em = ExpeditionManager.Instance;
                 if (em == null) { refuse = "no expeditions here"; return false; }
-                if (!replay) AddMoney(price);
+                if (!replay)
+                {
+                    // two sells of the same cargo (both players, or a double press) must not pay twice: the host checks it still
+                    // holds that many before it pays
+                    int have = 0;
+                    bool known;
+                    try { known = em.TryGetCargoCount(new ExpeditionBonusModuleID(id), out have); }
+                    catch (Exception ex) { CoopPlugin.Error("storage sale cargo count", ex); known = false; }
+                    if (!known || have < n) { refuse = "that cargo is no longer in storage"; return false; }
+                    AddMoney(price);
+                }
                 em.RemoveCargoItem(new ExpeditionBonusModuleID(id), n);
                 return true;
             }
@@ -67,6 +77,11 @@ namespace TpmCoop
             var inv = Inventory.Instance;
             if (inv == null) { refuse = "no storage here"; return false; }
             var e = me.Entity;
+            if (!replay && !Stored(inv, me))
+            {
+                // the other player placed it from storage meanwhile: selling it now would pay and remove an exhibit in the museum
+                refuse = "that item is no longer in storage"; return false;
+            }
             if (rel)
             {
                 var ev = new TPS.Game.GameEvent.WildlifeAnimal.ReleasedAnimal();
@@ -77,6 +92,20 @@ namespace TpmCoop
             else if (!replay) AddMoney(price);
             inv.RemoveExhibit(e);
             return true;
+        }
+
+        /// <summary>Still in storage: listed in ReturnedEntities, or at least not placed in the world [guess: a stored exhibit is
+        /// removed from the world while it sits in storage].</summary>
+        static bool Stored(Inventory inv, ManagedEntity me)
+        {
+            try
+            {
+                var set = inv.ReturnedEntities;
+                if (set != null && set.Contains(me.Entity)) return true;
+                var it = me.TryCast<GameItemInstance>();
+                return it == null || !it.AddedToWorld;
+            }
+            catch (Exception) { return true; }
         }
 
         static bool ApplyCash(PlayerAction a, bool replay, out string refuse)
@@ -106,7 +135,15 @@ namespace TpmCoop
                     if (Runner.IsClient && !rel && price > 0) Sys.Op("inv.cash", "price", Sys.S(price));
                     return true;
                 }
-                if (id == 0) return true;
+                if (id == 0)
+                {
+                    // no shared id for the stored object (no _returnedItem, or one this copy cannot name): a local sale would
+                    // leave the object on the other copies and, on a client, lose the money. Refuse it in a session.
+                    CoopPlugin.Say("[coop] storage sell: type " + t + " has no shared id; refused");
+                    try { m.CloseSellPopUp(); } catch (Exception) { }
+                    try { Ui.CoopUi.Toast("This stored item cannot be sold in co-op (no shared id)", ToastKind.Warn); } catch (Exception) { }
+                    return false;
+                }
                 bool run = Sys.RunOp(out nest, "inv.sell", "t", Sys.S(t), "id", Sys.S(id), "n", Sys.S(n), "price", Sys.S(price), "rel", Sys.S(rel));
                 if (!run) { try { m.CloseSellPopUp(); } catch (Exception) { } }
                 return run;
