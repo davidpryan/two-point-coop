@@ -42,6 +42,8 @@ wait-seconds 1
 [host] quicksave
 digest
 
+# No automatic resync may have healed a desync before the digest checks above (Sweep 21 S21-T5).
+expect-no-resync critical=0
 # Neither copy quits before the other has finished its checks.
 section end
 barrier done

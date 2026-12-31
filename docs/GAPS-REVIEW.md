@@ -437,3 +437,16 @@ Malformed or hostile input from a peer (buggy or modded player, truncated packet
 | S21-F4 | Dropped players stayed in the host's `_peers` (with their answer caches, up to 2048 each) forever: join churn under new names grew it without end; `NameOfPlayer` returned the first (possibly departed) holder of an index. | Fixed: `PruneDropped` keeps only the newest dropped peer per index (above 2 x MaxPlayers entries), answer caches cleared on drop, `_droppedAt` pruned to kept slots, `NameOfPlayer` takes the newest holder. |
 | S21-F5 | Client: a game that threw synchronously in `LoadSnapshot` on a broken save left the client in Loading until the host's 120 s load limit. | Fixed: treated as a failed load (Bye "load failed", closed with a clear reason); not if the load had already answered. |
 | S21-O1 | TCP receive queue is not capped per connection: over a fast LAN a peer could queue many 1 MB messages while the host's frame is held by a long save (the flood limit drops it on the next frame). | Open (low): a cap must not hit a client's legitimate 512 MB save stream. |
+## Sweep 21 tests (Dec 31): checks that could pass without proving anything
+
+| # | Finding | Status |
+|---|---|---|
+| S21-T1 | A digest that threw reads "error: X" (`Digest.TryGetText`); two equal errors compared equal, so expect-same-digest passed on a broken key. | Fixed: `Digest.IsError`; `Sync.SameDigest` counts an error on either side as a difference (retried until the step times out). |
+| S21-T2 | answer-message passed when answering threw ("? Exception") or found no message object (null). | Fixed: both fail (`GapOps.AnswerMessage`). |
+| S21-T3 | random-actions failed only when a sub-step threw. | Fixed: also fails when no pick passed (refusals count as passes) or when fail+timeout+bad > n/2; timeouts get their own tally "timeout" (were "skip"). |
+| S21-T4 | Host manual-resync passed after 30 s without seeing a reload or any resync. | Fixed: the host needs `CoopSession.Resyncs` to rise (it waits until its timeout otherwise). The 30 s "reload never started" timer also counted from the step start, not the request (`Get<double>` of a float). |
+| S21-T5 | coop-two, coop-three, coop-client-actions and coop-ux had no expect-no-resync, so an automatic resync could heal a desync before expect-same-digest. | Fixed: added at the end (coop-ux: before its manual resyncs). |
+| S21-T6 | Any number of skips counts as a pass, with no overview. | Kept (role skips are normal); the AUTOTEST DONE line appends "(N skipped)", collect-results.ps1 prints "scenario X on <copy>: N skipped". |
+| S21-T7 | Nothing flagged an action with no check after it. | scenario-lint.py warns (never fails) on an action line with no expect*/include before the next `section end` or EOF. No current scenario warns. |
+
+Not yet run on the PC.
