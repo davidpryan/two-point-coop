@@ -1,0 +1,371 @@
+﻿[14:56:46.384] AUTOTEST START scenario=coop-marathon role=Client game=1.30.0 time=2026-12-31T14:56:46
+[14:56:46.388] SCENARIO coop-marathon from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-marathon.txt, 178 steps
+[14:56:46.389] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[14:56:49.397] STEP 1 (line 6): log coop-marathon starting as %role
+[14:56:49.401] LOG coop-marathon starting as Client
+[14:56:49.401] PASS 1 log coop-marathon starting as %role
+[14:56:49.402] SKIP 2 [host] new-sandbox balance=20000000 timeout=300 :: role filter [host] does not match Client
+[14:56:49.402] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[14:56:49.404] SKIP 4 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[14:56:49.404] STEP 5 (line 10): [client] wait-session timeout=600
+[14:57:18.389] UI toast: Good Joined the host's game as player 2
+[14:57:18.559] PASS 5 [client] wait-session timeout=600 [29.2 s] :: joined as player 1, in level 915
+[14:57:18.569] STEP 6 (line 11): [client] wait-until in-level timeout=300
+[14:57:18.570] PASS 6 [client] wait-until in-level timeout=300
+[14:57:18.579] STEP 7 (line 12): barrier joined timeout=600
+[14:57:18.595] PASS 7 barrier joined timeout=600 :: barrier 'joined' released by the host after 0.0 s
+[14:57:18.603] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[14:57:18.603] SKIP 9 [host] build-room GPOffice auto 5 5 critical=0 :: role filter [host] does not match Client
+[14:57:18.604] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[14:57:18.604] SKIP 11 [host] build-room Ward auto 8 8 critical=0 :: role filter [host] does not match Client
+[14:57:18.604] SKIP 12 [host] build-room XRay auto 7 7 critical=0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 13 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 14 [host] build-room Training auto 7 7 critical=0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 15 [host] build-room Research auto 7 7 critical=0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 16 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 17 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 18 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 19 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[14:57:18.605] SKIP 20 [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[14:57:18.605] SKIP 21 [host] hire Doctor :: role filter [host] does not match Client
+[14:57:18.606] SKIP 22 [host] hire Doctor critical=0 :: role filter [host] does not match Client
+[14:57:18.606] SKIP 23 [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[14:57:18.606] SKIP 24 [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[14:57:18.606] SKIP 25 [host] hire Assistant :: role filter [host] does not match Client
+[14:57:18.606] SKIP 26 [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[14:57:18.606] SKIP 27 [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[14:57:18.607] SKIP 28 [host] open-hospital :: role filter [host] does not match Client
+[14:57:18.607] STEP 29 (line 35): barrier built timeout=600
+[14:57:19.000] UI feed: A built a GP's Office
+[14:57:19.169] UI feed: A built a GP's Office
+[14:57:20.203] UI feed: A built a Pharmacy
+[14:57:20.608] UI feed: A built a Ward
+[14:57:22.788] UI feed: A built an X-Ray
+[14:57:22.960] UI feed: A built a Staff Room
+[14:57:23.210] UI feed: A built a Training
+[14:57:23.336] UI feed: A built a Research
+[14:57:27.119] UI feed: A placed a Reception
+[14:57:27.382] UI feed: A placed a Bench
+[14:57:27.431] UI feed: A placed a Bench
+[14:57:27.460] UI feed: A placed a Bench
+[14:57:27.572] UI feed: A hired a Doctor
+[14:57:27.577] UI feed: A hired a Doctor
+[14:57:27.600] UI feed: A hired a Doctor
+[14:57:27.630] UI feed: A hired a Nurse
+[14:57:27.660] UI feed: A hired a Nurse
+[14:57:27.685] UI feed: A hired an Assistant
+[14:57:27.710] UI feed: A hired a Janitor
+[14:57:27.734] UI feed: A hired a Janitor
+[14:57:27.830] PASS 29 barrier built timeout=600 [9.2 s] :: barrier 'built' released by the host after 9.2 s
+[14:57:27.838] STEP 30 (line 36): expect-same-digest keys=rooms,items,hospital-items,staff critical=0
+[14:57:27.855] PASS 30 expect-same-digest keys=rooms,items,hospital-items,staff critical=0 :: matches host at #35 (rooms,items,hospital-items,staff) after 1 ask(s), 0.0 s
+[14:57:27.865] SKIP 31 [host] speed 3 :: role filter [host] does not match Client
+[14:57:27.865] SKIP 32 [host] wait-until patients >= 1 timeout=400 critical=0 :: role filter [host] does not match Client
+[14:57:27.865] STEP 33 (line 39): barrier flowing timeout=600
+[14:57:27.881] PASS 33 barrier flowing timeout=600 :: barrier 'flowing' released by the host after 0.0 s
+[14:57:27.889] STEP 34 (line 40): digest
+[14:57:27.890] DIGEST balance=19874263 day=2 rooms=8 items=24 hospital-items=4 staff=8 patients=1 speed=3 paused=0 gamehours=59.13 outcomes=0 cured=0 died=0
+[14:57:27.890] PASS 34 digest
+[14:57:27.890] SKIP 35 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:57:27.890] STEP 36 (line 43): barrier m1 timeout=1800
+[14:57:42.901] PASS 36 barrier m1 timeout=1800 [15.0 s] :: barrier 'm1' released by the host after 15.0 s
+[14:57:42.910] STEP 37 (line 44): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:57:42.928] PASS 37 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #39 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:57:42.934] STEP 38 (line 45): digest
+[14:57:42.934] DIGEST balance=19874263 day=16 rooms=8 items=24 hospital-items=4 staff=8 patients=2 speed=3 paused=0 gamehours=398.02 outcomes=0 cured=0 died=0
+[14:57:42.934] PASS 38 digest
+[14:57:42.934] SKIP 39 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:57:42.935] STEP 40 (line 48): barrier m2 timeout=1800
+[14:57:57.930] PASS 40 barrier m2 timeout=1800 [15.0 s] :: barrier 'm2' released by the host after 15.0 s
+[14:57:57.937] STEP 41 (line 49): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:57:57.956] PASS 41 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #47 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:57:57.963] STEP 42 (line 50): digest
+[14:57:57.964] DIGEST balance=19862461 day=31 rooms=8 items=24 hospital-items=4 staff=8 patients=4 speed=3 paused=0 gamehours=758.85 outcomes=0 cured=0 died=0
+[14:57:57.964] PASS 42 digest
+[14:57:57.964] SKIP 43 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:57:57.964] STEP 44 (line 53): barrier m3 timeout=1800
+[14:58:12.959] PASS 44 barrier m3 timeout=1800 [15.0 s] :: barrier 'm3' released by the host after 15.0 s
+[14:58:12.967] STEP 45 (line 54): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:58:12.985] PASS 45 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #59 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:58:12.992] STEP 46 (line 55): digest
+[14:58:12.992] DIGEST balance=19862461 day=46 rooms=8 items=24 hospital-items=4 staff=8 patients=5 speed=3 paused=0 gamehours=1119.43 outcomes=0 cured=0 died=0
+[14:58:12.992] PASS 46 digest
+[14:58:12.992] STEP 47 (line 56): [client] hire Doctor critical=0
+[14:58:13.013] UI feed: B hired a Doctor
+[14:58:13.013] PASS 47 [client] hire Doctor critical=0 :: hire (request sent: hire Doctor (fee 6141)): 1 request(s) applied by the host after 0.0 s
+[14:58:13.019] STEP 48 (line 57): [client] hire Nurse critical=0
+[14:58:13.036] UI feed: B hired a Nurse
+[14:58:13.036] PASS 48 [client] hire Nurse critical=0 :: hire (request sent: hire Nurse (fee 1427)): 1 request(s) applied by the host after 0.0 s
+[14:58:13.042] STEP 49 (line 58): barrier m3a timeout=300
+[14:58:13.051] PASS 49 barrier m3a timeout=300 :: barrier 'm3a' released by the host after 0.0 s
+[14:58:13.058] STEP 50 (line 59): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[14:58:13.067] PASS 50 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #61 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[14:58:13.075] SKIP 51 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:58:13.075] STEP 52 (line 62): barrier m4 timeout=1800
+[14:58:28.087] PASS 52 barrier m4 timeout=1800 [15.0 s] :: barrier 'm4' released by the host after 15.0 s
+[14:58:28.096] STEP 53 (line 63): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:58:28.114] PASS 53 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #67 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:58:28.121] STEP 54 (line 64): digest
+[14:58:28.122] DIGEST balance=19838978 day=61 rooms=8 items=24 hospital-items=4 staff=10 patients=7 speed=3 paused=0 gamehours=1482.48 outcomes=0 cured=0 died=0
+[14:58:28.122] PASS 54 digest
+[14:58:28.122] SKIP 55 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:58:28.122] STEP 56 (line 67): barrier m5 timeout=1800
+[14:58:43.116] PASS 56 barrier m5 timeout=1800 [15.0 s] :: barrier 'm5' released by the host after 15.0 s
+[14:58:43.125] STEP 57 (line 68): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:58:43.143] PASS 57 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #75 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:58:43.149] STEP 58 (line 69): digest
+[14:58:43.149] DIGEST balance=19838978 day=76 rooms=8 items=24 hospital-items=4 staff=10 patients=9 speed=3 paused=0 gamehours=1843.17 outcomes=0 cured=0 died=0
+[14:58:43.149] PASS 58 digest
+[14:58:43.151] SKIP 59 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:58:43.151] STEP 60 (line 72): barrier m6 timeout=1800
+[14:58:56.352] UI banner: The host is saving...
+[14:58:58.144] PASS 60 barrier m6 timeout=1800 [15.0 s] :: barrier 'm6' released by the host after 15.0 s
+[14:58:58.153] STEP 61 (line 73): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:58:58.171] PASS 61 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #81 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:58:58.179] STEP 62 (line 74): digest
+[14:58:58.179] DIGEST balance=19823063 day=91 rooms=8 items=24 hospital-items=4 staff=10 patients=11 speed=3 paused=0 gamehours=2195.88 outcomes=0 cured=0 died=0
+[14:58:58.179] PASS 62 digest
+[14:58:58.179] STEP 63 (line 75): [client] build-room GPOffice auto 5 5 critical=0
+[14:58:58.441] UI feed: B built a GP's Office
+[14:58:58.442] PASS 63 [client] build-room GPOffice auto 5 5 critical=0 [0.3 s] :: build-room (request sent: GPOffice at -16,9 5x5): 1 request(s) applied by the host after 0.3 s
+[14:58:58.447] STEP 64 (line 76): [client] place-item Bench auto 0 critical=0
+[14:58:58.739] UI feed: B placed a Bench
+[14:58:58.739] PASS 64 [client] place-item Bench auto 0 critical=0 [0.3 s] :: place-item (Bench in corridor at -11,4 rot 0 (9 tries), balance 19817263 -> 19817263): 1 request(s) applied by the host after 0.3 s
+[14:58:58.746] STEP 65 (line 77): barrier m6a timeout=300
+[14:58:58.753] PASS 65 barrier m6a timeout=300 :: barrier 'm6a' released by the host after 0.0 s
+[14:58:58.763] STEP 66 (line 78): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[14:58:58.771] PASS 66 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #85 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[14:58:58.779] SKIP 67 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:58:58.779] STEP 68 (line 81): barrier m7 timeout=1800
+[14:59:13.783] PASS 68 barrier m7 timeout=1800 [15.0 s] :: barrier 'm7' released by the host after 15.0 s
+[14:59:13.791] STEP 69 (line 82): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:59:13.809] PASS 69 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #95 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:59:13.815] STEP 70 (line 83): digest
+[14:59:13.816] DIGEST balance=19818163 day=107 rooms=9 items=27 hospital-items=5 staff=10 patients=12 speed=3 paused=0 gamehours=2579.28 outcomes=0 cured=0 died=0
+[14:59:13.816] PASS 70 digest
+[14:59:13.816] SKIP 71 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:59:13.816] STEP 72 (line 86): barrier m8 timeout=1800
+[14:59:28.819] PASS 72 barrier m8 timeout=1800 [15.0 s] :: barrier 'm8' released by the host after 15.0 s
+[14:59:28.828] STEP 73 (line 87): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:59:28.845] PASS 73 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #104 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:59:28.853] STEP 74 (line 88): digest
+[14:59:28.853] DIGEST balance=19803248 day=122 rooms=9 items=27 hospital-items=5 staff=10 patients=14 speed=3 paused=0 gamehours=2940.05 outcomes=0 cured=0 died=0
+[14:59:28.853] PASS 74 digest
+[14:59:28.853] SKIP 75 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:59:28.854] STEP 76 (line 91): barrier m9 timeout=1800
+[14:59:43.848] PASS 76 barrier m9 timeout=1800 [15.0 s] :: barrier 'm9' released by the host after 15.0 s
+[14:59:43.857] STEP 77 (line 92): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:59:43.875] PASS 77 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #111 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:59:43.882] STEP 78 (line 93): digest
+[14:59:43.882] DIGEST balance=19804748 day=137 rooms=9 items=27 hospital-items=5 staff=10 patients=16 speed=3 paused=0 gamehours=3300.73 outcomes=0 cured=0 died=0
+[14:59:43.882] PASS 78 digest
+[14:59:43.883] STEP 79 (line 94): [client] hire Janitor critical=0
+[14:59:43.901] UI feed: B hired a Janitor
+[14:59:43.901] PASS 79 [client] hire Janitor critical=0 :: hire (request sent: hire Janitor (fee 5007)): 1 request(s) applied by the host after 0.0 s
+[14:59:43.909] STEP 80 (line 95): [client] item-maint any repair critical=0
+[14:59:43.925] PASS 80 [client] item-maint any repair critical=0 :: item-maint (request sent: repair on Drug Mixer): 1 request(s) applied by the host after 0.0 s
+[14:59:43.932] STEP 81 (line 96): barrier m9a timeout=300
+[14:59:43.948] PASS 81 barrier m9a timeout=300 :: barrier 'm9a' released by the host after 0.0 s
+[14:59:43.956] STEP 82 (line 97): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[14:59:43.966] PASS 82 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #113 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[14:59:43.973] SKIP 83 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:59:43.974] STEP 84 (line 100): barrier m10 timeout=1800
+[14:59:58.978] PASS 84 barrier m10 timeout=1800 [15.0 s] :: barrier 'm10' released by the host after 15.0 s
+[14:59:58.986] STEP 85 (line 101): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[14:59:59.004] PASS 85 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #126 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[14:59:59.010] STEP 86 (line 102): digest
+[14:59:59.011] DIGEST balance=19798540 day=152 rooms=9 items=27 hospital-items=5 staff=11 patients=17 speed=3 paused=0 gamehours=3663.93 outcomes=3 cured=3 died=0
+[14:59:59.011] PASS 86 digest
+[14:59:59.011] SKIP 87 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[14:59:59.011] STEP 88 (line 105): barrier m11 timeout=1800
+[15:00:14.007] PASS 88 barrier m11 timeout=1800 [15.0 s] :: barrier 'm11' released by the host after 15.0 s
+[15:00:14.015] STEP 89 (line 106): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:00:14.032] PASS 89 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #142 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:00:14.039] STEP 90 (line 107): digest
+[15:00:14.040] DIGEST balance=19805540 day=167 rooms=9 items=27 hospital-items=5 staff=11 patients=19 speed=3 paused=0 gamehours=4024.52 outcomes=6 cured=4 died=0
+[15:00:14.040] PASS 90 digest
+[15:00:14.040] SKIP 91 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:00:14.040] STEP 92 (line 110): barrier m12 timeout=1800
+[15:00:27.350] UI banner: The host is saving...
+[15:00:29.035] PASS 92 barrier m12 timeout=1800 [15.0 s] :: barrier 'm12' released by the host after 15.0 s
+[15:00:29.044] STEP 93 (line 111): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:00:29.061] PASS 93 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #161 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:00:29.068] STEP 94 (line 112): digest
+[15:00:29.069] DIGEST balance=19787939 day=182 rooms=9 items=27 hospital-items=5 staff=11 patients=17 speed=3 paused=0 gamehours=4375 outcomes=8 cured=4 died=0
+[15:00:29.069] PASS 94 digest
+[15:00:29.070] STEP 95 (line 113): [client] build-room Pharmacy auto 6 6 critical=0
+[15:00:29.410] UI feed: B built a Pharmacy
+[15:00:29.411] PASS 95 [client] build-room Pharmacy auto 6 6 critical=0 [0.3 s] :: build-room (request sent: Pharmacy at -16,14 6x6): 1 request(s) applied by the host after 0.3 s
+[15:00:29.418] STEP 96 (line 114): [client] hire Nurse critical=0
+[15:00:29.429] UI feed: B hired a Nurse
+[15:00:29.430] PASS 96 [client] hire Nurse critical=0 :: hire (request sent: hire Nurse (fee 3304)): 1 request(s) applied by the host after 0.0 s
+[15:00:29.437] STEP 97 (line 115): barrier m12a timeout=300
+[15:00:29.445] PASS 97 barrier m12a timeout=300 :: barrier 'm12a' released by the host after 0.0 s
+[15:00:29.455] STEP 98 (line 116): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[15:00:29.471] PASS 98 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #163 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[15:00:29.476] SKIP 99 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:00:29.477] STEP 100 (line 119): barrier m13 timeout=1800
+[15:00:44.472] PASS 100 barrier m13 timeout=1800 [15.0 s] :: barrier 'm13' released by the host after 15.0 s
+[15:00:44.480] STEP 101 (line 120): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:00:44.498] PASS 101 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #175 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:00:44.506] STEP 102 (line 121): digest
+[15:00:44.506] DIGEST balance=19787035 day=198 rooms=10 items=29 hospital-items=5 staff=12 patients=18 speed=3 paused=0 gamehours=4755.77 outcomes=9 cured=5 died=0
+[15:00:44.507] PASS 102 digest
+[15:00:44.507] SKIP 103 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:00:44.507] STEP 104 (line 124): barrier m14 timeout=1800
+[15:00:59.501] PASS 104 barrier m14 timeout=1800 [15.0 s] :: barrier 'm14' released by the host after 15.0 s
+[15:00:59.509] STEP 105 (line 125): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:00:59.527] PASS 105 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #191 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:00:59.534] STEP 106 (line 126): digest
+[15:00:59.535] DIGEST balance=19768099 day=213 rooms=10 items=29 hospital-items=5 staff=12 patients=19 speed=3 paused=0 gamehours=5116.4 outcomes=10 cured=5 died=0
+[15:00:59.535] PASS 106 digest
+[15:00:59.536] SKIP 107 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:00:59.536] STEP 108 (line 129): barrier m15 timeout=1800
+[15:01:14.530] PASS 108 barrier m15 timeout=1800 [15.0 s] :: barrier 'm15' released by the host after 15.0 s
+[15:01:14.539] STEP 109 (line 130): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:01:14.556] PASS 109 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #207 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:01:14.564] STEP 110 (line 131): digest
+[15:01:14.564] DIGEST balance=19781599 day=228 rooms=10 items=29 hospital-items=5 staff=12 patients=21 speed=3 paused=0 gamehours=5477.15 outcomes=12 cured=6 died=0
+[15:01:14.564] PASS 110 digest
+[15:01:14.564] STEP 111 (line 132): [client] hire Assistant critical=0
+[15:01:14.583] UI feed: B hired an Assistant
+[15:01:14.583] PASS 111 [client] hire Assistant critical=0 :: hire (request sent: hire Assistant (fee 826)): 1 request(s) applied by the host after 0.0 s
+[15:01:14.589] STEP 112 (line 133): [client] place-item Bench auto 0 critical=0
+[15:01:14.657] UI feed: B placed a Bench
+[15:01:14.657] PASS 112 [client] place-item Bench auto 0 critical=0 [0.1 s] :: place-item (Bench in corridor at -11,5 rot 0 (1 tries), balance 19781599 -> 19781599): 1 request(s) applied by the host after 0.1 s
+[15:01:14.667] STEP 113 (line 134): barrier m15a timeout=300
+[15:01:14.675] PASS 113 barrier m15a timeout=300 :: barrier 'm15a' released by the host after 0.0 s
+[15:01:14.682] STEP 114 (line 135): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[15:01:14.691] PASS 114 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #209 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[15:01:14.698] SKIP 115 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:01:14.698] STEP 116 (line 138): barrier m16 timeout=1800
+[15:01:29.709] PASS 116 barrier m16 timeout=1800 [15.0 s] :: barrier 'm16' released by the host after 15.0 s
+[15:01:29.718] STEP 117 (line 139): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:01:29.728] PASS 117 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #224 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:01:29.734] STEP 118 (line 140): digest
+[15:01:29.734] DIGEST balance=19769087 day=243 rooms=10 items=29 hospital-items=6 staff=13 patients=21 speed=3 paused=0 gamehours=5841.37 outcomes=13 cured=7 died=0
+[15:01:29.735] PASS 118 digest
+[15:01:29.735] SKIP 119 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:01:29.735] STEP 120 (line 143): barrier m17 timeout=1800
+[15:01:44.738] PASS 120 barrier m17 timeout=1800 [15.0 s] :: barrier 'm17' released by the host after 15.0 s
+[15:01:44.746] STEP 121 (line 144): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:01:44.756] PASS 121 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #250 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:01:44.764] STEP 122 (line 145): digest
+[15:01:44.764] DIGEST balance=19777087 day=258 rooms=10 items=29 hospital-items=6 staff=13 patients=21 speed=3 paused=0 gamehours=6202.02 outcomes=15 cured=8 died=0
+[15:01:44.764] PASS 122 digest
+[15:01:44.765] SKIP 123 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:01:44.765] STEP 124 (line 148): barrier m18 timeout=1800
+[15:01:59.355] UI banner: The host is saving...
+[15:01:59.775] PASS 124 barrier m18 timeout=1800 [15.0 s] :: barrier 'm18' released by the host after 15.0 s
+[15:01:59.784] STEP 125 (line 149): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:01:59.793] PASS 125 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #265 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:01:59.800] STEP 126 (line 150): digest
+[15:01:59.800] DIGEST balance=19757426 day=273 rooms=10 items=29 hospital-items=6 staff=13 patients=21 speed=3 paused=0 gamehours=6552.2 outcomes=16 cured=8 died=0
+[15:01:59.800] PASS 126 digest
+[15:01:59.801] STEP 127 (line 151): [client] item-maint any upgrade critical=0
+[15:01:59.809] PASS 127 [client] item-maint any upgrade critical=0 :: item-maint (request sent: upgrade on Drug Mixer): 1 request(s) applied by the host after 0.0 s
+[15:01:59.817] STEP 128 (line 152): [client] hire Doctor critical=0
+[15:01:59.836] UI feed: B hired a Doctor
+[15:01:59.836] PASS 128 [client] hire Doctor critical=0 :: hire (request sent: hire Doctor (fee 1907)): 1 request(s) applied by the host after 0.0 s
+[15:01:59.842] STEP 129 (line 153): barrier m18a timeout=300
+[15:01:59.858] PASS 129 barrier m18a timeout=300 :: barrier 'm18a' released by the host after 0.0 s
+[15:01:59.866] STEP 130 (line 154): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[15:01:59.892] PASS 130 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #267 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[15:01:59.900] SKIP 131 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:01:59.900] STEP 132 (line 157): barrier m19 timeout=1800
+[15:02:14.888] PASS 132 barrier m19 timeout=1800 [15.0 s] :: barrier 'm19' released by the host after 15.0 s
+[15:02:14.896] STEP 133 (line 158): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:02:14.905] PASS 133 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #286 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:02:14.912] STEP 134 (line 159): digest
+[15:02:14.912] DIGEST balance=19754519 day=288 rooms=10 items=29 hospital-items=6 staff=14 patients=23 speed=3 paused=0 gamehours=6925.5 outcomes=18 cured=9 died=0
+[15:02:14.913] PASS 134 digest
+[15:02:14.914] SKIP 135 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:02:14.914] STEP 136 (line 162): barrier m20 timeout=1800
+[15:02:29.916] PASS 136 barrier m20 timeout=1800 [15.0 s] :: barrier 'm20' released by the host after 15.0 s
+[15:02:29.924] STEP 137 (line 163): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:02:29.942] PASS 137 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #297 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:02:29.949] STEP 138 (line 164): digest
+[15:02:29.950] DIGEST balance=19757019 day=303 rooms=10 items=29 hospital-items=6 staff=14 patients=23 speed=3 paused=0 gamehours=7286.4 outcomes=18 cured=9 died=0
+[15:02:29.950] PASS 138 digest
+[15:02:29.950] SKIP 139 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:02:29.950] STEP 140 (line 167): barrier m21 timeout=1800
+[15:02:44.945] PASS 140 barrier m21 timeout=1800 [15.0 s] :: barrier 'm21' released by the host after 15.0 s
+[15:02:44.953] STEP 141 (line 168): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:02:44.971] PASS 141 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #311 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:02:44.978] STEP 142 (line 169): digest
+[15:02:44.978] DIGEST balance=19737194 day=318 rooms=10 items=29 hospital-items=6 staff=14 patients=24 speed=3 paused=0 gamehours=7647.08 outcomes=20 cured=9 died=0
+[15:02:44.978] PASS 142 digest
+[15:02:44.978] STEP 143 (line 170): [client] build-room StaffRoom auto 6 6 critical=0
+[15:02:45.143] UI feed: B built a Staff Room
+[15:02:45.144] PASS 143 [client] build-room StaffRoom auto 6 6 critical=0 [0.2 s] :: build-room (request sent: StaffRoom at -41,5 6x6): 1 request(s) applied by the host after 0.2 s
+[15:02:45.151] STEP 144 (line 171): barrier m21a timeout=300
+[15:02:45.158] PASS 144 barrier m21a timeout=300 :: barrier 'm21a' released by the host after 0.0 s
+[15:02:45.166] STEP 145 (line 172): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[15:02:45.175] PASS 145 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #312 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[15:02:45.182] SKIP 146 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:02:45.183] STEP 147 (line 175): barrier m22 timeout=1800
+[15:03:00.190] PASS 147 barrier m22 timeout=1800 [15.0 s] :: barrier 'm22' released by the host after 15.0 s
+[15:03:00.198] STEP 148 (line 176): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:03:00.217] PASS 148 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #333 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:03:00.224] STEP 149 (line 177): digest
+[15:03:00.224] DIGEST balance=19739594 day=333 rooms=11 items=30 hospital-items=6 staff=14 patients=24 speed=3 paused=0 gamehours=8013.02 outcomes=23 cured=10 died=0
+[15:03:00.224] PASS 149 digest
+[15:03:00.224] SKIP 150 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:03:00.224] STEP 151 (line 180): barrier m23 timeout=1800
+[15:03:15.219] PASS 151 barrier m23 timeout=1800 [15.0 s] :: barrier 'm23' released by the host after 15.0 s
+[15:03:15.228] STEP 152 (line 181): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:03:15.245] PASS 152 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #346 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:03:15.252] STEP 153 (line 182): digest
+[15:03:15.253] DIGEST balance=19722619 day=348 rooms=11 items=30 hospital-items=6 staff=14 patients=24 speed=3 paused=0 gamehours=8373.7 outcomes=24 cured=10 died=0
+[15:03:15.253] PASS 153 digest
+[15:03:15.253] SKIP 154 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:03:15.254] STEP 155 (line 185): barrier m24 timeout=1800
+[15:03:30.248] PASS 155 barrier m24 timeout=1800 [15.0 s] :: barrier 'm24' released by the host after 15.0 s
+[15:03:30.257] STEP 156 (line 186): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:03:30.275] PASS 156 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #357 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:03:30.282] STEP 157 (line 187): digest
+[15:03:30.282] DIGEST balance=19731119 day=363 rooms=11 items=30 hospital-items=6 staff=14 patients=26 speed=3 paused=0 gamehours=8734.4 outcomes=25 cured=10 died=0
+[15:03:30.282] PASS 157 digest
+[15:03:30.282] STEP 158 (line 188): [client] hire Janitor critical=0
+[15:03:30.301] UI feed: B hired a Janitor
+[15:03:30.301] PASS 158 [client] hire Janitor critical=0 :: hire (request sent: hire Janitor (fee 806)): 1 request(s) applied by the host after 0.0 s
+[15:03:30.308] STEP 159 (line 189): barrier m24a timeout=300
+[15:03:30.316] PASS 159 barrier m24a timeout=300 :: barrier 'm24a' released by the host after 0.0 s
+[15:03:30.324] STEP 160 (line 190): expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60
+[15:03:30.333] PASS 160 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: matches host at #358 (world.items,world.hospital-items,rooms,staff) after 1 ask(s), 0.0 s
+[15:03:30.341] SKIP 161 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:03:30.341] STEP 162 (line 193): barrier m25 timeout=1800
+[15:03:31.360] UI banner: The host is saving...
+[15:03:45.347] PASS 162 barrier m25 timeout=1800 [15.0 s] :: barrier 'm25' released by the host after 15.0 s
+[15:03:45.356] STEP 163 (line 194): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:03:45.372] PASS 163 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #377 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:03:45.379] STEP 164 (line 195): digest
+[15:03:45.379] DIGEST balance=19711141 day=379 rooms=11 items=30 hospital-items=6 staff=15 patients=28 speed=3 paused=0 gamehours=9096.63 outcomes=26 cured=10 died=0
+[15:03:45.380] PASS 164 digest
+[15:03:45.380] SKIP 165 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[15:03:45.380] STEP 166 (line 198): barrier m26 timeout=1800
+[15:04:00.372] PASS 166 barrier m26 timeout=1800 [15.0 s] :: barrier 'm26' released by the host after 15.0 s
+[15:04:00.381] STEP 167 (line 199): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60
+[15:04:00.398] PASS 167 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: matches host at #389 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day) after 1 ask(s), 0.0 s
+[15:04:00.407] STEP 168 (line 200): digest
+[15:04:00.407] DIGEST balance=19713141 day=394 rooms=11 items=30 hospital-items=6 staff=15 patients=29 speed=3 paused=1 gamehours=9457.25 outcomes=29 cured=10 died=0
+[15:04:00.407] PASS 168 digest
+[15:04:00.407] SKIP 169 [host] pause on :: role filter [host] does not match Client
+[15:04:00.407] STEP 170 (line 204): barrier final timeout=300
+[15:04:00.422] PASS 170 barrier final timeout=300 :: barrier 'final' released by the host after 0.0 s
+[15:04:00.430] STEP 171 (line 205): wait-seconds 4
+[15:04:04.431] PASS 171 wait-seconds 4 [4.0 s]
+[15:04:04.440] STEP 172 (line 206): expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes day-tolerance=1 critical=0 timeout=60
+[15:04:04.457] PASS 172 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes day-tolerance=1 critical=0 timeout=60 :: matches host at #389 (people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes) after 1 ask(s), 0.0 s
+[15:04:04.465] STEP 173 (line 207): expect-no-resync critical=0
+[15:04:04.465] PASS 173 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[15:04:04.473] STEP 174 (line 208): digest
+[15:04:04.474] DIGEST balance=19713141 day=394 rooms=11 items=30 hospital-items=6 staff=15 patients=29 speed=3 paused=1 gamehours=9457.45 outcomes=29 cured=10 died=0
+[15:04:04.474] PASS 174 digest
+[15:04:04.474] STEP 175 (line 209): barrier done timeout=300
+[15:04:04.490] PASS 175 barrier done timeout=300 :: barrier 'done' released by the host after 0.0 s
+[15:04:04.498] STEP 176 (line 210): [client] quit
+[15:04:04.499] PASS 176 [client] quit :: quitting the game
+[15:04:04.500] TIMING load=1.0 first-step=4.0 level=33.6 session=33.6 join=- end=439.1 steps=435.1
+[15:04:04.501] TIMING slowest 29.2 s: 5 [client] wait-session timeout=600 | 15.0 s: 52 barrier m4 timeout=1800 | 15.0 s: 116 barrier m16 timeout=1800 | 15.0 s: 36 barrier m1 timeout=1800 | 15.0 s: 124 barrier m18 timeout=1800
+[15:04:04.501] AUTOTEST DONE pass=123 fail=0 skip=53 (53 skipped)

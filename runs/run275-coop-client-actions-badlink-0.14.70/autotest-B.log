@@ -1,0 +1,160 @@
+﻿[14:43:11.497] AUTOTEST START scenario=coop-client-actions role=Client game=1.30.0 time=2026-12-31T14:43:11
+[14:43:11.498] SCENARIO coop-client-actions from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-client-actions.txt, 73 steps
+[14:43:11.500] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[14:43:14.506] STEP 1 (line 5): log coop-client-actions starting as %role
+[14:43:14.510] LOG coop-client-actions starting as Client
+[14:43:14.510] PASS 1 log coop-client-actions starting as %role
+[14:43:14.511] SKIP 2 [host] new-sandbox balance=1000000 timeout=300 :: role filter [host] does not match Client
+[14:43:14.511] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[14:43:14.512] SKIP 4 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[14:43:14.512] STEP 5 (line 9): [client] wait-session timeout=600
+[14:43:44.409] UI toast: Good Joined the host's game as player 2
+[14:43:44.504] PASS 5 [client] wait-session timeout=600 [30.0 s] :: joined as player 1, in level 915
+[14:43:44.512] STEP 6 (line 10): [client] wait-until in-level timeout=300
+[14:43:44.512] PASS 6 [client] wait-until in-level timeout=300
+[14:43:44.520] STEP 7 (line 11): barrier joined
+[14:43:45.325] PASS 7 barrier joined [0.8 s] :: barrier 'joined' released by the host after 0.8 s
+[14:43:45.329] STEP 8 (line 15): [client] build-room GPOffice auto 5 5
+[14:43:46.102] UI feed: B built a GP's Office
+[14:43:46.103] PASS 8 [client] build-room GPOffice auto 5 5 [0.8 s] :: build-room (request sent: GPOffice at -10,-6 5x5): 1 request(s) applied by the host after 0.8 s
+[14:43:46.120] STEP 9 (line 16): barrier room
+[14:43:47.138] PASS 9 barrier room [1.0 s] :: barrier 'room' released by the host after 1.0 s
+[14:43:47.146] STEP 10 (line 17): expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[14:43:47.874] PASS 10 expect-same-digest keys=balance,rooms,items,hospital-items,staff [0.7 s] :: matches host at #6 (balance,rooms,items,hospital-items,staff) after 1 ask(s), 0.7 s
+[14:43:47.880] STEP 11 (line 18): [client] expect rooms >= 1
+[14:43:47.880] PASS 11 [client] expect rooms >= 1 :: rooms=1 >= 1
+[14:43:47.880] STEP 12 (line 21): [client] place-item Reception auto 0
+[14:43:49.635] UI feed: B placed a Reception
+[14:43:49.635] PASS 12 [client] place-item Reception auto 0 [1.8 s] :: place-item (Reception in corridor at -10,2 rot 0 (45 tries), balance 994200 -> 994200): 1 request(s) applied by the host after 1.8 s
+[14:43:49.639] STEP 13 (line 22): barrier reception
+[14:43:50.447] PASS 13 barrier reception [0.8 s] :: barrier 'reception' released by the host after 0.8 s
+[14:43:50.456] STEP 14 (line 23): expect-same-digest keys=balance,rooms,items,hospital-items
+[14:43:50.897] PASS 14 expect-same-digest keys=balance,rooms,items,hospital-items [0.4 s] :: matches host at #7 (balance,rooms,items,hospital-items) after 1 ask(s), 0.4 s
+[14:43:50.905] STEP 15 (line 24): [client] place-item Bench auto 0
+[14:43:51.557] UI feed: B placed a Bench
+[14:43:51.557] PASS 15 [client] place-item Bench auto 0 [0.7 s] :: place-item (Bench in corridor at -11,-4 rot 0 (9 tries), balance 993200 -> 993200): 1 request(s) applied by the host after 0.7 s
+[14:43:51.562] STEP 16 (line 25): barrier bench
+[14:43:52.073] PASS 16 barrier bench [0.5 s] :: barrier 'bench' released by the host after 0.5 s
+[14:43:52.081] STEP 17 (line 26): expect-same-digest keys=balance,items,hospital-items
+[14:43:52.572] PASS 17 expect-same-digest keys=balance,items,hospital-items [0.5 s] :: matches host at #8 (balance,items,hospital-items) after 1 ask(s), 0.5 s
+[14:43:52.581] SKIP 18 [host] fill-applicants Doctor 1 :: role filter [host] does not match Client
+[14:43:52.582] STEP 19 (line 30): [client] hire Doctor
+[14:43:53.154] UI feed: B hired a Doctor
+[14:43:53.156] PASS 19 [client] hire Doctor [0.6 s] :: hire (request sent: hire Doctor (fee 11139)): 1 request(s) applied by the host after 0.6 s
+[14:43:53.167] STEP 20 (line 31): barrier hire1
+[14:43:53.566] PASS 20 barrier hire1 [0.4 s] :: barrier 'hire1' released by the host after 0.4 s
+[14:43:53.572] STEP 21 (line 32): expect-same-digest keys=balance,staff
+[14:43:54.456] PASS 21 expect-same-digest keys=balance,staff [0.9 s] :: matches host at #12 (balance,staff) after 1 ask(s), 0.9 s
+[14:43:54.464] SKIP 22 [host] fill-applicants Assistant 1 :: role filter [host] does not match Client
+[14:43:54.465] STEP 23 (line 34): [client] hire Assistant
+[14:43:54.969] UI feed: B hired an Assistant
+[14:43:54.969] PASS 23 [client] hire Assistant [0.5 s] :: hire (request sent: hire Assistant (fee 840)): 1 request(s) applied by the host after 0.5 s
+[14:43:54.974] STEP 24 (line 35): barrier hire2
+[14:43:55.423] PASS 24 barrier hire2 [0.4 s] :: barrier 'hire2' released by the host after 0.4 s
+[14:43:55.431] STEP 25 (line 36): expect-same-digest keys=balance,staff
+[14:43:55.840] PASS 25 expect-same-digest keys=balance,staff [0.4 s] :: matches host at #13 (balance,staff) after 1 ask(s), 0.4 s
+[14:43:55.849] STEP 26 (line 37): [client] expect staff >= 2
+[14:43:55.849] PASS 26 [client] expect staff >= 2 :: staff=2 >= 2
+[14:43:55.849] STEP 27 (line 40): [client] speed 2
+[14:43:56.468] PASS 27 [client] speed 2 [0.6 s] :: speed (TimeScaleIndex=1 (requested 2, clamped by the game) timeScale=1): 1 request(s) applied by the host after 0.6 s
+[14:43:56.474] STEP 28 (line 41): barrier speed
+[14:43:56.907] PASS 28 barrier speed [0.4 s] :: barrier 'speed' released by the host after 0.4 s
+[14:43:56.916] STEP 29 (line 42): expect-same-digest keys=speed,paused
+[14:43:57.383] PASS 29 expect-same-digest keys=speed,paused [0.5 s] :: matches host at #14 (speed,paused) after 1 ask(s), 0.5 s
+[14:43:57.391] STEP 30 (line 43): [client] pause on
+[14:43:58.608] PASS 30 [client] pause on [1.2 s] :: pause (IsPausedByUser=False): 1 request(s) applied by the host after 1.2 s
+[14:43:58.616] STEP 31 (line 44): barrier pause
+[14:43:59.050] PASS 31 barrier pause [0.4 s] :: barrier 'pause' released by the host after 0.4 s
+[14:43:59.057] STEP 32 (line 45): expect-same-digest keys=speed,paused
+[14:43:59.534] PASS 32 expect-same-digest keys=speed,paused [0.5 s] :: matches host at #15 (speed,paused) after 1 ask(s), 0.5 s
+[14:43:59.542] STEP 33 (line 46): [client] pause off
+[14:44:00.433] PASS 33 [client] pause off [0.9 s] :: pause (IsPausedByUser=True): 1 request(s) applied by the host after 0.9 s
+[14:44:00.442] STEP 34 (line 47): barrier unpause
+[14:44:01.342] PASS 34 barrier unpause [0.9 s] :: barrier 'unpause' released by the host after 0.9 s
+[14:44:01.350] STEP 35 (line 48): expect-same-digest keys=speed,paused
+[14:44:02.192] PASS 35 expect-same-digest keys=speed,paused [0.8 s] :: matches host at #16 (speed,paused) after 1 ask(s), 0.8 s
+[14:44:02.200] STEP 36 (line 51): [client] sell-item Bench
+[14:44:02.752] UI feed: B sold a Bench
+[14:44:02.752] PASS 36 [client] sell-item Bench [0.6 s] :: sell-item (request sent: sell Bench from Hospital): 1 request(s) applied by the host after 0.6 s
+[14:44:02.757] STEP 37 (line 52): barrier sell
+[14:44:03.259] PASS 37 barrier sell [0.5 s] :: barrier 'sell' released by the host after 0.5 s
+[14:44:03.267] STEP 38 (line 53): expect-same-digest keys=balance,items,hospital-items
+[14:44:03.434] UI feed: B set speed to 2
+[14:44:03.626] PASS 38 expect-same-digest keys=balance,items,hospital-items [0.4 s] :: matches host at #17 (balance,items,hospital-items) after 1 ask(s), 0.4 s
+[14:44:03.634] STEP 39 (line 58): [client] place-item Bench auto in=GPOffice critical=0
+[14:44:04.399] UI feed: B placed a Filing Cabinet
+[14:44:04.400] PASS 39 [client] place-item Bench auto in=GPOffice critical=0 [0.8 s] :: place-item (Filing Cabinet (Bench is not for GPOffice) in GPOffice at -10,-3 (13 tries), balance 981221 -> 981221): 1 request(s) applied by the host after 0.8 s
+[14:44:04.405] STEP 40 (line 59): barrier editbench
+[14:44:04.834] PASS 40 barrier editbench [0.4 s] :: barrier 'editbench' released by the host after 0.4 s
+[14:44:04.843] SKIP 41 [host] pause on :: role filter [host] does not match Client
+[14:44:04.843] SKIP 42 [host] set-money 2000000 :: role filter [host] does not match Client
+[14:44:04.843] STEP 43 (line 62): barrier editpaused
+[14:44:05.259] PASS 43 barrier editpaused [0.4 s] :: barrier 'editpaused' released by the host after 0.4 s
+[14:44:05.268] STEP 44 (line 63): [client] wait-until balance = 2000000 timeout=60 critical=0
+[14:44:05.268] PASS 44 [client] wait-until balance = 2000000 timeout=60 critical=0 :: balance=2000000
+[14:44:05.276] STEP 45 (line 64): [client] edit-room GPOffice start mode=blueprint critical=0
+[14:44:06.143] PASS 45 [client] edit-room GPOffice start mode=blueprint critical=0 [0.9 s] :: lock granted, editor open
+[14:44:06.151] STEP 46 (line 65): [client] edit-room-delete any critical=0
+[14:44:06.152] FAIL 46 [client] edit-room-delete any critical=0 :: no purchased, sellable 'any' item in the blueprint
+[14:44:06.159] STEP 47 (line 66): [client] edit-room-accept critical=0
+[14:44:07.154] UI feed: B edited the GP's Office
+[14:44:07.168] PASS 47 [client] edit-room-accept critical=0 [1.0 s] :: accepted the EditRoomBlueprint edit, editor closed
+[14:44:07.176] STEP 48 (line 67): barrier editaccept
+[14:44:07.526] PASS 48 barrier editaccept [0.4 s] :: barrier 'editaccept' released by the host after 0.4 s
+[14:44:07.535] SKIP 49 [host] wait-until balance > 2000000 timeout=30 critical=0 :: role filter [host] does not match Client
+[14:44:07.535] STEP 50 (line 69): [client] wait-until balance > 2000000 timeout=30 critical=0
+[14:44:37.542] FAIL 50 [client] wait-until balance > 2000000 timeout=30 critical=0 [30.0 s] :: timed out after 30s
+[14:44:37.551] STEP 51 (line 70): expect-same-digest keys=balance,rooms,items,hospital-items critical=0
+[14:44:38.076] PASS 51 expect-same-digest keys=balance,rooms,items,hospital-items critical=0 [0.5 s] :: matches host at #24 (balance,rooms,items,hospital-items) after 1 ask(s), 0.5 s
+[14:44:38.085] SKIP 52 [host] pause off :: role filter [host] does not match Client
+[14:44:38.085] STEP 53 (line 72): barrier editunpaused
+[14:44:38.559] PASS 53 barrier editunpaused [0.5 s] :: barrier 'editunpaused' released by the host after 0.5 s
+[14:44:38.568] STEP 54 (line 76): [client] build-room GPOffice overlap 5 5 expect=refused
+[14:44:38.569] build-room: force=1, sending an invalid blueprint at -10,-6
+[14:44:39.169] UI toast: Error The host couldn't do that (build room): that spot overlaps the GP's Office
+[14:44:39.172] PASS 54 [client] build-room GPOffice overlap 5 5 expect=refused [0.6 s] :: build-room (request sent: GPOffice at -10,-6 5x5 (forced)): refused by the host as expected (that spot overlaps the GP's Office (tile -10,-6))
+[14:44:39.177] STEP 55 (line 77): barrier refuse1
+[14:44:39.668] PASS 55 barrier refuse1 [0.5 s] :: barrier 'refuse1' released by the host after 0.5 s
+[14:44:39.677] STEP 56 (line 78): expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[14:44:40.077] PASS 56 expect-same-digest keys=balance,rooms,items,hospital-items,staff [0.4 s] :: matches host at #24 (balance,rooms,items,hospital-items,staff) after 1 ask(s), 0.4 s
+[14:44:40.085] STEP 57 (line 79): [client] expect rooms >= 1
+[14:44:40.085] PASS 57 [client] expect rooms >= 1 :: rooms=1 >= 1
+[14:44:40.085] SKIP 58 [host] set-money 100 :: role filter [host] does not match Client
+[14:44:40.085] STEP 59 (line 82): barrier broke
+[14:44:40.468] PASS 59 barrier broke [0.4 s] :: barrier 'broke' released by the host after 0.4 s
+[14:44:40.477] STEP 60 (line 83): [client] wait-until balance <= 100 timeout=60
+[14:44:40.477] PASS 60 [client] wait-until balance <= 100 timeout=60 :: balance=100
+[14:44:40.484] STEP 61 (line 84): [client] build-room GPOffice auto 5 5 force=1 expect=refused
+[14:44:41.014] build-room: (unnamed required item) at -10,-1; trying another spot
+[14:44:41.401] build-room: (unnamed required item) at -10,0; trying another spot
+[14:44:41.757] build-room: (unnamed required item) at -9,-1; trying another spot
+[14:44:42.156] build-room: (unnamed required item) at -8,-1; trying another spot
+[14:44:42.482] build-room: (unnamed required item) at -7,0; trying another spot
+[14:44:42.810] build-room: (unnamed required item) at -6,2; trying another spot
+[14:44:43.221] build-room: (unnamed required item) at -5,-8; trying another spot
+[14:44:43.574] build-room: force=1, continuing without: (unnamed required item)
+[14:44:44.012] UI toast: Error The host couldn't do that (build room): can't afford $5,000
+[14:44:44.012] PASS 61 [client] build-room GPOffice auto 5 5 force=1 expect=refused [3.5 s] :: build-room (request sent: GPOffice at -5,-1 5x5 (forced)): refused by the host as expected (cannot afford 5000)
+[14:44:44.019] STEP 62 (line 85): barrier refuse2
+[14:44:44.852] PASS 62 barrier refuse2 [0.8 s] :: barrier 'refuse2' released by the host after 0.8 s
+[14:44:44.862] SKIP 63 [host] set-money 5000000 :: role filter [host] does not match Client
+[14:44:44.862] STEP 64 (line 87): barrier rich
+[14:44:45.862] PASS 64 barrier rich [1.0 s] :: barrier 'rich' released by the host after 1.0 s
+[14:44:45.870] STEP 65 (line 88): [client] wait-until balance >= 4900000 timeout=60
+[14:44:45.870] PASS 65 [client] wait-until balance >= 4900000 timeout=60 :: balance=5000000
+[14:44:45.878] STEP 66 (line 89): expect-same-digest keys=balance,rooms,items,hospital-items,staff
+[14:44:46.578] PASS 66 expect-same-digest keys=balance,rooms,items,hospital-items,staff [0.7 s] :: matches host at #24 (balance,rooms,items,hospital-items,staff) after 1 ask(s), 0.7 s
+[14:44:46.586] STEP 67 (line 90): [client] expect rooms >= 1
+[14:44:46.587] PASS 67 [client] expect rooms >= 1 :: rooms=1 >= 1
+[14:44:46.587] STEP 68 (line 91): digest
+[14:44:46.588] DIGEST balance=5000000 day=11 rooms=1 items=5 hospital-items=1 staff=2 patients=0 speed=2 paused=0 gamehours=271.67 outcomes=0 cured=0 died=0
+[14:44:46.588] PASS 68 digest
+[14:44:46.588] STEP 69 (line 94): expect-no-resync critical=0
+[14:44:46.588] PASS 69 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[14:44:46.595] STEP 70 (line 96): barrier done
+[14:44:47.070] PASS 70 barrier done [0.5 s] :: barrier 'done' released by the host after 0.5 s
+[14:44:47.079] STEP 71 (line 97): [client] quit
+[14:44:47.079] PASS 71 [client] quit :: quitting the game
+[14:44:47.081] TIMING load=0.9 first-step=3.9 level=34.4 session=34.4 join=- end=96.5 steps=92.6
+[14:44:47.082] TIMING slowest 30.0 s: 50 [client] wait-until balance > 2000000 timeout=30 critical=0 | 30.0 s: 5 [client] wait-session timeout=600 | 3.5 s: 61 [client] build-room GPOffice auto 5 5 force=1 expect=refused | 1.8 s: 12 [client] place-item Reception auto 0 | 1.2 s: 30 [client] pause on
+[14:44:47.082] AUTOTEST DONE pass=58 fail=2 skip=11 (11 skipped)

@@ -1,0 +1,154 @@
+﻿[14:06:29.148] AUTOTEST START scenario=coop-gaps role=Client game=1.30.0 time=2026-12-31T14:06:29
+[14:06:29.150] SCENARIO coop-gaps from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-gaps.txt, 86 steps
+[14:06:29.151] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[14:06:32.153] STEP 1 (line 12): log coop-gaps starting as %role
+[14:06:32.157] LOG coop-gaps starting as Client
+[14:06:32.157] PASS 1 log coop-gaps starting as %role
+[14:06:32.157] STEP 2 (line 14): unattended review=on tutorials=on
+[14:06:32.157] PASS 2 unattended review=on tutorials=on :: yearly review on, bankruptcy off, tutorials on
+[14:06:32.160] SKIP 3 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[14:06:32.163] SKIP 4 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[14:06:32.163] SKIP 5 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[14:06:32.163] STEP 6 (line 18): [client] wait-session timeout=900
+[14:07:01.175] UI toast: Good Joined the host's game as player 2
+[14:07:01.339] PASS 6 [client] wait-session timeout=900 [29.2 s] :: joined as player 1, in level 915
+[14:07:01.347] STEP 7 (line 19): [client] wait-until in-level timeout=300
+[14:07:01.348] PASS 7 [client] wait-until in-level timeout=300
+[14:07:01.360] STEP 8 (line 20): barrier joined timeout=900
+[14:07:01.376] PASS 8 barrier joined timeout=900 :: barrier 'joined' released by the host after 0.0 s
+[14:07:01.385] SKIP 9 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[14:07:01.385] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[14:07:01.385] SKIP 11 [host] build-room Training auto 7 7 critical=0 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 12 [host] build-room Research auto 7 7 critical=0 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 13 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 14 [host] build-room XRay auto 7 7 critical=0 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 15 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 16 [host] fill-applicants Doctor 4 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 17 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 18 [host] hire Doctor timeout=300 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 19 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 20 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 21 [host] hire Assistant timeout=300 :: role filter [host] does not match Client
+[14:07:01.386] SKIP 22 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[14:07:01.387] SKIP 23 [host] open-hospital :: role filter [host] does not match Client
+[14:07:01.387] SKIP 24 [host] speed 2 :: role filter [host] does not match Client
+[14:07:01.387] SKIP 25 [host] wait-days 1 timeout=300 :: role filter [host] does not match Client
+[14:07:01.387] STEP 26 (line 41): barrier setup timeout=600
+[14:07:01.783] UI feed: A built a GP's Office
+[14:07:01.979] UI feed: A built a Pharmacy
+[14:07:02.333] UI feed: A built a Training
+[14:07:02.589] UI feed: A built a Research
+[14:07:04.046] UI feed: A built a Staff Room
+[14:07:04.218] UI feed: A built an X-Ray
+[14:07:07.339] UI feed: A placed a Reception
+[14:07:07.438] UI feed: A hired a Doctor
+[14:07:07.440] UI feed: A hired a Doctor
+[14:07:07.460] UI feed: A hired a Doctor
+[14:07:07.482] UI feed: A hired a Nurse
+[14:07:07.510] UI feed: A hired an Assistant
+[14:07:07.538] UI feed: A hired a Janitor
+[14:07:09.595] PASS 26 barrier setup timeout=600 [8.2 s] :: barrier 'setup' released by the host after 8.2 s
+[14:07:09.603] STEP 27 (line 42): expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[14:07:09.671] UI feed: A placed a Trainee Desk
+[14:07:09.675] PASS 27 expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 [0.1 s] :: matches host at #26 (world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.1 s
+[14:07:09.680] SKIP 28 [host] place-item trainee-desk in=Training auto critical=0 :: role filter [host] does not match Client
+[14:07:09.680] SKIP 29 [host] train-staff trainees=2 wait=60 critical=0 timeout=120 :: role filter [host] does not match Client
+[14:07:09.680] SKIP 30 [host] wait-seconds 10 :: role filter [host] does not match Client
+[14:07:09.680] SKIP 31 [host] train-drop wait=60 critical=0 :: role filter [host] does not match Client
+[14:07:09.681] SKIP 32 [host] wait-seconds 3 :: role filter [host] does not match Client
+[14:07:09.681] STEP 33 (line 52): barrier g-tdrop timeout=300
+[14:08:09.672] UI feed: A sent staff to train
+[14:08:52.713] PASS 33 barrier g-tdrop timeout=300 [103.0 s] :: barrier 'g-tdrop' released by the host after 103.0 s
+[14:08:52.722] STEP 34 (line 53): expect-same-digest keys=training,staff,people.staffjobs,world.items critical=0 timeout=40
+[14:08:52.744] PASS 34 expect-same-digest keys=training,staff,people.staffjobs,world.items critical=0 timeout=40 :: matches host at #61 (training,staff,people.staffjobs,world.items) after 1 ask(s), 0.0 s
+[14:08:52.751] SKIP 35 [host] finish-training wait=120 critical=0 :: role filter [host] does not match Client
+[14:08:52.751] STEP 36 (line 55): barrier g-train timeout=300
+[14:08:52.757] PASS 36 barrier g-train timeout=300 :: barrier 'g-train' released by the host after 0.0 s
+[14:08:52.762] STEP 37 (line 56): expect-same-digest keys=training,staff,people.staffjobs critical=0 timeout=40
+[14:08:52.782] UI feed: A queued research
+[14:08:53.055] PASS 37 expect-same-digest keys=training,staff,people.staffjobs critical=0 timeout=40 [0.3 s] :: matches host at #62 (training,staff,people.staffjobs) after 2 ask(s), 0.3 s
+[14:08:53.063] SKIP 38 [host] research select critical=0 :: role filter [host] does not match Client
+[14:08:53.063] STEP 39 (line 60): barrier g-research-select timeout=120
+[14:08:53.080] PASS 39 barrier g-research-select timeout=120 :: barrier 'g-research-select' released by the host after 0.0 s
+[14:08:53.088] STEP 40 (line 62): research-reward points=50 wait=30 critical=0
+[14:08:53.090] PASS 40 research-reward points=50 wait=30 critical=0 :: Research_General_Money_Sandbox: added a reward of 50 research points to a random project (2 rewards)
+[14:08:53.096] STEP 41 (line 63): barrier g-research-reward timeout=120
+[14:08:53.113] PASS 41 barrier g-research-reward timeout=120 :: barrier 'g-research-reward' released by the host after 0.0 s
+[14:08:53.129] SKIP 42 [host] finish-research wait=60 critical=0 :: role filter [host] does not match Client
+[14:08:53.129] STEP 43 (line 65): barrier g-research timeout=300
+[14:08:53.155] PASS 43 barrier g-research timeout=300 :: barrier 'g-research' released by the host after 0.0 s
+[14:08:53.162] STEP 44 (line 66): expect-same-digest keys=research-done,world.research,world.items,balance critical=0 timeout=40
+[14:08:53.456] PASS 44 expect-same-digest keys=research-done,world.research,world.items,balance critical=0 timeout=40 [0.3 s] :: matches host at #67 (research-done,world.research,world.items,balance) after 2 ask(s), 0.3 s
+[14:08:53.463] SKIP 45 [host] policy StaffPromotion 1 critical=0 :: role filter [host] does not match Client
+[14:08:53.463] SKIP 46 [host] auto-promote critical=0 :: role filter [host] does not match Client
+[14:08:53.464] STEP 47 (line 71): barrier g-promote timeout=120
+[14:08:53.480] PASS 47 barrier g-promote timeout=120 :: barrier 'g-promote' released by the host after 0.0 s
+[14:08:53.488] STEP 48 (line 72): expect-same-digest keys=staff,people.salaries,training critical=0 timeout=40
+[14:08:53.780] PASS 48 expect-same-digest keys=staff,people.salaries,training critical=0 timeout=40 [0.3 s] :: matches host at #68 (staff,people.salaries,training) after 2 ask(s), 0.3 s
+[14:08:53.788] SKIP 49 [host] wait-until patients > 0 timeout=300 critical=0 :: role filter [host] does not match Client
+[14:08:53.788] SKIP 50 [host] kill-patient wait=120 critical=0 :: role filter [host] does not match Client
+[14:08:53.788] SKIP 51 [host] wait-seconds 10 :: role filter [host] does not match Client
+[14:08:53.788] STEP 52 (line 78): barrier g-death timeout=120
+[14:08:56.189] UI feed: A changed the staff promotion policy
+[14:09:03.524] PASS 52 barrier g-death timeout=120 [9.7 s] :: barrier 'g-death' released by the host after 9.7 s
+[14:09:03.533] STEP 53 (line 79): expect-same-digest keys=outcomes,people.patients critical=0 timeout=60
+[14:09:03.554] PASS 53 expect-same-digest keys=outcomes,people.patients critical=0 timeout=60 :: matches host at #78 (outcomes,people.patients) after 1 ask(s), 0.0 s
+[14:09:03.560] SKIP 54 [host] break-item any level=100 wait=60 critical=0 :: role filter [host] does not match Client
+[14:09:03.561] SKIP 55 [host] wait-seconds 15 :: role filter [host] does not match Client
+[14:09:03.561] STEP 56 (line 84): barrier g-explode timeout=120
+[14:09:18.570] PASS 56 barrier g-explode timeout=120 [15.0 s] :: barrier 'g-explode' released by the host after 15.0 s
+[14:09:18.578] STEP 57 (line 85): expect-same-digest keys=world.items,world.hospital-items,world.itemhash,people.patients,balance critical=0 timeout=60
+[14:09:18.595] PASS 57 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,people.patients,balance critical=0 timeout=60 :: matches host at #87 (world.items,world.hospital-items,world.itemhash,people.patients,balance) after 1 ask(s), 0.0 s
+[14:09:18.603] STEP 58 (line 86): expect-no-resync critical=0
+[14:09:18.603] PASS 58 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[14:09:18.612] SKIP 59 [host] pause on :: role filter [host] does not match Client
+[14:09:18.612] STEP 60 (line 92): barrier g-date-paused timeout=120
+[14:09:18.620] PASS 60 barrier g-date-paused timeout=120 :: barrier 'g-date-paused' released by the host after 0.0 s
+[14:09:18.628] STEP 61 (line 93): set-date month=11 day=-3
+[14:09:18.628] PASS 61 set-date month=11 day=-3 :: calendar 7/2/0 -> 28/11/0 (day/month/year, 0-based; 66 days, 0 years passed)
+[14:09:18.636] STEP 62 (line 94): barrier g-date-set timeout=120
+[14:09:18.652] PASS 62 barrier g-date-set timeout=120 :: barrier 'g-date-set' released by the host after 0.0 s
+[14:09:18.661] SKIP 63 [host] pause off :: role filter [host] does not match Client
+[14:09:18.661] SKIP 64 [host] speed 3 :: role filter [host] does not match Client
+[14:09:18.661] STEP 65 (line 97): close-yearly-review years=1 timeout=300 critical=0
+[14:09:20.916] UI banner: The host is saving...
+[14:09:21.056] PASS 65 close-yearly-review years=1 timeout=300 critical=0 [2.4 s] :: closed the yearly review of year 1 (awards processed silently); host award results for year 1
+[14:09:21.063] STEP 66 (line 98): barrier g-review timeout=400
+[14:09:22.937] PASS 66 barrier g-review timeout=400 [1.9 s] :: barrier 'g-review' released by the host after 1.9 s
+[14:09:22.946] SKIP 67 [host] speed 2 :: role filter [host] does not match Client
+[14:09:22.946] STEP 68 (line 100): expect-same-digest keys=balance,day day-tolerance=1 critical=0 timeout=60
+[14:09:23.008] UI banner: The host is saving...
+[14:09:23.245] PASS 68 expect-same-digest keys=balance,day day-tolerance=1 critical=0 timeout=60 [0.3 s] :: matches host at #95 (balance,day) after 2 ask(s), 0.3 s
+[14:09:23.254] STEP 69 (line 101): expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[14:09:23.271] PASS 69 expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: matches host at #95 (world.items,world.hospital-items,balance,staff,rooms) after 1 ask(s), 0.0 s
+[14:09:23.278] STEP 70 (line 102): expect-no-resync critical=0
+[14:09:23.280] PASS 70 expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[14:09:23.288] STEP 71 (line 103): digest
+[14:09:23.288] DIGEST balance=4900673 day=71 rooms=6 items=18 hospital-items=1 staff=6 patients=7 speed=2 paused=0 gamehours=1704.45 outcomes=1 cured=0 died=1
+[14:09:23.288] PASS 71 digest
+[14:09:23.289] SKIP 72 [host] quicksave critical=0 :: role filter [host] does not match Client
+[14:09:23.289] STEP 73 (line 111): barrier g-bankrupt-ready timeout=120
+[14:09:23.304] PASS 73 barrier g-bankrupt-ready timeout=120 :: barrier 'g-bankrupt-ready' released by the host after 0.0 s
+[14:09:23.312] STEP 74 (line 112): unattended bankrupt=on
+[14:09:23.313] PASS 74 unattended bankrupt=on :: yearly review on, bankruptcy on, tutorials on
+[14:09:23.320] SKIP 75 [host] set-money -50000000 critical=0 :: role filter [host] does not match Client
+[14:09:23.320] SKIP 76 [host] answer-message 1 timeout=60 critical=0 :: role filter [host] does not match Client
+[14:09:23.320] SKIP 77 [host] wait-until in-level timeout=300 critical=0 :: role filter [host] does not match Client
+[14:09:23.320] STEP 78 (line 116): [client] wait-session timeout=300 critical=0
+[14:09:23.322] PASS 78 [client] wait-session timeout=300 critical=0 :: joined as player 1, in level 915
+[14:09:23.333] STEP 79 (line 117): [client] wait-until in-level timeout=300 critical=0
+[14:09:23.333] PASS 79 [client] wait-until in-level timeout=300 critical=0
+[14:09:23.339] STEP 80 (line 118): barrier g-after-bankrupt timeout=600
+[14:09:23.353] PASS 80 barrier g-after-bankrupt timeout=600 :: barrier 'g-after-bankrupt' released by the host after 0.0 s
+[14:09:23.364] STEP 81 (line 119): expect-same-digest keys=balance,rooms critical=0 timeout=60
+[14:09:23.379] PASS 81 expect-same-digest keys=balance,rooms critical=0 timeout=60 :: matches host at #95 (balance,rooms) after 1 ask(s), 0.0 s
+[14:09:23.387] STEP 82 (line 120): digest
+[14:09:23.388] DIGEST balance=-50000000 day=71 rooms=6 items=18 hospital-items=1 staff=6 patients=7 speed=2 paused=0 gamehours=1704.45 outcomes=1 cured=0 died=1
+[14:09:23.388] PASS 82 digest
+[14:09:23.388] STEP 83 (line 123): barrier done timeout=300
+[14:09:23.404] PASS 83 barrier done timeout=300 :: barrier 'done' released by the host after 0.0 s
+[14:09:23.412] STEP 84 (line 124): [client] quit
+[14:09:23.413] PASS 84 [client] quit :: quitting the game
+[14:09:23.414] TIMING load=0.9 first-step=3.9 level=33.5 session=33.5 join=- end=175.2 steps=171.3
+[14:09:23.415] TIMING slowest 103.0 s: 33 barrier g-tdrop timeout=300 | 29.2 s: 6 [client] wait-session timeout=900 | 15.0 s: 56 barrier g-explode timeout=120 | 9.7 s: 52 barrier g-death timeout=120 | 8.2 s: 26 barrier setup timeout=600
+[14:09:23.415] AUTOTEST DONE pass=41 fail=0 skip=43 (43 skipped)
