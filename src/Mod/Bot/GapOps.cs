@@ -219,9 +219,23 @@ namespace TwoPointCoop.Mod.Bot
             {
                 var cfg = o as ChallengeRacoonAttackConfig;
                 if (cfg == null || cfg.BinItems == null) continue;
-                foreach (var si in cfg.BinItems) if (si != null && si.Instance != null && !Defs.DlcMissing(si.Instance)) return si.Instance;
+                foreach (var si in cfg.BinItems)
+                {
+                    RoomItemDefinition d = null;
+                    try { d = si == null ? null : si.Instance; } catch (Exception) { }
+                    if (d != null && !Defs.DlcMissing(d)) return d;
+                }
             }
-            return null;
+            // PC run 260: no config resolved a bin here ("unknown item 'racoon-bin'"), so the attack never had anything to raid. Fall back to
+            // the plain bin, the base game's commonest bin and the one a raccoon attack raids in a sandbox.
+            RoomItemDefinition plain = Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>()
+                .FirstOrDefault(d => d != null && !Defs.DlcMissing(d) && string.Equals(Defs.Name(d), "Bin", StringComparison.OrdinalIgnoreCase));
+            if (plain == null)
+                plain = Defs.All(typeof(RoomItemDefinition)).OfType<RoomItemDefinition>()
+                    .Where(d => d != null && !Defs.DlcMissing(d) && Defs.Name(d).EndsWith("Bin", StringComparison.OrdinalIgnoreCase) && Defs.Name(d).IndexOf("Food", StringComparison.OrdinalIgnoreCase) < 0)
+                    .OrderBy(d => Defs.Name(d).Length).FirstOrDefault();
+            if (plain != null) TestBot.Out("racoon-bin: no raccoon-attack config named its bins here; using " + Defs.Name(plain));
+            return plain;
         }
 
         /// <summary>racoon-raid (host, after start-challenge type=RacoonAttack): makes the running raccoon attack raid its next bin now
