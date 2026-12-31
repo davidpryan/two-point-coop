@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.68
 
 - Both games: a note after the password in `coop.cfg` (`password=abc  # note`) is no longer read as part of the password. When the host moves on to another level while someone is still loading, the new level waits for them too. A removed player's game no longer starts loading the host's save.
 - Hospital: declining one of two challenges of the same kind no longer ends the other on joined players' copies. After "Keep playing solo", a staff member who had threatened to resign no longer gets stuck in that state.
