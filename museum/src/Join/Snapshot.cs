@@ -271,9 +271,14 @@ namespace TpmCoop
                 p.LevelId = r.ReadInt32(); p.LevelName = r.ReadString(); p.Sandbox = r.ReadBoolean();
                 p.NextId = r.ReadInt64();
                 p.SaveNext = r.ReadInt64();
-                int tn = r.ReadInt32(); p.IdTable = r.ReadBytes(tn);
+                // lengths are checked against the bytes left, so a bad length cannot allocate its whole count
+                int tn = r.ReadInt32();
+                if (tn < 0 || tn > bytes.Length - r.BaseStream.Position) { why = "snapshot id table length " + tn + " is out of range"; return null; }
+                p.IdTable = r.ReadBytes(tn);
                 p.SandboxSettings = r.ReadString();
-                int n = r.ReadInt32(); p.File = r.ReadBytes(n);
+                int n = r.ReadInt32();
+                if (n < 0 || n > bytes.Length - r.BaseStream.Position) { why = "snapshot truncated (save length " + n + ", " + (bytes.Length - r.BaseStream.Position) + " bytes left)"; return null; }
+                p.File = r.ReadBytes(n);
                 if (p.File.Length < MinSaveBytes) { why = "the host's save is empty or cut off (" + p.File.Length + " bytes); not loading it"; return null; }
                 if (p.File.Length != n) { why = "snapshot truncated"; return null; }
                 return p;
