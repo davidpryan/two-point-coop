@@ -130,7 +130,7 @@ namespace TpmCoop
                 try
                 {
                     var p = it.WorldPosition;
-                    k = "i|" + GameIds.DefId(it.Definition) + "|" + T(p.x) + "," + T(p.y) + "," + T(p.z) + "|" + ((int)Math.Round(it.LocalRotation) % 360 + 360) % 360;
+                    k = "i|" + GameIds.DefId(it.Definition).ToString(Inv) + "|" + T(p.x) + "," + T(p.y) + "," + T(p.z) + "|" + (((int)Math.Round(it.LocalRotation) % 360 + 360) % 360).ToString(Inv);
                 }
                 catch (Exception) { }
                 Add(res, k, it);
@@ -139,14 +139,14 @@ namespace TpmCoop
             {
                 if (r == null) continue;
                 string k = null;
-                try { var fa = r.FloorArea; if (fa != null) k = "r|" + GameIds.DefId(r.Definition) + "|" + B(fa); } catch (Exception) { }
+                try { var fa = r.FloorArea; if (fa != null) k = "r|" + GameIds.DefId(r.Definition).ToString(Inv) + "|" + B(fa); } catch (Exception) { }
                 Add(res, k, r);
             }
             foreach (var pl in GameIds.All<FloorAreaPlotInstance>())
             {
                 if (pl == null) continue;
                 string k = null;
-                try { k = "p|" + GameIds.DefId(pl.Definition) + "|" + B(pl); } catch (Exception) { }
+                try { k = "p|" + GameIds.DefId(pl.Definition).ToString(Inv) + "|" + B(pl); } catch (Exception) { }
                 Add(res, k, pl);
             }
             return res;
@@ -167,7 +167,7 @@ namespace TpmCoop
         static string B(FloorAreaInstance fa)
         {
             var b = fa.WorldBounds;
-            return b.Min.X + "," + b.Min.Y + ":" + b.Max.X + "," + b.Max.Y;
+            return b.Min.X.ToString(Inv) + "," + b.Min.Y.ToString(Inv) + ":" + b.Max.X.ToString(Inv) + "," + b.Max.Y.ToString(Inv);
         }
 
         // ---- wire: count, then (key, n, ids...)

@@ -236,7 +236,7 @@ namespace TpmCoop.Testing
         {
             var em = ExpeditionManager.Instance;
             if (em == null) return null;
-            var parts = Expeds(em).Select(e => (e.POI != null ? e.POI.ID : 0) + ":" + e.Stage).ToList();
+            var parts = Expeds(em).Select(e => (e.POI != null ? e.POI.ID : 0).ToString(Inv) + ":" + e.Stage).ToList();
             parts.Sort(StringComparer.Ordinal);
             return string.Join(",", parts.ToArray());
         }
@@ -350,7 +350,7 @@ namespace TpmCoop.Testing
             {
                 if (st == null || st.Qualifications == null) continue;
                 var q = st.Qualifications.Specialisation;
-                parts.Add(GameIds.HostId(st) + ":" + (q == null ? "-" : StaffSync.QualLevel(q, 0).ToString(Inv)));
+                parts.Add(GameIds.HostId(st).ToString(Inv) + ":" + (q == null ? "-" : StaffSync.QualLevel(q, 0).ToString(Inv)));
             }
             parts.Sort(StringComparer.Ordinal);
             return string.Join(",", parts.ToArray());
@@ -573,7 +573,7 @@ namespace TpmCoop.Testing
                 var z = kv.Value; if (z == null) continue;
                 var t = z.Tiles; int n = 0;
                 if (t != null) for (int y = 0; y < t.Height; y++) for (int x = 0; x < t.Width; x++) if (t[x, y]) n++;
-                parts.Add(z.ZoneID + ":" + n);
+                parts.Add(z.ZoneID.ToString(Inv) + ":" + n.ToString(Inv));
             }
             parts.Sort(StringComparer.Ordinal);
             return string.Join(",", parts.ToArray());
@@ -588,7 +588,7 @@ namespace TpmCoop.Testing
                 {
                     var st = loc == null || loc.AuthoredQueueBuilder == null ? null : Queues.Read(loc.AuthoredQueueBuilder);
                     if (st == null || loc._item == null) continue;
-                    parts.Add(GameIds.HostId(loc._item) + "/" + (loc.TransformName ?? "") + ":" + st.Count);
+                    parts.Add(GameIds.HostId(loc._item).ToString(Inv) + "/" + (loc.TransformName ?? "") + ":" + st.Count.ToString(Inv));
                 }
                 catch (Exception) { }
             }
@@ -603,7 +603,7 @@ namespace TpmCoop.Testing
             {
                 if (it == null || it.FloorArea == null) continue;
                 ECTrackSupport d;
-                if (TPS.Core.Entities.EntityManager.TryGetComponentData<ECTrackSupport>(it.Entity, out d)) parts.Add(GameIds.HostId(it) + ":" + d.Height);
+                if (TPS.Core.Entities.EntityManager.TryGetComponentData<ECTrackSupport>(it.Entity, out d)) parts.Add(GameIds.HostId(it).ToString(Inv) + ":" + d.Height.ToString(Inv));
             }
             parts.Sort(StringComparer.Ordinal);
             return string.Join(",", parts.ToArray());

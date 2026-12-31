@@ -44,7 +44,7 @@ namespace TwoPointCoop.Core.Net
             for (int i = 0; i + 1 < parts.Length; i++)
             {
                 ulong id;
-                if (parts[i] == "+connect_lobby" && ulong.TryParse(parts[i + 1], out id)) _pendingLobby = id;
+                if (parts[i] == "+connect_lobby" && ulong.TryParse(parts[i + 1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out id)) _pendingLobby = id;
             }
         }
 
@@ -59,7 +59,7 @@ namespace TwoPointCoop.Core.Net
         public static string PersonaName() { return SteamFriends.GetPersonaName(); }
 
         /// <summary>This player's Steam id as text: who they are when they rejoin a host.</summary>
-        public static string MyKey() { return SteamUser.GetSteamID().m_SteamID.ToString(); }
+        public static string MyKey() { return SteamUser.GetSteamID().m_SteamID.ToString(System.Globalization.CultureInfo.InvariantCulture); }
 
         /// <summary>
         /// The lobby a friend is in now (0 if none is known): their "Join Game" rich presence, else the lobby Steam
@@ -74,7 +74,7 @@ namespace TwoPointCoop.Core.Net
             for (int i = 0; i + 1 < parts.Length; i++)
             {
                 ulong lobby;
-                if (parts[i] == "+connect_lobby" && ulong.TryParse(parts[i + 1], out lobby) && lobby != 0) return lobby;
+                if (parts[i] == "+connect_lobby" && ulong.TryParse(parts[i + 1], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out lobby) && lobby != 0) return lobby;
             }
             FriendGameInfo_t game;
             if (SteamFriends.GetFriendGamePlayed(id, out game) && game.m_steamIDLobby.IsValid()) return game.m_steamIDLobby.m_SteamID;

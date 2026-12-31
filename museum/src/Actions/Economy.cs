@@ -82,7 +82,7 @@ namespace TpmCoop
             try
             {
                 var d = o == null ? null : o.Definition;
-                return d == null ? "" : d.Amount + "/" + d.AmountMin + "/" + d.AmountMax + "/" + d.InterestRate + "/" + d.RepaymentPeriod;
+                return d == null ? "" : Sys.S(d.Amount) + "/" + Sys.S(d.AmountMin) + "/" + Sys.S(d.AmountMax) + "/" + Sys.S(d.InterestRate) + "/" + Sys.S(d.RepaymentPeriod);
             }
             catch (Exception) { return ""; }
         }

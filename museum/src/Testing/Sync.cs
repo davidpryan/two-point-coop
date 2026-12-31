@@ -122,7 +122,7 @@ namespace TpmCoop.Testing
                 foreach (var part in (t ?? "").Split(','))
                 {
                     int c = part.LastIndexOf(':'); int n;
-                    if (c > 0 && int.TryParse(part.Substring(c + 1), out n)) m[part.Substring(0, c)] = n;
+                    if (c > 0 && int.TryParse(part.Substring(c + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out n)) m[part.Substring(0, c)] = n;
                 }
                 return m;
             };

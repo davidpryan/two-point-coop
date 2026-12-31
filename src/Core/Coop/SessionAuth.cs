@@ -45,7 +45,7 @@ namespace TwoPointCoop.Core.Coop
         static string Hex(byte[] b)
         {
             var sb = new StringBuilder(b.Length * 2);
-            foreach (byte x in b) sb.Append(x.ToString("x2"));
+            foreach (byte x in b) sb.Append(x.ToString("x2", System.Globalization.CultureInfo.InvariantCulture));
             return sb.ToString();
         }
     }

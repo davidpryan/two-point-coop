@@ -158,7 +158,7 @@ namespace TpmCoop.Testing
                     {
                         long sal = 0; var sm = StaffManager.Instance;
                         var each = new List<string>();
-                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) { sal += st.Salary; each.Add(GameIds.HostId(st) + ":" + st.Salary); }
+                        if (sm != null && sm.Staff != null) foreach (var st in sm.Staff) if (st != null) { sal += st.Salary; each.Add(GameIds.HostId(st).ToString(Inv) + ":" + st.Salary.ToString(Inv)); }
                         d["sum.salary"] = sal.ToString(Inv);
                         each.Sort(StringComparer.Ordinal);
                         d["staff.sal"] = string.Join(" ", each.ToArray());   // which staff member's salary differs (runs R-V: the client's sum is double)
@@ -186,7 +186,7 @@ namespace TpmCoop.Testing
                                 string k = it.GetIl2CppType().Name;
                                 int cnt; byKind.TryGetValue(k, out cnt); byKind[k] = cnt + 1;
                             }
-                            return string.Join(",", byKind.Select(kv => kv.Key + ":" + kv.Value).ToArray());
+                            return string.Join(",", byKind.Select(kv => kv.Key + ":" + kv.Value.ToString(Inv)).ToArray());
                         });
                         // the applicant pools (gaps U2): per-pool counts, and every applicant's name key, so a pool
                         // refresh or clear on the host that the client missed shows up before a client hire picks a ghost
@@ -195,7 +195,7 @@ namespace TpmCoop.Testing
                             var jm = JobApplicantManager.Instance;
                             if (jm == null || jm.Pools == null) return null;
                             var parts = new List<string>();
-                            for (int p = 0; p < jm.Pools.Count; p++) { var pl = jm.Pools[p]; parts.Add(p + ":" + (pl == null || pl.Applicants == null ? 0 : pl.Applicants.Count) + "/" + (pl == null || pl._jobAdvertApplicants == null ? 0 : pl._jobAdvertApplicants.Count)); }
+                            for (int p = 0; p < jm.Pools.Count; p++) { var pl = jm.Pools[p]; parts.Add(p.ToString(Inv) + ":" + (pl == null || pl.Applicants == null ? 0 : pl.Applicants.Count).ToString(Inv) + "/" + (pl == null || pl._jobAdvertApplicants == null ? 0 : pl._jobAdvertApplicants.Count).ToString(Inv)); }
                             return string.Join(" ", parts.ToArray());
                         });
                         Key(d, "applicants", () =>
@@ -206,7 +206,7 @@ namespace TpmCoop.Testing
                             for (int p = 0; p < jm.Pools.Count; p++)
                             {
                                 var pl = jm.Pools[p]; if (pl == null || pl.Applicants == null) continue;
-                                foreach (var ap in pl.Applicants) if (ap != null) names.Add(p + "=" + StaffSync.NameKey(ap.Name));
+                                foreach (var ap in pl.Applicants) if (ap != null) names.Add(p.ToString(Inv) + "=" + StaffSync.NameKey(ap.Name));
                             }
                             names.Sort(StringComparer.Ordinal);
                             return string.Join(",", names.ToArray());

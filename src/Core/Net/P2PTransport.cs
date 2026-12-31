@@ -349,7 +349,7 @@ namespace TwoPointCoop.Core.Net
             if (_isHost)
             {
                 _steam.SetLobbyData(_lobby, "mod", _modTag);
-                _steam.SetLobbyData(_lobby, LobbyProtocolKey, Protocol.Version.ToString());
+                _steam.SetLobbyData(_lobby, LobbyProtocolKey, Protocol.Version.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 if (_modVersion != "") _steam.SetLobbyData(_lobby, LobbyVersionKey, _modVersion);
                 _steam.SetLobbyData(_lobby, LobbyOtherVersionsKey, _allowOtherVersions ? "1" : "0");
                 _steam.SetLobbyData(_lobby, LobbyHostKey, _steam.MyId.ToString(System.Globalization.CultureInfo.InvariantCulture));   // #327
@@ -522,7 +522,7 @@ namespace TwoPointCoop.Core.Net
             var p = new Peer { Id = id, Conn = ++_nextConn, Run = run, LastHeard = now };
             _peers[id] = p;
             _byConn[p.Conn] = p;
-            _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, ConnId = p.Conn, PeerKey = id.ToString() });   // #49: the account Steam vouches for
+            _events.Enqueue(new NetEvent { Kind = NetEventKind.Connected, ConnId = p.Conn, PeerKey = id.ToString(System.Globalization.CultureInfo.InvariantCulture) });   // #49: the account Steam vouches for
             return p;
         }
 

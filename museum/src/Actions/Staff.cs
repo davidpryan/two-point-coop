@@ -385,13 +385,13 @@ namespace TpmCoop
                     if (ls != null) for (int i = 0; i < ls.Count; i++) keys.Add(NameKey(ls[i].Name));
                     keys.Sort(StringComparer.Ordinal);
                     // batch 28b: hashes the same characters as p + "/" + l + ":" + string.Join(";", keys) + ";" without building it
-                    FnvAdd(ref h, p.ToString()); FnvAdd(ref h, "/"); FnvAdd(ref h, l.ToString()); FnvAdd(ref h, ":");
+                    FnvAdd(ref h, Sys.S(p)); FnvAdd(ref h, "/"); FnvAdd(ref h, Sys.S(l)); FnvAdd(ref h, ":");
                     for (int i = 0; i < keys.Count; i++) { if (i > 0) FnvAdd(ref h, ";"); FnvAdd(ref h, keys[i]); }
                     FnvAdd(ref h, ";");
                 }
             }
             keys.Clear();
-            return h.ToString("x8");
+            return h.ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
         }
 
         static readonly List<string> _fpKeys = new List<string>();
