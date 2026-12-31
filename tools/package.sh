@@ -113,7 +113,9 @@ esac
 mkdir -p "$DIST"; rm -f "$DIST/$ZIP"
 # Fixed timestamps and sorted entries: the same inputs give the same zip.
 find "$STAGE" -exec touch -d '2020-01-01 00:00:00' {} +
-if command -v zip >/dev/null 2>&1; then
+# zip programs on Windows may drop the executable bit that the Mac installer needs, so use Python there.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) usezip=0 ;; *) usezip=1 ;; esac
+if [ $usezip = 1 ] && command -v zip >/dev/null 2>&1; then
   (cd "$STAGE" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -q -X -@ "$DIST/$ZIP")
 else
   python3 - "$STAGE" "$DIST/$ZIP" <<'PY'

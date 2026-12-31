@@ -62,16 +62,30 @@ namespace TpmCoop
         static void Rebuild()
         {
             _ids.Clear();
-            foreach (var it in GameIds.All<GameItemInstance>()) { long id = GameIds.HostId(it); if (id != 0) _ids.Add(id); }
-            foreach (var s in GameIds.All<StaffInstance>()) { long id = GameIds.HostId(s); if (id != 0) _ids.Add(id); }
-            // wildlife (habitat, terrarium) animals: characters with ECWildlifeAnimal; guests and staff are left out
-            foreach (var c in GameIds.All<CharacterInstance>())
+            // Batch 28b: one pass over the level's entity directory instead of three (items, staff, characters); the ids are
+            // sorted below, so the order they are found in does not matter. Same set as before: placed and carried items, staff,
+            // and non-staff characters with ECWildlifeAnimal (guests and staff are not wildlife).
+            try
             {
-                if (c.TryCast<StaffInstance>() != null) continue;
-                ECWildlifeAnimal w;
-                try { if (!EM.TryGetComponentData<ECWildlifeAnimal>(c.Entity, out w)) continue; } catch (Exception) { continue; }
-                long id = GameIds.HostId(c); if (id != 0) _ids.Add(id);
+                var d = TPS.Core.Entities.ManagedEntityDirectory._lookupLevel;
+                if (d != null)
+                    foreach (var kv in d)
+                    {
+                        var me = kv.Value;
+                        if (me == null) continue;
+                        if (me.TryCast<GameItemInstance>() != null) { long id = GameIds.HostId(me); if (id != 0) _ids.Add(id); continue; }
+                        var c = me.TryCast<CharacterInstance>();
+                        if (c == null) continue;
+                        if (c.TryCast<StaffInstance>() == null)
+                        {
+                            // wildlife (habitat, terrarium) animals: characters with ECWildlifeAnimal; guests are left out
+                            ECWildlifeAnimal w;
+                            try { if (!EM.TryGetComponentData<ECWildlifeAnimal>(c.Entity, out w)) continue; } catch (Exception) { continue; }
+                        }
+                        long cid = GameIds.HostId(c); if (cid != 0) _ids.Add(cid);
+                    }
             }
+            catch (Exception ex) { CoopPlugin.Error("scan entities", ex); }
             _ids.Sort();
             if (_cursor >= _ids.Count) _cursor = 0;
             _rebuiltAt = Sys.Now;

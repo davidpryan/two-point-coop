@@ -272,6 +272,7 @@ namespace TpmCoop.Testing
         /// <summary>Notes the first time this copy is in a museum and in an active co-op session (twice a second, cheap).</summary>
         static void Mark(double now)
         {
+            if (_tLevel >= 0 && _tSession >= 0) return;   // both noted (they are set once per process)
             try
             {
                 if (_tLevel < 0 && Steps.InLevel) _tLevel = now;

@@ -24,7 +24,11 @@ namespace TpmCoop
     ///   exped.reward: poi, host Random seed, reward id             (covered by exped.complete: WorldMapLocationPOI.SelectReward runs inside OnExpeditionComplete)
     /// Both are called by each copy's own expedition sim at about the same game time. A client that reaches the call after the
     /// host's decision arrived runs it under the host's Random state (same pick [guess]); one that gets there first runs it
-    /// locally, and for dilemmas the host's id then overwrites Expedition.DilemmaID. Reward picks that ran first are only logged.</summary>
+    /// locally, and for dilemmas the host's id then overwrites Expedition.DilemmaID (UpdateDilemma's only effect is that one
+    /// field store [asm 0x30d3b50: Random.value against the dilemma chance, ChooseRandomDilemma, then DilemmaID], so both copies
+    /// end the same). Reward picks: ExpeditionManager.SelectReward has no callers [xref: CallerCount 0], so Exp_SelectReward and
+    /// exped.reward never run; the reward is picked by WorldMapLocationPOI.SelectReward inside OnExpeditionComplete, which a
+    /// client only runs under the host's exped.complete seed (held until it arrives).</summary>
     public static class Expeditions
     {
         public static void Register()
@@ -49,7 +53,7 @@ namespace TpmCoop
             DecisionHub.On("exped.stage", OnStageDecision);
             DecisionHub.On("exped.dilemma", OnDilemmaDecision);
             DecisionHub.On("exped.reward", OnRewardDecision);
-            DecisionHub.On("exped.complete", (subject, occ, payload) => HostOnly.Replay(payload, r => OnCompleteDecision(r)));
+            DecisionHub.On("exped.complete", OnCompleteDecision);
         }
 
         // ---- completion: ExpeditionManager.OnExpeditionComplete (the Complete listener) shuffles the crew, picks staff with
@@ -58,7 +62,23 @@ namespace TpmCoop
         // waits for the host's seed (held by POI) and runs under it; if the seed came first, the call runs under it at once.
 
         internal static readonly Dictionary<long, Expedition> HeldComplete = new Dictionary<long, Expedition>();
-        static readonly Dictionary<long, byte[]> _completeSeed = new Dictionary<long, byte[]>();
+        // Batch 27b: the host's seed record with its id counter (HostOnly.SeedWithCounter). Before, a completion that ran later than
+        // the decision (held seed) used the host's Random state but not its id counter, so whatever the completion created got
+        // client ids, and generators nested in it were skipped (BlockLocal: not Applying) though the host never emitted them.
+        sealed class HostSeed { public byte[] Seed; public long Nid; }
+        static readonly Dictionary<long, HostSeed> _completeSeed = new Dictionary<long, HostSeed>();
+
+        /// <summary>Client: run <paramref name="call"/> as a seeded replay of the host's completion: its Random state, its id counter,
+        /// Applying on (so nested host-only generators run, as on the host, where they were not emitted).</summary>
+        static void UnderHost(HostSeed h, Action call)
+        {
+            byte[] mine = HostOnly.Seed();
+            bool was = MuseumBridge.Applying;
+            HostOnly.SetSeed(h.Seed);
+            MuseumBridge.Applying = true;
+            try { using (HostOnly.EnterReplay(h.Nid)) call(); }
+            finally { MuseumBridge.Applying = was; HostOnly.SetSeed(mine); }
+        }
         internal static bool ReplayingComplete;
 
         // Deferred completions (Expedition type, not studio): Expedition.Update raised Complete into the GameEvents queue; Exp_Complete
@@ -92,38 +112,40 @@ namespace TpmCoop
                 }
                 else if (DecisionHub.ClientLive)
                 {
-                    byte[] seed;
+                    HostSeed seed;
                     if (!_completeSeed.TryGetValue(q.Poi, out seed)) continue;   // held for the host's outcome
                     _completeSeed.Remove(q.Poi);
-                    byte[] mine = HostOnly.Seed();
-                    HostOnly.SetSeed(seed);
-                    try { EventStash.Fire(q.Ev); } finally { HostOnly.SetSeed(mine); }
+                    var ev = q.Ev;
+                    UnderHost(seed, () => EventStash.Fire(ev));
                 }
                 else EventStash.Fire(q.Ev);   // the session ended: run it as the game would
                 _queued.RemoveAt(i--);
             }
         }
 
-        static void OnCompleteDecision(Sys.R r)
+        static void OnCompleteDecision(string subject, int occ, byte[] payload)
         {
+            var r = new Sys.R(payload);
+            var h = new HostSeed { Seed = HostOnly.ReadSeed(r) };
+            h.Nid = r.L();
             long poi = r.L();
             for (int i = 0; i < _queued.Count; i++)
             {
                 if (_queued[i].Poi != poi) continue;
                 var q = _queued[i];
                 _queued.RemoveAt(i);
-                EventStash.Fire(q.Ev);   // HostOnly.Replay has set the host's seed and id counter around this call
+                UnderHost(h, () => EventStash.Fire(q.Ev));
                 return;
             }
             Expedition e;
             if (!HeldComplete.TryGetValue(poi, out e) || e == null)
             {
                 // the client's expedition has not finished yet: run its completion under this seed when it does
-                _completeSeed[poi] = HostOnly.Seed();
+                _completeSeed[poi] = h;
                 return;
             }
             HeldComplete.Remove(poi);
-            RunComplete(e);
+            UnderHost(h, () => RunComplete(e));
         }
 
         /// <summary>A held studio completion (raised immediately, so its Update was skipped): only the ExpeditionManager listener
@@ -141,18 +163,20 @@ namespace TpmCoop
 
         /// <summary>Client prefix body: true = run now (a replay, or the host's seed is already here and has been set; the caller
         /// restores <paramref name="saved"/>), false = hold until the host's decision.</summary>
-        internal static bool ClientComplete(Expedition e, out byte[] saved)
+        internal static bool ClientComplete(Expedition e, out byte[] saved, out IDisposable replay, out bool applyingWas)
         {
-            saved = null;
+            saved = null; replay = null; applyingWas = MuseumBridge.Applying;
             if (ReplayingComplete) return true;
             long poi = e != null ? GameIds.DefId(e.POI) : 0;
             if (poi == 0) return true;
-            byte[] seed;
+            HostSeed seed;
             if (_completeSeed.TryGetValue(poi, out seed))
             {
                 _completeSeed.Remove(poi);
                 saved = HostOnly.Seed();
-                HostOnly.SetSeed(seed);
+                HostOnly.SetSeed(seed.Seed);
+                MuseumBridge.Applying = true;   // the caller's finalizer puts it back and disposes the replay
+                replay = HostOnly.EnterReplay(seed.Nid);
                 return true;
             }
             HeldComplete[poi] = e;
@@ -419,8 +443,10 @@ namespace TpmCoop
                 long picked = __instance.DilemmaID.ID;
                 if (DecisionHub.HostLive)
                 {
-                    long last;   // announce changes only
-                    if (Expeditions.LastDilemma.TryGetValue(__state.Poi, out last) && last == picked) return;
+                    // Batch 27c: every pick is announced. UpdateDilemma's only direct caller is the Expedition constructor [xref], so
+                    // this runs once per expedition; the old "announce changes only" skipped a second expedition to the same POI with
+                    // the same pick (often 0, no dilemma), which left the client's own pick standing and a stale RanLocally mark that
+                    // made it drop the host's next dilemma for that POI.
                     Expeditions.LastDilemma[__state.Poi] = picked;
                     var w = new Sys.W().L(__state.Poi);
                     HostOnly.WriteSeed(w, __state.Seed);
@@ -446,7 +472,7 @@ namespace TpmCoop
     [HarmonyPatch(typeof(Expedition), nameof(Expedition.Update))]
     static class Exp_Complete
     {
-        public sealed class St { public HostOnly.St H; public byte[] Saved; public long Poi; public bool Immediate; public Sys.Tap Tap; }
+        public sealed class St { public HostOnly.St H; public byte[] Saved; public long Poi; public bool Immediate; public Sys.Tap Tap; public IDisposable Replay; public bool ApplyingWas; }
 
         static bool Prefix(Expedition __instance, out St __state)
         {
@@ -462,7 +488,7 @@ namespace TpmCoop
                 {
                     __state.Immediate = true;
                     if (DecisionHub.HostLive) return HostOnly.Pre(out __state.H);
-                    return Expeditions.ClientComplete(__instance, out __state.Saved);   // false: held, this Update is skipped
+                    return Expeditions.ClientComplete(__instance, out __state.Saved, out __state.Replay, out __state.ApplyingWas);   // false: held, this Update is skipped
                 }
                 __state.Tap = Sys.Mark();
                 return true;
@@ -488,7 +514,18 @@ namespace TpmCoop
             catch (Exception ex) { CoopPlugin.Error("expedition complete", ex); }
         }
 
-        static void Finalizer(St __state) { if (__state != null && __state.Immediate) HostOnly.End(__state.H); }
+        static void Finalizer(St __state)
+        {
+            if (__state == null || !__state.Immediate) return;
+            HostOnly.End(__state.H);
+            if (__state.Replay != null)
+            {
+                MuseumBridge.Applying = __state.ApplyingWas;
+                __state.Replay.Dispose();
+                __state.Replay = null;
+                if (__state.Saved != null) HostOnly.SetSeed(__state.Saved);   // also when Update threw (the postfix did not run)
+            }
+        }
     }
 
     [HarmonyPatch(typeof(ExpeditionManager), nameof(ExpeditionManager.SelectReward))]

@@ -221,6 +221,7 @@ namespace TpmCoop
             long hostId = BuildNet.L(a.Get("item"));
             var it = hostId != 0 ? BuildNet.Item(hostId) : null;
             V3 pa = BuildNet.V(a.Get("a")), pb = BuildNet.V(a.Get("b"));
+            bool existed = it != null;
             if (it == null)
             {
                 if (!replay && hostId != 0) { refuse = "no item " + hostId; return false; }
@@ -234,6 +235,20 @@ namespace TpmCoop
                 if (replay) BuildNet.Bind(hostId, it);   // maps a different id (no Rebind: the item's ECS entity keeps its id)
             }
             bool bought = it.HasBeenPurchased;
+            // a repeat of a replay (the same drawn item, already placed here with the same end points) must not raise
+            // Item/Place a second time
+            bool repeat = false;
+            if (replay && existed)
+            {
+                try
+                {
+                    var b0 = it.ProceduralBuilder;
+                    repeat = it.AddedToWorld && it.IsRegistered && b0 != null
+                        && (b0.PositionA - pa).sqrMagnitude < 1e-4f && (b0.PositionB - pb).sqrMagnitude < 1e-4f;
+                }
+                catch (Exception) { repeat = false; }
+            }
+            if (repeat) { ApplyLook(it, a); return true; }
             try
             {
                 var b = it.ProceduralBuilder;

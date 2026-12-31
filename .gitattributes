@@ -4,3 +4,4 @@
 *.command  text eol=lf
 *.py       text eol=lf
 *.patch    text eol=lf
+packaging/mac/README.txt text eol=lf

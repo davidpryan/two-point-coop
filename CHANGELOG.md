@@ -17,6 +17,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Museum: staff experience and level-ups now come only from the host, so a staff member can no longer level up sooner (or earn a different rank) on a joined player's screen.
 - Museum: expedition outcomes left over from an earlier level or a resync no longer carry into the next expedition to the same place.
 
+- Test bot: `place-item racoon-bin` falls back to the plain Bin when no raccoon-attack config names its bins, so coop-events' raccoon steps have bins to raid (PC run 260: "unknown item 'racoon-bin'").
+
 ## Hospital 0.14.67
 
 - Hospital: first Mac package, `TwoPointCoop-<version>-Mac.zip`, with a double-click installer that brings its own mod loader. Experimental: not yet run on a real Mac.

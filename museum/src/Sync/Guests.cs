@@ -116,6 +116,14 @@ namespace TpmCoop
 
         static int _skippedIds, _actionTypeFailures;
 
+        // Batch 28b: Read runs at EntityHz and Apply for every host entity frame; their working sets are kept and cleared rather
+        // than allocated each time (main thread only). The wrapper-holding map is emptied after each Apply so no guest wrapper
+        // outlives the call.
+        static readonly HashSet<long> _readSpawned = new HashSet<long>();
+        static readonly Dictionary<long, GuestInstance> _applyLocal = new Dictionary<long, GuestInstance>();
+        static readonly HashSet<long> _applySpawned = new HashSet<long>(), _applyHostIds = new HashSet<long>(), _applyKeep = new HashSet<long>();
+        static readonly List<long> _applyDrop = new List<long>();
+
         public static void Read(List<EntityState> list)
         {
             Cfg.Load();
@@ -125,7 +133,8 @@ namespace TpmCoop
             int n = 0;
             try
             {
-                var spawned = new HashSet<long>();
+                var spawned = _readSpawned;
+                spawned.Clear();
                 var sg = cm.SpawnedGuestInstances;
                 if (sg != null) for (int i = 0; i < sg.Count; i++) { var g = sg[i]; if (g != null) spawned.Add(g.ID); }
                 var all = cm.GuestInstances;
@@ -401,15 +410,15 @@ namespace TpmCoop
             int moved = 0, snapped = 0, created = 0, destroyed = 0, missing = 0, forced = 0;
             try
             {
-                var local = new Dictionary<long, GuestInstance>();
-                var spawned = new HashSet<long>();
+                var local = _applyLocal; local.Clear();
+                var spawned = _applySpawned; spawned.Clear();
                 var all = cm.GuestInstances;
                 if (all != null) for (int i = 0; i < all.Count; i++) { var g = all[i]; if (g != null) local[g.ID] = g; }
                 var sg = cm.SpawnedGuestInstances;
                 if (sg != null) for (int i = 0; i < sg.Count; i++) { var g = sg[i]; if (g != null) spawned.Add(g.ID); }
 
-                var hostIds = new HashSet<long>();
-                var keepLocal = new HashSet<long>();
+                var hostIds = _applyHostIds; hostIds.Clear();
+                var keepLocal = _applyKeep; keepLocal.Clear();
                 foreach (var e in host)
                 {
                     if (e.Kind == KindStaff) { if (Cfg.StaffSnap) SnapStaff(e, now); continue; }
@@ -476,7 +485,7 @@ namespace TpmCoop
                 // forget what is gone
                 Prune(_straySince, local);
                 Prune(_unspawnedSince, local);
-                var dropHost = new List<long>();
+                var dropHost = _applyDrop; dropHost.Clear();
                 foreach (var k in _missingSince.Keys) if (!hostIds.Contains(k)) dropHost.Add(k);
                 foreach (var k in _fallback.Keys) if (!hostIds.Contains(k)) dropHost.Add(k);
                 foreach (var k in dropHost)
@@ -485,11 +494,12 @@ namespace TpmCoop
                     long fb;
                     if (_fallback.TryGetValue(k, out fb)) _fallback.Remove(k);   // the fallback itself is now a stray and goes next frame
                 }
-                var dropP = new List<long>();
+                var dropP = _applyDrop; dropP.Clear();
                 foreach (var kv in _puppets) if (kv.Value.SeenTick != _tick) dropP.Add(kv.Key);
                 foreach (var k in dropP) _puppets.Remove(k);
             }
             catch (Exception ex) { CoopPlugin.Error("guests: apply", ex); }
+            finally { _applyLocal.Clear(); }
 
             if (!_loggedFirst || created + destroyed + forced > 0)
             {

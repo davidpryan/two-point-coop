@@ -138,6 +138,15 @@ before the start.
 If the run was interrupted (the shell was killed), run `.\stop-copies.ps1`. It stops only what `pids.json` lists and
 removes `pids.json` once they are gone.
 
+### Lint before a PC run
+
+`python3 museum/scripts/scenario_lint.py [name ...]` (stdlib only, seconds; CI runs it on every push) checks every
+scenario against the bot's own source: unknown verbs, `act` names with no `ActionRegistry.On`/`OnOp` handler, `force`/`exped`/
+`draw`/`room-plan` subcommands, `expect`/`wait-until` forms, `$placeholders` that `Steps.Resolve` does not know, `fuzz actions=`,
+option keys no step reads, includes (missing file, missing section, role filter, nesting past 4), steps after a role's `quit`,
+and the barrier sequence per role after include expansion (host A against each client), which catches the barrier one copy
+waits at forever. Exit 1 on errors; `--strict` fails on warnings too. Known false positives go in its `ALLOW` table.
+
 ## Results
 
 `D:\tpm-coop-test\results\<yyyyMMdd-HHmmss>\`:

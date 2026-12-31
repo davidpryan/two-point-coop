@@ -380,6 +380,12 @@ earthquake damage is mirrored item condition and its debris is local clutter.
 |---|---|---|
 | S19-1 | Ward use-type settings (RoomSetting diag/treat) ran only without a race or refusal, and coop-races was not counted as a race scenario by the coverage map. | Test added: coop-races ward contest (client and host set diag at once) and race (client's treat change in flight while the host sells the ward). `tools/coverage-map.py` counts coop-races as a race scenario. Not yet run on the PC. |
 
+## Core ordering (2026-12-31, batch 28a, Core tests)
+
+| # | Finding | Status |
+|---|---|---|
+| O-1 | A decision the host made while applying an action (a client's request or its own) went out before that action: `HostApplyAndBroadcast` numbered the action after `IGameBridge.Apply` returned, while `Decide` sent at once. A client handler needing the action's state (Museum tempexhibit.end after an offer choice, objects the action made) could miss it. | Fixed in `CoopSession.Host.cs`: entries made inside an apply are held and numbered right after the action (also for a refused or throwing apply; nested applies stay behind the outer one). `SessionOptions.DecisionsBeforeAction` keeps listed domains ahead (Hospital: `roomid`). Test: CoopSession `DecisionsAfterTheirAction`. |
+
 ### What is left needs the PC
 
 Cloud review after sweeps 17 to 19 has nothing further to fix without a game. These wait for PC testing (all scenarios and steps exist):
