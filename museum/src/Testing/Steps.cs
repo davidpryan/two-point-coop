@@ -222,6 +222,7 @@ namespace TpmCoop.Testing
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
                         Key(d, "ev.sponsors", () => { var sp = SponsorshipManager.Instance; return sp == null ? null : sp._offers == null ? "0" : sp._offers.Count.ToString(Inv); });
                         Key(d, "n.campaigns", () => { var mc = MarketingCampaignManager.Instance; return mc == null ? null : mc._campaigns == null ? "0" : mc._campaigns.Count.ToString(Inv); });
+                        Key(d, "awards", AwardsDigest);   // end-of-year placings + rewards given (awards.year/reward/claim, force year-end)
                         Key(d, "stolen", () =>   // placed exhibits marked stolen (crime.steal, force steal/unsteal)
                         {
                             var ids = new List<string>();
@@ -991,9 +992,10 @@ namespace TpmCoop.Testing
 
         static StepResult Force(StepCtx c)
         {
-            if (Bot.Role == "client") return StepResult.Skip("host only");
-            if (!Settled(c)) return StepResult.Pending;
             string what = c.Line.Arg(0).ToLowerInvariant();
+            bool either = what == "awards-close" || what == "calendar-skew";   // client-side (calendar-skew: either side)
+            if (Bot.Role == "client" && !either) return StepResult.Skip("host only");
+            if (!Settled(c)) return StepResult.Pending;
             try
             {
                 switch (what)
@@ -1036,8 +1038,9 @@ namespace TpmCoop.Testing
                         if (what == "event") m.Start(def); else m.Stop(def);
                         break;
                     }
-                    case "staff-xp": case "staff-xp-local": case "research": case "award": case "repossess": case "steal": case "unsteal": case "visitor": case "permanent-inspection": case "items-list": return ForceGap(c, what);
-                    default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|staff-xp-local [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]");
+                    case "staff-xp": case "staff-xp-local": case "research": case "award": case "repossess": case "steal": case "unsteal": case "visitor": case "permanent-inspection": case "items-list":
+                    case "year-end": case "awards-close": case "calendar-skew": case "hire-hold": case "hire-hold-end": return ForceGap(c, what);
+                    default: return StepResult.Fail("usage: force staff-xp [staff] [xp=n]|staff-xp-local [staff] [xp=n]|research [points=n]|award [n]|repossess|vip|inspection|sponsor|sponsor-initial|bankrupt-offer|tempexhibit|tempexhibit-end [1|0]|adoption|adopt-pool|auction|raid|raid-end|event [n]|event-stop [n]|applicants-refill|applicants-clear [pool|all]|applicants-remove [pool]|year-end [year=n]|awards-close [via=message choice=n]|calendar-skew <days>|hire-hold|hire-hold-end");
                 }
             }
             catch (Exception ex) { return StepResult.Fail(what + " threw: " + ex.Message); }

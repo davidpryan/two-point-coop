@@ -63,6 +63,35 @@ wait-seconds 5
 [client] expect-same-digest keys=n.items,ev.visits timeout=60
 expect-no-resync
 
+# Batch 32a: long-play paths forced. Year-end awards on the host (awards.year), the client closes the ceremony (awards.claim ->
+# awards.reward): placings and the given flag agree, and the trophies arrive once on each copy (n.items).
+[host] force year-end
+barrier gp-yearend
+[client] expect-same-digest keys=awards timeout=60
+[client] force awards-close critical=0
+barrier gp-awards-closed
+wait-seconds 5
+[client] expect-same-digest keys=awards,n.items timeout=60
+expect-no-resync
+# The calendar (Calendar.cs): host two days ahead (client catches up), client behind within its day, client a day ahead (held).
+[host] force calendar-skew 2
+barrier gp-cal-host
+[client] expect-same-digest keys=cal.month timeout=60
+[client] force calendar-skew -0.5 critical=0
+barrier gp-cal-behind
+[client] expect-same-digest keys=cal.month timeout=60
+[client] force calendar-skew 1 critical=0
+barrier gp-cal-ahead
+[client] expect-same-digest keys=cal.month timeout=120
+# Hire reservations re-sent as after a join (hire.hold), then freed (hire.cancel): no n.staff drift either way.
+[host] force hire-hold
+barrier gp-hold
+[client] expect-same-digest keys=n.staff timeout=30
+[host] force hire-hold-end
+barrier gp-hold-end
+[client] expect-same-digest keys=n.staff timeout=30
+expect-no-resync
+
 # U6: an award and a repossession on the host's lowest-id exhibit.
 [host] force award
 barrier gp-award
