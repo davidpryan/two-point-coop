@@ -80,6 +80,9 @@ namespace TpmCoop.Ui
             try { ReadAnyKey(); } catch (Exception ex) { Once("any key", ex); }
         }
 
+        /// <summary>Once per frame: the game treats the pointer over these areas as over its own interface (ClickShield).</summary>
+        public static void Shield() { ClickShield.Tick(_rects, _scale); }
+
         static void ReadMouse()
         {
             var m = UnityEngine.InputSystem.Mouse.current;

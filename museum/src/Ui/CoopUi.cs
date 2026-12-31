@@ -145,6 +145,7 @@ namespace TpmCoop.Ui
         {
             if (!_inited) Guard("start", Init);
             Guard("input", UiInput.Tick);
+            Guard("click shield", UiInput.Shield);
             if (_later.Count > 0)
             {
                 var list = _later.ToArray(); _later.Clear();

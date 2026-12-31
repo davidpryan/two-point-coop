@@ -15,6 +15,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Hospital: the host can remove a player and allow them back. You can hide other players' cursors, and the display choices are remembered.
 - Museum: the co-op window now has what Hospital's has: password, games on your network, recent hosts, Copy and Paste, a download bar, chat, who did what, pings, other players' pointers, the Tab list, host permissions, Remove and Allow back, resync buttons and desync reports.
 - Museum: joining checks that both players have the same DLC packs.
+- Museum: clicks on the co-op window no longer reach the museum behind it.
 - Mac: the installer also sets up Two Point Museum, with a repaired build of the mod loader (BepInEx 6), which did not start or hook the game on Macs. Experimental: tested on macOS with a stand-in game, not yet with the real one. Joining is by address; Steam invites do not work in Museum on a Mac.
 - Museum: a player whose expeditions, level objectives or science materials end up different from the host's is now resynced automatically, once the difference has lasted 30 seconds. Before, nothing noticed.
 - Museum: staff experience and level-ups now come only from the host, so a staff member can no longer level up sooner (or earn a different rank) on a joined player's screen.
