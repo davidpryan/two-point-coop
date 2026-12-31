@@ -54,6 +54,10 @@ namespace TwoPointCoop.Mod.Bridge
                 // every copy since clients create challenges from the host's decisions in its order) tells them apart
                 var em = c as ChallengeAmbulanceEmergency;
                 if (em != null) ck = ObjectiveKey.WithInstance(ck, EmergencySuffix(em));
+                // two live challenges of any other config (a forced start next to a scheduled one, PC run 260: four VIP inspections at
+                // once): the host tags the newer one in its UniqueReference (saved, so a resync keeps it) and sends the tag with the
+                // challenge decision (ChallengeInstanceTag, SimChallenges.cs)
+                else ck = ObjectiveKey.WithInstance(ck, ChallengeInstance(c));
                 Sim.ChallengeKeys[c] = ck; return ck;
             }
             // A resignation threat (StaffChallengeResignation) is a plain LevelObjective with a Staff, not a StaffChallenge, so it was
@@ -76,14 +80,14 @@ namespace TwoPointCoop.Mod.Bridge
             LevelObjective done = null, baseLive = null, baseDone = null;
             int baseLiveCount = 0;
             string wantedBase = ObjectiveKey.Base(key);
-            bool instanced = wantedBase != key;
             foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()).ToArray())
             {
                 string k = ObjKey(o);
                 if (k != key)
                 {
-                    // an emergency whose suffix differs here (it should not): fall back to the config when that is unambiguous
-                    if (instanced && k != null && ObjectiveKey.Base(k) == wantedBase)
+                    // an instance part that differs here (an emergency suffix; an instance tag one side lacks): fall back to the
+                    // config when that is unambiguous. Both ways: "c<config>#n3" here for the host's plain "c<config>" and back.
+                    if (k != null && ObjectiveKey.Base(k) == wantedBase)
                     {
                         if (o.State != Objective.ObjectiveState.Finished) { baseLive = o; baseLiveCount++; }
                         else if (baseDone == null) baseDone = o;

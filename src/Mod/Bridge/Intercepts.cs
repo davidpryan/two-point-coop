@@ -1324,7 +1324,7 @@ namespace TwoPointCoop.Mod.Bridge
         }
         static void Postfix(ChallengeConfig config)
         {
-            try { if (GameBridge.IsHost && GameBridge.Active) GameBridge.Instance.EmitChallenge("config", Defs.Name(config)); }
+            try { if (GameBridge.IsHost && GameBridge.Active) GameBridge.Instance.EmitChallenge("config", Defs.Name(config), GameBridge.NewestManagedChallenge()); }
             catch (Exception ex) { Log.Error("Bridge_CreateNewChallenge", ex); }
         }
     }
