@@ -34,7 +34,7 @@ Synced actions covered: 105 of 110. Host decision domains covered: 32 of 34.
 | `exped.claim` | Expeditions.cs | gaps-progress |
 | `exped.dilemma` | Expeditions.cs | gaps-progress |
 | `exped.start` | Expeditions.cs | gaps-progress |
-| `FireStaff` | Staff.cs | fuzz, gaps-three, pairs, staff-ops |
+| `FireStaff` | Staff.cs | conflicts, fuzz, gaps-three, pairs, staff-ops |
 | `gear.equip` | UiActions.cs | gaps-sweep |
 | `gear.unequip` | UiActions.cs | gaps-sweep |
 | `guest.reveal` | HandlerSync2.cs | gaps-sweep |
@@ -58,7 +58,7 @@ Synced actions covered: 105 of 110. Host decision domains covered: 32 of 34.
 | `MoveItem` | Items.cs | fuzz, items, pairs |
 | `perk.add` | Perks.cs | gaps-sweep |
 | `perk.remove` | Perks.cs | gaps-sweep |
-| `PlaceItem` | Items.cs | fuzz, gaps-career, gaps-edges, gaps-three, items, pairs |
+| `PlaceItem` | Items.cs | conflicts, fuzz, gaps-career, gaps-edges, gaps-three, items, pairs |
 | `plot.start` | UiActions.cs | fuzz, pairs, plots-rooms |
 | `price.global` | Pricing.cs | defs-sweep |
 | `price.item` | Pricing.cs | gaps-sweep |
@@ -89,7 +89,7 @@ Synced actions covered: 105 of 110. Host decision domains covered: 32 of 34.
 | `staff.jobs` | Staff.cs | act-sweep |
 | `staff.payrise` | Staff.cs | fuzz, pairs, staff-ops |
 | `staff.reject` | Staff.cs | gaps-sweep |
-| `staff.traincancel` | Staff.cs | act-sweep |
+| `staff.traincancel` | Staff.cs | act-sweep, conflicts |
 | `stage.emotion` | HandlerSync.cs | gaps-sweep |
 | `stage.perf` | HandlerSync.cs | gaps-sweep |
 | `StartCampaign` | Economy.cs | defs-sweep |
@@ -101,10 +101,10 @@ Synced actions covered: 105 of 110. Host decision domains covered: 32 of 34.
 | `tour.edit` | MuseumSystems.cs | gaps-sweep |
 | `tour.pause` | HandlerSync.cs | gaps-sweep |
 | `track` | Rides.cs | gaps-sweep |
-| `TrainStaff` | Staff.cs | defs-sweep |
-| `upgrade` | ItemsExtra.cs | gaps-progress, gaps-sweep |
-| `upgrade.cancel` | ItemsExtra.cs | gaps-sweep |
-| `upgrade.done` | ItemsExtra.cs | gaps-progress, gaps-sweep |
+| `TrainStaff` | Staff.cs | conflicts, defs-sweep |
+| `upgrade` | ItemsExtra.cs | conflicts, gaps-progress, gaps-sweep |
+| `upgrade.cancel` | ItemsExtra.cs | conflicts, gaps-sweep |
+| `upgrade.done` | ItemsExtra.cs | conflicts, gaps-progress, gaps-sweep |
 | `vet.send` | HandlerSync.cs | gaps-sweep |
 | `visitor.request` | UiActions.cs | defs-sweep |
 | `wallpaper` | Decor.cs | gaps-sweep |

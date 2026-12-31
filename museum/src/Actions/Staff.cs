@@ -865,19 +865,41 @@ namespace TpmCoop
             if (s == null || q == null) { refuse = "no such staff member or qualification"; return false; }
             if (!replay && _fired.Contains(hid)) { refuse = "that staff member is already leaving"; return false; }   // fired by the other player meanwhile
             if (s.Qualifications == null) { refuse = "staff has no qualifications"; return false; }
+            if (!replay)
+            {
+                // Batch 30a: two players pressing Train on the same staff member at once (conflicts): the second request would add a
+                // second training qualification and raise StartTraining again (charged twice). AddTrainingQualification is immediate,
+                // so the first one is already visible here.
+                if (TrainingOf(s) != null) { Refused("TrainStaff", hid, "already in training"); refuse = "that staff member is already in training"; return false; }
+                bool has = false;
+                try { foreach (var x in StaffExtras.AllQuals(s)) if (x.Definition != null && GameIds.DefId(x.Definition) == GameIds.DefId(q)) has = true; } catch (Exception) { }
+                if (has) { Refused("TrainStaff", hid, "already has that qualification"); refuse = "that staff member already has that qualification"; return false; }
+            }
             s.Qualifications.AddTrainingQualification(q);
             var e = new TPS.Game.GameEvent.Staff.StartTraining(); e.Staff = s; e.Qualification = q;
             GameEv.Raise(e);
             return true;
         }
 
+        /// <summary>The qualification this staff member is training in, or null.</summary>
+        static QualificationDefinition TrainingOf(StaffInstance s)
+        {
+            try { if (s.Qualifications != null && s.Qualifications._qualifications != null) foreach (var x in s.Qualifications._qualifications) if (x != null && x.IsTraining) return x.Definition; } catch (Exception) { }
+            return null;
+        }
+
+        static void Refused(string what, long hid, string why) { CoopPlugin.Say("[coop] " + what + " of staff " + hid + " refused: " + why); }
+
         static bool ApplyTrainCancel(PlayerAction a, bool replay, out string refuse)
         {
             refuse = null;
-            var s = GameIds.Staff(Sys.L(a.Get("staff")));
+            long hid = Sys.L(a.Get("staff"));
+            var s = GameIds.Staff(hid);
             if (s == null) { refuse = "no such staff member"; return false; }
-            QualificationDefinition training = null;
-            try { if (s.Qualifications != null && s.Qualifications._qualifications != null) foreach (var x in s.Qualifications._qualifications) if (x != null && x.IsTraining) training = x.Definition; } catch (Exception) { }
+            QualificationDefinition training = TrainingOf(s);
+            // Batch 30a: both players cancelling the same training at once: the second cancel found nothing in training and still
+            // raised TrainingCancelled (a second refund [guess]). Replays still run (the host already decided).
+            if (!replay && training == null) { Refused("staff.traincancel", hid, "not in training"); refuse = "that staff member is not in training"; return false; }
             if (s.Qualifications != null) s.Qualifications.RemoveTrainingQualification();
             var e = new TPS.Game.GameEvent.Staff.TrainingCancelled(); e.Staff = s; e.Qualification = training;
             GameEv.Raise(e);
