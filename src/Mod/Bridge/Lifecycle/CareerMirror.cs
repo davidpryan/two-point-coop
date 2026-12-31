@@ -178,6 +178,14 @@ namespace TwoPointCoop.Mod.Bridge
                         marks++;
                     }
                 if (marks > 0) changes.Add(marks + " hospital record(s)");
+                // S28-K2: AwardStar above runs UpdateLevelProgression, which queues "hospital unlocked/visible/playable" entries that
+                // the next star popup (StarAwardNotificationUI) shows: stale ones from this mirror pass (the join-time catch-up).
+                // Drop them, as the game's own debug AwardStar does.
+                if (changes.Any(c => c.StartsWith("star ", StringComparison.Ordinal)))
+                {
+                    try { mg.GetAndClearNewlyVisibleLevels(); mg.GetAndClearNewlyUnlockedLevels(); mg.GetAndClearNewlyPlayableLevels(); }
+                    catch (Exception ex) { Log.Error("ApplyMeta clear level unlocks", ex); }
+                }
                 try { mg.ClearUnsavedChangesFlags(); } catch (Exception) { }
             }
             catch (Exception ex) { Log.Error("ApplyMeta", ex); }

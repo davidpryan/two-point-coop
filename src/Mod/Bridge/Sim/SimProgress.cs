@@ -322,13 +322,18 @@ namespace TwoPointCoop.Mod.Bridge
     {
         /// <summary>Host: challenges inside their own FinishChallenge (their inner Objective.Finish is not sent as "objective").</summary>
         internal static readonly HashSet<Challenge> Finishing = new HashSet<Challenge>();
+        /// <summary>S28-C1: host, the challenge whose FinishChallenge is about to look its reward up, and the score that lookup got.
+        /// OnChallengeFinished can change CompletionResult afterwards (an epidemic declined or dismissed: Abandoned, score 3, becomes
+        /// Failed, which CalculateChallengeScore then rates 0 = success), so the score is recorded at the lookup, not recomputed.</summary>
+        internal static Challenge RewardLookup;
+        internal static readonly Dictionary<Challenge, int> RewardScores = new Dictionary<Challenge, int>();
         static MethodBase TargetMethod() { return P.Find(typeof(Challenge), "FinishChallenge"); }
         static bool Prefix(Challenge __instance, out bool __state)
         {
             __state = true;
             try
             {
-                if (SimGate.HostReports) { __state = (bool)Refl.Call(__instance, "IsComplete"); Finishing.Add(__instance); return true; }
+                if (SimGate.HostReports) { __state = (bool)Refl.Call(__instance, "IsComplete"); Finishing.Add(__instance); if (!__state) RewardLookup = __instance; return true; }
                 if (!SimGate.ClientBlocks) return true;
                 string key = GameBridge.Instance.ObjKey(__instance);
                 if (key == null) return true;
@@ -340,6 +345,9 @@ namespace TwoPointCoop.Mod.Bridge
         static void Postfix(Challenge __instance, bool __state)
         {
             Finishing.Remove(__instance);
+            if (ReferenceEquals(RewardLookup, __instance)) RewardLookup = null;
+            int recorded; bool haveRecorded = RewardScores.TryGetValue(__instance, out recorded);
+            RewardScores.Remove(__instance);
             // S23-G2: drop the cached key once the challenge really finished (not on a client's blocked per-frame call)
             try { if (__instance != null && (__instance.State == Objective.ObjectiveState.Finished || (bool)Refl.Call(__instance, "IsComplete"))) GameBridge.Instance.Sim.ChallengeKeys.Remove(__instance); }
             catch (Exception ex) { Log.Error("challenge key drop", ex); }
@@ -348,19 +356,26 @@ namespace TwoPointCoop.Mod.Bridge
                 if (__state || !SimGate.HostReports) return;
                 string key = GameBridge.Instance.ObjKey(__instance);
                 if (key == null) return;
-                int score = 0;
-                try { score = (int)Refl.Call(__instance, "CalculateChallengeScore"); } catch (Exception ex) { Log.Error("challenge score", ex); }
+                int score = recorded;
+                if (!haveRecorded)
+                    try { score = (int)Refl.Call(__instance, "CalculateChallengeScore"); } catch (Exception ex) { Log.Error("challenge score", ex); }
                 SimGate.HostEmit(SimDomains.ChallengeEnd, key, new W().S(key).I((int)__instance.CompletionResult).I(score).ToArray());
             }
             catch (Exception ex) { Log.Error("Bridge_SimFinishChallenge post", ex); }
         }
     }
 
-    /// <summary>Client replay of a challenge end: the reward is picked with the host's score.</summary>
+    /// <summary>Client replay of a challenge end: the reward is picked with the host's score. Host: inside FinishChallenge, records the
+    /// score the reward lookup received (S28-C1), which "chend" then carries.</summary>
     [HarmonyPatch] static class Bridge_SimChallengeReward
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ChallengeReward), "FindRewardForScore"); }
-        static void Prefix(ref int score) { var h = GameBridge.HostChallengeScore; if (h.HasValue && GameBridge.Applying) score = h.Value; }
+        static void Prefix(ref int score)
+        {
+            var c = Bridge_SimFinishChallenge.RewardLookup;
+            if (c != null && SimGate.HostReports) { Bridge_SimFinishChallenge.RewardScores[c] = score; Bridge_SimFinishChallenge.RewardLookup = null; return; }
+            var h = GameBridge.HostChallengeScore; if (h.HasValue && GameBridge.Applying) score = h.Value;
+        }
     }
 
     /// <summary>Client replay of a challenge end: VIP visits, epidemics, earthquake and special-patient challenges re-derive

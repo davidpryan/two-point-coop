@@ -99,6 +99,16 @@ barrier notice3 timeout=300
 [host] wait-seconds 1
 barrier answered3 timeout=300
 expect-same-digest keys=challenges timeout=60 critical=0
+# a declined epidemic ends Abandoned (score 3); its OnChallengeFinished turns that into Failed, which rescores 0 = success: the
+# host must send the score its reward lookup used, or the client pays the success reward (S28-C1). Balance is mirrored, so this
+# mainly drives the path; the client log shows the reward it picked.
+[host] start-challenge Epidemic critical=0
+[host] wait-seconds 3
+barrier notice4 timeout=300
+[host] challenge-answer resp=1 critical=0
+[host] wait-seconds 2
+barrier answered4 timeout=300
+expect-same-digest keys=challenges,balance timeout=60 critical=0
 
 # (3) pests on demand; the client shoots one, the host the next; a shot at a pest the other just shot is refused
 [host] spawn-pest 3 room=GPOffice

@@ -621,3 +621,15 @@ Checks: build, reflect-check 0 FAIL, patch-check 0 failed, scenario-lint clean, 
 | S27-J6 | Stop hosting during a join left the host paused (Dispose didn't undo `_pausedByJoin`). | Fixed: Dispose resumes first when `_pausedByJoin` (a pause a player took over stays). Test CoopSoakTest HostStopsDuringJoin. |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed, tests all passed, soak 400 from 32001 clean. Next PC run: coop-lifecycle (leave/kill-link during the client's load), coop-joinedge.
+
+## Sweep 28 challenges
+
+| Id | Gap | Status |
+|---|---|---|
+| S28-C1 | Declined/dismissed epidemic: FinishChallenge looked the reward up with score 3 (Abandoned), then ChallengeEpidemic.OnChallengeFinished set Failed, and the chend postfix recomputed CalculateChallengeScore = 0 (success); clients paid the success reward. | Fixed: host records the score FindRewardForScore received inside its FinishChallenge (Bridge_SimChallengeReward prefix, `RewardLookup`/`RewardScores`) and chend carries it. coop-events adds a declined epidemic (challenges, balance). |
+| S28-C2 | Challenge start and debrief run on each copy's calendar (`_daysUntilStartingChallenge`/`_daysUntilIssuingDebrief`): a client behind the host had no debrief when the host's answer came (handler did nothing), then showed it later. | Partly fixed: a client replay of a host debrief answer for a challenge still WaitingToIssueDebrief calls IssueChallengeDebrief first. Open: the client issuing its own debrief (and start) ahead of the host; a host-owned "chdebrief" decision (like rthreat) was left out (needs a domain, join/resync handling). |
+| S28-C3 | A VIP/inspector visit in progress at a join/resync was never bound (EmitVip only at OnVisitorSpawned; visitors not in the bind manifest). | Fixed: HostNumber sets `VipResend`; the host tick re-sends "vip" for each live ChallengeVIP visitor with a NetId (as ispawn's Dirty). Copies already bound ignore it. Assumes the loaded ChallengeVIP keeps `_vipVisitor` (else it waits in PendingVip). |
+| S28-K1 | Career join: client kudosh could stay above the host's (own AwardSilver, e.g. BTA; CareerMirror resends only when the host's bytes change); MirrorKudosh was sandbox-only. | Fixed: MirrorKudosh also runs for the career join metagame (`_hostMetagame`); both it and CareerMirror set the host's TotalSilver. |
+| S28-K2 | Join-time ApplyMeta AwardStar → UpdateLevelProgression queued "hospital unlocked" entries the next star popup showed. | Fixed: after a mirror pass that awarded stars, the three Metagame.GetAndClearNewly* lists are cleared (as debug AwardStar does). |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed (261 patch classes, hooks unchanged), scenario-lint clean, ALL SUITES PASSED (55). Not run on the PC: coop-events (declined epidemic), a join during a VIP visit, a career join with kudosh/stars.

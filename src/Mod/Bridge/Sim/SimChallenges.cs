@@ -388,6 +388,29 @@ namespace TwoPointCoop.Mod.Bridge
             Log.Write("BRIDGE sim: VIP " + v.Name + " net=" + id + " arrived for " + key + " (sent)");
         }
 
+        /// <summary>S28-C3: host, a snapshot was made (join or resync): the copy that loads it has a VIP/inspector already on its visit
+        /// that no "vip" decision will ever name (EmitVip runs only at OnVisitorSpawned), so it stayed unbound (no position, no host
+        /// despawn). The host tick re-sends "vip" for every live visit after the snapshot, as "ispawn" does (SimSpawned.Dirty).
+        /// Copies that already bound it ignore it (BindVip: same NetId).</summary>
+        internal static bool VipResend;
+
+        internal void SimVipResendTick()
+        {
+            if (!VipResend || !SimGate.HostReports) return;
+            VipResend = false;
+            try
+            {
+                var lsm = Game.Level == null ? null : Game.Level.LevelScriptManager;
+                if (lsm == null) return;
+                foreach (LevelObjective o in lsm.ActiveObjectives.ToArray())
+                {
+                    var ch = o as ChallengeVIP;
+                    if (ch != null && ch.VIP != null && Ids.IdOf(ch.VIP) != 0) EmitVip(ch, ch.VIP);
+                }
+            }
+            catch (Exception ex) { Log.Error("SimVipResendTick", ex); }
+        }
+
         void ApplyVipDecision(byte[] payload)
         {
             string key = new R(payload).S();
