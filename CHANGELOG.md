@@ -12,6 +12,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Museum: a player whose expeditions, level objectives or science materials end up different from the host's is now resynced automatically, once the difference has lasted 30 seconds. Before, nothing noticed.
 - Museum: expedition outcomes left over from an earlier level or a resync no longer carry into the next expedition to the same place.
 
+- Test bot: `place-item racoon-bin` falls back to the plain Bin when no raccoon-attack config names its bins, so coop-events' raccoon steps have bins to raid (PC run 260: "unknown item 'racoon-bin'").
+
 ## Hospital 0.14.67
 
 - Hospital: first Mac package, `TwoPointCoop-<version>-Mac.zip`, with a double-click installer that brings its own mod loader. Experimental: not yet run on a real Mac.
