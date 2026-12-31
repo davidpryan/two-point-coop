@@ -57,6 +57,13 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>A client whose link has more than this waiting to be sent (it is not reading, or cannot keep up) is dropped. 0 = never.</summary>
         public long MaxBacklogBytes = 8L * 1024 * 1024;
         public bool AllowOtherModVersion;
+        /// <summary>What a level is called in messages for players ("hospital", "museum").</summary>
+        public string Place = "hospital";
+        /// <summary>The game's own rule for which permission an action needs; null = Permissions.CategoryOf by kind. A game that sends most
+        /// actions as ActionKind.GameSpecific must give one, or the permission switches would not hold those back.</summary>
+        public Func<PlayerAction, PermCategory> CategoryOf;
+        /// <summary>The game's words for a permission ("build, edit or sell ..."), for refusals; null = Permissions.Describe.</summary>
+        public Func<PermCategory, string> DescribeCategory;
         public bool PauseDuringJoin = true;
         /// <summary>Host: send the join snapshot deflated when it gets much smaller (protocol 2 peers only; always, there is no other kind).</summary>
         public bool PackSave = true;

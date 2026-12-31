@@ -316,7 +316,7 @@ namespace TwoPointCoop.Core.Coop
             string runId; facts.TryGetValue(JoinCheck.RunKey, out runId);
             runId = PlayerNames.Clean(runId, 40);
             if (_removed.Find(PlayerNames.Clean(m.Text), wt.Verified, PlayerNames.Clean(m.PlayerKey, PlayerNames.MaxKeyLength), install, runId) != null) { Reject(conn, RemovedRejoinText); return; }
-            if (!_bridge.InLevel) { Reject(conn, "The host is not in a hospital yet: try again in a moment.", true); return; }
+            if (!_bridge.InLevel) { Reject(conn, "The host is not in a " + _o.Place + " yet: try again in a moment.", true); return; }
             if (_levelAway) { Reject(conn, "The host is changing level (" + _awayWhy + "): try again in a moment.", true); return; }
             string name = PlayerNames.Clean(m.Text);
             if (name.Length == 0) name = "Player";
@@ -335,8 +335,8 @@ namespace TwoPointCoop.Core.Coop
             }
 
             string os; facts.TryGetValue(JoinCheck.OsKey, out os);
-            var theirs = new JoinFacts { Game = m.GameVersion, Mod = m.ModVersion, Os = os ?? "", Dlcs = m.HasFingerprint ? Wire.CleanDlc(m.Dlcs) : null, Switches = "-" };
-            var mine = new JoinFacts { Game = _bridge.GameVersion, Mod = _o.ModVersion, Os = _o.Os, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc), Switches = "-" };
+            var theirs = new JoinFacts { Game = m.GameVersion, Mod = m.ModVersion, Os = os ?? "", Dlcs = m.HasFingerprint && !facts.ContainsKey(JoinCheck.NoDlcKey) ? Wire.CleanDlc(m.Dlcs) : null, Switches = "-" };
+            var mine = new JoinFacts { Game = _bridge.GameVersion, Mod = _o.ModVersion, Os = _o.Os, Dlcs = _bridge.InstalledDlc == null ? null : Wire.CleanDlc(_bridge.InstalledDlc), Switches = "-" };
             var items = JoinCheck.MustChange(mine, theirs, name, _o.AllowOtherModVersion);
             if (items.Count > 0) { Reject(conn, "The host refused you. " + JoinCheck.JoinerLine(items, false)); return; }
             if (!string.IsNullOrEmpty(m.Area) && m.Area != _bridge.LevelId) Say(name + " is in level '" + m.Area + "'; it will load the host's '" + _bridge.LevelId + "'");
@@ -604,7 +604,7 @@ namespace TwoPointCoop.Core.Coop
         void HostProcessLocal(PlayerAction a)
         {
             string why;
-            if (!_bridge.InLevel) why = "not in a hospital";
+            if (!_bridge.InLevel) why = "not in a " + _o.Place;
             else if (HostApplyAndBroadcast(a, out why)) { RaiseApplied(0, _o.Name, a); PlayerPaused(a); return; }
             var h = ActionRefused; if (h != null) h(a, why);
         }
@@ -624,8 +624,8 @@ namespace TwoPointCoop.Core.Coop
             string cached;
             if (p.Answers.TryGetValue(a.RequestId, out cached)) { SendAnswer(p, v, cached); return; }   // a retry: same answer, nothing applied twice
             string why;
-            if (!_bridge.InLevel) why = "the host is not in a hospital";
-            else if ((why = _perms.Check(p.Key, a.Kind)) != null) Say("refused " + a.Kind + " from player " + p.Index + " (" + p.Name + "): " + why);
+            if (!_bridge.InLevel) why = "the host is not in a " + _o.Place;
+            else if ((why = _perms.Check(p.Key, a, _o)) != null) Say("refused " + a.Kind + " from player " + p.Index + " (" + p.Name + "): " + why);
             else if (HostApplyAndBroadcast(a, out why)) { why = null; RaiseApplied(p.Index, p.Name, a); PlayerPaused(a); }
             if (why != null) { var hr = ClientActionRefused; if (hr != null) hr(a, p.Name, why); }
             p.Answers[a.RequestId] = why; p.AnswerOrder.Enqueue(a.RequestId);

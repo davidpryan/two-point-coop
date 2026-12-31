@@ -47,6 +47,7 @@ namespace TwoPointCoop.Core.Coop
                 Type = MsgType.Hello, ProtocolVersion = Protocol.Version, Text = _o.Name, GameVersion = _bridge.GameVersion ?? "",
                 HasFingerprint = true, ModVersion = _o.ModVersion, Dlcs = Wire.CleanDlc(_bridge.InstalledDlc),
                 PlayerKey = _o.PlayerKey ?? "", JoinFacts = JoinCheck.Encode(_o.Os, "-") + ";" + JoinCheck.RunKey + "=" + (_o.RunId ?? "").Replace(";", "").Replace("=", "")
+                    + (_bridge.InstalledDlc == null ? ";" + JoinCheck.NoDlcKey + "=1" : "")
                     + (InstallId.Valid(_o.InstallId) ? ";" + JoinCheck.InstallKey + "=" + _o.InstallId : "")
                     + (_o.PackSave && Squeeze.Works() ? ";" + Squeeze.FactKey + "=1" : "") + proof, Area = cur ?? "",
             };
@@ -189,7 +190,7 @@ namespace TwoPointCoop.Core.Coop
             _snapC.Clear();
             _save = null; _saveAt = 0;
             _saveZ = Wire.Get(v, "z") == "1"; _saveRaw = Wire.GetLong(v, "raw");
-            if (newLevel) { RaiseNotice("The host is in a new hospital: loading it..."); RaiseLife("reload", ""); }
+            if (newLevel) { RaiseNotice("The host is in a new " + _o.Place + ": loading it..."); RaiseLife("reload", ""); }
             else if (!_joinFlag) RaiseNotice("Resyncing with the host...");
             Say("join info: epoch " + _epoch + ", stream from #" + seq + ", you are player " + LocalIndex);
         }

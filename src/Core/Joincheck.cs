@@ -34,6 +34,8 @@ namespace TwoPointCoop.Core
         public const string RunKey = "run";
         /// <summary>Hello join fact: the joiner's random installation id (Coop/RemovedPlayers.cs InstallId).</summary>
         public const string InstallKey = "inst";
+        /// <summary>Hello join fact: this copy could not read its DLC list, so an empty list means "not known", not "none".</summary>
+        public const string NoDlcKey = "nodlc";
         /// <summary>Most items listed; the rest are counted.</summary>
         public const int MaxItems = 8;
 

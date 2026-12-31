@@ -104,7 +104,7 @@ namespace TwoPointCoop.Core.Coop
         bool InLevel { get; }
         string LevelId { get; }
         string GameVersion { get; }
-        /// <summary>Cleaned DLC ids the save/level needs (no blanks, no duplicates), for Joincheck.</summary>
+        /// <summary>Cleaned DLC ids the save/level needs (no blanks, no duplicates), for Joincheck. Null: this copy cannot tell (nothing is compared).</summary>
         IList<string> InstalledDlc { get; }
 
         /// <summary>Raised by game-side intercepts when the LOCAL player tries an action. On Solo the bridge lets

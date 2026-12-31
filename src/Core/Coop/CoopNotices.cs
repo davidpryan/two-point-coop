@@ -105,9 +105,22 @@ namespace TwoPointCoop.Core.Coop
             }
         }
 
-        public static string RefusedText(PlayerAction a, string reason)
+        /// <summary>Another player's name or text for a label that would read "&lt;color=...&gt;" as markup: the brackets become look-alikes.</summary>
+        public static string NoMarkup(string s) { return string.IsNullOrEmpty(s) ? "" : s.Replace('<', '\u2039').Replace('>', '\u203a'); }
+
+        /// <summary>The host's feed line for a refused request of another player: "isn't allowed to ... " for a permission, else RefusalLine.</summary>
+        public static string FeedRefusal(PlayerAction a, string why, string label = null)
         {
-            string what = Label(a);
+            why = why ?? "";
+            return why.StartsWith(Permissions.NotAllowed, StringComparison.Ordinal)
+                ? "isn't allowed to " + why.Substring(Permissions.NotAllowed.Length) + " (" + (label ?? Label(a)) + " refused)"   // the host's own screen: not "you"
+                : RefusalLine(a, why, label);
+        }
+
+        /// <param name="label">the game's own words for the action ("start an expedition"); null = made from its kind</param>
+        public static string RefusedText(PlayerAction a, string reason, string label = null)
+        {
+            string what = label ?? Label(a);
             if (string.IsNullOrEmpty(reason)) reason = "refused by the host";
             // a permission refusal (the host switched that off for you) reads differently from a request that could not be done
             if (IsPermissionRefusal(reason)) return "Not allowed (" + what + "): " + reason;
@@ -127,7 +140,7 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>Feed text for a refused request: "had an edit lock request refused" / "couldn't move the Bench there". Raw reasons stay in the log.</summary>
-        public static string RefusalLine(PlayerAction a, string why)
+        public static string RefusalLine(PlayerAction a, string why, string label = null)
         {
             string w = (why ?? "").Trim();
             if (w.StartsWith("invalid placement", StringComparison.OrdinalIgnoreCase))
@@ -138,7 +151,7 @@ namespace TwoPointCoop.Core.Coop
                 return "couldn't " + verb + " " + it + " there";
             }
             if (w.StartsWith("no upgrade to cancel", StringComparison.OrdinalIgnoreCase)) return "couldn't cancel that upgrade: there is none in progress";
-            string k = Label(a);
+            string k = label ?? Label(a);
             return "had " + ActivityText.AOrAn(k) + " request refused: " + PlainReason(w);
         }
 
