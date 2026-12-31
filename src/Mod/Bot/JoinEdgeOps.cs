@@ -35,7 +35,7 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         /// <summary>edit-room-delete [ItemDef|any]: in an open blueprint edit, deletes the first purchased, sellable item of the blueprint
-        /// (definition name, or any non-required one) the way CursorRoomBuild's delete click does (BuildEvents.OnCursorDeleteObject). On a
+        /// (definition name, or any non-required one, else one of a required group that keeps another) the way CursorRoomBuild's delete click does (BuildEvents.OnCursorDeleteObject). On a
         /// client the local refund is dropped; the host refunds it when it applies the EditRoom (S25-E1). Both roles.</summary>
         public static StepResult EditDelete(StepCtx c)
         {
@@ -44,16 +44,24 @@ namespace TwoPointCoop.Mod.Bot
             if (bl.CurrentState != BuildingLogic.State.EditRoomBlueprint) return StepResult.Fail("no blueprint edit is open (state " + bl.CurrentState + ")");
             BlueprintFloorPlan bp = bl.CurrentBlueprintFloorPlan; if (bp == null) return StepResult.Fail("no blueprint floor plan");
             string want = c.Line.Arg(0); bool any = want.Length == 0 || want == "any";
-            RoomItem pick = null;
+            RoomItem pick = null, spare = null;
             foreach (RoomItem it in bp.Items.ToArray())
             {
                 var d = it.Definition as RoomItemDefinition;
                 // a blueprint copy need not carry HasBeenPurchased (PC run 0.14.69: "no purchased, sellable 'any' item" with a bench
                 // placed): the host refunds the old room's bought item the edit drops (S25-E1) whatever the copy's flag says
                 if (d == null || it.Cost == 0 || it.IsHospitalWindow || !d.CanBeSold()) continue;
-                if (any ? bp.Definition.IsRequiredItem(d) : !string.Equals(Defs.Name(d), want, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!any && !string.Equals(Defs.Name(d), want, StringComparison.OrdinalIgnoreCase)) continue;
+                if (any && bp.Definition.IsRequiredItem(d))
+                {
+                    // a required group's item is fine to delete while another of the group stays (PC run 0.14.71: place-item put a
+                    // second Filing Cabinet in the GP office, a required group there, and "any" found nothing else to delete)
+                    if (spare == null && RequiredGroupCount(bp, d) >= 2) spare = it;
+                    continue;
+                }
                 pick = it; break;
             }
+            if (pick == null) pick = spare;
             if (pick == null)
             {
                 var seen = bp.Items.Select(it => Defs.Name(it.Definition) + (it.HasBeenPurchased ? "+p" : "") + "/" + it.Cost).ToArray();
@@ -62,6 +70,16 @@ namespace TwoPointCoop.Mod.Bot
             string name = Defs.Name(pick.Definition);
             l.BuildEvents.OnCursorDeleteObject.InvokeSafe(pick);
             return bp.Items.Contains(pick) ? StepResult.Fail("the delete did not take (" + name + " still in the blueprint)") : StepResult.Pass("deleted " + name + " from the blueprint");
+        }
+
+        /// <summary>How many items of the blueprint belong to the room's required group that holds this definition.</summary>
+        static int RequiredGroupCount(BlueprintFloorPlan bp, RoomItemDefinition d)
+        {
+            RequiredItem g = bp.Definition.GetRequiredItem(d);
+            if (g == null) return 0;
+            int n = 0;
+            foreach (RoomItem it in bp.Items) if (it != null && it.Definition != null && g.Contains(it.Definition)) n++;
+            return n;
         }
 
         /// <summary>pick-up-staff [StaffType] [n=0]: the inspector's pick-up button (CharacterEvents.OnStaffPickup(staff, null)); the game
