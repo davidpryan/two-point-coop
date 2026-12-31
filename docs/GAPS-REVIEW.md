@@ -700,3 +700,18 @@ Checks: build, reflect-check 0 FAIL, patch-check 0 failed (268 patch classes on 
 | S32-5 | `Bridge_SimResearchComplete` prefix dereferenced a null project and had no try/catch. | Fixed. |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed (269 patch classes on 234 methods, +1), ALL SUITES PASSED (55), hook inventory regenerated. Next PC run: grep client logs for "treatment holds" and "treatment of net=" (held / came / timed out) and the host for "treatment rolls: early ... game setup".
+
+## Sweep 33 performance (2026-12-31, not run in the game)
+
+| # | Finding | Status |
+|---|---|---|
+| S33-1 | Host applies were not timed per ActionKind. | `GameBridge.Apply` (Bridge/Actions.cs) times each apply: over 50 ms logs `BRIDGE slow apply <kind> <ms> ms` (once per kind per 10 s, with the count held back); the worst per kind joins the 5-minute `[coop] cost:` line as `apply max <kind> <ms>, ... ms` (top 6). No Core change. |
+| S33-2 | Bot digest answers and compares (Bot/Sync.cs) built the whole bridge `Digest()` once per `world.`/`people.` key. | `Digest.BeginBatch/EndBatch` (Bot/Digest.cs): one `Digest()` per answer or compare pass. |
+| S33-3 | `Defs.Find` rebuilt the whole type list (FindObjectsOfTypeAll) on every miss, also for a name asked every tick that is never there. | A miss after a rebuild is remembered per (type, name) for 10 s; any rebuild of that type, a new level (`Game.Level` changed) and `Defs.Reset` forget them. |
+| S33-4 | `Defs.AssetByName` scanned FindObjectsOfTypeAll on every call. | Name -> asset dictionary per type (first asset with a name wins, as before); a miss rescans at most every 5 s per type, a destroyed cached asset rescans at once; cleared on a new level and Reset. |
+| S33-5 | SimItemsTick and SimResearchMirrorTick (both every 10 s) ran in the same frame after a reset; stats (15 s) and id prune (30 s) too. | First pass offsets: research mirror +5 s, stats +2.5 s, PruneIdsTick +7 s (one-time delay after a reset/start; intervals unchanged). |
+| S33-6 | PruneIdsTick walked `Ids.All()` (a sorted copy of the whole table) and then `Prune` (a second walk plus an `IdOf` per entry). | Core: `NetIds.Prune(Func<int,T,bool>)` walks `_byId` once (removed ids still in id order); PruneIdsTick does both steps in that one walk. NetIdsTest covers it. |
+| S33-7 | probe.log had AutoFlush (a write syscall per line). | AutoFlush off; flushed once a frame (`Log.Flush` at the top of `CoopRunner.Tick`), at once on `Log.Error`, from `Write` when the last flush is over 1 s old (no runner, e.g. mod off), on `OnApplicationQuit`/`OnDestroy` of the runner and in `Main.Stop` (unload). Rotation at Init unchanged. A hard crash can lose the last frame's non-error lines. |
+| S33-8 | `ReadEntities` made a new list every entity frame. | One list reused (the host session copies the entries at once and keeps none). Per-entity objects and Props dictionaries are still made each frame (pooling them was left out as riskier). |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed (269 on 234), scenario-lint 0 errors, ALL SUITES PASSED (55), soak 300 from 41001: all clean except CoopHarden seed 41127 (F2 rooms.count/rooms.ids differ after corrupted resyncs), which fails the same way on the base commit without these changes (pre-existing, open). Next PC run: grep host logs for "BRIDGE slow apply" and "apply max" in "[coop] cost:" lines.

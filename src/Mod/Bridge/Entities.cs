@@ -321,11 +321,14 @@ namespace TwoPointCoop.Mod.Bridge
 
         // ---- entities (staff and patients) ---------------------------------------------------------------------------
 
-        int _entityCapacity = 64;   // last frame's size: the list is made once at the right size (300 patients + 80 staff would regrow it 4 times)
+        // S33-8: one list reused every call (the host session copies each entry at once, CoopSession.Host EntitiesTick, and keeps
+        // nothing of it); it keeps the size of the biggest frame so far
+        readonly List<NetEntityState> _entityList = new List<NetEntityState>(64);
 
         public IList<NetEntityState> ReadEntities()
         {
-            var list = new List<NetEntityState>(_entityCapacity);
+            var list = _entityList;
+            list.Clear();
             try
             {
                 var cm = Game.Level == null ? null : Game.Level.CharacterManager;
@@ -355,7 +358,6 @@ namespace TwoPointCoop.Mod.Bridge
                     list.Add(e);
                 }
                 SimVisitorEntities(cm, list);   // VIPs the host numbered (Sim/SimChallenges.cs)
-                _entityCapacity = list.Count + 16;
             }
             catch (Exception ex) { Log.Error("ReadEntities", ex); }
             return list;
@@ -564,6 +566,7 @@ namespace TwoPointCoop.Mod.Bridge
         internal void PruneIdsTick()
         {
             float now = Time.realtimeSinceStartup;
+            if (_nextIdPrune == 0f) _nextIdPrune = now + 7f;   // S33-5: off the 10 s item/research ticks
             if (now < _nextIdPrune) return;
             _nextIdPrune = now + 30f;
             if (Role == Core.Coop.Role.Solo || !InLevel) { _idPruneCandidates.Clear(); return; }
@@ -577,14 +580,17 @@ namespace TwoPointCoop.Mod.Bridge
                     foreach (var sc in lsm.StaffChallenges) if (sc != null && sc.Staff != null) keep.Add(sc.Staff);
                     foreach (LevelObjective o in lsm.ActiveObjectives) { var rs = o as StaffChallengeResignation; if (rs != null && rs.Staff != null) keep.Add(rs.Staff); }
                 }
+                // S33-6: one walk of the table (was a sorted copy from Ids.All() plus a second pass): note each destroyed character,
+                // release the ones already noted on the last pass
                 var now2 = new HashSet<int>();
-                foreach (var kv in Ids.All())
-                {
-                    var ch = kv.Value as Character;
-                    if (ch != null && !keep.Contains(ch) && ch.HasBeenDestroyed()) now2.Add(kv.Key);
-                }
                 var prev = _idPruneCandidates;
-                var gone = Ids.Prune(e => { int id = Ids.IdOf(e); return prev.Contains(id) && now2.Contains(id); });
+                var gone = Ids.Prune((id, e) =>
+                {
+                    var ch = e as Character;
+                    if (ch == null || keep.Contains(ch) || !ch.HasBeenDestroyed()) return false;
+                    now2.Add(id);
+                    return prev.Contains(id);
+                });
                 foreach (int id in gone) now2.Remove(id);
                 _idPruneCandidates = now2;
                 if (gone.Count > 0) Log.Write("BRIDGE ids: released " + gone.Count + " destroyed character id(s); " + Ids.Count + " bound");

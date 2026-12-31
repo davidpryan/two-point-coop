@@ -99,7 +99,8 @@ namespace TwoPointCoop.Mod.Net
         /// <summary>What co-op cost since the last such line: every 5 minutes of a session and at its end.</summary>
         void LogCost()
         {
-            if (Cost.Frames > 600) Log.Write("[coop] cost: " + Cost + "; " + CoopUi.Cost);
+            string apply = GameBridge.ApplyMaxSummary();   // S33-1
+            if (Cost.Frames > 600) Log.Write("[coop] cost: " + Cost + "; " + CoopUi.Cost + (apply.Length > 0 ? "; " + apply : ""));
             Cost.Reset(); CoopUi.Cost.Reset(); _nextCost = Time.unscaledTime + 300f;
         }
 
@@ -112,7 +113,7 @@ namespace TwoPointCoop.Mod.Net
 
         void Tick()
         {
-            Log.Flush();   // UMM lines written off the main thread (UPnP)
+            Log.Flush();   // probe.log once a frame (S33-7: no AutoFlush); UMM lines written off the main thread (UPnP)
             try
             {
                 var bridge = GameBridge.Instance;
@@ -596,6 +597,8 @@ namespace TwoPointCoop.Mod.Net
             }
         }
 
-        void OnDestroy() { Stop("destroyed"); }
+        void OnDestroy() { Stop("destroyed"); Log.FlushFile(); }
+
+        void OnApplicationQuit() { Log.FlushFile(); }   // S33-7: the last lines reach probe.log
     }
 }

@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: players who join a friend's hospital keep the achievements they earn there.
+
 ## Hospital 0.14.71
 
 - Hospital: staff on a break, at a drinks machine or toilet, treating a patient or working inside a room are no longer pulled to the host's position on a joined player's screen.

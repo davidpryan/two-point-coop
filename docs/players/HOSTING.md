@@ -109,6 +109,7 @@ Join times measured in the simulator, three players joining at once, for a save 
 - **Short hiccups** (wifi roaming, a mobile hand-over, a few seconds of nothing) are ridden out: everything sent meanwhile arrives when the line is back. Stalls of up to 25 s cost nobody their place in the simulator.
 - **A dead link** (router rebooted, laptop asleep, the line cut without notice): after **30 seconds** of silence the host drops that player and their game reconnects by itself (5 attempts by default, **Reconnect by itself** under **Settings**) into the same player slot.
 - **The host's line dies**: every player's game notices within 30 seconds and keeps trying to reconnect until the host is back or the attempts run out.
+- **The connection drops while you are loading**: you end up in the host's hospital, paused, with **Keep playing solo**. Choosing **Leave** returns you to the main menu without saving. A failed join never touches your saves.
 - Waiting on the host's loading screen, a paused game or a slow player loading the save never counts as silence.
 
 ## Tips for a smooth game

@@ -170,14 +170,14 @@ letter is mirrored (decisions `letter` / `letter.rm`), an answer on a client is 
 | Diagnosis progress, treatment success, cure, death, leave, rage quit, tunnel/subway departure | `Patient.*`, `DeparturesManager`, `CharacterManager.DestroyCharacter` | decision (sim-authority) | docs/BRIDGE.md "Sim outcomes" | - | - |
 | Ghosts (from deaths), ghost capture by janitor, ectoplasm | `GhostComponent`, `JobGhost`, `ChallengeGhosts` | **in progress (a)** for the spawn (death); capture and ectoplasm items see 3.5 | - | - | (a) |
 | Queues and room choice (next diagnosis room, best room of a type) | `GameAlgorithms.GetNextDiagnosisRoom` (shuffle with `RandomUtils.GlobalRandomInstance`), `GetBestRoomOfType`, `Room.AddToQueue` | **mirrored [IL]** (sim-remaining): the host's trip (`goto` = room NetId + reason) rides in the entity frames; a client patient heading elsewhere is sent there with `GotoRoom` once the host's target is stable 1.5 s | Sim/SimRouting.cs, `RouteBook` (tests/SimRemainingTest.cs) | Queue order inside a room stays per copy (player reorders are actions). | - |
-| Patient position/mode on clients | entity frames | mirrored (snap > 4 m) | `E.ReadEntities/ApplyEntities` | - | - |
+| Patient position/mode on clients | entity frames | mirrored (snap > 4 m; not busy staff, patients walking out, or characters inside rooms) | `E.ReadEntities/ApplyEntities` | - | - |
 
 ### 3.2 Staff
 
 | System | Game | Status | Evidence | Gap / approach | Pri |
 |---|---|---|---|---|---|
 | Applicant pool refresh | `JobApplicantPool.AddApplicant/RemoveApplicant` | decision | `I.Bridge_AddApplicant/RemoveApplicant` | - | - |
-| Energy, breaks, happiness, needs | `Staff`, `WorkLifeBalanceManager.Update`, `CharacterHappinessComponent` | local | positions mirrored | By design (approximate); WLB settings must be synced (1.4). | P2 |
+| Energy, breaks, happiness, needs | `Staff`, `WorkLifeBalanceManager.Update`, `CharacterHappinessComponent` | breaks: **decision** (`sbreak`); hunger/thirst/toilet: mirrored; rest local | Sim/SimStaffBreaks.cs; positions mirrored | The host decides when breaks start and end. Hunger, thirst and toilet follow the host. WLB settings must be synced (1.4). | P2 |
 | Pay demands, resignation warnings, quitting | `WorkLifeBalanceManager`, `StaffChallengeResignation` | **decision** | staff challenges (`ChallengeResponse` intro/outro), `StaffResign` | Resignation objective keyed by staff id (0.14.57). | - |
 | XP, ready for promotion, auto-promote | `Staff.XP` (attribute), `Staff.AutoPromote` | **mirror + decision** | `Sim/SimPromotion.cs` ("xp", "rdy"), `autopromote` | XP mirrored; readiness follows the host's "rdy" (R4); auto-promotion is the host's decision. Client promote passes on the PC (0.14.65). | - |
 | Training progress and qualification gained | `RoomLogicTrainingRoom` tick -> `Staff.IncreaseLearning` | **decision** (`squal`, W6) | `Bridge_SimQualification` (Objectives.cs) | Client points stop just under the total until the host's pupil gains it. | - |

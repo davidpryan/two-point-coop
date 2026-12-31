@@ -103,7 +103,40 @@ namespace TwoPointCoop.Mod.Bridge
         static readonly Dictionary<Type, Dictionary<object, string>> ByObj = new Dictionary<Type, Dictionary<object, string>>();
         static readonly Dictionary<Type, Dictionary<string, object>> Wrappers = new Dictionary<Type, Dictionary<string, object>>();
 
-        public static void Reset() { ByName.Clear(); ByObj.Clear(); Wrappers.Clear(); }
+        public static void Reset() { ByName.Clear(); ByObj.Clear(); Wrappers.Clear(); Missed.Clear(); Assets.Clear(); AssetScan.Clear(); }
+
+        // S33-3: a name that is not there even after a rebuild is remembered for MissMs, so a name asked for every tick (an old save's
+        // definition, a DLC this copy lacks) does not run FindObjectsOfTypeAll each time. Any rebuild of the type, a new level and
+        // Reset forget the misses; after MissMs the name is looked for again (assets can load later).
+        const int MissMs = 10000;
+        static readonly Dictionary<Type, Dictionary<string, int>> Missed = new Dictionary<Type, Dictionary<string, int>>();
+        static object _level;
+
+        /// <summary>A new level (or none): forget misses and the asset name cache (S33-3, S33-4).</summary>
+        static void CheckLevel()
+        {
+            object lv = null;
+            try { lv = Game.Level; } catch (Exception) { }
+            if (ReferenceEquals(lv, _level)) return;
+            _level = lv; Missed.Clear(); Assets.Clear(); AssetScan.Clear();
+        }
+
+        static bool RecentMiss(Type t, string name)
+        {
+            CheckLevel();
+            Dictionary<string, int> m; int at;
+            if (!Missed.TryGetValue(t, out m) || !m.TryGetValue(name, out at)) return false;
+            if (unchecked(Environment.TickCount - at) < MissMs) return true;
+            m.Remove(name);
+            return false;
+        }
+
+        static void NoteMiss(Type t, string name)
+        {
+            Dictionary<string, int> m;
+            if (!Missed.TryGetValue(t, out m)) Missed[t] = m = new Dictionary<string, int>(StringComparer.Ordinal);
+            m[name] = Environment.TickCount;
+        }
 
         /// <summary>The SharedInstance&lt;T&gt; wrapper object for a definition name (needed by APIs that take SharedInstance).</summary>
         public static object Wrapper(Type defType, string name)
@@ -115,11 +148,26 @@ namespace TwoPointCoop.Mod.Bridge
 
         /// <summary>Wall/floor visual overrides are ScriptableObjects themselves (UGC ones have no name and sync as empty).</summary>
         public static string AssetName(object so) { var u = so as UnityEngine.Object; return u == null ? "" : u.name; }
+        // S33-4: name -> asset per type, filled by one FindObjectsOfTypeAll scan; a miss (or a destroyed asset) scans again at most once
+        // every AssetRescanMs per type (assets can load later); a destroyed one scans at once. Cleared on a new level and Reset. The first asset with a name wins,
+        // as the old linear scan did.
+        const int AssetRescanMs = 5000;
+        static readonly Dictionary<Type, Dictionary<string, UnityEngine.Object>> Assets = new Dictionary<Type, Dictionary<string, UnityEngine.Object>>();
+        static readonly Dictionary<Type, int> AssetScan = new Dictionary<Type, int>();
+
         public static T AssetByName<T>(string name) where T : UnityEngine.Object
         {
             if (string.IsNullOrEmpty(name)) return null;
-            foreach (T t in Resources.FindObjectsOfTypeAll<T>()) if (t != null && t.name == name) return t;
-            return null;
+            CheckLevel();
+            Type ty = typeof(T);
+            Dictionary<string, UnityEngine.Object> map; UnityEngine.Object o = null; int at;
+            bool known = Assets.TryGetValue(ty, out map) && map.TryGetValue(name, out o);
+            if (known && o != null) return o as T;
+            if (!known && map != null && AssetScan.TryGetValue(ty, out at) && unchecked(Environment.TickCount - at) < AssetRescanMs) return null;
+            map = new Dictionary<string, UnityEngine.Object>(StringComparer.Ordinal);
+            foreach (T t in Resources.FindObjectsOfTypeAll<T>()) if (t != null && t.name != null && !map.ContainsKey(t.name)) map[t.name] = t;
+            Assets[ty] = map; AssetScan[ty] = Environment.TickCount;
+            return map.TryGetValue(name, out o) ? o as T : null;
         }
 
         static void Build(Type defType)
@@ -146,6 +194,7 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Defs.Build " + defType.Name, ex); }
             ByName[defType] = names; ByObj[defType] = objs; Wrappers[defType] = wr;
+            Missed.Remove(defType);   // S33-3: the fresh list answers again
         }
 
         static void Ensure(Type t) { if (!ByName.ContainsKey(t)) Build(t); }
@@ -181,9 +230,7 @@ namespace TwoPointCoop.Mod.Bridge
             Ensure(typeof(T));
             object o;
             if (ByName[typeof(T)].TryGetValue(name, out o)) return o as T;
-            // cache may predate a late-loaded asset: rebuild once
-            Build(typeof(T));
-            return ByName[typeof(T)].TryGetValue(name, out o) ? o as T : null;
+            return Rebuilt(typeof(T), name) as T;
         }
 
         public static object Find(Type t, string name)
@@ -192,8 +239,19 @@ namespace TwoPointCoop.Mod.Bridge
             Ensure(t);
             object o;
             if (ByName[t].TryGetValue(name, out o)) return o;
+            return Rebuilt(t, name);
+        }
+
+        /// <summary>A name not in the list: the list may predate a late-loaded asset, so rebuild once, unless the name was missing
+        /// after a rebuild in the last MissMs (S33-3).</summary>
+        static object Rebuilt(Type t, string name)
+        {
+            if (RecentMiss(t, name)) return null;
             Build(t);
-            return ByName[t].TryGetValue(name, out o) ? o : null;
+            object o;
+            if (ByName[t].TryGetValue(name, out o)) return o;
+            NoteMiss(t, name);
+            return null;
         }
     }
 

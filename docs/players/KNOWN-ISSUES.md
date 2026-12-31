@@ -11,8 +11,10 @@ changes are in [CHANGELOG.md](../../CHANGELOG.md). If you hit something not list
 - **Every action is a request to the host.** Nothing changes on a client's screen until the host accepts it, so expect a
   delay of about your ping. A refused request shows a red notice with the reason.
 - **Everyone must run the same game version, the same mod version and the same DLC.** The host refuses another mod
-  version. Different DLC is not checked everywhere and can make copies drift; turn the same DLC on or off for everyone.
-- **Your own saves are never touched while you are in someone else's game**, and nothing you earn there is kept.
+  version. Hospital checks DLC when you join, and refuses a build that needs a DLC another player lacks.
+- **Your own saves are never touched while you are in someone else's game.** The one exception is Hospital's **Keep
+  playing solo**: it writes a new sandbox save, or uses an empty career slot. Achievements you earn in a friend's hospital
+  are kept. Stars and unlocks earned there are not kept after you leave.
 - **Four players** are tested in simulation and with test copies, not in a long four-person session.
 - Keep backups of your saves while the mod is experimental.
 

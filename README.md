@@ -21,7 +21,8 @@ Changes: [CHANGELOG.md](CHANGELOG.md).
 4. **Steam friends (no ports to open):** the host presses **Host via Steam**; friends press **Join <host>** in their
    co-op window, accept the host's invite, or use **Join Game** in the Steam friends list.
    **Or TCP:** the host presses **Host**, friends type the host's address (a VPN such as Tailscale is easiest).
-5. Your own saves are never touched while you are in someone else's game.
+5. Your own saves are never touched while you are in someone else's game. One exception: Hospital's **Keep playing solo**
+   writes a new sandbox save, or uses an empty career slot.
 
 This repo never contains game files. Each player must own the game.
 
@@ -50,7 +51,7 @@ Everyone needs their own copy of the game with Unity Mod Manager and this mod in
 
 1. **Open the co-op window**: press **F8** (change it under **Settings** in the window), or click **Co-op** at the top right of the main menu. Enter your name.
 2. **Host** (one player): load a save or start a hospital, then press **Host this game** (TCP, port 7777 by default). You may also press Host at the main menu: hosting starts as soon as a level is running. The window shows the phase, who has joined, their ping and whether they are still loading.
-3. **Join** (the others): at the main menu or in any game, type the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port) and press **Join**. The host's hospital is streamed to you and loaded; your own saves are never touched. When it works you see "Joined the host's game". **Leave** returns you to the main menu without saving the host's hospital.
+3. **Join** (the others): at the main menu or in any game, type the host's address (`192.168.1.20`, or `100.64.0.5:7780` for another port) and press **Join**. The host's hospital is streamed to you and loaded; your own saves are never touched (except by **Keep playing solo**, which writes a new sandbox save or uses an empty career slot). When it works you see "Joined the host's game". **Leave** returns you to the main menu without saving the host's hospital.
 4. Playing: every copy runs the game; the host decides. Requests the host refuses (not enough money, a room in the way...) pop up as a red notice at the top of your screen. Other players' cursors show as coloured markers with their names. Notices also tell you when someone joins, leaves, or the game is being resynced.
 5. Together: the top right shows who did what ("B built GP Office"); press **Enter** or **T** to chat (Enter sends, Esc cancels); hold **Tab** for the players overlay (ping, state, what the host lets them do). A bar at the bottom says when your copy is loading, resyncing or out of sync. The host can switch **Build / Staff / Money / Speed** on or off per player in the co-op window; a refused request says why.
 

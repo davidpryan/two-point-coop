@@ -51,6 +51,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Host, every frame: research points and campaign days, every 10 s (all of them every 6th send).</summary>
         internal void SimResearchMirrorTick(float now)
         {
+            if (_nextResMirror == 0f) _nextResMirror = now + 5f;   // S33-5: 5 s after SimItemsTick (both every 10 s), not in the same frame
             if (now < _nextResMirror || !SimGate.HostReports || Game.Level == null) return;
             _nextResMirror = now + 10f;
             try

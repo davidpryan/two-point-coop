@@ -54,6 +54,21 @@ namespace TwoPointCoop.Mod.Bot
             return true;
         }
 
+        // S33-2: one bridge Digest() per answer or compare (each world./people. key used to build the whole digest again).
+        static bool _batch, _batchHave;
+        static IDictionary<string, string> _batchDigest;
+
+        /// <summary>Starts a run of TryGetText calls that share one bridge digest; EndBatch ends it.</summary>
+        public static void BeginBatch() { _batch = true; _batchHave = false; _batchDigest = null; }
+        public static void EndBatch() { _batch = false; _batchHave = false; _batchDigest = null; }
+
+        static IDictionary<string, string> BridgeDigest(TwoPointCoop.Mod.Bridge.GameBridge b)
+        {
+            if (!_batch) return b.Digest();
+            if (!_batchHave) { _batchHave = true; _batchDigest = b.Digest(); }   // a throw leaves it null: every key then reads unknown
+            return _batchDigest;
+        }
+
         /// <summary>Value of any key as text: a bot key (number) or a key of the bridge's own digest (world.roomsettings, people.staffjobs,
         /// people.patients, world.items, ...; strings, hashes).</summary>
         public static bool TryGetText(string key, out string text)
@@ -82,7 +97,8 @@ namespace TwoPointCoop.Mod.Bot
                 var b = TwoPointCoop.Mod.Bridge.GameBridge.Instance;
                 if (b == null) return false;
                 string v;
-                if (b.Digest().TryGetValue(key, out v)) { text = v; return true; }
+                IDictionary<string, string> all = BridgeDigest(b);
+                if (all != null && all.TryGetValue(key, out v)) { text = v; return true; }
             }
             catch (Exception) { }
             return false;

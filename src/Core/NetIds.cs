@@ -92,6 +92,18 @@ namespace TwoPointCoop.Core
             return gone;
         }
 
+        /// <summary>Same, but isGone also gets the id and sees every binding once (no sorted copy of the table, unlike All(); S33-6).
+        /// It must not change the table; the removed ids come back in id order.</summary>
+        public List<int> Prune(Func<int, T, bool> isGone)
+        {
+            var gone = new List<int>();
+            foreach (var kv in _byId) if (isGone(kv.Key, kv.Value)) gone.Add(kv.Key);
+            gone.Sort();
+            foreach (int id in gone) Remove(id);
+            return gone;
+        }
+
+        /// <summary>Every binding in id order (a sorted copy: for rare or test use; per-tick walks use Prune(id, obj)).</summary>
         public IEnumerable<KeyValuePair<int, T>> All() { return _byId.OrderBy(kv => kv.Key).ToList(); }
 
         sealed class ReferenceComparer : IEqualityComparer<T>
