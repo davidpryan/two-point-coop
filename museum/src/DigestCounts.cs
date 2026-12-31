@@ -88,7 +88,13 @@ namespace TpmCoop
                     long id = GameIds.HostId(st);
                     foreach (var q in StaffExtras.AllQuals(st))
                         if (q.Definition != null) parts.Add(id.ToString(Inv) + ":" + GameIds.DefId(q.Definition).ToString(Inv) + "=" + StaffSync.QualLevel(q, 0).ToString(Inv));
-                    // batch 33b: job exclusions change only through op staff.jobs (a player's choice) and travel in the join save
+                    // batch 33b: job exclusions change only through op staff.jobs (a player's choice) and travel in the join save.
+                    // Batch 38b checked: the only writers of StaffInstance.JobExclusions (+0x178) are the StaffInstance save ctor
+                    // (load) and StaffUtils.ModifyStaffJobAssignment [asm 0x308b910: HashSet<long>.AddIfNotPresent/Remove on +0x178,
+                    // the only raiser of JobExclusionChanged], whose callers are the two UI toggles only [calls.tsv]. The other
+                    // HashSet<long> add/remove callers among staff types, CharacterModifier_CannotWorkStaffJobs.Apply/Stop
+                    // (traits, status effects), write JobBlockingModifiers (+0x180), not exclusions. So no hire, qualification,
+                    // training or room path changes them by itself: the key stays a session key.
                     one.Clear();
                     try { var set = st.JobExclusions; if (set != null) foreach (var j in set) one.Add(j); } catch (Exception) { }
                     if (one.Count == 0) continue;
