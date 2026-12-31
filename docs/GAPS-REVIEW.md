@@ -786,3 +786,9 @@ Checks: build, reflect-check 0 FAIL, patch-check 0 failed (270 on 235), scenario
 | S36-S3 | Checked, fine: marketing (start/cancel gated, `cend`/`cdays`, `slow.campaigns`); hospital policy (six setters gated, optimistic, saved with Level; left out of the digest on purpose); queue reorder (menu, inspector, drag, cursor all PatientOrder); training incl. guest trainers (TrainStaff, tdrop); ghosts (spawn decision, capture is sim); earthquakes (icond, debris local); kudosh shop (KudoshUnlock); pay-review rows (SetSalary hook); renames (all InspectorData paths). | none |
 
 Checks: build, reflect-check 0 FAIL, patch-check 0 failed (272 on 236), ALL SUITES PASSED (56), hook inventory updated (+2 targets). No bot step for a blueprint cancel exists, so no scenario step. Next PC run: coop-features/coop-random (watch "edit cancel: room" lines and `slow.roomopen` mismatches).
+
+## Sweep 36 PC follow-up (0.14.71 client-actions)
+
+| Id | Finding | Fix |
+|----|---------|-----|
+| S36-P1 | edit-room-delete any failed: "no sellable 'any' item" in the GP office (door, desk, 2 filing cabinets, window). place-item Bench put a Filing Cabinet there (Bench is not for GPOffice), and filing cabinets are a required group of the GP office, so "any" skipped them; steps 323-324 failed after it. | "any" falls back to a required group's item while another item of the group stays in the blueprint (JoinEdgeOps.RequiredGroupCount). Not run in the game yet. |

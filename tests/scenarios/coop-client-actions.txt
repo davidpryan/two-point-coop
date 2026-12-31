@@ -52,7 +52,7 @@ expect-same-digest keys=speed,paused
 barrier sell
 expect-same-digest keys=balance,items,hospital-items
 
-# ---- a room edit that removes a purchased item (request EditRoom; Sweep 25 S25-E1): the client puts a bench in its GP office, deletes
+# ---- a room edit that removes a purchased item (request EditRoom; Sweep 25 S25-E1): the client puts an item in its GP office (a Bench is not allowed there: place-item picks a Filing Cabinet), deletes
 # it inside a blueprint edit (its local refund is dropped by the balance mirror) and accepts; the host refunds the bench when it applies
 # the edit, so both balances rise by its sell value. Paused, so no wages or upkeep move the balance meanwhile.
 [client] place-item Bench auto in=GPOffice critical=0
