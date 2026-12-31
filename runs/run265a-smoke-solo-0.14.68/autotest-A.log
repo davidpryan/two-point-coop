@@ -1,0 +1,843 @@
+﻿[12:29:04.855] AUTOTEST START scenario=smoke-solo role=Solo game=1.30.0 time=2026-12-31T12:29:04
+[12:29:04.857] SCENARIO smoke-solo from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\smoke-solo.txt, 38 steps
+[12:29:04.858] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[12:29:07.865] STEP 1 (line 4): log smoke-solo starting
+[12:29:07.869] LOG smoke-solo starting
+[12:29:07.869] PASS 1 log smoke-solo starting
+[12:29:07.869] STEP 2 (line 5): new-sandbox balance=1000000 timeout=300
+[12:29:34.758] sandbox: started GameMode.LoadAsync
+[12:29:39.245] sandbox: LaunchHospital level=915 save=Autotest_241
+[12:29:46.330] PASS 2 new-sandbox balance=1000000 timeout=300 [38.5 s] :: level 915 loaded, balance 1000000
+[12:29:46.339] STEP 3 (line 6): wait-until in-level timeout=60
+[12:29:46.340] PASS 3 wait-until in-level timeout=60
+[12:29:46.348] STEP 4 (line 7): digest
+[12:29:46.352] DIGEST balance=1000000 day=0 rooms=0 items=0 hospital-items=0 staff=0 patients=0 speed=1 paused=0 gamehours=20.58 outcomes=0 cured=0 died=0
+[12:29:46.352] PASS 4 digest
+[12:29:46.353] STEP 5 (line 8): dump-defs
+[12:29:46.356] DEFS
+  sandbox levels:
+    [0] 915
+    [1] 905
+    [2] 917
+    [3] 918
+    [4] 921
+    [5] 919
+    [6] 920
+    [7] 922
+    [8] 923
+    [9] 924
+    [10] 925
+    [11] 926
+    [12] 927
+    [13] 928
+    [14] 929
+    [15] 930
+    [16] 931
+    [17] 932
+    [18] 933
+    [19] 934
+    [20] 935
+    [21] 936
+    [22] 901
+    [23] 902
+    [24] 903
+    [25] 904
+    [26] 916
+    [27] 906
+    [28] 908
+    [29] 907
+    [30] 909
+    [31] 911
+    [32] 910
+    [33] 912
+    [34] 913
+    [35] 914
+  rooms (type, asset id, cost):
+    Reception id=-14219656 cost=1000 min=2x3
+    GPOffice id=-1063816992 cost=5000 min=3x3
+    Pharmacy id=-1910410846 cost=5000 min=3x3
+    GeneralDiagnosis id=-11995232 cost=5000 min=3x3
+    Cardiography id=-2039686084 cost=5000 min=3x3
+    Ward id=-1399686622 cost=5000 min=4x3
+    Psychiatry id=-1573116762 cost=5000 min=3x3
+    StaffRoom id=-1289947340 cost=5000 min=3x2
+    Toilets id=-1280253432 cost=5000 min=3x2
+    Training id=-296865326 cost=5000 min=3x3
+    Research id=-197095868 cost=5000 min=4x3
+    Marketing id=-1714345354 cost=5000 min=4x3
+    Cafe id=-758017206 cost=5000 min=5x4
+    FluidAnalysis id=-613987258 cost=5000 min=3x3
+    XRay id=-1394160276 cost=5000 min=4x4
+    MRIScanner id=-814750986 cost=5000 min=4x4
+    DNAAnalysis id=-596892736 cost=5000 min=3x4
+    LightHeaded id=-906730042 cost=5000 min=3x3
+    PandemicClinic id=-1474424670 cost=5000 min=4x4
+    ClownClinic id=-1396925134 cost=5000 min=4x4
+    Chromatherapy id=-1924445194 cost=5000 min=4x3
+    FractureWard id=-1980708090 cost=5000 min=4x3
+    InjectionRoom id=-203680196 cost=5000 min=3x3
+    AnimalMagnetismClinic id=-1894674292 cost=5000 min=4x4
+    OperatingTheater id=-2133539830 cost=5000 min=4x3
+    TurtleHeadClinic id=-1782505526 cost=5000 min=4x4
+    ElectricShockClinic id=-1391941820 cost=5000 min=4x4
+    EightBitClinic id=-2039209840 cost=5000 min=4x4
+    MummyClinic id=-1629616728 cost=5000 min=4x3
+    ClinicCubism id=-1673041794 cost=5000 min=5x3
+    DogClinic id=-1344505732 cost=5000 min=4x4
+    RobotMonsterClinic id=-164388166 cost=5000 min=5x6
+    FrankensteinClinic id=-2045030918 cost=5000 min=4x4
+    BlankLooksClinic id=-1442111040 cost=5000 min=3x4
+    ExplorerClinic id=-995761802 cost=5000 min=9x5
+    EightBallClinic id=-1097942870 cost=5000 min=4x3
+    CardboardClinic id=-419683110 cost=5000 min=5x4
+    FrogClinic id=-1323711658 cost=5000 min=7x4
+    AstroClinic id=-2117945942 cost=5000 min=6x6
+    PinocchioClinic id=-417109982 cost=5000 min=4x4
+    PlantWardClinic id=-1005176372 cost=5000 min=4x3
+    ScarecrowClinic id=-71353202 cost=5000 min=6x3
+    TechClinic id=-1911891070 cost=5000 min=4x6
+    StuntmanClinic id=-1622512072 cost=5000 min=7x3
+    MudPersonClinic id=-1307019600 cost=5000 min=5x5
+    ToySoldierClinic id=-1936481586 cost=5000 min=4x4
+    TimeTunnel id=-1719022000 cost=5000 min=5x4
+    UnderTheWeatherClinic id=-874322522 cost=5000 min=4x4
+    HivesClinic id=-114785924 cost=5000 min=4x4
+    SnowballedClinic id=-1919465948 cost=5000 min=4x4
+  items (name, asset id, type, cost):
+    "Door" id=-963341902 type=Door cost=100
+    "Door" id=-1928812244 type=Door cost=100
+    "Ward Door" id=-912660574 type=Door cost=100
+    "Door" id=-442879138 type=Door cost=100
+    "Door" id=-1675635002 type=Door cost=100
+    "Door" id=-1881151082 type=Door cost=100
+    "Door" id=-88584170 type=Door cost=100
+    "Door" id=-170423944 type=Door cost=100
+    "Door" id=-538578218 type=Door cost=100
+    "Hatch" id=-968702464 type=Door cost=100
+    "Door" id=-2036467398 type=Door cost=100
+    "Door" id=-336658808 type=Door cost=100
+    "Door" id=-1286285480 type=Door cost=100
+    "Door" id=-421496854 type=Door cost=100
+    "Door" id=-1170485432 type=Door cost=100
+    "Door" id=-247450028 type=Door cost=100
+    "Door" id=-835461614 type=Door cost=100
+    "Door" id=-682350130 type=Door cost=100
+    "Door" id=-644044690 type=Door cost=100
+    "Door" id=-1049266168 type=Door cost=100
+    "Door" id=-2139132630 type=Door cost=100
+    "Door" id=-288252824 type=Door cost=100
+    "Door" id=-2078730164 type=Door cost=100
+    "Door" id=-408274418 type=Door cost=100
+    "Door" id=-2051808398 type=Door cost=100
+    "Door" id=-1870952116 type=Door cost=100
+    "Door" id=-1859807046 type=Door cost=100
+    "Door" id=-217894514 type=Door cost=100
+    "Door" id=-1918665530 type=Door cost=100
+    "Door" id=-702270084 type=Door cost=100
+    "Door" id=-847428564 type=Door cost=100
+    "Door" id=-491130858 type=Door cost=100
+    "Door" id=-1761243732 type=Door cost=100
+    "Ward Door" id=-475850176 type=Door cost=100
+    "Door" id=-685614642 type=Door cost=100
+    "Door" id=-321739784 type=Door cost=100
+    "Door" id=-285472470 type=Door cost=100
+    "Door" id=-1507615916 type=Door cost=100
+    "Door" id=-2110288184 type=Door cost=100
+    "Door" id=-1215513852 type=Door cost=100
+    "Door" id=-1749722318 type=Door cost=100
+    "Door" id=-705968632 type=Door cost=100
+    "Door" id=-1197159142 type=Door cost=100
+    "Ward Door" id=-1616381154 type=Door cost=100
+    "Crash Course" id=-123777648 type=Machine cost=20000
+    "Window" id=-1597293990 type=Window cost=60
+    "Window" id=-1983802056 type=Window cost=80
+    "Reception" id=-1107584008 type=Default cost=1000
+    "Reception Pod" id=-808344336 type=ServingHatch cost=500
+    "Drug Mixer" id=-492066196 type=Machine cost=2500
+    "EZ-Scan" id=-1643052726 type=Machine cost=1500
+    "Researcher's Desk" id=-1063423454 type=Default cost=10000
+    "Research Pod" id=-1963921034 type=Research cost=20000
+    "Research Monitors" id=-731721304 type=Default cost=8000
+    "Heart Racer" id=-1341332556 type=Machine cost=2500
+    "Recurvery Unit" id=-1019277100 type=Machine cost=30000
+    "Colourizer" id=-1019435770 type=Machine cost=15000
+    "De-Lux O-Luxe" id=-62617236 type=Machine cost=15000
+    "Cure Machine" id=-817236736 type=Default cost=1750
+    "Traction Bed" id=-886999254 type=Default cost=3000
+    "Bed" id=-2100331694 type=Default cost=1500
+    "Jasmine Bed" id=-295228344 type=Default cost=1500
+    "Pod" id=-433286476 type=Default cost=1600
+    "Nurse Station" id=-830073434 type=Default cost=500
+    "Locker" id=-605619086 type=Default cost=100
+    "Bedside Table" id=-1839449328 type=Default cost=250
+    "Toilet Cubicle" id=-985871840 type=Default cost=500
+    "Office Desk" id=-1641397936 type=Machine cost=500
+    "Psychiatrist's Armchair" id=-518097508 type=Machine cost=400
+    "Psychiatric Couch" id=-312542396 type=OtherSingleItems cost=600
+    "Fireplace" id=-1829733338 type=Default cost=1000
+    "Diagnostic Bookcase" id=-1947124656 type=Default cost=2000
+    "Treatment Bookcase" id=-1693363598 type=Default cost=2000
+    "Changing Screen" id=-151049662 type=Default cost=300
+    "Lamp" id=-885025888 type=Default cost=300
+    "Operating Table" id=-870426710 type=Machine cost=20000
+    "<!-Missing Translation [Items/Surgery_LightStand_Name]-!>" id=-1896932178 type=Default cost=500
+    "Medical Sink" id=-857011916 type=Default cost=500
+    "<!-Missing Translation [Items/Surgery_OperatingToolTable_Name]-!>" id=-1237124184 type=Default cost=500
+    "Operation Monitor" id=-1890018850 type=Default cost=9000
+    "Wall Monitor" id=-379060466 type=Default cost=500
+    "K9-Away" id=-1899364112 type=Machine cost=15000
+    "Dog Bowl and Bone" id=-1140104062 type=Default cost=200
+    "Dog Bowl" id=-1436880240 type=Default cost=150
+    "Big Tennis Ball" id=-1973315606 type=Default cost=150
+    "Fire Hydrant" id=-1255646056 type=Default cost=250
+    "Inner-City-Simulator" id=-2026047044 type=Machine cost=20000
+    "Lamp" id=-1044775638 type=Default cost=200
+    "Camera" id=-1480070942 type=Default cost=350
+    "Crate" id=-1939296744 type=Default cost=200
+    "Cryomatic" id=-1692489770 type=Machine cost=25000
+    "Plasma Ball" id=-2032612860 type=Default cost=600
+    "Bottled Electricity" id=-881190140 type=Default cost=600
+    "Ooze Tank" id=-1216493304 type=Default cost=800
+    "Wall Torch" id=-356678594 type=Default cost=400
+    "Autocue" id=-1722720468 type=Machine cost=30000
+    "8 Ball Sign" id=-1665875748 type=Default cost=600
+    "Cue Rack" id=-159784354 type=Default cost=600
+    "Wall Lamp" id=-1364710056 type=Default cost=400
+    "Face Stamp" id=-1063341342 type=Machine cost=20000
+    "3D Printer" id=-299979128 type=Default cost=1500
+    "Prototype Faces" id=-1316136164 type=Default cost=900
+    "Spare Stamps" id=-829572066 type=Default cost=600
+    "Counterfeat" id=-119899430 type=Machine cost=25000
+    "Map" id=-1275232640 type=Default cost=400
+    "Crate" id=-691589352 type=Default cost=800
+    "Stuffed Leopard" id=-1617768232 type=Default cost=1500
+    "Blunderbuss" id=-650096172 type=Default cost=700
+    "Torch" id=-374674758 type=Default cost=800
+    "Character Creator" id=-578974882 type=Machine cost=20000
+    "Stationary Barrel" id=-178959140 type=Default cost=300
+    "Shredder" id=-750849080 type=Default cost=500
+    "Supply Rack" id=-481169462 type=Default cost=700
+    "Puppet Parts" id=-580541768 type=Default cost=350
+    "Work Bench" id=-1778466164 type=Default cost=800
+    "Dolly" id=-96445952 type=Default cost=450
+    "Hat Rack" id=-1397176582 type=Default cost=350
+    "Corn Rows" id=-990278454 type=Default cost=500
+    "Hay Bale" id=-1288333388 type=Default cost=800
+    "Jumpers" id=-1048763870 type=Default cost=650
+    "Big Screen" id=-701696936 type=Default cost=850
+    "Little Screens" id=-913321394 type=Default cost=750
+    "Slippery Sign" id=-943169530 type=Default cost=400
+    "Mop & Bucket" id=-1455867486 type=Default cost=500
+    "Soap Bottle" id=-474327404 type=Default cost=300
+    "Lather Flagon" id=-1305260324 type=Default cost=300
+    "Barrel of Fun" id=-459811304 type=Default cost=200
+    "Fake Fan" id=-310091718 type=Default cost=350
+    "False Fan" id=-781497372 type=Default cost=350
+    "Bunting" id=-414267274 type=Default cost=150
+    "ABC Blocks" id=-1941572526 type=Default cost=300
+    "Book Case Jr." id=-1447665090 type=Default cost=200
+    "Toy Chest" id=-886180808 type=Default cost=250
+    "Golden Toilet" id=-1504845840 type=Default cost=2000
+    "Sink" id=-197841834 type=Default cost=400
+    "Golden Sink" id=-1321950352 type=Default cost=1600
+    "Hand Dryer" id=-2103337294 type=Default cost=200
+    "Golden Hand Dryer" id=-592466482 type=Default cost=800
+    "Water Closet" id=-1861695990 type=Default cost=2000
+    "Decrypter" id=-1808613612 type=Machine cost=25000
+    "Torch" id=-1306577128 type=Default cost=300
+    "Vase" id=-1964518266 type=Default cost=300
+    "Urn" id=-2007214662 type=Default cost=300
+    "X-ray Machine" id=-1318755744 type=Machine cost=25000
+    "X-ray Terminal" id=-368367450 type=OtherSingleItems cost=1000
+    "M.E.G.A Scanner" id=-1707835822 type=Machine cost=55000
+    "Fluid Accelerator" id=-1699201812 type=Machine cost=15000
+    "Discharger" id=-14279220 type=Machine cost=25000
+    "Healixir" id=-1195939080 type=Machine cost=45000
+    "Poly-Cog" id=-1226641494 type=Machine cost=25000
+    "Rocking Horse" id=-526304860 type=Default cost=400
+    "Spare Clothes" id=-18915206 type=Default cost=500
+    "Frog Lamp" id=-1935289322 type=Default cost=300
+    "Spin-Doctor" id=-276557722 type=Machine cost=30000
+    "Database" id=-1456544234 type=Default cost=500
+    "World Map" id=-847436370 type=Default cost=900
+    "Space Suit" id=-1174649960 type=Default cost=800
+    "Console" id=-1031924172 type=OtherSingleItems cost=1000
+    "Super Computer" id=-332521182 type=Default cost=20000
+    "Deep Thing 2" id=-248123554 type=Default cost=30000
+    "Server" id=-206727024 type=Default cost=10000
+    "Deep Thing 1" id=-565156158 type=Default cost=25000
+    "Marketing Table" id=-1250495780 type=Machine cost=1000
+    "Marketeer's Desk" id=-1886743880 type=Default cost=1000
+    "Drawing Board" id=-45955456 type=Default cost=300
+    "Tactics Board" id=-1563684312 type=Default cost=450
+    "Flipboard" id=-2096066170 type=Default cost=300
+    "Sofa" id=-15737910 type=Default cost=400
+    "Armchair" id=-1980689240 type=Default cost=300
+    "Lava Lamp" id=-1337805428 type=Default cost=300
+    "Lamp" id=-1049175838 type=Default cost=300
+    "Rug" id=-1434036454 type=Default cost=300
+    "Lectern" id=-567872524 type=Machine cost=1400
+    "Trainee Desk" id=-1478379580 type=Default cost=500
+    "Whiteboard" id=-623866416 type=Default cost=100
+    "Encyclopedia Bookcase I" id=-583984132 type=Default cost=2000
+    "Encyclopedia Bookcase II" id=-724943370 type=Default cost=4000
+    "Dehumorfier" id=-1346701952 type=Machine cost=15000
+    "Cannon" id=-488953956 type=Default cost=400
+    "Circus Lights" id=-1885014990 type=Default cost=400
+    "Hay" id=-1622521224 type=Default cost=400
+    "Extract-a-Pan" id=-233486446 type=Machine cost=15000
+    "Jab Master" id=-536880108 type=Machine cost=10000
+    "Turbo-Plunger" id=-574762254 type=Machine cost=25000
+    "Ultrasonic Cannon" id=-1570266100 type=Machine cost=15000
+    "Debugger" id=-1197545318 type=Machine cost=25000
+    "Plaster Caster" id=-1908652950 type=Machine cost=5000
+    "Examination Table" id=-701526790 type=OtherSingleItems cost=500
+    "De-FIB" id=-956411418 type=Machine cost=20000
+    "Crop-Out" id=-1541666906 type=Machine cost=20000
+    "Next-Generator" id=-1192194704 type=Machine cost=20000
+    "Medicine Cabinet" id=-651589444 type=Default cost=1000
+    "Sofa" id=-1979748824 type=Default cost=400
+    "Chequered Sofa" id=-2075240534 type=Default cost=400
+    "L-Shaped Sofa" id=-1600756638 type=Default cost=600
+    "Luxury Sofa" id=-912741496 type=Default cost=450
+    "Wicker Sofa" id=-1519387964 type=Default cost=450
+    "Geometric Sofa" id=-2055918876 type=Default cost=600
+    "Sofa of Tomorrow" id=-1643005074 type=Default cost=600
+    "Armchair" id=-73220922 type=Default cost=300
+    "Chequered Armchair" id=-1289848114 type=Default cost=400
+    "Luxury Armchair" id=-1965928386 type=Default cost=350
+    "Wicker Armchair" id=-636272382 type=Default cost=350
+    "Egg Chair" id=-217076788 type=Default cost=250
+    "Apple Chair" id=-1663031460 type=Default cost=650
+    "Retro Chair" id=-1175834032 type=Default cost=250
+    "Dart Board" id=-753522842 type=Default cost=200
+    "Television" id=-558436290 type=Default cost=300
+    "Coffee Table" id=-1603621726 type=Default cost=400
+    "Wicker Table" id=-714520084 type=Default cost=400
+    "Triangle Table" id=-31723098 type=Default cost=300
+    "Lamp" id=-519649250 type=Default cost=300
+    "Retro TV" id=-1389949324 type=Default cost=300
+    "Screen" id=-107874798 type=Default cost=400
+    "Lamp" id=-23381124 type=Default cost=300
+    "Bean Bag" id=-856360800 type=Default cost=400
+    "Red Bean Bag" id=-557419920 type=Default cost=400
+    "Burger Bag" id=-1621474210 type=Default cost=400
+    "Football Bean Bag" id=-312336538 type=Default cost=400
+    "Filing Cabinet" id=-326605440 type=Default cost=200
+    "Flowers" id=-421412022 type=Default cost=100
+    "More Flowers" id=-46052334 type=Default cost=100
+    "Gold Flower Vase" id=-1969638470 type=Default cost=100
+    "Flower Vase" id=-511172426 type=Default cost=300
+    "Radio" id=-1795499366 type=Default cost=300
+    "Boombox Radio" id=-597991588 type=Default cost=400
+    "Printer" id=-1238938786 type=Default cost=400
+    "Reel-to-Reel" id=-1382420792 type=Default cost=300
+    "Mini Filing Cabinet" id=-245109812 type=Default cost=100
+    "Charity Pot" id=-2683686 type=Default cost=100
+    "Exercise Frame" id=-1568047742 type=Default cost=300
+    "Punching Bag" id=-765300388 type=Default cost=300
+    "Weighing Scales" id=-45628278 type=Default cost=300
+    "Weighing Machine" id=-1276396516 type=Default cost=400
+    "Putting Green" id=-147254120 type=Default cost=1500
+    "Bench" id=-978189770 type=Default cost=100
+    "Purple Bench" id=-1213977560 type=Default cost=100
+    "Silver Bench" id=-248678320 type=Default cost=100
+    "Sophisticated Bench" id=-702846550 type=Default cost=300
+    "Bamboo Bench" id=-262051240 type=Default cost=300
+    "Space Bench" id=-322963974 type=Default cost=300
+    "Log Bench" id=-1426510522 type=Default cost=300
+    "Backless Bench" id=-1915293862 type=Default cost=350
+    "French Bench" id=-1916037788 type=Default cost=120
+    "Pickle Platter" id=-79465606 type=Default cost=450
+    "Pudding Platter" id=-1386441550 type=Default cost=450
+    "Savoury Platter" id=-1853693348 type=Default cost=450
+    "Drinks Machine" id=-814858716 type=Default cost=500
+    "Energy Drinks Machine" id=-1126544328 type=Default cost=1000
+    "Luxury Drinks Machine" id=-246770494 type=Default cost=2000
+    "Chance Drink Machine" id=-995493622 type=Default cost=2000
+    "Laxative Drink Machine" id=-851774478 type=Default cost=2000
+    "Snack Machine" id=-574889486 type=Default cost=500
+    "Salty Snacks Machine" id=-1093941028 type=Default cost=1000
+    "Luxury Snacks Machine" id=-1475688618 type=Default cost=2000
+    "Absorbent Snack Machine" id=-2093623120 type=Default cost=2000
+    "Amusing Snack Machine" id=-2061238010 type=Default cost=2000
+    "Fancy Food Machine" id=-912808462 type=Default cost=2000
+    "Lemons" id=-952026160 type=Default cost=1500
+    "Tomatoes" id=-1034126054 type=Default cost=1000
+    "Carrots" id=-1195341602 type=Default cost=1000
+    "Rainwater" id=-1650079922 type=Default cost=500
+    "Bin" id=-533945140 type=Default cost=50
+    "Big Bin" id=-19458242 type=Default cost=100
+    "Toxic-Waste Bin" id=-116521904 type=Default cost=200
+    "Elephant Bin" id=-299514438 type=Default cost=120
+    "Incinerator" id=-1172120252 type=Default cost=700
+    "Recycling Bin" id=-2049167576 type=Default cost=50
+    "Shark Bin" id=-552223532 type=Default cost=400
+    "Extinguisher" id=-768713972 type=Default cost=50
+    "Hand Sanitiser" id=-1354679236 type=Default cost=200
+    "Nice Smelling Sanitiser" id=-1516140820 type=Default cost=250
+    "Mini Radiator" id=-1313176116 type=Default cost=200
+    "Small Radiator" id=-990069952 type=Default cost=100
+    "Radiator" id=-929383374 type=Default cost=200
+    "Large Radiator" id=-693764952 type=Default cost=300
+    "Furnace" id=-587146640 type=Default cost=1000
+    "Fire Fountain" id=-501987582 type=Default cost=25000
+    "Air Con Unit" id=-361124594 type=Default cost=200
+    "Small Air Con Unit" id=-845534590 type=Default cost=100
+    "Ice Sculpture" id=-608107944 type=Default cost=300
+    "Ice Fountain" id=-342829798 type=Default cost=25000
+    "Wall Aircon Unit" id=-1892463404 type=Default cost=500
+    "Frozen Art" id=-2080937542 type=Default cost=2500
+    "Arcade Machine" id=-101473076 type=Default cost=1000
+    "Endless Arcade Machine" id=-1254917126 type=Default cost=1200
+    "Periscope Arcade" id=-1619691480 type=Default cost=1200
+    "Dream Catcher Arcade" id=-2042003548 type=Default cost=1500
+    "OutRun Arcade" id=-33656456 type=Default cost=1800
+    "Space Harrier Mammoth" id=-241116382 type=Default cost=1000
+    "Fortune Teller" id=-243519384 type=Default cost=600
+    "Puppet Show" id=-173340132 type=Default cost=600
+    "Café" id=-1071885166 type=Default cost=2000
+    "Gift Shop" id=-123951454 type=Default cost=2000
+    "Newsagent" id=-1132946338 type=Default cost=2000
+    "Kiosk Hut" id=-1797851436 type=Default cost=2500
+    "Cosy Kiosk" id=-1994589028 type=Default cost=2500
+    "Cake Sale" id=-944642670 type=Default cost=500
+    "Cafe Table & Chairs" id=-381466864 type=Default cost=400
+    "Food Bin" id=-673595696 type=Default cost=100
+    "Coffee Maker" id=-1530762328 type=Default cost=300
+    "Hot Chocolate Maker" id=-178617838 type=Default cost=300
+    "Drinking Fountain" id=-1259847562 type=Default cost=300
+    "Water Cooler" id=-1721705722 type=Default cost=400
+    "Sweet Dispenser" id=-1617363046 type=Default cost=300
+    "Leaflet Stand" id=-920545538 type=Default cost=200
+    "Magazine Rack" id=-1965198970 type=Default cost=100
+    "Bookcase" id=-366537230 type=Default cost=500
+    "Trophy Case" id=-1620900662 type=Default cost=1500
+    "Rosebush" id=-1068204274 type=Default cost=300
+    "Sunflower" id=-1225379366 type=Default cost=200
+    "Plant" id=-355967656 type=Default cost=90
+    "Yucca" id=-1766687992 type=Default cost=90
+    "Cactus" id=-1327987234 type=Default cost=90
+    "Palm Tree" id=-584287712 type=Default cost=800
+    "Carnivorous Plant" id=-1502802100 type=Default cost=800
+    "Alien Plant" id=-809973890 type=Default cost=500
+    "Display Skeleton" id=-1910998694 type=Default cost=1000
+    "Anatomy Model" id=-712475778 type=Default cost=800
+    "Cupboard" id=-543859924 type=Default cost=200
+    "Giant Pipette" id=-1947122714 type=Default cost=900
+    "Radiation Box" id=-314138766 type=Default cost=800
+    "Fish Enclosure" id=-1431922196 type=Default cost=1000
+    "Aquatic Sphere" id=-1442733878 type=Default cost=600
+    "Insect Ranch" id=-1501500672 type=Default cost=600
+    "Critter Coop" id=-1162945270 type=Default cost=600
+    "Terra-Pen" id=-119940084 type=Default cost=1000
+    "Model Spaceship" id=-2106891570 type=Default cost=350
+    "Fridge" id=-1552087596 type=Default cost=200
+    "Entertaining Cabinet" id=-1135711726 type=Default cost=650
+    "Hat Stand" id=-597878878 type=Default cost=150
+    "Costume Chest" id=-1746191992 type=Default cost=600
+    "Globe" id=-893348028 type=Default cost=500
+    "Cat-in-the-Box" id=-1161223902 type=Default cost=400
+    "Slithery Hamper" id=-272542166 type=Default cost=400
+    "Science Station" id=-1841220666 type=Default cost=600
+    "Arm-Bot" id=-941253438 type=Default cost=800
+    "Pin Art" id=-2017904554 type=Default cost=850
+    "Space Cowboy" id=-271458762 type=Default cost=1000
+    "Accordionatron" id=-554990052 type=Default cost=1000
+    "Pink Bird" id=-2024233102 type=Default cost=250
+    "Gnome" id=-165752902 type=Default cost=250
+    "Some Keys" id=-1766163694 type=Default cost=350
+    "Floppy Clock" id=-383500260 type=Default cost=350
+    "Fossil" id=-2138805216 type=Default cost=800
+    "Fitzpocket Statue" id=-1451530164 type=Default cost=700
+    "Cheesewater Statue" id=-1741472382 type=Default cost=700
+    "Gasplank Statue" id=-1940269190 type=Default cost=850
+    "Black & White" id=-1727793604 type=Default cost=850
+    "Fascinator" id=-1367690990 type=Default cost=850
+    "Fossil" id=-2138805216 type=Default cost=800
+    "Orrery" id=-240620934 type=Default cost=3500
+    "Tombola" id=-1277276968 type=Default cost=500
+    "Boom Box" id=-1705101464 type=Default cost=850
+    "Speaker Stack" id=-1132656852 type=Default cost=1000
+    "Pool Toy" id=-629975294 type=Default cost=500
+    "Origami" id=-706119788 type=Default cost=1200
+    "Mono-Circus" id=-1462057594 type=Default cost=1500
+    "Giggle Pump" id=-1028263882 type=Default cost=600
+    "Bottled Ship" id=-1785252728 type=Default cost=700
+    "Ski Rack" id=-321895726 type=Default cost=600
+    "Moose Head" id=-523146242 type=Default cost=700
+    "Singing Fish" id=-1548352542 type=Default cost=700
+    "Bulging Sack" id=-1609596226 type=Default cost=500
+    "Snowperson" id=-668332858 type=Default cost=800
+    "Rug" id=-1834226802 type=Default cost=300
+    "Convention-al Rug" id=-1563400056 type=Default cost=300
+    "Faux Rug" id=-1552691324 type=Default cost=300
+    "Ace Rug" id=-1322985218 type=Default cost=300
+    "Cat Rug" id=-662273002 type=Default cost=300
+    "Duck Rug" id=-1688858824 type=Default cost=300
+    "Leopard Rug" id=-1477795906 type=Default cost=300
+    "Retro Rug" id=-1403032916 type=Default cost=300
+    "Pitch Rug" id=-1106775912 type=Default cost=350
+    "Space Rug" id=-336246548 type=Default cost=350
+    "Lion's Head" id=-1204800278 type=Default cost=700
+    "Maestropod" id=-2085531510 type=Default cost=700
+    "Silver Fox" id=-1093317734 type=Default cost=950
+    "Pine Cone" id=-786405244 type=Default cost=850
+    "Bust" id=-402051386 type=Default cost=850
+    "Armless Statue" id=-541572848 type=Default cost=2000
+    "Hypercube" id=-1422410538 type=Default cost=1200
+    "Puzzling Cubes" id=-1177591130 type=Default cost=1500
+    "Blob Fish" id=-1612095074 type=Default cost=1200
+    "Rocket Pig" id=-2010685632 type=Default cost=1500
+    "Swinging Balls" id=-353771692 type=Default cost=2000
+    "Cat Person" id=-1706906640 type=Default cost=5000
+    "Ex-Lizard" id=-1425306598 type=Default cost=8000
+    "Bone Monster" id=-1957949278 type=Default cost=10000
+    "Indoor Fountain" id=-338096398 type=Default cost=10000
+    "Large Fountain" id=-88206758 type=Default cost=12000
+    "Mount Facemore" id=-1617215688 type=Default cost=10000
+    "Love Statue" id=-908784184 type=Default cost=8000
+    "Golden Gubbins" id=-148496142 type=Default cost=10000
+    "Thumbs-Up Duck" id=-1889020754 type=Default cost=6000
+    "The Statue" id=-1985009808 type=Default cost=10000
+    "Jasmine Statue" id=-410629088 type=Default cost=11000
+    "Dolphountain" id=-1873974772 type=Default cost=11000
+    "Brain Jar" id=-2000484856 type=Default cost=1000
+    "Lunar Lanterns" id=-277687378 type=Default cost=350
+    "Gong" id=-1017039990 type=Default cost=800
+    "Ratty" id=-1276281024 type=Default cost=2000
+    "The Ox" id=-882134320 type=Default cost=2500
+    "Dragon Head" id=-453436228 type=Default cost=1000
+    "Dragon Piece" id=-1139330234 type=Default cost=1000
+    "Dragon Corner" id=-1707788358 type=Default cost=1000
+    "Dragon Legs" id=-1568360536 type=Default cost=1000
+    "Dragon Tail" id=-1586950282 type=Default cost=1000
+    "Mount Facemore" id=-1617215688 type=Default cost=10000
+    "Cat Person" id=-1706906640 type=Default cost=5000
+    "Golden Statuette" id=-406865256 type=Default cost=2500
+    "Giant Glass" id=-1453133618 type=Default cost=2500
+    "Shark Art" id=-1720814914 type=Default cost=5000
+    "Jewel" id=-1544866948 type=Default cost=20000
+    "Dragon Ornament" id=-1696180486 type=Default cost=10000
+    "Horatio Statue" id=-978717692 type=Default cost=10000
+    "Hypno-Pole" id=-1673046060 type=Default cost=200
+    "Charity Dog" id=-1714505680 type=Default cost=300
+    "Coin Drop" id=-855071090 type=Default cost=250
+    "Browbeater" id=-1505305826 type=Default cost=2500
+    "Ectovat" id=-633947280 type=Default cost=4000
+    "Hologram" id=-944563638 type=Default cost=1000
+    "X-ray Board" id=-254410340 type=Default cost=50
+    "Anatomy Poster" id=-1548711414 type=Default cost=100
+    "Brain Anatomy Poster" id=-2137244400 type=Default cost=100
+    "Cubism Anatomy Poster" id=-755980630 type=Default cost=100
+    "Eye Test Poster" id=-1898350012 type=Default cost=50
+    "Rorschach Poster" id=-1582872628 type=Default cost=50
+    "Food Pyramid Poster" id=-1983245042 type=Default cost=50
+    "Bureaucats Poster" id=-1712302784 type=Default cost=100
+    "Lightheaded Poster" id=-592260630 type=Default cost=50
+    "Clown Poster" id=-2849188 type=Default cost=50
+    "Cubism Poster" id=-1435786010 type=Default cost=50
+    "8-bitten Poster" id=-1891988664 type=Default cost=50
+    "Animal Magnetism Poster" id=-1494789284 type=Default cost=50
+    "Mock Star Poster" id=-714829912 type=Default cost=50
+    "Grey Anatomy Poster" id=-1356047146 type=Default cost=50
+    "Pandemic Poster" id=-1765181606 type=Default cost=50
+    "Shock Horror Poster" id=-1020266942 type=Default cost=50
+    "Turtle Head Poster" id=-359711196 type=Default cost=50
+    "Premature Mummification Poster" id=-1526626272 type=Default cost=50
+    "Barking Mad Poster" id=-988240202 type=Default cost=50
+    "Metropolism Poster" id=-1187183856 type=Default cost=50
+    "Monster Mishmash Poster" id=-713186912 type=Default cost=50
+    "Blank Look Poster" id=-1212880488 type=Default cost=50
+    "Wanderust Poster" id=-909474046 type=Default cost=50
+    "Screwball Poster" id=-1799032116 type=Default cost=50
+    "Woodworms Poster" id=-357341118 type=Default cost=50
+    "Windsock Poster" id=-349276114 type=Default cost=50
+    "Glitchy Patch Poster" id=-897454756 type=Default cost=50
+    "Stunt Trouble Poster" id=-847721946 type=Default cost=50
+    "Soiled Self Poster" id=-1693443566 type=Default cost=50
+    "Private Parts Poster" id=-786983082 type=Default cost=50
+    "Flat-Packed Poster" id=-26879202 type=Default cost=50
+    "Lack of Humanity Poster" id=-1308062864 type=Default cost=50
+    "Frogborne Poster" id=-439329238 type=Default cost=50
+    "Action Poster" id=-26416700 type=Default cost=100
+    "Rom-Com Poster" id=-144860086 type=Default cost=100
+    "Zombie Poster" id=-1322942950 type=Default cost=100
+    "Cheesewater Canvas" id=-1343888914 type=Default cost=100
+    "Gasplank Canvas" id=-464547772 type=Default cost=100
+    "Fitzpocket Canvas" id=-2096792560 type=Default cost=100
+    "Dog Canvas" id=-949168616 type=Default cost=100
+    "Seasonal Paintings" id=-458584768 type=Default cost=250
+    "Picture" id=-877419522 type=Default cost=50
+    "Mountains Painting" id=-948477404 type=Default cost=50
+    "Dog Art" id=-992911498 type=Default cost=150
+    "Pointy Painting" id=-1432788778 type=Default cost=100
+    "Beach Painting" id=-619758670 type=Default cost=50
+    "Dog Painting" id=-1379416672 type=Default cost=50
+    "Dog Portrait" id=-637144220 type=Default cost=250
+    "Ghost Mirror" id=-17919248 type=Default cost=350
+    "Certificate" id=-861620586 type=Default cost=50
+    "Bronze Star Award" id=-1377691632 type=Default cost=100
+    "Silver Star Award" id=-870081426 type=Default cost=200
+    "Gold Star Award" id=-898269864 type=Default cost=300
+    "Jasmine Odyssey Photo" id=-1539860532 type=Default cost=100
+    "Gold Record" id=-2044939864 type=Default cost=300
+    "Notice Board" id=-980498774 type=Default cost=50
+    "Drawings" id=-1731192622 type=Default cost=50
+    "Framed Sportswear" id=-1826621572 type=Default cost=250
+    "Hothouse Canvas" id=-1950911746 type=Default cost=250
+    "Valley Canvas" id=-649304824 type=Default cost=250
+    "Telephone" id=-2057317644 type=Default cost=200
+    "Clock" id=-177185094 type=Default cost=100
+    "Cuckoo Clock" id=-1603443176 type=Default cost=600
+    "Grandfather Clock" id=-544717260 type=Default cost=800
+    "Flying Ducks" id=-1479154356 type=Default cost=150
+    "Fairy Lights" id=-888556872 type=Default cost=50
+    "Clapperboard" id=-1036576758 type=Default cost=500
+    "Neon One" id=-1639183428 type=Default cost=350
+    "Neon Two" id=-587113760 type=Default cost=350
+    "Wall Dressing" id=-2702932 type=Default cost=50
+    "Chair" id=-644327044 type=Default cost=25
+    "Brain Chair" id=-800850808 type=Default cost=2500
+    "Massage Chair" id=-54079788 type=Default cost=800
+    "Cube of Sitting" id=-1886336008 type=Default cost=180
+    "Wicker Chair" id=-2055903510 type=Default cost=150
+    "Folding Chair" id=-854788106 type=Default cost=100
+    "Throne" id=-1786395984 type=Default cost=800
+    "Peacock Chair" id=-646859800 type=Default cost=700
+    "Office Chair - CAN WE REMOVE THIS AS AN ITEM" id=-1132625298 type=Default cost=50
+    "Desk - CAN WE DELETE ITEM & PREFAB?" id=-1496069284 type=Default cost=250
+    "Lantern" id=-121716274 type=Default cost=150
+    "Holly Wreath" id=-1160610708 type=Default cost=150
+    "Fir Tree" id=-1357993116 type=Default cost=1500
+    "Bridge Fragment" id=-1782387676 type=Default cost=250
+    "Pylon" id=-862659422 type=Default cost=450
+    "Water Tower" id=-668994040 type=Default cost=200
+    "Small Building" id=-234988434 type=Default cost=300
+    "Medium Building" id=-1036381716 type=Default cost=400
+    "Large Building" id=-790742282 type=Default cost=500
+    "Destroyed Building" id=-1173965432 type=Default cost=250
+    "Burning Building" id=-1991517776 type=Default cost=500
+    "Test Tray Tidy" id=-598023750 type=Default cost=999
+    "Wee" id=-1546866134 type=Special cost=0
+    "Poo" id=-627488706 type=Special cost=0
+    "Vomit" id=-743092082 type=Special cost=0
+    "Litter" id=-1799810084 type=Special cost=0
+    "Litter" id=-1486644474 type=Special cost=0
+    "Litter" id=-1366780624 type=Special cost=0
+    "Test Tray Tidy" id=-1959835292 type=Default cost=999
+    "Pinball Machine" id=-567975184 type=Default cost=1000
+    "Test-your-Strength" id=-23970678 type=Default cost=1000
+    "Vanity Chamber" id=-1046838218 type=Default cost=1000
+    "Trampoline" id=-631889308 type=Default cost=250
+    "Gum Dispenser" id=-1287465012 type=Default cost=100
+    "Meaty Snack Machine" id=-1367320714 type=Default cost=500
+    "Carnival Kiosk" id=-137919036 type=Default cost=1300
+    "Jukebox" id=-1295279292 type=Default cost=600
+    "Retro Chair" id=-1175834032 type=Default cost=250
+    "Lung Capacitator" id=-1804326788 type=Default cost=400
+    "Vaulting Box" id=-725681098 type=Default cost=250
+    "Dipping Duck" id=-753842530 type=Default cost=800
+    "Thrill Ride" id=-308277624 type=Default cost=1000
+    "Velocipede" id=-1250776348 type=Default cost=1500
+    "Gramophone" id=-1853913210 type=Default cost=600
+    "Robo-Kit" id=-592672530 type=Default cost=25000
+    "Charging Point" id=-608980344 type=Default cost=4000
+    "Hypno-Pole" id=-1673046060 type=Default cost=200
+    "Elephant Bin" id=-299514438 type=Default cost=120
+    "Entertaining Cabinet" id=-1135711726 type=Default cost=650
+    "Flying Ducks" id=-1479154356 type=Default cost=150
+    "Gramophone" id=-1853913210 type=Default cost=600
+    "Peacock Chair" id=-646859800 type=Default cost=700
+    "Weighing Machine" id=-1276396516 type=Default cost=400
+    "Slithery Hamper" id=-272542166 type=Default cost=400
+    "Reel-to-Reel" id=-1382420792 type=Default cost=300
+    "Water Closet" id=-1861695990 type=Default cost=2000
+    "Triangle Table" id=-31723098 type=Default cost=300
+    "Retro TV" id=-1389949324 type=Default cost=300
+    "Space Cowboy" id=-271458762 type=Default cost=1000
+    "Pin Art" id=-2017904554 type=Default cost=850
+    "Dimension Door" id=-1793213646 type=Default cost=1000
+    "Wall Plant" id=-670906448 type=Default cost=250
+    "Flower Bed" id=-1459129068 type=Default cost=1500
+    "Vine Yard" id=-387118506 type=Default cost=2000
+    "Cryptohedron" id=-1406317030 type=Default cost=5000
+    "Parrot" id=-383798610 type=Default cost=800
+    "Fabrication Goggles" id=-284228948 type=Default cost=4500
+    "Wind Chimes" id=-2000708778 type=Default cost=250
+    "Dyed Bean Bag" id=-593722282 type=Default cost=400
+    "Long Horn" id=-1130570588 type=Default cost=500
+    "Doormat" id=-1429868190 type=Default cost=200
+    "Dream Catcher" id=-463112208 type=Default cost=300
+    "Candlestick" id=-831620120 type=Default cost=100
+    "Bongos" id=-686256390 type=Default cost=700
+    "Butter Churner" id=-1138476612 type=Default cost=550
+    "Bug Jar" id=-1107233208 type=Default cost=400
+    "Console" id=-479355676 type=Default cost=1000
+    "Door" id=-1566658114 type=Door cost=100
+    "Door" id=-1755216062 type=Door cost=100
+    "Rub-0-Dub Tub" id=-43534490 type=Machine cost=20000
+    "Door" id=-614012158 type=Door cost=100
+    "Meltn' Mould" id=-1971920466 type=Machine cost=20000
+    "Burger Bag" id=-1621474210 type=Default cost=400
+    "Burger Rug" id=-2013023940 type=Default cost=300
+    "Hotdog Rug" id=-1990386248 type=Default cost=300
+    "Hotdog Kiosk" id=-611347124 type=Default cost=2500
+    "Apple Chair" id=-1663031460 type=Default cost=650
+    "Banana Phone" id=-345886498 type=Default cost=500
+    "Tomato Clock" id=-301058142 type=Default cost=200
+    "Sonic Statue" id=-98021132 type=Default cost=1000
+    "Sonic Tree" id=-2081548152 type=Default cost=800
+    "Sonic Poster" id=-1002022244 type=Default cost=50
+    "Sonic Ring" id=-747781456 type=Default cost=800
+    "Sonic Rug" id=-1248101424 type=Default cost=300
+    "Sonic Flower" id=-1708335076 type=Default cost=1000
+    "Sonic Totem" id=-126368720 type=Default cost=900
+    "Time Portal" id=-1516546606 type=Default cost=10000
+    "Door" id=-500941704 type=Door cost=100
+    "Yesterizer" id=-773805074 type=Machine cost=30000
+    "Replication Station" id=-937764010 type=Default cost=2000
+    "Rock Armchair" id=-35708640 type=Default cost=350
+    "Wormhole Bin" id=-1817113276 type=Default cost=700
+    "Wax Banquet Table" id=-74552190 type=Default cost=2000
+    "Bone Bench" id=-1302968648 type=Default cost=300
+    "Nonlinear Wall Clock" id=-1599628088 type=Default cost=400
+    "Energy Beam" id=-83388590 type=Default cost=1500
+    "Sliced Bread" id=-1955397380 type=Default cost=350
+    "Rock Sofa" id=-284118316 type=Default cost=600
+    "Artificial Intelligence Hologram" id=-883096948 type=Default cost=50
+    "Woolly Man-Mouth Slab" id=-1496797612 type=Default cost=50
+    "Reptile Dysfunction Painting" id=-1102803226 type=Default cost=50
+    "Rock Armchair" id=-35708640 type=Default cost=350
+    "Shrubbery" id=-222749054 type=Default cost=400
+    "Cave Painting" id=-893070458 type=Default cost=100
+    "Cave Eye Chart" id=-126095502 type=Default cost=50
+    "Round Thing" id=-870353354 type=Default cost=600
+    "Old Time Machine" id=-1361635088 type=Default cost=1000
+    "Old Telephone Box" id=-650707764 type=Default cost=3000
+    "Map of Time" id=-632425996 type=Default cost=400
+    "Wreckage" id=-1596487810 type=Special cost=50
+    "Primordial Soup" id=-106756874 type=Default cost=2500
+    "Compliant Colin" id=-1198258700 type=Ambulance cost=20000
+    "Feather Balloon" id=-589904250 type=Ambulance cost=40000
+    "Relicopter" id=-1413503448 type=Ambulance cost=30000
+    "Airloovator" id=-964104060 type=Ambulance cost=25000
+    "Pantomobile" id=-679949468 type=Ambulance cost=30000
+    "Big Healer" id=-1829683368 type=Ambulance cost=35000
+    "Door" id=-592879788 type=Door cost=100
+    "Honey Trap" id=-1817507546 type=Machine cost=14000
+    "Door" id=-894422834 type=Door cost=100
+    "Flake Cannon" id=-1623055332 type=Machine cost=17500
+    "Door" id=-1498844236 type=Door cost=100
+    "Storm Drain" id=-1678673134 type=Machine cost=15000
+    "Duck Bin" id=-815210838 type=Default cost=350
+    "Golden Leg Cast" id=-979491982 type=Default cost=1000
+    "Honey Pot" id=-652849930 type=Default cost=350
+    "Gretchen Sign" id=-853522328 type=Default cost=600
+    "Cuddly Penguin" id=-1239560120 type=Default cost=350
+    "Hive Mind Poster" id=-878846312 type=Default cost=50
+    "Snow Problem Poster" id=-1135998012 type=Default cost=50
+    "Under The Weather Poster" id=-1216025150 type=Default cost=50
+    "Rainbow Arches" id=-136374452 type=Default cost=350
+    "Fuzzy Rug" id=-1195151602 type=Default cost=300
+    "Nose Bug" id=-603389348 type=Default cost=500
+    "Weather Or Not" id=-361746162 type=Default cost=650
+    "Ambulance Chair" id=-918029628 type=Default cost=250
+    "Ambulance Race Track" id=-184316986 type=Default cost=750
+    "Mini Snowman" id=-2019616062 type=Default cost=250
+    "Purple Plant" id=-683076730 type=Default cost=100
+    "Cheesy Gubbin Plant" id=-459085558 type=Default cost=100
+    "Spider Plant" id=-2042589210 type=Default cost=100
+    "Ivy" id=-1952554356 type=Default cost=100
+    "Knight's Armour" id=-1961233966 type=Default cost=5000
+    "Wizardry Cauldron" id=-439238706 type=Default cost=3000
+    "Eagle Statue" id=-2075673582 type=Default cost=800
+    "Puddle" id=-868220922 type=Special cost=0
+  hospital maps:
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+  rooms built: DIGEST balance=1000000 day=0 rooms=0 items=0 hospital-items=0 staff=0 patients=0 speed=1 paused=0 gamehours=20.58 outcomes=0 cured=0 died=0
+[12:29:46.357] PASS 5 dump-defs
+[12:29:46.362] STEP 6 (line 9): expect-ui parts timeout=30 critical=0
+[12:29:51.166] PASS 6 expect-ui parts timeout=30 critical=0 [4.8 s] :: window help settings key nokey closed
+[12:29:51.174] STEP 7 (line 10): expect balance >= 900000
+[12:29:51.176] PASS 7 expect balance >= 900000 :: balance=1000000 >= 900000
+[12:29:51.176] STEP 8 (line 11): expect rooms = 0
+[12:29:51.176] PASS 8 expect rooms = 0 :: rooms=0 = 0
+[12:29:51.176] STEP 9 (line 12): speed 1
+[12:29:51.178] PASS 9 speed 1 :: TimeScaleIndex=1 (requested 1, clamped by the game) timeScale=1
+[12:29:51.183] STEP 10 (line 15): build-room GPOffice auto 5 5
+[12:29:51.394] PASS 10 build-room GPOffice auto 5 5 :: GPOffice at -10,-6 5x5, balance 1000000 -> 994200
+[12:29:51.410] STEP 11 (line 16): place-item Reception auto 0
+[12:29:52.666] PASS 11 place-item Reception auto 0 :: Reception in corridor at -10,2 rot 0 (45 tries), balance 994200 -> 993200
+[12:29:52.675] STEP 12 (line 17): place-item Bench auto 0
+[12:29:52.907] PASS 12 place-item Bench auto 0 :: Bench in corridor at -11,-4 rot 0 (9 tries), balance 993200 -> 993100
+[12:29:52.913] STEP 13 (line 18): place-item Bench auto 0
+[12:29:52.936] PASS 13 place-item Bench auto 0 :: Bench in corridor at -11,-3 rot 0 (1 tries), balance 993100 -> 993000
+[12:29:52.943] STEP 14 (line 19): expect rooms = 1
+[12:29:52.943] PASS 14 expect rooms = 1 :: rooms=1 = 1
+[12:29:52.943] STEP 15 (line 21): expect hospital-items = 142
+[12:29:52.944] FAIL 15 expect hospital-items = 142 :: hospital-items=3 = 142
+[12:29:52.944] STEP 16 (line 24): sell-item Bench
+[12:29:52.967] PASS 16 sell-item Bench :: Bench sold from Hospital, items 23 -> 22, balance 993000 -> 993100
+[12:29:52.973] STEP 17 (line 25): expect hospital-items = 141
+[12:29:52.974] FAIL 17 expect hospital-items = 141 :: hospital-items=2 = 141
+[12:29:52.974] STEP 18 (line 27): hire Doctor room=GPOffice
+[12:29:53.036] PASS 18 hire Doctor room=GPOffice :: Doctor into GPOffice, staff 0 -> 1, balance 993100 -> 988879
+[12:29:53.051] STEP 19 (line 28): hire Assistant
+[12:29:53.064] PASS 19 hire Assistant :: Assistant into Hospital, staff 1 -> 2, balance 988879 -> 985930
+[12:29:53.079] STEP 20 (line 29): expect staff = 2
+[12:29:53.080] PASS 20 expect staff = 2 :: staff=2 = 2
+[12:29:53.080] STEP 21 (line 34): speed 2
+[12:29:53.080] PASS 21 speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[12:29:53.091] STEP 22 (line 35): open-hospital
+[12:29:53.092] PASS 22 open-hospital :: OnHospitalOpened raised
+[12:29:53.114] STEP 23 (line 36): wait-until patients >= 1 timeout=240 critical=0
+[12:29:53.114] PASS 23 wait-until patients >= 1 timeout=240 critical=0 :: patients=1
+[12:29:53.126] STEP 24 (line 39): speed 2
+[12:29:53.126] PASS 24 speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[12:29:53.142] STEP 25 (line 40): wait-days 3 timeout=900
+[12:29:59.134] PASS 25 wait-days 3 timeout=900 [6.0 s] :: game hours 56 -> 128 (day 5, 6.0 real s)
+[12:29:59.143] STEP 26 (line 41): expect day >= 3
+[12:29:59.143] PASS 26 expect day >= 3 :: day=5 >= 3
+[12:29:59.143] STEP 27 (line 42): expect gamehours >= 72
+[12:29:59.143] PASS 27 expect gamehours >= 72 :: gamehours=128.08 >= 72
+[12:29:59.144] STEP 28 (line 43): digest
+[12:29:59.144] DIGEST balance=985930 day=5 rooms=1 items=4 hospital-items=2 staff=2 patients=1 speed=2 paused=0 gamehours=128.08 outcomes=0 cured=0 died=0
+[12:29:59.144] PASS 28 digest
+[12:29:59.144] STEP 29 (line 46): fire-staff Assistant
+[12:29:59.147] PASS 29 fire-staff Assistant :: Assistant fired, staff 2 -> 2 (leaves after walking out)
+[12:29:59.155] STEP 30 (line 48): wait-until staff <= 1 timeout=120
+[12:29:59.155] PASS 30 wait-until staff <= 1 timeout=120 :: staff=1
+[12:29:59.163] STEP 31 (line 49): quicksave
+[12:29:59.329] PASS 31 quicksave :: QuickSaveInstantly returned
+[12:29:59.337] STEP 32 (line 50): pause on
+[12:29:59.337] PASS 32 pause on :: IsPausedByUser=True
+[12:29:59.343] STEP 33 (line 51): expect paused = 1
+[12:29:59.344] PASS 33 expect paused = 1 :: paused=1 = 1
+[12:29:59.344] STEP 34 (line 52): pause off
+[12:29:59.345] PASS 34 pause off :: IsPausedByUser=False
+[12:29:59.351] STEP 35 (line 53): digest
+[12:29:59.351] DIGEST balance=985930 day=5 rooms=1 items=4 hospital-items=2 staff=1 patients=1 speed=2 paused=0 gamehours=130.5 outcomes=0 cured=0 died=0
+[12:29:59.353] PASS 35 digest
+[12:29:59.353] STEP 36 (line 54): expect balance > 0
+[12:29:59.353] PASS 36 expect balance > 0 :: balance=985930 > 0
+[12:29:59.353] STEP 37 (line 55): log smoke-solo finished
+[12:29:59.354] LOG smoke-solo finished
+[12:29:59.354] PASS 37 log smoke-solo finished
+[12:29:59.354] STEP 38 (line 56): quit
+[12:29:59.355] PASS 38 quit :: quitting the game
+[12:29:59.356] TIMING load=1.4 first-step=4.4 level=40.3 session=- join=- end=55.9 steps=51.5
+[12:29:59.356] TIMING slowest 38.5 s: 2 new-sandbox balance=1000000 timeout=300 | 6.0 s: 25 wait-days 3 timeout=900 | 4.8 s: 6 expect-ui parts timeout=30 critical=0
+[12:29:59.358] AUTOTEST DONE pass=36 fail=2 skip=0

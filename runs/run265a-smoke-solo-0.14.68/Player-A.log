@@ -1,0 +1,1462 @@
+Mono path[0] = 'F:/tph-coop-test/A/TPH_Data/Managed'
+Mono config path = 'F:/tph-coop-test/A/MonoBleedingEdge/etc'
+[Physics::Module] Initialized MultithreadedJobDispatcher with {0} workers.
+Initialize engine version: 2021.3.45f1 (0da89fac8e79)
+[Subsystems] Discovering subsystems at path F:/tph-coop-test/A/TPH_Data/UnitySubsystems
+GfxDevice: creating device client; threaded=1; jobified=1
+Direct3D:
+    Version:  Direct3D 11.0 [level 11.1]
+    Renderer: NVIDIA GeForce RTX 3080 (ID=0x2206)
+    Vendor:   NVIDIA
+    VRAM:     10053 MB
+    Driver:   32.0.16.1088
+Begin MonoManager ReloadAssembly
+
+
+[Manager] Injection...
+[Manager] Initialize.
+[Manager] Version: 0.32.4.0.
+[Manager] OS: Microsoft Windows NT 10.0.26300.0 AMD64.
+[Manager] Net Framework: 4.0.30319.42000.
+[Manager] Unity Engine: 2021.3.451.
+[Manager] Game: Two Point Hospital.
+[Manager] IsSupportOnSessionStart: False.
+[Manager] IsSupportOnSessionStop: False.
+[Manager] Mods path: F:\tph-coop-test\A\Mods.
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-000002A05A6CE040.dll
+Fallback handler could not load library F:/tph-coop-test/A/TPH_Data/MonoBleedingEdge/data-000002A05A9B00B0.dll
+[Manager] Injection successful.
+- Completed reload, in  4.261 seconds
+<RI> Initializing input.
+<RI> Input initialized.
+<RI> Initialized touch support.
+UnloadTime: 0.664400 ms
+[Manager] Starting.
+[Manager] Parsing mods.
+[Manager] Reading file 'F:\tph-coop-test\A\Mods\TwoPointCoop\Info.json'.
+[Manager] Sorting mods.
+[Manager] Loading mods.
+[TwoPointCoop] Version '0.14.68'. Loading.
+[TwoPointCoop] TwoPointCoop 0.14.68 loading
+[TwoPointCoop] coop.cfg read from F:\tph-coop-test\A\coop.cfg: role=Solo ip=127.0.0.1 port=7787 allow_untested=False retries=5 retry_seconds=2 retry_max_seconds=30 load_timeout=300 upnp=1 lan=1
+[TwoPointCoop] Game version 1.30.0 (tested: 1.30.0)
+[TwoPointCoop] [SecondInstance] coop-test.flag found in F:\tph-coop-test\A; 4 patch(es) applied; allow-no-steam=False
+[TwoPointCoop] [LowMemory] muted (test harness)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.QuitIfNotOnSteam()
+[TwoPointCoop] patched TH20.SteamEOSOSManager.DeleteSteamAppIDOrQuit()
+[TwoPointCoop] patched Steamworks.SteamAPI.RestartAppIfNecessary(AppId_t)
+[TwoPointCoop] patched TH20.SteamEOSOSManager.InitialiseAPI()
+[TwoPointCoop] patched TH20.LocalPreferences.LoadOrCreateNew()
+[TwoPointCoop] patched TH20.FinanceManager.ModifyBalance(ModifyBalanceParams)
+[TwoPointCoop] patched TH20.BuildingLogic.ApplyRoomChanges(Room, FloorPlan, IWallVisualOverrideDefinition, IFloorVisualOverrideDefinition)
+[TwoPointCoop] patched TH20.BuildEvents.DeleteRoomInternal(Room)
+[TwoPointCoop] patched TH20.CursorRoomItem.PlaceItem()
+[TwoPointCoop] patched TH20.BuildEvents.CursorDeleteObject(ICursorSelectable)
+[TwoPointCoop] patched TH20.HospitalPlot.Buy()
+[TwoPointCoop] patched TH20.CharacterManager.CreatePatient(IllnessDefinition, Vector3, PatientDefinition, Boolean, Boolean, Int32, String)
+[TwoPointCoop] patched TH20.CharacterManager.DestroyCharacter(Character)
+[TwoPointCoop] patched TH20.CharacterManager.SpawnStaff(JobApplicant, Vector3, Boolean)
+[TwoPointCoop] patched TH20.JobApplicantPool.AddApplicant(Single[], WeightedList`1, CharacterTraitsManager, Metagame, Level)
+[TwoPointCoop] patched TH20.Staff.Fire()
+[TwoPointCoop] patched TH20.GameTime.UpdateTimeScale()
+[TwoPointCoop] patched TH20.TimelineManager.Update(Single)
+[TwoPointCoop] patched TH20.App.Load(SaveFileHeader)
+[TwoPointCoop] patched TH20.App.QuickSaveInstantly()
+[TwoPointCoop] patched TH20.ChallengeSchedule.Play()
+[TwoPointCoop] patched TH20.MainScript.Update()
+[TwoPointCoop] Bridge intercepts installed: 230
+[TwoPointCoop] [coop] ui input gates installed: 14
+[TwoPointCoop] probe mode active, 266 patches; role=Solo
+[TwoPointCoop] AUTOTEST AUTOTEST START scenario=smoke-solo role=Solo game=1.30.0 time=2026-12-31T12:29:04
+[TwoPointCoop] AUTOTEST SCENARIO smoke-solo from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\smoke-solo.txt, 38 steps
+[TwoPointCoop] AUTOTEST unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[TwoPointCoop] Active.
+[TwoPointCoop] Loading time 1.21 s.
+[Manager] FINISH. SUCCESSFUL LOADED 1/1 MODS.
+
+
+Bootstrapper: Starting; loading SplashScreen
+Start of Early EOS LOG:
+2026-12-31T12:28:57.513 NativePlugin (INFORM): about to look with exists
+2026-12-31T12:28:57.513 NativePlugin (INFORM): Trying to load eos config via dll
+2026-12-31T12:28:57.513 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSGenerated.dll
+2026-12-31T12:28:57.513 NativePlugin (WARNING): No Generated DLL found (Might not be an error)
+2026-12-31T12:28:57.513 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\EpicOnlineServicesConfig.json
+2026-12-31T12:28:57.517 NativePlugin (INFORM): On UnityPluginLoad
+2026-12-31T12:28:57.517 NativePlugin (INFORM): Loading path at F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\EOSSDK-Win64-Shipping.dll
+2026-12-31T12:28:57.544 NativePlugin (INFORM): start eos init
+2026-12-31T12:28:57.544 NativePlugin (INFORM): call EOS_Initialize
+2026-12-31T12:28:57.561 NativePlugin (INFORM): about to look with exists
+2026-12-31T12:28:57.561 NativePlugin (INFORM): Log level config not found, using default log levels
+2026-12-31T12:28:57.561 NativePlugin (INFORM): setting up rtc
+2026-12-31T12:28:57.561 NativePlugin (WARNING): F:\tph-coop-test\A\TPH_Data\Plugins\x86_64\xaudio2_9redist.dll
+2026-12-31T12:28:57.561 NativePlugin (INFORM): about to look with exists
+2026-12-31T12:28:57.561 NativePlugin (INFORM): json pathF:\tph-coop-test\A\TPH_Data\Plugins\x86_64\../..\StreamingAssets\EOS\eos_steam_config.json
+2026-12-31T12:28:57.565 LogEOSIntegratedPlatform (Error): Invalid parameter EOS_IntegratedPlatform_Steam_Options.SteamMajorVersion reason: Required to be at least 1.
+2026-12-31T12:28:57.565 LogEOSIntegratedPlatform (Error): Invalid parameter Options reason: failed validation: EOS_InvalidParameters
+2026-12-31T12:28:57.565 NativePlugin (INFORM): run EOS_Platform_Create
+2026-12-31T12:28:57.565 LogEOS (Verbose): Default Network Status: EOS_NS_Online
+2026-12-31T12:28:57.565 LogEOS (Info): [Boot] EOSSDK Version 1.16.3-35276460 booting at 2026-12-31T20:28:57.564Z using CSharp
+2026-12-31T12:28:57.565 LogEOSRTC (Verbose): A background mode has been assigned. BackgroundMode=[LeaveRooms]
+2026-12-31T12:28:57.566 LogEOS (Info): [Boot] EOSSDK Platform Properties [OS=Windows/10.0.26100.10068.64bit, ClientId=xyza7891PTFAgfFcMG7keHKmuvakl6ef, ProductId=eb819c8ea9864363acaeea6cba0232e1, SandboxId=0f4a572a3c1541319db70c3737d3a123, DeploymentId=9ff6d46ca63f4049abfbd7cb50610e39, ProductName=Th20v2, ProductVersion=1.0, IsServer=false, Flags=None]
+2026-12-31T12:28:57.566 LogEOSAnalytics (Info): Start Session (User: ...)
+2026-12-31T12:28:57.566 LogEOSOverlay (Info): OverlayPath registry key found in HKCU
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Overlay library loaded, version ++EOSSDK+Release-Overlay-CL-25975892
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Beginning dxgi factory detour
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Factory detour complete
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Beginning swap chain detour
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Attempting to create swap chain using D3D11
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Successfully created swap chain using D3D11 with feature level b000
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Swapchain detour complete
+2026-12-31T12:28:57.883 LogEOSOverlay (Info): Overlay loaded and initialized
+2026-12-31T12:28:57.883 LogEOSAnalytics (Verbose): Record Event: SDKOverlayComponent.Init <Redacted>
+2026-12-31T12:28:57.883 LogEOSUI (Verbose): Social Overlay: Configuring intent payload handlers for FSocialOverlayJavascript
+2026-12-31T12:28:57.883 LogEOSUI (Warning): Hot key event ignored because there are no known users.
+2026-12-31T12:28:57.894 LogEOSAntiCheat (Info): [AntiCheatClient] Anti-cheat client not available. Verify that the game was started using the anti-cheat bootstrapper if you intend to use it.
+2026-12-31T12:28:57.894 LogEOSRTC (VeryVerbose): RTCPlatform Establish a new game thread id
+2026-12-31T12:28:57.894 LogEOSRTC (Verbose): RTCPlatform RTC has been bound to a game thread id: '54836'
+2026-12-31T12:28:57.894 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Initializing new SharedLibRtcInstance
+2026-12-31T12:28:57.894 LogEOSRTC (Verbose): RTCPlatform Initializing SharedLibRtcInstance
+2026-12-31T12:28:57.894 LogEOSRTC (Info): LibRTCCore: Initializing LibRTC...
+2026-12-31T12:28:57.895 LogEOSRTC (VeryVerbose): RTCPlatform SharedLibRtcInstance has been fully initialized
+2026-12-31T12:28:57.895 LogEOSRTC (VeryVerbose): RTCPlatform PlatformLibRtcInstance Using new constructed SharedLibRtcInstance
+2026-12-31T12:28:57.895 LogEOSRTC (Verbose): RTCPlatform InitializeLibRtcSession
+2026-12-31T12:28:57.895 LogEOSRTC (VeryVerbose): RTCPlatform Initializing new LibRTC session
+2026-12-31T12:28:57.895 LogEOSRTC (Verbose): RTCPlatform Creating LibRTC session
+2026-12-31T12:28:57.895 LogEOSRTC (VeryVerbose): RTCPlatform LibRTC session has been fully initialized
+End of Early EOS LOG
+Log level config does not exist, using default
+[SecondInstance] Steam API initialised: True
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 2 unused Assets to reduce memory usage. Loaded Objects now: 5616.
+Total: 7.688900 ms (FindLiveObjects: 0.236100 ms CreateObjectMapping: 0.225300 ms MarkObjects: 7.206100 ms  DeleteObjects: 0.020000 ms)
+
+12/31/2026 12:29:05 LogEOS(Info): Updating Platform SDK Config, Time: 7.341088
+[TwoPointCoop] [LowMemory] applied: MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+12/31/2026 12:29:05 LogEOSOverlay(Info): Probing swap chain to determine device version
+12/31/2026 12:29:05 LogEOSOverlay(Info): Probe complete, determined: D3D11
+12/31/2026 12:29:05 LogEOSOverlay(Info): Window subclass attached to 00000000083A0E76
+12/31/2026 12:29:05 LogEOSOverlay(Info): Creating overlay widget manager
+12/31/2026 12:29:05 LogEOSOverlay(Info): Overlay ready. Firing 2 OnReady handlers
+Unloading 5 Unused Serialized files (Serialized files now loaded: 0)
+Bootstrapper: SplashScreen loaded; finalising load, and unloading Bootstrapper
+UnloadTime: 2.484800 ms
+SplashScreen: Starting
+SplashScreen: Showing Video
+Unloading 10 unused Assets to reduce memory usage. Loaded Objects now: 5699.
+Total: 7.087900 ms (FindLiveObjects: 0.312800 ms CreateObjectMapping: 0.330600 ms MarkObjects: 6.370400 ms  DeleteObjects: 0.073600 ms)
+
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 0 unused Assets to reduce memory usage. Loaded Objects now: 5702.
+Total: 8.137400 ms (FindLiveObjects: 0.519000 ms CreateObjectMapping: 0.185900 ms MarkObjects: 7.420400 ms  DeleteObjects: 0.011700 ms)
+
+12/31/2026 12:29:05 LogEOS(Info): SDK Config Platform Update Request Successful, Time: 7.752073
+12/31/2026 12:29:05 LogEOSAnalytics(Info): EOS SDK Analytics disabled for route [1].
+12/31/2026 12:29:05 LogEOS(Info): Updating Product SDK Config, Time: 7.760360
+12/31/2026 12:29:05 LogEOSAnalytics(Info): Start Session (User: ...)
+12/31/2026 12:29:05 LogEOS(Info): SDK Config Product Update Request Successful, Time: 8.060834
+12/31/2026 12:29:05 LogEOS(Info): SDK Config Data - Watermark: -298344172
+12/31/2026 12:29:05 LogEOS(Info): ScheduleNextSDKConfigDataUpdate - Time: 8.060834, Update Interval: 347.396454
+[TwoPointCoop] AUTOTEST STEP 1 (line 4): log smoke-solo starting
+[TwoPointCoop] AUTOTEST LOG smoke-solo starting
+[TwoPointCoop] AUTOTEST PASS 1 log smoke-solo starting
+[TwoPointCoop] AUTOTEST STEP 2 (line 5): new-sandbox balance=1000000 timeout=300
+SplashScreen: Showing Two Point splash
+SplashScreen: Showing Legal splash
+SplashScreen: Starting Main scene load
+SplashScreen: Finalising Main scene load
+DontDestroyOnLoad only works for root GameObjects or components on root GameObjects.
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+SplashScreen: Finished Main scene load. Fading in.
+[OnlineManager] StartPlayfab
+[TwoPointCoop] [LowMemory] applied: MasterVolume=0, MusicVolume=0, SFXVolume=0, TannoyVolume=0, DJVolume=0
+[Manager] Spawning.
+[TwoPointCoop] App captured; game version 1.30.0 tested=True
+[TwoPointCoop] DLC list:
+    Hospital Pass installed=True
+    Convention-al Rug installed=False
+    Bigfoot installed=False
+    Pebberley Island installed=False
+     installed=False
+    Close Encounters installed=False
+    Retro Item Pack installed=False
+    Exhibition Item Pack installed=False
+    Off The Grid installed=False
+    Culture Shock installed=False
+    Fancy Dress Freebie installed=False
+    SEGA 60th Anniversary installed=False
+    A Stitch in Time installed=False
+    SEGA 60th Anniversary installed=False
+    Two Point Campus Pre-Order installed=False
+    Speedy Recovery installed=False
+Unloading 128 unused Assets to reduce memory usage. Loaded Objects now: 192777.
+Total: 117.781000 ms (FindLiveObjects: 8.847000 ms CreateObjectMapping: 14.138600 ms MarkObjects: 94.322700 ms  DeleteObjects: 0.472300 ms)
+
+[TwoPointCoop] [coop] Steam ready: foutre
+[TwoPointCoop] [coop] solo (co-op off)
+SplashScreen: Fade in finished. Unloading SplashScreen scene.
+Couldn't create a Convex Mesh from source mesh "A_Map_Hospital_Map_Pin_V1:Map_Pin_V1_1" within the maximum polygons limit (256). The partial hull will be used. Consider simplifying your mesh.
+Unloading 8 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 17 unused Assets to reduce memory usage. Loaded Objects now: 218395.
+Total: 97.547100 ms (FindLiveObjects: 14.360900 ms CreateObjectMapping: 14.300500 ms MarkObjects: 67.440800 ms  DeleteObjects: 1.444600 ms)
+
+Unloading 6 Unused Serialized files (Serialized files now loaded: 0)
+[TwoPointCoop] AUTOTEST sandbox: started GameMode.LoadAsync
+Unloading 13 unused Assets to reduce memory usage. Loaded Objects now: 222116.
+Total: 98.301200 ms (FindLiveObjects: 14.757700 ms CreateObjectMapping: 12.111300 ms MarkObjects: 70.974000 ms  DeleteObjects: 0.457800 ms)
+
+There can be only one active Event System.
+Unloading 7 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 11 unused Assets to reduce memory usage. Loaded Objects now: 227927.
+Total: 105.665500 ms (FindLiveObjects: 12.886200 ms CreateObjectMapping: 14.034400 ms MarkObjects: 77.925600 ms  DeleteObjects: 0.818900 ms)
+
+Unloading 10 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 6 unused Assets to reduce memory usage. Loaded Objects now: 232357.
+Total: 98.177200 ms (FindLiveObjects: 12.900100 ms CreateObjectMapping: 12.350800 ms MarkObjects: 72.498100 ms  DeleteObjects: 0.427800 ms)
+
+[TwoPointCoop] AUTOTEST sandbox: LaunchHospital level=915 save=Autotest_241
+Unloading 12 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 492 unused Assets to reduce memory usage. Loaded Objects now: 284457.
+Total: 113.376600 ms (FindLiveObjects: 17.265400 ms CreateObjectMapping: 12.676600 ms MarkObjects: 82.534900 ms  DeleteObjects: 0.899300 ms)
+
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale NaN -> 1 index=1 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=1000000 earned=False regular=False room=null balanceBefore=?
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=1
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=2
+[TwoPointCoop] PROBE JobApplicantPool.AddApplicant pool=TH20.StaffDefinition applicantsNow=3
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7228(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8303(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7346(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8367(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7425(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8391(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7552(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8422(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7588(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8453(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7812(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8506(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#7940(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8536(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8037(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8588(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8067(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8609(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8191(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8638(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8212(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8666(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8289(Hospital Unbuilt) balanceBefore=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8752(Hospital) balanceBefore=1000000
+[TwoPointCoop] PROBE TimelineManager.DayTick date=1/1/1 totalDays=0 balance=1000000
+Unloading 1 Unused Serialized files (Serialized files now loaded: 0)
+Unloading 9 unused Assets to reduce memory usage. Loaded Objects now: 337778.
+Total: 110.770800 ms (FindLiveObjects: 20.839500 ms CreateObjectMapping: 13.450600 ms MarkObjects: 75.945500 ms  DeleteObjects: 0.535000 ms)
+
+[TwoPointCoop] PROBE App.QuickSaveInstantly balance=1000000
+[TwoPointCoop] AUTOTEST PASS 2 new-sandbox balance=1000000 timeout=300 [38.5 s] :: level 915 loaded, balance 1000000
+[TwoPointCoop] AUTOTEST STEP 3 (line 6): wait-until in-level timeout=60
+[TwoPointCoop] AUTOTEST PASS 3 wait-until in-level timeout=60
+[TwoPointCoop] AUTOTEST STEP 4 (line 7): digest
+[TwoPointCoop] AUTOTEST DIGEST balance=1000000 day=0 rooms=0 items=0 hospital-items=0 staff=0 patients=0 speed=1 paused=0 gamehours=20.58 outcomes=0 cured=0 died=0
+[TwoPointCoop] AUTOTEST PASS 4 digest
+[TwoPointCoop] AUTOTEST STEP 5 (line 8): dump-defs
+[TwoPointCoop] AUTOTEST DEFS
+  sandbox levels:
+    [0] 915
+    [1] 905
+    [2] 917
+    [3] 918
+    [4] 921
+    [5] 919
+    [6] 920
+    [7] 922
+    [8] 923
+    [9] 924
+    [10] 925
+    [11] 926
+    [12] 927
+    [13] 928
+    [14] 929
+    [15] 930
+    [16] 931
+    [17] 932
+    [18] 933
+    [19] 934
+    [20] 935
+    [21] 936
+    [22] 901
+    [23] 902
+    [24] 903
+    [25] 904
+    [26] 916
+    [27] 906
+    [28] 908
+    [29] 907
+    [30] 909
+    [31] 911
+    [32] 910
+    [33] 912
+    [34] 913
+    [35] 914
+  rooms (type, asset id, cost):
+    Reception id=-14219656 cost=1000 min=2x3
+    GPOffice id=-1063816992 cost=5000 min=3x3
+    Pharmacy id=-1910410846 cost=5000 min=3x3
+    GeneralDiagnosis id=-11995232 cost=5000 min=3x3
+    Cardiography id=-2039686084 cost=5000 min=3x3
+    Ward id=-1399686622 cost=5000 min=4x3
+    Psychiatry id=-1573116762 cost=5000 min=3x3
+    StaffRoom id=-1289947340 cost=5000 min=3x2
+    Toilets id=-1280253432 cost=5000 min=3x2
+    Training id=-296865326 cost=5000 min=3x3
+    Research id=-197095868 cost=5000 min=4x3
+    Marketing id=-1714345354 cost=5000 min=4x3
+    Cafe id=-758017206 cost=5000 min=5x4
+    FluidAnalysis id=-613987258 cost=5000 min=3x3
+    XRay id=-1394160276 cost=5000 min=4x4
+    MRIScanner id=-814750986 cost=5000 min=4x4
+    DNAAnalysis id=-596892736 cost=5000 min=3x4
+    LightHeaded id=-906730042 cost=5000 min=3x3
+    PandemicClinic id=-1474424670 cost=5000 min=4x4
+    ClownClinic id=-1396925134 cost=5000 min=4x4
+    Chromatherapy id=-1924445194 cost=5000 min=4x3
+    FractureWard id=-1980708090 cost=5000 min=4x3
+    InjectionRoom id=-203680196 cost=5000 min=3x3
+    AnimalMagnetismClinic id=-1894674292 cost=5000 min=4x4
+    OperatingTheater id=-2133539830 cost=5000 min=4x3
+    TurtleHeadClinic id=-1782505526 cost=5000 min=4x4
+    ElectricShockClinic id=-1391941820 cost=5000 min=4x4
+    EightBitClinic id=-2039209840 cost=5000 min=4x4
+    MummyClinic id=-1629616728 cost=5000 min=4x3
+    ClinicCubism id=-1673041794 cost=5000 min=5x3
+    DogClinic id=-1344505732 cost=5000 min=4x4
+    RobotMonsterClinic id=-164388166 cost=5000 min=5x6
+    FrankensteinClinic id=-2045030918 cost=5000 min=4x4
+    BlankLooksClinic id=-1442111040 cost=5000 min=3x4
+    ExplorerClinic id=-995761802 cost=5000 min=9x5
+    EightBallClinic id=-1097942870 cost=5000 min=4x3
+    CardboardClinic id=-419683110 cost=5000 min=5x4
+    FrogClinic id=-1323711658 cost=5000 min=7x4
+    AstroClinic id=-2117945942 cost=5000 min=6x6
+    PinocchioClinic id=-417109982 cost=5000 min=4x4
+    PlantWardClinic id=-1005176372 cost=5000 min=4x3
+    ScarecrowClinic id=-71353202 cost=5000 min=6x3
+    TechClinic id=-1911891070 cost=5000 min=4x6
+    StuntmanClinic id=-1622512072 cost=5000 min=7x3
+    MudPersonClinic id=-1307019600 cost=5000 min=5x5
+    ToySoldierClinic id=-1936481586 cost=5000 min=4x4
+    TimeTunnel id=-1719022000 cost=5000 min=5x4
+    UnderTheWeatherClinic id=-874322522 cost=5000 min=4x4
+    HivesClinic id=-114785924 cost=5000 min=4x4
+    SnowballedClinic id=-1919465948 cost=5000 min=4x4
+  items (name, asset id, type, cost):
+    "Door" id=-963341902 type=Door cost=100
+    "Door" id=-1928812244 type=Door cost=100
+    "Ward Door" id=-912660574 type=Door cost=100
+    "Door" id=-442879138 type=Door cost=100
+    "Door" id=-1675635002 type=Door cost=100
+    "Door" id=-1881151082 type=Door cost=100
+    "Door" id=-88584170 type=Door cost=100
+    "Door" id=-170423944 type=Door cost=100
+    "Door" id=-538578218 type=Door cost=100
+    "Hatch" id=-968702464 type=Door cost=100
+    "Door" id=-2036467398 type=Door cost=100
+    "Door" id=-336658808 type=Door cost=100
+    "Door" id=-1286285480 type=Door cost=100
+    "Door" id=-421496854 type=Door cost=100
+    "Door" id=-1170485432 type=Door cost=100
+    "Door" id=-247450028 type=Door cost=100
+    "Door" id=-835461614 type=Door cost=100
+    "Door" id=-682350130 type=Door cost=100
+    "Door" id=-644044690 type=Door cost=100
+    "Door" id=-1049266168 type=Door cost=100
+    "Door" id=-2139132630 type=Door cost=100
+    "Door" id=-288252824 type=Door cost=100
+    "Door" id=-2078730164 type=Door cost=100
+    "Door" id=-408274418 type=Door cost=100
+    "Door" id=-2051808398 type=Door cost=100
+    "Door" id=-1870952116 type=Door cost=100
+    "Door" id=-1859807046 type=Door cost=100
+    "Door" id=-217894514 type=Door cost=100
+    "Door" id=-1918665530 type=Door cost=100
+    "Door" id=-702270084 type=Door cost=100
+    "Door" id=-847428564 type=Door cost=100
+    "Door" id=-491130858 type=Door cost=100
+    "Door" id=-1761243732 type=Door cost=100
+    "Ward Door" id=-475850176 type=Door cost=100
+    "Door" id=-685614642 type=Door cost=100
+    "Door" id=-321739784 type=Door cost=100
+    "Door" id=-285472470 type=Door cost=100
+    "Door" id=-1507615916 type=Door cost=100
+    "Door" id=-2110288184 type=Door cost=100
+    "Door" id=-1215513852 type=Door cost=100
+    "Door" id=-1749722318 type=Door cost=100
+    "Door" id=-705968632 type=Door cost=100
+    "Door" id=-1197159142 type=Door cost=100
+    "Ward Door" id=-1616381154 type=Door cost=100
+    "Crash Course" id=-123777648 type=Machine cost=20000
+    "Window" id=-1597293990 type=Window cost=60
+    "Window" id=-1983802056 type=Window cost=80
+    "Reception" id=-1107584008 type=Default cost=1000
+    "Reception Pod" id=-808344336 type=ServingHatch cost=500
+    "Drug Mixer" id=-492066196 type=Machine cost=2500
+    "EZ-Scan" id=-1643052726 type=Machine cost=1500
+    "Researcher's Desk" id=-1063423454 type=Default cost=10000
+    "Research Pod" id=-1963921034 type=Research cost=20000
+    "Research Monitors" id=-731721304 type=Default cost=8000
+    "Heart Racer" id=-1341332556 type=Machine cost=2500
+    "Recurvery Unit" id=-1019277100 type=Machine cost=30000
+    "Colourizer" id=-1019435770 type=Machine cost=15000
+    "De-Lux O-Luxe" id=-62617236 type=Machine cost=15000
+    "Cure Machine" id=-817236736 type=Default cost=1750
+    "Traction Bed" id=-886999254 type=Default cost=3000
+    "Bed" id=-2100331694 type=Default cost=1500
+    "Jasmine Bed" id=-295228344 type=Default cost=1500
+    "Pod" id=-433286476 type=Default cost=1600
+    "Nurse Station" id=-830073434 type=Default cost=500
+    "Locker" id=-605619086 type=Default cost=100
+    "Bedside Table" id=-1839449328 type=Default cost=250
+    "Toilet Cubicle" id=-985871840 type=Default cost=500
+    "Office Desk" id=-1641397936 type=Machine cost=500
+    "Psychiatrist's Armchair" id=-518097508 type=Machine cost=400
+    "Psychiatric Couch" id=-312542396 type=OtherSingleItems cost=600
+    "Fireplace" id=-1829733338 type=Default cost=1000
+    "Diagnostic Bookcase" id=-1947124656 type=Default cost=2000
+    "Treatment Bookcase" id=-1693363598 type=Default cost=2000
+    "Changing Screen" id=-151049662 type=Default cost=300
+    "Lamp" id=-885025888 type=Default cost=300
+    "Operating Table" id=-870426710 type=Machine cost=20000
+    "<!-Missing Translation [Items/Surgery_LightStand_Name]-!>" id=-1896932178 type=Default cost=500
+    "Medical Sink" id=-857011916 type=Default cost=500
+    "<!-Missing Translation [Items/Surgery_OperatingToolTable_Name]-!>" id=-1237124184 type=Default cost=500
+    "Operation Monitor" id=-1890018850 type=Default cost=9000
+    "Wall Monitor" id=-379060466 type=Default cost=500
+    "K9-Away" id=-1899364112 type=Machine cost=15000
+    "Dog Bowl and Bone" id=-1140104062 type=Default cost=200
+    "Dog Bowl" id=-1436880240 type=Default cost=150
+    "Big Tennis Ball" id=-1973315606 type=Default cost=150
+    "Fire Hydrant" id=-1255646056 type=Default cost=250
+    "Inner-City-Simulator" id=-2026047044 type=Machine cost=20000
+    "Lamp" id=-1044775638 type=Default cost=200
+    "Camera" id=-1480070942 type=Default cost=350
+    "Crate" id=-1939296744 type=Default cost=200
+    "Cryomatic" id=-1692489770 type=Machine cost=25000
+    "Plasma Ball" id=-2032612860 type=Default cost=600
+    "Bottled Electricity" id=-881190140 type=Default cost=600
+    "Ooze Tank" id=-1216493304 type=Default cost=800
+    "Wall Torch" id=-356678594 type=Default cost=400
+    "Autocue" id=-1722720468 type=Machine cost=30000
+    "8 Ball Sign" id=-1665875748 type=Default cost=600
+    "Cue Rack" id=-159784354 type=Default cost=600
+    "Wall Lamp" id=-1364710056 type=Default cost=400
+    "Face Stamp" id=-1063341342 type=Machine cost=20000
+    "3D Printer" id=-299979128 type=Default cost=1500
+    "Prototype Faces" id=-1316136164 type=Default cost=900
+    "Spare Stamps" id=-829572066 type=Default cost=600
+    "Counterfeat" id=-119899430 type=Machine cost=25000
+    "Map" id=-1275232640 type=Default cost=400
+    "Crate" id=-691589352 type=Default cost=800
+    "Stuffed Leopard" id=-1617768232 type=Default cost=1500
+    "Blunderbuss" id=-650096172 type=Default cost=700
+    "Torch" id=-374674758 type=Default cost=800
+    "Character Creator" id=-578974882 type=Machine cost=20000
+    "Stationary Barrel" id=-178959140 type=Default cost=300
+    "Shredder" id=-750849080 type=Default cost=500
+    "Supply Rack" id=-481169462 type=Default cost=700
+    "Puppet Parts" id=-580541768 type=Default cost=350
+    "Work Bench" id=-1778466164 type=Default cost=800
+    "Dolly" id=-96445952 type=Default cost=450
+    "Hat Rack" id=-1397176582 type=Default cost=350
+    "Corn Rows" id=-990278454 type=Default cost=500
+    "Hay Bale" id=-1288333388 type=Default cost=800
+    "Jumpers" id=-1048763870 type=Default cost=650
+    "Big Screen" id=-701696936 type=Default cost=850
+    "Little Screens" id=-913321394 type=Default cost=750
+    "Slippery Sign" id=-943169530 type=Default cost=400
+    "Mop & Bucket" id=-1455867486 type=Default cost=500
+    "Soap Bottle" id=-474327404 type=Default cost=300
+    "Lather Flagon" id=-1305260324 type=Default cost=300
+    "Barrel of Fun" id=-459811304 type=Default cost=200
+    "Fake Fan" id=-310091718 type=Default cost=350
+    "False Fan" id=-781497372 type=Default cost=350
+    "Bunting" id=-414267274 type=Default cost=150
+    "ABC Blocks" id=-1941572526 type=Default cost=300
+    "Book Case Jr." id=-1447665090 type=Default cost=200
+    "Toy Chest" id=-886180808 type=Default cost=250
+    "Golden Toilet" id=-1504845840 type=Default cost=2000
+    "Sink" id=-197841834 type=Default cost=400
+    "Golden Sink" id=-1321950352 type=Default cost=1600
+    "Hand Dryer" id=-2103337294 type=Default cost=200
+    "Golden Hand Dryer" id=-592466482 type=Default cost=800
+    "Water Closet" id=-1861695990 type=Default cost=2000
+    "Decrypter" id=-1808613612 type=Machine cost=25000
+    "Torch" id=-1306577128 type=Default cost=300
+    "Vase" id=-1964518266 type=Default cost=300
+    "Urn" id=-2007214662 type=Default cost=300
+    "X-ray Machine" id=-1318755744 type=Machine cost=25000
+    "X-ray Terminal" id=-368367450 type=OtherSingleItems cost=1000
+    "M.E.G.A Scanner" id=-1707835822 type=Machine cost=55000
+    "Fluid Accelerator" id=-1699201812 type=Machine cost=15000
+    "Discharger" id=-14279220 type=Machine cost=25000
+    "Healixir" id=-1195939080 type=Machine cost=45000
+    "Poly-Cog" id=-1226641494 type=Machine cost=25000
+    "Rocking Horse" id=-526304860 type=Default cost=400
+    "Spare Clothes" id=-18915206 type=Default cost=500
+    "Frog Lamp" id=-1935289322 type=Default cost=300
+    "Spin-Doctor" id=-276557722 type=Machine cost=30000
+    "Database" id=-1456544234 type=Default cost=500
+    "World Map" id=-847436370 type=Default cost=900
+    "Space Suit" id=-1174649960 type=Default cost=800
+    "Console" id=-1031924172 type=OtherSingleItems cost=1000
+    "Super Computer" id=-332521182 type=Default cost=20000
+    "Deep Thing 2" id=-248123554 type=Default cost=30000
+    "Server" id=-206727024 type=Default cost=10000
+    "Deep Thing 1" id=-565156158 type=Default cost=25000
+    "Marketing Table" id=-1250495780 type=Machine cost=1000
+    "Marketeer's Desk" id=-1886743880 type=Default cost=1000
+    "Drawing Board" id=-45955456 type=Default cost=300
+    "Tactics Board" id=-1563684312 type=Default cost=450
+    "Flipboard" id=-2096066170 type=Default cost=300
+    "Sofa" id=-15737910 type=Default cost=400
+    "Armchair" id=-1980689240 type=Default cost=300
+    "Lava Lamp" id=-1337805428 type=Default cost=300
+    "Lamp" id=-1049175838 type=Default cost=300
+    "Rug" id=-1434036454 type=Default cost=300
+    "Lectern" id=-567872524 type=Machine cost=1400
+    "Trainee Desk" id=-1478379580 type=Default cost=500
+    "Whiteboard" id=-623866416 type=Default cost=100
+    "Encyclopedia Bookcase I" id=-583984132 type=Default cost=2000
+    "Encyclopedia Bookcase II" id=-724943370 type=Default cost=4000
+    "Dehumorfier" id=-1346701952 type=Machine cost=15000
+    "Cannon" id=-488953956 type=Default cost=400
+    "Circus Lights" id=-1885014990 type=Default cost=400
+    "Hay" id=-1622521224 type=Default cost=400
+    "Extract-a-Pan" id=-233486446 type=Machine cost=15000
+    "Jab Master" id=-536880108 type=Machine cost=10000
+    "Turbo-Plunger" id=-574762254 type=Machine cost=25000
+    "Ultrasonic Cannon" id=-1570266100 type=Machine cost=15000
+    "Debugger" id=-1197545318 type=Machine cost=25000
+    "Plaster Caster" id=-1908652950 type=Machine cost=5000
+    "Examination Table" id=-701526790 type=OtherSingleItems cost=500
+    "De-FIB" id=-956411418 type=Machine cost=20000
+    "Crop-Out" id=-1541666906 type=Machine cost=20000
+    "Next-Generator" id=-1192194704 type=Machine cost=20000
+    "Medicine Cabinet" id=-651589444 type=Default cost=1000
+    "Sofa" id=-1979748824 type=Default cost=400
+    "Chequered Sofa" id=-2075240534 type=Default cost=400
+    "L-Shaped Sofa" id=-1600756638 type=Default cost=600
+    "Luxury Sofa" id=-912741496 type=Default cost=450
+    "Wicker Sofa" id=-1519387964 type=Default cost=450
+    "Geometric Sofa" id=-2055918876 type=Default cost=600
+    "Sofa of Tomorrow" id=-1643005074 type=Default cost=600
+    "Armchair" id=-73220922 type=Default cost=300
+    "Chequered Armchair" id=-1289848114 type=Default cost=400
+    "Luxury Armchair" id=-1965928386 type=Default cost=350
+    "Wicker Armchair" id=-636272382 type=Default cost=350
+    "Egg Chair" id=-217076788 type=Default cost=250
+    "Apple Chair" id=-1663031460 type=Default cost=650
+    "Retro Chair" id=-1175834032 type=Default cost=250
+    "Dart Board" id=-753522842 type=Default cost=200
+    "Television" id=-558436290 type=Default cost=300
+    "Coffee Table" id=-1603621726 type=Default cost=400
+    "Wicker Table" id=-714520084 type=Default cost=400
+    "Triangle Table" id=-31723098 type=Default cost=300
+    "Lamp" id=-519649250 type=Default cost=300
+    "Retro TV" id=-1389949324 type=Default cost=300
+    "Screen" id=-107874798 type=Default cost=400
+    "Lamp" id=-23381124 type=Default cost=300
+    "Bean Bag" id=-856360800 type=Default cost=400
+    "Red Bean Bag" id=-557419920 type=Default cost=400
+    "Burger Bag" id=-1621474210 type=Default cost=400
+    "Football Bean Bag" id=-312336538 type=Default cost=400
+    "Filing Cabinet" id=-326605440 type=Default cost=200
+    "Flowers" id=-421412022 type=Default cost=100
+    "More Flowers" id=-46052334 type=Default cost=100
+    "Gold Flower Vase" id=-1969638470 type=Default cost=100
+    "Flower Vase" id=-511172426 type=Default cost=300
+    "Radio" id=-1795499366 type=Default cost=300
+    "Boombox Radio" id=-597991588 type=Default cost=400
+    "Printer" id=-1238938786 type=Default cost=400
+    "Reel-to-Reel" id=-1382420792 type=Default cost=300
+    "Mini Filing Cabinet" id=-245109812 type=Default cost=100
+    "Charity Pot" id=-2683686 type=Default cost=100
+    "Exercise Frame" id=-1568047742 type=Default cost=300
+    "Punching Bag" id=-765300388 type=Default cost=300
+    "Weighing Scales" id=-45628278 type=Default cost=300
+    "Weighing Machine" id=-1276396516 type=Default cost=400
+    "Putting Green" id=-147254120 type=Default cost=1500
+    "Bench" id=-978189770 type=Default cost=100
+    "Purple Bench" id=-1213977560 type=Default cost=100
+    "Silver Bench" id=-248678320 type=Default cost=100
+    "Sophisticated Bench" id=-702846550 type=Default cost=300
+    "Bamboo Bench" id=-262051240 type=Default cost=300
+    "Space Bench" id=-322963974 type=Default cost=300
+    "Log Bench" id=-1426510522 type=Default cost=300
+    "Backless Bench" id=-1915293862 type=Default cost=350
+    "French Bench" id=-1916037788 type=Default cost=120
+    "Pickle Platter" id=-79465606 type=Default cost=450
+    "Pudding Platter" id=-1386441550 type=Default cost=450
+    "Savoury Platter" id=-1853693348 type=Default cost=450
+    "Drinks Machine" id=-814858716 type=Default cost=500
+    "Energy Drinks Machine" id=-1126544328 type=Default cost=1000
+    "Luxury Drinks Machine" id=-246770494 type=Default cost=2000
+    "Chance Drink Machine" id=-995493622 type=Default cost=2000
+    "Laxative Drink Machine" id=-851774478 type=Default cost=2000
+    "Snack Machine" id=-574889486 type=Default cost=500
+    "Salty Snacks Machine" id=-1093941028 type=Default cost=1000
+    "Luxury Snacks Machine" id=-1475688618 type=Default cost=2000
+    "Absorbent Snack Machine" id=-2093623120 type=Default cost=2000
+    "Amusing Snack Machine" id=-2061238010 type=Default cost=2000
+    "Fancy Food Machine" id=-912808462 type=Default cost=2000
+    "Lemons" id=-952026160 type=Default cost=1500
+    "Tomatoes" id=-1034126054 type=Default cost=1000
+    "Carrots" id=-1195341602 type=Default cost=1000
+    "Rainwater" id=-1650079922 type=Default cost=500
+    "Bin" id=-533945140 type=Default cost=50
+    "Big Bin" id=-19458242 type=Default cost=100
+    "Toxic-Waste Bin" id=-116521904 type=Default cost=200
+    "Elephant Bin" id=-299514438 type=Default cost=120
+    "Incinerator" id=-1172120252 type=Default cost=700
+    "Recycling Bin" id=-2049167576 type=Default cost=50
+    "Shark Bin" id=-552223532 type=Default cost=400
+    "Extinguisher" id=-768713972 type=Default cost=50
+    "Hand Sanitiser" id=-1354679236 type=Default cost=200
+    "Nice Smelling Sanitiser" id=-1516140820 type=Default cost=250
+    "Mini Radiator" id=-1313176116 type=Default cost=200
+    "Small Radiator" id=-990069952 type=Default cost=100
+    "Radiator" id=-929383374 type=Default cost=200
+    "Large Radiator" id=-693764952 type=Default cost=300
+    "Furnace" id=-587146640 type=Default cost=1000
+    "Fire Fountain" id=-501987582 type=Default cost=25000
+    "Air Con Unit" id=-361124594 type=Default cost=200
+    "Small Air Con Unit" id=-845534590 type=Default cost=100
+    "Ice Sculpture" id=-608107944 type=Default cost=300
+    "Ice Fountain" id=-342829798 type=Default cost=25000
+    "Wall Aircon Unit" id=-1892463404 type=Default cost=500
+    "Frozen Art" id=-2080937542 type=Default cost=2500
+    "Arcade Machine" id=-101473076 type=Default cost=1000
+    "Endless Arcade Machine" id=-1254917126 type=Default cost=1200
+    "Periscope Arcade" id=-1619691480 type=Default cost=1200
+    "Dream Catcher Arcade" id=-2042003548 type=Default cost=1500
+    "OutRun Arcade" id=-33656456 type=Default cost=1800
+    "Space Harrier Mammoth" id=-241116382 type=Default cost=1000
+    "Fortune Teller" id=-243519384 type=Default cost=600
+    "Puppet Show" id=-173340132 type=Default cost=600
+    "Café" id=-1071885166 type=Default cost=2000
+    "Gift Shop" id=-123951454 type=Default cost=2000
+    "Newsagent" id=-1132946338 type=Default cost=2000
+    "Kiosk Hut" id=-1797851436 type=Default cost=2500
+    "Cosy Kiosk" id=-1994589028 type=Default cost=2500
+    "Cake Sale" id=-944642670 type=Default cost=500
+    "Cafe Table & Chairs" id=-381466864 type=Default cost=400
+    "Food Bin" id=-673595696 type=Default cost=100
+    "Coffee Maker" id=-1530762328 type=Default cost=300
+    "Hot Chocolate Maker" id=-178617838 type=Default cost=300
+    "Drinking Fountain" id=-1259847562 type=Default cost=300
+    "Water Cooler" id=-1721705722 type=Default cost=400
+    "Sweet Dispenser" id=-1617363046 type=Default cost=300
+    "Leaflet Stand" id=-920545538 type=Default cost=200
+    "Magazine Rack" id=-1965198970 type=Default cost=100
+    "Bookcase" id=-366537230 type=Default cost=500
+    "Trophy Case" id=-1620900662 type=Default cost=1500
+    "Rosebush" id=-1068204274 type=Default cost=300
+    "Sunflower" id=-1225379366 type=Default cost=200
+    "Plant" id=-355967656 type=Default cost=90
+    "Yucca" id=-1766687992 type=Default cost=90
+    "Cactus" id=-1327987234 type=Default cost=90
+    "Palm Tree" id=-584287712 type=Default cost=800
+    "Carnivorous Plant" id=-1502802100 type=Default cost=800
+    "Alien Plant" id=-809973890 type=Default cost=500
+    "Display Skeleton" id=-1910998694 type=Default cost=1000
+    "Anatomy Model" id=-712475778 type=Default cost=800
+    "Cupboard" id=-543859924 type=Default cost=200
+    "Giant Pipette" id=-1947122714 type=Default cost=900
+    "Radiation Box" id=-314138766 type=Default cost=800
+    "Fish Enclosure" id=-1431922196 type=Default cost=1000
+    "Aquatic Sphere" id=-1442733878 type=Default cost=600
+    "Insect Ranch" id=-1501500672 type=Default cost=600
+    "Critter Coop" id=-1162945270 type=Default cost=600
+    "Terra-Pen" id=-119940084 type=Default cost=1000
+    "Model Spaceship" id=-2106891570 type=Default cost=350
+    "Fridge" id=-1552087596 type=Default cost=200
+    "Entertaining Cabinet" id=-1135711726 type=Default cost=650
+    "Hat Stand" id=-597878878 type=Default cost=150
+    "Costume Chest" id=-1746191992 type=Default cost=600
+    "Globe" id=-893348028 type=Default cost=500
+    "Cat-in-the-Box" id=-1161223902 type=Default cost=400
+    "Slithery Hamper" id=-272542166 type=Default cost=400
+    "Science Station" id=-1841220666 type=Default cost=600
+    "Arm-Bot" id=-941253438 type=Default cost=800
+    "Pin Art" id=-2017904554 type=Default cost=850
+    "Space Cowboy" id=-271458762 type=Default cost=1000
+    "Accordionatron" id=-554990052 type=Default cost=1000
+    "Pink Bird" id=-2024233102 type=Default cost=250
+    "Gnome" id=-165752902 type=Default cost=250
+    "Some Keys" id=-1766163694 type=Default cost=350
+    "Floppy Clock" id=-383500260 type=Default cost=350
+    "Fossil" id=-2138805216 type=Default cost=800
+    "Fitzpocket Statue" id=-1451530164 type=Default cost=700
+    "Cheesewater Statue" id=-1741472382 type=Default cost=700
+    "Gasplank Statue" id=-1940269190 type=Default cost=850
+    "Black & White" id=-1727793604 type=Default cost=850
+    "Fascinator" id=-1367690990 type=Default cost=850
+    "Fossil" id=-2138805216 type=Default cost=800
+    "Orrery" id=-240620934 type=Default cost=3500
+    "Tombola" id=-1277276968 type=Default cost=500
+    "Boom Box" id=-1705101464 type=Default cost=850
+    "Speaker Stack" id=-1132656852 type=Default cost=1000
+    "Pool Toy" id=-629975294 type=Default cost=500
+    "Origami" id=-706119788 type=Default cost=1200
+    "Mono-Circus" id=-1462057594 type=Default cost=1500
+    "Giggle Pump" id=-1028263882 type=Default cost=600
+    "Bottled Ship" id=-1785252728 type=Default cost=700
+    "Ski Rack" id=-321895726 type=Default cost=600
+    "Moose Head" id=-523146242 type=Default cost=700
+    "Singing Fish" id=-1548352542 type=Default cost=700
+    "Bulging Sack" id=-1609596226 type=Default cost=500
+    "Snowperson" id=-668332858 type=Default cost=800
+    "Rug" id=-1834226802 type=Default cost=300
+    "Convention-al Rug" id=-1563400056 type=Default cost=300
+    "Faux Rug" id=-1552691324 type=Default cost=300
+    "Ace Rug" id=-1322985218 type=Default cost=300
+    "Cat Rug" id=-662273002 type=Default cost=300
+    "Duck Rug" id=-1688858824 type=Default cost=300
+    "Leopard Rug" id=-1477795906 type=Default cost=300
+    "Retro Rug" id=-1403032916 type=Default cost=300
+    "Pitch Rug" id=-1106775912 type=Default cost=350
+    "Space Rug" id=-336246548 type=Default cost=350
+    "Lion's Head" id=-1204800278 type=Default cost=700
+    "Maestropod" id=-2085531510 type=Default cost=700
+    "Silver Fox" id=-1093317734 type=Default cost=950
+    "Pine Cone" id=-786405244 type=Default cost=850
+    "Bust" id=-402051386 type=Default cost=850
+    "Armless Statue" id=-541572848 type=Default cost=2000
+    "Hypercube" id=-1422410538 type=Default cost=1200
+    "Puzzling Cubes" id=-1177591130 type=Default cost=1500
+    "Blob Fish" id=-1612095074 type=Default cost=1200
+    "Rocket Pig" id=-2010685632 type=Default cost=1500
+    "Swinging Balls" id=-353771692 type=Default cost=2000
+    "Cat Person" id=-1706906640 type=Default cost=5000
+    "Ex-Lizard" id=-1425306598 type=Default cost=8000
+    "Bone Monster" id=-1957949278 type=Default cost=10000
+    "Indoor Fountain" id=-338096398 type=Default cost=10000
+    "Large Fountain" id=-88206758 type=Default cost=12000
+    "Mount Facemore" id=-1617215688 type=Default cost=10000
+    "Love Statue" id=-908784184 type=Default cost=8000
+    "Golden Gubbins" id=-148496142 type=Default cost=10000
+    "Thumbs-Up Duck" id=-1889020754 type=Default cost=6000
+    "The Statue" id=-1985009808 type=Default cost=10000
+    "Jasmine Statue" id=-410629088 type=Default cost=11000
+    "Dolphountain" id=-1873974772 type=Default cost=11000
+    "Brain Jar" id=-2000484856 type=Default cost=1000
+    "Lunar Lanterns" id=-277687378 type=Default cost=350
+    "Gong" id=-1017039990 type=Default cost=800
+    "Ratty" id=-1276281024 type=Default cost=2000
+    "The Ox" id=-882134320 type=Default cost=2500
+    "Dragon Head" id=-453436228 type=Default cost=1000
+    "Dragon Piece" id=-1139330234 type=Default cost=1000
+    "Dragon Corner" id=-1707788358 type=Default cost=1000
+    "Dragon Legs" id=-1568360536 type=Default cost=1000
+    "Dragon Tail" id=-1586950282 type=Default cost=1000
+    "Mount Facemore" id=-1617215688 type=Default cost=10000
+    "Cat Person" id=-1706906640 type=Default cost=5000
+    "Golden Statuette" id=-406865256 type=Default cost=2500
+    "Giant Glass" id=-1453133618 type=Default cost=2500
+    "Shark Art" id=-1720814914 type=Default cost=5000
+    "Jewel" id=-1544866948 type=Default cost=20000
+    "Dragon Ornament" id=-1696180486 type=Default cost=10000
+    "Horatio Statue" id=-978717692 type=Default cost=10000
+    "Hypno-Pole" id=-1673046060 type=Default cost=200
+    "Charity Dog" id=-1714505680 type=Default cost=300
+    "Coin Drop" id=-855071090 type=Default cost=250
+    "Browbeater" id=-1505305826 type=Default cost=2500
+    "Ectovat" id=-633947280 type=Default cost=4000
+    "Hologram" id=-944563638 type=Default cost=1000
+    "X-ray Board" id=-254410340 type=Default cost=50
+    "Anatomy Poster" id=-1548711414 type=Default cost=100
+    "Brain Anatomy Poster" id=-2137244400 type=Default cost=100
+    "Cubism Anatomy Poster" id=-755980630 type=Default cost=100
+    "Eye Test Poster" id=-1898350012 type=Default cost=50
+    "Rorschach Poster" id=-1582872628 type=Default cost=50
+    "Food Pyramid Poster" id=-1983245042 type=Default cost=50
+    "Bureaucats Poster" id=-1712302784 type=Default cost=100
+    "Lightheaded Poster" id=-592260630 type=Default cost=50
+    "Clown Poster" id=-2849188 type=Default cost=50
+    "Cubism Poster" id=-1435786010 type=Default cost=50
+    "8-bitten Poster" id=-1891988664 type=Default cost=50
+    "Animal Magnetism Poster" id=-1494789284 type=Default cost=50
+    "Mock Star Poster" id=-714829912 type=Default cost=50
+    "Grey Anatomy Poster" id=-1356047146 type=Default cost=50
+    "Pandemic Poster" id=-1765181606 type=Default cost=50
+    "Shock Horror Poster" id=-1020266942 type=Default cost=50
+    "Turtle Head Poster" id=-359711196 type=Default cost=50
+    "Premature Mummification Poster" id=-1526626272 type=Default cost=50
+    "Barking Mad Poster" id=-988240202 type=Default cost=50
+    "Metropolism Poster" id=-1187183856 type=Default cost=50
+    "Monster Mishmash Poster" id=-713186912 type=Default cost=50
+    "Blank Look Poster" id=-1212880488 type=Default cost=50
+    "Wanderust Poster" id=-909474046 type=Default cost=50
+    "Screwball Poster" id=-1799032116 type=Default cost=50
+    "Woodworms Poster" id=-357341118 type=Default cost=50
+    "Windsock Poster" id=-349276114 type=Default cost=50
+    "Glitchy Patch Poster" id=-897454756 type=Default cost=50
+    "Stunt Trouble Poster" id=-847721946 type=Default cost=50
+    "Soiled Self Poster" id=-1693443566 type=Default cost=50
+    "Private Parts Poster" id=-786983082 type=Default cost=50
+    "Flat-Packed Poster" id=-26879202 type=Default cost=50
+    "Lack of Humanity Poster" id=-1308062864 type=Default cost=50
+    "Frogborne Poster" id=-439329238 type=Default cost=50
+    "Action Poster" id=-26416700 type=Default cost=100
+    "Rom-Com Poster" id=-144860086 type=Default cost=100
+    "Zombie Poster" id=-1322942950 type=Default cost=100
+    "Cheesewater Canvas" id=-1343888914 type=Default cost=100
+    "Gasplank Canvas" id=-464547772 type=Default cost=100
+    "Fitzpocket Canvas" id=-2096792560 type=Default cost=100
+    "Dog Canvas" id=-949168616 type=Default cost=100
+    "Seasonal Paintings" id=-458584768 type=Default cost=250
+    "Picture" id=-877419522 type=Default cost=50
+    "Mountains Painting" id=-948477404 type=Default cost=50
+    "Dog Art" id=-992911498 type=Default cost=150
+    "Pointy Painting" id=-1432788778 type=Default cost=100
+    "Beach Painting" id=-619758670 type=Default cost=50
+    "Dog Painting" id=-1379416672 type=Default cost=50
+    "Dog Portrait" id=-637144220 type=Default cost=250
+    "Ghost Mirror" id=-17919248 type=Default cost=350
+    "Certificate" id=-861620586 type=Default cost=50
+    "Bronze Star Award" id=-1377691632 type=Default cost=100
+    "Silver Star Award" id=-870081426 type=Default cost=200
+    "Gold Star Award" id=-898269864 type=Default cost=300
+    "Jasmine Odyssey Photo" id=-1539860532 type=Default cost=100
+    "Gold Record" id=-2044939864 type=Default cost=300
+    "Notice Board" id=-980498774 type=Default cost=50
+    "Drawings" id=-1731192622 type=Default cost=50
+    "Framed Sportswear" id=-1826621572 type=Default cost=250
+    "Hothouse Canvas" id=-1950911746 type=Default cost=250
+    "Valley Canvas" id=-649304824 type=Default cost=250
+    "Telephone" id=-2057317644 type=Default cost=200
+    "Clock" id=-177185094 type=Default cost=100
+    "Cuckoo Clock" id=-1603443176 type=Default cost=600
+    "Grandfather Clock" id=-544717260 type=Default cost=800
+    "Flying Ducks" id=-1479154356 type=Default cost=150
+    "Fairy Lights" id=-888556872 type=Default cost=50
+    "Clapperboard" id=-1036576758 type=Default cost=500
+    "Neon One" id=-1639183428 type=Default cost=350
+    "Neon Two" id=-587113760 type=Default cost=350
+    "Wall Dressing" id=-2702932 type=Default cost=50
+    "Chair" id=-644327044 type=Default cost=25
+    "Brain Chair" id=-800850808 type=Default cost=2500
+    "Massage Chair" id=-54079788 type=Default cost=800
+    "Cube of Sitting" id=-1886336008 type=Default cost=180
+    "Wicker Chair" id=-2055903510 type=Default cost=150
+    "Folding Chair" id=-854788106 type=Default cost=100
+    "Throne" id=-1786395984 type=Default cost=800
+    "Peacock Chair" id=-646859800 type=Default cost=700
+    "Office Chair - CAN WE REMOVE THIS AS AN ITEM" id=-1132625298 type=Default cost=50
+    "Desk - CAN WE DELETE ITEM & PREFAB?" id=-1496069284 type=Default cost=250
+    "Lantern" id=-121716274 type=Default cost=150
+    "Holly Wreath" id=-1160610708 type=Default cost=150
+    "Fir Tree" id=-1357993116 type=Default cost=1500
+    "Bridge Fragment" id=-1782387676 type=Default cost=250
+    "Pylon" id=-862659422 type=Default cost=450
+    "Water Tower" id=-668994040 type=Default cost=200
+    "Small Building" id=-234988434 type=Default cost=300
+    "Medium Building" id=-1036381716 type=Default cost=400
+    "Large Building" id=-790742282 type=Default cost=500
+    "Destroyed Building" id=-1173965432 type=Default cost=250
+    "Burning Building" id=-1991517776 type=Default cost=500
+    "Test Tray Tidy" id=-598023750 type=Default cost=999
+    "Wee" id=-1546866134 type=Special cost=0
+    "Poo" id=-627488706 type=Special cost=0
+    "Vomit" id=-743092082 type=Special cost=0
+    "Litter" id=-1799810084 type=Special cost=0
+    "Litter" id=-1486644474 type=Special cost=0
+    "Litter" id=-1366780624 type=Special cost=0
+    "Test Tray Tidy" id=-1959835292 type=Default cost=999
+    "Pinball Machine" id=-567975184 type=Default cost=1000
+    "Test-your-Strength" id=-23970678 type=Default cost=1000
+    "Vanity Chamber" id=-1046838218 type=Default cost=1000
+    "Trampoline" id=-631889308 type=Default cost=250
+    "Gum Dispenser" id=-1287465012 type=Default cost=100
+    "Meaty Snack Machine" id=-1367320714 type=Default cost=500
+    "Carnival Kiosk" id=-137919036 type=Default cost=1300
+    "Jukebox" id=-1295279292 type=Default cost=600
+    "Retro Chair" id=-1175834032 type=Default cost=250
+    "Lung Capacitator" id=-1804326788 type=Default cost=400
+    "Vaulting Box" id=-725681098 type=Default cost=250
+    "Dipping Duck" id=-753842530 type=Default cost=800
+    "Thrill Ride" id=-308277624 type=Default cost=1000
+    "Velocipede" id=-1250776348 type=Default cost=1500
+    "Gramophone" id=-1853913210 type=Default cost=600
+    "Robo-Kit" id=-592672530 type=Default cost=25000
+    "Charging Point" id=-608980344 type=Default cost=4000
+    "Hypno-Pole" id=-1673046060 type=Default cost=200
+    "Elephant Bin" id=-299514438 type=Default cost=120
+    "Entertaining Cabinet" id=-1135711726 type=Default cost=650
+    "Flying Ducks" id=-1479154356 type=Default cost=150
+    "Gramophone" id=-1853913210 type=Default cost=600
+    "Peacock Chair" id=-646859800 type=Default cost=700
+    "Weighing Machine" id=-1276396516 type=Default cost=400
+    "Slithery Hamper" id=-272542166 type=Default cost=400
+    "Reel-to-Reel" id=-1382420792 type=Default cost=300
+    "Water Closet" id=-1861695990 type=Default cost=2000
+    "Triangle Table" id=-31723098 type=Default cost=300
+    "Retro TV" id=-1389949324 type=Default cost=300
+    "Space Cowboy" id=-271458762 type=Default cost=1000
+    "Pin Art" id=-2017904554 type=Default cost=850
+    "Dimension Door" id=-1793213646 type=Default cost=1000
+    "Wall Plant" id=-670906448 type=Default cost=250
+    "Flower Bed" id=-1459129068 type=Default cost=1500
+    "Vine Yard" id=-387118506 type=Default cost=2000
+    "Cryptohedron" id=-1406317030 type=Default cost=5000
+    "Parrot" id=-383798610 type=Default cost=800
+    "Fabrication Goggles" id=-284228948 type=Default cost=4500
+    "Wind Chimes" id=-2000708778 type=Default cost=250
+    "Dyed Bean Bag" id=-593722282 type=Default cost=400
+    "Long Horn" id=-1130570588 type=Default cost=500
+    "Doormat" id=-1429868190 type=Default cost=200
+    "Dream Catcher" id=-463112208 type=Default cost=300
+    "Candlestick" id=-831620120 type=Default cost=100
+    "Bongos" id=-686256390 type=Default cost=700
+    "Butter Churner" id=-1138476612 type=Default cost=550
+    "Bug Jar" id=-1107233208 type=Default cost=400
+    "Console" id=-479355676 type=Default cost=1000
+    "Door" id=-1566658114 type=Door cost=100
+    "Door" id=-1755216062 type=Door cost=100
+    "Rub-0-Dub Tub" id=-43534490 type=Machine cost=20000
+    "Door" id=-614012158 type=Door cost=100
+    "Meltn' Mould" id=-1971920466 type=Machine cost=20000
+    "Burger Bag" id=-1621474210 type=Default cost=400
+    "Burger Rug" id=-2013023940 type=Default cost=300
+    "Hotdog Rug" id=-1990386248 type=Default cost=300
+    "Hotdog Kiosk" id=-611347124 type=Default cost=2500
+    "Apple Chair" id=-1663031460 type=Default cost=650
+    "Banana Phone" id=-345886498 type=Default cost=500
+    "Tomato Clock" id=-301058142 type=Default cost=200
+    "Sonic Statue" id=-98021132 type=Default cost=1000
+    "Sonic Tree" id=-2081548152 type=Default cost=800
+    "Sonic Poster" id=-1002022244 type=Default cost=50
+    "Sonic Ring" id=-747781456 type=Default cost=800
+    "Sonic Rug" id=-1248101424 type=Default cost=300
+    "Sonic Flower" id=-1708335076 type=Default cost=1000
+    "Sonic Totem" id=-126368720 type=Default cost=900
+    "Time Portal" id=-1516546606 type=Default cost=10000
+    "Door" id=-500941704 type=Door cost=100
+    "Yesterizer" id=-773805074 type=Machine cost=30000
+    "Replication Station" id=-937764010 type=Default cost=2000
+    "Rock Armchair" id=-35708640 type=Default cost=350
+    "Wormhole Bin" id=-1817113276 type=Default cost=700
+    "Wax Banquet Table" id=-74552190 type=Default cost=2000
+    "Bone Bench" id=-1302968648 type=Default cost=300
+    "Nonlinear Wall Clock" id=-1599628088 type=Default cost=400
+    "Energy Beam" id=-83388590 type=Default cost=1500
+    "Sliced Bread" id=-1955397380 type=Default cost=350
+    "Rock Sofa" id=-284118316 type=Default cost=600
+    "Artificial Intelligence Hologram" id=-883096948 type=Default cost=50
+    "Woolly Man-Mouth Slab" id=-1496797612 type=Default cost=50
+    "Reptile Dysfunction Painting" id=-1102803226 type=Default cost=50
+    "Rock Armchair" id=-35708640 type=Default cost=350
+    "Shrubbery" id=-222749054 type=Default cost=400
+    "Cave Painting" id=-893070458 type=Default cost=100
+    "Cave Eye Chart" id=-126095502 type=Default cost=50
+    "Round Thing" id=-870353354 type=Default cost=600
+    "Old Time Machine" id=-1361635088 type=Default cost=1000
+    "Old Telephone Box" id=-650707764 type=Default cost=3000
+    "Map of Time" id=-632425996 type=Default cost=400
+    "Wreckage" id=-1596487810 type=Special cost=50
+    "Primordial Soup" id=-106756874 type=Default cost=2500
+    "Compliant Colin" id=-1198258700 type=Ambulance cost=20000
+    "Feather Balloon" id=-589904250 type=Ambulance cost=40000
+    "Relicopter" id=-1413503448 type=Ambulance cost=30000
+    "Airloovator" id=-964104060 type=Ambulance cost=25000
+    "Pantomobile" id=-679949468 type=Ambulance cost=30000
+    "Big Healer" id=-1829683368 type=Ambulance cost=35000
+    "Door" id=-592879788 type=Door cost=100
+    "Honey Trap" id=-1817507546 type=Machine cost=14000
+    "Door" id=-894422834 type=Door cost=100
+    "Flake Cannon" id=-1623055332 type=Machine cost=17500
+    "Door" id=-1498844236 type=Door cost=100
+    "Storm Drain" id=-1678673134 type=Machine cost=15000
+    "Duck Bin" id=-815210838 type=Default cost=350
+    "Golden Leg Cast" id=-979491982 type=Default cost=1000
+    "Honey Pot" id=-652849930 type=Default cost=350
+    "Gretchen Sign" id=-853522328 type=Default cost=600
+    "Cuddly Penguin" id=-1239560120 type=Default cost=350
+    "Hive Mind Poster" id=-878846312 type=Default cost=50
+    "Snow Problem Poster" id=-1135998012 type=Default cost=50
+    "Under The Weather Poster" id=-1216025150 type=Default cost=50
+    "Rainbow Arches" id=-136374452 type=Default cost=350
+    "Fuzzy Rug" id=-1195151602 type=Default cost=300
+    "Nose Bug" id=-603389348 type=Default cost=500
+    "Weather Or Not" id=-361746162 type=Default cost=650
+    "Ambulance Chair" id=-918029628 type=Default cost=250
+    "Ambulance Race Track" id=-184316986 type=Default cost=750
+    "Mini Snowman" id=-2019616062 type=Default cost=250
+    "Purple Plant" id=-683076730 type=Default cost=100
+    "Cheesy Gubbin Plant" id=-459085558 type=Default cost=100
+    "Spider Plant" id=-2042589210 type=Default cost=100
+    "Ivy" id=-1952554356 type=Default cost=100
+    "Knight's Armour" id=-1961233966 type=Default cost=5000
+    "Wizardry Cauldron" id=-439238706 type=Default cost=3000
+    "Eagle Statue" id=-2075673582 type=Default cost=800
+    "Puddle" id=-868220922 type=Special cost=0
+  hospital maps:
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+    anchor=(-64, -64) size=128x128 bought=True
+  rooms built: DIGEST balance=1000000 day=0 rooms=0 items=0 hospital-items=0 staff=0 patients=0 speed=1 paused=0 gamehours=20.58 outcomes=0 cured=0 died=0
+[TwoPointCoop] AUTOTEST PASS 5 dump-defs
+[TwoPointCoop] AUTOTEST STEP 6 (line 9): expect-ui parts timeout=30 critical=0
+[TwoPointCoop] PROBE TimelineManager.DayTick date=2/1/1 totalDays=1 balance=1000000
+[TwoPointCoop] PROBE TimelineManager.DayTick date=3/1/1 totalDays=2 balance=1000000
+[TwoPointCoop] AUTOTEST PASS 6 expect-ui parts timeout=30 critical=0 [4.8 s] :: window help settings key nokey closed
+[TwoPointCoop] AUTOTEST STEP 7 (line 10): expect balance >= 900000
+[TwoPointCoop] AUTOTEST PASS 7 expect balance >= 900000 :: balance=1000000 >= 900000
+[TwoPointCoop] AUTOTEST STEP 8 (line 11): expect rooms = 0
+[TwoPointCoop] AUTOTEST PASS 8 expect rooms = 0 :: rooms=0 = 0
+[TwoPointCoop] AUTOTEST STEP 9 (line 12): speed 1
+[TwoPointCoop] AUTOTEST PASS 9 speed 1 :: TimeScaleIndex=1 (requested 1, clamped by the game) timeScale=1
+[TwoPointCoop] AUTOTEST STEP 10 (line 15): build-room GPOffice auto 5 5
+[TwoPointCoop] PROBE BuildingLogic.ApplyRoomChanges edited=Room#8904(GP_s Office) newRoom=False floorPlan=[DESTROYED] balance=1000000
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-5800 earned=False regular=False room=Room#8904(GP_s Office) balanceBefore=1000000
+[TwoPointCoop] AUTOTEST PASS 10 build-room GPOffice auto 5 5 :: GPOffice at -10,-6 5x5, balance 1000000 -> 994200
+[TwoPointCoop] AUTOTEST STEP 11 (line 16): place-item Reception auto 0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-1000 earned=False regular=False room=Room#6969(Hospital) balanceBefore=994200
+[TwoPointCoop] AUTOTEST PASS 11 place-item Reception auto 0 :: Reception in corridor at -10,2 rot 0 (45 tries), balance 994200 -> 993200
+[TwoPointCoop] AUTOTEST STEP 12 (line 17): place-item Bench auto 0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=993200
+[TwoPointCoop] AUTOTEST PASS 12 place-item Bench auto 0 :: Bench in corridor at -11,-4 rot 0 (9 tries), balance 993200 -> 993100
+[TwoPointCoop] AUTOTEST STEP 13 (line 18): place-item Bench auto 0
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=993100
+[TwoPointCoop] AUTOTEST PASS 13 place-item Bench auto 0 :: Bench in corridor at -11,-3 rot 0 (1 tries), balance 993100 -> 993000
+[TwoPointCoop] AUTOTEST STEP 14 (line 19): expect rooms = 1
+[TwoPointCoop] AUTOTEST PASS 14 expect rooms = 1 :: rooms=1 = 1
+[TwoPointCoop] AUTOTEST STEP 15 (line 21): expect hospital-items = 142
+[TwoPointCoop] AUTOTEST FAIL 15 expect hospital-items = 142 :: hospital-items=3 = 142
+[TwoPointCoop] AUTOTEST STEP 16 (line 24): sell-item Bench
+[TwoPointCoop] PROBE BuildEvents.CursorDeleteObject target=RoomItem item=Bench pos=(-22.00, 0.00, -8.00)
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=993000
+[TwoPointCoop] AUTOTEST PASS 16 sell-item Bench :: Bench sold from Hospital, items 23 -> 22, balance 993000 -> 993100
+[TwoPointCoop] AUTOTEST STEP 17 (line 25): expect hospital-items = 141
+[TwoPointCoop] AUTOTEST FAIL 17 expect hospital-items = 141 :: hospital-items=2 = 141
+[TwoPointCoop] AUTOTEST STEP 18 (line 27): hire Doctor room=GPOffice
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Sally Rancid:
+  Rank: 2
+  Happiness: 83.8263
+  Experience: 236.5568
+  Qualifications: 2 pos=(-14.38, 0.00, -9.06) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=8986 name=Sally Rancid
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-4221 earned=False regular=True room=null balanceBefore=993100
+[TwoPointCoop] AUTOTEST PASS 18 hire Doctor room=GPOffice :: Doctor into GPOffice, staff 0 -> 1, balance 993100 -> 988879
+[TwoPointCoop] AUTOTEST STEP 19 (line 28): hire Assistant
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff applicant=Kirk Drumm:
+  Rank: 4
+  Happiness: 83.15655
+  Experience: 171.6645
+  Qualifications: 4 pos=(-1.92, 0.00, 13.35) navDisabled=False
+[TwoPointCoop] PROBE CharacterManager.SpawnStaff.result staffId=8987 name=Kirk Drumm
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=-2949 earned=False regular=True room=null balanceBefore=988879
+[TwoPointCoop] AUTOTEST PASS 19 hire Assistant :: Assistant into Hospital, staff 1 -> 2, balance 988879 -> 985930
+[TwoPointCoop] AUTOTEST STEP 20 (line 29): expect staff = 2
+[TwoPointCoop] AUTOTEST PASS 20 expect staff = 2 :: staff=2 = 2
+[TwoPointCoop] AUTOTEST STEP 21 (line 34): speed 2
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 1 -> 2 index=2 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 21 speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[TwoPointCoop] AUTOTEST STEP 22 (line 35): open-hospital
+[TwoPointCoop] AUTOTEST PASS 22 open-hospital :: OnHospitalOpened raised
+[TwoPointCoop] PROBE CharacterManager.CreatePatient illness=Bed Face pos=(8.40, -3.49, 90.62) ambulanceId=-1 emergency=''
+[TwoPointCoop] PROBE CharacterManager.CreatePatient.result patientId=8988 name=Gary Mop
+[TwoPointCoop] AUTOTEST STEP 23 (line 36): wait-until patients >= 1 timeout=240 critical=0
+[TwoPointCoop] AUTOTEST PASS 23 wait-until patients >= 1 timeout=240 critical=0 :: patients=1
+[TwoPointCoop] AUTOTEST STEP 24 (line 39): speed 2
+[TwoPointCoop] AUTOTEST PASS 24 speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[TwoPointCoop] AUTOTEST STEP 25 (line 40): wait-days 3 timeout=900
+[TwoPointCoop] PROBE TimelineManager.DayTick date=4/1/1 totalDays=3 balance=985930
+[TwoPointCoop] PROBE TimelineManager.DayTick date=5/1/1 totalDays=4 balance=985930
+[TwoPointCoop] PROBE TimelineManager.DayTick date=6/1/1 totalDays=5 balance=985930
+[TwoPointCoop] AUTOTEST PASS 25 wait-days 3 timeout=900 [6.0 s] :: game hours 56 -> 128 (day 5, 6.0 real s)
+[TwoPointCoop] AUTOTEST STEP 26 (line 41): expect day >= 3
+[TwoPointCoop] AUTOTEST PASS 26 expect day >= 3 :: day=5 >= 3
+[TwoPointCoop] AUTOTEST STEP 27 (line 42): expect gamehours >= 72
+[TwoPointCoop] AUTOTEST PASS 27 expect gamehours >= 72 :: gamehours=128.08 >= 72
+[TwoPointCoop] AUTOTEST STEP 28 (line 43): digest
+[TwoPointCoop] AUTOTEST DIGEST balance=985930 day=5 rooms=1 items=4 hospital-items=2 staff=2 patients=1 speed=2 paused=0 gamehours=128.08 outcomes=0 cured=0 died=0
+[TwoPointCoop] AUTOTEST PASS 28 digest
+[TwoPointCoop] AUTOTEST STEP 29 (line 46): fire-staff Assistant
+[TwoPointCoop] PROBE Staff.Fire staffId=8987 name=Kirk Drumm
+[TwoPointCoop] AUTOTEST PASS 29 fire-staff Assistant :: Assistant fired, staff 2 -> 2 (leaves after walking out)
+[TwoPointCoop] AUTOTEST STEP 30 (line 48): wait-until staff <= 1 timeout=120
+[TwoPointCoop] AUTOTEST PASS 30 wait-until staff <= 1 timeout=120 :: staff=1
+[TwoPointCoop] AUTOTEST STEP 31 (line 49): quicksave
+[TwoPointCoop] PROBE App.QuickSaveInstantly balance=985930
+[TwoPointCoop] AUTOTEST PASS 31 quicksave :: QuickSaveInstantly returned
+[TwoPointCoop] AUTOTEST STEP 32 (line 50): pause on
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 2 -> 0 index=2 pausedByUser=True pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 32 pause on :: IsPausedByUser=True
+[TwoPointCoop] AUTOTEST STEP 33 (line 51): expect paused = 1
+[TwoPointCoop] AUTOTEST PASS 33 expect paused = 1 :: paused=1 = 1
+[TwoPointCoop] AUTOTEST STEP 34 (line 52): pause off
+[TwoPointCoop] PROBE GameTime.UpdateTimeScale timeScale 0 -> 2 index=2 pausedByUser=False pausedByMenu=False superPaused=False
+[TwoPointCoop] AUTOTEST PASS 34 pause off :: IsPausedByUser=False
+[TwoPointCoop] AUTOTEST STEP 35 (line 53): digest
+[TwoPointCoop] AUTOTEST DIGEST balance=985930 day=5 rooms=1 items=4 hospital-items=2 staff=1 patients=1 speed=2 paused=0 gamehours=130.5 outcomes=0 cured=0 died=0
+[TwoPointCoop] AUTOTEST PASS 35 digest
+[TwoPointCoop] AUTOTEST STEP 36 (line 54): expect balance > 0
+[TwoPointCoop] AUTOTEST PASS 36 expect balance > 0 :: balance=985930 > 0
+[TwoPointCoop] AUTOTEST STEP 37 (line 55): log smoke-solo finished
+[TwoPointCoop] AUTOTEST LOG smoke-solo finished
+[TwoPointCoop] AUTOTEST PASS 37 log smoke-solo finished
+[TwoPointCoop] AUTOTEST STEP 38 (line 56): quit
+[TwoPointCoop] AUTOTEST PASS 38 quit :: quitting the game
+[TwoPointCoop] AUTOTEST TIMING load=1.4 first-step=4.4 level=40.3 session=- join=- end=55.9 steps=51.5
+[TwoPointCoop] AUTOTEST TIMING slowest 38.5 s: 2 new-sandbox balance=1000000 timeout=300 | 6.0 s: 25 wait-days 3 timeout=900 | 4.8 s: 6 expect-ui parts timeout=30 critical=0
+[TwoPointCoop] AUTOTEST AUTOTEST DONE pass=36 fail=2 skip=0
+[TwoPointCoop] [coop] left the session for a deliberate quit (no reconnect)
+Application shutting down
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8752(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8666(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8638(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8609(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8588(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8536(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8506(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8453(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8422(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8391(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8367(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=0 earned=False regular=False room=Room#8303(Hospital) balanceBefore=985930
+[TwoPointCoop] PROBE FinanceManager.ModifyBalance amount=1100 earned=False regular=False room=Room#6969(Hospital) balanceBefore=985930
+12/31/2026 12:29:59 LogEOSRTC(Info): LibRTCCore: Shutting down LibRTC...
+[Manager] Destroying when exit.
+[TwoPointCoop] coop.cfg saved: name=A ip=127.0.0.1 port=7787
+Memory Statistics:
+[ALLOC_TEMP_TLS] TLS Allocator
+  StackAllocators : 
+    [ALLOC_TEMP_MAIN]
+      Peak usage frame count: [0-1.0 KB]: 2964 frames, [1.0 KB-2.0 KB]: 3 frames, [2.0 KB-4.0 KB]: 8 frames, [8.0 KB-16.0 KB]: 1 frames, [16.0 KB-32.0 KB]: 14 frames, [32.0 KB-64.0 KB]: 42 frames, [64.0 KB-128.0 KB]: 1498 frames, [128.0 KB-256.0 KB]: 142 frames, [256.0 KB-0.5 MB]: 4 frames, [0.5 MB-1.0 MB]: 9 frames, [1.0 MB-2.0 MB]: 1 frames, [4.0 MB-8.0 MB]: 8 frames
+      Initial Block Size 4.0 MB
+      Current Block Size 7.9 MB
+      Peak Allocated Bytes 7.9 MB
+      Overflow Count 82
+    [ALLOC_TEMP_Loading.AsyncRead]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 240 B
+      Overflow Count 0
+    [ALLOC_TEMP_Loading.PreloadManager]
+      Initial Block Size 256.0 KB
+      Current Block Size 0.5 MB
+      Peak Allocated Bytes 490.0 KB
+      Overflow Count 155689
+    [ALLOC_TEMP_Background Job.Worker 8]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 6]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 104.2 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 0]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 38.9 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 10]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 9]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 5]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 39.4 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 14]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 6]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 4]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 38.9 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 3]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 104.2 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 12]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_EnlightenWorker] x 6
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 15]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 1]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 2]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 7]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_UnityGfxDeviceWorker]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 23.9 KB
+      Overflow Count 0
+    [ALLOC_TEMP_NavMesh Builder.Worker 0]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 5]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 204 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 9]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 29.4 KB
+      Overflow Count 0
+    [ALLOC_TEMP_AssetGarbageCollectorHelper] x 11
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 0 B
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 13]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 8]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 43.1 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 7]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 42.9 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 1]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 27.9 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 2]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 29.4 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 3]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 11]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.5 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Job.Worker 10]
+      Initial Block Size 256.0 KB
+      Current Block Size 256.0 KB
+      Peak Allocated Bytes 104.2 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 0]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 1.4 KB
+      Overflow Count 0
+    [ALLOC_TEMP_CloudJob.Worker 0]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 3.3 KB
+      Overflow Count 0
+    [ALLOC_TEMP_Background Job.Worker 4]
+      Initial Block Size 32.0 KB
+      Current Block Size 32.0 KB
+      Peak Allocated Bytes 65 B
+      Overflow Count 0
+    [ALLOC_TEMP_BatchDeleteObjects]
+      Initial Block Size 64.0 KB
+      Current Block Size 64.0 KB
+      Peak Allocated Bytes 54 B
+      Overflow Count 0
+[ALLOC_DEFAULT] Dual Thread Allocator
+  Peak main deferred allocation count 27046
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 186932
+        32B: 75 Subsections = 38400 buckets. Failed count: 554654
+        48B: 20 Subsections = 6826 buckets. Failed count: 2090764
+        64B: 40 Subsections = 10240 buckets. Failed count: 1972464
+        80B: 26 Subsections = 5324 buckets. Failed count: 117558
+        96B: 3 Subsections = 512 buckets. Failed count: 140361
+        112B: 2 Subsections = 292 buckets. Failed count: 230108
+        128B: 3 Subsections = 384 buckets. Failed count: 168405
+    [ALLOC_DEFAULT_MAIN]
+      Peak usage frame count: [16.0 MB-32.0 MB]: 2908 frames, [32.0 MB-64.0 MB]: 52 frames, [256.0 MB-0.50 GB]: 1734 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 25
+      Peak Allocated memory 388.7 MB
+      Peak Large allocation bytes 50.2 MB
+    [ALLOC_DEFAULT_THREAD]
+      Peak usage frame count: [4.0 MB-8.0 MB]: 1693 frames, [8.0 MB-16.0 MB]: 53 frames, [16.0 MB-32.0 MB]: 35 frames, [32.0 MB-64.0 MB]: 1172 frames, [64.0 MB-128.0 MB]: 1741 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 8
+      Peak Allocated memory 99.3 MB
+      Peak Large allocation bytes 36.0 MB
+[ALLOC_TEMP_JOB_1_FRAME]
+  Initial Block Size 2.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_2_FRAMES]
+  Initial Block Size 2.0 MB
+  Used Block Count 1
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_4_FRAMES (JobTemp)]
+  Initial Block Size 2.0 MB
+  Used Block Count 7
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_TEMP_JOB_ASYNC (Background)]
+  Initial Block Size 1.0 MB
+  Used Block Count 28
+  Overflow Count (too large) 0
+  Overflow Count (full) 0
+[ALLOC_GFX] Dual Thread Allocator
+  Peak main deferred allocation count 4
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 186932
+        32B: 75 Subsections = 38400 buckets. Failed count: 554654
+        48B: 20 Subsections = 6826 buckets. Failed count: 2090764
+        64B: 40 Subsections = 10240 buckets. Failed count: 1972464
+        80B: 26 Subsections = 5324 buckets. Failed count: 117558
+        96B: 3 Subsections = 512 buckets. Failed count: 140361
+        112B: 2 Subsections = 292 buckets. Failed count: 230108
+        128B: 3 Subsections = 384 buckets. Failed count: 168405
+    [ALLOC_GFX_MAIN]
+      Peak usage frame count: [4.0 MB-8.0 MB]: 2988 frames, [8.0 MB-16.0 MB]: 2 frames, [16.0 MB-32.0 MB]: 9 frames, [32.0 MB-64.0 MB]: 55 frames, [64.0 MB-128.0 MB]: 1640 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 6
+      Peak Allocated memory 78.6 MB
+      Peak Large allocation bytes 0 B
+    [ALLOC_GFX_THREAD]
+      Peak usage frame count: [128.0 KB-256.0 KB]: 2364 frames, [4.0 MB-8.0 MB]: 1 frames, [16.0 MB-32.0 MB]: 1 frames, [32.0 MB-64.0 MB]: 3 frames, [64.0 MB-128.0 MB]: 6 frames, [128.0 MB-256.0 MB]: 2297 frames, [256.0 MB-0.50 GB]: 22 frames
+      Requested Block Size 16.0 MB
+      Peak Block count 18
+      Peak Allocated memory 275.2 MB
+      Peak Large allocation bytes 0 B
+[ALLOC_CACHEOBJECTS] Dual Thread Allocator
+  Peak main deferred allocation count 176019
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 186932
+        32B: 75 Subsections = 38400 buckets. Failed count: 554654
+        48B: 20 Subsections = 6826 buckets. Failed count: 2090764
+        64B: 40 Subsections = 10240 buckets. Failed count: 1972464
+        80B: 26 Subsections = 5324 buckets. Failed count: 117558
+        96B: 3 Subsections = 512 buckets. Failed count: 140361
+        112B: 2 Subsections = 292 buckets. Failed count: 230108
+        128B: 3 Subsections = 384 buckets. Failed count: 168405
+    [ALLOC_CACHEOBJECTS_MAIN]
+      Peak usage frame count: [0.50 GB-1.00 GB]: 4694 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 162
+      Peak Allocated memory 0.88 GB
+      Peak Large allocation bytes 370.6 MB
+    [ALLOC_CACHEOBJECTS_THREAD]
+      Peak usage frame count: [64.0 KB-128.0 KB]: 2 frames, [128.0 KB-256.0 KB]: 1 frames, [256.0 KB-0.5 MB]: 2 frames, [0.5 MB-1.0 MB]: 2290 frames, [1.0 MB-2.0 MB]: 3 frames, [4.0 MB-8.0 MB]: 2 frames, [8.0 MB-16.0 MB]: 56 frames, [16.0 MB-32.0 MB]: 2 frames, [32.0 MB-64.0 MB]: 19 frames, [64.0 MB-128.0 MB]: 6 frames, [128.0 MB-256.0 MB]: 7 frames, [256.0 MB-0.50 GB]: 2304 frames
+      Requested Block Size 4.0 MB
+      Peak Block count 101
+      Peak Allocated memory 397.0 MB
+      Peak Large allocation bytes 25.3 MB
+[ALLOC_TYPETREE] Dual Thread Allocator
+  Peak main deferred allocation count 0
+    [ALLOC_BUCKET]
+      Large Block size 4.0 MB
+      Used Block count 1
+      Peak Allocated bytes 4.0 MB
+      Failed Allocations. Bucket layout:
+        16B: 87 Subsections = 89088 buckets. Failed count: 186932
+        32B: 75 Subsections = 38400 buckets. Failed count: 554654
+        48B: 20 Subsections = 6826 buckets. Failed count: 2090764
+        64B: 40 Subsections = 10240 buckets. Failed count: 1972464
+        80B: 26 Subsections = 5324 buckets. Failed count: 117558
+        96B: 3 Subsections = 512 buckets. Failed count: 140361
+        112B: 2 Subsections = 292 buckets. Failed count: 230108
+        128B: 3 Subsections = 384 buckets. Failed count: 168405
+    [ALLOC_TYPETREE_MAIN]
+      Peak usage frame count: [4.0 KB-8.0 KB]: 2960 frames, [8.0 KB-16.0 KB]: 33 frames, [16.0 KB-32.0 KB]: 9 frames, [32.0 KB-64.0 KB]: 1692 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 33.6 KB
+      Peak Large allocation bytes 0 B
+    [ALLOC_TYPETREE_THREAD]
+      Peak usage frame count: [4.0 KB-8.0 KB]: 2449 frames, [8.0 KB-16.0 KB]: 1 frames, [16.0 KB-32.0 KB]: 427 frames, [64.0 KB-128.0 KB]: 1 frames, [256.0 KB-0.5 MB]: 1816 frames
+      Requested Block Size 2.0 MB
+      Peak Block count 1
+      Peak Allocated memory 365.0 KB
+      Peak Large allocation bytes 0 B

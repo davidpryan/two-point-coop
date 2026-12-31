@@ -1,0 +1,1 @@
+run265c-coop-events-0.14.68: probe 3c324bc (0.14.68), results dir 20261231-123610-AB. FAIL 51 racoon-raid no bins left (1 raccoon out); FAIL 126 client patient-order queue no suitable patient (9 of 10 leaving) after 150 s. 0 resyncs.

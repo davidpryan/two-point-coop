@@ -1,0 +1,1688 @@
+START 12/31/2026 12:28:55
+[run-scenarios] order: smoke-solo -> coop-suite -> coop-systems -> coop-events -> coop-pairs -> coop-random -> coop-plots -> coop-races -> coop-gaps -> coop-dlc -> career-prep -> coop-career -> coop-soak -> coop-random-long -> coop-marathon
+[run-scenarios] ===== smoke-solo (A, up to 20 min) =====
+Starting A (solo, autotest=smoke-solo)...
+Memory before the run: 13419 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 13692 MB of it free.
+Waiting up to 20 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2912/5130 | system: 10307 MB RAM free, 8076 MB commit free
+A: [12:29:59.358] AUTOTEST DONE pass=36 fail=2 skip=0
+A: exited by itself (exit code 0)
+copy A pid 18872: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (solo): working set 2919 MB, commit 5142 MB
+  sum of peaks: working set 2919 MB, commit 5142 MB (5 GB)
+  system: lowest free RAM 10307 MB, lowest free commit 8073 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:29:59.358] AUTOTEST DONE pass=36 fail=2 skip=0
+scenario smoke-solo on A: 0 skipped
+[12:29:52.944] FAIL 15 expect hospital-items = 142 :: hospital-items=3 = 142
+[12:29:52.974] FAIL 17 expect hospital-items = 141 :: hospital-items=2 = 141
+
+Results in F:\tph-coop-test\results\20261231-122856-A
+RESULT: FAIL
+[run-scenarios] smoke-solo FAILED (exit 1)
+[run-scenarios] ===== coop-suite (A,B, up to 120 min) =====
+Starting A (host, autotest=coop-suite)...
+Starting B (client, autotest=coop-suite)...
+Memory before the run: 12107 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11862 MB of it free.
+Waiting up to 120 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2934/5186, B 2830/5016 | system: 7773 MB RAM free, 2995 MB commit free
+memory (working set MB / commit MB): A 2983/5277, B 3017/5201 | system: 7586 MB RAM free, 2766 MB commit free
+memory (working set MB / commit MB): A 3013/5294, B 3191/5407 | system: 7355 MB RAM free, 2549 MB commit free
+memory (working set MB / commit MB): A 3123/5367, B 3373/5596 | system: 7118 MB RAM free, 2345 MB commit free
+A: [12:34:24.974] AUTOTEST DONE pass=277 fail=1 skip=231 (231 skipped)
+B: [12:34:22.972] AUTOTEST DONE pass=369 fail=1 skip=137 (137 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 36628: already gone
+copy B pid 53600: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 3141 MB, commit 5384 MB
+  B (client): working set 3376 MB, commit 5613 MB
+  sum of peaks: working set 6517 MB, commit 10997 MB (10.7 GB)
+  system: lowest free RAM 7068 MB, lowest free commit 2283 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:34:24.974] AUTOTEST DONE pass=277 fail=1 skip=231 (231 skipped)
+scenario coop-suite on A: 231 skipped
+[12:30:51.598] SKIP 5 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:30:51.598] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:31:01.919] SKIP 28 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 :: checked on the client
+[12:31:01.926] SKIP 29 coop-features: [client] expect rooms >= 1 critical=0 :: role filter [client] does not match Host
+[12:31:01.926] SKIP 30 coop-features: [client] expect staff >= 4 critical=0 :: role filter [client] does not match Host
+[12:31:01.926] SKIP 31 coop-features: [client] room-setting GPOffice high critical=0 :: role filter [client] does not match Host
+[12:31:02.001] SKIP 33 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.010] SKIP 34 coop-features: [client] room-setting Ward extra critical=0 :: role filter [client] does not match Host
+[12:31:02.077] SKIP 36 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.084] SKIP 37 coop-features: [client] room-setting Ward diag critical=0 :: role filter [client] does not match Host
+[12:31:02.151] SKIP 39 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.159] SKIP 40 coop-features: [client] room-setting Ward diag critical=0 :: role filter [client] does not match Host
+[12:31:02.226] SKIP 42 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.234] SKIP 43 coop-features: [client] room-setting Ward treat critical=0 :: role filter [client] does not match Host
+[12:31:02.301] SKIP 45 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.309] SKIP 46 coop-features: [client] room-setting Ward treat critical=0 :: role filter [client] does not match Host
+[12:31:02.376] SKIP 48 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.385] SKIP 49 coop-features: [client] room-setting Pharmacy high critical=0 :: role filter [client] does not match Host
+[12:31:02.452] SKIP 51 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.459] SKIP 52 coop-features: [client] room-setting GPOffice high 0 critical=0 :: role filter [client] does not match Host
+[12:31:02.526] SKIP 54 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.534] SKIP 55 coop-features: [client] room-open GPOffice close critical=0 :: role filter [client] does not match Host
+[12:31:02.600] SKIP 57 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.609] SKIP 58 coop-features: [client] room-open GPOffice open critical=0 :: role filter [client] does not match Host
+[12:31:02.676] SKIP 60 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.684] SKIP 61 coop-features: [client] item-maint any repair critical=0 :: role filter [client] does not match Host
+[12:31:02.755] SKIP 63 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.764] SKIP 64 coop-features: [client] item-maint any cancelRepair critical=0 :: role filter [client] does not match Host
+[12:31:02.810] SKIP 66 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.824] SKIP 67 coop-features: [client] item-maint any upgrade critical=0 :: role filter [client] does not match Host
+[12:31:02.876] SKIP 69 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:02.884] SKIP 70 coop-features: [client] item-maint any cancelUpgrade critical=0 :: role filter [client] does not match Host
+[12:31:03.218] SKIP 72 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:03.226] SKIP 73 coop-features: [client] staff-jobs Doctor critical=0 :: role filter [client] does not match Host
+[12:31:03.284] SKIP 75 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:03.294] SKIP 76 coop-features: [client] staff-jobs Doctor critical=0 :: role filter [client] does not match Host
+[12:31:03.351] SKIP 78 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:03.359] SKIP 79 coop-features: [client] staff-jobs Nurse critical=0 :: role filter [client] does not match Host
+[12:31:03.426] SKIP 81 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:03.434] SKIP 82 coop-features: [client] work-life Doctor 0 0.8 critical=0 :: role filter [client] does not match Host
+[12:31:03.501] SKIP 84 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:03.509] SKIP 85 coop-features: [client] work-life Nurse 0 0.3 critical=0 :: role filter [client] does not match Host
+[12:31:03.576] SKIP 87 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:03.584] SKIP 88 coop-features: [client] reject-applicant Janitor critical=0 :: role filter [client] does not match Host
+[12:31:03.651] SKIP 90 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:03.685] SKIP 93 coop-features: [client] reject-applicant Doctor critical=0 :: role filter [client] does not match Host
+[12:31:04.010] SKIP 96 coop-features: expect-same-digest keys=applicants critical=0 timeout=40 :: checked on the client
+[12:31:04.019] SKIP 97 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:04.027] SKIP 98 coop-features: [client] staff-break Doctor critical=0 :: role filter [client] does not match Host
+[12:31:04.104] SKIP 100 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:04.111] SKIP 101 coop-features: [client] staff-break Doctor critical=0 :: role filter [client] does not match Host
+[12:31:04.167] SKIP 103 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:04.176] SKIP 104 coop-features: [client] staff-outfit Doctor critical=0 :: role filter [client] does not match Host
+[12:31:04.277] SKIP 106 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:04.284] SKIP 107 coop-features: [client] staff-outfit Nurse critical=0 :: role filter [client] does not match Host
+[12:31:04.385] SKIP 109 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:04.393] SKIP 110 coop-features: [client] rename staff Doctor Dr_Coop critical=0 :: role filter [client] does not match Host
+[12:31:04.460] SKIP 112 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:04.469] SKIP 113 coop-features: [client] rename room GPOffice Coop_Clinic critical=0 :: role filter [client] does not match Host
+[12:31:04.534] SKIP 115 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:04.542] SKIP 116 coop-features: [client] wait-until patients > 0 timeout=180 critical=0 :: role filter [client] does not match Host
+[12:31:04.544] SKIP 117 coop-features: [client] rename patient Pat_Coop critical=0 :: role filter [client] does not match Host
+[12:31:08.311] SKIP 119 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:08.320] SKIP 120 coop-features: [client] promote critical=0 :: role filter [client] does not match Host
+[12:31:08.361] SKIP 122 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:08.369] SKIP 123 coop-features: [client] train-staff critical=0 :: role filter [client] does not match Host
+[12:31:08.434] SKIP 125 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:08.442] SKIP 126 coop-features: [client] assign-staff Doctor Pharmacy critical=0 :: role filter [client] does not match Host
+[12:31:08.502] SKIP 128 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:08.511] SKIP 129 coop-features: [client] assign-staff Doctor GPOffice critical=0 :: role filter [client] does not match Host
+[12:31:08.578] SKIP 131 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:08.586] SKIP 132 coop-features: expect-same-digest keys=names,training critical=0 timeout=40 :: checked on the client
+[12:31:08.595] SKIP 133 coop-features: [client] research select critical=0 :: role filter [client] does not match Host
+[12:31:08.670] SKIP 135 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:08.679] SKIP 136 coop-features: [client] research shelve critical=0 :: role filter [client] does not match Host
+[12:31:09.011] SKIP 138 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:09.019] SKIP 139 coop-features: [client] research select critical=0 :: role filter [client] does not match Host
+[12:31:09.086] SKIP 141 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:09.094] SKIP 142 coop-features: [client] marketing start critical=0 :: role filter [client] does not match Host
+[12:31:09.178] SKIP 144 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:09.186] SKIP 145 coop-features: [client] marketing cancel critical=0 :: role filter [client] does not match Host
+[12:31:09.520] SKIP 147 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:09.527] SKIP 148 coop-features: expect-same-digest keys=marketing critical=0 timeout=40 :: checked on the client
+[12:31:09.537] SKIP 149 coop-features: [client] loan take critical=0 :: role filter [client] does not match Host
+[12:31:09.620] SKIP 151 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:09.628] SKIP 152 coop-features: [client] loan repay critical=0 :: role filter [client] does not match Host
+[12:31:09.695] SKIP 154 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:09.702] SKIP 155 coop-features: [client] policy StaffLeaveRooms critical=0 :: role filter [client] does not match Host
+[12:31:10.045] SKIP 157 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.053] SKIP 158 coop-features: [client] policy StaffLeaveRooms critical=0 :: role filter [client] does not match Host
+[12:31:10.119] SKIP 160 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.128] SKIP 161 coop-features: [client] policy QueueWarningLength 7 critical=0 :: role filter [client] does not match Host
+[12:31:10.195] SKIP 163 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.203] SKIP 164 coop-features: [client] policy DiagnosisCertainty 0.6 critical=0 :: role filter [client] does not match Host
+[12:31:10.270] SKIP 166 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.278] SKIP 167 coop-features: [client] policy AutoSendForTreatment critical=0 :: role filter [client] does not match Host
+[12:31:10.345] SKIP 169 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.353] SKIP 170 coop-features: expect-same-digest keys=policy critical=0 timeout=40 :: checked on the client
+[12:31:10.363] SKIP 171 coop-features: [client] cosmetic GPOffice floor critical=0 :: role filter [client] does not match Host
+[12:31:10.461] SKIP 173 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.471] SKIP 174 coop-features: [client] cosmetic GPOffice wall critical=0 :: role filter [client] does not match Host
+[12:31:10.544] SKIP 176 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.552] SKIP 177 coop-features: [client] accept-objective critical=0 :: role filter [client] does not match Host
+[12:31:10.603] SKIP 179 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.928] SKIP 190 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:31:10.936] SKIP 191 coop-features: [client] set-price first +10 critical=0 :: role filter [client] does not match Host
+[12:31:11.003] SKIP 193 coop-features: expect-same-digest keys=prices,balance critical=0 timeout=40 :: checked on the client
+[12:31:11.012] SKIP 194 coop-features: [client] set-salary Nurse +100 critical=0 :: role filter [client] does not match Host
+[12:31:11.079] SKIP 196 coop-features: expect-same-digest keys=people.salaries,balance,staff critical=0 timeout=40 :: checked on the client
+[12:31:11.086] SKIP 197 coop-features: [client] build-room Toilets auto 4 4 critical=0 :: role filter [client] does not match Host
+[12:31:13.229] SKIP 199 coop-features: expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40 :: checked on the client
+[12:31:13.237] SKIP 200 coop-features: [client] delete-room Toilets critical=0 :: role filter [client] does not match Host
+[12:31:13.487] SKIP 202 coop-features: expect-same-digest keys=world.rooms,world.items,world.hospital-items,balance,rooms critical=0 timeout=40 :: checked on the client
+[12:31:13.495] SKIP 203 coop-features: [client] sell-plot empty critical=0 :: role filter [client] does not match Host
+[12:31:13.738] SKIP 205 coop-features: expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40 :: checked on the client
+[12:31:13.746] SKIP 206 coop-features: [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[12:31:13.971] SKIP 208 coop-features: expect-same-digest keys=world.plots,balance,world.rooms,world.items critical=0 timeout=40 :: checked on the client
+[12:31:13.979] SKIP 209 coop-features: [client] patient-order treat critical=0 :: role filter [client] does not match Host
+[12:31:14.048] SKIP 211 coop-features: expect-same-digest keys=people.patients,balance,staff critical=0 timeout=40 :: checked on the client
+[12:31:16.088] SKIP 215 coop-features: expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms,day day-tolerance=1 critical=0 timeout=40 :: checked on the client
+[12:31:16.096] SKIP 216 coop-features: expect-same-digest keys=objectives critical=0 timeout=40 :: checked on the client
+[12:31:16.106] SKIP 217 coop-features: expect-same-digest keys=racoons,aliens,hygiene critical=0 timeout=40 :: checked on the client
+[12:31:21.290] SKIP 230 coop-contest: expect-same-digest keys=balance,rooms,items,hospital-items,staff,world.items,world.itemhash timeout=60 critical=0 :: checked on the client
+[12:31:21.335] SKIP 232 coop-contest: [client] sell-item Bench expect=either critical=0 :: role filter [client] does not match Host
+[12:31:21.706] SKIP 234 coop-contest: expect-same-digest keys=balance,items,hospital-items,world.items,world.itemhash timeout=60 critical=0 :: checked on the client
+[12:31:21.723] SKIP 236 coop-contest: [client] room-setting GPOffice high 0 expect=either critical=0 :: role filter [client] does not match Host
+[12:31:22.048] SKIP 238 coop-contest: expect-same-digest keys=world.roomsettings timeout=60 critical=0 :: checked on the client
+[12:31:22.064] SKIP 240 coop-contest: [client] speed 1 expect=either critical=0 :: role filter [client] does not match Host
+[12:31:22.064] SKIP 241 coop-contest: [client] pause on expect=either critical=0 :: role filter [client] does not match Host
+[12:31:22.148] SKIP 243 coop-contest: expect-same-digest keys=speed,paused timeout=60 critical=0 :: checked on the client
+[12:31:22.464] SKIP 247 coop-contest: [client] pick-up-item Bench timeout=30 critical=0 :: role filter [client] does not match Host
+[12:31:25.500] SKIP 252 coop-contest: [client] move-item Bench timeout=30 critical=0 :: role filter [client] does not match Host
+[12:31:28.630] SKIP 257 coop-contest: expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=60 critical=0 :: checked on the client
+[12:31:29.658] SKIP 260 coop-contest: [client] room-setting GPOffice high 1 expect=refused critical=0 :: role filter [client] does not match Host
+[12:31:29.658] SKIP 261 coop-contest: [client] edit-room GPOffice start expect=refused critical=0 :: role filter [client] does not match Host
+[12:31:30.858] SKIP 265 coop-contest: [client] edit-room GPOffice start critical=0 :: role filter [client] does not match Host
+[12:31:30.933] SKIP 269 coop-contest: [client] edit-room GPOffice cancel critical=0 :: role filter [client] does not match Host
+[12:31:31.979] SKIP 272 coop-contest: [client] fire-staff Doctor expect=either critical=0 :: role filter [client] does not match Host
+[12:31:37.052] SKIP 276 coop-contest: expect-same-digest keys=staff,people.staff,people.staffjobs,balance timeout=90 critical=0 :: checked on the client
+[12:31:37.353] SKIP 278 coop-contest: [client] build-room Ward auto 6 6 expect=either critical=0 :: role filter [client] does not match Host
+[12:31:38.777] SKIP 280 coop-contest: expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0 :: checked on the client
+[12:31:38.794] SKIP 282 coop-client-actions: [client] build-room GPOffice auto 5 5 :: role filter [client] does not match Host
+[12:31:39.661] SKIP 284 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff :: checked on the client
+[12:31:39.669] SKIP 285 coop-client-actions: [client] expect rooms >= 1 :: role filter [client] does not match Host
+[12:31:39.669] SKIP 286 coop-client-actions: [client] place-item Reception auto 0 :: role filter [client] does not match Host
+[12:31:45.512] SKIP 288 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items :: checked on the client
+[12:31:45.520] SKIP 289 coop-client-actions: [client] place-item Bench auto 0 :: role filter [client] does not match Host
+[12:31:46.138] SKIP 291 coop-client-actions: expect-same-digest keys=balance,items,hospital-items :: checked on the client
+[12:31:46.164] SKIP 293 coop-client-actions: [client] hire Doctor :: role filter [client] does not match Host
+[12:31:46.621] SKIP 295 coop-client-actions: expect-same-digest keys=balance,staff :: checked on the client
+[12:31:46.637] SKIP 297 coop-client-actions: [client] hire Assistant :: role filter [client] does not match Host
+[12:31:46.957] SKIP 299 coop-client-actions: expect-same-digest keys=balance,staff :: checked on the client
+[12:31:46.964] SKIP 300 coop-client-actions: [client] expect staff >= 2 :: role filter [client] does not match Host
+[12:31:46.964] SKIP 301 coop-client-actions: [client] speed 2 :: role filter [client] does not match Host
+[12:31:47.020] SKIP 303 coop-client-actions: expect-same-digest keys=speed,paused :: checked on the client
+[12:31:47.029] SKIP 304 coop-client-actions: [client] pause on :: role filter [client] does not match Host
+[12:31:47.096] SKIP 306 coop-client-actions: expect-same-digest keys=speed,paused :: checked on the client
+[12:31:47.104] SKIP 307 coop-client-actions: [client] pause off :: role filter [client] does not match Host
+[12:31:47.171] SKIP 309 coop-client-actions: expect-same-digest keys=speed,paused :: checked on the client
+[12:31:47.179] SKIP 310 coop-client-actions: [client] sell-item Bench :: role filter [client] does not match Host
+[12:31:47.296] SKIP 312 coop-client-actions: expect-same-digest keys=balance,items,hospital-items :: checked on the client
+[12:31:47.304] SKIP 313 coop-client-actions: [client] build-room GPOffice overlap 5 5 expect=refused :: role filter [client] does not match Host
+[12:31:48.839] SKIP 315 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff :: checked on the client
+[12:31:48.848] SKIP 316 coop-client-actions: [client] expect rooms >= 1 :: role filter [client] does not match Host
+[12:31:48.873] SKIP 319 coop-client-actions: [client] wait-until balance <= 100 timeout=60 :: role filter [client] does not match Host
+[12:31:48.874] SKIP 320 coop-client-actions: [client] build-room GPOffice auto 5 5 force=1 expect=refused :: role filter [client] does not match Host
+[12:31:53.680] SKIP 324 coop-client-actions: [client] wait-until balance >= 4900000 timeout=60 :: role filter [client] does not match Host
+[12:31:53.681] SKIP 325 coop-client-actions: expect-same-digest keys=balance,rooms,items,hospital-items,staff :: checked on the client
+[12:31:53.689] SKIP 326 coop-client-actions: [client] expect rooms >= 1 :: role filter [client] does not match Host
+[12:31:59.016] SKIP 336 coop-two: [client] wait-until in-level timeout=120 :: role filter [client] does not match Host
+[12:31:59.016] SKIP 337 coop-two: [client] expect rooms >= 1 :: role filter [client] does not match Host
+[12:31:59.016] SKIP 338 coop-two: [client] expect staff >= 2 :: role filter [client] does not match Host
+[12:31:59.017] SKIP 339 coop-two: expect-same-digest keys=balance,rooms,items,hospital-items,staff :: checked on the client
+[12:32:01.050] SKIP 343 coop-two: expect-same-digest keys=day,speed :: checked on the client
+[12:32:02.108] SKIP 347 coop-two: [client] expect patients >= 1 :: role filter [client] does not match Host
+[12:32:03.917] SKIP 359 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs critical=0 :: checked on the client
+[12:32:07.959] SKIP 363 coop-joinedge: [B] leave-session timeout=180 critical=0 :: role filter [b] does not match Host
+[12:32:07.994] SKIP 365 coop-joinedge: [B] wait-seconds 5 :: role filter [b] does not match Host
+[12:32:07.994] SKIP 366 coop-joinedge: [B] join-host :: role filter [b] does not match Host
+[12:32:07.994] SKIP 367 coop-joinedge: [B] wait-session timeout=900 :: role filter [b] does not match Host
+[12:32:07.994] SKIP 368 coop-joinedge: [B] wait-until in-level timeout=300 :: role filter [b] does not match Host
+[12:32:25.364] SKIP 376 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 :: checked on the client
+[12:32:28.406] SKIP 380 coop-joinedge: [B] leave-session timeout=180 critical=0 :: role filter [b] does not match Host
+[12:32:28.440] SKIP 382 coop-joinedge: [B] wait-seconds 5 :: role filter [b] does not match Host
+[12:32:28.440] SKIP 383 coop-joinedge: [B] join-host :: role filter [b] does not match Host
+[12:32:28.440] SKIP 384 coop-joinedge: [B] wait-session timeout=900 :: role filter [b] does not match Host
+[12:32:28.440] SKIP 385 coop-joinedge: [B] wait-until in-level timeout=300 :: role filter [b] does not match Host
+[12:32:44.427] SKIP 393 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 :: checked on the client
+[12:32:47.478] SKIP 397 coop-joinedge: [B] leave-session timeout=180 critical=0 :: role filter [b] does not match Host
+[12:32:47.511] SKIP 399 coop-joinedge: [B] wait-seconds 5 :: role filter [b] does not match Host
+[12:32:47.511] SKIP 400 coop-joinedge: [B] join-host :: role filter [b] does not match Host
+[12:32:47.511] SKIP 401 coop-joinedge: [B] wait-session timeout=900 :: role filter [b] does not match Host
+[12:32:47.512] SKIP 402 coop-joinedge: [B] wait-until in-level timeout=300 :: role filter [b] does not match Host
+[12:33:04.949] SKIP 410 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 :: checked on the client
+[12:33:07.983] SKIP 413 coop-joinedge: [B] manual-resync timeout=600 critical=0 :: role filter [b] does not match Host
+[12:33:13.569] SKIP 418 coop-joinedge: expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0 :: checked on the client
+[12:33:13.583] SKIP 419 coop-joinedge: [B] pick-up-item Bench timeout=30 critical=0 :: role filter [b] does not match Host
+[12:33:16.602] SKIP 422 coop-joinedge: [B] manual-resync timeout=600 critical=0 :: role filter [b] does not match Host
+[12:33:16.602] SKIP 423 coop-joinedge: [B] wait-seconds 6 :: role filter [b] does not match Host
+[12:33:27.172] SKIP 428 coop-joinedge: expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0 :: checked on the client
+[12:33:28.680] SKIP 433 coop-ux: expect-same-digest keys=balance,rooms,items,staff critical=0 :: checked on the client
+[12:33:36.492] SKIP 442 coop-ux: [client] expect-ui editing timeout=20 critical=0 :: role filter [client] does not match Host
+[12:33:37.534] SKIP 446 coop-ux: expect-ui waiting critical=0 :: no request waited long enough for a marker (fast link)
+[12:33:37.543] SKIP 447 coop-ux: [client] report-desync :: role filter [client] does not match Host
+[12:33:37.607] FAIL 450 coop-ux: expect-no-resync critical=0 :: notices=0 resyncs=2 replayFailures=0 state=Active
+[12:33:40.828] SKIP 452 coop-ux: [client] wait-until in-level timeout=300 critical=0 :: role filter [client] does not match Host
+[12:33:40.883] SKIP 454 coop-ux: expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0 :: checked on the client
+[12:33:40.892] SKIP 455 coop-ux: [client] manual-resync timeout=300 critical=0 :: role filter [client] does not match Host
+[12:33:45.911] SKIP 458 coop-ux: expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0 :: checked on the client
+[12:33:47.335] SKIP 463 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff critical=0 :: checked on the client
+[12:33:47.343] SKIP 464 coop-lifecycle: [B] saves-mark :: role filter [b] does not match Host
+[12:33:47.343] SKIP 465 coop-lifecycle: [B] leave-session timeout=180 critical=0 :: role filter [b] does not match Host
+[12:33:48.860] SKIP 470 coop-lifecycle: [B] wait-seconds 5 :: role filter [b] does not match Host
+[12:33:48.860] SKIP 471 coop-lifecycle: [B] join-host :: role filter [b] does not match Host
+[12:33:48.861] SKIP 472 coop-lifecycle: [B] wait-session timeout=600 :: role filter [b] does not match Host
+[12:33:48.861] SKIP 473 coop-lifecycle: [B] wait-until in-level timeout=300 :: role filter [b] does not match Host
+[12:33:57.672] SKIP 476 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0 :: checked on the client
+[12:33:57.681] SKIP 477 coop-lifecycle: [B] expect-saves-unchanged critical=0 :: role filter [b] does not match Host
+[12:34:04.307] SKIP 484 coop-lifecycle: [B] wait-reload timeout=600 critical=0 :: role filter [b] does not match Host
+[12:34:07.583] SKIP 488 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 :: checked on the client
+[12:34:07.591] SKIP 489 coop-lifecycle: [B] expect-saves-unchanged critical=0 :: role filter [b] does not match Host
+[12:34:07.592] SKIP 490 coop-lifecycle: [B] kill-link :: role filter [b] does not match Host
+[12:34:07.592] SKIP 491 coop-lifecycle: [B] wait-seconds 3 :: role filter [b] does not match Host
+[12:34:14.809] SKIP 494 coop-lifecycle: [B] wait-session timeout=900 :: role filter [b] does not match Host
+[12:34:14.809] SKIP 495 coop-lifecycle: [B] wait-until in-level timeout=300 :: role filter [b] does not match Host
+[12:34:14.826] SKIP 498 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 :: checked on the client
+[12:34:14.833] SKIP 499 coop-lifecycle: [B] quickload timeout=60 critical=0 :: role filter [b] does not match Host
+[12:34:14.833] SKIP 500 coop-lifecycle: [B] sandbox-apply timeout=30 critical=0 :: role filter [b] does not match Host
+[12:34:22.894] SKIP 502 coop-lifecycle: [B] expect-no-resync critical=0 :: role filter [b] does not match Host
+[12:34:22.894] SKIP 503 coop-lifecycle: expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 :: checked on the client
+[12:34:22.902] SKIP 504 coop-lifecycle: [B] expect-saves-unchanged critical=0 :: role filter [b] does not match Host
+[12:34:22.960] SKIP 507 [B] quit :: role filter [b] does not match Host
+== copy B ==
+[12:34:22.972] AUTOTEST DONE pass=369 fail=1 skip=137 (137 skipped)
+scenario coop-suite on B: 137 skipped
+[12:30:21.304] SKIP 2 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[12:30:21.304] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:30:21.305] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:30:51.757] SKIP 8 coop-features: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:30:51.757] SKIP 9 coop-features: [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:30:51.757] SKIP 10 coop-features: [host] build-room Training auto 7 7 critical=0 :: role filter [host] does not match Client
+[12:30:51.757] SKIP 11 coop-features: [host] build-room Research auto 7 7 critical=0 :: role filter [host] does not match Client
+[12:30:51.757] SKIP 12 coop-features: [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:30:51.758] SKIP 13 coop-features: [host] build-room Marketing auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:30:51.758] SKIP 14 coop-features: [host] build-room Ward auto 8 8 critical=0 :: role filter [host] does not match Client
+[12:30:51.758] SKIP 15 coop-features: [host] build-room XRay auto 7 7 critical=0 :: role filter [host] does not match Client
+[12:30:51.758] SKIP 16 coop-features: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:30:51.758] SKIP 17 coop-features: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[12:30:51.758] SKIP 18 coop-features: [host] hire Doctor :: role filter [host] does not match Client
+[12:30:51.758] SKIP 19 coop-features: [host] hire Doctor :: role filter [host] does not match Client
+[12:30:51.758] SKIP 20 coop-features: [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[12:30:51.758] SKIP 21 coop-features: [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[12:30:51.759] SKIP 22 coop-features: [host] hire Assistant :: role filter [host] does not match Client
+[12:30:51.759] SKIP 23 coop-features: [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[12:30:51.759] SKIP 24 coop-features: [host] open-hospital :: role filter [host] does not match Client
+[12:30:51.759] SKIP 25 coop-features: [host] speed 2 :: role filter [host] does not match Client
+[12:30:51.759] SKIP 26 coop-features: [host] wait-days 1 timeout=300 :: role filter [host] does not match Client
+[12:31:03.960] SKIP 91 coop-features: [host] speed 3 :: role filter [host] does not match Client
+[12:31:03.960] SKIP 92 coop-features: [host] fill-applicants Doctor 1 :: role filter [host] does not match Client
+[12:31:04.010] SKIP 95 coop-features: [host] speed 2 :: role filter [host] does not match Client
+[12:31:08.337] SKIP 120 coop-features: [client] promote critical=0 :: no staff member is ready for promotion yet (xp fills over weeks of game time; a short scenario cannot reach it)
+[12:31:10.579] SKIP 177 coop-features: [client] accept-objective critical=0 :: no optional objective is on offer
+[12:31:10.911] SKIP 180 coop-features: [host] room-setting Pharmacy high critical=0 :: role filter [host] does not match Client
+[12:31:10.911] SKIP 181 coop-features: [host] loan take critical=0 :: role filter [host] does not match Client
+[12:31:10.911] SKIP 182 coop-features: [host] policy StaffPromotion critical=0 :: role filter [host] does not match Client
+[12:31:10.911] SKIP 183 coop-features: [host] staff-jobs Nurse critical=0 :: role filter [host] does not match Client
+[12:31:10.912] SKIP 184 coop-features: [host] research shelve critical=0 :: role filter [host] does not match Client
+[12:31:10.912] SKIP 185 coop-features: [host] research select critical=0 :: role filter [host] does not match Client
+[12:31:10.912] SKIP 186 coop-features: [host] rename staff Nurse Nurse_Host critical=0 :: role filter [host] does not match Client
+[12:31:10.912] SKIP 187 coop-features: [host] hire Doctor critical=0 :: role filter [host] does not match Client
+[12:31:10.912] SKIP 188 coop-features: [host] reject-applicant Nurse critical=0 :: role filter [host] does not match Client
+[12:31:14.070] SKIP 212 coop-features: [host] speed 3 :: role filter [host] does not match Client
+[12:31:14.070] SKIP 213 coop-features: [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 220 coop-contest: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 221 coop-contest: [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 222 coop-contest: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 223 coop-contest: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 224 coop-contest: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 225 coop-contest: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 226 coop-contest: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 227 coop-contest: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:31:18.393] SKIP 228 coop-contest: [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[12:31:21.614] SKIP 231 coop-contest: [host] sell-item Bench critical=0 :: role filter [host] does not match Client
+[12:31:22.006] SKIP 235 coop-contest: [host] room-setting GPOffice high 1 critical=0 :: role filter [host] does not match Client
+[12:31:22.081] SKIP 239 coop-contest: [host] speed 2 :: role filter [host] does not match Client
+[12:31:22.448] SKIP 244 coop-contest: [host] pause off :: role filter [host] does not match Client
+[12:31:22.448] SKIP 245 coop-contest: [host] speed 1 :: role filter [host] does not match Client
+[12:31:22.532] SKIP 248 coop-contest: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:31:25.491] SKIP 250 coop-contest: [host] move-item Bench expect=refused timeout=20 critical=0 :: role filter [host] does not match Client
+[12:31:25.608] SKIP 253 coop-contest: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:31:28.532] SKIP 255 coop-contest: [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:31:28.774] SKIP 258 coop-contest: [host] edit-room GPOffice start critical=0 :: role filter [host] does not match Client
+[12:31:29.841] SKIP 263 coop-contest: [host] edit-room GPOffice cancel critical=0 :: role filter [host] does not match Client
+[12:31:30.916] SKIP 267 coop-contest: [host] edit-room GPOffice start expect=refused critical=0 :: role filter [host] does not match Client
+[12:31:31.987] SKIP 271 coop-contest: [host] fire-staff Doctor critical=0 :: role filter [host] does not match Client
+[12:31:32.030] SKIP 274 coop-contest: [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:31:37.379] SKIP 277 coop-contest: [host] build-room Ward auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:31:46.438] SKIP 292 coop-client-actions: [host] fill-applicants Doctor 1 :: role filter [host] does not match Client
+[12:31:46.920] SKIP 296 coop-client-actions: [host] fill-applicants Assistant 1 :: role filter [host] does not match Client
+[12:31:48.857] SKIP 317 coop-client-actions: [host] set-money 100 :: role filter [host] does not match Client
+[12:31:53.664] SKIP 322 coop-client-actions: [host] set-money 5000000 :: role filter [host] does not match Client
+[12:31:57.935] SKIP 329 coop-two: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:31:57.936] SKIP 330 coop-two: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:31:57.936] SKIP 331 coop-two: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[12:31:57.936] SKIP 332 coop-two: [host] hire Assistant :: role filter [host] does not match Client
+[12:31:57.936] SKIP 333 coop-two: [host] open-hospital :: role filter [host] does not match Client
+[12:31:57.936] SKIP 334 coop-two: [host] digest :: role filter [host] does not match Client
+[12:31:59.065] SKIP 340 coop-two: [host] speed 3 :: role filter [host] does not match Client
+[12:31:59.066] SKIP 341 coop-two: [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[12:32:01.083] SKIP 344 coop-two: [host] wait-until patients >= 1 timeout=300 critical=0 :: role filter [host] does not match Client
+[12:32:02.117] SKIP 348 coop-two: [host] quicksave :: role filter [host] does not match Client
+[12:32:02.124] SKIP 351 coop-joinedge: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:32:02.124] SKIP 352 coop-joinedge: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:32:02.124] SKIP 353 coop-joinedge: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:32:02.124] SKIP 354 coop-joinedge: [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:32:02.126] SKIP 355 coop-joinedge: [host] build-room Pharmacy auto 6 6 :: role filter [host] does not match Client
+[12:32:02.126] SKIP 356 coop-joinedge: [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:32:02.126] SKIP 357 coop-joinedge: [host] speed 2 :: role filter [host] does not match Client
+[12:32:04.166] SKIP 360 coop-joinedge: [host] edit-room GPOffice start mode=blueprint timeout=60 critical=0 :: role filter [host] does not match Client
+[12:32:04.166] SKIP 361 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:09.123] SKIP 364 coop-joinedge: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[12:32:18.296] SKIP 369 coop-joinedge: [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:32:18.320] SKIP 371 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:18.320] SKIP 372 coop-joinedge: [host] edit-room-accept timeout=60 critical=0 :: role filter [host] does not match Client
+[12:32:18.321] SKIP 373 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:25.397] SKIP 377 coop-joinedge: [host] pick-up-staff any timeout=120 critical=0 :: role filter [host] does not match Client
+[12:32:25.397] SKIP 378 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:29.478] SKIP 381 coop-joinedge: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[12:32:38.360] SKIP 386 coop-joinedge: [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:32:38.376] SKIP 388 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:38.376] SKIP 389 coop-joinedge: [host] drop-staff room=Pharmacy timeout=60 critical=0 :: role filter [host] does not match Client
+[12:32:38.376] SKIP 390 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:44.460] SKIP 394 coop-joinedge: [host] hire-hold Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:32:44.460] SKIP 395 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:48.566] SKIP 398 coop-joinedge: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[12:32:57.330] SKIP 403 coop-joinedge: [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:32:57.355] SKIP 405 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:32:57.355] SKIP 406 coop-joinedge: [host] hire-place room=GPOffice timeout=60 critical=0 :: role filter [host] does not match Client
+[12:32:57.356] SKIP 407 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:33:04.975] SKIP 411 coop-joinedge: [host] hire-hold Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[12:33:04.975] SKIP 412 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:33:08.512] SKIP 414 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:33:08.512] SKIP 415 coop-joinedge: [host] hire-place room=Pharmacy timeout=60 critical=0 :: role filter [host] does not match Client
+[12:33:08.512] SKIP 416 coop-joinedge: [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:33:13.638] SKIP 420 coop-joinedge: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:33:26.080] SKIP 425 coop-joinedge: [host] move-item Bench timeout=45 critical=0 :: role filter [host] does not match Client
+[12:33:26.081] SKIP 426 coop-joinedge: [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:33:27.416] SKIP 429 coop-ux: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:33:27.416] SKIP 430 coop-ux: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:33:27.416] SKIP 431 coop-ux: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[12:33:35.482] SKIP 440 coop-ux: [host] edit-room GPOffice start critical=0 :: role filter [host] does not match Client
+[12:33:36.524] SKIP 444 coop-ux: [host] edit-room GPOffice cancel critical=0 :: role filter [host] does not match Client
+[12:33:37.616] FAIL 450 coop-ux: expect-no-resync critical=0 :: notices=2 resyncs=0 replayFailures=0 state=Active [Resyncing with the host... | Resyncing with the host...]
+[12:33:37.625] SKIP 451 coop-ux: [host] manual-resync timeout=300 critical=0 :: role filter [host] does not match Client
+[12:33:44.306] SKIP 456 coop-ux: [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:33:45.935] SKIP 459 coop-lifecycle: [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:33:45.935] SKIP 460 coop-lifecycle: [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:33:45.935] SKIP 461 coop-lifecycle: [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[12:33:48.728] SKIP 466 coop-lifecycle: [host] wait-clients 0 timeout=120 critical=0 :: role filter [host] does not match Solo
+[12:33:48.728] SKIP 467 coop-lifecycle: [host] speed 3 :: role filter [host] does not match Solo
+[12:33:48.728] SKIP 468 coop-lifecycle: [host] wait-days 1 timeout=600 critical=0 :: role filter [host] does not match Solo
+[12:33:48.728] SKIP 469 coop-lifecycle: [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Solo
+[12:33:57.658] SKIP 474 coop-lifecycle: [host] wait-session timeout=600 :: role filter [host] does not match Client
+[12:33:57.709] SKIP 478 coop-lifecycle: [host] pause on :: role filter [host] does not match Client
+[12:33:57.709] SKIP 479 coop-lifecycle: [host] quicksave :: role filter [host] does not match Client
+[12:33:57.954] SKIP 481 coop-lifecycle: [host] set-money 123456 :: role filter [host] does not match Client
+[12:33:57.954] SKIP 482 coop-lifecycle: [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:33:57.954] SKIP 483 coop-lifecycle: [host] quickload timeout=300 not-money=123456 critical=0 :: role filter [host] does not match Client
+[12:34:07.581] SKIP 486 coop-lifecycle: [host] pause off :: role filter [host] does not match Client
+[12:34:07.581] SKIP 487 coop-lifecycle: [host] expect balance > 200000 critical=0 :: role filter [host] does not match Client
+[12:34:10.689] SKIP 492 coop-lifecycle: [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Client
+[12:34:10.689] SKIP 493 coop-lifecycle: [host] wait-days 1 timeout=600 critical=0 :: role filter [host] does not match Client
+[12:34:12.883] SKIP 496 coop-lifecycle: [host] wait-session timeout=900 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-123004-AB
+RESULT: FAIL
+[run-scenarios] coop-suite FAILED (exit 1)
+[run-scenarios] ===== coop-systems (A,B, up to 45 min) =====
+Starting A (host, autotest=coop-systems)...
+Starting B (client, autotest=coop-systems)...
+Memory before the run: 12548 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 12357 MB of it free.
+Waiting up to 45 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2929/5149, B 2826/5008 | system: 7771 MB RAM free, 3083 MB commit free
+A: [12:35:51.912] AUTOTEST DONE pass=64 fail=0 skip=45 (45 skipped)
+B: [12:36:07.131] AUTOTEST DONE pass=77 fail=0 skip=39 (39 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 55692: already gone
+copy B pid 55488: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2951 MB, commit 5166 MB
+  B (client): working set 2948 MB, commit 5137 MB
+  sum of peaks: working set 5899 MB, commit 10303 MB (10.1 GB)
+  system: lowest free RAM 7624 MB, lowest free commit 2947 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:35:51.912] AUTOTEST DONE pass=64 fail=0 skip=45 (45 skipped)
+scenario coop-systems on A: 45 skipped
+[12:35:14.315] SKIP 6 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:35:14.316] SKIP 7 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:35:14.449] SKIP 10 [client] expect-message "joined" timeout=10 critical=0 :: role filter [client] does not match Host
+[12:35:18.204] SKIP 19 [client] messages-mark :: role filter [client] does not match Host
+[12:35:18.244] SKIP 22 [client] expect-message "permissions" kind=toast timeout=15 critical=0 :: role filter [client] does not match Host
+[12:35:18.244] SKIP 23 [client] messages-mark :: role filter [client] does not match Host
+[12:35:18.244] SKIP 24 [client] build-room GPOffice auto 5 5 expect=refused critical=0 :: role filter [client] does not match Host
+[12:35:18.245] SKIP 25 [client] expect-message "not allowed|refused|cannot|can't" kind=toast timeout=10 critical=0 :: role filter [client] does not match Host
+[12:35:18.245] SKIP 26 [client] speed 3 expect=refused critical=0 :: role filter [client] does not match Host
+[12:35:18.245] SKIP 27 [client] place-item Bench auto 0 expect=refused critical=0 :: role filter [client] does not match Host
+[12:35:19.510] SKIP 29 expect-same-digest keys=rooms,items,hospital-items,speed,balance timeout=60 critical=0 :: checked on the client
+[12:35:19.518] SKIP 30 [client] messages-mark :: role filter [client] does not match Host
+[12:35:19.566] SKIP 33 [client] expect-message "everything" kind=toast timeout=15 critical=0 :: role filter [client] does not match Host
+[12:35:19.566] SKIP 34 [client] place-item Bench auto 0 critical=0 :: role filter [client] does not match Host
+[12:35:19.667] SKIP 36 expect-same-digest keys=items,hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:35:19.688] SKIP 38 [client] messages-mark :: role filter [client] does not match Host
+[12:35:20.000] SKIP 40 [client] chat "hello from B" :: role filter [client] does not match Host
+[12:35:20.033] SKIP 43 [client] expect-message "hello from A" kind=chat timeout=15 critical=0 :: role filter [client] does not match Host
+[12:35:20.050] SKIP 45 [client] messages-mark :: role filter [client] does not match Host
+[12:35:20.050] SKIP 46 [client] build-room GPOffice overlap 5 5 expect=refused critical=0 :: role filter [client] does not match Host
+[12:35:20.050] SKIP 47 [client] expect-message "refused|overlap|cannot|can't|blocked|not allowed|already" kind=toast timeout=10 critical=0 :: role filter [client] does not match Host
+[12:35:20.474] SKIP 50 [client] build-room Ward auto 6 6 critical=0 :: role filter [client] does not match Host
+[12:35:21.001] SKIP 53 expect-same-digest keys=rooms,world.rooms,balance timeout=60 critical=0 :: checked on the client
+[12:35:21.400] SKIP 56 expect-same-digest keys=rooms timeout=60 critical=0 :: checked on the client
+[12:35:21.408] SKIP 57 [client] room-who StaffRoom 0 0 critical=0 :: role filter [client] does not match Host
+[12:35:21.466] SKIP 59 expect-same-digest keys=whocanuse timeout=60 critical=0 :: checked on the client
+[12:35:21.516] SKIP 62 expect-same-digest keys=whocanuse timeout=60 critical=0 :: checked on the client
+[12:35:23.601] SKIP 67 [client] wait-until patients > 0 timeout=180 critical=0 :: role filter [client] does not match Host
+[12:35:23.601] SKIP 68 [client] send-home critical=0 :: role filter [client] does not match Host
+[12:35:26.618] SKIP 71 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 :: checked on the client
+[12:35:31.878] SKIP 76 expect-same-digest keys=challenges timeout=60 critical=0 :: checked on the client
+[12:35:31.956] SKIP 79 expect-same-digest keys=challenges timeout=60 critical=0 :: checked on the client
+[12:35:31.963] SKIP 80 [client] expect-message "Paused until the host answers" kind=banner timeout=30 critical=0 :: role filter [client] does not match Host
+[12:35:33.987] SKIP 82 [client] vaccinate critical=0 :: role filter [client] does not match Host
+[12:35:40.039] SKIP 85 expect-same-digest keys=people.patients,challenges timeout=90 critical=0 :: checked on the client
+[12:35:41.080] SKIP 89 expect-same-digest keys=challenges,people.patients,items,hospital-items timeout=90 critical=0 :: checked on the client
+[12:35:41.139] SKIP 94 [B] leave-session timeout=180 critical=0 :: role filter [b] does not match Host
+[12:35:41.175] SKIP 96 [B] messages-mark :: role filter [b] does not match Host
+[12:35:41.176] SKIP 97 [B] join-host password=wrong expect=refused timeout=60 critical=0 :: role filter [b] does not match Host
+[12:35:41.176] SKIP 98 [B] expect-message "password|refused" timeout=15 critical=0 :: role filter [b] does not match Host
+[12:35:41.176] SKIP 99 [B] wait-seconds 3 :: role filter [b] does not match Host
+[12:35:41.176] SKIP 100 [B] join-host password=coop-secret :: role filter [b] does not match Host
+[12:35:41.176] SKIP 101 [B] wait-session timeout=900 :: role filter [b] does not match Host
+[12:35:41.176] SKIP 102 [B] wait-until in-level timeout=300 :: role filter [b] does not match Host
+[12:35:48.874] SKIP 106 [B] messages-mark :: role filter [b] does not match Host
+== copy B ==
+[12:36:07.131] AUTOTEST DONE pass=77 fail=0 skip=39 (39 skipped)
+scenario coop-systems on B: 39 skipped
+[12:34:44.556] SKIP 2 [host] messages-mark :: role filter [host] does not match Client
+[12:34:44.556] SKIP 3 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[12:34:44.556] SKIP 4 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:34:44.558] SKIP 5 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:35:14.449] SKIP 9 [host] expect-message "B|joined|player 2" timeout=10 critical=0 :: role filter [host] does not match Client
+[12:35:14.457] SKIP 11 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:35:14.457] SKIP 12 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:35:14.457] SKIP 13 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:35:14.457] SKIP 14 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:35:14.458] SKIP 15 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[12:35:14.458] SKIP 16 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:35:14.458] SKIP 17 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[12:35:18.258] SKIP 21 [host] set-perms 1 staff,finance :: role filter [host] does not match Client
+[12:35:19.566] SKIP 32 [host] set-perms 1 all :: role filter [host] does not match Client
+[12:35:19.975] SKIP 37 [host] messages-mark :: role filter [host] does not match Client
+[12:35:20.016] SKIP 41 [host] expect-message "hello from B" kind=chat timeout=15 critical=0 :: role filter [host] does not match Client
+[12:35:20.017] SKIP 42 [host] chat "hello from A" :: role filter [host] does not match Client
+[12:35:20.458] SKIP 48 [host] messages-mark :: role filter [host] does not match Client
+[12:35:20.984] SKIP 51 [host] expect-message "Ward|built|room" kind=feed timeout=20 critical=0 :: role filter [host] does not match Client
+[12:35:21.389] SKIP 54 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:35:21.503] SKIP 60 [host] room-who StaffRoom 0 0 critical=0 :: role filter [host] does not match Client
+[12:35:21.542] SKIP 63 [host] open-hospital :: role filter [host] does not match Client
+[12:35:21.542] SKIP 64 [host] speed 3 :: role filter [host] does not match Client
+[12:35:21.542] SKIP 65 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[12:35:23.644] SKIP 69 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:35:26.876] SKIP 72 [host] start-challenge list critical=0 :: role filter [host] does not match Client
+[12:35:26.876] SKIP 73 [host] start-challenge VIP critical=0 :: role filter [host] does not match Client
+[12:35:26.876] SKIP 74 [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:35:31.945] SKIP 77 [host] start-challenge Epidemic critical=0 :: role filter [host] does not match Client
+[12:35:36.564] SKIP 83 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:35:40.082] SKIP 86 [host] start-challenge Earthquake_Small critical=0 :: role filter [host] does not match Client
+[12:35:40.082] SKIP 87 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:35:41.114] SKIP 90 [host] speed 1 :: role filter [host] does not match Client
+[12:35:41.122] SKIP 92 [host] set-password coop-secret :: role filter [host] does not match Client
+[12:35:42.170] SKIP 95 [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Solo
+[12:35:48.848] SKIP 103 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:35:48.874] SKIP 105 [host] set-password none :: role filter [host] does not match Client
+[12:35:48.908] SKIP 108 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:35:48.908] SKIP 109 [host] quit :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-123428-AB
+RESULT: PASS
+[run-scenarios] ===== coop-events (A,B, up to 40 min) =====
+Starting A (host, autotest=coop-events)...
+Starting B (client, autotest=coop-events)...
+Memory before the run: 12409 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 12257 MB of it free.
+Waiting up to 40 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2906/5142, B 2826/5023 | system: 7637 MB RAM free, 2979 MB commit free
+memory (working set MB / commit MB): A 2924/5199, B 2845/5057 | system: 7559 MB RAM free, 2851 MB commit free
+memory (working set MB / commit MB): A 2940/5202, B 2859/5058 | system: 7546 MB RAM free, 2765 MB commit free
+memory (working set MB / commit MB): A 2956/5233, B 2871/5081 | system: 7460 MB RAM free, 2674 MB commit free
+B: [12:40:41.111] AUTOTEST DONE pass=63 fail=1 skip=80 (80 skipped)
+B failed ([12:40:41.111] AUTOTEST DONE pass=63 fail=1 skip=80 (80 skipped)): stopping the other copies in 20 s unless they finish
+A: [12:40:44.111] AUTOTEST DONE pass=109 fail=1 skip=34 (34 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 36044: already gone
+copy B pid 57152: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2956 MB, commit 5243 MB
+  B (client): working set 2872 MB, commit 5082 MB
+  sum of peaks: working set 5828 MB, commit 10325 MB (10.1 GB)
+  system: lowest free RAM 7460 MB, lowest free commit 2674 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:40:44.111] AUTOTEST DONE pass=109 fail=1 skip=34 (34 skipped)
+scenario coop-events on A: 34 skipped
+[12:36:56.681] SKIP 5 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:36:56.681] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:37:03.353] SKIP 23 expect-same-digest keys=rooms,people.staff timeout=90 critical=0 :: checked on the client
+[12:37:04.568] SKIP 28 expect-same-digest keys=challenges,people.patients timeout=90 critical=0 :: checked on the client
+[12:37:04.581] SKIP 29 [host] start-challenge type=EarthquakePatients critical=0 :: Time Storm [Challenge_Earthquake_TimeStorm_Future1, ChallengeEarthquakePatientsConfig]: patients arrive through time portals and this level has none
+[12:37:05.602] SKIP 32 expect-same-digest keys=challenges,people.patients,items timeout=90 critical=0 :: checked on the client
+[12:37:05.613] SKIP 33 [host] start-challenge type=AmbulanceEmergency critical=0 :: ambulance emergency Dislodged [Challenge_Objective_R12_RescueHospital_Lodge_Major_Dislodged, ChallengeAmbulanceEmergencyConfig]: this level has no ambulance departments
+[12:37:06.635] SKIP 36 expect-same-digest keys=challenges,people.patients timeout=90 critical=0 :: checked on the client
+[12:37:07.677] SKIP 40 expect-same-digest keys=challenges,people.patients timeout=90 critical=0 :: checked on the client
+[12:37:08.711] SKIP 44 expect-same-digest keys=challenges,people.patients timeout=90 critical=0 :: checked on the client
+[12:37:14.421] FAIL 51 [host] racoon-raid wait=30 critical=0 :: the raccoon attack has no bins left to raid (1 raccoons out)
+[12:37:15.446] SKIP 54 expect-same-digest keys=challenges,racoons,world.items timeout=90 critical=0 :: checked on the client
+[12:37:16.480] SKIP 58 expect-same-digest keys=challenges,balance timeout=90 critical=0 :: checked on the client
+[12:37:17.530] SKIP 63 expect-same-digest keys=challenges timeout=90 critical=0 :: checked on the client
+[12:37:20.572] SKIP 67 [client] challenge-answer resp=0 critical=0 :: role filter [client] does not match Host
+[12:37:21.590] SKIP 70 expect-same-digest keys=challenges timeout=60 critical=0 :: checked on the client
+[12:37:25.674] SKIP 77 expect-same-digest keys=challenges timeout=60 critical=0 :: checked on the client
+[12:37:28.715] SKIP 81 [client] challenge-answer resp=0 expect=either wait=3 critical=0 :: role filter [client] does not match Host
+[12:37:29.750] SKIP 85 expect-same-digest keys=challenges timeout=60 critical=0 :: checked on the client
+[12:37:31.792] SKIP 89 expect-same-digest keys=pests timeout=30 critical=0 :: checked on the client
+[12:37:31.801] SKIP 90 [client] shoot-pest critical=0 :: role filter [client] does not match Host
+[12:37:33.817] SKIP 93 expect-same-digest keys=pests timeout=30 critical=0 :: checked on the client
+[12:37:35.860] SKIP 97 expect-same-digest keys=pests timeout=30 critical=0 :: checked on the client
+[12:37:35.910] SKIP 100 [client] shoot-pest expect=either critical=0 :: role filter [client] does not match Host
+[12:37:37.944] SKIP 104 expect-same-digest keys=pests,items timeout=30 critical=0 :: checked on the client
+[12:37:42.987] SKIP 108 expect-same-digest keys=people.staff timeout=90 critical=0 :: checked on the client
+[12:37:46.021] SKIP 112 [client] kudosh-unlock critical=0 :: role filter [client] does not match Host
+[12:37:47.038] SKIP 115 expect-same-digest keys=balance,kudosh timeout=60 critical=0 :: checked on the client
+[12:37:49.079] SKIP 119 [client] patient-order treatdec choice=1 wait=60 timeout=90 critical=0 :: role filter [client] does not match Host
+[12:37:53.139] SKIP 125 [client] patient-order diag choice=2 wait=30 timeout=60 critical=0 :: role filter [client] does not match Host
+[12:37:53.139] SKIP 126 [client] patient-order queue wait=150 timeout=180 critical=0 :: role filter [client] does not match Host
+[12:40:24.936] SKIP 130 [client] patient-order requeue wait=15 timeout=45 expect=either critical=0 :: role filter [client] does not match Host
+[12:40:39.973] SKIP 133 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 :: checked on the client
+[12:40:40.016] SKIP 137 [client] promote Doctor wait=20 critical=0 :: role filter [client] does not match Host
+[12:40:41.040] SKIP 140 expect-same-digest keys=people.staff,people.salaries,balance timeout=90 critical=0 :: checked on the client
+== copy B ==
+[12:40:41.111] AUTOTEST DONE pass=63 fail=1 skip=80 (80 skipped)
+scenario coop-events on B: 80 skipped
+[12:36:26.790] SKIP 2 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[12:36:26.790] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:36:26.790] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:36:56.833] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:36:56.834] SKIP 9 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:36:56.834] SKIP 10 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:36:56.834] SKIP 11 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:36:56.834] SKIP 12 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:36:56.834] SKIP 13 [host] fill-applicants Doctor 3 :: role filter [host] does not match Client
+[12:36:56.835] SKIP 14 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:36:56.835] SKIP 15 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:36:56.835] SKIP 16 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[12:36:56.835] SKIP 17 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[12:36:56.835] SKIP 18 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:36:56.835] SKIP 19 [host] open-hospital :: role filter [host] does not match Client
+[12:36:56.836] SKIP 20 [host] speed 3 :: role filter [host] does not match Client
+[12:36:56.836] SKIP 21 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[12:37:03.551] SKIP 24 [host] start-challenge list critical=0 :: role filter [host] does not match Client
+[12:37:03.551] SKIP 25 [host] start-challenge type=SpecialPatient critical=0 :: role filter [host] does not match Client
+[12:37:03.551] SKIP 26 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:04.602] SKIP 29 [host] start-challenge type=EarthquakePatients critical=0 :: role filter [host] does not match Client
+[12:37:04.602] SKIP 30 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:05.635] SKIP 33 [host] start-challenge type=AmbulanceEmergency critical=0 :: role filter [host] does not match Client
+[12:37:05.636] SKIP 34 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:06.734] SKIP 37 [host] start-challenge type=Ghosts critical=0 :: role filter [host] does not match Client
+[12:37:06.734] SKIP 38 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:07.723] SKIP 41 [host] start-challenge type=Horde critical=0 :: role filter [host] does not match Client
+[12:37:07.723] SKIP 42 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:09.051] SKIP 45 [host] place-item racoon-bin auto 0 critical=0 :: role filter [host] does not match Client
+[12:37:09.051] SKIP 46 [host] place-item racoon-bin auto 0 critical=0 :: role filter [host] does not match Client
+[12:37:09.051] SKIP 47 [host] place-item racoon-bin auto 0 critical=0 :: role filter [host] does not match Client
+[12:37:09.051] SKIP 48 [host] start-challenge type=RacoonAttack critical=0 :: role filter [host] does not match Client
+[12:37:09.052] SKIP 49 [host] racoon-raid wait=30 critical=0 :: role filter [host] does not match Client
+[12:37:09.052] SKIP 50 [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:37:09.052] SKIP 51 [host] racoon-raid wait=30 critical=0 :: role filter [host] does not match Client
+[12:37:09.052] SKIP 52 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:15.504] SKIP 55 [host] start-challenge type=Electricity critical=0 :: role filter [host] does not match Client
+[12:37:15.504] SKIP 56 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:16.531] SKIP 59 [host] start-challenge type=Eco critical=0 :: role filter [host] does not match Client
+[12:37:16.531] SKIP 60 [host] start-challenge type=Budget critical=0 :: role filter [host] does not match Client
+[12:37:16.531] SKIP 61 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:37:17.578] SKIP 64 [host] start-challenge VIP critical=0 :: role filter [host] does not match Client
+[12:37:17.578] SKIP 65 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:37:20.609] SKIP 68 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:37:21.890] SKIP 71 [host] start-challenge VIP critical=0 :: role filter [host] does not match Client
+[12:37:21.890] SKIP 72 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:37:24.651] SKIP 74 [host] challenge-answer resp=1 critical=0 :: role filter [host] does not match Client
+[12:37:24.651] SKIP 75 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:37:25.713] SKIP 78 [host] start-challenge VIP critical=0 :: role filter [host] does not match Client
+[12:37:25.713] SKIP 79 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:37:28.759] SKIP 82 [host] challenge-answer resp=1 critical=0 :: role filter [host] does not match Client
+[12:37:28.760] SKIP 83 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:37:29.788] SKIP 86 [host] spawn-pest 3 room=GPOffice :: role filter [host] does not match Client
+[12:37:29.788] SKIP 87 [host] wait-seconds 2 :: role filter [host] does not match Client
+[12:37:31.855] SKIP 91 [host] wait-seconds 2 :: role filter [host] does not match Client
+[12:37:33.851] SKIP 94 [host] shoot-pest critical=0 :: role filter [host] does not match Client
+[12:37:33.852] SKIP 95 [host] wait-seconds 2 :: role filter [host] does not match Client
+[12:37:35.893] SKIP 98 [host] spawn-pest 2 room=GPOffice :: role filter [host] does not match Client
+[12:37:35.938] SKIP 101 [host] shoot-pest critical=0 :: role filter [host] does not match Client
+[12:37:35.939] SKIP 102 [host] wait-seconds 2 :: role filter [host] does not match Client
+[12:37:37.982] SKIP 105 [host] resign Janitor critical=0 :: role filter [host] does not match Client
+[12:37:37.983] SKIP 106 [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:37:43.023] SKIP 109 [host] award-kudosh 200 critical=0 :: role filter [host] does not match Client
+[12:37:43.023] SKIP 110 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:37:46.034] SKIP 112 [client] kudosh-unlock critical=0 :: nothing locked behind kudosh here
+[12:37:46.042] SKIP 113 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:37:47.062] SKIP 116 [host] speed 3 :: role filter [host] does not match Client
+[12:37:47.063] SKIP 117 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[12:37:49.116] SKIP 120 [host] wait-seconds 2 :: role filter [host] does not match Client
+[12:37:49.116] SKIP 121 [host] patient-order treatdec choice=0 wait=60 timeout=90 critical=0 :: role filter [host] does not match Client
+[12:37:49.117] SKIP 122 [host] seed-letter wait=60 timeout=90 critical=0 :: role filter [host] does not match Client
+[12:37:49.117] SKIP 123 [host] wait-seconds 2 :: role filter [host] does not match Client
+[12:40:24.911] FAIL 126 [client] patient-order queue wait=150 timeout=180 critical=0 [150.0 s] :: patient-order queue: no suitable patient (10 patients: 9 leaving, 0 first in a queue, 1 in no queue) after 150 s
+[12:40:24.919] SKIP 127 [host] build-room GPOffice auto 5 5 critical=0 :: role filter [host] does not match Client
+[12:40:24.919] SKIP 128 [host] wait-seconds 20 :: role filter [host] does not match Client
+[12:40:39.948] SKIP 130 [client] patient-order requeue wait=15 timeout=45 expect=either critical=0 [15.0 s] :: patient-order requeue: no suitable patient (12 patients: 3 leaving, 0 first in a queue, 0 in no queue) (the other player took it first)
+[12:40:39.957] SKIP 131 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:40:40.006] SKIP 134 [host] speed 1 :: role filter [host] does not match Client
+[12:40:40.007] SKIP 135 [host] ready-promotion Doctor critical=0 :: role filter [host] does not match Client
+[12:40:40.393] SKIP 138 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:40:41.106] SKIP 143 [host] wait-seconds 3 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-123610-AB
+RESULT: FAIL
+[run-scenarios] coop-events FAILED (exit 1)
+[run-scenarios] ===== coop-pairs (A,B, up to 40 min) =====
+Starting A (host, autotest=coop-pairs)...
+Starting B (client, autotest=coop-pairs)...
+Memory before the run: 12202 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 12047 MB of it free.
+Waiting up to 40 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2937/5150, B 2846/5044 | system: 7333 MB RAM free, 2677 MB commit free
+A: [12:42:03.289] AUTOTEST DONE pass=67 fail=0 skip=30 (30 skipped)
+B: [12:42:00.289] AUTOTEST DONE pass=51 fail=0 skip=46 (46 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 56084: already gone
+copy B pid 45420: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2937 MB, commit 5168 MB
+  B (client): working set 2846 MB, commit 5044 MB
+  sum of peaks: working set 5783 MB, commit 10212 MB (10 GB)
+  system: lowest free RAM 7333 MB, lowest free commit 2677 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:42:03.289] AUTOTEST DONE pass=67 fail=0 skip=30 (30 skipped)
+scenario coop-pairs on A: 30 skipped
+[12:41:33.375] SKIP 5 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:41:33.375] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:41:39.991] SKIP 23 expect-same-digest keys=balance,rooms,items,world.items,staff timeout=90 critical=0 :: checked on the client
+[12:41:40.002] SKIP 24 [client] place-item Bench auto in=Toilets expect=either critical=0 :: role filter [client] does not match Host
+[12:41:41.139] SKIP 28 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0 :: checked on the client
+[12:41:41.700] SKIP 30 [client] delete-room Toilets expect=either critical=0 :: role filter [client] does not match Host
+[12:41:42.723] SKIP 33 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0 :: checked on the client
+[12:41:42.731] SKIP 34 [client] edit-room GPOffice start critical=0 :: role filter [client] does not match Host
+[12:41:46.099] SKIP 38 [client] edit-room GPOffice cancel critical=0 :: role filter [client] does not match Host
+[12:41:47.133] SKIP 41 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0 :: checked on the client
+[12:41:47.140] SKIP 42 [client] edit-room GPOffice start critical=0 :: role filter [client] does not match Host
+[12:41:47.140] SKIP 43 [client] wait-seconds 2 :: role filter [client] does not match Host
+[12:41:49.646] SKIP 47 [client] edit-room GPOffice cancel critical=0 :: role filter [client] does not match Host
+[12:41:50.674] SKIP 50 expect-same-digest keys=rooms,items,world.items,world.itemhash timeout=90 critical=0 :: checked on the client
+[12:41:50.694] SKIP 52 [client] set-salary Nurse +100 expect=either critical=0 :: role filter [client] does not match Host
+[12:41:51.716] SKIP 55 expect-same-digest keys=staff,people.staff,people.salaries,balance timeout=90 critical=0 :: checked on the client
+[12:41:51.725] SKIP 56 [client] fire-staff Assistant expect=either critical=0 :: role filter [client] does not match Host
+[12:41:52.759] SKIP 60 expect-same-digest keys=staff,people.staff,names timeout=90 critical=0 :: checked on the client
+[12:41:52.779] SKIP 62 [client] assign-staff Doctor Pharmacy expect=either critical=0 :: role filter [client] does not match Host
+[12:41:52.780] SKIP 63 [client] room-setting Pharmacy high expect=either critical=0 :: role filter [client] does not match Host
+[12:41:53.801] SKIP 66 expect-same-digest keys=rooms,people.staff,world.roomsettings timeout=90 critical=0 :: checked on the client
+[12:41:53.956] SKIP 69 [client] delete-room StaffRoom expect=either critical=0 :: role filter [client] does not match Host
+[12:41:54.975] SKIP 72 expect-same-digest keys=rooms,whocanuse,balance timeout=90 critical=0 :: checked on the client
+[12:41:54.984] SKIP 73 [client] move-item Bench expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:41:56.043] SKIP 77 expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 critical=0 :: checked on the client
+[12:41:58.127] SKIP 82 [client] wait-until patients > 0 timeout=180 critical=0 :: role filter [client] does not match Host
+[12:41:58.127] SKIP 83 [client] send-home critical=0 :: role filter [client] does not match Host
+[12:41:59.184] SKIP 87 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0 :: checked on the client
+[12:41:59.202] SKIP 89 [client] delete-room GPOffice expect=either critical=0 :: role filter [client] does not match Host
+[12:42:00.228] SKIP 92 expect-same-digest keys=rooms,people.staff,balance timeout=90 critical=0 :: checked on the client
+== copy B ==
+[12:42:00.289] AUTOTEST DONE pass=51 fail=0 skip=46 (46 skipped)
+scenario coop-pairs on B: 46 skipped
+[12:41:02.967] SKIP 2 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[12:41:02.967] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:41:02.967] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:41:33.520] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:41:33.520] SKIP 9 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:41:33.520] SKIP 10 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:41:33.521] SKIP 11 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
+[12:41:33.521] SKIP 12 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
+[12:41:33.521] SKIP 13 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:41:33.521] SKIP 14 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:41:33.521] SKIP 15 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:41:33.521] SKIP 16 [host] fill-applicants Doctor 3 :: role filter [host] does not match Client
+[12:41:33.522] SKIP 17 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:41:33.522] SKIP 18 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:41:33.522] SKIP 19 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[12:41:33.522] SKIP 20 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[12:41:33.522] SKIP 21 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:41:40.679] SKIP 25 [host] delete-room Toilets critical=0 :: role filter [host] does not match Client
+[12:41:40.680] SKIP 26 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:41.164] SKIP 29 [host] place-item Bench auto in=Toilets critical=0 :: role filter [host] does not match Client
+[12:41:41.838] SKIP 31 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:43.263] SKIP 35 [host] place-item Bench auto in=GPOffice expect=either critical=0 :: role filter [host] does not match Client
+[12:41:43.263] SKIP 36 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:41:47.114] SKIP 39 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:49.224] SKIP 45 [host] place-item Bench auto in=GPOffice expect=refused critical=0 :: role filter [host] does not match Client
+[12:41:50.658] SKIP 48 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:50.708] SKIP 51 [host] fire-staff Nurse critical=0 :: role filter [host] does not match Client
+[12:41:50.726] SKIP 53 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:51.782] SKIP 57 [host] rename staff Assistant Asst_Host critical=0 :: role filter [host] does not match Client
+[12:41:51.783] SKIP 58 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:52.794] SKIP 61 [host] room-open Pharmacy close critical=0 :: role filter [host] does not match Client
+[12:41:52.853] SKIP 64 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:53.826] SKIP 67 [host] room-open Pharmacy open critical=0 :: role filter [host] does not match Client
+[12:41:53.826] SKIP 68 [host] room-who StaffRoom 0 0 critical=0 :: role filter [host] does not match Client
+[12:41:54.099] SKIP 70 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:55.440] SKIP 74 [host] sell-item Bench critical=0 :: role filter [host] does not match Client
+[12:41:55.440] SKIP 75 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:56.156] SKIP 78 [host] open-hospital :: role filter [host] does not match Client
+[12:41:56.156] SKIP 79 [host] speed 3 :: role filter [host] does not match Client
+[12:41:56.156] SKIP 80 [host] wait-days 2 timeout=600 :: role filter [host] does not match Client
+[12:41:58.190] SKIP 84 [host] patient-order treat critical=0 :: role filter [host] does not match Client
+[12:41:58.190] SKIP 85 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:41:59.218] SKIP 88 [host] assign-staff Doctor GPOffice critical=0 :: role filter [host] does not match Client
+[12:41:59.541] SKIP 90 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:42:00.252] SKIP 93 [host] speed 1 :: role filter [host] does not match Client
+[12:42:00.285] SKIP 96 [host] wait-seconds 3 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-124046-AB
+RESULT: PASS
+[run-scenarios] ===== coop-random (A,B, up to 60 min) =====
+Starting A (host, autotest=coop-random)...
+Starting B (client, autotest=coop-random)...
+Memory before the run: 12010 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11914 MB of it free.
+Waiting up to 60 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2936/5176, B 2866/5038 | system: 7198 MB RAM free, 2569 MB commit free
+B: [12:44:00.945] AUTOTEST DONE pass=39 fail=0 skip=42 (42 skipped)
+A: [12:44:03.954] AUTOTEST DONE pass=66 fail=0 skip=15 (15 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 41944: already gone
+copy B pid 14996: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2993 MB, commit 5247 MB
+  B (client): working set 2902 MB, commit 5086 MB
+  sum of peaks: working set 5895 MB, commit 10333 MB (10.1 GB)
+  system: lowest free RAM 7082 MB, lowest free commit 2423 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:44:03.954] AUTOTEST DONE pass=66 fail=0 skip=15 (15 skipped)
+scenario coop-random on A: 15 skipped
+[12:42:52.357] SKIP 5 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:42:52.357] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:42:58.752] SKIP 22 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 :: checked on the client
+[12:43:01.839] SKIP 25 [client] random-actions n=25 seed=1 step-timeout=12 :: role filter [client] does not match Host
+[12:43:09.212] SKIP 31 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:43:09.642] SKIP 34 [client] random-actions n=25 seed=2 step-timeout=12 :: role filter [client] does not match Host
+[12:43:15.122] SKIP 40 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:43:18.018] SKIP 43 [client] random-actions n=25 seed=3 step-timeout=12 :: role filter [client] does not match Host
+[12:43:23.015] SKIP 49 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:43:31.874] SKIP 52 [client] random-actions n=25 seed=4 step-timeout=12 :: role filter [client] does not match Host
+[12:43:34.743] SKIP 58 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:43:35.923] SKIP 61 [client] random-actions n=25 seed=5 step-timeout=12 :: role filter [client] does not match Host
+[12:43:54.231] SKIP 67 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:43:55.902] SKIP 70 [client] random-actions n=25 seed=6 step-timeout=12 :: role filter [client] does not match Host
+[12:44:00.875] SKIP 76 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+== copy B ==
+[12:44:00.945] AUTOTEST DONE pass=39 fail=0 skip=42 (42 skipped)
+scenario coop-random on B: 42 skipped
+[12:42:22.154] SKIP 2 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[12:42:22.155] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:42:22.155] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:42:52.524] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:42:52.524] SKIP 9 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:42:52.524] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:42:52.524] SKIP 11 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
+[12:42:52.524] SKIP 12 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:42:52.524] SKIP 13 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:42:52.525] SKIP 14 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[12:42:52.525] SKIP 15 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:42:52.525] SKIP 16 [host] fill-applicants Janitor 3 :: role filter [host] does not match Client
+[12:42:52.525] SKIP 17 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:42:52.525] SKIP 18 [host] open-hospital :: role filter [host] does not match Client
+[12:42:52.525] SKIP 19 [host] speed 3 :: role filter [host] does not match Client
+[12:42:52.525] SKIP 20 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:42:59.246] SKIP 23 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:42:59.246] SKIP 24 [host] random-actions n=25 seed=1 step-timeout=12 :: role filter [host] does not match Client
+[12:43:08.194] SKIP 28 [host] pause off :: role filter [host] does not match Client
+[12:43:08.194] SKIP 29 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:43:09.248] SKIP 32 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:43:09.248] SKIP 33 [host] random-actions n=25 seed=2 step-timeout=12 :: role filter [host] does not match Client
+[12:43:14.104] SKIP 37 [host] pause off :: role filter [host] does not match Client
+[12:43:14.105] SKIP 38 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:43:16.771] SKIP 41 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:43:16.771] SKIP 42 [host] random-actions n=25 seed=3 step-timeout=12 :: role filter [host] does not match Client
+[12:43:21.998] SKIP 46 [host] pause off :: role filter [host] does not match Client
+[12:43:21.998] SKIP 47 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:43:23.324] SKIP 50 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:43:23.324] SKIP 51 [host] random-actions n=25 seed=4 step-timeout=12 :: role filter [host] does not match Client
+[12:43:33.726] SKIP 55 [host] pause off :: role filter [host] does not match Client
+[12:43:33.726] SKIP 56 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:43:34.877] SKIP 59 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:43:34.877] SKIP 60 [host] random-actions n=25 seed=5 step-timeout=12 :: role filter [host] does not match Client
+[12:43:53.214] SKIP 64 [host] pause off :: role filter [host] does not match Client
+[12:43:53.215] SKIP 65 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:43:54.265] SKIP 68 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:43:54.265] SKIP 69 [host] random-actions n=25 seed=6 step-timeout=12 :: role filter [host] does not match Client
+[12:43:59.858] SKIP 73 [host] pause off :: role filter [host] does not match Client
+[12:43:59.858] SKIP 74 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:44:00.908] SKIP 77 [host] speed 1 :: role filter [host] does not match Client
+[12:44:00.941] SKIP 80 [host] wait-seconds 3 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-124205-AB
+RESULT: PASS
+[run-scenarios] ===== coop-plots (A,B, up to 25 min) =====
+Starting A (host, autotest=coop-plots)...
+Starting B (client, autotest=coop-plots)...
+Memory before the run: 11856 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11786 MB of it free.
+Waiting up to 25 minutes for AUTOTEST DONE in each copy...
+A: [12:45:14.562] AUTOTEST DONE pass=48 fail=0 skip=25 (25 skipped)
+B: [12:45:12.562] AUTOTEST DONE pass=40 fail=0 skip=31 (31 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 58004: already gone
+copy B pid 57236: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2933 MB, commit 5204 MB
+  B (client): working set 2858 MB, commit 5064 MB
+  sum of peaks: working set 5791 MB, commit 10268 MB (10 GB)
+  system: lowest free RAM 7056 MB, lowest free commit 2391 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:45:14.562] AUTOTEST DONE pass=48 fail=0 skip=25 (25 skipped)
+scenario coop-plots on A: 25 skipped
+[12:44:55.133] SKIP 4 [client] wait-session timeout=600 :: role filter [client] does not match Host
+[12:44:55.133] SKIP 5 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:44:57.203] SKIP 11 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,balance timeout=60 critical=0 :: checked on the client
+[12:44:57.216] SKIP 12 [client] sell-plot empty critical=0 :: role filter [client] does not match Host
+[12:44:57.464] SKIP 14 [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[12:44:59.828] SKIP 18 [client] move-item Bench expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:44:59.909] SKIP 21 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:45:00.122] SKIP 24 [host] build-room Toilets auto 4 4 plot=last critical=0 :: plot=last: no valid 4x4 spot on the plot just bought (still being built, or too narrow)
+[12:45:00.240] SKIP 27 [client] move-item Bench expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:45:00.548] SKIP 29 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:45:00.557] SKIP 30 [client] sell-plot empty critical=0 :: role filter [client] does not match Host
+[12:45:00.781] SKIP 32 [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[12:45:03.124] SKIP 36 [client] move-item Bench expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:45:03.199] SKIP 39 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:45:03.375] SKIP 42 [host] build-room Toilets auto 4 4 plot=last critical=0 :: plot=last: no valid 4x4 spot on the plot just bought (still being built, or too narrow)
+[12:45:03.501] SKIP 45 [client] move-item Bench expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:45:03.865] SKIP 47 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:45:03.873] SKIP 48 [client] sell-plot empty critical=0 :: role filter [client] does not match Host
+[12:45:04.075] SKIP 50 [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[12:45:06.372] SKIP 54 [client] move-item Bench expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:45:06.436] SKIP 57 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:45:06.910] SKIP 63 [client] move-item Bench expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:45:07.467] SKIP 65 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:45:12.492] SKIP 68 expect-same-digest keys=rooms,whocanuse,world.plots,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:45:12.551] SKIP 71 [client] quit :: role filter [client] does not match Host
+== copy B ==
+[12:45:12.562] AUTOTEST DONE pass=40 fail=0 skip=31 (31 skipped)
+scenario coop-plots on B: 31 skipped
+[12:44:25.023] SKIP 1 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[12:44:25.023] SKIP 2 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:44:25.023] SKIP 3 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[12:44:55.296] SKIP 7 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:44:55.296] SKIP 8 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:44:55.297] SKIP 9 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:44:57.688] SKIP 16 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:44:57.689] SKIP 17 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:44:57.929] SKIP 19 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:00.414] SKIP 22 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
+[12:45:00.415] SKIP 23 [host] buy-plot next critical=0 :: role filter [host] does not match Client
+[12:45:00.415] SKIP 24 [host] build-room Toilets auto 4 4 plot=last critical=0 :: role filter [host] does not match Client
+[12:45:00.415] SKIP 25 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:45:00.415] SKIP 26 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:01.010] SKIP 34 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:45:01.010] SKIP 35 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:01.182] SKIP 37 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:03.732] SKIP 40 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
+[12:45:03.732] SKIP 41 [host] buy-plot next critical=0 :: role filter [host] does not match Client
+[12:45:03.732] SKIP 42 [host] build-room Toilets auto 4 4 plot=last critical=0 :: role filter [host] does not match Client
+[12:45:03.732] SKIP 43 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:45:03.732] SKIP 44 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:04.259] SKIP 52 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:45:04.259] SKIP 53 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:04.421] SKIP 55 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:07.298] SKIP 58 [host] sell-plot empty critical=0 :: role filter [host] does not match Client
+[12:45:07.300] SKIP 59 [host] buy-plot next critical=0 :: role filter [host] does not match Client
+[12:45:07.300] SKIP 60 [host] build-room Toilets auto 4 4 plot=last critical=0 :: role filter [host] does not match Client
+[12:45:07.300] SKIP 61 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:45:07.300] SKIP 62 [host] move-item Bench timeout=30 critical=0 :: role filter [host] does not match Client
+[12:45:07.499] SKIP 66 [host] wait-seconds 5 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-124408-AB
+RESULT: PASS
+[run-scenarios] ===== coop-races (A,B, up to 20 min) =====
+Starting A (host, autotest=coop-races)...
+Starting B (client, autotest=coop-races)...
+Memory before the run: 11730 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11686 MB of it free.
+Waiting up to 20 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2922/5148, B 2804/4994 | system: 7016 MB RAM free, 2433 MB commit free
+A: [12:46:42.702] AUTOTEST DONE pass=53 fail=0 skip=18 (18 skipped)
+B: [12:46:40.701] AUTOTEST DONE pass=37 fail=0 skip=32 (32 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 56460: already gone
+copy B pid 57912: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2924 MB, commit 5159 MB
+  B (client): working set 2810 MB, commit 4999 MB
+  sum of peaks: working set 5734 MB, commit 10158 MB (9.9 GB)
+  system: lowest free RAM 6987 MB, lowest free commit 2433 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:46:42.702] AUTOTEST DONE pass=53 fail=0 skip=18 (18 skipped)
+scenario coop-races on A: 18 skipped
+[12:46:03.786] SKIP 4 [client] wait-session timeout=600 :: role filter [client] does not match Host
+[12:46:03.786] SKIP 5 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:46:06.780] SKIP 16 expect-same-digest keys=rooms,world.rooms,world.items,world.hospital-items,balance timeout=60 critical=0 :: checked on the client
+[12:46:06.939] SKIP 18 [client] move-item Bench pick=lowest expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:46:10.991] SKIP 22 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0 :: checked on the client
+[12:46:11.040] SKIP 24 [client] move-item Bench pick=lowest expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:46:15.609] SKIP 29 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0 :: checked on the client
+[12:46:15.658] SKIP 31 [client] move-item Bench pick=lowest expect=either timeout=30 critical=0 :: role filter [client] does not match Host
+[12:46:20.727] SKIP 36 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,balance timeout=60 critical=0 :: checked on the client
+[12:46:20.777] SKIP 38 [client] room-who StaffRoom 0 0 pick=lowest expect=either critical=0 :: role filter [client] does not match Host
+[12:46:24.928] SKIP 42 expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0 :: checked on the client
+[12:46:24.977] SKIP 44 [client] room-who StaffRoom 0 0 pick=lowest expect=either critical=0 :: role filter [client] does not match Host
+[12:46:29.746] SKIP 49 expect-same-digest keys=rooms,world.rooms,whocanuse,balance timeout=60 critical=0 :: checked on the client
+[12:46:32.029] SKIP 53 [client] room-setting Ward diag 0 expect=either critical=0 :: role filter [client] does not match Host
+[12:46:36.072] SKIP 58 expect-same-digest keys=world.roomsettings timeout=60 critical=0 :: checked on the client
+[12:46:36.122] SKIP 60 [client] room-setting Ward treat 0 expect=either critical=0 :: role filter [client] does not match Host
+[12:46:40.607] SKIP 65 expect-same-digest keys=rooms,world.rooms,world.roomsettings,balance timeout=60 critical=0 :: checked on the client
+[12:46:40.690] SKIP 69 [client] quit :: role filter [client] does not match Host
+== copy B ==
+[12:46:40.701] AUTOTEST DONE pass=37 fail=0 skip=32 (32 skipped)
+scenario coop-races on B: 32 skipped
+[12:45:33.441] SKIP 1 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[12:45:33.441] SKIP 2 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:45:33.441] SKIP 3 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[12:46:03.897] SKIP 7 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:46:03.897] SKIP 8 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:46:03.897] SKIP 9 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:46:03.898] SKIP 10 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:46:03.898] SKIP 11 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:46:03.898] SKIP 12 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:46:03.898] SKIP 13 [host] build-room StaffRoom auto 5 5 critical=0 :: role filter [host] does not match Client
+[12:46:03.898] SKIP 14 [host] build-room StaffRoom auto 5 5 critical=0 :: role filter [host] does not match Client
+[12:46:07.129] SKIP 19 [host] sell-item Bench pick=lowest critical=0 :: role filter [host] does not match Client
+[12:46:07.129] SKIP 20 [host] wait-seconds 4 :: role filter [host] does not match Client
+[12:46:11.159] SKIP 25 [host] wait-seconds 0.5 :: role filter [host] does not match Client
+[12:46:11.159] SKIP 26 [host] sell-item Bench pick=lowest critical=0 :: role filter [host] does not match Client
+[12:46:11.160] SKIP 27 [host] wait-seconds 4 :: role filter [host] does not match Client
+[12:46:15.771] SKIP 32 [host] wait-seconds 1.0 :: role filter [host] does not match Client
+[12:46:15.771] SKIP 33 [host] sell-item Bench pick=lowest critical=0 :: role filter [host] does not match Client
+[12:46:15.771] SKIP 34 [host] wait-seconds 4 :: role filter [host] does not match Client
+[12:46:20.926] SKIP 39 [host] delete-room StaffRoom pick=lowest critical=0 :: role filter [host] does not match Client
+[12:46:20.926] SKIP 40 [host] wait-seconds 4 :: role filter [host] does not match Client
+[12:46:25.010] SKIP 45 [host] wait-seconds 0.6 :: role filter [host] does not match Client
+[12:46:25.011] SKIP 46 [host] delete-room StaffRoom pick=lowest critical=0 :: role filter [host] does not match Client
+[12:46:25.011] SKIP 47 [host] wait-seconds 4 :: role filter [host] does not match Client
+[12:46:30.140] SKIP 50 [host] build-room Ward auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:46:30.141] SKIP 51 [host] wait-seconds 2 :: role filter [host] does not match Client
+[12:46:32.062] SKIP 54 [host] room-setting Ward diag 0 critical=0 :: role filter [host] does not match Client
+[12:46:32.063] SKIP 55 [host] room-setting Ward diag 1 critical=0 :: role filter [host] does not match Client
+[12:46:32.063] SKIP 56 [host] wait-seconds 4 :: role filter [host] does not match Client
+[12:46:36.155] SKIP 61 [host] wait-seconds 0.3 :: role filter [host] does not match Client
+[12:46:36.156] SKIP 62 [host] delete-room Ward critical=0 :: role filter [host] does not match Client
+[12:46:36.156] SKIP 63 [host] wait-seconds 4 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-124517-AB
+RESULT: PASS
+[run-scenarios] ===== coop-gaps (A,B, up to 40 min) =====
+Starting A (host, autotest=coop-gaps)...
+Starting B (client, autotest=coop-gaps)...
+Memory before the run: 11642 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11636 MB of it free.
+Waiting up to 40 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2918/5183, B 2824/5001 | system: 6874 MB RAM free, 2305 MB commit free
+A: [12:48:26.807] AUTOTEST DONE pass=71 fail=0 skip=15 (15 skipped)
+B: [12:48:24.786] AUTOTEST DONE pass=41 fail=0 skip=43 (43 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 45880: already gone
+copy B pid 48696: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2970 MB, commit 5240 MB
+  B (client): working set 2830 MB, commit 5009 MB
+  sum of peaks: working set 5800 MB, commit 10249 MB (10 GB)
+  system: lowest free RAM 6874 MB, lowest free commit 2292 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:48:26.807] AUTOTEST DONE pass=71 fail=0 skip=15 (15 skipped)
+scenario coop-gaps on A: 15 skipped
+[12:47:32.184] SKIP 6 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:47:32.185] SKIP 7 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:47:40.990] SKIP 27 expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:47:54.134] SKIP 34 expect-same-digest keys=training,staff,people.staffjobs,world.items critical=0 timeout=40 :: checked on the client
+[12:47:54.184] SKIP 37 expect-same-digest keys=training,staff,people.staffjobs critical=0 timeout=40 :: checked on the client
+[12:47:54.583] SKIP 44 expect-same-digest keys=research-done,world.research,world.items,balance critical=0 timeout=40 :: checked on the client
+[12:47:54.884] SKIP 48 expect-same-digest keys=staff,people.salaries,training critical=0 timeout=40 :: checked on the client
+[12:48:04.937] SKIP 53 expect-same-digest keys=outcomes,people.patients critical=0 timeout=60 :: checked on the client
+[12:48:19.981] SKIP 57 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,people.patients,balance critical=0 timeout=60 :: checked on the client
+[12:48:24.500] SKIP 68 expect-same-digest keys=balance,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:48:24.509] SKIP 69 expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:48:24.733] SKIP 78 [client] wait-session timeout=300 critical=0 :: role filter [client] does not match Host
+[12:48:24.734] SKIP 79 [client] wait-until in-level timeout=300 critical=0 :: role filter [client] does not match Host
+[12:48:24.742] SKIP 81 expect-same-digest keys=balance,rooms critical=0 timeout=60 :: checked on the client
+[12:48:24.783] SKIP 84 [client] quit :: role filter [client] does not match Host
+== copy B ==
+[12:48:24.786] AUTOTEST DONE pass=41 fail=0 skip=43 (43 skipped)
+scenario coop-gaps on B: 43 skipped
+[12:47:01.662] SKIP 3 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[12:47:01.662] SKIP 4 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:47:01.662] SKIP 5 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:47:32.327] SKIP 9 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:47:32.328] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:47:32.328] SKIP 11 [host] build-room Training auto 7 7 critical=0 :: role filter [host] does not match Client
+[12:47:32.328] SKIP 12 [host] build-room Research auto 7 7 critical=0 :: role filter [host] does not match Client
+[12:47:32.329] SKIP 13 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:47:32.329] SKIP 14 [host] build-room XRay auto 7 7 critical=0 :: role filter [host] does not match Client
+[12:47:32.329] SKIP 15 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:47:32.329] SKIP 16 [host] fill-applicants Doctor 4 :: role filter [host] does not match Client
+[12:47:32.329] SKIP 17 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:47:32.329] SKIP 18 [host] hire Doctor timeout=300 :: role filter [host] does not match Client
+[12:47:32.329] SKIP 19 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:47:32.330] SKIP 20 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[12:47:32.330] SKIP 21 [host] hire Assistant timeout=300 :: role filter [host] does not match Client
+[12:47:32.330] SKIP 22 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:47:32.330] SKIP 23 [host] open-hospital :: role filter [host] does not match Client
+[12:47:32.330] SKIP 24 [host] speed 2 :: role filter [host] does not match Client
+[12:47:32.330] SKIP 25 [host] wait-days 1 timeout=300 :: role filter [host] does not match Client
+[12:47:41.339] SKIP 28 [host] place-item trainee-desk in=Training auto critical=0 :: role filter [host] does not match Client
+[12:47:41.339] SKIP 29 [host] train-staff trainees=2 wait=60 critical=0 timeout=120 :: role filter [host] does not match Client
+[12:47:41.339] SKIP 30 [host] wait-seconds 10 :: role filter [host] does not match Client
+[12:47:41.339] SKIP 31 [host] train-drop wait=60 critical=0 :: role filter [host] does not match Client
+[12:47:41.339] SKIP 32 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:47:54.172] SKIP 35 [host] finish-training wait=120 critical=0 :: role filter [host] does not match Client
+[12:47:54.483] SKIP 38 [host] research select critical=0 :: role filter [host] does not match Client
+[12:47:54.543] SKIP 42 [host] finish-research wait=60 critical=0 :: role filter [host] does not match Client
+[12:47:54.867] SKIP 45 [host] policy StaffPromotion 1 critical=0 :: role filter [host] does not match Client
+[12:47:54.867] SKIP 46 [host] auto-promote critical=0 :: role filter [host] does not match Client
+[12:47:55.192] SKIP 49 [host] wait-until patients > 0 timeout=300 critical=0 :: role filter [host] does not match Client
+[12:47:55.192] SKIP 50 [host] kill-patient wait=120 critical=0 :: role filter [host] does not match Client
+[12:47:55.193] SKIP 51 [host] wait-seconds 10 :: role filter [host] does not match Client
+[12:48:04.978] SKIP 54 [host] break-item any level=100 wait=60 critical=0 :: role filter [host] does not match Client
+[12:48:04.978] SKIP 55 [host] wait-seconds 15 :: role filter [host] does not match Client
+[12:48:20.024] SKIP 59 [host] pause on :: role filter [host] does not match Client
+[12:48:20.081] SKIP 63 [host] pause off :: role filter [host] does not match Client
+[12:48:20.082] SKIP 64 [host] speed 3 :: role filter [host] does not match Client
+[12:48:24.492] SKIP 67 [host] speed 2 :: role filter [host] does not match Client
+[12:48:24.551] SKIP 72 [host] quicksave critical=0 :: role filter [host] does not match Client
+[12:48:24.701] SKIP 75 [host] set-money -50000000 critical=0 :: role filter [host] does not match Client
+[12:48:24.702] SKIP 76 [host] answer-message 1 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:48:24.702] SKIP 77 [host] wait-until in-level timeout=300 critical=0 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-124645-AB
+RESULT: PASS
+[run-scenarios] ===== coop-dlc (A,B, up to 30 min) =====
+Starting A (host, autotest=coop-dlc)...
+Starting B (client, autotest=coop-dlc)...
+Memory before the run: 11646 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11644 MB of it free.
+Waiting up to 30 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2905/5163, B 2807/4998 | system: 6915 MB RAM free, 2353 MB commit free
+memory (working set MB / commit MB): A 2886/5163, B 2795/5003 | system: 6921 MB RAM free, 2340 MB commit free
+B: [12:51:38.311] AUTOTEST DONE pass=25 fail=0 skip=32 (32 skipped)
+A: [12:51:40.314] AUTOTEST DONE pass=34 fail=0 skip=25 (25 skipped)
+memory (working set MB / commit MB): A gone, B gone | system: 12714 MB RAM free, 13304 MB commit free
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 48796: already gone
+copy B pid 57228: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2905 MB, commit 5185 MB
+  B (client): working set 2813 MB, commit 5003 MB
+  sum of peaks: working set 5718 MB, commit 10188 MB (9.9 GB)
+  system: lowest free RAM 6901 MB, lowest free commit 2335 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:51:40.314] AUTOTEST DONE pass=34 fail=0 skip=25 (25 skipped)
+scenario coop-dlc on A: 25 skipped
+[12:49:15.923] SKIP 5 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:49:15.923] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:49:21.632] SKIP 19 expect-same-digest keys=world.items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[12:49:24.851] SKIP 22 [host] place-item generator auto 0 critical=0 :: no electricity-generating item available on this copy
+[12:49:24.858] SKIP 23 [host] place-item generator auto 0 critical=0 :: no electricity-generating item available on this copy
+[12:49:24.866] SKIP 24 [host] place-item generator auto 0 critical=0 :: no electricity-generating item available on this copy
+[12:49:24.875] SKIP 25 [host] place-item generator auto 0 critical=0 :: no electricity-generating item available on this copy
+[12:49:24.883] SKIP 26 [host] place-item generator auto 0 critical=0 :: no electricity-generating item available on this copy
+[12:49:24.891] SKIP 27 [host] place-item generator auto 0 critical=0 :: no electricity-generating item available on this copy
+[12:49:24.907] SKIP 29 [client] elec Applicants up critical=0 :: role filter [client] does not match Host
+[12:49:24.941] SKIP 31 expect-same-digest keys=world.electricity,challenges critical=0 timeout=40 :: checked on the client
+[12:49:24.950] SKIP 32 [host] elec PatientFlow up critical=0 :: no spare electricity to assign (0/0)
+[12:49:24.999] SKIP 34 expect-same-digest keys=world.electricity critical=0 timeout=40 :: checked on the client
+[12:49:25.007] SKIP 35 [client] elec Applicants down critical=0 :: role filter [client] does not match Host
+[12:49:25.057] SKIP 37 expect-same-digest keys=world.electricity critical=0 timeout=40 :: checked on the client
+[12:49:25.065] SKIP 38 [host] build-room TimeTunnel auto 7 7 critical=0 :: TimeTunnel needs a DLC this copy does not have
+[12:49:25.074] SKIP 39 [host] tunnel-switch critical=0 :: no time tunnel room here (A Stitch in Time DLC; build-room TimeTunnel first)
+[12:49:33.101] SKIP 42 expect-same-digest keys=world.items,rooms critical=0 timeout=40 :: checked on the client
+[12:49:33.109] SKIP 43 [client] room-setting GPOffice era.pre critical=0 :: role filter [client] does not match Host
+[12:49:33.159] SKIP 45 expect-same-digest keys=world.roomsettings critical=0 timeout=40 :: checked on the client
+[12:51:33.173] SKIP 46 [host] alien-flash wait=120 timeout=150 critical=0 [120.0 s] :: no alien patient arrived (Close Encounters DLC; aliens arrive on their own) after 120 s
+[12:51:36.198] SKIP 49 expect-same-digest keys=aliens,people.patients critical=0 timeout=40 :: checked on the client
+[12:51:36.211] SKIP 50 [host] start-challenge type=AmbulanceEmergency critical=0 :: ambulance emergency Dislodged [Challenge_Objective_R12_RescueHospital_Lodge_Major_Dislodged, ChallengeAmbulanceEmergencyConfig]: this level has no ambulance departments
+[12:51:38.241] SKIP 53 expect-same-digest keys=challenges,people.patients critical=0 timeout=60 :: checked on the client
+[12:51:38.298] SKIP 57 [client] quit :: role filter [client] does not match Host
+== copy B ==
+[12:51:38.311] AUTOTEST DONE pass=25 fail=0 skip=32 (32 skipped)
+scenario coop-dlc on B: 32 skipped
+[12:48:45.844] SKIP 2 [host] new-sandbox balance=3000000 timeout=300 :: role filter [host] does not match Client
+[12:48:45.844] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:48:45.844] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:49:16.038] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:49:16.038] SKIP 9 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:49:16.039] SKIP 10 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:49:16.039] SKIP 11 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[12:49:16.039] SKIP 12 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:49:16.039] SKIP 13 [host] hire Doctor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:49:16.039] SKIP 14 [host] hire Assistant timeout=300 :: role filter [host] does not match Client
+[12:49:16.039] SKIP 15 [host] open-hospital :: role filter [host] does not match Client
+[12:49:16.039] SKIP 16 [host] speed 2 :: role filter [host] does not match Client
+[12:49:16.040] SKIP 17 [host] wait-days 1 timeout=300 :: role filter [host] does not match Client
+[12:49:21.870] SKIP 20 [host] start-challenge type=Electricity critical=0 :: role filter [host] does not match Client
+[12:49:21.870] SKIP 21 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:49:21.870] SKIP 22 [host] place-item generator auto 0 critical=0 :: role filter [host] does not match Client
+[12:49:21.870] SKIP 23 [host] place-item generator auto 0 critical=0 :: role filter [host] does not match Client
+[12:49:21.870] SKIP 24 [host] place-item generator auto 0 critical=0 :: role filter [host] does not match Client
+[12:49:21.870] SKIP 25 [host] place-item generator auto 0 critical=0 :: role filter [host] does not match Client
+[12:49:21.871] SKIP 26 [host] place-item generator auto 0 critical=0 :: role filter [host] does not match Client
+[12:49:21.871] SKIP 27 [host] place-item generator auto 0 critical=0 :: role filter [host] does not match Client
+[12:49:24.917] SKIP 29 [client] elec Applicants up critical=0 :: no spare electricity to assign (0/0)
+[12:49:24.984] SKIP 32 [host] elec PatientFlow up critical=0 :: role filter [host] does not match Client
+[12:49:25.031] SKIP 35 [client] elec Applicants down critical=0 :: nothing assigned to Applicants to take back
+[12:49:25.090] SKIP 38 [host] build-room TimeTunnel auto 7 7 critical=0 :: role filter [host] does not match Client
+[12:49:25.090] SKIP 39 [host] tunnel-switch critical=0 :: role filter [host] does not match Client
+[12:49:25.090] SKIP 40 [host] wait-seconds 8 :: role filter [host] does not match Client
+[12:49:33.136] SKIP 43 [client] room-setting GPOffice era.pre critical=0 :: GPOffice has no era use (era rooms come with the A Stitch in Time DLC)
+[12:49:33.192] SKIP 46 [host] alien-flash wait=120 timeout=150 critical=0 :: role filter [host] does not match Client
+[12:49:33.192] SKIP 47 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:51:36.232] SKIP 50 [host] start-challenge type=AmbulanceEmergency critical=0 :: role filter [host] does not match Client
+[12:51:36.232] SKIP 51 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-124829-AB
+RESULT: PASS
+[run-scenarios] ===== career-prep (B, up to 10 min) =====
+Starting B (solo, autotest=career-prep)...
+Memory before the run: 12676 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 13217 MB of it free.
+Waiting up to 10 minutes for AUTOTEST DONE in each copy...
+B: [12:52:24.914] AUTOTEST DONE pass=7 fail=0 skip=0
+B: exited by itself (exit code 0)
+copy B pid 54476: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  B (solo): working set 2692 MB, commit 4835 MB
+  sum of peaks: working set 2692 MB, commit 4835 MB (4.7 GB)
+  system: lowest free RAM 9855 MB, lowest free commit 8014 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy B ==
+[12:52:24.914] AUTOTEST DONE pass=7 fail=0 skip=0
+scenario career-prep on B: 0 skipped
+
+Results in F:\tph-coop-test\results\20261231-125143-B
+RESULT: PASS
+[run-scenarios] ===== coop-career (A,B, up to 50 min) =====
+Starting A (host, autotest=coop-career)...
+Starting B (client, autotest=coop-career)...
+Memory before the run: 11493 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11575 MB of it free.
+Waiting up to 50 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2819/5020, B 2753/4961 | system: 7037 MB RAM free, 2615 MB commit free
+A: [12:54:19.486] AUTOTEST DONE pass=61 fail=0 skip=29 (29 skipped)
+B: [12:54:19.485] AUTOTEST DONE pass=49 fail=0 skip=41 (41 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 48724: already gone
+copy B pid 57288: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2849 MB, commit 5057 MB
+  B (client): working set 2815 MB, commit 5022 MB
+  sum of peaks: working set 5664 MB, commit 10079 MB (9.8 GB)
+  system: lowest free RAM 7001 MB, lowest free commit 2539 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:54:19.486] AUTOTEST DONE pass=61 fail=0 skip=29 (29 skipped)
+scenario coop-career on A: 29 skipped
+[12:53:14.626] SKIP 5 [client] wait-session timeout=900 critical=1 :: role filter [client] does not match Host
+[12:53:14.626] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:53:14.748] SKIP 8 [client] close-level-message wait=30 expect=either critical=0 :: role filter [client] does not match Host
+[12:53:19.768] SKIP 11 expect-same-digest keys=objectives timeout=90 critical=0 :: checked on the client
+[12:53:19.775] SKIP 12 [host] set-money 2000000 critical=0 :: set-money is sandbox only (no sandbox settings are active)
+[12:53:21.959] SKIP 24 expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0 :: checked on the client
+[12:53:25.001] SKIP 28 expect-same-digest keys=kudosh timeout=60 critical=0 :: checked on the client
+[12:53:25.010] SKIP 29 [client] kudosh-unlock critical=0 :: role filter [client] does not match Host
+[12:53:28.027] SKIP 32 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[12:53:31.070] SKIP 36 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[12:53:34.104] SKIP 40 expect-same-digest keys=kudosh timeout=60 critical=0 :: checked on the client
+[12:53:34.112] SKIP 41 [client] kudosh-unlock expect=either critical=0 :: role filter [client] does not match Host
+[12:53:37.138] SKIP 45 expect-same-digest keys=kudosh,balance timeout=60 critical=0 :: checked on the client
+[12:53:37.146] SKIP 46 [client] plot-challenge wait=10 expect=either critical=0 :: role filter [client] does not match Host
+[12:53:40.164] SKIP 49 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: checked on the client
+[12:53:40.173] SKIP 50 [host] plot-challenge wait=10 expect=either critical=0 :: this level has no plot challenges (7 plots (1 owned), 0 with a challenge)
+[12:53:43.206] SKIP 53 expect-same-digest keys=objectives,world.plots timeout=60 critical=0 :: checked on the client
+[12:53:43.215] SKIP 54 [client] buy-plot next critical=0 :: role filter [client] does not match Host
+[12:53:46.232] SKIP 57 expect-same-digest keys=balance,world.plots timeout=60 critical=0 :: checked on the client
+[12:53:49.332] SKIP 61 expect-same-digest keys=balance,world.plots timeout=60 critical=0 :: checked on the client
+[12:53:49.375] SKIP 64 [client] accept-objective wait=60 timeout=120 expect=either critical=0 :: role filter [client] does not match Host
+[12:53:51.424] SKIP 68 expect-same-digest keys=objectives,balance timeout=90 critical=0 :: checked on the client
+[12:53:52.078] SKIP 71 [client] random-actions n=25 seed=201 :: role filter [client] does not match Host
+[12:54:01.802] SKIP 77 expect-same-digest keys=balance,rooms,items,staff,world.items,world.itemhash,world.roomsettings,people.staff,kudosh,objectives timeout=90 critical=0 :: checked on the client
+[12:54:06.913] SKIP 82 expect-same-digest keys=stars timeout=60 critical=0 :: checked on the client
+[12:54:06.921] SKIP 83 [client] slow-key-seconds 8 :: role filter [client] does not match Host
+[12:54:06.921] SKIP 84 [client] drift-objective critical=0 :: role filter [client] does not match Host
+[12:54:19.365] SKIP 87 [client] slow-key-seconds default :: role filter [client] does not match Host
+[12:54:19.365] SKIP 88 expect-same-digest keys=objectives timeout=120 critical=0 :: checked on the client
+== copy B ==
+[12:54:19.485] AUTOTEST DONE pass=49 fail=0 skip=41 (41 skipped)
+scenario coop-career on B: 41 skipped
+[12:52:46.438] SKIP 2 [host] load-level 906 timeout=300 :: role filter [host] does not match Client
+[12:52:46.439] SKIP 3 [host] wait-until in-level timeout=120 :: role filter [host] does not match Client
+[12:52:46.439] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:53:14.822] SKIP 9 [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:53:19.799] SKIP 12 [host] set-money 2000000 critical=0 :: role filter [host] does not match Client
+[12:53:19.799] SKIP 13 [host] build-room GPOffice auto 5 5 critical=0 :: role filter [host] does not match Client
+[12:53:19.801] SKIP 14 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:53:19.801] SKIP 15 [host] place-item Reception auto 0 critical=0 :: role filter [host] does not match Client
+[12:53:19.801] SKIP 16 [host] fill-applicants Doctor 2 critical=0 :: role filter [host] does not match Client
+[12:53:19.801] SKIP 17 [host] hire Doctor room=GPOffice timeout=300 critical=0 :: role filter [host] does not match Client
+[12:53:19.801] SKIP 18 [host] fill-applicants Nurse 1 critical=0 :: role filter [host] does not match Client
+[12:53:19.801] SKIP 19 [host] hire Nurse timeout=300 critical=0 :: role filter [host] does not match Client
+[12:53:19.801] SKIP 20 [host] fill-applicants Assistant 1 critical=0 :: role filter [host] does not match Client
+[12:53:19.802] SKIP 21 [host] hire Assistant timeout=300 critical=0 :: role filter [host] does not match Client
+[12:53:19.802] SKIP 22 [host] open-hospital critical=0 :: role filter [host] does not match Client
+[12:53:23.617] SKIP 25 [host] award-kudosh 500 critical=0 :: role filter [host] does not match Client
+[12:53:23.617] SKIP 26 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:25.060] SKIP 30 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:29.693] SKIP 33 [host] kudosh-unlock critical=0 :: role filter [host] does not match Client
+[12:53:29.693] SKIP 34 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:31.636] SKIP 37 [host] award-kudosh 0 to=cheapest critical=0 :: role filter [host] does not match Client
+[12:53:31.637] SKIP 38 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:34.163] SKIP 42 [host] kudosh-unlock critical=0 :: role filter [host] does not match Client
+[12:53:34.163] SKIP 43 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:37.172] SKIP 46 [client] plot-challenge wait=10 expect=either critical=0 :: this level has no plot challenges (7 plots (1 owned), 0 with a challenge)
+[12:53:37.180] SKIP 47 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:40.197] SKIP 50 [host] plot-challenge wait=10 expect=either critical=0 :: role filter [host] does not match Client
+[12:53:40.197] SKIP 51 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:43.377] SKIP 55 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:46.606] SKIP 58 [host] buy-plot next critical=0 :: role filter [host] does not match Client
+[12:53:46.606] SKIP 59 [host] wait-seconds 3 :: role filter [host] does not match Client
+[12:53:49.365] SKIP 62 [host] speed 3 :: role filter [host] does not match Client
+[12:53:49.365] SKIP 63 [host] seed-objective critical=0 :: role filter [host] does not match Client
+[12:53:49.408] SKIP 66 [host] wait-days 2 timeout=300 :: role filter [host] does not match Client
+[12:53:51.449] SKIP 69 [host] speed 1 :: role filter [host] does not match Client
+[12:53:51.449] SKIP 70 [host] random-actions n=25 seed=201 :: role filter [host] does not match Client
+[12:53:56.784] SKIP 74 [host] pause off :: role filter [host] does not match Client
+[12:53:56.784] SKIP 75 [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:54:01.844] SKIP 79 [host] award-star index=0 critical=0 :: role filter [host] does not match Client
+[12:54:01.844] SKIP 80 [host] wait-seconds 5 :: role filter [host] does not match Client
+[12:54:07.074] SKIP 85 [host] wait-resync timeout=120 critical=0 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-125230-AB
+RESULT: PASS
+[run-scenarios] ===== coop-soak (A,B, up to 40 min) =====
+Starting A (host, autotest=coop-soak)...
+Starting B (client, autotest=coop-soak)...
+Memory before the run: 11772 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11876 MB of it free.
+Waiting up to 40 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2912/5147, B 2803/5002 | system: 7093 MB RAM free, 2655 MB commit free
+B: [12:55:47.608] AUTOTEST DONE pass=55 fail=0 skip=30 (30 skipped)
+A: [12:55:49.614] AUTOTEST DONE pass=62 fail=0 skip=25 (25 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 40500: already gone
+copy B pid 56928: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2914 MB, commit 5191 MB
+  B (client): working set 2809 MB, commit 5006 MB
+  sum of peaks: working set 5723 MB, commit 10197 MB (10 GB)
+  system: lowest free RAM 7090 MB, lowest free commit 2655 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[12:55:49.614] AUTOTEST DONE pass=62 fail=0 skip=25 (25 skipped)
+scenario coop-soak on A: 25 skipped
+[12:55:08.216] SKIP 5 [client] wait-session timeout=600 :: role filter [client] does not match Host
+[12:55:08.216] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:55:13.133] SKIP 23 expect-same-digest keys=rooms,items,hospital-items,staff critical=0 :: checked on the client
+[12:55:16.221] SKIP 30 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:16.229] SKIP 31 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:19.256] SKIP 35 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:19.263] SKIP 36 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:22.282] SKIP 40 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:22.290] SKIP 41 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:25.308] SKIP 45 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:25.315] SKIP 46 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:28.341] SKIP 50 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:28.349] SKIP 51 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:31.367] SKIP 55 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:31.375] SKIP 56 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:34.393] SKIP 60 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:34.401] SKIP 61 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:37.426] SKIP 65 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:37.435] SKIP 66 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:40.453] SKIP 70 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:40.461] SKIP 71 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:43.479] SKIP 75 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:43.500] SKIP 76 [client] expect patients >= 0 critical=0 :: role filter [client] does not match Host
+[12:55:47.538] SKIP 81 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[12:55:47.596] SKIP 85 [client] quit :: role filter [client] does not match Host
+== copy B ==
+[12:55:47.608] AUTOTEST DONE pass=55 fail=0 skip=30 (30 skipped)
+scenario coop-soak on B: 30 skipped
+[12:54:38.742] SKIP 2 [host] new-sandbox balance=20000000 timeout=300 :: role filter [host] does not match Client
+[12:54:38.742] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:54:38.742] SKIP 4 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[12:55:08.344] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 9 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 10 [host] build-room GPOffice auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 11 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 12 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 13 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 14 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 15 [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[12:55:08.345] SKIP 16 [host] hire Doctor :: role filter [host] does not match Client
+[12:55:08.345] SKIP 17 [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[12:55:08.345] SKIP 18 [host] hire Assistant :: role filter [host] does not match Client
+[12:55:08.345] SKIP 19 [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[12:55:08.346] SKIP 20 [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[12:55:08.346] SKIP 21 [host] open-hospital :: role filter [host] does not match Client
+[12:55:13.185] SKIP 24 [host] speed 3 :: role filter [host] does not match Client
+[12:55:13.185] SKIP 25 [host] wait-until patients >= 1 timeout=400 critical=0 :: role filter [host] does not match Client
+[12:55:13.205] SKIP 28 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:16.256] SKIP 33 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:19.290] SKIP 38 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:22.315] SKIP 43 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:25.342] SKIP 48 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:28.375] SKIP 53 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:31.401] SKIP 58 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:34.427] SKIP 63 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:37.461] SKIP 68 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:40.487] SKIP 73 [host] wait-days 3 timeout=900 :: role filter [host] does not match Client
+[12:55:43.512] SKIP 78 [host] pause on :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-125422-AB
+RESULT: PASS
+[run-scenarios] ===== coop-random-long (A,B, up to 150 min) =====
+Starting A (host, autotest=coop-random-long)...
+Starting B (client, autotest=coop-random-long)...
+Memory before the run: 11860 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 11984 MB of it free.
+Waiting up to 150 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2959/5209, B 2829/5013 | system: 7103 MB RAM free, 2671 MB commit free
+memory (working set MB / commit MB): A 3044/5311, B 2961/5163 | system: 6953 MB RAM free, 2500 MB commit free
+memory (working set MB / commit MB): A 3114/5379, B 3057/5253 | system: 6876 MB RAM free, 2413 MB commit free
+memory (working set MB / commit MB): A 3187/5463, B 3093/5304 | system: 6764 MB RAM free, 2279 MB commit free
+A: [13:00:39.430] AUTOTEST DONE pass=134 fail=0 skip=27 (27 skipped)
+B: [13:00:39.450] AUTOTEST DONE pass=69 fail=0 skip=92 (92 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 27256: already gone
+copy B pid 6608: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 3295 MB, commit 5579 MB
+  B (client): working set 3173 MB, commit 5384 MB
+  sum of peaks: working set 6468 MB, commit 10963 MB (10.7 GB)
+  system: lowest free RAM 6554 MB, lowest free commit 2076 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[13:00:39.430] AUTOTEST DONE pass=134 fail=0 skip=27 (27 skipped)
+scenario coop-random-long on A: 27 skipped
+[12:56:39.970] SKIP 5 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[12:56:39.970] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[12:56:59.266] SKIP 35 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 :: checked on the client
+[12:57:06.074] SKIP 39 [client] random-actions n=50 seed=101 step-timeout=12 :: role filter [client] does not match Host
+[12:57:25.187] SKIP 45 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:57:33.601] SKIP 49 [client] random-actions n=50 seed=102 step-timeout=12 :: role filter [client] does not match Host
+[12:57:35.656] SKIP 55 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:57:46.509] SKIP 59 [client] random-actions n=50 seed=103 step-timeout=12 :: role filter [client] does not match Host
+[12:57:52.437] SKIP 65 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:58:00.097] SKIP 69 [client] random-actions n=50 seed=104 step-timeout=12 :: role filter [client] does not match Host
+[12:58:04.483] SKIP 75 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:58:12.261] SKIP 80 [client] random-actions n=50 seed=105 step-timeout=12 :: role filter [client] does not match Host
+[12:58:20.653] SKIP 86 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:58:33.639] SKIP 90 [client] random-actions n=50 seed=106 step-timeout=12 :: role filter [client] does not match Host
+[12:58:40.182] SKIP 96 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:58:48.242] SKIP 100 [client] random-actions n=50 seed=107 step-timeout=12 :: role filter [client] does not match Host
+[12:59:01.121] SKIP 106 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:59:07.618] SKIP 110 [client] random-actions n=50 seed=108 step-timeout=12 :: role filter [client] does not match Host
+[12:59:10.023] SKIP 116 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:59:20.134] SKIP 121 [client] random-actions n=50 seed=109 step-timeout=12 :: role filter [client] does not match Host
+[12:59:31.011] SKIP 127 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[12:59:37.925] SKIP 131 [client] random-actions n=50 seed=110 step-timeout=12 :: role filter [client] does not match Host
+[12:59:42.348] SKIP 137 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[13:00:01.803] SKIP 141 [client] random-actions n=50 seed=111 step-timeout=12 :: role filter [client] does not match Host
+[13:00:21.432] SKIP 147 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+[13:00:33.941] SKIP 151 [client] random-actions n=50 seed=112 step-timeout=12 :: role filter [client] does not match Host
+[13:00:39.384] SKIP 157 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0 :: checked on the client
+== copy B ==
+[13:00:39.450] AUTOTEST DONE pass=69 fail=0 skip=92 (92 skipped)
+scenario coop-random-long on B: 92 skipped
+[12:56:10.858] SKIP 2 [host] new-sandbox balance=5000000 timeout=300 :: role filter [host] does not match Client
+[12:56:10.858] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[12:56:10.860] SKIP 4 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[12:56:40.101] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[12:56:40.101] SKIP 9 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:56:40.102] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:56:40.102] SKIP 11 [host] build-room Toilets auto 4 4 critical=0 :: role filter [host] does not match Client
+[12:56:40.102] SKIP 12 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[12:56:40.102] SKIP 13 [host] place-item Bench auto 0 :: role filter [host] does not match Client
+[12:56:40.102] SKIP 14 [host] fill-applicants Doctor 2 :: role filter [host] does not match Client
+[12:56:40.102] SKIP 15 [host] hire Doctor room=GPOffice timeout=300 :: role filter [host] does not match Client
+[12:56:40.103] SKIP 16 [host] fill-applicants Janitor 3 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 17 [host] hire Janitor timeout=300 critical=0 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 18 [host] build-room Research auto 5 5 critical=0 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 19 [host] build-room Training auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 20 [host] build-room Marketing auto 5 5 critical=0 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 21 [host] fill-applicants Doctor 2 critical=0 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 22 [host] hire Doctor room=Research timeout=300 critical=0 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 23 [host] hire Doctor room=Training timeout=300 critical=0 :: role filter [host] does not match Client
+[12:56:40.104] SKIP 24 [host] build-room Training auto 6 6 critical=0 :: role filter [host] does not match Client
+[12:56:40.106] SKIP 25 [host] fill-applicants Doctor 1 critical=0 :: role filter [host] does not match Client
+[12:56:40.106] SKIP 26 [host] hire Doctor room=Training timeout=300 critical=0 :: role filter [host] does not match Client
+[12:56:40.106] SKIP 27 [host] fill-applicants Assistant 1 critical=0 :: role filter [host] does not match Client
+[12:56:40.106] SKIP 28 [host] hire Assistant room=Marketing timeout=300 critical=0 :: role filter [host] does not match Client
+[12:56:40.106] SKIP 29 [host] ready-promotion Doctor critical=0 :: role filter [host] does not match Client
+[12:56:40.106] SKIP 30 [host] award-kudosh 500 critical=0 :: role filter [host] does not match Client
+[12:56:40.107] SKIP 31 [host] open-hospital :: role filter [host] does not match Client
+[12:56:40.107] SKIP 32 [host] speed 3 :: role filter [host] does not match Client
+[12:56:40.107] SKIP 33 [host] wait-days 1 timeout=600 :: role filter [host] does not match Client
+[12:56:59.297] SKIP 36 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:56:59.297] SKIP 37 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:56:59.297] SKIP 38 [host] random-actions n=50 seed=101 step-timeout=12 :: role filter [host] does not match Client
+[12:57:24.163] SKIP 42 [host] pause off :: role filter [host] does not match Client
+[12:57:24.163] SKIP 43 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:57:25.225] SKIP 46 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:57:25.225] SKIP 47 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:57:25.225] SKIP 48 [host] random-actions n=50 seed=102 step-timeout=12 :: role filter [host] does not match Client
+[12:57:34.632] SKIP 52 [host] pause off :: role filter [host] does not match Client
+[12:57:34.632] SKIP 53 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:57:37.279] SKIP 56 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:57:37.280] SKIP 57 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:57:37.280] SKIP 58 [host] random-actions n=50 seed=103 step-timeout=12 :: role filter [host] does not match Client
+[12:57:51.411] SKIP 62 [host] pause off :: role filter [host] does not match Client
+[12:57:51.411] SKIP 63 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:57:52.736] SKIP 66 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:57:52.737] SKIP 67 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:57:52.737] SKIP 68 [host] random-actions n=50 seed=104 step-timeout=12 :: role filter [host] does not match Client
+[12:58:03.462] SKIP 72 [host] pause off :: role filter [host] does not match Client
+[12:58:03.462] SKIP 73 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:58:04.506] SKIP 76 [host] ready-promotion Doctor critical=0 :: role filter [host] does not match Client
+[12:58:04.507] SKIP 77 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:58:04.507] SKIP 78 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:58:04.508] SKIP 79 [host] random-actions n=50 seed=105 step-timeout=12 :: role filter [host] does not match Client
+[12:58:19.629] SKIP 83 [host] pause off :: role filter [host] does not match Client
+[12:58:19.629] SKIP 84 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:58:26.358] SKIP 87 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:58:26.358] SKIP 88 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:58:26.358] SKIP 89 [host] random-actions n=50 seed=106 step-timeout=12 :: role filter [host] does not match Client
+[12:58:39.165] SKIP 93 [host] pause off :: role filter [host] does not match Client
+[12:58:39.165] SKIP 94 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:58:44.654] SKIP 97 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:58:44.654] SKIP 98 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:58:44.654] SKIP 99 [host] random-actions n=50 seed=107 step-timeout=12 :: role filter [host] does not match Client
+[12:59:00.103] SKIP 103 [host] pause off :: role filter [host] does not match Client
+[12:59:00.103] SKIP 104 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:59:03.333] SKIP 107 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:03.333] SKIP 108 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:03.333] SKIP 109 [host] random-actions n=50 seed=108 step-timeout=12 :: role filter [host] does not match Client
+[12:59:08.980] SKIP 113 [host] pause off :: role filter [host] does not match Client
+[12:59:08.981] SKIP 114 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:59:10.049] SKIP 117 [host] ready-promotion Doctor critical=0 :: role filter [host] does not match Client
+[12:59:10.049] SKIP 118 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:10.049] SKIP 119 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:10.049] SKIP 120 [host] random-actions n=50 seed=109 step-timeout=12 :: role filter [host] does not match Client
+[12:59:29.994] SKIP 124 [host] pause off :: role filter [host] does not match Client
+[12:59:29.995] SKIP 125 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:59:32.149] SKIP 128 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:32.149] SKIP 129 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:32.149] SKIP 130 [host] random-actions n=50 seed=110 step-timeout=12 :: role filter [host] does not match Client
+[12:59:41.313] SKIP 134 [host] pause off :: role filter [host] does not match Client
+[12:59:41.314] SKIP 135 [host] wait-seconds 1 :: role filter [host] does not match Client
+[12:59:43.565] SKIP 138 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:43.565] SKIP 139 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[12:59:43.565] SKIP 140 [host] random-actions n=50 seed=111 step-timeout=12 :: role filter [host] does not match Client
+[13:00:20.400] SKIP 144 [host] pause off :: role filter [host] does not match Client
+[13:00:20.400] SKIP 145 [host] wait-seconds 1 :: role filter [host] does not match Client
+[13:00:21.470] SKIP 148 [host] fill-applicants Janitor 3 timeout=60 critical=0 :: role filter [host] does not match Client
+[13:00:21.470] SKIP 149 [host] fill-applicants Assistant 2 timeout=60 critical=0 :: role filter [host] does not match Client
+[13:00:21.470] SKIP 150 [host] random-actions n=50 seed=112 step-timeout=12 :: role filter [host] does not match Client
+[13:00:38.340] SKIP 154 [host] pause off :: role filter [host] does not match Client
+[13:00:38.340] SKIP 155 [host] wait-seconds 1 :: role filter [host] does not match Client
+[13:00:39.404] SKIP 158 [host] speed 1 :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-125554-AB
+RESULT: PASS
+[run-scenarios] ===== coop-marathon (A,B, up to 120 min) =====
+Starting A (host, autotest=coop-marathon)...
+Starting B (client, autotest=coop-marathon)...
+Memory before the run: 11985 MB of 32690 MB RAM free, commit limit (RAM + page file) 38874 MB, 12120 MB of it free.
+Waiting up to 120 minutes for AUTOTEST DONE in each copy...
+memory (working set MB / commit MB): A 2956/5190, B 2804/5005 | system: 7261 MB RAM free, 2847 MB commit free
+memory (working set MB / commit MB): A 2924/5191, B 2799/5010 | system: 7279 MB RAM free, 2824 MB commit free
+memory (working set MB / commit MB): A 2948/5227, B 2817/5028 | system: 7269 MB RAM free, 2787 MB commit free
+memory (working set MB / commit MB): A 2959/5230, B 2850/5066 | system: 7217 MB RAM free, 2753 MB commit free
+memory (working set MB / commit MB): A 2962/5231, B 2853/5067 | system: 7202 MB RAM free, 2744 MB commit free
+memory (working set MB / commit MB): A 2975/5256, B 2877/5086 | system: 7169 MB RAM free, 2707 MB commit free
+memory (working set MB / commit MB): A 2979/5261, B 2894/5104 | system: 7151 MB RAM free, 2692 MB commit free
+A: [13:08:16.799] AUTOTEST DONE pass=125 fail=0 skip=53 (53 skipped)
+B: [13:08:14.798] AUTOTEST DONE pass=123 fail=0 skip=53 (53 skipped)
+A: exited by itself (exit code 0)
+B: exited by itself (exit code 0)
+copy A pid 50556: already gone
+copy B pid 34548: already gone
+Memory per copy (peak while the run lasted; low-memory profile off, window 1280x720)
+  A (host): working set 2979 MB, commit 5261 MB
+  B (client): working set 2894 MB, commit 5104 MB
+  sum of peaks: working set 5873 MB, commit 10365 MB (10.1 GB)
+  system: lowest free RAM 7151 MB, lowest free commit 2692 MB of a 38874 MB limit
+OK: owner install and saves unchanged since 12/09/2026 20:45:02 (25 entries).
+== copy A ==
+[13:08:16.799] AUTOTEST DONE pass=125 fail=0 skip=53 (53 skipped)
+scenario coop-marathon on A: 53 skipped
+[13:01:28.459] SKIP 5 [client] wait-session timeout=600 :: role filter [client] does not match Host
+[13:01:28.460] SKIP 6 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[13:01:38.120] SKIP 30 expect-same-digest keys=rooms,items,hospital-items,staff critical=0 :: checked on the client
+[13:01:53.198] SKIP 37 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:02:08.218] SKIP 41 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:02:23.255] SKIP 45 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:02:23.264] SKIP 47 [client] hire Doctor critical=0 :: role filter [client] does not match Host
+[13:02:23.265] SKIP 48 [client] hire Nurse critical=0 :: role filter [client] does not match Host
+[13:02:23.357] SKIP 50 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:02:38.385] SKIP 53 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:02:53.414] SKIP 57 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:03:08.443] SKIP 61 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:03:08.451] SKIP 63 [client] build-room GPOffice auto 5 5 critical=0 :: role filter [client] does not match Host
+[13:03:08.451] SKIP 64 [client] place-item Bench auto 0 critical=0 :: role filter [client] does not match Host
+[13:03:09.068] SKIP 66 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:03:24.096] SKIP 69 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:03:39.125] SKIP 73 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:03:54.154] SKIP 77 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:03:54.163] SKIP 79 [client] hire Janitor critical=0 :: role filter [client] does not match Host
+[13:03:54.163] SKIP 80 [client] item-maint any repair critical=0 :: role filter [client] does not match Host
+[13:03:54.245] SKIP 82 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:04:09.274] SKIP 85 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:04:24.303] SKIP 89 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:04:39.332] SKIP 93 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:04:39.341] SKIP 95 [client] build-room Pharmacy auto 6 6 critical=0 :: role filter [client] does not match Host
+[13:04:39.341] SKIP 96 [client] hire Nurse critical=0 :: role filter [client] does not match Host
+[13:04:39.741] SKIP 98 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:04:54.769] SKIP 101 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:05:09.798] SKIP 105 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:05:24.826] SKIP 109 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:05:24.835] SKIP 111 [client] hire Assistant critical=0 :: role filter [client] does not match Host
+[13:05:24.835] SKIP 112 [client] place-item Bench auto 0 critical=0 :: role filter [client] does not match Host
+[13:05:24.978] SKIP 114 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:05:40.006] SKIP 117 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:05:55.035] SKIP 121 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:06:10.067] SKIP 125 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:06:10.077] SKIP 127 [client] item-maint any upgrade critical=0 :: role filter [client] does not match Host
+[13:06:10.077] SKIP 128 [client] hire Doctor critical=0 :: role filter [client] does not match Host
+[13:06:10.143] SKIP 130 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:06:25.167] SKIP 133 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:06:40.197] SKIP 137 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:06:55.225] SKIP 141 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:06:55.235] SKIP 143 [client] build-room StaffRoom auto 6 6 critical=0 :: role filter [client] does not match Host
+[13:06:55.460] SKIP 145 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:07:10.487] SKIP 148 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:07:25.516] SKIP 152 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:07:40.544] SKIP 156 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:07:40.553] SKIP 158 [client] hire Janitor critical=0 :: role filter [client] does not match Host
+[13:07:40.621] SKIP 160 expect-same-digest keys=world.items,world.hospital-items,rooms,staff critical=0 timeout=60 :: checked on the client
+[13:07:55.649] SKIP 163 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:08:10.678] SKIP 167 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:08:14.737] SKIP 172 expect-same-digest keys=people.patients,people.staffjobs,world.roomsettings,world.items,world.hospital-items,rooms,staff,day,balance,speed,paused,outcomes day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[13:08:14.786] SKIP 176 [client] quit :: role filter [client] does not match Host
+== copy B ==
+[13:08:14.798] AUTOTEST DONE pass=123 fail=0 skip=53 (53 skipped)
+scenario coop-marathon on B: 53 skipped
+[13:00:59.247] SKIP 2 [host] new-sandbox balance=20000000 timeout=300 :: role filter [host] does not match Client
+[13:00:59.247] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[13:00:59.250] SKIP 4 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[13:01:28.583] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[13:01:28.583] SKIP 9 [host] build-room GPOffice auto 5 5 critical=0 :: role filter [host] does not match Client
+[13:01:28.583] SKIP 10 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Client
+[13:01:28.583] SKIP 11 [host] build-room Ward auto 8 8 critical=0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 12 [host] build-room XRay auto 7 7 critical=0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 13 [host] build-room StaffRoom auto 6 6 critical=0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 14 [host] build-room Training auto 7 7 critical=0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 15 [host] build-room Research auto 7 7 critical=0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 16 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 17 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 18 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:01:28.584] SKIP 19 [host] place-item Bench auto 0 critical=0 :: role filter [host] does not match Client
+[13:01:28.585] SKIP 20 [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[13:01:28.585] SKIP 21 [host] hire Doctor :: role filter [host] does not match Client
+[13:01:28.585] SKIP 22 [host] hire Doctor critical=0 :: role filter [host] does not match Client
+[13:01:28.585] SKIP 23 [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[13:01:28.585] SKIP 24 [host] hire Nurse critical=0 :: role filter [host] does not match Client
+[13:01:28.585] SKIP 25 [host] hire Assistant :: role filter [host] does not match Client
+[13:01:28.585] SKIP 26 [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[13:01:28.586] SKIP 27 [host] hire Janitor critical=0 :: role filter [host] does not match Client
+[13:01:28.586] SKIP 28 [host] open-hospital :: role filter [host] does not match Client
+[13:01:38.167] SKIP 31 [host] speed 3 :: role filter [host] does not match Client
+[13:01:38.167] SKIP 32 [host] wait-until patients >= 1 timeout=400 critical=0 :: role filter [host] does not match Client
+[13:01:38.188] SKIP 35 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:01:53.231] SKIP 39 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:02:08.252] SKIP 43 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:02:23.381] SKIP 51 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:02:38.417] SKIP 55 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:02:53.447] SKIP 59 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:03:09.096] SKIP 67 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:03:24.129] SKIP 71 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:03:39.159] SKIP 75 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:03:54.269] SKIP 83 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:04:09.307] SKIP 87 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:04:24.336] SKIP 91 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:04:39.773] SKIP 99 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:04:54.803] SKIP 103 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:05:09.832] SKIP 107 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:05:24.997] SKIP 115 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:05:40.039] SKIP 119 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:05:55.068] SKIP 123 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:06:10.162] SKIP 131 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:06:25.201] SKIP 135 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:06:40.226] SKIP 139 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:06:55.497] SKIP 146 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:07:10.514] SKIP 150 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:07:25.550] SKIP 154 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:07:40.646] SKIP 161 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:07:55.685] SKIP 165 [host] wait-days 15 timeout=1800 :: role filter [host] does not match Client
+[13:08:10.712] SKIP 169 [host] pause on :: role filter [host] does not match Client
+
+Results in F:\tph-coop-test\results\20261231-130043-AB
+RESULT: PASS
+[run-scenarios] RESULT: FAIL (smoke-solo, coop-suite, coop-events)
+END 12/31/2026 13:08:19 total 39 min
