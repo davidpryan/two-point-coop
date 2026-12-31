@@ -123,6 +123,7 @@ namespace TwoPointCoop.Mod.Bridge
             SimMoreReset();
             PestReset();   // SimPests.cs
             TreatFlowReset();   // SimTreatFlow.cs
+            BreakReset();   // SimStaffBreaks.cs
         }
 
         // ---- decisions -------------------------------------------------------------------------------------------------------
@@ -140,6 +141,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimDomains.Resign: ApplyResignDecision(payload); return true;
                 case SimDomains.StaffChallenge: ApplyStaffChallengeDecision(payload); return true;
                 case ThreatDomain.Name: ApplyThreatDecision(payload); return true;   // SimStaff.cs: resignation threats
+                case SimBreaks.Domain: ApplyBreakDecision(payload); return true;   // SimStaffBreaks.cs: staff breaks (S31-A2)
                 case SimDomains.Research: ApplyResearchDecision(payload); return true;
                 case SimDomains.ChallengeEnd: ApplyChallengeEndDecision(payload); return true;
                 case SimDomains.Objective: ApplyObjectiveDecision(payload); return true;
@@ -180,6 +182,8 @@ namespace TwoPointCoop.Mod.Bridge
                     if (st.Energy != null) props["nrg"] = StatMirror.Q(st.Energy.Value(), 1f);
                     if (st.XP != null) props["xp"] = StatMirror.Q(st.XP.Value(), 1f);
                     props["rdy"] = st.IsReadyForPromotion ? Inv.S(st.Rank) : "-";   // ready for promotion at this rank (SimPromotion.cs)
+                    NeedProps(st, props);   // hunger, thirst, toilet (S31-A3)
+                    StaffBusyProp(st, props);   // satisfying a need or in an interaction: not snapped (S31-A1, SimStaffBreaks.cs)
                 }
                 var pt = c as Patient;
                 if (pt != null)
@@ -202,7 +206,12 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 Mirror(c.Happiness, props, "hap", 2f, 1f);
                 var st = c as Staff;
-                if (st != null) { Mirror(st.Energy, props, "nrg", 2f, float.NegativeInfinity); Mirror(st.XP, props, "xp", 1f, float.NegativeInfinity); ApplyPromotionReady(st, props); }
+                if (st != null)
+                {
+                    Mirror(st.Energy, props, "nrg", 2f, float.NegativeInfinity); Mirror(st.XP, props, "xp", 1f, float.NegativeInfinity); ApplyPromotionReady(st, props);
+                    ApplyNeedProps(st, props);   // S31-A3
+                    NoteHostStaffMode(st, props);   // S31-A2 (SimStaffBreaks.cs): breaks the host's decisions did not bring
+                }
                 var pt = c as Patient;
                 if (pt != null)
                 {
@@ -215,6 +224,36 @@ namespace TwoPointCoop.Mod.Bridge
                 }
             }
             catch (Exception ex) { Log.Error("ApplySimProps", ex); }
+        }
+
+        // ---- staff needs (S31-A3) -----------------------------------------------------------------------------------------
+        // Character.Init rolls each need's start value from RandomUtils.GlobalRandomInstance (Character.cs:598), which a hire replay does
+        // not share with the host, so a client's staff got hungry, thirsty or needed the toilet at other times than the host's (walks to
+        // other machines, other break-room use). The host's values are mirrored like happiness and energy, with a wider tolerance (they
+        // rise steadily and drop fast when satisfied); not while this copy's staff member is satisfying a need (its value is falling there).
+
+        static readonly CharacterAttributes.Type[] MirroredNeeds = { CharacterAttributes.Type.Hunger, CharacterAttributes.Type.Thirst, CharacterAttributes.Type.Toilet };
+        static readonly string[] NeedKeys = { "hu", "th", "to" };
+        internal const float NeedTolerance = 5f;
+
+        static void NeedProps(Staff st, Dictionary<string, string> props)
+        {
+            var attrs = st.GetCharacterAttributes();
+            if (attrs == null) return;
+            for (int i = 0; i < MirroredNeeds.Length; i++)
+            {
+                AttributeFloat a = attrs.GetAttribute(MirroredNeeds[i]);
+                if (a != null) props[NeedKeys[i]] = StatMirror.Q(a.Value(), 1f);
+            }
+        }
+
+        static void ApplyNeedProps(Staff st, Dictionary<string, string> props)
+        {
+            var sn = st.SatisfyNeedsComponent;
+            if (sn != null && sn.SatisfyingNeed) return;
+            var attrs = st.GetCharacterAttributes();
+            if (attrs == null) return;
+            for (int i = 0; i < MirroredNeeds.Length; i++) Mirror(attrs.GetAttribute(MirroredNeeds[i]), props, NeedKeys[i], NeedTolerance, float.NegativeInfinity);
         }
 
         static void Mirror(AttributeFloat a, Dictionary<string, string> props, string key, float tol, float floor)

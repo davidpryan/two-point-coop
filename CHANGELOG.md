@@ -6,6 +6,14 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: staff on a break, at a drinks machine or toilet, treating a patient or working inside a room are no longer pulled to the host's position on a joined player's screen.
+- Hospital: staff breaks now start and end when the host's do, for every player (they used to follow each copy's own energy and break clock).
+- Hospital: staff get hungry, thirsty and need the toilet at the same times for every player.
+- Hospital: a VIP visit the host's VIP enjoyed now counts as satisfied for joined players too (VIP counter and "sub-goal complete").
+- Hospital: the hygiene rating sub-goal now uses each player's own hygiene map, like attractiveness and warmth, instead of jumping between the host's value and the local one.
+
 ## Hospital 0.14.70
 
 - Hospital: research progress now follows the host's for joined players (re-sent every 10 s), and a reward given while a joined player replays the host's objective can no longer complete a research project on their copy only. A marketing campaign now ends when the host's ends, and its days left follow the host's. Prices set through co-op stay within the prices menu's range.

@@ -120,6 +120,10 @@ H	Bridge_SimArrivalAnachronistic	TH20.AnachronisticManager+SpawnPatientOnArrival
 H	Bridge_SimArrivalPatient	TH20.CharacterManager+SpawnPatientOnArrival.OnArrived(UnityEngine.Vector3)	public	instance
 H	Bridge_SimAwardStar	TH20.Metagame.AwardStar(TH20.MetagameHospitalRecord+StarIndex;TH20.LevelConfig;System.Boolean)	public	instance
 H	Bridge_SimAwardsHoldTick	TH20.MainScript.Update()	nonpublic	instance
+H	Bridge_SimBreakEndIdle	TH20.Staff.Idle()	public	instance
+H	Bridge_SimBreakEndWork	TH20.Staff.StartWork(TH20.Job)	public	instance
+H	Bridge_SimBreakFit	TH20.Staff.IsFitForWork()	public	instance
+H	Bridge_SimBreakStart	TH20.Staff+TakeBreakModeChange.Update()	public	instance
 H	Bridge_SimChallengeResult	TH20.Challenge.OnChallengeFinished()	nonpublic	instance
 H	Bridge_SimChallengeReward	TH20.ChallengeReward.FindRewardForScore(System.Int32)	public	instance
 H	Bridge_SimDeath	TH20.Patient.Death()	nonpublic	instance
@@ -168,6 +172,7 @@ H	Bridge_SimTreated	TH20.Patient.Treated(TH20.Room;TH20.Treatment+Outcome;TH20.T
 H	Bridge_SimUpgradeHold	TH20.RoomItemUpgradeComponent.UpgradeItem(TH20.RoomItem;TH20.Staff)	nonpublic	instance
 H	Bridge_SimUpgradeSend	TH20.RoomItem.Upgrade(TH20.Staff)	public	instance
 H	Bridge_SimVaccinate	TH20.ChallengeEpidemic.VaccinateCharacter(TH20.Character)	public	instance
+H	Bridge_SimVipScore	TH20.ChallengeVIP.CalculateChallengeScore()	nonpublic	instance
 H	Bridge_SimVipSpawned	TH20.ChallengeVIP.OnVisitorSpawned(TH20.Visitor)	public	instance
 H	Bridge_SimWaveHordeDestroy	TH20.ChallengeWaveObjectivesHorde.Destroy()	public	instance
 H	Bridge_SimWaveHordeEnd	TH20.ChallengeWaveObjectivesHorde.EndWave()	nonpublic	instance

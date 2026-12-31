@@ -19,11 +19,15 @@ namespace TwoPointCoop.Mod.Bridge
     // name and FieldBlob of the saved simple fields declared on the sub-goal class and its bases below LevelObjectiveSubGoal; [DontSave]
     // caches and references are left out). A client writes them onto the same objective and re-applies the last values every second (its own
     // events keep adding in between), and calls UpdateProgress so the panel and "sub-goal complete" follow. Sub-goals that recompute every
-    // frame from their own copy's world (OnUpdate overrides: SubGoalHospitalAttractiveness, SubGoalThermalComfort) are not sent. [IL] only.
+    // frame from their own copy's world (OnUpdate overrides: SubGoalHospitalAttractiveness, SubGoalThermalComfort) are not sent, and neither is
+    // SubGoalHygieneRating (no OnUpdate, but its _currentRating is recomputed from this copy's hygiene map on every map update; mirroring it
+    // made a client's rating jump between the host's and its own, S31-B2). [IL] only.
 
     internal static class SubGoalFields
     {
         static readonly Dictionary<Type, string[]> Cache = new Dictionary<Type, string[]>();
+        /// <summary>Sub-goals recomputed from this copy's own world by an event rather than an OnUpdate override: never mirrored.</summary>
+        static readonly HashSet<Type> LocalOnly = new HashSet<Type> { typeof(SubGoalHygieneRating) };
 
         /// <summary>The counter fields mirrored for a sub-goal type (empty when its value is recomputed every frame).</summary>
         public static string[] Of(Type t)
@@ -32,7 +36,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (Cache.TryGetValue(t, out f)) return f;
             var names = new List<string>();
             MethodInfo upd = t.GetMethod("OnUpdate", BindingFlags.Instance | BindingFlags.Public, null, new[] { typeof(float), typeof(float) }, null);
-            if (upd == null || upd.DeclaringType == typeof(ObjectiveSubGoal))
+            if (!LocalOnly.Contains(t) && (upd == null || upd.DeclaringType == typeof(ObjectiveSubGoal)))
                 for (Type c = t; c != null && c != typeof(LevelObjectiveSubGoal) && c != typeof(ObjectiveSubGoal) && c != typeof(object); c = c.BaseType)
                     foreach (FieldInfo fi in c.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
                     {
