@@ -390,13 +390,15 @@ namespace TpmCoop
             if (lv != _level) { _level = lv; Reset(); }
         }
 
+        static int _badPos;
+
         public static void Apply(IList<EntityState> host)
         {
             Cfg.Load();
             CheckLevel();
             if (host == null) return;
             EntityState meta = null;
-            for (int i = 0; i < host.Count; i++) if (host[i].NetId == 0 && host[i].Kind == KindMeta) { meta = host[i]; break; }
+            for (int i = 0; i < host.Count; i++) if (host[i] != null && host[i].NetId == 0 && host[i].Kind == KindMeta) { meta = host[i]; break; }
             HostSyncs = meta != null && Cfg.Sync;
             if (HostSyncs != true) return;
 
@@ -421,11 +423,22 @@ namespace TpmCoop
                 var keepLocal = _applyKeep; keepLocal.Clear();
                 foreach (var e in host)
                 {
-                    if (e.Kind == KindStaff) { if (Cfg.StaffSnap) SnapStaff(e, now); continue; }
+                    if (e == null || e.Props == null) continue;
+                    // batch 29a: a NaN, infinite or far-off position from the stream never reaches Warp, SpawnGuest or the nav agent
+                    bool posOk = Sys.Pos(e.X, e.Y, e.Z);
+                    if (!posOk && _badPos++ % 200 == 0) Sys.Bad("entity " + e.NetId + " position " + e.X + "," + e.Y + "," + e.Z + " (" + _badPos + " so far)");
+                    if (e.Kind == KindStaff) { if (Cfg.StaffSnap && posOk) SnapStaff(e, now); continue; }
                     if (e.Kind != KindGuest) continue;
                     long id = e.NetId;
                     hostIds.Add(id);
                     bool hostUnspawned = e.Props.ContainsKey("u");
+                    if (!posOk)   // kept as it is (not a stray), not moved, made or spawned this frame
+                    {
+                        GuestInstance keep; long kfb;
+                        if (local.TryGetValue(id, out keep)) keepLocal.Add(keep.ID);
+                        else if (_fallback.TryGetValue(id, out kfb)) keepLocal.Add(kfb);
+                        continue;
+                    }
 
                     GuestInstance g;
                     long fb;

@@ -31,6 +31,9 @@ namespace TpmCoop
             refuse = null;
             if (!GameIds.TryEntity(Sys.L(a.Get("owner")), out ent)) { refuse = "the perk's item or staff member is gone"; return false; }
             if (PerksManager.Instance == null) { refuse = "no perks here"; return false; }
+            // batch 29a: a slot from a peer (an item or staff member has a handful; -1 is left to the game)
+            int slot = Sys.I(a.Get("slot"));
+            if (slot < -1 || slot > 63) { refuse = "bad perk slot " + a.Get("slot"); Sys.Bad(refuse); return false; }
             return true;
         }
 

@@ -174,6 +174,7 @@ namespace TpmCoop
             long roomId = r.L(), defId = r.L(); float before = r.F(), points = r.F();
             byte[] seed = null; long nid = 0;
             if (r.More) { seed = HostOnly.ReadSeed(r); nid = r.L(); }
+            if (!Sys.Finite(before) || !Sys.Finite(points)) { Sys.Bad("research.done points " + before + "+" + points); return; }   // batch 29a
             var rm = ResearchManager.Instance;
             var room = GameIds.Room(roomId);
             if (rm == null || room == null) return;

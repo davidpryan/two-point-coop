@@ -187,6 +187,9 @@ namespace TpmCoop
             for (int n = r.ReadInt32(); n > 0; n--)
             {
                 string k = r.ReadString(); int c = r.ReadInt32();
+                // batch 29a: a count past what is left must not size the list (the caller's catch logs the refusal)
+                long left = r.BaseStream.Length - r.BaseStream.Position;
+                if (c < 0 || (long)c * 8 > left) throw new Sys.BadData("id table " + k + ": count " + c + " with " + left + " byte(s) left");
                 var l = new List<long>(c); for (int i = 0; i < c; i++) l.Add(r.ReadInt64());
                 d[k] = l;
             }

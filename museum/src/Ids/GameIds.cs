@@ -373,6 +373,10 @@ namespace TpmCoop
             public PinToken(long hostNext)
             {
                 if (hostNext <= 0) return;
+                // batch 29a: a level counter is never in the game's metagame id range; a bad one from a peer would hand out ids there
+                bool meta = false;
+                try { meta = ManagedEntityDirectory.IsMetagameID(hostNext); } catch (Exception) { }
+                if (meta) { Sys.Bad("id counter " + hostNext + " is in the metagame range; not pinned"); return; }
                 if (_pins > 0)
                 {
                     _on = true;

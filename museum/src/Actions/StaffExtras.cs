@@ -245,12 +245,13 @@ namespace TpmCoop
         /// host finished is ended.</summary>
         internal static void ReadQuals(Sys.R r, long id)
         {
-            int n = r.I();
+            int n = r.Count(21, 64, "staff qualifications");   // batch 29a
             var s = GameIds.Staff(id);
             for (int i = 0; i < n; i++)
             {
                 long def = r.L(); int level = r.I(); float xp = r.F(), total = r.F(); bool training = r.B();
                 if (s == null || s.Qualifications == null) continue;
+                if (!Sys.Finite(xp) || !Sys.Finite(total)) { Sys.Bad("staff " + id + " qualification XP " + xp + "/" + total); continue; }
                 try
                 {
                     Qualification q;

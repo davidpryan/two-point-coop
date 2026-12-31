@@ -70,7 +70,9 @@ namespace TpmCoop
             var p = a.Get(prefix + "c").Split(',');
             var v = new ECItemTintColors();
             v.Color = new Color(p.Length > 0 ? BuildNet.Fl(p[0]) : 1f, p.Length > 1 ? BuildNet.Fl(p[1]) : 1f, p.Length > 2 ? BuildNet.Fl(p[2]) : 1f, p.Length > 3 ? BuildNet.Fl(p[3]) : 1f);
-            v.Property = (ETintColorProperty)BuildNet.I(a.Get(prefix + "prop"));
+            int prop = BuildNet.I(a.Get(prefix + "prop"));
+            if (!Sys.Ok<ETintColorProperty>(prop)) { Sys.Bad("tint property " + prop); return new Il2CppSystem.Nullable<ECItemTintColors>(); }   // batch 29a
+            v.Property = (ETintColorProperty)prop;
             return new Il2CppSystem.Nullable<ECItemTintColors>(v);
         }
 

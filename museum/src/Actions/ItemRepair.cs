@@ -91,7 +91,7 @@ namespace TpmCoop
         {
             if (!DecisionHub.ClientLive) return;
             var r = new Sys.R(payload);
-            int n = r.I();
+            int n = r.Count(6, 200000, "items.list");   // batch 29a: six strings per item
             var host = new Dictionary<long, Rec>();
             for (int i = 0; i < n; i++)
             {

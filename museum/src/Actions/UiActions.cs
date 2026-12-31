@@ -71,6 +71,37 @@ namespace TpmCoop
             catch (Exception) { return false; }
         }
 
+        /// <summary>Batch 29a: how many elements entity <paramref name="e"/>'s dynamic buffer of <typeparamref name="T"/> has room for
+        /// (its capacity), or -1 when it has none or its header looks wrong. A slot index from a peer is checked against it before game
+        /// code writes into the buffer: release builds do not bounds-check buffer writes, and an index past the capacity writes outside
+        /// the buffer's memory (the capacity, not the length, so a game method that fills a slot past the length still works). Header
+        /// layout as in HandlerSync2.Header (length at 8, capacity at 0xC).</summary>
+        internal static unsafe int BufRoom<T>(Entity e) where T : unmanaged
+        {
+            try
+            {
+                if (!EntityManager.Exists(e) || !EntityManager.HasComponent<T>(e)) return -1;
+                var buf = EntityManager.GetBuffer<T>(e);
+                Unity.Entities.BufferHeader* h = buf.m_Buffer;
+                if (h == null) return -1;
+                int len = System.Runtime.InteropServices.Marshal.ReadInt32((IntPtr)h, 8);
+                int cap = System.Runtime.InteropServices.Marshal.ReadInt32((IntPtr)h, 0xC);
+                return len >= 0 && cap >= 0 && len <= cap && cap < 4096 ? cap : -1;
+            }
+            catch (Exception) { return -1; }
+        }
+
+        /// <summary>Batch 29a: a cafe slot index from a peer is inside the room's slot buffer (or, when its header cannot be read, under 64).</summary>
+        internal static bool CafeSlotOk(Entity room, int slot, out string refuse)
+        {
+            refuse = null;
+            int cap = BufRoom<EDBCafeFoodOptionSlot>(room);
+            if (slot >= 0 && slot < (cap >= 0 ? cap : 64)) return true;
+            refuse = "no cafe slot " + slot;
+            Sys.Bad(refuse + " (buffer room " + cap + ")");
+            return false;
+        }
+
         internal static string IdOf(Entity e) { return Sys.S(GameIds.HostIdOfEntity(e)); }
 
         /// <summary>Prefix body for a gated game method: true = let the game run. Only gates inside a player's menu handler.</summary>
@@ -108,6 +139,7 @@ namespace TpmCoop
             Entity room;
             if (!Ent(a, "room", out room) || !Has<EDBCafeFoodOptionSlot>(room)) { refuse = "not a cafe"; return false; }
             int slot = Sys.I(a.Get("slot"));
+            if (!CafeSlotOk(room, slot, out refuse)) return false;   // batch 29a
             var food = Sys.Def<CafeFoodOptionDefinition>(Sys.L(a.Get("food")));   // null = the slot was emptied
             CafeUtils.SetFoodOptionDefinitionInSlot(room, slot, food);
             CafeUtils.UpdateAllFoodStallItemsForSlotDefinitionChange(room, slot, Sys.B(a.Get("b")));
@@ -172,7 +204,9 @@ namespace TpmCoop
             refuse = null;
             Entity e;
             if (!Ent(a, "item", out e) || !Has<ECExhibitTemperatureControl>(e)) { refuse = "no temperature control"; return false; }
-            ECExhibitTemperatureControl.Set(e, (EExhibitTemperature)Sys.I(a.Get("t")));
+            int t = Sys.I(a.Get("t"));
+            if (!Sys.Ok<EExhibitTemperature>(t)) { refuse = "bad temperature " + a.Get("t"); Sys.Bad(refuse); return false; }   // batch 29a: an ECS value
+            ECExhibitTemperatureControl.Set(e, (EExhibitTemperature)t);
             return true;
         }
 

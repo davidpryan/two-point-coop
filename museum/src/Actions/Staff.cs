@@ -270,18 +270,25 @@ namespace TpmCoop
             return new Qualification(d, q.Level, new StaffFantasyClassDefinitionID(q.Fc));
         }
 
+        /// <summary>Fewest bytes one applicant record can take (WriteApplicant: 2 longs/doubles, 2 ints, 3 strings, 3 counts, a flag).</summary>
+        const int MinRecBytes = 8 + 8 + 4 + 4 + 3 + 4 + 1 + 4 + 4;
+
         static Rec ReadRec(Sys.R r)
         {
             var x = new Rec();
             x.DefId = r.L(); x.T = r.D(); x.Salary = r.I(); x.Sex = r.I();
             x.First = r.S(); x.Last = r.S(); x.User = r.S();
-            int nt = r.I();
+            // batch 29a: counts are checked against what is left before they size anything; bad values are refused or defaulted
+            int nt = r.Count(8, 256, "applicant traits");
             for (int i = 0; i < nt; i++) x.TraitIds.Add(r.L());
             x.Spec = ReadQRaw(r);
-            int nq = r.I();
+            int nq = r.Count(1, 256, "applicant qualifications");
             for (int i = 0; i < nq; i++) { var q = ReadQRaw(r); if (q != null) x.Quals.Add(q); }
-            int na = r.I();
-            for (int i = 0; i < na; i++) { x.AttrIds.Add(r.L()); x.AttrVals.Add(r.F()); }
+            int na = r.Count(12, 1024, "applicant attributes");
+            for (int i = 0; i < na; i++) { long id = r.L(); float v = r.F(); if (Sys.Finite(v)) { x.AttrIds.Add(id); x.AttrVals.Add(v); } }
+            if (double.IsNaN(x.T) || double.IsInfinity(x.T)) { Sys.Bad("applicant application time " + x.T); x.T = 0; }
+            if (!Sys.Ok<ESex>(x.Sex)) { Sys.Bad("applicant sex " + x.Sex); x.Sex = 0; }
+            if (x.Salary < 0) { Sys.Bad("applicant salary " + x.Salary); x.Salary = 0; }
             return x;
         }
 
@@ -417,7 +424,7 @@ namespace TpmCoop
         {
             var sw = System.Diagnostics.Stopwatch.StartNew();
             var r = new Sys.R(payload);
-            int pools = r.I();
+            int pools = r.Count(8, 256, "applicant pools");   // batch 29a: two list counts per pool; a bad count must not size the array
             var jm = JobApplicantManager.Instance;
             int here = jm != null && jm.Pools != null ? jm.Pools.Count : -1;
             if (here != pools) CoopPlugin.Say("[coop] applicant.full: the host has " + pools + " pool(s), this copy " + here + " (missing pools stay different)");
@@ -425,7 +432,7 @@ namespace TpmCoop
             for (int p = 0; p < pools; p++)
                 for (int l = 0; l < 2; l++)
                 {
-                    int n = r.I(); host[p, l] = new List<Rec>(n);
+                    int n = r.Count(MinRecBytes, 4096, "applicants"); host[p, l] = new List<Rec>(n);
                     for (int i = 0; i < n; i++) host[p, l].Add(ReadRec(r));
                 }
             double readMs = sw.Elapsed.TotalMilliseconds;
