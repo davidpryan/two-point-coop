@@ -414,3 +414,14 @@ Silent deaths and odd timings around a level change, the join and a resync, foun
 | S20-S4 | Client: slow keys muted (or suspect) in one level stayed muted for the whole session. | Fixed: `SlowKeys.NewLevel` on a level change. Core test in `SlowKeysInSession`. |
 
 Not yet run on the PC: coop-lifecycle (level change, quickload, kill-link reconnect) covers these paths.
+
+## Sweep 21 (2026-12-31, state that outlives a session, [IL])
+
+| # | Finding | Status |
+|---|---|---|
+| S21-L1 | Client: a level message closed here and held for the host's "lsmsg" decision stayed held after the session ended, so a player going on alone had the level script stuck. | Fixed: EndSession answers it (`EndSessionLeftovers`). |
+| S21-L2 | Client: the host's patients parked here (hidden, frozen) stayed in the character manager after the session ended. | Fixed: released at EndSession while the host's hospital stays loaded. |
+| S21-L3 | Host: `SimItems.Capturing` stayed on for the whole process if SwitchToWreckage threw, so sim-spawned definitions were never learned again. | Fixed: a Finalizer clears it. |
+| S21-L4 | NetIds, the numbered level, the lsmsg level and the clock lead kept the old level alive after EndSession. | Fixed: cleared at EndSession. `_dhLines` and `_occ` left (small). |
+| S21-L5 | Client: the host's sim-spawned item set carried over to the next host joined in the same game process. | Fixed: forgotten at EndSession. |
+| S21-L7 | `Bridge_SimTreated.AllowDeath` kept a Patient if Treated threw. | Fixed: a Finalizer clears it. |

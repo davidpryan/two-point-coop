@@ -253,6 +253,7 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("Bridge_SimTreated", ex); }
         }
+        static void Finalizer() { AllowDeath = null; }   // Treated threw: no stale Patient held (sweep 21, S21-L7)
         static void Postfix(Patient __instance, Treatment.Outcome outcome)
         {
             AllowDeath = null;
