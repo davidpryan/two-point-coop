@@ -1100,12 +1100,25 @@ namespace TpmCoop
                     CoopPlugin.Say("[coop] host hired an applicant that is in no shared pool (Twitch?): clients will not get this staff member");
                     return true;
                 }
+                if (Runner.IsClient && br != null && by == br.LocalPlayer && OnOwnCursor(StaffSync.ApplicantKey(a)))
+                {
+                    // batch 30c: the host took this player's hire already and the applicant is on our cursor; a second press went out as
+                    // a second HireStaff, which the host accepts for the same player (ApplyHire only refuses another player's), so the
+                    // replay raised a second hire of the same applicant
+                    Testing.Bot.Trace("[coop] hire of " + StaffSync.ApplicantKey(a) + ": already on this cursor, not asked again");
+                    return false;
+                }
                 bool skip = Sys.Capture(ActionKind.HireStaff, args);
                 Testing.Bot.Trace("[coop] hire press " + string.Join(",", args) + (skip ? ": request sent to the host" : ": hiring here"));
                 if (!skip && Runner.IsHost && br != null) HirePlace.Reserve(StaffSync.ApplicantKey(a), br.LocalPlayer);   // on our cursor until dropped
                 return !skip;
             }
             catch (Exception ex) { CoopPlugin.Error("hire intercept", ex); return true; }
+        }
+        static bool OnOwnCursor(string key)
+        {
+            try { var cm = CursorManager.Instance; return cm != null && HirePlace.FindMode(cm, key, false) != null; }
+            catch (Exception) { return false; }
         }
         internal static string[] StaffSync_Args(JobApplicant a)
         {

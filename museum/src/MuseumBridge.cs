@@ -95,6 +95,7 @@ namespace TpmCoop
             var a = new PlayerAction { Kind = kind, Player = LocalPlayer };
             for (int i = 0; i + 1 < kv.Length; i += 2) a.Args[kv[i]] = kv[i + 1];
             if (host) { a.Args["done"] = "1"; GameIds.HostStamp(a); }
+            else if (ClientRequests.Repeat(a)) return true;   // batch 30c: a double click's second request is not sent
             CoopPlugin.Say("[coop] " + (host ? "host action " : "request ") + kind + " " + string.Join(",", kv));
             try { LocalAction(a); } catch (Exception ex) { CoopPlugin.Error("LocalAction", ex); }
             return !host;

@@ -66,6 +66,7 @@ namespace TpmCoop
             {
                 var b = MuseumBridge.Instance;
                 a.Player = b.LocalPlayer;
+                if (ClientRequests.Repeat(a)) return true;   // batch 30c: a double click's second request is not sent
                 Log("request", a);
                 Runner.Session.Submit(a);
                 return true;
@@ -129,6 +130,7 @@ namespace TpmCoop
             int n;
             lock (_later) { _epoch++; n = _later.Count; _later.Clear(); }
             ItemsExtra.ProcCancelPending = 0;   // batch 29c: its reset lived in the dropped work; left raised, no later proc cancel was queued
+            ClientRequests.Reset();   // batch 30c
             if (n > 0) CoopPlugin.Say("[coop] deferred: " + n + " piece(s) of work from before the " + why + " dropped");
         }
 

@@ -132,7 +132,19 @@ namespace TpmCoop
                 else
                 {
                     // career items (perks...): sold locally; a client sends the money to the host
-                    if (Runner.IsClient && !rel && price > 0) Sys.Op("inv.cash", "price", Sys.S(price));
+                    if (Runner.IsClient && !rel && price > 0)
+                    {
+                        // batch 30c: the perk goes here at once and only the money is asked for; when the session cannot ask now
+                        // (loading, resyncing, the host changing level) the refusal came after the perk was gone. Not sold then.
+                        var s = Runner.Session;
+                        if (s == null || s.State != ClientState.Active || s.HostAway)
+                        {
+                            try { m.CloseSellPopUp(); } catch (Exception) { }
+                            try { Ui.CoopUi.Toast("Can't sell that right now: your game is not in step with the host. Try again in a moment.", ToastKind.Warn); } catch (Exception) { }
+                            return false;
+                        }
+                        Sys.Op("inv.cash", "price", Sys.S(price));
+                    }
                     return true;
                 }
                 if (id == 0 && Runner.IsHost)
