@@ -88,6 +88,8 @@ namespace TwoPointCoop.Core.Coop
             sb.Append(p.Index + 1).Append("  ").Append(string.IsNullOrEmpty(p.Name) ? "Player " + (p.Index + 1) : p.Name);
             if (p.Index == localIndex) sb.Append(" (you)");
             sb.Append("   ").Append(Ping(p)).Append("   ").Append(PlayerState(p));
+            string doing = PresenceText.Shown(p);
+            if (doing.Length > 0) sb.Append("   ").Append(doing);
             return sb.ToString();
         }
 

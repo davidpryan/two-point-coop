@@ -308,7 +308,7 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>"Ward" -> "a Ward", "Item" starting with a vowel -> "an ...". Empty noun = the default text.</summary>
-        static string Art(string noun, string dflt)
+        internal static string Art(string noun, string dflt)
         {
             if (string.IsNullOrEmpty(noun)) return dflt;
             if (noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase)) return noun;   // "Toilets", "Wards": plural, no article
@@ -349,7 +349,7 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>"the Ward"; plural names ("Toilets") get no article, a name already starting with "the" is left alone.</summary>
-        static string The(string noun)
+        internal static string The(string noun)
         {
             if (string.IsNullOrEmpty(noun) || noun.StartsWith("the ", StringComparison.OrdinalIgnoreCase)) return noun;
             return noun.EndsWith("s", StringComparison.OrdinalIgnoreCase) && !noun.EndsWith("ss", StringComparison.OrdinalIgnoreCase) ? noun : "the " + noun;

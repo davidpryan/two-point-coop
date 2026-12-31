@@ -10,7 +10,7 @@ namespace TwoPointCoop.Core.Coop
         sealed class Peer
         {
             public int Conn, Index;
-            public string Name = "", Key = "", Run = "";
+            public string Name = "", Key = "", Run = "", Verified = "", Claimed = "", Install = "";   // Verified: the account the network vouches for (Steam); Claimed: the key its Hello sent
             public bool Loading, Active, Dropped, PausedJoin;
             public double LoadStart, LastLoad = -1000;
             public double LastHeard;   // host clock when anything last came from this peer (SilenceSeconds)
@@ -23,7 +23,7 @@ namespace TwoPointCoop.Core.Coop
             public readonly Dictionary<long, string> Answers = new Dictionary<long, string>();   // request id -> refusal (null = taken)
             public readonly Queue<long> AnswerOrder = new Queue<long>();
             public int Mismatch; public long LoadNo;   // LoadNo: which save this peer was last sent; a Ready for an older one is stale
-            public float CurX, CurY, CurZ; public string Held = "";
+            public float CurX, CurY, CurZ; public string Held = "", Doing = "";
             public int RttMs = -1;
             public long EchoT = -1; public double EchoAt;   // client timestamp (ms) from its last cursor message, and when it arrived (host clock)
             public long LevelGen; public long MetaVer = -1;   // lifecycle: which level generation its save came from; the last metagame version sent
@@ -81,8 +81,8 @@ namespace TwoPointCoop.Core.Coop
                 }
                 var l = new List<PlayerInfo>();
                 var me = LocalCursorSafe();
-                l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0, Held = me != null ? HeldText.Clean(me.Held) : "" });
-                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, PingMs = p.RttMs, Loading = p.Loading, Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
+                l.Add(new PlayerInfo { Index = 0, PingMs = 0, Name = _o.Name, CursorX = me != null ? me.CursorX : 0, CursorY = me != null ? me.CursorY : 0, CursorZ = me != null ? me.CursorZ : 0, Held = me != null ? HeldText.Clean(me.Held) : "", Doing = me != null ? PresenceText.Clean(me.Doing) : "" });
+                foreach (var p in _peers.Where(x => !x.Dropped).OrderBy(x => x.Index)) l.Add(new PlayerInfo { Index = p.Index, Name = p.Name, CursorX = p.CurX, CursorY = p.CurY, CursorZ = p.CurZ, Held = p.Held, Doing = p.Doing, PingMs = p.RttMs, Loading = p.Loading, Perms = _perms.Get(p.Key), Status = PeerStatus(p) });
                 return l;
             }
         }
@@ -142,12 +142,12 @@ namespace TwoPointCoop.Core.Coop
         /// <summary>Messages a connection may send before a valid Hello.</summary>
         public const int MaxBeforeHello = 12;
 
-        sealed class Waiting { public double Since; public string Challenge; public int Count; }
+        sealed class Waiting { public double Since; public string Challenge, Verified = ""; public int Count; }
         readonly Dictionary<int, Waiting> _waiting = new Dictionary<int, Waiting>();
         readonly Dictionary<string, Queue<double>> _joinsBy = new Dictionary<string, Queue<double>>(StringComparer.Ordinal);
         readonly AuthFailures _authFail = new AuthFailures();
 
-        void HostConnected(int conn)
+        void HostConnected(int conn, string verified)
         {
             if (_waiting.Count >= MaxWaitingConnections)
             {
@@ -155,7 +155,7 @@ namespace TwoPointCoop.Core.Coop
                 try { _t.Disconnect(conn); } catch (Exception) { }
                 return;
             }
-            var wt = new Waiting { Since = _now };
+            var wt = new Waiting { Since = _now, Verified = verified ?? "" };
             _waiting[conn] = wt;
             if (!string.IsNullOrEmpty(_o.Password))
             {
@@ -279,7 +279,7 @@ namespace TwoPointCoop.Core.Coop
                 case Wire.Ping: HostOnPing(p, v); break;
                 case Wire.Report: HostOnReport(p, v); break;
                 case Wire.Cursor:
-                    p.Held = HeldText.Clean(Wire.Get(v, "hd"));
+                    p.Held = HeldText.Clean(Wire.Get(v, "hd")); p.Doing = PresenceText.Clean(Wire.Get(v, "do"));
                     p.CurX = PlayerNames.Coord(Wire.GetFloat(v, "x")); p.CurY = PlayerNames.Coord(Wire.GetFloat(v, "y")); p.CurZ = PlayerNames.Coord(Wire.GetFloat(v, "z"));
                     p.RttMs = (int)Wire.GetLong(v, "r", -1);
                     p.EchoT = Wire.GetLong(v, "t", -1); p.EchoAt = _now;
@@ -311,6 +311,11 @@ namespace TwoPointCoop.Core.Coop
             }
             if (m.ProtocolVersion != Protocol.Version)
             { Reject(conn, "The host refused you: " + Protocol.ProtocolRefusalText(_o.ModVersion, Protocol.Version, m.ModVersion, m.ProtocolVersion)); return; }
+            string install; facts.TryGetValue(JoinCheck.InstallKey, out install);
+            if (!InstallId.Valid(install)) install = "";
+            string runId; facts.TryGetValue(JoinCheck.RunKey, out runId);
+            runId = PlayerNames.Clean(runId, 40);
+            if (_removed.Find(PlayerNames.Clean(m.Text), wt.Verified, PlayerNames.Clean(m.PlayerKey, PlayerNames.MaxKeyLength), install, runId) != null) { Reject(conn, RemovedRejoinText); return; }
             if (!_bridge.InLevel) { Reject(conn, "The host is not in a hospital yet: try again in a moment.", true); return; }
             if (_levelAway) { Reject(conn, "The host is changing level (" + _awayWhy + "): try again in a moment.", true); return; }
             string name = PlayerNames.Clean(m.Text);
@@ -337,9 +342,8 @@ namespace TwoPointCoop.Core.Coop
             if (!string.IsNullOrEmpty(m.Area) && m.Area != _bridge.LevelId) Say(name + " is in level '" + m.Area + "'; it will load the host's '" + _bridge.LevelId + "'");
 
             // a returning player (same key) gets the same index; a stale connection of theirs is replaced
-            string run; facts.TryGetValue(JoinCheck.RunKey, out run); run = run ?? "";
+            string run = runId;
             var old = _peers.FirstOrDefault(x => x.Key == key && !x.Dropped);
-            run = PlayerNames.Clean(run, 40);
             if (old != null && string.IsNullOrEmpty(pk) && run != "" && old.Run != "" && run != old.Run)
             {
                 // no player key, so the key is the name: this is someone else with the same name (another computer), not that
@@ -373,7 +377,7 @@ namespace TwoPointCoop.Core.Coop
             }
             if (name == _o.Name || _peers.Any(x => !x.Dropped && x.Name == name)) name = name + " " + (index + 1);   // two of the same name: tell them apart in the player list
             string zf; facts.TryGetValue(Squeeze.FactKey, out zf);
-            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run, Inflate = zf == "1" };
+            var p = new Peer { Conn = conn, Index = index, Name = name, Key = key, Run = run, Verified = wt.Verified, Claimed = pk, Install = install, Inflate = zf == "1" };
             _peers.Add(p); _byConn[conn] = p;
             Say(name + " joins as player " + index);
             Send(conn, new Message { Type = MsgType.Welcome, PlayerId = index, Text = "welcome" });
@@ -872,6 +876,7 @@ namespace TwoPointCoop.Core.Coop
                 var pl = list[i];
                 v["i" + i] = Wire.S(pl.Index); v["n" + i] = pl.Name; v["x" + i] = Wire.S(pl.CursorX); v["y" + i] = Wire.S(pl.CursorY); v["z" + i] = Wire.S(pl.CursorZ);
                 if (!string.IsNullOrEmpty(pl.Held)) v["hd" + i] = pl.Held;
+                if (!string.IsNullOrEmpty(pl.Doing)) v["do" + i] = pl.Doing;
                 v["r" + i] = Wire.S(pl.PingMs); v["l" + i] = pl.Loading ? "1" : "0";
                 v["pm" + i] = Wire.S(pl.Perms); v["st" + i] = Wire.S(pl.Status);
                 // echo of the client's own timestamp and how long the host held it, so that client can measure its round trip
@@ -881,7 +886,7 @@ namespace TwoPointCoop.Core.Coop
             if (!force)
             {
                 var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(Wire.Get(v, "hd" + i)).Append('|').Append(v["l" + i]).Append(';');
+                for (int i = 0; i < list.Count; i++) sb.Append(v["i" + i]).Append('|').Append(v["n" + i]).Append('|').Append(v["x" + i]).Append('|').Append(v["y" + i]).Append('|').Append(v["z" + i]).Append('|').Append(Wire.Get(v, "hd" + i)).Append('|').Append(Wire.Get(v, "do" + i)).Append('|').Append(v["l" + i]).Append(';');
                 string sig = sb.ToString();
                 bool same = sig == _playersSig;
                 _playersSig = sig;

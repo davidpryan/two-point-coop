@@ -38,6 +38,11 @@ namespace TwoPointCoop.Mod
         public static string Hotkey = "F8";
         /// <summary>Key that drops a ping marker at the cursor ("pingkey=G" in coop.cfg; any KeyCode name, "none" turns it off).</summary>
         public static string PingKey = "G";
+        /// <summary>Key that moves the camera to the latest ping of another player ("jumpkey=H" in coop.cfg; any KeyCode name, "none" turns it off).
+        /// The standard H gives way to the next free key when the game itself uses H.</summary>
+        public static string JumpKey = "H";
+        /// <summary>What the window's toggles show ("show_feed", "show_chat", "show_cursors" in coop.cfg, 1 or 0; the window saves them).</summary>
+        public static bool ShowFeed = true, ShowChat = true, ShowCursors = true;
         /// <summary>Draw a marker at our own cursor too (cfg "own_cursor=1"; for checking the overlay alignment).</summary>
         public static bool ShowOwnCursor;
         /// <summary>What the player wants the co-op session to be right now (the window and coop.cfg set it; CoopRunner carries it out).
@@ -72,6 +77,10 @@ namespace TwoPointCoop.Mod
                     else if (k == "load_timeout") { float f; if (TryF(v, out f) && f >= 10f) LoadTimeoutSeconds = f; }
                     else if (k == "hotkey") { if (v.Length > 0) Hotkey = v; }
                     else if (k == "pingkey") { if (v.Length > 0) PingKey = v; }
+                    else if (k == "jumpkey") { if (v.Length > 0) JumpKey = v; }
+                    else if (k == "show_feed") ShowFeed = !IsOff(v);
+                    else if (k == "show_chat") ShowChat = !IsOff(v);
+                    else if (k == "show_cursors") ShowCursors = !IsOff(v);
                     else if (k == "own_cursor") ShowOwnCursor = v == "1" || v.ToLowerInvariant() == "true";
                     else if (k == "allow_untested") AllowUntestedVersion = v == "1" || v.ToLowerInvariant() == "true";
                 }
@@ -91,6 +100,7 @@ namespace TwoPointCoop.Mod
                 string path = Path.Combine(Directory.GetCurrentDirectory(), "coop.cfg");
                 var values = new Dictionary<string, string> { { "name", PlayerName ?? "" }, { "ip", HostIp ?? "" }, { "port", Port.ToString() }, { "password", Password ?? "" } };
                 if (Recent.Items.Count > 0) values["recent"] = Recent.ToCfg();
+                values["show_feed"] = ShowFeed ? "1" : "0"; values["show_chat"] = ShowChat ? "1" : "0"; values["show_cursors"] = ShowCursors ? "1" : "0";
                 var lines = File.Exists(path) ? new List<string>(File.ReadAllLines(path)) : new List<string>();
                 var done = new HashSet<string>();
                 for (int i = 0; i < lines.Count; i++)
@@ -114,6 +124,7 @@ namespace TwoPointCoop.Mod
             catch (Exception ex) { Log.Error("coop.cfg save", ex); return ex.Message; }
         }
 
+        static bool IsOff(string v) { v = v.ToLowerInvariant(); return v == "0" || v == "false" || v == "off" || v == "no"; }
         static bool TryF(string v, out float f) { return float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f); }
 
         /// <summary>Wait before reconnect attempt n (1-based): RetrySeconds, doubled each attempt, at most RetryMaxSeconds.</summary>

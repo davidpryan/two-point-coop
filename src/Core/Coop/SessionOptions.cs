@@ -13,6 +13,8 @@ namespace TwoPointCoop.Core.Coop
         /// can tell a namesake on another computer (a new player) from this copy reconnecting (which replaces its old connection).</summary>
         public string RunId = ProcessRunId;
         public static readonly string ProcessRunId = Guid.NewGuid().ToString("N").Substring(0, 12);
+        /// <summary>Client: this installation's random id (InstallId.LoadOrCreate), so a host that removed this player knows them after a restart. "" = none.</summary>
+        public string InstallId = "";
         public string ModVersion = "0.1.0";
         public string Os = "";
         /// <summary>Host + clients. The plan targets 4.</summary>

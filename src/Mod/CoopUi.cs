@@ -19,14 +19,16 @@ namespace TwoPointCoop.Mod
         /// <summary>Who did what (applied actions of every player) and the chat log; filled by CoopRunner, drawn here.</summary>
         public static readonly ActivityFeed Feed = new ActivityFeed();
         public static readonly ChatLog Chat = new ChatLog();
-        static bool _showFeed = true, _showChat = true;
         static bool _chatOpen, _focusChat; static string _chatText = ""; static int _chatOpenFrame = -10;
         static int _lastPerms = (int)PermCategory.All;
         static Rect _rect = new Rect(40, 60, 400, 10);
         static bool _open;
-        static KeyCode _key = KeyCode.F8, _pingKey = KeyCode.G;
+        static KeyCode _key = KeyCode.F8, _pingKey = KeyCode.G, _jumpKey = KeyCode.None;
         /// <summary>Live ping markers (every player, ourselves included); drawn by Overlay.</summary>
         public static readonly PingBoard Pings = new PingBoard();
+        static readonly PingNotes _pingNotes = new PingNotes();
+        static readonly ConfirmClick _removeClick = new ConfirmClick();
+        static bool _keysChecked;   // the look key was checked against the game's own keys (once per session)
         static Vector3 _lastWorld; static bool _haveWorld;   // the last world point under the pointer while it was NOT over the window (the Ping button uses it)
         string _nameText, _ipText, _portText, _codeText = "", _pwText = "";
         int _linkSel;                               // 0 = TCP (LAN / VPN), 1 = Steam
@@ -50,7 +52,8 @@ namespace TwoPointCoop.Mod
         void Later(Action a) { _later.Add(a); }
         // built once on first use (OnGUI runs several times a frame; a new GUIStyle per call was garbage every frame). No rich text:
         // player names and chat lines are other people's text, "<size=400>" must stay text.
-        static GUIStyle _feedStyle, _chatStyle, _overlayStyle, _badgeStyle, _toastStyle;
+        static GUIStyle _feedStyle, _chatStyle, _overlayStyle, _badgeStyle, _toastStyle, _nameStyle;
+        static GUIStyle NameStyle { get { return _nameStyle ?? (_nameStyle = new GUIStyle(GUI.skin.label) { richText = false, wordWrap = true }); } }
         static GUIStyle MakeStyle(TextAnchor a, int fontSize)
         {
             var st = new GUIStyle(GUI.skin.label) { alignment = a, wordWrap = false, richText = false };
@@ -85,6 +88,49 @@ namespace TwoPointCoop.Mod
         public static void PingIn(int from, string name, float x, float y, float z)
         {
             try { Pings.Add(from, string.IsNullOrEmpty(name) ? "player " + from : name, x, y, z, Time.realtimeSinceStartup); } catch (Exception) { }
+            try
+            {
+                var s = CoopRunner.Session;
+                string line = _pingNotes.Add(from, s == null ? -1 : s.LocalIndex, name, x, y, z, Time.realtimeSinceStartup, _jumpKey == KeyCode.None ? "" : _jumpKey.ToString());
+                if (line == null) return;
+                if (string.IsNullOrEmpty(name)) name = "Player " + (from + 1);
+                if (!Settings.ShowFeed && Settings.ShowChat) ChatIn(-1, "", name + " " + line); else Activity(from, name, line);   // where the player looks
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>The look key: this player's camera goes to the newest ping of another player.</summary>
+        static void DoJump()
+        {
+            var m = _pingNotes.Latest(Time.realtimeSinceStartup);
+            if (m == null) { Toast("No recent ping from another player", ToastKind.Info); return; }
+            GoTo(m.X, m.Y, m.Z);
+        }
+
+        static void GoTo(float x, float y, float z)
+        {
+            if (!LocalView.LookAt(x, y, z)) Toast("The camera cannot move there right now", ToastKind.Warn);
+        }
+
+        /// <summary>Reads jumpkey= and keeps it clear of the game's own keys: the standard H moves to the next free key; a key the player chose stays.</summary>
+        static void PickJumpKey()
+        {
+            _keysChecked = true;
+            string want = Settings.JumpKey ?? "";
+            if (string.Equals(want, "none", StringComparison.OrdinalIgnoreCase)) { _jumpKey = KeyCode.None; return; }
+            KeyCode k;
+            try { k = (KeyCode)Enum.Parse(typeof(KeyCode), want, true); } catch (Exception) { k = KeyCode.H; Log.Write("coop.cfg: bad jumpkey '" + want + "', using H"); }
+            var used = LocalView.GameKeys();
+            if (_pingKey != KeyCode.None && used.Contains(_pingKey)) Log.Write("[coop] the ping key " + _pingKey + " is also a key of the game (pingkey= in coop.cfg changes it)");
+            used.Add(_key); used.Add(_pingKey); used.Add(KeyCode.T);
+            if (used.Contains(k))
+            {
+                KeyCode free = KeyCode.None;
+                if (k == KeyCode.H) foreach (var c in new[] { KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.Y, KeyCode.U, KeyCode.N, KeyCode.M, KeyCode.Home }) if (!used.Contains(c)) { free = c; break; }
+                Log.Write("[coop] the look key " + k + " is already used" + (free == KeyCode.None ? " (jumpkey= in coop.cfg changes it)" : ": using " + free + " instead"));
+                if (free != KeyCode.None) k = free;
+            }
+            _jumpKey = k;
         }
 
         static void DoPing(CoopSession s, Vector3 w)
@@ -93,7 +139,7 @@ namespace TwoPointCoop.Mod
         }
 
         /// <summary>A new session starts or ends: forget the old feed and chat.</summary>
-        public static void ResetSession() { Pings.Clear(); Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
+        public static void ResetSession() { Pings.Clear(); _pingNotes.Clear(); _keysChecked = false; Feed.Clear(); Chat.Clear(); _chatOpen = false; _chatText = ""; _lastPerms = (int)PermCategory.All; UiInput.Typing = false; }
 
         void Init()
         {
@@ -129,7 +175,7 @@ namespace TwoPointCoop.Mod
                     if (e.type == EventType.MouseDown && !UiInput.OverWindow()) { GUI.FocusControl(""); if (_chatOpen && Time.frameCount > _chatOpenFrame + 1) _chatOpen = false; }
                     // the chat line only exists while it is drawn: a session that stops being live (resync, level change, left) or a hidden
                     // chat closes it, or Typing stayed true with no field to type in and Esc to leave it (the game's keys were all blocked)
-                    bool chatShown = live && _showChat;
+                    bool chatShown = live && Settings.ShowChat;
                     if (_chatOpen && !chatShown) { _chatOpen = false; _chatText = ""; }
                     if (e.type == EventType.KeyDown && e.keyCode == _key) { Later(() => SetOpen(!_open)); e.Use(); }
                     // not while any IMGUI field has the keyboard (ours, Unity Mod Manager's) or the game edits a text (hospital, staff names)
@@ -140,6 +186,11 @@ namespace TwoPointCoop.Mod
                     if (live && !_open && e.type == EventType.KeyDown && _pingKey != KeyCode.None && e.keyCode == _pingKey && !_chatOpen && !UiInput.Typing
                         && GUIUtility.keyboardControl == 0 && !UiInput.GameEditingText() && !UiInput.OverWindow())
                     { var cm = Game.CursorManager; if (cm != null) { Vector3 wp = cm.WorldPosition; Later(() => DoPing(session, wp)); } }
+                    if (live && !_keysChecked) PickJumpKey();
+                    // the look key: same guards as the ping key; only this player's camera moves
+                    if (live && !_open && e.type == EventType.KeyDown && _jumpKey != KeyCode.None && e.keyCode == _jumpKey && !_chatOpen && !UiInput.Typing
+                        && GUIUtility.keyboardControl == 0 && !UiInput.GameEditingText() && !UiInput.OverWindow())
+                        Later(DoJump);
                     if (live && e.type == EventType.Repaint && !UiInput.OverWindow()) { var cm2 = Game.CursorManager; if (cm2 != null) { _lastWorld = cm2.WorldPosition; _haveWorld = true; } }
                     if (!_open)
                     {
@@ -155,14 +206,14 @@ namespace TwoPointCoop.Mod
                         UiInput.AddRect(_rect, _scale);
                     }
                     if (session != null) { WatchPermissions(session); DrawSyncBadge(session, w); } else _lastPerms = (int)PermCategory.All;
-                    if (live && _showFeed) DrawFeed(w);
-                    if (live && _showChat) DrawChat(w, h, session);
+                    if (live && Settings.ShowFeed) DrawFeed(w);
+                    if (live && Settings.ShowChat) DrawChat(w, h, session);
                     DrawToasts(w);
                     LifecycleUi.Draw(w);
                     if (live && !_chatOpen && Input.GetKey(KeyCode.Tab) && !UiInput.Typing && !UiInput.GameEditingText()) DrawPlayersOverlay(w, h, session);
                     // keys belong to the game unless a co-op text field has focus (a window field only while the window is drawn)
                     string focus = GUI.GetNameOfFocusedControl();
-                    UiInput.Typing = (_chatOpen && live && _showChat) || (_open && !string.IsNullOrEmpty(focus) && focus.StartsWith("coop", StringComparison.Ordinal));
+                    UiInput.Typing = (_chatOpen && live && Settings.ShowChat) || (_open && !string.IsNullOrEmpty(focus) && focus.StartsWith("coop", StringComparison.Ordinal));
                 }
                 finally { GUI.matrix = old; }
             }
@@ -271,7 +322,7 @@ namespace TwoPointCoop.Mod
         {
             IList<TwoPointCoop.Core.Coop.PlayerInfo> list;
             try { list = s.Players; } catch (Exception) { return; }
-            float rw = 520, rh = 70 + 26 * list.Count;
+            float rw = 640, rh = 70 + 26 * list.Count;
             var r = new Rect((w - rw) / 2f, h * 0.2f, rw, rh);
             var old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, 0.8f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = old;
@@ -689,11 +740,29 @@ namespace TwoPointCoop.Mod
             GUILayout.Space(4);
             GUILayout.Label("Players");
             var old = GUI.color;
+            bool hosting = s.Role == TwoPointCoop.Core.Coop.Role.Host;
+            double now = Time.realtimeSinceStartup;
             foreach (var p in list)
             {
-                GUI.color = PlayerCol(p.Index);
                 string perms = Permissions.Denied(p.Perms);
-                GUILayout.Label(CoopText.Row(p, s.LocalIndex) + (perms.Length > 0 ? "   [" + perms + "]" : ""));
+                GUILayout.BeginHorizontal();
+                GUI.color = PlayerCol(p.Index);
+                GUILayout.Label(CoopText.Row(p, s.LocalIndex) + (perms.Length > 0 ? "   [" + perms + "]" : ""), NameStyle);
+                GUI.color = old;
+                if (p.Index != s.LocalIndex)
+                {
+                    var was = GUI.enabled; GUI.enabled = was && s.State == ClientState.Active && PresenceText.HasSpot(p);
+                    if (GUILayout.Button("Go to", GUILayout.Width(50))) { float gx = p.CursorX, gy = p.CursorY, gz = p.CursorZ; Later(() => GoTo(gx, gy, gz)); }
+                    GUI.enabled = was;
+                    if (hosting)
+                    {
+                        // name and index: the slot may belong to someone else by the second click
+                        string who = p.Index + "|" + p.Name;
+                        if (GUILayout.Button(_removeClick.Armed(who, now) ? "Sure?" : "Remove", GUILayout.Width(64)))
+                        { int idx = p.Index; string nm = p.Name; Later(() => { if (_removeClick.Click(who, Time.realtimeSinceStartup) && !s.RemovePlayer(idx)) Toast(nm + " has already left", ToastKind.Info); }); }
+                    }
+                }
+                GUILayout.EndHorizontal();
                 if (s.Role == TwoPointCoop.Core.Coop.Role.Host && p.Index != 0)
                 {
                     GUI.color = old;
@@ -711,15 +780,27 @@ namespace TwoPointCoop.Mod
                 }
             }
             GUI.color = old;
+            if (hosting && s.Removed.Count > 0)
+            {
+                GUILayout.Label("Removed (cannot join while you host)");
+                foreach (var gone in s.Removed)
+                {
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("  " + gone.Name, NameStyle);
+                    if (GUILayout.Button("Allow back", GUILayout.Width(90))) { int id = gone.Id; string nm = gone.Name; Later(() => { if (s.AllowBack(id)) Toast(nm + " can join again", ToastKind.Good); }); }
+                    GUILayout.EndHorizontal();
+                }
+            }
             GUILayout.BeginHorizontal();
-            _showFeed = GUILayout.Toggle(_showFeed, "Show who did what");
-            _showChat = GUILayout.Toggle(_showChat, "Show chat");
+            if (GUILayout.Toggle(Settings.ShowFeed, "Show who did what") != Settings.ShowFeed) Later(() => { Settings.ShowFeed = !Settings.ShowFeed; Settings.Save(); });
+            if (GUILayout.Toggle(Settings.ShowChat, "Show chat") != Settings.ShowChat) Later(() => { Settings.ShowChat = !Settings.ShowChat; Settings.Save(); });
             GUILayout.EndHorizontal();
+            if (GUILayout.Toggle(Settings.ShowCursors, "Show other players' cursors and names") != Settings.ShowCursors) Later(() => { Settings.ShowCursors = !Settings.ShowCursors; Settings.Save(); });
             if (s.State == ClientState.Active && GUILayout.Button("Ping the last spot you pointed at" + (_pingKey == KeyCode.None ? "" : "  (" + _pingKey + ")")))
             {
                 if (_haveWorld) { var wp = _lastWorld; Later(() => DoPing(s, wp)); } else Toast("Point at the hospital first", ToastKind.Info);
             }
-            GUILayout.Label("Enter or T: chat.  Hold Tab: players and ping." + (_pingKey == KeyCode.None ? "" : "  " + _pingKey + ": ping marker."));
+            GUILayout.Label("Enter or T: chat.  Hold Tab: players and ping." + (_pingKey == KeyCode.None ? "" : "  " + _pingKey + ": ping marker.") + (_jumpKey == KeyCode.None ? "" : "  " + _jumpKey + ": look at the latest ping."));
             GUI.color = old;
         }
     }

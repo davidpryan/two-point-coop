@@ -74,6 +74,8 @@ namespace TwoPointCoop.Core.Coop
         public float CursorX, CursorY, CursorZ;
         /// <summary>Short label of what this player holds on the cursor (a staff member, an item, a room, a patient); "" = nothing. Sent as the optional "hd" field: an older peer ignores it.</summary>
         public string Held = "";
+        /// <summary>What this player is doing now ("editing the GP's Office", "in the staff menu", "away"); "" = nothing special (PresenceText). Optional "do" field.</summary>
+        public string Doing = "";
         /// <summary>Round trip to the host in milliseconds (0 for the host itself, -1 = not measured yet).</summary>
         public int PingMs = -1;
         /// <summary>True while this player is still getting the host's save (not yet in step).</summary>
