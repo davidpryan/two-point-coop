@@ -22,6 +22,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (!InLevel) { refuse = "not in a level"; return false; }
             if (Role == Core.Coop.Role.Host && action.Get("done") == "1") { Coverage(action, true); return true; }
             ApplyDepth++;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             string reason = null;
             bool ok = false;
             var affected = MenuTargets(action);   // objects whose open menus must close if this succeeds (resolved before they may vanish)
@@ -86,8 +87,43 @@ namespace TwoPointCoop.Mod.Bridge
             if (ok) ClearUiState(action, affected);
             else Log.Write("BRIDGE Apply " + action.Kind + " refused: " + reason);
             if (Role == Core.Coop.Role.Host) Coverage(action, ok);
+            ApplyTimed(action.Kind, System.Diagnostics.Stopwatch.GetTimestamp() - t0);
             refuse = ok ? null : reason;
             return ok;
+        }
+
+        // S33-1: time per action kind. One over SlowApplyMs logs "BRIDGE slow apply <kind> <ms> ms" (at most once per kind every
+        // 10 s; the line counts the ones held back); the worst per kind goes into the runner's 5-minute "[coop] cost:" line.
+        const double SlowApplyMs = 50;
+        static readonly Dictionary<ActionKind, double> _applyMax = new Dictionary<ActionKind, double>();
+        static readonly Dictionary<ActionKind, float> _slowNext = new Dictionary<ActionKind, float>();
+        static readonly Dictionary<ActionKind, int> _slowHeld = new Dictionary<ActionKind, int>();
+
+        static void ApplyTimed(ActionKind kind, long ticks)
+        {
+            double ms = ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            double max;
+            if (!_applyMax.TryGetValue(kind, out max) || ms > max) _applyMax[kind] = ms;
+            if (ms <= SlowApplyMs) return;
+            float now = Time.realtimeSinceStartup, next;
+            int held;
+            _slowHeld.TryGetValue(kind, out held);
+            if (_slowNext.TryGetValue(kind, out next) && now < next) { _slowHeld[kind] = held + 1; return; }
+            _slowNext[kind] = now + 10f; _slowHeld[kind] = 0;
+            Log.Write("BRIDGE slow apply " + kind + " " + ms.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " ms" + (held > 0 ? " (" + held + " more since the last line)" : ""));
+        }
+
+        /// <summary>"apply max BuildRoom 12.3, PlaceItem 4.0 ms" (worst first, at most 6 kinds) since the last call, then clears; "" when
+        /// nothing was applied.</summary>
+        internal static string ApplyMaxSummary()
+        {
+            if (_applyMax.Count == 0) return "";
+            var l = new List<KeyValuePair<ActionKind, double>>(_applyMax);
+            l.Sort((a, b) => b.Value.CompareTo(a.Value));
+            var sb = new System.Text.StringBuilder("apply max ");
+            for (int i = 0; i < l.Count && i < 6; i++) sb.Append(i == 0 ? "" : ", ").Append(l[i].Key).Append(' ').Append(l[i].Value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            _applyMax.Clear();
+            return sb.Append(" ms").ToString();
         }
 
         /// <summary>Host: one "COVER Kind[.sub] p<player> ok|refused" log line per distinct action, sub-op, player and outcome in a

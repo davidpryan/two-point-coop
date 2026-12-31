@@ -139,6 +139,7 @@ namespace TwoPointCoop.Mod
             Active = false;
             Status = "stopped";
             Log.Write("stopped (patches removed)");
+            Log.FlushFile();
         }
 
         static bool OnUnload(UnityModManager.ModEntry entry)

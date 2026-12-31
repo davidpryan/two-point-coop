@@ -48,6 +48,16 @@ static class NetIdsTest
         Check(m.Remove(t1) && !m.Remove(t1) && m.Remove(3) && m.Count == 0, "Remove by object or id");
         Check(m.Assign(new Thing()) == 4, "ids are not reused within an epoch");
 
+        // S33-6: Prune(id, obj) sees every binding once with its id, removes the chosen ones, returns them in id order
+        var p = new NetIds<Thing>(); p.NewEpoch();
+        var ps = new List<Thing>(); for (int i = 0; i < 20; i++) { var t = new Thing { Name = "p" + i, Dead = i % 3 == 0 }; ps.Add(t); p.Assign(t); }
+        var seen = new HashSet<int>(); bool idsMatch = true;
+        List<int> pg = p.Prune((id, t) => { seen.Add(id); if (p.IdOf(t) != id) idsMatch = false; return t.Dead; });
+        var want = Enumerable.Range(0, 20).Where(i => ps[i].Dead).Select(i => i + 1).ToList();   // Thing.Equals is always true: no IndexOf
+        Check(seen.Count == 20 && idsMatch, "Prune(id, obj): every binding seen once with its own id");
+        Check(pg.SequenceEqual(want) && p.Count == 20 - want.Count && ps.All(t => (p.IdOf(t) == 0) == t.Dead), "Prune(id, obj): removes the chosen ids, returned in id order");
+        Check(p.Prune((id, t) => false).Count == 0 && p.Count == 20 - want.Count, "Prune(id, obj): nothing chosen, nothing removed");
+
         Console.WriteLine(failed == 0 ? "NETIDS PASSED" : "NETIDS: " + failed + " FAILED");
         return failed;
     }

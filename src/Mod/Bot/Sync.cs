@@ -193,11 +193,16 @@ namespace TwoPointCoop.Mod.Bot
         static void AnswerDigest(int from, Dictionary<string, string> v)
         {
             var r = new Dictionary<string, string> { { "k", "digres" }, { "id", Wire.Get(v, "id") }, { "to", Wire.S(from) }, { "seq", Wire.S(_session.Seq) } };
-            foreach (string key in Wire.Get(v, "keys").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+            Digest.BeginBatch();   // S33-2: one bridge digest for all keys
+            try
             {
-                string txt;
-                if (Digest.TryGetText(key.Trim(), out txt)) r["v." + key.Trim()] = txt;
+                foreach (string key in Wire.Get(v, "keys").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string txt;
+                    if (Digest.TryGetText(key.Trim(), out txt)) r["v." + key.Trim()] = txt;
+                }
             }
+            finally { Digest.EndBatch(); }
             _session.SendScenario(r);
         }
 
@@ -224,6 +229,9 @@ namespace TwoPointCoop.Mod.Bot
                 bool streamOk = s.Seq == ReplySeq;
                 var diffs = new List<string>();
                 int compared = 0;
+                Digest.BeginBatch();   // S33-2: one bridge digest for all keys
+                try
+                {
                 foreach (string k in keys)
                 {
                     string hv, mine;
@@ -249,6 +257,8 @@ namespace TwoPointCoop.Mod.Bot
                         && double.TryParse(mine, NumberStyles.Float, CultureInfo.InvariantCulture, out md) && md - hd == 1) continue;
                     diffs.Add(k + ": host=" + hv + " here=" + mine);
                 }
+                }
+                finally { Digest.EndBatch(); }
                 if (diffs.Count == 0) return StepResult.Pass("matches host at #" + ReplySeq + " (" + string.Join(",", keys) + ") after " + c.Get<int>("tries") + " ask(s), " + c.Elapsed.ToString("0.0", CultureInfo.InvariantCulture) + " s");
                 c.Note = "no match yet: " + string.Join("; ", diffs.ToArray());
                 ReplyId = -1;   // asked again below

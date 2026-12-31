@@ -73,6 +73,7 @@ namespace TwoPointCoop.Mod.Bridge
                 {
                     SimLimboWatch();
                     if (now >= Sim.NextChState) { Sim.NextChState = now + 1f; SimChallengeStateTick(); }
+                    if (Sim.NextStats == 0f) Sim.NextStats = now + 2.5f;   // S33-5: first pass 2.5 s after a reset, off the 10 s item/research ticks
                     if (now >= Sim.NextStats) { Sim.NextStats = now + 15f; SimStatsTick(); }   // SimStats.cs
                 }
                 else if (Role == CoopRole.Client) SimLoadsTick(now);   // SimEmergency.cs
