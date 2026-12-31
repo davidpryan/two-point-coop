@@ -26,12 +26,6 @@ namespace TpmCoop
     {
         const int RepeatMs = 400;
         static readonly HashSet<string> Repeatable = new HashSet<string>(StringComparer.Ordinal) { "staff.count", "inv.cash", "dice.spin" };
-        static readonly HashSet<string> LocalFirst = new HashSet<string>(StringComparer.Ordinal)
-        {
-            "stage.emotion", "stage.perf", "item.maint", "item.collect", "lecture.topic", "tour.pause", "cafe.menu",
-            "staff.jobs", "char.drop", "item.archetype", "staff.fantasy", "staff.traincancel", "inv.cash",
-        };
-
         static string _lastSig;
         static int _lastAt;
         static int _dropped;
@@ -68,7 +62,8 @@ namespace TpmCoop
 
         internal static bool IsLocalFirst(PlayerAction a)
         {
-            return a != null && a.Kind == ActionKind.GameSpecific && LocalFirst.Contains(a.Get("op") ?? "");
+            var o = OpTable.Of(a);   // batch 31c: one list (OpTable Local), so the toast and RestoreIfShown agree
+            return o != null && o.Local;
         }
 
         /// <summary>The toast for a refused request, or null for none.</summary>

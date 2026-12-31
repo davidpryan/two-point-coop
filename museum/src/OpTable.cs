@@ -98,10 +98,9 @@ namespace TpmCoop
             S("staff.break", "staff break", "changed a break of ", "a staff member");
             S("staff.jobs", "staff jobs", "changed the jobs of ", "a staff member", true);
             S("staff.fantasy", "staff points", "spent staff points of ", "a staff member", true);
-            S("staff.payrise", "pay rise", "answered ", "a pay rise request");
             S("staff.reject", "dismiss applicant", "turned down ", "an applicant");
             S("staff.advert", "job advert", "placed ", "a job advert");
-            S("staff.traincancel", "cancel training", "cancelled ", "a training course");
+            S("staff.traincancel", "cancel training", "cancelled ", "a training course", true);   // the inspector's button stops it here first
             S("job.assign", "assign staff", "gave a job to ", "a staff member");
             S("job.unassign", "unassign staff", "took a staff member off ", "a job");
             S("breaks.slider", "break setting", null, null);   // a slider
@@ -113,8 +112,10 @@ namespace TpmCoop
             // the second half of a hire the host already allowed: CategoryOf lets the player who holds the applicant finish it
             S("hire.place", "place new staff", null, null);
             S("hire.cancel", "cancel hire", null, null);
+            S("hire.hold", "hire in progress", null, null);   // host only: re-sends a hire in flight after a load (batch 31b)
 
             // money, research, expeditions
+            M("staff.payrise", "pay rise", "answered ", "a pay rise request");   // batch 31c: raises a salary, as SetSalary (Money) does
             M("price.global", "change prices", "changed ", "prices");
             M("price.item", "change price", "changed the price of ", "an item");
             M("marketing.autooff", "marketing", "changed ", "a marketing setting");
@@ -132,6 +133,7 @@ namespace TpmCoop
             M("exped.claim", "claim expedition rewards", "claimed ", "expedition rewards");
 
             // behind no permission
+            Free("awards.claim", "year-end awards", "collected ", "the year's awards");   // batch 31a: the host gives them once to both copies
             Free("guest.reveal", "reveal thief", "revealed ", "a thief");
             Free("visitor.request", "start visit", "started ", "a visit");
             Free("applicant.resync", "applicant list");

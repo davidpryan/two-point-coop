@@ -54,6 +54,7 @@ namespace TpmCoop
             Try("InventorySell", InventorySell.Register);
             Try("HandlerSync3", HandlerSync3.Register);
             Try("Raids", Raids.Register);
+            Try("Awards", Awards.Register);
             // feature files add themselves here
         }
 

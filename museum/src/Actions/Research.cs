@@ -31,7 +31,7 @@ namespace TpmCoop
             ActionRegistry.OnOp("research.greenlight", Sys.H((PlayerAction a, bool replay, out string refuse) =>
             {
                 var p = Project(Sys.L(a.Get("project")), out refuse);
-                if (p == null && replay) { Unknown(Sys.L(a.Get("project"))); refuse = null; return true; }
+                if (p == null && replay) { Unknown(Sys.L(a.Get("project")), a.Player); refuse = null; return true; }
                 if (p == null) return false;
                 ResearchManager.Greenlight(p);
                 return true;
@@ -66,12 +66,14 @@ namespace TpmCoop
         public static readonly Dictionary<long, long> Foreign = new Dictionary<long, long>();
         static readonly HashSet<long> _warned = new HashSet<long>();
 
-        static void Unknown(long defId)
+        static void Unknown(long defId, int player)
         {
             if (_warned.Add(defId))
             {
-                CoopPlugin.Say("[coop] research: the host uses project " + defId + ", which this career does not have; shown as idle here");
-                Ui.CoopUi.Toast("The host researches a project your career does not have; it shows as idle here", ToastKind.Info);
+                // batch 31b: with three or more players the project may be another client's, not the host's
+                string who = player <= 0 ? "The host" : "Player " + (player + 1);
+                CoopPlugin.Say("[coop] research: player " + (player + 1) + " uses project " + defId + ", which this career does not have; shown as idle here");
+                Ui.CoopUi.Toast(who + " researches a project your career does not have; it shows as idle here", ToastKind.Info);
             }
         }
 
@@ -99,7 +101,7 @@ namespace TpmCoop
                 // the host's project is not in this career: keep the room idle here and remember what the host runs in it
                 rm.EndProject(room);
                 Foreign[roomId] = defId;
-                Unknown(defId);
+                Unknown(defId, a.Player);
                 refuse = null;
                 return true;
             }
