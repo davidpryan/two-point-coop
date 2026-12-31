@@ -133,6 +133,14 @@ namespace TpmCoop
             if (p == null) { refuse = "bad room plan"; return false; }
             if (replay && BuildNet.Area(p.AreaId) != null) return Reconcile(a, p, true, out refuse);   // a repeat
             if (!replay && !Funds.Check(Math.Max(p.Cost, BuildNet.I(a.Get("cost"))), "the room", out refuse)) return false;
+            if (!replay && p.ParentId != 0)
+            {
+                // two players placing rooms on the same tiles at once: each cursor only saw its own copy's rooms, so the host
+                // refuses the later one (the check renovations use)
+                var par = BuildNet.Area(p.ParentId);
+                string other = par != null ? Renovations.Overlap(par, null, p, false) : null;
+                if (other != null) { refuse = "the room would overlap " + other; return false; }
+            }
             FloorAreaInstance fa;
             // live 2026-12-15 (O1): the host died natively ~12 s after a client's room-plan copy; mark where it gets to
             var br = MuseumBridge.Instance;

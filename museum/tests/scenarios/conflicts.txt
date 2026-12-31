@@ -65,6 +65,17 @@ sell-item
 barrier both-sold
 expect-change n.items -1 settle=10
 [client] expect-same-digest keys=n.items timeout=60
+
+# Building: both copy the first room to the same spot (12 m along x, free floor in rooms.txt) at once. The host refuses the
+# later plan as overlapping (Batch 27a), so exactly one room is added and both agree.
+barrier build-ready
+[client] expect-same-digest keys=n.rooms timeout=60
+mark n.rooms
+barrier build-go
+room-plan copy dx=12
+barrier both-built
+expect-change n.rooms 1 settle=10
+[client] expect-same-digest keys=n.rooms,n.items timeout=60
 expect-no-resync
 section end
 digest

@@ -1136,6 +1136,14 @@ namespace TpmCoop
                 if (s == null) return;
                 if (Runner.IsClient) { if (Sys.DropSince(__state) == 0) return; }
                 else if (Sys.Mark().Deferred == __state.Deferred && Sys.Mark().Immediate == __state.Immediate) return;
+                else if (StaffSync.IsFired(GameIds.HostId(s)))
+                {
+                    // a client fired this staff member first (applied here): a second Staff/Fire on someone already leaving
+                    // seems to undo the first [guess, run AS], so drop what the host's own confirmation queued
+                    int n = Sys.DropSince(__state);
+                    CoopPlugin.Say("[coop] fire of staff " + GameIds.HostId(s) + " by the host: already leaving, dropped " + n + " event(s)");
+                    return;
+                }
                 Sys.Capture(ActionKind.FireStaff, "staff", Sys.S(GameIds.HostId(s)));
                 if (Runner.IsHost) StaffSync.MarkFired(GameIds.HostId(s));   // the host's own fire ran natively: a later one is a repeat
             }
@@ -1150,8 +1158,12 @@ namespace TpmCoop
     {
         static bool Prefix(StaffInstance __instance, int salary, bool silent)
         {
-            if (salary == __instance.Salary) return true;
-            return !Sys.Capture(ActionKind.SetSalary, "staff", Sys.S(GameIds.HostId(__instance)), "salary", Sys.S(salary), "silent", Sys.S(silent));
+            try
+            {
+                if (salary == __instance.Salary) return true;
+                return !Sys.Capture(ActionKind.SetSalary, "staff", Sys.S(GameIds.HostId(__instance)), "salary", Sys.S(salary), "silent", Sys.S(silent));
+            }
+            catch (Exception ex) { CoopPlugin.Error("salary intercept", ex); return true; }
         }
     }
 
@@ -1161,15 +1173,20 @@ namespace TpmCoop
         static bool Prefix(StaffInstance __instance, out bool __state)
         {
             __state = false;
-            if (Sys.Op("staff.payrise", "staff", Sys.S(GameIds.HostId(__instance)))) return false;
-            if (Runner.IsHost && Sys.Active) { Sys.SimDepth++; __state = true; }   // the nested SetSalary is part of this action
+            try
+            {
+                if (Sys.Op("staff.payrise", "staff", Sys.S(GameIds.HostId(__instance)))) return false;
+                if (Runner.IsHost && Sys.Active) { Sys.SimDepth++; __state = true; }   // the nested SetSalary is part of this action
+            }
+            catch (Exception ex) { CoopPlugin.Error("payrise intercept", ex); }
             return true;
         }
         static void Finalizer(StaffInstance __instance, bool __state)
         {
             if (!__state) return;
             if (Sys.SimDepth > 0) Sys.SimDepth--;
-            StaffSync.HostSalarySoon(__instance);   // the host's own payrise: its resulting salary follows the broadcast
+            try { StaffSync.HostSalarySoon(__instance); }   // the host's own payrise: its resulting salary follows the broadcast
+            catch (Exception ex) { CoopPlugin.Error("payrise salary", ex); }
         }
     }
 
@@ -1249,8 +1266,12 @@ namespace TpmCoop
     {
         static bool Prefix(StaffInstance __instance, int zoneID)
         {
-            if (zoneID == __instance.ZoneID) return true;
-            return !Sys.Capture(ActionKind.AssignStaffJob, "staff", Sys.S(GameIds.HostId(__instance)), "zone", Sys.S(zoneID));
+            try
+            {
+                if (zoneID == __instance.ZoneID) return true;
+                return !Sys.Capture(ActionKind.AssignStaffJob, "staff", Sys.S(GameIds.HostId(__instance)), "zone", Sys.S(zoneID));
+            }
+            catch (Exception ex) { CoopPlugin.Error("zone assign intercept", ex); return true; }
         }
     }
 
@@ -1261,7 +1282,8 @@ namespace TpmCoop
         {
             __state = false;
             if (zone == null) return true;
-            return Sys.RunOp(out __state, "zone.destroy", "zone", Sys.S(zone.ZoneID));   // the staff it unassigns are part of it
+            try { return Sys.RunOp(out __state, "zone.destroy", "zone", Sys.S(zone.ZoneID)); }   // the staff it unassigns are part of it
+            catch (Exception ex) { CoopPlugin.Error("zone destroy intercept", ex); return true; }
         }
         static void Finalizer(bool __state) { Sys.Unnest(__state); }
     }

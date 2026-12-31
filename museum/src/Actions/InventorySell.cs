@@ -57,7 +57,17 @@ namespace TpmCoop
             {
                 var em = ExpeditionManager.Instance;
                 if (em == null) { refuse = "no expeditions here"; return false; }
-                if (!replay) AddMoney(price);
+                if (!replay)
+                {
+                    // two sells of the same cargo (both players, or a double press) must not pay twice: the host checks it still
+                    // holds that many before it pays
+                    int have = 0;
+                    bool known;
+                    try { known = em.TryGetCargoCount(new ExpeditionBonusModuleID(id), out have); }
+                    catch (Exception ex) { CoopPlugin.Error("storage sale cargo count", ex); known = false; }
+                    if (!known || have < n) { refuse = "that cargo is no longer in storage"; return false; }
+                    AddMoney(price);
+                }
                 em.RemoveCargoItem(new ExpeditionBonusModuleID(id), n);
                 return true;
             }
@@ -125,7 +135,15 @@ namespace TpmCoop
                     if (Runner.IsClient && !rel && price > 0) Sys.Op("inv.cash", "price", Sys.S(price));
                     return true;
                 }
-                if (id == 0) return true;
+                if (id == 0)
+                {
+                    // no shared id for the stored object (no _returnedItem, or one this copy cannot name): a local sale would
+                    // leave the object on the other copies and, on a client, lose the money. Refuse it in a session.
+                    CoopPlugin.Say("[coop] storage sell: type " + t + " has no shared id; refused");
+                    try { m.CloseSellPopUp(); } catch (Exception) { }
+                    try { Ui.CoopUi.Toast("This stored item cannot be sold in co-op (no shared id)", ToastKind.Warn); } catch (Exception) { }
+                    return false;
+                }
                 bool run = Sys.RunOp(out nest, "inv.sell", "t", Sys.S(t), "id", Sys.S(id), "n", Sys.S(n), "price", Sys.S(price), "rel", Sys.S(rel));
                 if (!run) { try { m.CloseSellPopUp(); } catch (Exception) { } }
                 return run;
