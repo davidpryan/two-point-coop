@@ -16,20 +16,31 @@ namespace TwoPointCoop.Mod.Bot
             string order = s.Arg(0, "treat").ToLowerInvariant();
             if (order == "diag" || order == "treatdec") return Letter(s, l, order == "diag", (int)s.OptNum("choice", 2));
             if (order != "treat" && order != "queue" && order != "requeue") return StepResult.Fail("patient-order: treat, queue, requeue, diag or treatdec");
+            int all = 0, leaving = 0, unqueued = 0, front = 0, noId = 0;
             foreach (Patient p in l.CharacterManager.Patients)
             {
-                if (p == null || p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) continue;
-                if (order == "queue" && !QueuedBehind(p)) continue;
+                if (p == null) continue;
+                all++;
+                if (p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) { leaving++; continue; }
+                if (order == "queue" && !QueuedBehind(p)) { if (p.QueuingAtRoom != null || AtReception(p)) front++; else unqueued++; continue; }
                 if (order == "requeue" && !HasSiblingQueue(p, l)) continue;
                 if (GameBridge.RequestPatientOrder(p, order)) return StepResult.Pass(order + " order for " + p.Name);
-                if (GameBridge.ClientLive) continue;   // no NetId yet: try the next one
+                if (GameBridge.ClientLive) { noId++; continue; }   // no NetId yet: try the next one
                 if (order == "requeue") return StepResult.Skip("requeue needs a session (solo has no request to send)");
                 if (order == "treat") p.SendToTreatmentRoom(p.Illness.GetTreatmentRoom(p, l.ResearchManager), true);
                 else if (p.QueuingAtRoom != null && p.QueuingAtRoom.PositionInQueue(p) > 0) p.QueuingAtRoom.AddToQueue(p, 0);
                 else { var ci = p.GetComponent<CharacterCheckInComponent>(); if (ci != null && ci.Reception != null) ci.Reception.ChangeQueuePosition(p, 0); }
                 return StepResult.Pass(order + " for " + p.Name + " (solo, native)");
             }
-            return Steps.Waiting(s, "patient-order " + order + ": no suitable patient");
+            // what the patients were doing, so a run that found none tells a quiet hospital (test setup) from a queue this copy lacks
+            return Steps.Waiting(s, "patient-order " + order + ": no suitable patient (" + all + " patients: " + leaving + " leaving, " + front
+                + " first in a queue, " + unqueued + " in no queue" + (noId > 0 ? ", " + noId + " without a NetId" : "") + ")");
+        }
+
+        static bool AtReception(Patient p)
+        {
+            var ci = p.GetComponent<CharacterCheckInComponent>();
+            return ci != null && ci.Reception != null && ci.Reception.GetQueuePosition(p) >= 0;
         }
 
         /// <summary>Queuing for a room (not a reception) while another room of the same type exists.</summary>

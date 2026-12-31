@@ -35,6 +35,20 @@ namespace TwoPointCoop.Mod.Bridge
                     rows.Sort(StringComparer.Ordinal);
                     Log.Write("BRIDGE diff detail (" + who + ") staff " + rows.Count + ": " + string.Join(" ", rows.ToArray()));
                 }
+                // Sweep 21 (PC runs 260/263): slow.objectives counts only Active objectives; list every level objective and staff
+                // challenge with its key and state, so the one a copy has alone (or started alone) shows in the two logs
+                var lsm = Game.Level.LevelScriptManager;
+                if (lsm != null && keys.Any(k => k == Core.Coop.SlowKeys.Prefix + "objectives"))
+                {
+                    var rows = new List<string>();
+                    foreach (LevelObjective o in lsm.ActiveObjectives.Concat(lsm.StaffChallenges.Cast<LevelObjective>()))
+                    {
+                        if (o == null) continue;
+                        rows.Add((b.ObjKey(o) ?? ("?" + o.GetType().Name)) + ":" + o.State + (o.State == Objective.ObjectiveState.Finished ? "/" + o.CompletionResult : ""));
+                    }
+                    rows.Sort(StringComparer.Ordinal);
+                    Log.Write("BRIDGE diff detail (" + who + ") objectives " + rows.Count + ": " + string.Join(" ", rows.ToArray()));
+                }
             }
             catch (Exception ex) { Log.Error("LogDiffDetail", ex); }
         }

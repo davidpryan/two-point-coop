@@ -660,19 +660,26 @@ namespace TwoPointCoop.Mod.Bridge
 
         // challenge: config name (CreateNewChallenge) or active challenge type name (ChallengeSchedule.Play)
         // (config: config name, then the host's UnityEngine.Random state; sched: see Sim/SimChallenges.cs EmitSchedulePlay)
-        internal void EmitChallenge(string kind, string name) { Decide("challenge", kind, new W().S(name).Bytes(TakeChallengeSeed()).ToArray()); }
+        // (then the instance tag when another challenge of that config was live: SimChallenges.cs ChallengeInstanceTag)
+        internal void EmitChallenge(string kind, string name, Challenge made)
+        {
+            byte[] seed = TakeChallengeSeed();
+            Decide("challenge", kind, new W().S(name).Bytes(seed).S(ChallengeInstanceTag(made)).ToArray());
+        }
 
         void ApplyChallengeDecision(string subject, byte[] payload)
         {
             var r = new R(payload);
             string name = r.S();
-            if (subject == "sched") { string sched = r.S(); ApplySchedulePlay(name, sched, r.More ? r.Bytes() : null); return; }
+            if (subject == "sched") { string sched = r.S(); byte[] ss = r.More ? r.Bytes() : null; ApplySchedulePlay(name, sched, ss, r.More ? r.S() : null); return; }
             if (subject != "config") { Log.Write("BRIDGE challenge decision (not replayed): " + subject + " " + name); return; }
             var cfg = Defs.Find<ChallengeConfig>(name);
             if (cfg == null) { Log.Write("BRIDGE challenge: unknown config " + name); return; }
-            object prev = RandSeed.Set(r.More ? r.Bytes() : null);   // the challenge's constructor rolls (an emergency's patient count...)
+            byte[] seed = r.More ? r.Bytes() : null; string tag = r.More ? r.S() : null;
+            object prev = RandSeed.Set(seed);   // the challenge's constructor rolls (an emergency's patient count...)
             try { Game.Level.ChallengeManager.CreateNewChallenge(cfg); }
             finally { RandSeed.Restore(prev); }
+            if (!string.IsNullOrEmpty(tag)) SetChallengeInstance(NewestManagedChallenge(), tag);
         }
     }
 }

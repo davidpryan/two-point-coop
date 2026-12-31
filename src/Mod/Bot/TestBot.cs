@@ -211,7 +211,9 @@ namespace TwoPointCoop.Mod.Bot
             if (_finished) return;
             _finished = true;
             Timing();
-            Out("AUTOTEST DONE pass=" + _pass + " fail=" + _fail + " skip=" + _skip);
+            // skips never fail a run (role skips such as "checked on the client" are normal), but say how many there were so a
+            // scenario that silently skipped its checks stands out (Sweep 21 S21-T6); collect-results.ps1 lists them per scenario
+            Out("AUTOTEST DONE pass=" + _pass + " fail=" + _fail + " skip=" + _skip + (_skip > 0 ? " (" + _skip + " skipped)" : ""));
         }
 
         /// <summary>Used by the quit step: write DONE first so the runner script sees it, then leave the game.</summary>

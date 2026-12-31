@@ -9,8 +9,9 @@ namespace TwoPointCoop.Mod.Bot
     /// actions picked at random (seeded by seed plus this copy's role and name, so host and client differ but a run can be repeated)
     /// from a pool of the bot's own steps, one after the other, while the other copy does the same. Every sub-step carries
     /// expect=either: a refusal or "nothing to act on" is expected; what counts is that the copies still agree afterwards, so put a
-    /// barrier and expect-same-digest after each block (coop-random). The step passes with a tally and fails only when a sub-step
-    /// threw (an exception in the bot or the game). Each pick is logged as "RANDOM i/n: line -> outcome: message".</summary>
+    /// barrier and expect-same-digest after each block (coop-random). The step passes with a tally and fails when a sub-step
+    /// threw (an exception in the bot or the game), when none passed (refusals count as passes), or when more than half of the n
+    /// picks failed or timed out (outcome "timeout"). Each pick is logged as "RANDOM i/n: line -> outcome: message".</summary>
     internal static class RandomOps
     {
         // weight, line. Host-only steps skip on a client (and the reverse), which is fine.
@@ -91,9 +92,10 @@ namespace TwoPointCoop.Mod.Bot
                 try { r = Steps.Run(sub); }
                 catch (Exception ex) { r = StepResult.Fail("threw " + ex.GetType().Name + ": " + ex.Message); }
                 sub.First = false;
-                if (r.Outcome == Outcome.Pending && sub.Elapsed > stepTimeout) r = StepResult.Skip("timed out after " + stepTimeout.ToString("0") + " s" + (string.IsNullOrEmpty(sub.Note) ? "" : " at " + sub.Note));
+                bool timedOut = false;
+                if (r.Outcome == Outcome.Pending && sub.Elapsed > stepTimeout) { timedOut = true; r = StepResult.Skip("timed out after " + stepTimeout.ToString("0") + " s" + (string.IsNullOrEmpty(sub.Note) ? "" : " at " + sub.Note)); }
                 if (r.Outcome == Outcome.Pending) { c.Note = "random " + (idx + 1) + "/" + list.Count + ": " + list[idx]; return StepResult.Pending; }
-                string kind = r.Outcome == Outcome.Fail && (r.Message ?? "").IndexOf("threw", StringComparison.Ordinal) >= 0 ? "threw" : r.Outcome.ToString().ToLowerInvariant();
+                string kind = r.Outcome == Outcome.Fail && (r.Message ?? "").IndexOf("threw", StringComparison.Ordinal) >= 0 ? "threw" : timedOut ? "timeout" : r.Outcome.ToString().ToLowerInvariant();
                 // a host refusal is a pass under expect=either, but say so: a pass that hides a refusal hid real bugs (the host refusing
                 // every client promote went unnoticed). Counted as "refused" so the summary separates them.
                 if (r.Outcome == Outcome.Pass && (r.Message ?? "").IndexOf("refused by the host", StringComparison.Ordinal) >= 0) kind = "refused";
@@ -103,9 +105,16 @@ namespace TwoPointCoop.Mod.Bot
             }
             if (idx < list.Count) return StepResult.Pending;
             string sum = string.Join(", ", tally.OrderBy(kv => kv.Key).Select(kv => kv.Key + " " + kv.Value).ToArray());
-            return tally.ContainsKey("threw") ? StepResult.Fail(list.Count + " random actions, some threw: " + sum) : StepResult.Pass(list.Count + " random actions: " + sum);
+            if (tally.ContainsKey("threw")) return StepResult.Fail(list.Count + " random actions, some threw: " + sum);
+            // A block where nothing went through, or where most picks failed or hung, proved nothing about the copies agreeing
+            // (Sweep 21 S21-T3). Refusals and role skips are expected and count for neither side.
+            int ok = Tally(tally, "pass") + Tally(tally, "refused"), bad = Tally(tally, "fail") + Tally(tally, "timeout") + Tally(tally, "bad");
+            if (ok == 0) return StepResult.Fail(list.Count + " random actions, none passed: " + sum);
+            if (bad * 2 > list.Count) return StepResult.Fail(list.Count + " random actions, more than half failed or timed out: " + sum);
+            return StepResult.Pass(list.Count + " random actions: " + sum);
         }
 
         static void Count(Dictionary<string, int> t, string k) { int v; t.TryGetValue(k, out v); t[k] = v + 1; }
+        static int Tally(Dictionary<string, int> t, string k) { int v; t.TryGetValue(k, out v); return v; }
     }
 }

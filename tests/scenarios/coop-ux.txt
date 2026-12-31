@@ -21,6 +21,9 @@ expect-same-digest keys=balance,rooms,items,staff critical=0
 expect-report files=summary.txt,digest.txt,mod-log-tail.txt timeout=30 critical=0
 barrier reported timeout=300
 
+# No automatic resync so far: checked before the manual resyncs below, which count as resyncs (Sweep 21 S21-T5).
+expect-no-resync critical=0
+
 # 2. The host resyncs everybody; the client reloads and must end up identical.
 [host] manual-resync timeout=300 critical=0
 [client] wait-until in-level timeout=300 critical=0

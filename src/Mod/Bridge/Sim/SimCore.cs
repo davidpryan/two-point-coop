@@ -94,6 +94,8 @@ namespace TwoPointCoop.Mod.Bridge
         public float NextChState, NextStats;
         /// <summary>ObjKey of each challenge (its config: fixed for the challenge's life).</summary>
         public readonly Dictionary<Challenge, string> ChallengeKeys = new Dictionary<Challenge, string>();
+        /// <summary>Host: the last challenge instance tag given (SimChallenges.cs ChallengeInstanceTag); kept for the session.</summary>
+        public int ChallengeSeq;
     }
 
     public sealed partial class GameBridge
@@ -135,6 +137,7 @@ namespace TwoPointCoop.Mod.Bridge
                 case SimDomains.Ghost: ApplyGhostDecision(payload); return true;
                 case SimDomains.Resign: ApplyResignDecision(payload); return true;
                 case SimDomains.StaffChallenge: ApplyStaffChallengeDecision(payload); return true;
+                case ThreatDomain.Name: ApplyThreatDecision(payload); return true;   // SimStaff.cs: resignation threats
                 case SimDomains.Research: ApplyResearchDecision(payload); return true;
                 case SimDomains.ChallengeEnd: ApplyChallengeEndDecision(payload); return true;
                 case SimDomains.Objective: ApplyObjectiveDecision(payload); return true;
