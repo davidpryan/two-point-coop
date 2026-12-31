@@ -36,7 +36,7 @@ load_timeout=300   # host: seconds a joining client may take (start the game mod
 Host: if the port cannot be opened the log says `[coop] host: cannot listen on <port>: ...`, hosting stops for this run and
 the test bot's `wait-session` fails at once with that reason. Client: it can join from anywhere, the main menu included
 (see docs/BRIDGE.md, Join flow); a host refusal (version, DLC, full) is not retried.
-`name`, `ip` and `port` are also edited in the mod's UMM settings panel and the co-op window, and written back to `coop.cfg` by `Settings.Save()` (lines are updated in place, comments and other settings stay, `role` is never written). Extra keys: `hotkey=F8` (any UnityEngine KeyCode name), `pingkey=G` (ping marker key, `none` = off), `own_cursor=1` (draw a marker at our own cursor, for checking alignment).
+`name`, `ip` and `port` are also edited in the mod's UMM settings panel and the co-op window, and written back to `coop.cfg` by `Settings.Save()` (Core `CfgText.Update`: lines are updated in place, comments and other settings stay, `role` is never written). The window's Settings part (both games) is drawn from one Core table, `PlayerSettings.All` in `src/Core/Coop/PlayerSettings.cs`; `SettingsPanel` holds what is open and the key being chosen, and only settings changed there are added to the file. `help_seen=1`: the first-time help was read, or this player has hosted or joined. Test runs write neither. Extra keys: `hotkey=F8` (any UnityEngine KeyCode name), `pingkey=G` (ping marker key, `none` = off), `jumpkey=H` (look at the latest ping, `none` = off), `show_feed=1`, `show_chat=1`, `show_cursors=1` (the window's tick boxes, saved by it), `own_cursor=1` (draw a marker at our own cursor, for checking alignment).
 
 ## Version gate
 

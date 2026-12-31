@@ -126,6 +126,12 @@ namespace TwoPointCoop.Core.Net
             return WanKind.Public;
         }
 
+        /// <summary>The address to give to friends on the internet, or "" when the router did not open one that works.</summary>
+        public static string JoinAddress(UpnpState state, string wanIp, int port)
+        {
+            return state == UpnpState.Mapped && Classify(wanIp) == WanKind.Public ? ConnectHelp.Join(wanIp.Trim(), port) : "";
+        }
+
         /// <summary>One line for the host about how friends reach it, from what the router said.</summary>
         public static string Advice(UpnpState state, string wanIp, int port, string why)
         {
@@ -182,6 +188,8 @@ namespace TwoPointCoop.Core.Net
         readonly AutoResetEvent _wake = new AutoResetEvent(false);
 
         public string Advice { get { return UpnpText.Advice(State, WanIp, Port, Why); } }
+        /// <summary>"203.0.113.7:7777" when friends on the internet can join there (port open, public address known), else "".</summary>
+        public string JoinAddress { get { return UpnpText.JoinAddress(State, WanIp, Port); } }
 
         public void Start(int port)
         {

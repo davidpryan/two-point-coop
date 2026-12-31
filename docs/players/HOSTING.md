@@ -2,6 +2,12 @@
 
 This guide is for the player who hosts. It covers how your friends reach your computer, what your internet line can handle, and what to do when someone cannot connect. Install and basic play are in [HOSPITAL.md](HOSPITAL.md) and [MUSEUM.md](MUSEUM.md); error messages are in [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
+## Same house or same VPN: nothing to type
+
+Friends on your network open the co-op window (F8) and see your game under **Games on your network**, with your name, how many players are in and whether it needs a password. They press **Join**. To stay off that list, switch it off under **Settings** in the co-op window.
+
+If your game is not listed, it can still be joined by address. While you host, the window shows your addresses with a **Copy** button each: "Same network" for friends in the house, "VPN address" for Tailscale or ZeroTier, and "Internet" when your router opened the port by itself. Send one to your friends; they press **Paste**, then **Join**. The list uses UDP on the same port number as the game (7777). When you allowed the game itself in Windows Firewall, that is covered; if you only opened TCP 7777, add UDP 7777 too.
+
 ## Pick how your friends connect
 
 Your friends' games connect to yours. On the internet, something has to let them through your router. Pick the first option that works for you:
@@ -19,18 +25,18 @@ Museum uses TCP port **7787**; Hospital uses **7777**. Every player must use the
 
 When you press **Host this game**, the mod asks your router to forward the port to your computer while you host, and closes it again when you stop. The co-op window then shows one of these lines:
 
-- **"Router port 7777 opened automatically. Players can join at 203.0.113.7:7777."** Give your friends that address. Done.
+- **"Router port 7777 opened automatically. Players can join at 203.0.113.7:7777."** Press **Copy** next to "Internet" and send your friends that address. Done.
 - **"Your internet line is behind your provider's shared address (100.x.y.z)"**. Your provider shares one public address between many customers (CGNAT, common on mobile, fibre and some cable lines). Nobody can reach you directly, whatever you set on your router. Use Tailscale/ZeroTier (option 2) or Steam (option 3).
 - **"...there is a second router in front of it"**. You have two routers in a row (for example the provider's box and your own wifi router). Forward the port on the provider's box too (option 4), put it in bridge mode, or use option 2.
 - **"No router answered..." / "The router refused..."**. UPnP is off on your router. Turn it on in the router's settings, forward the port by hand (option 4), or use option 2.
 
-To turn automatic forwarding off, put `upnp=0` in `coop.cfg`. The mod never opens a port during automated test runs.
+To turn automatic forwarding off, switch **Open the port automatically** off under **Settings** in the co-op window. The mod never opens a port during automated test runs.
 
 ### 2. Tailscale or ZeroTier
 
 1. Everyone installs [Tailscale](https://tailscale.com/download) (or ZeroTier) and signs in.
 2. The host invites the others to their tailnet, or shares their machine with them (Tailscale admin console > Machines > Share).
-3. The host reads their address in the Tailscale menu (`100.x.y.z`). Friends type it in the co-op window and press **Join**.
+3. The host copies their "VPN address" (`100.x.y.z`) from the co-op window, or reads it in the Tailscale menu. Friends paste it in their co-op window and press **Join**. After the first time it is one click under "Joined before".
 
 In the Tailscale menu or `tailscale status`, a friend's connection should say **direct**. **relay** works but adds lag; it usually means one side's router is very strict. Allowing UDP 41641 on the host's router often turns it into direct.
 
@@ -95,13 +101,13 @@ Join times measured in the simulator, three players joining at once, for a save 
 | ~8 Mbit/s and up | a few seconds | about 20 s |
 
 - Players join one after another or together; the upload is shared, so three players at once take about three times as long as one.
-- A player's join is no longer dropped while the download is still running, however slow the line: the `load_timeout=` limit (300 s) counts only from the end of the download. Raise it only for a slow computer that takes long to load the save itself.
+- A player's join is no longer dropped while the download is still running, however slow the line: the limit (5 minutes, **Wait for a slow loader** under **Settings** in the co-op window) counts only from the end of the download. Raise it only for a slow computer that takes long to load the save itself.
 - Ping: up to about 150 ms one way feels normal (a request takes a few tenths of a second to come back). Players on another continent (300 ms round trip) and on phone hotspots were tested in the simulator and play fine; requests feel slightly slower.
 
 ## When the connection drops
 
 - **Short hiccups** (wifi roaming, a mobile hand-over, a few seconds of nothing) are ridden out: everything sent meanwhile arrives when the line is back. Stalls of up to 25 s cost nobody their place in the simulator.
-- **A dead link** (router rebooted, laptop asleep, the line cut without notice): after **30 seconds** of silence the host drops that player and their game reconnects by itself (5 attempts by default, `retries=` in `coop.cfg`) into the same player slot.
+- **A dead link** (router rebooted, laptop asleep, the line cut without notice): after **30 seconds** of silence the host drops that player and their game reconnects by itself (5 attempts by default, **Reconnect by itself** under **Settings**) into the same player slot.
 - **The host's line dies**: every player's game notices within 30 seconds and keeps trying to reconnect until the host is back or the attempts run out.
 - Waiting on the host's loading screen, a paused game or a slow player loading the save never counts as silence.
 

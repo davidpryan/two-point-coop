@@ -132,12 +132,18 @@ namespace TwoPointCoop.Core.Coop
         {
             switch (e.Kind)
             {
-                case NetEventKind.Connected: if (_role == Role.Host) HostConnected(e.ConnId); else ClientConnected(e.ConnId); break;
+                case NetEventKind.Connected: if (_role == Role.Host) HostConnected(e.ConnId, e.PeerKey); else ClientConnected(e.ConnId); break;
                 case NetEventKind.Disconnected: if (_role == Role.Host) HostDisconnected(e.ConnId); else ClientDisconnected(e.ConnId); break;
                 case NetEventKind.Error:
                     Say("transport error: " + e.Text);
-                    if (_role == Role.Client && State != ClientState.Active && State != ClientState.Closed) CloseClient(e.Text ?? "connection failed");
+                    if (_role == Role.Client && State != ClientState.Active && State != ClientState.Closed)
+                    {
+                        // trying again cannot help (not an address, another mod version): ends like the host's own refusal
+                        if (e.Final) { RejectReason = e.Text; State = ClientState.Closed; Raise(Rejected, e.Text); }
+                        else CloseClient(e.Text ?? "connection failed");
+                    }
                     break;
+                case NetEventKind.Note: Say(e.Text); break;
                 case NetEventKind.Data:
                 {
                     Message m;
@@ -249,6 +255,9 @@ namespace TwoPointCoop.Core.Coop
                 v["x"] = Wire.S(p.CursorX); v["y"] = Wire.S(p.CursorY); v["z"] = Wire.S(p.CursorZ);
                 string h = HeldText.Clean(p.Held);
                 if (h.Length > 0) v["hd"] = h;   // optional: an older host ignores it
+                string d = PresenceText.Clean(p.Doing);
+                if (d.Length > 0) v["do"] = d;
+                if (p.EditRoom > 0) v["er"] = Wire.S(p.EditRoom);
             }
             return v;
         }

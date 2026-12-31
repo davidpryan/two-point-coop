@@ -69,7 +69,7 @@ namespace TwoPointCoop.Core
 
         public sealed class Facts
         {
-            public string ReportId = "", Name = "", Role = "", ModVersion = "", GameVersion = "", AskedBy = "";
+            public string Game = "Two Point Hospital", ReportId = "", Name = "", Role = "", ModVersion = "", GameVersion = "", AskedBy = "";
             public DateTime Date;
             public IList<string> Players = new List<string>();
             public IList<string> ResyncReasons = new List<string>();
@@ -79,7 +79,7 @@ namespace TwoPointCoop.Core
         public static string Summary(Facts f)
         {
             var sb = new StringBuilder();
-            sb.Append("Two Point Hospital co-op desync report\n");
+            sb.Append(f.Game).Append(" co-op desync report\n");
             sb.Append("Report id: ").Append(f.ReportId).Append('\n');
             sb.Append("Date: ").Append(f.Date.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("This copy: ").Append(f.Name).Append(" (").Append(f.Role).Append(")\n");

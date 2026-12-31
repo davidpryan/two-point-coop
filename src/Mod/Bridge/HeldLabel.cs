@@ -8,6 +8,13 @@ namespace TwoPointCoop.Mod.Bridge
     /// Staff and patient names are the game's own; a room item is its definition name; a room being built or moved is "room".</summary>
     internal static class HeldLabel
     {
+        /// <summary>The name of the item on the cursor, null when unknown.</summary>
+        public static string ItemName(CursorRoomItem item)
+        {
+            try { var def = Refl.Get(item, "_definition") as RoomItemDefinition; return def == null ? null : def.GetName(); }
+            catch (Exception) { return null; }
+        }
+
         public static string Current()
         {
             try
@@ -29,9 +36,7 @@ namespace TwoPointCoop.Mod.Bridge
                 CursorRoomItem item;
                 if (cm.TryGetActiveMode<CursorRoomItem>(out item) && item != null)
                 {
-                    var def = Refl.Get(item, "_definition") as RoomItemDefinition;
-                    string n = null;
-                    try { if (def != null) n = def.GetName(); } catch (Exception) { }
+                    string n = ItemName(item);
                     return HeldText.Clean(string.IsNullOrEmpty(n) ? "item" : n);
                 }
                 CursorRoomBuild build; CursorRoomMove move;

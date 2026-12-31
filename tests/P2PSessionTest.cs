@@ -18,7 +18,7 @@ static class P2PSessionTest
         var sw = Stopwatch.StartNew();
         try
         {
-            FourPlayers(); HostStopsHosting(); ClientLeaves(); CrashAndRejoin(); SlowUpload(); HostLosesLobby(); HostRestarts();
+            FourPlayers(); HostStopsHosting(); ClientLeaves(); HostRemovesPlayer(); CrashAndRejoin(); SlowUpload(); HostLosesLobby(); HostRestarts();
             int n; if (!int.TryParse(Environment.GetEnvironmentVariable("COOP_P2P_SEEDS"), out n) || n <= 0) n = 6;
             for (int s = 1; s <= n; s++) Fuzz(s);
         }
@@ -74,9 +74,10 @@ static class P2PSessionTest
             Lobby = Host.T.LobbyId;
         }
 
+        int _runs;   // every start of the game is another run, as in play
         SessionOptions Opts(Member m)
         {
-            return new SessionOptions { Name = m.Name, ModVersion = "0.1.0", Os = "windows", PlayerKey = m.Key ?? "", Log = s => m.Log.Add(s) };
+            return new SessionOptions { Name = m.Name, RunId = "run" + ++_runs, ModVersion = "0.1.0", Os = "windows", PlayerKey = m.Key ?? "", Log = s => m.Log.Add(s) };
         }
 
         void Hook(Member m)
@@ -180,6 +181,25 @@ static class P2PSessionTest
         w.Run(3);
         Check(a.Session.State == ClientState.Closed && b.Session.State == ClientState.Closed, "the host stops hosting: both clients' sessions end");
         Check(a.Session.HostSaidBye && b.Session.HostSaidBye, "and they hear the host's goodbye, not a lost connection (so they do not try to reconnect): " + a.ClosedWith + " / " + b.ClosedWith);
+    }
+
+    static void HostRemovesPlayer()
+    {
+        var w = new World(9);
+        var a = w.Join("A", "ka"); var b = w.Join("B", "kb");
+        w.RunUntil(() => w.Active(a) && w.Active(b), 30);
+        Check(w.Host.Session.RemovePlayer(a.Session.LocalIndex), "the host removes a player");
+        w.Run(4);
+        Check(a.RejectedWith == CoopSession.RemovedText && a.ClosedWith == null, "they read why over Steam: " + a.RejectedWith);
+        w.Leave(a);
+        w.Run(1);
+        var again = w.Join("A", "another-key");   // the same Steam account, another key and a new run of the game
+        w.RunUntil(() => again.RejectedWith != null || w.Active(again), 20);
+        Check(again.RejectedWith == CoopSession.RemovedRejoinText && w.Active(b), "the Steam account is known again whatever key it sends");
+        w.Leave(again); w.Run(1);
+        w.Host.Session.AllowBack(w.Host.Session.Removed[0].Id);
+        var back = w.Join("A", "ka");
+        Check(w.RunUntil(() => w.Active(back), 30), "allowed back, they join");
     }
 
     static void ClientLeaves()

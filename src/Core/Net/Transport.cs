@@ -259,27 +259,35 @@ namespace TwoPointCoop.Core.Net
                     IPAddress[] addrs = Resolve(host);
                     if (addrs.Length == 0) throw new SocketException((int)SocketError.HostNotFound);
                     var deadline = DateTime.UtcNow.AddSeconds(ConnectTimeoutSeconds);
-                    Exception last = null;
+                    // The failure to report: with several addresses, the one that tells most about the host (ConnectHelp.Weight).
+                    SocketError worst = SocketError.TimedOut; IPAddress worstAt = null; string detail = null;
                     for (int i = 0; i < addrs.Length && client == null; i++)
                     {
                         double left = (deadline - DateTime.UtcNow).TotalSeconds;
                         if (left <= 0) break;
                         // the first address gets most of the time; a later one (IPv6 after IPv4) at least a few seconds
                         if (i < addrs.Length - 1) left = Math.Max(Math.Min(left, 3), left - 3 * (addrs.Length - 1 - i));
-                        var tc = new TcpClient(addrs[i].AddressFamily);
+                        SocketError failed; string text = null;
+                        TcpClient tc = null;
                         try
                         {
+                            tc = new TcpClient(addrs[i].AddressFamily);
                             IAsyncResult pending = tc.BeginConnect(addrs[i], port + TestPortOffset, null, null);
-                            if (!pending.AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(left))) { try { tc.Close(); } catch { } last = null; continue; }
-                            tc.EndConnect(pending);
-                            client = tc;
+                            if (pending.AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(left)))
+                            {
+                                tc.EndConnect(pending);
+                                client = tc;
+                                break;
+                            }
+                            failed = SocketError.TimedOut;
                         }
-                        catch (Exception ex) { try { tc.Close(); } catch { } last = ex; }
+                        catch (Exception ex) { failed = ErrorOf(ex); text = ex.Message; }
+                        try { if (tc != null) tc.Close(); } catch { }
+                        if (worstAt == null || ConnectHelp.Weight(failed) > ConnectHelp.Weight(worst)) { worst = failed; worstAt = addrs[i]; detail = text; }
                     }
                     if (client == null)
                     {
-                        if (!_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = "Could not connect to " + host + ":" + port + ": "
-                            + (last != null ? ConnectFailText(last) : "no answer in " + ConnectTimeoutSeconds + " s (timed out)") });
+                        ConnectFailed(host, port, worstAt, worst, detail);
                         return;
                     }
                     Adopt(client, true);
@@ -287,7 +295,7 @@ namespace TwoPointCoop.Core.Net
                 catch (Exception ex)
                 {
                     try { if (client != null) client.Close(); } catch { }
-                    if (!_disposed) _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = "Could not connect to " + host + ":" + port + ": " + ex.Message });
+                    ConnectFailed(host, port, null, ErrorOf(ex), ex.Message);
                 }
                 finally { if (TestCounting) Interlocked.Decrement(ref _testConnecting); }
             });
@@ -364,14 +372,24 @@ namespace TwoPointCoop.Core.Net
             }
         }
 
-        /// <summary>A connect failure in plain words: Windows' "No connection could be made because the target machine actively
-        /// refused it" means the address answered but nothing listens on the port (the host closed the game or is not hosting).</summary>
-        internal static string ConnectFailText(Exception ex)
+        /// <summary>A failed Connect, in plain words for the player (ConnectHelp); the system's own text goes to the log.</summary>
+        void ConnectFailed(string host, int port, IPAddress tried, SocketError error, string detail)
         {
-            var se = ex as SocketException;
-            if (se != null && se.SocketErrorCode == SocketError.ConnectionRefused)
-                return "nobody is hosting there now (the host may have closed the game or stopped hosting)";
-            return ex.Message;
+            if (_disposed) return;
+            bool own = tried != null && LocalAddresses.IsOwn(tried);
+            _events.Enqueue(new NetEvent { Kind = NetEventKind.Note, Text = "connect to " + ConnectHelp.Join(host, port) + (tried != null ? " (" + tried + ")" : "") + " failed: " + error + (string.IsNullOrEmpty(detail) ? "" : ", " + detail) });
+            _events.Enqueue(new NetEvent { Kind = NetEventKind.Error, Text = ConnectHelp.Text(host, port, tried, error, own, detail), Final = error == SocketError.InvalidArgument   /* AddressNotAvailable can pass (a network that just came back) */ });
+        }
+
+        /// <summary>The socket error behind an exception; an address the system cannot even parse is InvalidArgument.</summary>
+        internal static SocketError ErrorOf(Exception ex)
+        {
+            for (var e = ex; e != null; e = e.InnerException)
+            {
+                var se = e as SocketException;
+                if (se != null) return se.SocketErrorCode;
+            }
+            return ex is ArgumentException ? SocketError.InvalidArgument : SocketError.SocketError;
         }
 
         /// <summary>How long Dispose waits for priority messages already queued (a goodbye) to reach the sockets. 0 = not at all.</summary>
