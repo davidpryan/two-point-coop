@@ -47,7 +47,7 @@ namespace TwoPointCoop.Mod
         List<LanGame> _games = new List<LanGame>();
         List<string> _recent = new List<string>();
         List<KeyValuePair<string, string>> _shares = new List<KeyValuePair<string, string>>();
-        bool _searching; int _rowsShown = -1;
+        bool _searching; int _rowsShown = -1; string _reach = "";
         Vector2 _gamesScroll;
         static GUIStyle _plainStyle, _barStyle;
         float _scale = 1f;
@@ -246,7 +246,7 @@ namespace TwoPointCoop.Mod
                     // the chat line only exists while it is drawn: a session that stops being live (resync, level change, left) or a hidden
                     // chat closes it, or Typing stayed true with no field to type in and Esc to leave it (the game's keys were all blocked)
                     bool chatShown = live && Settings.ShowChat;
-                    if (_chatOpen && !chatShown) { _chatOpen = false; _chatText = ""; }
+                    if (_chatOpen && !chatShown) { _chatOpen = false; _chatText = ""; GUIUtility.keyboardControl = 0; }   // the box is gone, its focus would keep the chat and ping keys dead
                     // a key held down repeats, and Alt+Enter and the like are not ours
                     bool press = e.type == EventType.KeyDown && e.keyCode != KeyCode.None && e.keyCode != _heldKey, plain = press && !e.alt && !e.control && !e.command;
                     if (press) _heldKey = e.keyCode;
@@ -293,7 +293,7 @@ namespace TwoPointCoop.Mod
             catch (Exception ex)
             {
                 // a throw must not leave the game's keyboard blocked: no typing until a draw gets through again
-                UiInput.Typing = false; _chatOpen = false; _later.Clear(); Config.Cancel(); _keyTakenFrame = -10;
+                UiInput.Typing = false; if (_chatOpen) GUIUtility.keyboardControl = 0; _chatOpen = false; _later.Clear(); Config.Cancel(); _keyTakenFrame = -10;
                 _errorTotal++; if (_errorCount++ < 3) Log.Error("coop ui", ex);
             }
         }
@@ -526,6 +526,7 @@ namespace TwoPointCoop.Mod
         {
             var ctl = Settings.Ctl;
             Config.Tick(Time.realtimeSinceStartup);
+            _reach = CoopRunner.Reach;   // the router answers on another thread, so perhaps between the two passes
             if (!ReferenceEquals(CoopRunner.Session, _sessionSeen)) { _sessionSeen = CoopRunner.Session; Config.Cancel(); }
             if (ctl.Active && !Settings.HelpSeen && string.IsNullOrEmpty(Settings.AutoTest)) { Settings.HelpSeen = true; _help = false; Settings.Save(); }   // hosting or joining: not new any more
             bool joinPart = _open && !Config.Open && !ctl.Active && _linkSel == 0, hostPart = _open && ctl.Mode == CoopMode.Host && ctl.Link == LinkKind.Tcp;
@@ -595,8 +596,7 @@ namespace TwoPointCoop.Mod
                 var ctl = Settings.Ctl;
                 var cs = GUI.color; if (ctl.Stopped) GUI.color = new Color(1f, 0.55f, 0.5f);
                 GUILayout.Label("Status: " + CoopRunner.Phase); GUI.color = cs;
-                string reach = CoopRunner.Reach;
-                if (!string.IsNullOrEmpty(reach)) GUILayout.Label(reach);
+                if (!string.IsNullOrEmpty(_reach)) GUILayout.Label(_reach);
                 if (!Game.VersionTested) GUILayout.Label("WARNING: game " + Game.VersionString + " is not a version this mod was tested on (" + string.Join(", ", Game.TestedVersions) + "). Hooks may be broken; expect problems.");
                 var ses = CoopRunner.Session;
                 if (ses != null && ctl.Active)
