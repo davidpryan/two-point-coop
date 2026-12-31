@@ -1,5 +1,7 @@
-# Shell scripts run on Macs (they ship in the Mac download) and in Git Bash, so never with Windows line endings.
-*.sh text eol=lf
-*.command text eol=lf
+# Scripts and patches that run on macOS or Linux must keep LF line endings even in a Windows checkout
+# (core.autocrlf=true): a CR after "#!/bin/bash" gives "bad interpreter" on the Mac, and patch/git apply reject CRLF hunks.
+*.sh       text eol=lf
+*.command  text eol=lf
+*.py       text eol=lf
+*.patch    text eol=lf
 packaging/mac/README.txt text eol=lf
-*.patch text eol=lf

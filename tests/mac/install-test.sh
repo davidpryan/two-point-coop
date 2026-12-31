@@ -30,8 +30,8 @@ if [ $MAC = 0 ]; then
 fi
 export PATH="$T/bin:$PATH"
 
-# A second Steam library with a space in its path, as on an external disk.
-LIB="$T/Disk Two/SteamLibrary"; GAME="$LIB/steamapps/common/Two Point Hospital"; APP="$GAME/TPH.app"
+# A second Steam library with a space in its path, as on an external disk, and ( ) [ ] + that a regex would misread.
+LIB="$T/Disk Two (old) [1]+/SteamLibrary"; GAME="$LIB/steamapps/common/Two Point Hospital"; APP="$GAME/TPH.app"
 mkdir -p "$HOME/Library/Application Support/Steam/steamapps" "$APP/Contents/MacOS" "$APP/Contents/Resources/Data/Managed"
 printf '"libraryfolders"\n{\n\t"0"\n\t{\n\t\t"path"\t\t"%s"\n\t}\n}\n' "$LIB" > "$HOME/Library/Application Support/Steam/steamapps/libraryfolders.vdf"
 printf '"AppState"\n{\n\t"appid"\t\t"535930"\n\t"installdir"\t\t"Two Point Hospital"\n}\n' > "$LIB/steamapps/appmanifest_535930.acf"
@@ -94,7 +94,7 @@ echo "== start"
 (cd / && "$GAME/start-coop.sh"); ok "starts" "[ $? = 0 ]"; cat "$GAME_OUT" 2>/dev/null | grep -v 'image /usr\|image /System'
 ok "mod loader library is in the game" "grep -q 'image .*libdoorstop.dylib' '$GAME_OUT'"
 ok "runs as an Intel program" "grep -q 'cpu x86_64' '$GAME_OUT'"
-ok "working folder, target and app id" "grep -qx 'cwd $GAME' '$GAME_OUT' && grep -qx 'target $GAME/BepInEx/core/BepInEx.Preloader.dll' '$GAME_OUT' && grep -qx 'appid 535930' '$GAME_OUT'"
+ok "working folder, target and app id" "grep -qxF 'cwd $GAME' '$GAME_OUT' && grep -qxF 'target $GAME/BepInEx/core/BepInEx.Preloader.dll' '$GAME_OUT' && grep -qx 'appid 535930' '$GAME_OUT'"
 "$GAME/start-coop.sh" "$EXE" -one "two three"; ok "Steam's %command% and its arguments" "grep -qx 'arg two three' '$GAME_OUT' && ! grep -q 'arg .*MacOS' '$GAME_OUT'"
 if [ $MAC = 0 ]; then FAKE_ARM=1 "$GAME/start-coop.sh"; ok "Apple silicon path" "grep -q 'image .*libdoorstop.dylib' '$GAME_OUT'"; fi
 
@@ -104,6 +104,7 @@ L="$LAPP/Contents/MacOS/launcher"
 : > "$CALLS"; FAKE_RUN=7 "$L"; ok "says so when the mod did not load" "grep -q 'did not load' '$CALLS' && grep -q gameproperties '$CALLS'"
 ok "Launch Options text copied" "[ \"\$(cat '$CALLS.clip')\" = '\"$GAME/start-coop.sh\" %command%' ]"; sleep 4
 : > "$CALLS"; FAKE_RUN=0 "$L"; ok "says so when the game closes at once" "grep -q 'closed right after' '$CALLS'"
+: > "$CALLS"; FAKE_RUN=7 FAKE_STATUS="$GAME/BepInEx/LogOutput.log" "$L"; ok "BepInEx ran but the mod did not report: no Launch Options advice" "grep -q 'did not report' '$CALLS' && ! grep -q gameproperties '$CALLS'"; sleep 4
 FAKE_RUN=6 "$EXE" & sleep 1; : > "$CALLS"; "$L"; ok "refuses while the game runs" "grep -q 'already running' '$CALLS'"
 install; ok "installer refuses while the game runs" "[ $? = 1 ]"; wait
 
@@ -112,7 +113,7 @@ if [ $MAC = 1 ]; then codesign --force --sign - --options runtime "$APP" 2>/dev/
 : > "$CALLS"; ASK_EXIT=1 install; ok "asks, and leaves the game alone on Cancel" "[ $? = 1 ] && grep -q 'blocks mods' '$CALLS'"
 install; ok "re-signs after Continue" "[ $? = 0 ]"
 if [ $MAC = 1 ]; then ok "no longer hardened" "! codesign -dv '$APP' 2>&1 | grep -q 'flags=.*runtime'"; "$GAME/start-coop.sh"; ok "library loads after re-signing" "grep -q 'image .*libdoorstop.dylib' '$GAME_OUT'"
-else ok "codesign called" "grep -q -- '--force --deep --sign - $APP' '$CALLS'"; export FAKE_FLAGS=; fi
+else ok "codesign called" "grep -qF -- '--force --deep --sign - $APP' '$CALLS'"; export FAKE_FLAGS=; fi
 
 echo "== Museum"
 MG="$LIB/steamapps/common/Two Point Museum"; MA="$MG/TPM.app"; MAPP="$HOME/Applications/Two Point Museum Co-op.app"; MEXE="$MA/Contents/MacOS/TPM"
@@ -127,7 +128,7 @@ if [ $MAC = 1 ]; then clang -arch x86_64 -dynamiclib -o "$MA/Contents/Frameworks
 install; ok "installs both games" "[ $? = 0 ] && grep -q 'Hospital Co-op (mod' '$T/log' && grep -q 'Museum Co-op (mod' '$T/log'"
 ok "Museum files" "[ -f '$MG/BepInEx/plugins/TpmCoop/TpmCoop.dll' ] && [ -f '$MG/BepInEx/patchers/TpmCoopPreloadFix.dll' ] && [ -f '$MG/dotnet/libcoreclr.dylib' ] && [ -f '$MG/libdoorstop.dylib' ] && grep -q 'UnityLogListening = false' '$MG/BepInEx/config/BepInEx.cfg' && grep -q 'TPM.app' '$MG/coop.cfg'"
 install; ok "again, no nested folders" "[ $? = 0 ] && [ ! -e '$MG/dotnet/dotnet' ] && [ ! -e '$MG/BepInEx/core/core' ]"
-"$MG/start-coop.sh"; ok "starts Museum with its own loader and app id" "grep -qx 'target $MG/BepInEx/core/BepInEx.Unity.IL2CPP.dll' '$GAME_OUT' && grep -qx 'appid 2185060' '$GAME_OUT' && grep -q 'image .*libdoorstop.dylib' '$GAME_OUT'"
+"$MG/start-coop.sh"; ok "starts Museum with its own loader and app id" "grep -qxF 'target $MG/BepInEx/core/BepInEx.Unity.IL2CPP.dll' '$GAME_OUT' && grep -qx 'appid 2185060' '$GAME_OUT' && grep -q 'image .*libdoorstop.dylib' '$GAME_OUT'"
 ML="$MAPP/Contents/MacOS/launcher"
 : > "$CALLS"; FAKE_RUN=7 FAKE_STATUS="$MG/BepInEx/LogOutput.log" "$ML"; ok "first start: warns that it is slow" "grep -q 'several minutes' '$CALLS' && ! grep -q 'did not load' '$CALLS'"; sleep 4
 mkdir -p "$MG/BepInEx/interop"; echo x > "$MG/BepInEx/interop/a.dll"
@@ -145,6 +146,9 @@ mv "$LIB/steamapps/appmanifest_2185060.acf" "$T/"
 mkdir -p "$GAME/BepInEx/core" "$GAME/BepInEx/plugins/Other"; echo theirs > "$GAME/BepInEx/core/BepInEx.dll"; echo theirs > "$GAME/libdoorstop.dylib"
 install; ok "keeps a BepInEx that was there" "[ $? = 0 ] && grep -q theirs '$GAME/BepInEx/core/BepInEx.dll'"
 "$DL/Uninstall Two Point Co-op.command" >/dev/null; ok "and leaves it on uninstall" "[ -d '$GAME/BepInEx/plugins/Other' ] && [ -f '$GAME/BepInEx/core/BepInEx.dll' ] && [ ! -e '$MOD' ]"
+
+rm -rf "$GAME/BepInEx"; mkdir -p "$GAME/BepInEx/core" "$GAME/BepInEx/plugins/Other"; echo theirs > "$GAME/BepInEx/core/BepInEx.Core.dll"
+install; ok "stops at a BepInEx 6 that was there, deletes nothing" "[ $? = 1 ] && grep -q 'Another version of BepInEx' '$T/log' && [ -f '$GAME/BepInEx/core/BepInEx.Core.dll' ] && [ ! -e '$GAME/BepInEx/core/BepInEx.dll' ] && [ ! -e '$GAME/BepInEx/installed-by-two-point-coop' ] && [ ! -e '$MOD' ]"
 
 echo; [ $fails = 0 ] && echo "mac installer: all passed" || echo "mac installer: $fails FAILED"
 [ $fails = 0 ]

@@ -223,8 +223,11 @@ namespace TwoPointCoop.Mod.Bot
             // No clock progress for a while: say why (the log used to show only the timeout), and clear a user pause, which nothing
             // else in an unattended run would ever lift (a pause toggled by a client's request or a stray hotkey stalled wait-days 2 for 600 s).
             if (now > c.Get<double>("lastNow", double.MinValue) + 1e-6) { c.State["lastNow"] = now; c.State["lastT"] = c.Elapsed; }
-            else if (c.Elapsed - c.Get<float>("lastT") > 20f)
+            // Dialogues and menus that hold the clock are handled after ~2.5 s (they never clear by themselves in an unattended run, and
+            // waiting 20 s turned 15 s blocks into 35 s); a user pause is lifted only after 20 s (it may be a deliberate, mirrored pause).
+            else if (c.Elapsed - c.Get<float>("lastT") > 2.5f)
             {
+                bool longStuck = c.Elapsed - c.Get<float>("lastT") > 20f;
                 GameTime gt = Game.GameTime;
                 string menus = PauseTimeMenus();
                 string why = "clock stuck for " + (c.Elapsed - c.Get<float>("lastT")).ToString("0", CultureInfo.InvariantCulture) + " s: pausedByUser=" + gt.IsPausedByUser + " superPaused=" + gt.IsSuperPaused + " pausedByMenu=" + gt.IsPausedByMenu + " timeScaleIndex=" + gt.TimeScaleIndex
@@ -233,7 +236,7 @@ namespace TwoPointCoop.Mod.Bot
                 if (!c.Get<bool>("logged")) { c.State["logged"] = true; TestBot.Out("wait-days: " + why); }
                 // a training menu left open by a bot hire pauses by menu, and nothing closes it in an unattended run
                 if (gt.IsPausedByMenu && Ops.CloseTrainingMenus() > 0) { c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: closed an open training menu"); }
-                if (gt.IsPausedByUser && c.Line.Opt("keep-paused") != "1") { gt.IsPausedByUser = false; c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: lifted the user pause"); }
+                if (longStuck && gt.IsPausedByUser && c.Line.Opt("keep-paused") != "1") { gt.IsPausedByUser = false; c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: lifted the user pause"); }
                 // an open message dialogue (challenge offers such as Challenge_Epidemic) superPauses the game, and its timeout counts game
                 // time, so it never times out: answer it with its default choice as a time-out would. Host or solo only: a client's
                 // answer comes from the host (ChallengeGate), and the host's answer closes the client's dialogue.
@@ -243,10 +246,12 @@ namespace TwoPointCoop.Mod.Bot
                     if (answered != null) { c.State["lastT"] = c.Elapsed; c.State["logged"] = false; TestBot.Out("wait-days: answered the open message " + answered + " with its default choice"); }
                 }
                 // a menu that pauses time (star award, inbox, research, cutscene...) waits for a click nobody makes in an unattended run
-                if (Game.Level.HUD.IsPauseTimeMenuOpen && c.Line.Opt("keep-paused") != "1")
+                // (when none is found by type, retry only every 20 s so the log is not flooded)
+                if (Game.Level.HUD.IsPauseTimeMenuOpen && c.Line.Opt("keep-paused") != "1" && c.Elapsed - c.Get<float>("menuTry", -100f) > 20f)
                 {
                     string closed = ClosePauseTimeMenus();
-                    c.State["lastT"] = c.Elapsed; c.State["logged"] = false;
+                    if (closed.Length > 0) { c.State["lastT"] = c.Elapsed; c.State["logged"] = false; }
+                    else c.State["menuTry"] = c.Elapsed;
                     TestBot.Out("wait-days: closed the time-pausing menu(s) " + (closed.Length > 0 ? closed : "(none found by type)"));
                 }
             }

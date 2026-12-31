@@ -128,7 +128,10 @@ namespace TwoPointCoop.Mod.Bridge
             FloorPlan fp = plan.Build(level, room, out refuse, edit ? (Func<int, RoomItem>)(id => Find<RoomItem>(id)) : null);
             if (fp == null && Role == Core.Coop.Role.Client && refuse != null && refuse.StartsWith("no built hospital plot", StringComparison.Ordinal) && FinishBoughtPlots(ws))
                 fp = plan.Build(level, room, out refuse, edit ? (Func<int, RoomItem>)(id => Find<RoomItem>(id)) : null);
-            if (fp == null) return false;
+            // a new Room subscribes to BuildEvents/CharacterEvents in its constructor: left alive with no floor plan, it threw in
+            // Room.OnRoomItemOnFire (CalculateNumberOfBurningItems over a null _floorPlan) at every later machine fire, which aborted
+            // StartFire before the "ifire" decision went out (sweep 20, S20-S1)
+            if (fp == null) { if (!edit) DiscardPlan(null, room); return false; }
 
             bool replay = Role == Core.Coop.Role.Client;
             if (!replay)
@@ -330,7 +333,7 @@ namespace TwoPointCoop.Mod.Bridge
             int rid = Inv.I(a.Get("room"));
             if (string.IsNullOrEmpty(wpos) || string.IsNullOrEmpty(rdef)) { Log.Write("BRIDGE room #" + rid + " not found by position: the action has no item position or room type"); return null; }
             Room r = null;
-            try { r = Game.Level.WorldState.GetRoomAtWorldCoord(Inv.V(wpos), true, true); } catch (Exception) { }
+            r = RoomAtAfterPlots(() => Game.Level.WorldState.GetRoomAtWorldCoord(Inv.V(wpos), true, true), "item by position");
             if (r == null || r.FloorPlan == null) { Log.Write("BRIDGE room #" + rid + " not found by position: no room at " + wpos + " here"); return null; }
             if (Defs.Name(r.Definition) != rdef) { Log.Write("BRIDGE room #" + rid + " not found by position: the room at " + wpos + " is " + Defs.Name(r.Definition) + " here, not " + rdef); return null; }
             if (Role == Core.Coop.Role.Host)
@@ -877,7 +880,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// be replayed. Each copy builds a bought plot on its own clock, and the host's BuildRoom arrived 0.25 s after the purchase while
         /// this copy's plot was not built yet (PC run, coop-random-long on 0.14.49: "replay of BuildRoom failed: no built hospital plot
         /// under the footprint", a resync). The host only builds on a finished plot, so it is finished there. True if any was.</summary>
-        bool FinishBoughtPlots(WorldState ws)
+        bool FinishBoughtPlots(WorldState ws, string why = "BuildRoom replay")
         {
             int done = 0;
             foreach (HospitalPlot p in ws.HospitalPlots)
@@ -886,8 +889,22 @@ namespace TwoPointCoop.Mod.Bridge
                 try { p.Update(p.Definition.TimeToBuild + 1f); } catch (Exception ex) { Log.Error("FinishBoughtPlots", ex); }
                 if (p.Built) done++;
             }
-            Log.Write("BRIDGE BuildRoom replay found no built plot: finished " + done + " bought plot(s) still being built here");
+            Log.Write("BRIDGE " + why + " found no built plot: finished " + done + " bought plot(s) still being built here");
             return done > 0;
+        }
+
+        /// <summary>A room lookup by position for a replay or a host decision. On a client that finds nothing, a bought plot may still be
+        /// under construction here (each copy builds it on its own clock; its area is findable only once built): finish the bought plots
+        /// and look again, as the BuildRoom replay does. A staff drop, an item placed by position, a hire's drop and a "roomid"
+        /// announcement on a plot the host had just finished used to fail on the client (sweep 20, S20-S2).</summary>
+        internal Room RoomAtAfterPlots(Func<Room> look, string why)
+        {
+            Room r = null;
+            try { r = look(); } catch (Exception) { }
+            if (r != null || Role != Core.Coop.Role.Client || Game.WorldState == null) return r;
+            if (!FinishBoughtPlots(Game.WorldState, why)) return null;
+            try { r = look(); } catch (Exception) { }
+            return r;
         }
 
         bool ApplyPlot(PlayerAction a, bool buy, out string refuse)
@@ -977,7 +994,7 @@ namespace TwoPointCoop.Mod.Bridge
             // never saw the new hire arrive. jobSearch:true is what Level.SpawnStaffMember (a spawn without a cursor) passes.
             try
             {
-                Room dropRoom = level.WorldState.GetRoomAtWorldCoord(pos, true, false);
+                Room dropRoom = RoomAtAfterPlots(() => level.WorldState.GetRoomAtWorldCoord(pos, true, false), "hire drop");
                 if (dropRoom != null) level.CharacterEvents.OnStaffDrop.InvokeSafe(staff, dropRoom, true);
             }
             catch (Exception ex) { Log.Error("hire: OnStaffDrop", ex); }
@@ -1125,7 +1142,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (Role == Core.Coop.Role.Host && s.GetComponent<StaffPickedUpState>() != null) { refuse = "the host is moving that staff member"; return false; }
             Vector3 pos = Inv.V(a.Get("pos"));
             var ws = Game.WorldState;
-            Room room = ws.GetRoomAtWorldCoord(pos, true, false);
+            Room room = RoomAtAfterPlots(() => ws.GetRoomAtWorldCoord(pos, true, false), "staff drop");
             if (room == null) { refuse = "no room at the drop spot"; return false; }
             if (room.FloorPlan.HospitalMap.Plot.Definition.UseEnergyUI) { refuse = "cannot drop staff there"; return false; }
             if (s.GetComponent<StaffPickedUpState>() == null && (pos - s.Position).sqrMagnitude > 0.01f)

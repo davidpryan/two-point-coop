@@ -35,6 +35,10 @@ static class InternetTest
                 LinkModel();
                 SilentClientLink();
                 SilentHost();
+                HostDiesAway();
+                HostSilentInHandshake();
+                HostSilentMidTransfer();
+                ClientDiesWhileHostAway();
                 NoFalseSilence();
                 Stalls();
                 SharedUploadJoins();
@@ -184,6 +188,77 @@ static class InternetTest
         bool closed = w.RunUntil(() => w.Clients.All(c => c.Session.State == ClientState.Closed), limit + 10);
         Check(closed && w.Hub.Now - t0 > limit - 2, "both players notice the host has gone after ~" + limit + " s (" + S(w.Hub.Now - t0) + ")");
         Check(w.Clients.All(c => c.RejectedWith == null && c.ClosedWith != null && c.ClosedWith.Contains("lost")), "as a lost link, so they reconnect (" + a.ClosedWith + ")");
+    }
+
+    /// <summary>Sweep 20 R1: the host dies while away from its level (a level change, quitting to the menu). The client used to
+    /// reset its silence timer while the host was away and waited forever; now the host repeats "away" every few seconds and
+    /// the client gives up after the long (busy) limit.</summary>
+    static void HostDiesAway()
+    {
+        var w = new SimWorld("good-wifi", 51);
+        var a = w.AddClient("A", "kA");
+        Check(w.RunUntil(() => w.Active(a), 30), "away: a player joins");
+        w.Host.Game.InLevelFlag = false;
+        w.Host.Session.HostLevelChanging("at the main menu");
+        w.Run(2);
+        Check(a.Session.HostAway, "away: the client sees the host away");
+        w.Run(60);
+        Check(a.Session.State == ClientState.Active && w.Host.Session.ActivePlayers.Count == 1, "away: a minute at the menu drops nobody (the host's keepalive and the client's heartbeat)");
+        w.Hub.HostEnd.Dark = true; w.HostFrozenUntil = 1e9;
+        double t0 = w.Hub.Now, limit = CoopSession.BusySilenceSeconds;
+        bool closed = w.RunUntil(() => a.Session.State == ClientState.Closed, limit + 20);
+        Check(closed && w.Hub.Now - t0 > limit - 5 && a.ClosedWith != null && a.ClosedWith.Contains("lost"),
+            "away: a client notices a host that died while away after the long limit (" + S(w.Hub.Now - t0) + ", " + a.Session.State + " " + a.ClosedWith + ")");
+    }
+
+    /// <summary>Sweep 20 R2: a host that never answers the hello (it died right after accepting the connection). The client
+    /// reset its timer in the handshake and never gave up.</summary>
+    static void HostSilentInHandshake()
+    {
+        var w = new SimWorld("good-wifi", 52);
+        w.Hub.HostEnd.Dark = true; w.HostFrozenUntil = 1e9;
+        var a = w.AddClient("A", "kA");
+        double limit = w.Host.Session.Options.SilenceSeconds;
+        bool closed = w.RunUntil(() => a.Session.State == ClientState.Closed, limit + 10);
+        Check(closed && a.ClosedWith != null && a.ClosedWith.Contains("lost") && a.RejectedWith == null,
+            "handshake: a client gives up on a host that never answers its hello within the limit (" + S(w.Hub.Now) + ", " + a.Session.State + " " + a.ClosedWith + ")");
+    }
+
+    /// <summary>Sweep 20 R2: the host goes silent in the middle of the save transfer. The client reset its timer while loading;
+    /// before SaveEnd the host owes it chunks and the player list every second.</summary>
+    static void HostSilentMidTransfer()
+    {
+        var w = new SimWorld("far-away", 54, 8 * 1024 * 1024);
+        var a = w.AddClient("A", "kA");
+        w.RunUntil(() => a.LastProgressDone > 0, 60);
+        Check(a.Session.State == ClientState.Loading, "mid-transfer: the save transfer started (" + a.LastProgressDone + "/" + a.LastProgressTotal + ")");
+        w.Hub.HostEnd.Dark = true; w.HostFrozenUntil = 1e9;
+        double t0 = w.Hub.Now, limit = w.Host.Session.Options.SilenceSeconds;
+        bool closed = w.RunUntil(() => a.Session.State == ClientState.Closed, limit + 30);
+        Check(closed && a.ClosedWith != null && a.ClosedWith.Contains("lost"),
+            "mid-transfer: a client gives up on a host that went silent within the limit (" + S(w.Hub.Now - t0) + ", " + a.Session.State + " " + a.ClosedWith + ", " + a.LastProgressDone + "/" + a.LastProgressTotal + ")");
+    }
+
+    /// <summary>Sweep 20 R3: a player whose link dies while the host is away. The host stopped counting silence while away, so
+    /// the new level was sent to the dead player too and held everyone paused for LoadTimeoutSeconds (120 s).</summary>
+    static void ClientDiesWhileHostAway()
+    {
+        var w = new SimWorld("good-wifi", 56);
+        var a = w.AddClient("A", "kA"); var b = w.AddClient("B", "kB");
+        Check(w.RunUntil(() => AllActive(w), 30), "dead while away: two players join");
+        int aIndex = a.Session.LocalIndex;
+        w.Host.Game.InLevelFlag = false;
+        w.Host.Session.HostLevelChanging("loading");
+        w.Run(2);
+        a.End.Dark = true;
+        w.Run(w.Host.Session.Options.SilenceSeconds + 10);
+        Check(!w.Host.Session.ActivePlayers.Contains(aIndex), "dead while away: the host drops the silent player while it is away");
+        Check(w.Active(b), "dead while away: the other player stays");
+        w.Host.Game.Level = "l2"; w.Host.Game.InLevelFlag = true;
+        w.Host.Session.HostLevelReady(false);
+        double t0 = w.Hub.Now;
+        bool back = w.RunUntil(() => w.Active(b) && !w.Host.Game.Paused, 30);
+        Check(back, "dead while away: the new level is not held paused for the dead player (" + S(w.Hub.Now - t0) + ", paused " + w.Host.Game.Paused + ")");
     }
 
     /// <summary>Long quiet spells that are not a dead link must never trip the limit: the host away from its level (a long

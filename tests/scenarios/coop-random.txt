@@ -30,57 +30,63 @@ section body   # what "include coop-random" takes
 barrier staged timeout=600
 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 
-[host] random-actions n=25 seed=1
-[client] random-actions n=25 seed=1
+[host] fill-applicants Janitor 3 timeout=60 critical=0
+[host] random-actions n=25 seed=1 step-timeout=12
+[client] random-actions n=25 seed=1 step-timeout=12
 barrier r1 timeout=1800
 edit-room GPOffice cancel critical=0
 [host] pause off
-[host] wait-seconds 5
+[host] wait-seconds 1
 barrier r1-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 
-[host] random-actions n=25 seed=2
-[client] random-actions n=25 seed=2
+[host] fill-applicants Janitor 3 timeout=60 critical=0
+[host] random-actions n=25 seed=2 step-timeout=12
+[client] random-actions n=25 seed=2 step-timeout=12
 barrier r2 timeout=1800
 edit-room GPOffice cancel critical=0
 [host] pause off
-[host] wait-seconds 5
+[host] wait-seconds 1
 barrier r2-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 
-[host] random-actions n=25 seed=3
-[client] random-actions n=25 seed=3
+[host] fill-applicants Janitor 3 timeout=60 critical=0
+[host] random-actions n=25 seed=3 step-timeout=12
+[client] random-actions n=25 seed=3 step-timeout=12
 barrier r3 timeout=1800
 edit-room GPOffice cancel critical=0
 [host] pause off
-[host] wait-seconds 5
+[host] wait-seconds 1
 barrier r3-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 
-[host] random-actions n=25 seed=4
-[client] random-actions n=25 seed=4
+[host] fill-applicants Janitor 3 timeout=60 critical=0
+[host] random-actions n=25 seed=4 step-timeout=12
+[client] random-actions n=25 seed=4 step-timeout=12
 barrier r4 timeout=1800
 edit-room GPOffice cancel critical=0
 [host] pause off
-[host] wait-seconds 5
+[host] wait-seconds 1
 barrier r4-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 
-[host] random-actions n=25 seed=5
-[client] random-actions n=25 seed=5
+[host] fill-applicants Janitor 3 timeout=60 critical=0
+[host] random-actions n=25 seed=5 step-timeout=12
+[client] random-actions n=25 seed=5 step-timeout=12
 barrier r5 timeout=1800
 edit-room GPOffice cancel critical=0
 [host] pause off
-[host] wait-seconds 5
+[host] wait-seconds 1
 barrier r5-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 
-[host] random-actions n=25 seed=6
-[client] random-actions n=25 seed=6
+[host] fill-applicants Janitor 3 timeout=60 critical=0
+[host] random-actions n=25 seed=6 step-timeout=12
+[client] random-actions n=25 seed=6 step-timeout=12
 barrier r6 timeout=1800
 edit-room GPOffice cancel critical=0
 [host] pause off
-[host] wait-seconds 5
+[host] wait-seconds 1
 barrier r6-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 [host] speed 1

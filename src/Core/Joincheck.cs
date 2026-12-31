@@ -109,7 +109,9 @@ namespace TwoPointCoop.Core
             switch ((os ?? "").Trim().ToLowerInvariant())
             {
                 case "windows": return "unzip TwoPointCoop-" + version + "-Windows.zip over the old one (or run its installer)";
-                case "mac": return "unzip TwoPointCoop-" + version + "-Mac.zip over the old one";
+                // Unzipping installs nothing on a Mac: the installer must run again. No version in the zip name, since the Mac
+                // zip is named after the Hospital mod version and also carries Museum (another version).
+                case "mac": return "unzip the newest TwoPointCoop-...-Mac.zip and open \"Install Two Point Co-op.command\" in it again (unzipping alone installs nothing)";
                 default: return "install the TwoPointCoop " + version + " zip";
             }
         }
