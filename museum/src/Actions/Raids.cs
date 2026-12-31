@@ -60,6 +60,9 @@ namespace TpmCoop
 
         static IntPtr _lastAnnounced;
 
+        /// <summary>Level load: the new level's raid object can be allocated where the old one was, which would skip its announce.</summary>
+        internal static void Reset() { _lastAnnounced = IntPtr.Zero; }
+
         internal static IntPtr Current()
         {
             try { var m = CrimeManager.Instance; var r = m != null ? m.CurrentRaid : null; return r != null ? r.Pointer : IntPtr.Zero; }
