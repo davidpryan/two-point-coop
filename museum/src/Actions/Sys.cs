@@ -103,6 +103,7 @@ namespace TpmCoop
             Decor.Depth = 0;
             Echo.Clear();
             _pending.Clear();   // a throttled slider value from the old level must not go out after the load (it names old ids)
+            _lastSent.Clear();   // batch 33a: one key per slider and entity id, never pruned otherwise (grew over long sessions)
             MuseumSystems.ObjectiveDispatch = false;
         }
 
@@ -395,7 +396,7 @@ namespace TpmCoop
     {
         static void Postfix()
         {
-            try { Sys.ResetCounters(); Research.ResetForeign(); StaffSync.ResetHires(); Expeditions.Reset(); Rides.Reset(); DigestCounts.Invalidate(); }
+            try { Sys.ResetCounters(); Research.ResetForeign(); StaffSync.ResetHires(); Expeditions.Reset(); Rides.Reset(); DigestCounts.Invalidate(); Building.ResetLevel(); ItemsExtra.ResetLevel(); }
             catch (Exception ex) { CoopPlugin.Error("level load reset", ex); }
             // Batch 26b: per-level state that pointed at the old level's objects or ids
             try { GuestSync.OnLevelLoad(); } catch (Exception ex) { CoopPlugin.Error("level load reset (guests)", ex); }

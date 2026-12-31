@@ -189,6 +189,9 @@ namespace TpmCoop
         static readonly System.Collections.Generic.Dictionary<long, float> _upgradeAsked = new System.Collections.Generic.Dictionary<long, float>();
         static readonly System.Collections.Generic.Dictionary<long, float> _upgradeCancelled = new System.Collections.Generic.Dictionary<long, float>();
 
+        /// <summary>Batch 33a: level load. Item ids repeat across levels and a cancel mark was only removed by a later upgrade.</summary>
+        internal static void ResetLevel() { _upgradeAsked.Clear(); _upgradeCancelled.Clear(); }
+
         static bool UpgradeAskedRecently(GameItemInstance it) { return Recent(_upgradeAsked, it); }
 
         /// <summary>The host cancelled this upgrade in its own inspector: the approval no longer stands in for ECItemUpgrade, or a client's
