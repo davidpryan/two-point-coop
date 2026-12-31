@@ -68,11 +68,17 @@ namespace TwoPointCoop.Core.Coop
         {
             if (State == ClientState.Closed) return;
             State = ClientState.Closed;
+            EndPending(why);
+            Raise(Closed, why);
+        }
+
+        /// <summary>The session ended with requests still on their way: each is reported, so nothing keeps showing them as waiting.</summary>
+        void EndPending(string why)
+        {
             var pending = _pend.Values.ToList();
             _pend.Clear();
             var h = ActionRefused;
             if (h != null) foreach (var pa in pending) h(pa.Action, why + "; the request may or may not have been applied");
-            Raise(Closed, why);
         }
 
         void ClientBye()
@@ -106,7 +112,9 @@ namespace TwoPointCoop.Core.Coop
                 case MsgType.Reject:
                     // a refusal for now (the host is loading or saving its level): closed like a lost link, so the runner tries again
                     if (m.Retry) { Say("refused for now: " + m.Text); CloseClient(m.Text); break; }
-                    RejectReason = m.Text; State = ClientState.Closed; Say("rejected: " + m.Text); Raise(Rejected, m.Text); break;
+                    // (also a player the host removes while playing, whose requests on their way end here: SessionStressTest)
+                    if (State == ClientState.Closed) break;
+                    RejectReason = m.Text; State = ClientState.Closed; Say("rejected: " + m.Text); EndPending(m.Text); Raise(Rejected, m.Text); break;
                 case MsgType.Bye: HostSaidBye = true; CloseClient(string.IsNullOrEmpty(m.Text) ? "the host left" : m.Text); break;
                 case MsgType.SaveBegin:
                     if (m.Size < 0 || m.Size > Protocol.MaxSaveBytes) { Say("host announced a save of " + m.Size + " bytes: refused"); return; }
@@ -395,6 +403,7 @@ namespace TwoPointCoop.Core.Coop
         {
             if (State != ClientState.Active || !_bridge.InLevel || _hostAway) return;
             long seq = Wire.GetLong(v, "seq");
+            _slow.Digest(_now);
             var res = new Dictionary<string, string> { { "seq", Wire.S(seq) } };
             if (seq != _applied || _buffer.Count > 0) res["st"] = "skip";
             else
@@ -411,7 +420,8 @@ namespace TwoPointCoop.Core.Coop
                     {
                         // state each copy changes on its own clock: a difference counts only once it has lasted (SlowKeys.cs)
                         if (same) { _slow.Matched(kv.Key); continue; }
-                        if (!_slow.Counts(kv.Key, _now, _o.SlowKeySeconds))
+                        string here = null; if (mine != null) mine.TryGetValue(kv.Key, out here);
+                        if (!_slow.Counts(kv.Key, kv.Value, here, _now, _o.SlowKeySeconds))
                         {
                             if (_slow.Muted(kv.Key) && _slowSaid.Add(kv.Key)) Say(kv.Key + " still differs after a resync (host=" + kv.Value + "): not resyncing for it again this session");
                             continue;

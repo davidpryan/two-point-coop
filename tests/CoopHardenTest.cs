@@ -22,7 +22,8 @@ static class CoopHardenTest
             ConflictingBuilds(); Overspend(); RetriesUnderLatency(); PendingOnDisconnect(); HostLeaves(); HostTransportDies(); ChaosFourPlayers(); TightBandwidth();
             LeaveDuringLoad(); BigSaveUnderLoad(); ConcurrentResyncs(); ResyncDuringLoad(); RejoinKeepsSlot(); LateJoinersUnderLoad(); StalledClientIsDropped();
             int seeds = FuzzSeeds();
-            for (int s = 1; s <= seeds; s++) Fuzz(s);
+            int from = TestSeeds.From("COOP_FUZZ_FROM");
+            for (int s = from; s < from + seeds; s++) Fuzz(s);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "HARDEN PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "HARDEN: " + failed + " FAILED");

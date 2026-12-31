@@ -50,10 +50,19 @@ namespace TwoPointCoop.Core.Coop
             {
                 _levelGen--;
                 Say("the host is back in the same level");
-                SendLife("back", "");
+                // not to a player whose copy is of a level before this one (it was still loading that when the host changed level): told
+                // "back" it played the old level and took the new one's actions there. One still loading gets the new level when it
+                // reports ready (OnReady); one that got ready while the host was away gets it now (CoopSoak seed 101573).
+                var back = Wire.Encode(Wire.Life, new Dictionary<string, string> { { "k", "back" }, { "t", "" } });
+                foreach (var p in _peers) if (!p.Dropped && (p.Loading || p.Active) && p.LevelGen == _levelGen) _t.Send(p.Conn, back);
                 if (_awayStreamLost) Say("more than " + MaxAwayStream + " stream messages while away: clients will resync");
                 foreach (var data in _awayStream) foreach (var p in _peers) if (!p.Dropped && (p.Loading || p.Active)) _t.Send(p.Conn, data);
                 _awayStream.Clear(); _awayStreamLost = false;
+                foreach (var p in _peers.Where(x => x.Active && !x.Dropped && x.LevelGen != _levelGen).ToList())
+                {
+                    Say("player " + p.Index + " (" + p.Name + ") is in a level the host has left; sending the new one");
+                    if (!StartLoad(p, false, true, true)) WaitForSave(p);
+                }
                 return;
             }
             _awayStream.Clear(); _awayStreamLost = false;   // the new level's snapshot carries the stream number on

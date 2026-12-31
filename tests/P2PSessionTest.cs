@@ -20,7 +20,8 @@ static class P2PSessionTest
         {
             FourPlayers(); HostStopsHosting(); ClientLeaves(); HostRemovesPlayer(); CrashAndRejoin(); SlowUpload(); HostLosesLobby(); HostRestarts();
             int n; if (!int.TryParse(Environment.GetEnvironmentVariable("COOP_P2P_SEEDS"), out n) || n <= 0) n = 6;
-            for (int s = 1; s <= n; s++) Fuzz(s);
+            int from = TestSeeds.From("COOP_P2P_FROM");
+            for (int s = from; s < from + n; s++) Fuzz(s);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "P2P PASSED (" + sw.Elapsed.TotalSeconds.ToString("0.0") + " s)" : "P2P: " + failed + " FAILED");

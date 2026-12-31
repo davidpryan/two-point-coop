@@ -32,7 +32,7 @@ static class SnapChainTest
         fails = 0;
         int seeds = 30; string env = Environment.GetEnvironmentVariable("COOP_SNAP_SEEDS"); int n;
         if (!string.IsNullOrEmpty(env) && int.TryParse(env, out n) && n > 0) seeds = n;
-        try { for (int seed = 1; seed <= seeds; seed++) RunSeed(seed); }
+        try { int from = TestSeeds.From("COOP_SNAP_FROM"); for (int seed = from; seed < from + seeds; seed++) RunSeed(seed); }
         catch (Exception ex) { Fail("unexpected exception " + ex); }
         if (fails == 0) Console.WriteLine("ok   [snapchain] " + seeds + " seeds x 400 frames: every frame the client rebuilt is the host's");
         Console.WriteLine(fails == 0 ? "SNAPCHAIN PASSED" : "SNAPCHAIN: " + fails + " FAILED");

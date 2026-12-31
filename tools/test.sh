@@ -15,6 +15,8 @@ mcs -nowarn:0162,0168,0219,0414,0649,0169 -d:NOSTEAM -out:bin/test.exe "${FILES[
 mono bin/test.exe "$@"
 # Reflection check of the bridge against the real game DLLs (TPH_MANAGED or the usual cloud path); skips quietly without them.
 if [ $# -eq 0 ]; then tools/reflect-check/run.sh --skip-if-missing; fi
+# Every hook of the Hospital mod applied to the real game code (about 5 s; skips without the game DLLs).
+if [ $# -eq 0 ]; then tools/patch-check/run.sh --skip-if-missing; fi
 # Fingerprint tool self-test on two tiny compiled assemblies (about 1 s; skips without Mono.Cecil).
 if [ $# -eq 0 ]; then tools/fingerprint/selftest.sh; fi
 # Scenario lint: unknown steps, misspelt options, filtered barriers (no game needed; catches what would otherwise waste a PC run).

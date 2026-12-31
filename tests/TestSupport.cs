@@ -17,6 +17,12 @@ static class TestTemp
     }
 }
 
+/// <summary>Where a fuzzer's seeds start (COOP_*_FROM, default 1), so that runs can be split over cores and reach new seeds.</summary>
+static class TestSeeds
+{
+    public static int From(string variable) { int n; return int.TryParse(Environment.GetEnvironmentVariable(variable), out n) && n > 0 ? n : 1; }
+}
+
 /// <summary>An in-memory ITransport end: what is sent on connection 1 of one end shows up as Data on connection 1 of the other.</summary>
 sealed class MemTransport : ITransport
 {

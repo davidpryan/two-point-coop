@@ -356,7 +356,7 @@ namespace TwoPointCoop.Core.Coop
             {
                 string proof; facts.TryGetValue(SessionAuth.ProofKey, out proof);
                 if (string.IsNullOrEmpty(proof)) return;   // the first Hello, sent before the challenge arrived: the answer follows
-                if (_authFail.Locked(_now)) { _waiting.Remove(conn); Reject(conn, "The host refused you: too many wrong passwords just now. Wait a minute, then try again."); return; }
+                if (_authFail.Locked(_now)) { _waiting.Remove(conn); Reject(conn, "The host refused you: too many wrong passwords just now. Wait a minute, then try again.", true); return; }   // for now: whoever typed them, a friend reconnecting in that minute keeps trying (SessionStressTest)
                 string who = !string.IsNullOrEmpty(m.PlayerKey) ? m.PlayerKey : (m.Text ?? "");
                 if (wt.Challenge == null || !SessionAuth.Same(proof, SessionAuth.Proof(_o.Password, wt.Challenge, who)))
                 {
