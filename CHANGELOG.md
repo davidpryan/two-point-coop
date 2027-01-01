@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.76
 
 - Hospital: when a player started editing a room at the same moment another player placed, moved or sold an item in it, the
   editor was granted and then closed with "Another player changed the room you were editing". The host now refuses that
