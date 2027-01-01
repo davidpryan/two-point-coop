@@ -91,6 +91,39 @@ namespace TwoPointCoop.Mod.Bot
             return p.QueuingAtRoom != null && p.QueuingAtRoom.PositionInQueue(p) > 0;
         }
 
+        /// <summary>queue-at [RoomType=GPOffice] [n=3] (every copy): sends the first n idle patients (NetId order: not leaving, not in or
+        /// called into a room, in no room or reception queue, not walking to a room) to the room of that type with the lowest NetId the
+        /// way the game does (Patient.GotoRoom, reason Diagnosis) and puts them in its queue at once (Room.AddToQueue; the behaviour's own
+        /// AddToQueue on arrival is then a no-op). Queues are local sim, so each copy queues its own; no request is sent. Gives
+        /// coop-events a queued patient for patient-order requeue within a second (PC run 297: no patient queued in 20 s).</summary>
+        public static StepResult QueueAt(StepLine s)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            var b = GameBridge.Instance;
+            string type = s.Arg(0, "GPOffice");
+            int want = Math.Max(1, (int)s.OptNum("n", 3));
+            Room room = ActionOps.FindBuiltRoom(l, type, 0, true) ?? ActionOps.FindBuiltRoom(l, type, 0);
+            if (room == null) return StepResult.Fail("queue-at: no built " + type);
+            var idle = new System.Collections.Generic.List<Patient>();
+            foreach (Patient p in l.CharacterManager.Patients)
+            {
+                if (p == null || p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) continue;
+                if (p.RoomUsing != null || p.RoomCalledInto != null || p.QueuingAtRoom != null || p.GoingToRoom != null || AtReception(p)) continue;
+                idle.Add(p);
+            }
+            idle.Sort((x, y) => (b == null ? 0 : b.Nid(x)).CompareTo(b == null ? 0 : b.Nid(y)));
+            int done = 0;
+            foreach (Patient p in idle)
+            {
+                if (done >= want) break;
+                p.GotoRoom(room, ReasonUseRoom.Diagnosis, true);
+                room.AddToQueue(p);
+                if (ReferenceEquals(p.QueuingAtRoom, room)) done++;
+            }
+            if (done == 0) return Steps.Waiting(s, "queue-at: no idle patient to queue at " + type + " (" + l.CharacterManager.Patients.Count + " patients)");
+            return StepResult.Pass("queued " + done + " patient(s) at " + type + " (queue " + room.QueueLength + ")");
+        }
+
         /// <summary>seed-letter [n=0] (host): the game's own "no diagnosis room" path (Patient.AwaitDiagnosisRoom: a diagnosis decision
         /// letter, the patient waits for the room) for the n-th patient who is not leaving, so a letter exists on demand; the mod
         /// mirrors it to the clients as for a natural one.</summary>

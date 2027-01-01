@@ -858,3 +858,7 @@ Checks: build (Compilation succeeded), reflect-check 0 FAIL (`Character._modeCha
 | S42-4 | Checked, no change: the 661 ms frame "BuildRoom, MoveItem, RoomWhoCanUse, RoomSetting x14" was on the client (B) replaying a burst. B's cost line: apply max BuildRoom 347, HireStaff 339, DeleteRoom 102, BuyPlot 92, SellPlot 91, MoveItem 67 ms; RoomSetting/RoomWhoCanUse are not in the top 6 (< 67 ms). `ApplyRoomSetting`/`ApplyWhoCanUse` only set fields (no nav, no validation) and `world.roomsettings` is built with the digest, not per action. The cost is the game's own room build on the client. |
 
 Checks: build (Compilation succeeded), reflect-check 0 FAIL, patch-check 0 failed, scenario-lint clean, ALL SUITES PASSED (56). No patch changes (hook inventory not rerun).
+
+| Row | Finding and change |
+|---|---|
+| S43-1 | Fixed (test setup, not run in the game): coop-events gp2 `wait-until requeueable` skipped after 20 s on both copies in every PC run, so the client's `patient-order requeue` never ran. New every-copy step `queue-at [RoomType] [n=3]` (`OrderOps.QueueAt`): the first n idle patients by NetId go to the lowest-NetId room of that type (`Patient.GotoRoom`, reason Diagnosis) and join its queue at once (`Room.AddToQueue`, local sim, no request). gp2 now: `[host] speed 1` (moved up from section 7), `barrier gp2-built`, `queue-at GPOffice n=3 wait=10`, `wait-until requeueable >= 1 timeout=20 skip-after=10`; the requeue still goes client -> host, `expect-same-digest keys=people.patients,outcomes` after it unchanged. TEST-SPEED Round 4, AUTOTEST step row. |
