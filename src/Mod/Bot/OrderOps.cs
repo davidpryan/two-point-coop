@@ -91,8 +91,8 @@ namespace TwoPointCoop.Mod.Bot
             return p.QueuingAtRoom != null && p.QueuingAtRoom.PositionInQueue(p) > 0;
         }
 
-        /// <summary>queue-at [RoomType=GPOffice] [n=3] (every copy): sends the first n idle patients (NetId order: not leaving, not in or
-        /// called into a room, in no room or reception queue, not walking to a room) to the room of that type with the lowest NetId the
+        /// <summary>queue-at [RoomType=GPOffice] [n=3] (every copy): sends the first n free patients (NetId order: not leaving, not called
+        /// into a room, not in a room with a queue, not at a reception; patients already in its queue count) to the room of that type with the lowest NetId the
         /// way the game does (Patient.GotoRoom, reason Diagnosis) and puts them in its queue at once (Room.AddToQueue; the behaviour's own
         /// AddToQueue on arrival is then a no-op). Queues are local sim, so each copy queues its own; no request is sent. Gives
         /// coop-events a queued patient for patient-order requeue within a second (PC run 297: no patient queued in 20 s).</summary>
@@ -104,15 +104,24 @@ namespace TwoPointCoop.Mod.Bot
             int want = Math.Max(1, (int)s.OptNum("n", 3));
             Room room = ActionOps.FindBuiltRoom(l, type, 0, true) ?? ActionOps.FindBuiltRoom(l, type, 0);
             if (room == null) return StepResult.Fail("queue-at: no built " + type);
+            // S44-2: PC run 310 found none with the old "in no room, no queue, not walking" pick: of 19 patients 13 had a RoomUsing (the
+            // hospital building itself: wandering, sitting, waiting) and 5 were walking to a room. Now: any patient not leaving or dead,
+            // not called into a room, not in a room with a queue (a diagnosis/treatment room; the building, a corridor, toilets or cafe
+            // are fine), not at a reception; walking to or queuing at another room is fine (GotoRoom leaves that queue). NetId order.
             var idle = new System.Collections.Generic.List<Patient>();
+            int already = 0, nLeaving = 0, nCalled = 0, nInRoom = 0, nRecep = 0;
             foreach (Patient p in l.CharacterManager.Patients)
             {
-                if (p == null || p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) continue;
-                if (p.RoomUsing != null || p.RoomCalledInto != null || p.QueuingAtRoom != null || p.GoingToRoom != null || AtReception(p)) continue;
+                if (p == null) continue;
+                if (p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) { nLeaving++; continue; }
+                if (ReferenceEquals(p.QueuingAtRoom, room)) { already++; continue; }
+                if (p.RoomCalledInto != null) { nCalled++; continue; }
+                if (InServiceRoom(p.RoomUsing)) { nInRoom++; continue; }
+                if (AtReception(p)) { nRecep++; continue; }
                 idle.Add(p);
             }
             idle.Sort((x, y) => (b == null ? 0 : b.Nid(x)).CompareTo(b == null ? 0 : b.Nid(y)));
-            int done = 0;
+            int done = already;
             foreach (Patient p in idle)
             {
                 if (done >= want) break;
@@ -120,8 +129,18 @@ namespace TwoPointCoop.Mod.Bot
                 room.AddToQueue(p);
                 if (ReferenceEquals(p.QueuingAtRoom, room)) done++;
             }
-            if (done == 0) return Steps.Waiting(s, "queue-at: no idle patient to queue at " + type + " (" + l.CharacterManager.Patients.Count + " patients)");
+            if (done == 0) return Steps.Waiting(s, "queue-at: no idle patient to queue at " + type + " (" + l.CharacterManager.Patients.Count + " patients: "
+                + nLeaving + " leaving, " + nCalled + " called into a room, " + nInRoom + " in a diagnosis/treatment room, " + nRecep + " at a reception, "
+                + idle.Count + " tried)");
             return StepResult.Pass("queued " + done + " patient(s) at " + type + " (queue " + room.QueueLength + ")");
+        }
+
+        /// <summary>A room whose interaction must not be broken: one with a queue (GP's office, pharmacy, diagnosis or treatment room);
+        /// not the hospital building, a corridor or a room without a queue.</summary>
+        static bool InServiceRoom(Room r)
+        {
+            if (r == null || r.Definition == null) return false;
+            return r.Definition._type != RoomDefinition.Type.Hospital && r.Definition._hasQueue;
         }
 
         /// <summary>seed-letter [n=0] (host): the game's own "no diagnosis room" path (Patient.AwaitDiagnosisRoom: a diagnosis decision
