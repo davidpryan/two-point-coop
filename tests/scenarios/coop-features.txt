@@ -200,6 +200,14 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] policy AutoSendForTreatment critical=0
 barrier a44 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# S43-2: the client changes policy through the policy menu itself (opens the overview, presses the Policy tab, sets the menu's
+# slider / toggle so the panel's own onValueChanged handler writes the value, closes the menu); the host must end up with it
+[client] policy-ui QueueWarningLength 9 critical=0
+barrier a44u timeout=120
+[host] wait-until policy.queue == 9 timeout=30 critical=0
+[client] policy-ui StaffTrainingRequests 0 critical=0
+barrier a44v timeout=120
+[host] wait-until policy.trainreq == 0 timeout=30 critical=0
 # sweep 12: the policy values the client changed
 expect-same-digest keys=policy critical=0 timeout=40
 

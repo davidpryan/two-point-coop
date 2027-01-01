@@ -34,6 +34,13 @@ namespace TwoPointCoop.Mod.Bot
                 case "died": return Outcomes(l, 2, out value);
                 case "queued": value = OrderOps.CountQueued(l, false); return true;        // in a room's queue (not a reception's); local sim
                 case "requeueable": value = OrderOps.CountQueued(l, true); return true;   // ...while another room of that type exists (patient-order requeue)
+                // S43-2: single HospitalPolicy values, for wait-until after a client's policy change (text key "policy" holds them all)
+                case "policy.dx": value = Math.Round(l.HospitalPolicy.DiagnosisCertainty); return true;
+                case "policy.queue": value = l.HospitalPolicy.QueueWarningLength; return true;
+                case "policy.auto": value = l.HospitalPolicy.AutoSendForTreatment ? 1 : 0; return true;
+                case "policy.leave": value = l.HospitalPolicy.StaffLeaveRooms ? 1 : 0; return true;
+                case "policy.trainreq": value = l.HospitalPolicy.StaffTrainingRequests ? 1 : 0; return true;
+                case "policy.promo": value = l.HospitalPolicy.StaffPromotion ? 1 : 0; return true;
             }
             return false;
         }
