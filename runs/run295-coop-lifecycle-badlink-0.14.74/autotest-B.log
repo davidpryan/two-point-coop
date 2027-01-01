@@ -1,0 +1,133 @@
+﻿[17:03:27.542] AUTOTEST START scenario=coop-lifecycle role=Client game=1.30.0 time=2026-12-31T17:03:27
+[17:03:27.544] SCENARIO coop-lifecycle from file F:\tph-coop-test\B\Mods\TwoPointCoop\scenarios\coop-lifecycle.txt, 67 steps
+[17:03:27.546] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[17:03:30.552] STEP 1 (line 6): log coop-lifecycle starting as %role
+[17:03:30.556] LOG coop-lifecycle starting as Client
+[17:03:30.556] PASS 1 log coop-lifecycle starting as %role
+[17:03:30.557] SKIP 2 [host] new-sandbox balance=1000000 timeout=300 :: role filter [host] does not match Client
+[17:03:30.557] SKIP 3 [host] wait-until in-level timeout=60 :: role filter [host] does not match Client
+[17:03:30.559] SKIP 4 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[17:03:30.559] STEP 5 (line 10): [B] wait-session timeout=600
+[17:03:44.403] UI toast: Good Joined the host's game as player 2
+[17:03:44.497] PASS 5 [B] wait-session timeout=600 [13.9 s] :: joined as player 1, in level 915
+[17:03:44.506] STEP 6 (line 11): [B] wait-until in-level timeout=300
+[17:03:44.506] PASS 6 [B] wait-until in-level timeout=300
+[17:03:44.513] STEP 7 (line 12): barrier joined timeout=600
+[17:03:46.569] UI feed: A built a GP's Office
+[17:03:46.600] UI feed: A placed a Reception
+[17:03:46.669] UI feed: A hired a Doctor
+[17:03:46.669] PASS 7 barrier joined timeout=600 [2.2 s] :: barrier 'joined' released by the host after 2.2 s
+[17:03:46.696] SKIP 8 [host] build-room GPOffice auto 5 5 :: role filter [host] does not match Client
+[17:03:46.696] SKIP 9 [host] place-item Reception auto 0 :: role filter [host] does not match Client
+[17:03:46.696] SKIP 10 [host] hire Doctor room=GPOffice :: role filter [host] does not match Client
+[17:03:46.696] STEP 11 (line 18): barrier built timeout=600
+[17:03:48.094] PASS 11 barrier built timeout=600 [1.4 s] :: barrier 'built' released by the host after 1.4 s
+[17:03:48.098] STEP 12 (line 19): expect-same-digest keys=balance,rooms,items,staff critical=0
+[17:03:48.575] PASS 12 expect-same-digest keys=balance,rooms,items,staff critical=0 [0.5 s] :: matches host at #9 (balance,rooms,items,staff) after 1 ask(s), 0.5 s
+[17:03:48.580] STEP 13 (line 20): [B] saves-mark
+[17:03:48.586] PASS 13 [B] saves-mark :: 12 save file(s) under C:\Users\Admin\AppData\LocalLow\Two Point Studios\TPH-Coop-Test-B___\Cloud\0\Saves
+[17:03:48.591] STEP 14 (line 23): [B] leave-session timeout=180 critical=0
+[17:03:48.611] UI toast: Info Left co-op
+[17:03:49.470] PASS 14 [B] leave-session timeout=180 critical=0 [0.9 s] :: left, at the main menu
+[17:03:49.514] SKIP 15 [host] wait-clients 0 timeout=120 critical=0 :: role filter [host] does not match Solo
+[17:03:49.514] SKIP 16 [host] speed 3 :: role filter [host] does not match Solo
+[17:03:49.514] SKIP 17 [host] wait-days 1 timeout=600 critical=0 :: role filter [host] does not match Solo
+[17:03:49.514] SKIP 18 [host] build-room Pharmacy auto 6 6 critical=0 :: role filter [host] does not match Solo
+[17:03:49.516] STEP 19 (line 28): [B] wait-seconds 5
+[17:03:54.515] PASS 19 [B] wait-seconds 5 [5.0 s]
+[17:03:54.524] STEP 20 (line 29): [B] join-host
+[17:03:54.525] PASS 20 [B] join-host :: joining 127.0.0.1:7787
+[17:03:54.533] STEP 21 (line 30): [B] wait-session timeout=600
+[17:03:59.283] UI toast: Good Joined the host's game as player 2
+[17:03:59.317] PASS 21 [B] wait-session timeout=600 [4.8 s] :: joined as player 1, in level 915
+[17:03:59.325] STEP 22 (line 31): [B] wait-until in-level timeout=300
+[17:03:59.325] PASS 22 [B] wait-until in-level timeout=300
+[17:03:59.334] SKIP 23 [host] wait-session timeout=600 :: role filter [host] does not match Client
+[17:03:59.334] STEP 24 (line 33): barrier rejoined timeout=900
+[17:04:00.694] PASS 24 barrier rejoined timeout=900 [1.4 s] :: barrier 'rejoined' released by the host after 1.4 s
+[17:04:00.696] UI banner: The host is saving...
+[17:04:00.700] STEP 25 (line 34): expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0
+[17:04:01.159] PASS 25 expect-same-digest keys=balance,rooms,items,staff,day timeout=90 critical=0 [0.5 s] :: matches host at #16 (balance,rooms,items,staff,day) after 1 ask(s), 0.5 s
+[17:04:01.167] STEP 26 (line 35): [B] expect-saves-unchanged critical=0
+[17:04:01.170] PASS 26 [B] expect-saves-unchanged critical=0 :: save files unchanged
+[17:04:01.175] SKIP 27 [host] pause on :: role filter [host] does not match Client
+[17:04:01.176] SKIP 28 [host] quicksave :: role filter [host] does not match Client
+[17:04:01.176] STEP 29 (line 42): barrier saved timeout=300
+[17:04:01.617] PASS 29 barrier saved timeout=300 [0.4 s] :: barrier 'saved' released by the host after 0.4 s
+[17:04:01.626] SKIP 30 [host] set-money 123456 :: role filter [host] does not match Client
+[17:04:01.626] SKIP 31 [host] wait-seconds 3 :: role filter [host] does not match Client
+[17:04:01.626] SKIP 32 [host] quickload timeout=300 not-money=123456 critical=0 :: role filter [host] does not match Client
+[17:04:01.626] STEP 33 (line 46): [B] wait-reload timeout=600 critical=0
+[17:04:05.027] UI toast: Warn The host is loading another hospital or a save. Waiting for it...
+[17:04:05.030] UI banner: The host is loading another hospital or a save. Paused until it is back.
+[17:04:07.236] UI toast: Warn The host is in a new hospital: loading it...
+[17:04:10.382] UI banner: Loading the host's new level...
+[17:04:10.387] PASS 33 [B] wait-reload timeout=600 critical=0 [8.8 s] :: reloaded into the host's level
+[17:04:10.394] STEP 34 (line 47): barrier reloaded timeout=900
+[17:04:11.396] PASS 34 barrier reloaded timeout=900 [1.0 s] :: barrier 'reloaded' released by the host after 1.0 s
+[17:04:11.403] SKIP 35 [host] pause off :: role filter [host] does not match Client
+[17:04:11.404] SKIP 36 [host] expect balance > 200000 critical=0 :: role filter [host] does not match Client
+[17:04:11.404] STEP 37 (line 50): expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[17:04:11.904] PASS 37 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.5 s] :: matches host at #20 (balance,rooms,items,staff) after 1 ask(s), 0.5 s
+[17:04:11.911] STEP 38 (line 53): [B] expect-saves-unchanged critical=0
+[17:04:11.915] PASS 38 [B] expect-saves-unchanged critical=0 :: save files unchanged
+[17:04:11.920] STEP 39 (line 56): [B] kill-link
+[17:04:11.933] PASS 39 [B] kill-link :: connection killed
+[17:04:11.937] UI closed: the connection to the host was lost
+[17:04:11.940] UI toast: Error Link killed by the test bot.
+[17:04:11.940] STEP 40 (line 57): [B] wait-seconds 3
+[17:04:14.945] PASS 40 [B] wait-seconds 3 [3.0 s]
+[17:04:14.954] SKIP 41 [host] wait-clients 0 timeout=180 critical=0 :: role filter [host] does not match Client
+[17:04:14.954] SKIP 42 [host] wait-days 1 timeout=600 critical=0 :: role filter [host] does not match Client
+[17:04:14.955] STEP 43 (line 60): [B] wait-session timeout=900
+[17:04:17.764] UI toast: Good Joined the host's game as player 2
+[17:04:17.796] PASS 43 [B] wait-session timeout=900 [2.8 s] :: joined as player 1, in level 915
+[17:04:17.805] STEP 44 (line 61): [B] wait-until in-level timeout=300
+[17:04:17.805] PASS 44 [B] wait-until in-level timeout=300
+[17:04:17.813] SKIP 45 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[17:04:17.813] STEP 46 (line 63): barrier reconnected timeout=900
+[17:04:19.871] PASS 46 barrier reconnected timeout=900 [2.1 s] :: barrier 'reconnected' released by the host after 2.1 s
+[17:04:19.880] STEP 47 (line 64): expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[17:04:20.305] PASS 47 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.4 s] :: matches host at #22 (balance,rooms,items,staff) after 1 ask(s), 0.4 s
+[17:04:20.313] STEP 48 (line 69): [B] leave-session timeout=180 critical=0
+[17:04:20.335] UI toast: Info Left co-op
+[17:04:21.173] PASS 48 [B] leave-session timeout=180 critical=0 [0.9 s] :: left, at the main menu
+[17:04:21.209] SKIP 49 [host] wait-clients 0 timeout=120 critical=0 :: role filter [host] does not match Solo
+[17:04:21.209] STEP 50 (line 71): [B] join-host
+[17:04:21.209] PASS 50 [B] join-host :: joining 127.0.0.1:7787
+[17:04:21.223] STEP 51 (line 72): [B] kill-link when=loading after=2 timeout=300 critical=0
+[17:04:25.895] UI toast: Good Joined the host's game as player 2
+[17:04:25.909] FAIL 51 [B] kill-link when=loading after=2 timeout=300 critical=0 [4.7 s] :: the level load ended before the cut (in flight=False loading=True)
+[17:04:25.918] STEP 52 (line 73): [B] wait-session timeout=900
+[17:04:25.924] PASS 52 [B] wait-session timeout=900 :: joined as player 1, in level 915
+[17:04:25.931] STEP 53 (line 74): [B] wait-until in-level timeout=300
+[17:04:25.931] PASS 53 [B] wait-until in-level timeout=300
+[17:04:25.940] SKIP 54 [host] wait-session timeout=900 :: role filter [host] does not match Client
+[17:04:25.940] STEP 55 (line 76): barrier recut timeout=900
+[17:04:26.950] PASS 55 barrier recut timeout=900 [1.0 s] :: barrier 'recut' released by the host after 1.0 s
+[17:04:26.957] STEP 56 (line 77): expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[17:04:27.832] PASS 56 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.9 s] :: matches host at #25 (balance,rooms,items,staff) after 1 ask(s), 0.9 s
+[17:04:27.840] STEP 57 (line 78): [B] expect-saves-unchanged critical=0
+[17:04:27.843] PASS 57 [B] expect-saves-unchanged critical=0 :: save files unchanged
+[17:04:27.849] STEP 58 (line 81): [B] quickload timeout=60 critical=0
+[17:04:27.850] UI toast: Warn Leave the co-op game first (co-op window)
+[17:04:32.850] PASS 58 [B] quickload timeout=60 critical=0 [5.0 s] :: refused 3 times, level unchanged
+[17:04:32.858] STEP 59 (line 83): [B] sandbox-apply timeout=30 critical=0
+[17:04:32.875] UI toast: Warn Only the host can change this sandbox's settings
+[17:04:35.859] PASS 59 [B] sandbox-apply timeout=30 critical=0 [3.0 s] :: refused ("Only the host can change this sandbox's settings"), arrival multiplier still 1
+[17:04:35.868] STEP 60 (line 84): barrier refused timeout=300
+[17:04:36.316] PASS 60 barrier refused timeout=300 [0.4 s] :: barrier 'refused' released by the host after 0.4 s
+[17:04:36.322] STEP 61 (line 85): [B] expect-no-resync critical=0
+[17:04:36.322] PASS 61 [B] expect-no-resync critical=0 :: notices=0 resyncs=0 replayFailures=0 state=Active
+[17:04:36.331] STEP 62 (line 86): expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
+[17:04:37.134] PASS 62 expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0 [0.8 s] :: matches host at #26 (balance,rooms,items,staff) after 1 ask(s), 0.8 s
+[17:04:37.143] STEP 63 (line 87): [B] expect-saves-unchanged critical=0
+[17:04:37.145] PASS 63 [B] expect-saves-unchanged critical=0 :: save files unchanged
+[17:04:37.151] STEP 64 (line 90): barrier done timeout=300
+[17:04:37.576] PASS 64 barrier done timeout=300 [0.4 s] :: barrier 'done' released by the host after 0.4 s
+[17:04:37.585] STEP 65 (line 91): [B] quit
+[17:04:37.586] PASS 65 [B] quit :: quitting the game
+[17:04:37.587] TIMING load=0.9 first-step=3.9 level=18.3 session=18.3 join=- end=71.0 steps=67.0
+[17:04:37.588] TIMING slowest 13.9 s: 5 [B] wait-session timeout=600 | 8.8 s: 33 [B] wait-reload timeout=600 critical=0 | 5.0 s: 58 [B] quickload timeout=60 critical=0 | 5.0 s: 19 [B] wait-seconds 5 | 4.8 s: 21 [B] wait-session timeout=600
+[17:04:37.588] TIMING worst frame: 376 ms (mod 356.6 ms: apply 271.1, session 71.7, digest 10.9, entities 1.1, ui 0.7, decide 0.6, hoststate 0.3, bot 0.2; game 19.8 ms; actions BuildRoom, PlaceItem, HireStaff; decisions applicant.remove) f1452, 1 over 100 ms
+[17:04:37.588] AUTOTEST DONE pass=41 fail=1 skip=23 (23 skipped)
