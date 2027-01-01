@@ -97,6 +97,7 @@ namespace TwoPointCoop.Mod.Bot
                 var bot = host.AddComponent<TestBot>();
                 bot._steps = steps; bot._scenarioName = name; bot._modFolder = modFolder;
                 PrewarmSandbox = WantsPrewarm(steps);
+                if (PrewarmSandbox) Out("client: sandbox prewarm armed (the host starts a new sandbox; wait-session presses Sandbox at the main menu if the host's join info has not come yet)");
                 bot._fail += errs.Count;
                 bot._startDelayUntil = Time.realtimeSinceStartup + 3f;
                 _instance = bot;

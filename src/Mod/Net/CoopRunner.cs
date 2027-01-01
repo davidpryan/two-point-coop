@@ -124,9 +124,8 @@ namespace TwoPointCoop.Mod.Net
             try
             {
                 bool? set = _bgRun.Want(Session != null, Application.runInBackground);
-                if (set == null) return;
-                Application.runInBackground = set.Value;
-                Log.Write("[coop] run in background " + (set.Value ? "on for the session" : "back off (the game's setting)"));
+                if (set != null) Application.runInBackground = set.Value;
+                if (_bgRun.Note != null) Log.Write("[coop] " + _bgRun.Note);
             }
             catch (Exception ex) { Log.Error("KeepRunningInBackground", ex); }
         }

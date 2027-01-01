@@ -134,5 +134,15 @@ static class LoadGuardTest
         var c = new BackgroundRun();
         c.Want(true, false); c.Want(true, false);
         Check(c.Want(false, true) == false, "switched off mid-session: on again, and the value from before the session comes back");
+        // S48-2: one note when the hold starts and one when it ends, even when nothing had to change
+        var d = new BackgroundRun();
+        Check(d.Want(false, true) == null && d.Note == null, "no session: no note");
+        Check(d.Want(true, true) == null && d.Note == "run in background: on (was on)", "already on at session start: noted");
+        Check(d.Want(true, true) == null && d.Note == null, "session goes on: no note");
+        Check(d.Want(false, true) == null && d.Note != null && d.Note.Contains("on again"), "session ends: noted");
+        var e = new BackgroundRun();
+        e.Want(true, false);
+        Check(e.Note == "run in background: on (was off)", "off at session start: noted");
+        Check(e.Want(false, true) == false && e.Note.Contains("off again"), "restore to off: noted");
     }
 }

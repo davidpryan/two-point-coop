@@ -92,6 +92,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "speed": return Requested(c, () => Speed(s), null, 0, true);
                 case "pause": return Requested(c, () => Pause(s), null, 0, true);
                 case "quicksave": return QuickSave(s);
+                case "quicksave-refused": return LifecycleOps.QuickSaveRefused(c);
                 case "leave-session": return LifecycleOps.Leave(c);
                 case "keep-solo": return LifecycleOps.KeepSolo(c);
                 case "join-host": return LifecycleOps.JoinHost(c);
