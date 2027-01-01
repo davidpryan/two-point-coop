@@ -43,13 +43,32 @@ namespace TwoPointCoop.Mod.Bot
             return ci != null && ci.Reception != null && ci.Reception.GetQueuePosition(p) >= 0;
         }
 
-        /// <summary>Queuing for a room (not a reception) while another room of the same type exists.</summary>
-        static bool HasSiblingQueue(Patient p, Level l)
+        /// <summary>Digest keys "queued" / "requeueable": patients not leaving who queue for a room (not a reception), with
+        /// sibling=true only those patient-order requeue can move (another room of the same type exists).</summary>
+        internal static int CountQueued(Level l, bool sibling)
+        {
+            int count = 0;
+            foreach (Patient p in l.CharacterManager.Patients)
+            {
+                if (p == null || p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) continue;
+                if (sibling ? HasSiblingQueue(p, l) : InRoomQueue(p)) count++;
+            }
+            return count;
+        }
+
+        static bool InRoomQueue(Patient p)
         {
             Room from = p.QueuingAtRoom;
             if (from == null || from.Definition == null) return false;
             var ci = p.GetComponent<CharacterCheckInComponent>();
-            if (ci != null && ci.Reception != null && ci.Reception.GetQueuePosition(p) >= 0) return false;
+            return ci == null || ci.Reception == null || ci.Reception.GetQueuePosition(p) < 0;
+        }
+
+        /// <summary>Queuing for a room (not a reception) while another room of the same type exists.</summary>
+        static bool HasSiblingQueue(Patient p, Level l)
+        {
+            if (!InRoomQueue(p)) return false;
+            Room from = p.QueuingAtRoom;
             foreach (Room r in l.WorldState.AllRooms)
                 if (!ReferenceEquals(r, from) && r.Definition != null && r.Definition._type == from.Definition._type) return true;
             return false;

@@ -10,7 +10,7 @@ namespace TwoPointCoop.Mod.Bot
     /// Keys: balance, day, rooms, items, hospital-items, staff, patients, speed, paused, reputation (when readable).</summary>
     public static class Digest
     {
-        public static readonly string[] Keys = { "balance", "day", "rooms", "items", "hospital-items", "staff", "patients", "speed", "paused", "gamehours", "outcomes", "cured", "died" };
+        public static readonly string[] Keys = { "balance", "day", "rooms", "items", "hospital-items", "staff", "patients", "speed", "paused", "gamehours", "outcomes", "cured", "died", "queued", "requeueable" };
 
         public static bool TryGet(string key, out double value)
         {
@@ -32,6 +32,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "outcomes": return Outcomes(l, 0, out value);
                 case "cured": return Outcomes(l, 1, out value);
                 case "died": return Outcomes(l, 2, out value);
+                case "queued": value = OrderOps.CountQueued(l, false); return true;        // in a room's queue (not a reception's); local sim
+                case "requeueable": value = OrderOps.CountQueued(l, true); return true;   // ...while another room of that type exists (patient-order requeue)
             }
             return false;
         }

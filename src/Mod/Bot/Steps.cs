@@ -332,7 +332,11 @@ namespace TwoPointCoop.Mod.Bot
                 return StepResult.Fail("unknown condition '" + cond + "'");
             }
             double want = ParseNum(c.Line.Arg(2), 0);
-            return Digest.Compare(have, c.Line.Arg(1, ">="), want) ? StepResult.Pass(cond + "=" + have) : StepResult.Pending;
+            if (Digest.Compare(have, c.Line.Arg(1, ">="), want)) return StepResult.Pass(cond + "=" + have);
+            // skip-after=N: a precondition a later step checks itself (and skips without) -- give up with SKIP, not FAIL, after N s
+            double skipAfter = c.Line.OptNum("skip-after", -1);
+            if (skipAfter >= 0 && c.Elapsed >= skipAfter) return StepResult.Skip(cond + "=" + have + " after " + skipAfter.ToString("0", CultureInfo.InvariantCulture) + " s");
+            return StepResult.Pending;
         }
 
         static StepResult SetMoney(StepLine s)

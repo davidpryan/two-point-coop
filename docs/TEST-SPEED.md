@@ -47,7 +47,7 @@ Total: **~3-3.5 min per batch** (~9%). No step, assertion or scenario line was r
   otherwise match an unchanged state; too little to gain for the risk.
 - Marathon / soak at speed 3: game-time bound; 8x+ is untried on the PC (CONTEXT "Game speed"). A speed-4 trial run of
   coop-soak would tell whether marathon could halve (~3.5 min).
-- `wait-seconds 20` in coop-events (gp2): no digest key counts queued patients; a `queued` count key + `wait-until` would save up to ~20 s per events run.
+- `wait-seconds 20` in coop-events (gp2): done in Round 3 (`wait-until requeueable`).
 - gaps `wait-seconds 10/15` after kill-patient / break-item: they wait for game-time effects (death, explosion) that a digest poll would miss.
 - Per-boot level load (~10 s after LoadAsync) and client join (~31 s): only fewer boots help; coop-suite already merges seven scenarios on one boot.
 
@@ -90,3 +90,21 @@ in Player-B.log, and `Hosting on port` → `Joined the host's game` (was 4.8-6.5
 - Save transfer chunking/pacing: one 141 KB deflated message; nothing to gain on loopback, backpressure untouched.
 - The 10 s launch stagger of B in the runner is off the critical path (B still idles ~10 s at the menu waiting for the host).
 - No second save/load: the host takes one save per join; the client's sandbox map load is the game's requirement for `App.LoadLevel` (now prewarmed in tests).
+
+## Round 3 (Jan 1): polls instead of fixed waits
+
+### Changes
+
+- coop-events gp2: `[host] wait-seconds 20` after the second GP's office became `wait-until requeueable >= 1 timeout=30
+  skip-after=20 critical=0` on both copies. New bot digest keys (`Digest.cs`, counted by `OrderOps.CountQueued`): `queued`
+  (patients not leaving who queue for a room, not a reception) and `requeueable` (those with another room of the same type, i.e.
+  what `patient-order requeue` picks from). New `wait-until` option `skip-after=N`: past N s a digest condition that still does
+  not hold is a SKIP, not a FAIL (the old wait never failed; the requeue step skips without a patient too). Saves up to ~20 s per
+  events run; never slower. Not yet run on the PC.
+
+### Looked at, not changed
+
+- coop-gaps `wait-seconds 10` before `train-drop` (it polls itself, `wait=60`), 10 after `kill-patient`, 15 after `break-item`:
+  game-time effects (death, fire, explosion) a digest poll would miss or pass too early.
+- coop-systems `[B] wait-seconds 10` after `keep-solo`: it proves the solo game keeps running (`expect paused = 0` after a
+  while); an instant poll would not.
