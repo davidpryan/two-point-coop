@@ -191,6 +191,26 @@ namespace TwoPointCoop.Mod.Bridge
             return true;
         }
 
+        // ---- client, test runs only: sandbox mode started before the host's join info arrives ------------------------------
+        // (docs/TEST-SPEED.md Round 2). On the PC the client boots next to a host that still loads its level, and sat at the main
+        // menu until the join info came; the join then pressed Sandbox and waited for the map. The test bot (wait-session, when
+        // the scenario's host starts a new sandbox) presses it early instead; Decide then finds the map up and loads the host's
+        // level at once. Once per process; players never take this path.
+        float _prewarmAt = -1f;
+        bool _prewarmMeta;   // the metagame the early press makes is fresh (LoadAsync ignoreSave:true), as WaitMode's is
+
+        internal void PrewarmSandbox()
+        {
+            var app = Game.App;
+            if (_prewarmAt >= 0f || _join != null || app == null || Role != CoopRole.Solo || !AtMainMenu(app)) return;
+            _prewarmAt = Time.realtimeSinceStartup;
+            OwnLoadDepth++;   // ClientLoadGuard: the join flow's own press
+            try { Refl.Call(app.OpeningScreen, "OnSandboxPressed"); _prewarmMeta = true; }
+            catch (Exception ex) { Log.Write("BRIDGE join: test run: early OnSandboxPressed failed (" + ex.Message + "); the join starts the mode itself"); return; }
+            finally { OwnLoadDepth--; }
+            Log.Write("BRIDGE join: test run: starting sandbox mode while the host loads (the join then finds the map up)");
+        }
+
         // ---- client: the join state machine -----------------------------------------------------------------------------
 
         void BeginJoin(JoinPlan plan)
@@ -198,6 +218,7 @@ namespace TwoPointCoop.Mod.Bridge
             _join = plan;
             _orphanLeave = false;   // joining again: a leave chosen during an earlier load no longer applies
             _modeFallbackTried = false;
+            JoinTimeline.Mark("info");
             Log.Write("BRIDGE join: host level " + plan.LevelId + (plan.Sandbox ? " (sandbox)" : " (career)") + ", save " + plan.File.Length + " bytes");
             SetStep(JoinStep.Decide, "checking what this copy has loaded");
             AdvanceJoin();
@@ -423,7 +444,12 @@ namespace TwoPointCoop.Mod.Bridge
             GameMode gm = app.GameMode;
             if (_join.Sandbox)
             {
-                if (gm == null) { StartMode(app, true); return; }
+                if (gm == null && _prewarmMeta && Time.realtimeSinceStartup - _prewarmAt < FallbackSeconds)
+                {
+                    SetStep(JoinStep.Decide, "waiting for the sandbox mode started early (menu fade)");   // never press it twice
+                    return;
+                }
+                if (gm == null) { _prewarmMeta = false; StartMode(app, true); return; }
                 if (!(gm is GameModeSandbox)) { LeaveGame(app, "the host plays a sandbox and this copy is in the career"); return; }
                 if (app.Level != null)
                 {
@@ -438,6 +464,13 @@ namespace TwoPointCoop.Mod.Bridge
                     else SetStep(JoinStep.Decide, "waiting for the sandbox map");
                     return;
                 }
+                if (_prewarmMeta && _joinMetagame == null && app.Metagame != null)
+                {
+                    _joinMetagame = app.Metagame;   // the early press's fresh metagame, as WaitMode takes it
+                    JoinTimeline.Mark("map");
+                    Log.Write("BRIDGE join: sandbox map is up (started early by the test run)");
+                }
+                _prewarmMeta = false;
                 if (app.Metagame == null || app.Metagame != _joinMetagame)
                 {
                     // what SandboxStateInHospital.Enter does for a new sandbox: a fresh metagame (not saved; GameModeSandbox writes nothing here)
@@ -528,6 +561,7 @@ namespace TwoPointCoop.Mod.Bridge
                 catch (Exception ex) { Log.Write("BRIDGE join: OpeningScreen." + button + " failed (" + ex.Message + "); starting the mode directly"); StartModeDirect(app, sandbox); }
             }
             finally { OwnLoadDepth--; }
+            JoinTimeline.Mark("mode");
             SetStep(JoinStep.StartingMode, sandbox ? "starting sandbox mode from the main menu" : "continuing this copy's career (slot " + (app.SaveSystem.MostRecentMetagameSaveSlotIndex + 1) + ") from the main menu");
         }
 
@@ -546,6 +580,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (ready)
             {
                 if (_join.Sandbox) _joinMetagame = app.Metagame;   // LoadAsync(ignoreSave:true) made it fresh
+                JoinTimeline.Mark("map");
                 SetStep(JoinStep.Decide, _join.Sandbox ? "sandbox map is up" : "career map is up");
                 Decide();
                 return;
@@ -620,6 +655,7 @@ namespace TwoPointCoop.Mod.Bridge
             Role = CoopRole.Client;   // from here on the client role is live: the restore must not spawn, hire or save on its own
             _hostMetagame = app.Metagame;
             _sawLoading = false; _loadStarted = Time.realtimeSinceStartup;
+            JoinTimeline.Mark("load");
             SetStep(JoinStep.Loading, "loading the host's level " + plan.LevelId);
             app.OnLevelLoaded += OnLevelLoadedForSnapshot;
             OwnLoadDepth++;   // ClientLoadGuard: the host's level is the one load a client makes

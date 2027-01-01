@@ -129,12 +129,16 @@ namespace TwoPointCoop.Mod.Bridge
     /// copy (no action, no digest key; patients and staff then used it on one copy only). Now the cancel closes it again. An accepted edit
     /// opens the room on every copy (ApplyRoomChanges' Close/Open runs in the host's apply and every replay), and a client's accept is
     /// turned into a cancel (Bridge_TransitionToNullState) whose room the host's replay then opens. Solo play keeps the game's behaviour.
-    /// Not covered: a copy that loads a save made during the host's blueprint edit (its load-time cancel opens the room; no record there).</summary>
+    /// A copy that loads a save made during the host's blueprint edit opens the room in its load-time cancel (no record there): the host
+    /// sends the rooms closed before its edit in the bind manifest (BindManifest.ClosedInEdit) and the client closes them after the bind
+    /// (S38-J1, GameBridge.CloseRoomsClosedInEdit).</summary>
     internal static class EditOpenState
     {
         public static Room Room; public static bool WasOpen = true;
         /// <summary>The room is in blueprint edit on this copy: the state it had before (else its own state).</summary>
         public static bool Reported(Room r) { return DigestLines.ReportedOpen(r.IsOpen, ReferenceEquals(r, Room) && InBlueprintEdit(r), WasOpen); }
+        /// <summary>Host, for the bind manifest: the room is in blueprint edit here and was closed before the edit.</summary>
+        public static bool ClosedBeforeEdit(Room r) { return r != null && ReferenceEquals(r, Room) && !WasOpen && InBlueprintEdit(r); }
         static bool InBlueprintEdit(Room r)
         {
             var bl = Game.Level == null ? null : Game.Level.BuildingLogic;

@@ -133,10 +133,13 @@ namespace TwoPointCoop.Mod.Net
                 if (Session == null)
                 {
                     if (_fatal != null || Time.unscaledTime < _nextTry) return;
-                    _nextTry = Time.unscaledTime + 2f;
                     bool host = Ctl.Mode == CoopMode.Host;
+                    // the level / loading gates are cheap and checked every frame, so a host listens in the frame its level is up
+                    // (was up to 2 s later, on every join's critical path: docs/TEST-SPEED.md Round 2); a Begin that fails waits 2 s
                     if (host && !bridge.InLevel) { _status = "host: waiting for a level"; return; }
                     if (!host && Game.App.IsLoading) return;
+                    _nextTry = Time.unscaledTime + 2f;
+                    if (!host) JoinTimeline.Start();
                     Begin(bridge, host);
                 }
                 if (Session != null)
@@ -282,6 +285,7 @@ namespace TwoPointCoop.Mod.Net
                 _status = "client: joined as player " + session.LocalIndex;
                 CoopUi.Toast("Joined the host's game as player " + (session.LocalIndex + 1), ToastKind.Good);
                 Log.Write("[coop] joined as player " + session.LocalIndex);
+                JoinTimeline.Active();   // one "[coop] join timeline:" line, seconds per phase
             };
             session.Rejected += r => { _status = "rejected: " + r; _closeWhy = r; _closeRejected = true; CoopUi.Toast(r, ToastKind.Error); };
             session.Notice += n => CoopUi.Toast(n, ToastKind.Warn);

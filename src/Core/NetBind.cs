@@ -94,6 +94,9 @@ namespace TwoPointCoop.Core
         public readonly List<BindPlot> Plots = new List<BindPlot>();
         /// <summary>The host metagame's kudosh (Metagame.TotalSilver); -1 = not sent.</summary>
         public int HostSilver = -1;
+        /// <summary>S38-J1: NetIds of rooms in the host's blueprint edit that were closed before the edit. The loading copy's load-time
+        /// cancel opens them (LeaveCurrentState :378); the client closes them again after the bind. Empty in an older manifest.</summary>
+        public readonly List<int> ClosedInEdit = new List<int>();
 
         const int TailMagic = 0x32444E42;   // "BND2": applicant data, plots, silver follow the v1 layout
 
@@ -113,6 +116,8 @@ namespace TwoPointCoop.Core
             w.Write(Plots.Count);
             foreach (BindPlot p in Plots) { w.Write(p.Index); w.Write(p.Bought); w.Write(p.Built); }
             w.Write(HostSilver);
+            w.Write(ClosedInEdit.Count);
+            foreach (int id in ClosedInEdit) w.Write(id);
             w.Flush();
             return ms.ToArray();
         }
@@ -136,6 +141,10 @@ namespace TwoPointCoop.Core
             if (np < 0 || np > 4096) throw new InvalidDataException("bad plot count " + np);
             for (int i = 0; i < np; i++) m.Plots.Add(new BindPlot { Index = r.ReadInt32(), Bought = r.ReadBoolean(), Built = r.ReadBoolean() });
             m.HostSilver = r.ReadInt32();
+            if (r.BaseStream.Position >= r.BaseStream.Length) return m;   // before S38-J1: no rooms closed in edit
+            int nc = r.ReadInt32();
+            if (nc < 0 || nc > 4096) throw new InvalidDataException("bad closed-in-edit count " + nc);
+            for (int i = 0; i < nc; i++) m.ClosedInEdit.Add(r.ReadInt32());
             return m;
         }
     }

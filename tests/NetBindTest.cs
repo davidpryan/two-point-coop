@@ -99,6 +99,13 @@ static class NetBindTest
             && d9.First == "Name_F_12" && d9.Last == "Name_L_3" && d9.User == "Dr Who" && d9.Flavour == "4,7"
             && d9.Traits.SequenceEqual(new[] { "Lazy", "Tidy" }) && d9.Quals.Count == 2 && d9.Quals[1].Def == "Psych2" && !d9.Quals[1].Complete && d9.Quals[1].Points == 12.5f && d9.Quals[0].Complete,
             "applicant data, plots and kudosh round trip in the manifest");
+        Check(b9.ClosedInEdit.Count == 0, "no room closed in edit: empty list round trips");
+        m9.ClosedInEdit.Add(7); m9.ClosedInEdit.Add(12);
+        var b9c = BindManifest.Decode(m9.Encode());
+        Check(b9c.ClosedInEdit.Count == 2 && b9c.ClosedInEdit[0] == 7 && b9c.ClosedInEdit[1] == 12 && b9c.HostSilver == 2500, "rooms closed before the host's blueprint edit round trip (S38-J1)");
+        var old9 = m9.Encode(); Array.Resize(ref old9, old9.Length - 4 - 2 * 4);
+        Check(BindManifest.Decode(old9).ClosedInEdit.Count == 0 && BindManifest.Decode(old9).HostSilver == 2500, "a manifest from before S38-J1 (ends at kudosh) still decodes");
+        m9.ClosedInEdit.Clear();
         Check(b9.Plots.Count == 3 && b9.Plots[1].Bought && !b9.Plots[2].Bought && PlotDiff.Owned(b9.Plots) == "0,1", "plot ownership round trips");
         Check(ad.Fingerprint() == ApplicantData.Decode(ad.Encode()).Fingerprint(), "applicant data round trips on its own (HireStaff blob, applicant decision)");
         // a v1 manifest: keys only, no tail
