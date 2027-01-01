@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: picking up an item and dropping it back exactly where it stood is no longer refused by the host with "it can't go
+  there" (this happened when the drop landed on a neighbouring room's floor plan); the item simply stays put on every copy.
+
 ## Hospital 0.14.84
 
 - Tests: coop-marathon and coop-soak run at speed 4 (timeScale 8). PC run on 0.14.83: marathon 446 s to 255 s, soak 74 s to 58 s, both clean with 0 resyncs.

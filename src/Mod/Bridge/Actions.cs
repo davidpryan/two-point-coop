@@ -380,6 +380,7 @@ namespace TwoPointCoop.Mod.Bridge
                 item = Find<RoomItem>(a.Get("item"));
                 if (item == null) { refuse = "unknown item " + a.Get("item"); return false; }
                 fromFp = item.FloorPlan; fromPos = item.LocalPosition; fromRot = item.Rotation;
+                if (host && MoveIsNoOp(item, fp, pos, rot, a)) { _moveOrigins.Remove(item); return true; }
                 LiftItem(item, ws);   // a no-op for the requester's own copy, which is already off its floor plan
                 item.FloorPlan = fp; item.Rotation = rot; item.LocalPosition = pos;
             }
@@ -447,6 +448,28 @@ namespace TwoPointCoop.Mod.Bridge
             if (move) _moveOrigins.Remove(item);
             if (Role == Core.Coop.Role.Host) a.Args["item"] = Inv.S(Ids.Assign(item));   // a moved item keeps its id
             else { int id = Inv.I(a.Get("item")); if (id > 0) Ids.Bind(id, item); }
+            return true;
+        }
+
+        /// <summary>Host: a MoveItem that puts the item back exactly where it stands on the host (same map, world spot and facing) is
+        /// accepted as is: nothing is lifted, dropped or validated again, and the broadcast is rewritten to the item's real floor plan
+        /// and local spot, so the requester (whose copy is off its floor plan until this replay) and every other copy put it back on
+        /// the same floor plan as the host. PC run 347, coop-contest: the client's cursor dropped a bench where it stood but on the
+        /// neighbouring pharmacy's floor plan; the host moved it into that room's plan, where the spot is outside the room, and refused
+        /// it with "Invalid start location(s)" (the recheck with the building navmesh failed the same way).</summary>
+        bool MoveIsNoOp(RoomItem item, FloorPlan fp, Vector3 pos, float rot, PlayerAction a)
+        {
+            FloorPlan cur = item.FloorPlan;
+            if (cur == null || !cur.Items.Contains(item) || cur.OwningRoom == null) return false;
+            Vector3 d;
+            try { d = (pos + fp.GetAnchorWorldPos()) - item.WorldPosition; }
+            catch (Exception) { return false; }
+            if (!TwoPointCoop.Core.ItemRules.SamePlace(ReferenceEquals(cur.HospitalMap, fp.HospitalMap), d.x, d.y, d.z, item.Rotation, rot)) return false;
+            a.Args["room"] = Inv.S(Nid(cur.OwningRoom));
+            a.Args["pos"] = Inv.V(item.LocalPosition); a.Args["rot"] = Inv.S(item.Rotation);
+            try { a.Args["wpos"] = Inv.V(item.WorldPosition); a.Args["rdef"] = Defs.Name(cur.OwningRoom.Definition); } catch (Exception) { }
+            if (Role == Core.Coop.Role.Host) a.Args["item"] = Inv.S(Ids.Assign(item));
+            Log.Write("BRIDGE MoveItem: put back where it stands on the host (room #" + a.Args["room"] + (ReferenceEquals(cur, fp) ? "" : ", the request named another floor plan") + "); accepted without changes");
             return true;
         }
 

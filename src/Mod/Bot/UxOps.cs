@@ -84,9 +84,27 @@ namespace TwoPointCoop.Mod.Bot
                     }
                     var cam = Game.Level == null ? null : Game.Level.CameraLogic;
                     if (cam == null) return StepResult.Fail("no camera");
-                    var d = cam.GetFocalPoint() - c.Get<UnityEngine.Vector3>("to"); d.y = 0f;
+                    var ping = c.Get<UnityEngine.Vector3>("to");
+                    var d = cam.GetFocalPoint() - ping; d.y = 0f;
+                    var dt = cam.GetTargetFocalPoint() - ping; dt.y = 0f;
                     c.Note = "the camera is " + d.magnitude.ToString("0.0") + " m from the ping";
-                    return d.magnitude < 3f ? StepResult.Pass(c.Note) : StepResult.Pending;
+                    if (d.magnitude < 3f) return StepResult.Pass(c.Note);
+                    // Say why it is not getting there (PC run 347: B's camera stayed 82 m away for 20 s with no reason logged). The game
+                    // moves the camera only in Level.Update, and not while super-paused or while a pause-time menu is open; the target
+                    // can be moved off the ping by input (pan keys, drag) or clamped to the hospital's camera bounds.
+                    var lv = Game.Level;
+                    bool superPaused = lv.GameTime != null && lv.GameTime.IsSuperPaused;
+                    bool menu = lv.HUD != null && lv.HUD.IsPauseTimeMenuOpen;
+                    if (superPaused || menu) c.Note += "; the game is not moving the camera (" + (superPaused ? "super-paused" : "a pause-time menu is open") + ")";
+                    else if (dt.magnitude >= 3f)
+                    {
+                        // the target was moved off the ping after the jump: look again once a second (as a player would press the key again)
+                        c.Note += "; its target is " + dt.magnitude.ToString("0.0") + " m from the ping (moved by input or held by the camera bounds)";
+                        float last = c.Get<float>("again");
+                        if (c.Elapsed - last >= 1f) { c.State["again"] = c.Elapsed; CoopUi.TestLook(); }
+                    }
+                    else c.Note += "; its target is on the ping, still moving";
+                    return StepResult.Pending;
                 case "players":
                     var others = s.Players.Where(p => p.Index != s.LocalIndex).ToList();
                     c.Note = string.Join(", ", others.Select(p => CoopText.Row(p, s.LocalIndex) + (PresenceText.HasSpot(p) ? "" : " (no spot)")).ToArray());
