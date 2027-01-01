@@ -866,6 +866,7 @@ namespace TwoPointCoop.Mod.Bridge
             try
             {
                 if (!GameBridge.Active) return;
+                if (!PolicyWrites.ShouldForward(true)) return;   // S44-1: the menu populating its sliders (min clamp, then the real value)
                 var lvl = Game.Level; if (lvl == null || !ReferenceEquals(lvl.HospitalPolicy, p)) return;
                 GameBridge.Gate(ActionKind.HospitalPolicy, Intercepts.Args("name", name, "value", value, "was", was));   // was: put back if refused
             }
@@ -873,6 +874,16 @@ namespace TwoPointCoop.Mod.Bridge
         }
     }
 
+    /// <summary>S44-1: PolicyTabOverviewPanel.Setup() re-wires the sliders/toggles on open and after Reset; a fresh slider clamps to its
+    /// minimum when minValue is set and fires the write handler, then the real value is written back. Writes inside it are not forwarded
+    /// (on the host nor a client); the captured value is written back last, so the local policy ends unchanged. The Reset button's
+    /// own HospitalPolicy.Reset() runs outside this scope and is still forwarded.</summary>
+    [HarmonyPatch] static class Bridge_PolicyPanelSetup
+    {
+        static MethodBase TargetMethod() { return AccessTools.Method(typeof(TH20.UI.PolicyTabOverviewPanel), "Setup", Type.EmptyTypes); }
+        static void Prefix() { PolicyWrites.BeginPopulate(); }
+        static void Finalizer() { PolicyWrites.EndPopulate(); }
+    }
     [HarmonyPatch] static class Bridge_PolicyDiagnosis
     {
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(HospitalPolicy), "DiagnosisCertainty"); }

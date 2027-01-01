@@ -62,6 +62,7 @@ static class TestMain
             new KeyValuePair<string, Func<int>>("WirePack", WirePackTest.Run),
             new KeyValuePair<string, Func<int>>("SnapChain", SnapChainTest.Run),
             new KeyValuePair<string, Func<int>>("LoadGuard", LoadGuardTest.Run),
+            new KeyValuePair<string, Func<int>>("PolicyWrites", PolicyWritesTest.Run),
             new KeyValuePair<string, Func<int>>("DigestLines", DigestLinesTest.Run),
             new KeyValuePair<string, Func<int>>("PerfBench", PerfBench.Run),
         };

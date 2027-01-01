@@ -84,6 +84,7 @@ H	Bridge_PlotSell	TH20.HospitalPlot.Sell()	public	instance
 H	Bridge_PolicyAutoSend	TH20.HospitalPolicy.set_AutoSendForTreatment(System.Boolean)	public	instance
 H	Bridge_PolicyDiagnosis	TH20.HospitalPolicy.set_DiagnosisCertainty(System.Single)	public	instance
 H	Bridge_PolicyLeaveRooms	TH20.HospitalPolicy.set_StaffLeaveRooms(System.Boolean)	public	instance
+H	Bridge_PolicyPanelSetup	TH20.UI.PolicyTabOverviewPanel.Setup()	nonpublic	instance
 H	Bridge_PolicyPromotion	TH20.HospitalPolicy.set_StaffPromotion(System.Boolean)	public	instance
 H	Bridge_PolicyQueue	TH20.HospitalPolicy.set_QueueWarningLength(System.Int32)	public	instance
 H	Bridge_PolicyTrainingRequests	TH20.HospitalPolicy.set_StaffTrainingRequests(System.Boolean)	public	instance

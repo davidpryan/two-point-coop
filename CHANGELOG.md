@@ -10,6 +10,9 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 - Test bot: the DiagnosisCertainty policy step now sends 60 (the game stores it as a percentage; 0.6 was clamped to the minimum), and coop-features checks the host sees 60.
 
+- Changing a hospital policy no longer briefly sets it to the minimum for everyone (opening the policy menu on a client sent the queue warning length as 1 for a moment).
+- Test bot: `queue-at` also picks patients who are wandering, sitting or walking to another room, so coop-events gets a queued patient for the queue move.
+
 ## Hospital 0.14.79
 
 - Test bot only (PRs 413 and 414): coop-events queues patients at a GP office so the requeue path runs, and coop-features changes a policy through the real policy menu on the client.
