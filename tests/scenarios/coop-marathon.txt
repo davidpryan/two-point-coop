@@ -34,7 +34,7 @@ barrier joined timeout=600
 [host] open-hospital
 barrier built timeout=600
 expect-same-digest keys=rooms,items,hospital-items,staff critical=0
-[host] speed 3
+[host] speed 4
 [host] wait-until patients >= 1 timeout=400 critical=0
 barrier flowing timeout=600
 digest

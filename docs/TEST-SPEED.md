@@ -185,3 +185,8 @@ By verb (host, newest runs): wait-days 499 s (390 marathon), new-sandbox 376 s, 
   per-step expected value; left.
 - Runner: `Start-Sleep` are 1 s polls; owner check hashes three install files and the saves (seconds); exit grace is up to 30 s
   but the runner logs (not on the logs branches) would have to show it is used before shortening it.
+
+### Round 5 results (0.14.83, Jan 1 PC turn)
+
+- `-GapSeconds 4` (via run-autotest.ps1; run-scenarios.ps1 has no such option): batch 32.8 min vs 33.1. Every join was fine, but the saving is small (~6 s per launch). No sandbox prewarm line appeared in any log.
+- Speed 4 (timeScale 8, accepted by the game): marathon 446 → 255 s, soak 74 → 58 s, both clean (0 resyncs, worst client frame 266 ms of bot time). Adopted in both scenarios: about 3 min saved per batch.
