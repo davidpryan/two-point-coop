@@ -216,14 +216,27 @@ namespace TwoPointCoop.Mod.Bridge
                 if (s != null && IsLeaving(s))
                 {
                     LeavingRefusals++;
-                    if (_leavingLogged.Add(kind + ":" + id))
+                    bool first = _leavingLogged.Add(kind + ":" + id);
+                    if (first)
                         Log.Write("BRIDGE " + (Instance.Role == CoopRole.Host ? "host" : "client") + " " + kind + " not " + (Instance.Role == CoopRole.Host ? "done" : "sent")
                             + ": staff #" + id + " is already leaving (repeats not logged; " + LeavingRefusals + " so far)");
+                    // A salary or jobs click on a client used to do nothing and say nothing (PC run on 0.14.77, coop-pairs: a Nurse the host
+                    // had just fired). Tell the player, once per staff member and kind; fire / break / train stay quiet as before (the
+                    // player sees them walking out). The bot's request tracker counts it as a refusal.
+                    if (Instance.Role == CoopRole.Client)
+                    {
+                        if (first && (kind == ActionKind.SetSalary || kind == ActionKind.StaffJobs))
+                            try { TwoPointCoop.Mod.CoopUi.Toast("That staff member is already leaving.", ToastKind.Info); } catch (Exception) { }
+                        var h = LeavingNotSent; if (h != null) h(kind, "staff #" + id + " is already leaving (not sent)");
+                    }
                     return true;
                 }
             }
             return false;
         }
+
+        /// <summary>Client: a click RefusesLeaving did not send (kind, reason), for the bot's request tracker.</summary>
+        internal static event Action<ActionKind, string> LeavingNotSent;
 
         /// <summary>Clicks refused by RefusesLeaving this session (one log line per staff member and kind).</summary>
         internal static int LeavingRefusals;

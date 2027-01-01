@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.78
+
+- Hospital: a joined player who changes the salary or jobs of a staff member already walking out now sees "That staff member is already leaving." instead of nothing happening.
+- Test bot: a request the client did not send because the staff member is already leaving counts as a refusal (coop-pairs set-salary after a fire). Also includes PR 408's bot fixes (racoon-raid, train-staff course pick).
+
 ## Hospital 0.14.77
 
 - Hospital: a salary or job change on a staff member who is already walking out is no longer done or sent. The host's change used to reach a joined player whose copy had already removed that staff member, which forced a resync.

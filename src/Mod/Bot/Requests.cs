@@ -58,8 +58,15 @@ namespace TwoPointCoop.Mod.Bot
             return "none";
         }
 
+        /// <summary>Clicks this client did not send because the staff member is already leaving here (GameBridge.LeavingNotSent):
+        /// the _recs index at that moment and the reason. Await counts one since its mark as a refusal (PC run on 0.14.77, coop-pairs
+        /// FAIL 52: set-salary on a Nurse the host had just fired read "no request reached the bridge").</summary>
+        static readonly List<KeyValuePair<int, string>> _notSent = new List<KeyValuePair<int, string>>();
+        static bool _notSentHooked;
+
         public static void Attach(CoopSession s, GameBridge b)
         {
+            if (!_notSentHooked) { _notSentHooked = true; GameBridge.LeavingNotSent += (k, why) => _notSent.Add(new KeyValuePair<int, string>(_recs.Count, k + ": " + why)); }
             if (_bridge != null) _bridge.LocalAction -= OnLocal;
             _session = s; _bridge = b;
             if (b != null) b.LocalAction += OnLocal;
@@ -93,6 +100,12 @@ namespace TwoPointCoop.Mod.Bot
             }
             if (n == 0)
             {
+                string ns = _notSent.Count > 0 && _notSent[_notSent.Count - 1].Key >= mark ? _notSent[_notSent.Count - 1].Value : null;
+                if (ns != null)
+                {
+                    if (wantRefusal || either) return StepResult.Pass(what + ": not sent, refused here (" + (either ? "lost the race" : "as expected") + ") (" + ns + ")");
+                    return StepResult.Fail(what + ": not sent: " + ns);
+                }
                 if (allowNone && !wantRefusal) return StepResult.Pass(what + " (no request needed: already in that state)");
                 return StepResult.Fail(what + ": no request reached the bridge (the action did not go through the intercept)");
             }
