@@ -506,6 +506,8 @@ namespace TpmCoop.Testing
         ///  zone:  a new staff zone over the lowest-id room's tiles (StaffZonesManager.CreateZone, then what Zone_DragEnd sends).
         ///  queue: the lowest-id queue lane with 2+ nodes loses its last node (the before/after snapshot of Queues.cs).
         ///  track: the lowest-id track support one step higher (TrackRideUtils.SetTrackSupportHeight, Track_Height).
+        ///  tint:  the lowest-id coaster's track colour set to a colour picked from the seed (or reset with reset=1): op track
+        ///         kind=tint, as the colour picker menu's OnColorPicked/ResetColor send it (batch 41a).
         ///  wall:  a copy of the lowest-id drawn (procedural) item 4 units along x, or else the first procedural definition drawn
         ///         4 units long beside the lowest-id item (op proc, as ItemX_ProcCommit sends it).
         /// Skips when the museum has nothing of that kind.</summary>
@@ -520,8 +522,9 @@ namespace TpmCoop.Testing
                     case "zone": return DrawZone();
                     case "queue": return DrawQueue();
                     case "track": return DrawTrack();
+                    case "tint": return DrawTint(c);
                     case "wall": return DrawWall(c);
-                    default: return StepResult.Fail("usage: draw zone|queue|track|wall");
+                    default: return StepResult.Fail("usage: draw zone|queue|track|tint|wall");
                 }
             }
             catch (Exception ex) { return StepResult.Fail("draw " + what + " threw: " + ex.Message); }
@@ -586,6 +589,23 @@ namespace TpmCoop.Testing
             if (best == null) return StepResult.Skip("no ride track support in this museum");
             TrackRideUtils.SetTrackSupportHeight(best, h + 1, false);
             return StepResult.Pass("track support " + GameIds.HostId(best) + " height " + h + " -> " + (h + 1));
+        }
+
+        static StepResult DrawTint(StepCtx c)
+        {
+            GameItemInstance best = null;
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null || RideTint.Saved(it) == null) continue;
+                if (best == null || GameIds.HostId(it) < GameIds.HostId(best)) best = it;
+            }
+            if (best == null) return StepResult.Skip("no coaster in this museum");
+            bool reset = c.Line.OptNum("reset", 0) != 0;
+            int k = (int)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerMillisecond % 97);
+            float r = (k % 7) / 6f, g = (k % 5) / 4f, b = (k % 3) / 2f;
+            string was = RideTint.Saved(best);
+            string how = RideTint.Pick(best, !reset, r, g, b);
+            return StepResult.Pass("coaster " + GameIds.HostId(best) + " track colour " + was + " -> " + (reset ? "reset" : r.ToString("0.00", Inv) + "," + g.ToString("0.00", Inv) + "," + b.ToString("0.00", Inv)) + " (" + how + ")");
         }
 
         static StepResult DrawWall(StepCtx c)
@@ -664,6 +684,20 @@ namespace TpmCoop.Testing
                     parts.Add(GameIds.HostId(loc._item).ToString(Inv) + "/" + (loc.TransformName ?? "") + ":" + st.Count.ToString(Inv));
                 }
                 catch (Exception) { }
+            }
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(",", parts.ToArray());
+        }
+
+        /// <summary>Digest value for batch 41a: each coaster's saved track colour (station:colour or none).</summary>
+        static string TintDigest()
+        {
+            var parts = new List<string>();
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null) continue;
+                var t = RideTint.Saved(it);
+                if (t != null) parts.Add(GameIds.HostId(it).ToString(Inv) + ":" + t);
             }
             parts.Sort(StringComparer.Ordinal);
             return string.Join(",", parts.ToArray());

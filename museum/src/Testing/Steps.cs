@@ -219,6 +219,7 @@ namespace TpmCoop.Testing
                         Key(d, "zones", ZonesDigest);
                         Key(d, "queues", QueuesDigest);
                         Key(d, "track.h", TrackDigest);
+                        Key(d, "track.tint", TintDigest);   // batch 41a
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });

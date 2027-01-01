@@ -111,7 +111,7 @@ Which digest key would catch a lasting difference between copies (batch 33b, 34a
 | Decor (tiles, wallpaper) | B `decor` | hash per floor area |
 | Item swatch, tint | B `looks` | |
 | Room and building names | B `room.names` | `rename.room` (batch 34a); exhibit, staff and zone names none |
-| Coaster track colour | none | not synced (STRUCTARG hook) |
+| Coaster track colour | B `track.tint` (`draw tint`) | batch 41a; the OnColorPicked hook is STRUCTARG (Color by value) |
 | Rides, tracks | B `track.h`, `queues` | |
 | Raids, thieves | B `stolen` | |
 | Events, sponsors, campaigns | B `ev.*`, `n.campaigns` | |

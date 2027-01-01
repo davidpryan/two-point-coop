@@ -21,6 +21,7 @@ namespace TpmCoop
     ///  * kind=decor sup def=&lt;GameItemDefinition.ID, 0 = none&gt; setpos pos   TrySetDecoration(piece, def, setpos, pos)
     ///  * kind=decorpos sup pos                              SetDecorationPosition(piece, pos)
     ///  * kind=addsup station                                AddTrackSupport(ride entity) (creates a support: ids pinned)
+    ///  * kind=tint station c=r,g,b,a (empty = reset)          TrackRideColorPickerMenu.OnColorPicked / ResetColor (RideTint.cs)
     ///  * kind=train|untrain station                         BuildTrain / RemoveTrain
     ///  * kind=start station / kind=end station revert=0|1   the edit session: GameEvent/TrackRide/TrackStartEdit and
     ///    TrackEndEdit, seen in ECPTrackRide's own listeners (closure DisplayClass15_0, which carries trackRideItem) and replayed
@@ -103,7 +104,7 @@ namespace TpmCoop
 
         internal static bool Dup(PlayerAction a)
         {
-            var key = a.Get("kind") + "|" + a.Get("sup") + "|" + a.Get("station") + "|" + a.Get("h") + "|" + a.Get("b") + "|" + a.Get("def") + "|" + a.Get("pos");
+            var key = a.Get("kind") + "|" + a.Get("sup") + "|" + a.Get("station") + "|" + a.Get("h") + "|" + a.Get("b") + "|" + a.Get("def") + "|" + a.Get("pos") + "|" + a.Get("c");
             int now = Environment.TickCount;
             if (key == _lastKey && unchecked(now - _lastAt) < 500) return true;
             _lastKey = key; _lastAt = now;
@@ -241,6 +242,9 @@ namespace TpmCoop
                     if (station == null) break;
                     using (GameIds.Pin(a)) TrackRideUtils.BuildTrain(station.Entity);
                     return true;
+                case "tint":   // batch 41a: track colour
+                    if (station == null) break;
+                    return RideTint.Apply(a, station, replay, out refuse);
                 case "untrain":
                     if (station == null) break;
                     TrackRideUtils.RemoveTrain(station.Entity);

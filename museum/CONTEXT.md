@@ -62,6 +62,8 @@ replays/approves. Join = host streams its level save, client loads it (`Join/`).
   locks and tile costs for client room edits, join pause grace 20 s, round BG fixes (room-plan copy spot, sponsor
   replacement, sell pin), quick waits in museum-all (`include ... quick=1`). Drift checks per system: `COVERAGE.md`
   "Drift detection". Still to confirm live: `GAPS.md` "Needs the PC" P1-P16.
+- Sweeps 39-41 (PRs 384-386 and the 41a PR): leaving staff not counted, host geometry checks (warn lines "[coop] geometry
+  warning"), coaster track colour synced (`track kind=tint`, `draw tint`, digest `track.tint`; its hook is STRUCTARG).
 - Repo practice: small PRs, merge when every CI check is green, assign davidpryan.
 
 ## Docs
