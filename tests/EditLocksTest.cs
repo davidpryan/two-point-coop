@@ -28,6 +28,13 @@ static class EditLocksTest {
             Check(freed.Count == 1 && freed[0] == 10 && t.HolderOf(10) == -1 && t.HolderOf(11) == 1, "a leaving player frees its room only");
             t.Forget(11); Check(t.HolderOf(11) == -1, "a deleted room is forgotten");
             t.Clear(); Check(t.Count == 0, "clear empties");
+            // S41-L1: a lock request racing another player's change of the room is refused
+            t.NoteChange(5, 0, 100.0);
+            Check(t.RecentChange(5, 1, 100.5, Name) == "Host just changed this room", "a change just now refuses another player's lock");
+            Check(t.RecentChange(5, 0, 100.5, Name) == null, "the player's own change does not");
+            Check(t.RecentChange(5, 1, 100.0 + EditLocks.RaceWindow + 0.1, Name) == null, "an older change does not");
+            Check(t.RecentChange(6, 1, 100.5, Name) == null, "another room does not");
+            t.Forget(5); Check(t.RecentChange(5, 1, 100.5, Name) == null, "forget drops the change");
         } catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "EDITLOCKS PASSED" : "EDITLOCKS: " + failed + " FAILED");
         return failed;

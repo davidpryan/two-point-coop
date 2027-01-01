@@ -100,8 +100,8 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>kill-link (client): closes the connection with no goodbye. The runner then reconnects as after a lost link.
         /// when=loading [after=S]: wait until this copy is loading the host's level (the join flow's App.LoadLevel ran and the game's
-        /// load coroutine runs), S seconds into it (default 2), then cut (sweep 27 S27-J1, sweep 35 S35-T2). Fails when the load ends
-        /// before the cut. Give it a timeout that covers the save transfer (timeout=300).</summary>
+        /// load coroutine runs), then cut min(S, 0.2) seconds into it (S41-L2: on a fast link the whole load takes under 2 s, so a
+        /// cut S=2 s in missed it; after= is only an upper bound now). Fails when the load ends before the cut. Give it a timeout that covers the save transfer (timeout=300).</summary>
         public static StepResult KillLink(StepCtx c)
         {
             bool whenLoading = string.Equals(c.Line.Opt("when"), "loading", StringComparison.OrdinalIgnoreCase);
@@ -116,15 +116,18 @@ namespace TwoPointCoop.Mod.Bot
             {
                 if (!inFlight || !loading) { c.Note = "waiting for the host's level load to start here; in flight=" + inFlight + " loading=" + loading + "; " + Net.CoopRunner.Phase; return StepResult.Pending; }
                 c.State["seen"] = now;
-                Log.Write("[coop] test bot: the host's level load started here; cutting the link in " + c.Line.OptNum("after", 2).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s");
+                Log.Write("[coop] test bot: the host's level load started here; cutting the link in " + CutDelay(c).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s");
             }
             if (!inFlight || !loading) return StepResult.Fail("the level load ended before the cut (in flight=" + inFlight + " loading=" + loading + ")");
             float into = now - c.Get<float>("seen");
-            if (into < (float)c.Line.OptNum("after", 2)) { c.Note = "loading the host's level, " + into.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s in"; return StepResult.Pending; }
+            if (into < CutDelay(c)) { c.Note = "loading the host's level, " + into.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s in"; return StepResult.Pending; }
             if (!Net.CoopRunner.KillLink()) return StepResult.Fail("loading the host's level but no connection to kill (" + Net.CoopRunner.Phase + ")");
             Log.Write("[coop] test bot: LINK CUT DURING THE CLIENT'S LEVEL LOAD (" + into.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s into the load)");
             return StepResult.Pass("connection killed during the client's level load, " + into.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s in");
         }
+
+        /// <summary>kill-link when=loading: seconds into the load before the cut (after=, default 2, clamped to 0.2).</summary>
+        static float CutDelay(StepCtx c) { return Math.Min(Math.Max(0f, (float)c.Line.OptNum("after", 2)), 0.2f); }
 
         /// <summary>wait-clients N (host): exactly N clients Active (0 = the dropped client is gone and the host still runs).</summary>
         public static StepResult WaitClients(StepCtx c)

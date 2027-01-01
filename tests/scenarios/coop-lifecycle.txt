@@ -69,7 +69,7 @@ expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=120 critical=0
 [B] join-host
-[B] kill-link when=loading after=2 timeout=300 critical=0
+[B] kill-link when=loading after=0.2 timeout=300 critical=0
 [B] wait-session timeout=900
 [B] wait-until in-level timeout=300
 [host] wait-session timeout=900

@@ -47,7 +47,7 @@ barrier p2 timeout=300
 expect-same-digest keys=balance,rooms,items,world.items,world.itemhash timeout=90 critical=0
 
 # (3) the client opens a room for editing while the host places an item in it; then the client gives the room back
-[client] edit-room GPOffice start critical=0
+[client] edit-room GPOffice start expect=either critical=0
 [host] place-item Bench auto in=GPOffice expect=either critical=0
 [host] wait-seconds 3
 barrier p3 timeout=300

@@ -11,6 +11,25 @@ namespace TwoPointCoop.Core.Coop
     public sealed class EditLocks
     {
         readonly Dictionary<int, int> _holder = new Dictionary<int, int>();   // room -> player
+        readonly Dictionary<int, KeyValuePair<int, double>> _changed = new Dictionary<int, KeyValuePair<int, double>>();   // room -> (player, time)
+
+        /// <summary>S41-L1: how long after a player changed a room another player's lock request for it is refused. The request was then
+        /// most likely sent before the requester saw the change (its editor closes when the change's replay arrives), so granting it
+        /// only produced "lock granted, editor closed".</summary>
+        public const double RaceWindow = 1.5;
+
+        /// <summary>A player's action changed the room's contents at time <paramref name="now"/> (seconds).</summary>
+        public void NoteChange(int room, int player, double now) { if (room > 0) _changed[room] = new KeyValuePair<int, double>(player, now); }
+
+        /// <summary>Null, or the refusal of <paramref name="player"/>'s lock request: another player changed the room within RaceWindow.</summary>
+        public string RecentChange(int room, int player, double now, Func<int, string> nameOf)
+        {
+            KeyValuePair<int, double> c;
+            if (!_changed.TryGetValue(room, out c) || c.Key == player || now - c.Value > RaceWindow || now < c.Value) return null;
+            string n = nameOf == null ? null : nameOf(c.Key);
+            if (string.IsNullOrEmpty(n)) n = c.Key == 0 ? "the host" : "player " + (c.Key + 1);
+            return n + " just changed this room";
+        }
 
         public int Count { get { return _holder.Count; } }
 
@@ -48,8 +67,8 @@ namespace TwoPointCoop.Core.Coop
         }
 
         /// <summary>The room was deleted or the level reloaded.</summary>
-        public void Forget(int room) { _holder.Remove(room); }
-        public void Clear() { _holder.Clear(); }
+        public void Forget(int room) { _holder.Remove(room); _changed.Remove(room); }
+        public void Clear() { _holder.Clear(); _changed.Clear(); }
 
         /// <summary>The rooms held now (a copy).</summary>
         public List<int> Rooms { get { return new List<int>(_holder.Keys); } }

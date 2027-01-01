@@ -3,7 +3,14 @@
 Player-facing changes for both mods. Every player in a game must run the same version of the mod, so the host's
 version is the one everyone installs.
 
-Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
+Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Unreleased
+
+- Hospital: when a player started editing a room at the same moment another player placed, moved or sold an item in it, the
+  editor was granted and then closed with "Another player changed the room you were editing". The host now refuses that
+  edit straight away ("<name> just changed this room"); once a player holds a room, other players' item changes in it
+  (the host's own clicks included) stay refused with "<name> is editing this room".
+
+## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
 ## Hospital 0.14.75

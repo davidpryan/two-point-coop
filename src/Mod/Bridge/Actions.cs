@@ -27,7 +27,7 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             if (action == null) { refuse = "null action"; return false; }
             if (!InLevel) { refuse = "not in a level"; return false; }
-            if (Role == Core.Coop.Role.Host && action.Get("done") == "1") { Coverage(action, true); return true; }
+            if (Role == Core.Coop.Role.Host && action.Get("done") == "1") { Coverage(action, true); NoteRoomChange(action); return true; }
             ApplyDepth++;
             long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
             string reason = null;
