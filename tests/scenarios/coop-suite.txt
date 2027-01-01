@@ -30,5 +30,4 @@ include coop-lifecycle
 digest
 barrier done timeout=300
 [B] quit
-[host] wait-seconds 2
 [host] quit

@@ -89,5 +89,4 @@ expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 section end
 barrier done timeout=300
 [B] quit
-[host] wait-seconds 2
 [host] quit

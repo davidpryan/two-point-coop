@@ -108,5 +108,4 @@ expect-same-digest keys=balance,items,world.items,world.itemhash timeout=90 crit
 section end
 barrier done timeout=300
 [B] quit
-[host] wait-seconds 2
 [host] quit

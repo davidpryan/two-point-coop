@@ -10,7 +10,7 @@ static class LoadGuardTest
 
     public static int Run()
     {
-        try { Blocks(); MapLaunch(); MapClose(); Online(); RestartIsLevelChange(); Awards(); }
+        try { Blocks(); MapLaunch(); MapClose(); Online(); RestartIsLevelChange(); Awards(); Saves(); Background(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "LOADGUARD PASSED" : "LOADGUARD: " + failed + " FAILED");
         return failed;
@@ -109,5 +109,30 @@ static class LoadGuardTest
         Check(a.Tick(1, -1, 4, false) == AwardsWait.Outcome.Drop && !a.Holding, "level gone: drop");
         a.Hold(5);
         Check(a.Tick(1, 6, 4, false) == AwardsWait.Outcome.Drop, "year moved on: drop");
+    }
+
+    // S47-2: a player's save skipped in a session gets a toast; the game's own saves do not.
+    static void Saves()
+    {
+        Check(LoadGuard.SaveRefusal(false, false, true, false) == null, "solo or host: saves pass, no toast");
+        Check(LoadGuard.SaveRefusal(true, true, true, false) == LoadGuard.NoClientSaves, "client presses quicksave: told saves are off");
+        Check(LoadGuard.SaveRefusal(true, false, true, false) == LoadGuard.HostHospitalLoaded, "after the session with the host's hospital loaded: main menu first");
+        Check(LoadGuard.SaveRefusal(true, true, false, false) == null, "autosave or save on quit: no toast");
+        Check(LoadGuard.SaveRefusal(true, true, true, true) == null, "the quicksave at the end of a level load: no toast");
+    }
+
+    // S47-1: run in background for the session, the player's value back after it.
+    static void Background()
+    {
+        var b = new BackgroundRun();
+        Check(b.Want(false, false) == null, "no session: leave the setting");
+        Check(b.Want(true, false) == true, "session starts with it off: turn it on");
+        Check(b.Want(true, true) == null, "session goes on: nothing more");
+        Check(b.Want(false, true) == false, "session ends: back off");
+        Check(b.Want(false, false) == null, "after: nothing");
+        Check(b.Want(true, true) == null && b.Want(false, true) == null, "already on (test bot): never touched");
+        var c = new BackgroundRun();
+        c.Want(true, false); c.Want(true, false);
+        Check(c.Want(false, true) == false, "switched off mid-session: on again, and the value from before the session comes back");
     }
 }

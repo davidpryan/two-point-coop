@@ -252,6 +252,7 @@ namespace TwoPointCoop.Mod.Bridge
             if (to == null) { QueueSkip(a, "unknown room"); return true; }
             if (ReferenceEquals(from, to)) return true;
             if (from == null || from.Definition == null || to.Definition == null || from.Definition._type != to.Definition._type) { QueueSkip(a, "not queuing for a room of that type here"); return true; }
+            if (!to.IsOpen) { QueueSkip(a, "that room is closed here"); return true; }   // S47-3: AddToQueue would drop it, leaving it in no queue
             from.RemoveFromQueue(p);
             to.AddToQueue(p);
             return true;
@@ -298,14 +299,22 @@ namespace TwoPointCoop.Mod.Bridge
                     if (from == null || from.Definition == null) return false;
                     QueueSpot before = QueueSpot.Of(p);
                     if (before.Recep != null) return false;
+                    // S47-3: an open room only. Room.AddToQueue does nothing at a closed room (_isOpen), and the patient had already left
+                    // its queue: it stood in no queue on this copy, and with no queue spot RaiseIfMoved sent nothing (no local action line,
+                    // the other copies kept it in the first queue).
                     Room to = null;
                     foreach (Room r in Game.WorldState.AllRooms)
-                        if (!ReferenceEquals(r, from) && r.Definition != null && r.Definition._type == from.Definition._type && Instance.Nid(r) != 0) { to = r; break; }
-                    if (to == null) return false;
+                        if (!ReferenceEquals(r, from) && r.IsOpen && r.Definition != null && r.Definition._type == from.Definition._type && Instance.Nid(r) != 0) { to = r; break; }
+                    if (to == null) { Log.Write("BRIDGE patient order requeue for net=" + Instance.Nid(p) + ": no other open " + from.Definition._type + " room"); return false; }
                     from.RemoveFromQueue(p);
                     to.AddToQueue(p);
-                    QueueSpot.RaiseIfMoved(before);
-                    return true;
+                    if (!ReferenceEquals(p.QueuingAtRoom, to))
+                    {
+                        Log.Write("BRIDGE patient order requeue for net=" + Instance.Nid(p) + ": room net=" + Instance.Nid(to) + " did not take the patient; back in its queue");
+                        from.AddToQueue(p, Math.Max(0, before.Pos));
+                        return false;
+                    }
+                    return QueueSpot.RaiseIfMoved(before);
                 }
                 return false;
             }
@@ -487,31 +496,33 @@ namespace TwoPointCoop.Mod.Bridge
         }
 
         /// <summary>After the game's own handler ran: send what changed (absolute position, or the new room).</summary>
-        public static void RaiseIfMoved(QueueSpot before)
+        /// <returns>True when an order was raised.</returns>
+        public static bool RaiseIfMoved(QueueSpot before)
         {
             try
             {
-                if (before == null || !GameBridge.Active) return;
+                if (before == null || !GameBridge.Active) return false;
                 var b = GameBridge.Instance;
                 QueueSpot now = Of(before.P);
-                int pid = b.Nid(before.P); if (pid == 0 || now == null || now.Pos < 0) return;
+                int pid = b.Nid(before.P); if (pid == 0 || now == null || now.Pos < 0) return false;
                 if (now.Recep != null)
                 {
-                    if (ReferenceEquals(now.Recep, before.Recep) && now.Pos == before.Pos) return;
-                    int item = b.Nid(now.Recep.GetOwner<RoomItem>()); if (item == 0) return;
+                    if (ReferenceEquals(now.Recep, before.Recep) && now.Pos == before.Pos) return false;
+                    int item = b.Nid(now.Recep.GetOwner<RoomItem>()); if (item == 0) return false;
                     GameBridge.Gate(ActionKind.PatientOrder, Intercepts.Args("order", "queue", "patient", Intercepts.S(pid), "recep", Intercepts.S(item), "index", Intercepts.S(now.Pos)));
-                    return;
+                    return true;
                 }
-                if (now.Room == null) return;
-                int room = b.Nid(now.Room); if (room == 0) return;
+                if (now.Room == null) return false;
+                int room = b.Nid(now.Room); if (room == 0) return false;
                 if (ReferenceEquals(now.Room, before.Room))
                 {
-                    if (now.Pos == before.Pos) return;
+                    if (now.Pos == before.Pos) return false;
                     GameBridge.Gate(ActionKind.PatientOrder, Intercepts.Args("order", "queue", "patient", Intercepts.S(pid), "qroom", Intercepts.S(room), "index", Intercepts.S(now.Pos)));
                 }
                 else GameBridge.Gate(ActionKind.PatientOrder, Intercepts.Args("order", "requeue", "patient", Intercepts.S(pid), "qroom", Intercepts.S(room)));
+                return true;
             }
-            catch (Exception ex) { Log.Error("QueueSpot.RaiseIfMoved", ex); }
+            catch (Exception ex) { Log.Error("QueueSpot.RaiseIfMoved", ex); return false; }
         }
     }
 

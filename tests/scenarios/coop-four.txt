@@ -107,5 +107,4 @@ digest
 barrier done
 [client:B] quit
 [client:C] quit
-[host] wait-seconds 3
 [host] quit

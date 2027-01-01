@@ -6,6 +6,12 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: the game keeps running in the background while you host or play in a co-op game, so switching to another window can no longer stop your game and drops the other players after 30 s. Your own setting comes back when the session ends.
+- Hospital: a client pressing quicksave or saving under a name now gets a message that saving is off in someone else's game (the save was already skipped, with no message).
+- Hospital: a patient moved to the queue of a room that was closed meanwhile stays in its old queue instead of ending up in no queue (test bot's `patient-order requeue` now picks an open room and logs the host's move).
+
 ## Hospital 0.14.82
 
 - Test bot only (PR 421): coop-events ends the electricity challenge and reopens rooms after ev-elec, so gp2 can queue patients at an open GP office.

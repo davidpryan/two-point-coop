@@ -208,5 +208,4 @@ expect-no-resync critical=0
 digest
 barrier done timeout=300
 [client] quit
-[host] wait-seconds 2
 [host] quit
