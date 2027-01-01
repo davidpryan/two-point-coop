@@ -173,7 +173,9 @@ barrier seeded timeout=300
 [client] patient-order diag choice=2 wait=30 timeout=60 critical=0
 # a second GP's office: the client moves a queued patient to its queue (PatientOrder requeue, a drag onto another room's queue)
 [host] build-room GPOffice auto 5 5 critical=0
-[host] wait-seconds 20
+# each copy waits (up to the old fixed 20 s) until one of its own patients queues for a GP's office while the other exists;
+# a quiet hospital skips here and the requeue step below skips too
+wait-until requeueable >= 1 timeout=30 skip-after=20 critical=0
 barrier gp2 timeout=300
 [client] patient-order requeue wait=15 timeout=45 expect=either critical=0
 [host] wait-seconds 3
