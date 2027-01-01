@@ -52,6 +52,9 @@ namespace TwoPointCoop.Mod.Bridge
                 // Sweep 29: slow.treated hashes "NetId:outcome" of treated stream patients (a client lists only those the host shows as treated)
                 if (keys.Any(k => k == Core.Coop.SlowKeys.Prefix + "treated"))
                     Log.Write("BRIDGE diff detail (" + who + ") treated " + b.TreatedDigestRows());
+                // Sweep 37 (S37-S1): the applicant keys per pool, so the applicant one copy has alone shows in the two logs
+                if (keys.Any(k => k == Core.Coop.SlowKeys.Prefix + "applicants"))
+                    Log.Write("BRIDGE diff detail (" + who + ") applicants " + ApplicantDigest());
             }
             catch (Exception ex) { Log.Error("LogDiffDetail", ex); }
         }
