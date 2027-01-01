@@ -261,6 +261,35 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass("started " + label(pick) + "; active challenges " + before + " -> " + ActiveChallenges(l).Count());
         }
 
+        /// <summary>end-challenge type=<ConfigOrChallengeType> (host): ends every active challenge of that type through the game's own
+        /// end path (Challenge.Abandon -> FinishChallenge, as the objective menu's abandon does), so the client replays the end as the
+        /// host's "chend" decision. Abandon, not ForceSuccess: an Abandoned end leaves the active list at once (Challenge.OnFinish), a
+        /// successful one with a debrief stays there (and keeps Room.CanBeOpened false) until the debrief notice is answered. Skips when none is running (S46-1: coop-events ends the electricity challenge before gp2).</summary>
+        public static StepResult EndChallenge(StepCtx c)
+        {
+            Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
+            if (GameBridge.ClientLive) return StepResult.Skip("host-side step");
+            string type = c.Line.Opt("type", "");
+            if (type.Length == 0) return StepResult.Fail("usage: end-challenge type=<ChallengeType>");
+            Func<Challenge, bool> match = ch =>
+            {
+                if (ch.GetType().Name.IndexOf(type, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+                object def; try { def = Refl.Get(ch, "_definition"); } catch (Exception) { def = null; }
+                return def != null && def.GetType().Name.IndexOf(type, StringComparison.OrdinalIgnoreCase) >= 0;
+            };
+            var hits = ActiveChallenges(l).Where(match).ToList();
+            if (hits.Count == 0) return StepResult.Skip("no active " + type + " challenge");
+            int before = ActiveChallenges(l).Count();
+            foreach (Challenge ch in hits)
+            {
+                try { ch.Abandon(); }
+                catch (Exception ex) { return StepResult.Fail("Abandon on " + ch.GetType().Name + " threw " + ex.GetType().Name + ": " + ex.Message); }
+            }
+            int left = ActiveChallenges(l).Count(match);
+            if (left > 0) return StepResult.Fail(left + " " + type + " challenge(s) still active after Abandon");
+            return StepResult.Pass("ended " + hits.Count + " " + type + " challenge(s); active challenges " + before + " -> " + ActiveChallenges(l).Count());
+        }
+
         /// <summary>What a config from another level needs that this level lacks, or null: an arrival through time portals
         /// (ChallengeEarthquakePatients / ChallengeSpecialPatient ArrivalMethod) on a level without ArrivalTimePortalComponents.</summary>
         static string NeedsMissing(ChallengeConfig cc)

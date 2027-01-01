@@ -138,6 +138,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "set-password": return ExtraOps.SetPassword(c);
                 case "slow-key-seconds": return ExtraOps.SlowKeySeconds(c);
                 case "start-challenge": return ExtraOps.StartChallenge(c);
+                case "end-challenge": return ExtraOps.EndChallenge(c);
+                case "reopen-rooms": return ActionOps.ReopenRooms(s);
                 case "send-home": return Requested(c, () => NeedLevel(s, ExtraOps.SendHome), null, 0, false);
                 case "vaccinate": return Requested(c, () => NeedLevel(s, ExtraOps.Vaccinate), null, 0, false);
                 case "random-actions": return RandomOps.Run(c);

@@ -82,6 +82,17 @@ expect-same-digest keys=challenges,racoons,world.items timeout=90 critical=0
 [host] wait-days 1 timeout=600
 barrier ev-elec timeout=600
 expect-same-digest keys=challenges,balance timeout=90 critical=0
+# S46-1: the electricity challenge closes every built room when it starts and its end does not reopen them (Room.Open does
+# nothing while it runs without spare allocation), so queue-at found every GP's office closed at gp2. The host abandons it
+# (the game's end path; the client replays the host's chend), then reopens the rooms with the inspector's button (open actions).
+[host] end-challenge type=Electricity critical=0
+[host] wait-seconds 2
+barrier elec-ended timeout=300
+expect-same-digest keys=challenges timeout=60 critical=0
+[host] reopen-rooms critical=0
+[host] wait-seconds 2
+barrier rooms-reopened timeout=300
+expect-same-digest keys=challenges,slow.roomopen timeout=60 critical=0
 [host] start-challenge type=Eco critical=0
 [host] start-challenge type=Budget critical=0
 [host] wait-days 1 timeout=600

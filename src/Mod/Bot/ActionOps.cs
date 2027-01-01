@@ -210,11 +210,38 @@ namespace TwoPointCoop.Mod.Bot
             if (op != "open" && op != "close") return StepResult.Fail("usage: room-open <RoomType> open|close");
             if ((op == "open") == r.IsOpen) return StepResult.Skip("room is already " + (r.IsOpen ? "open" : "closed"));
             if (op == "open" && !r.CanBeOpened()) return StepResult.Fail(r.Definition._type + " cannot be opened yet (needs staff / items)");
-            // InspectorDataRoom.CloseRoom/OpenRoom (private) only touch _room, so an uninitialised instance runs the real, patched method
+            InspectorOpenClose(r, op == "open");
+            return StepResult.Pass(Sent(r.Definition._type + " " + op + " via the inspector path"));
+        }
+
+        /// <summary>InspectorDataRoom.OpenRoom/CloseRoom (private) only touch _room, so an uninitialised instance runs the real, patched
+        /// method (the inspector's buttons; co-op sends it as the open/close action).</summary>
+        internal static void InspectorOpenClose(Room r, bool open)
+        {
             var insp = Uninit<InspectorDataRoom>();
             SetField(insp, "_room", r);
-            AccessTools.Method(typeof(InspectorDataRoom), op == "open" ? "OpenRoom" : "CloseRoom").Invoke(insp, null);
-            return StepResult.Pass(Sent(r.Definition._type + " " + op + " via the inspector path"));
+            AccessTools.Method(typeof(InspectorDataRoom), open ? "OpenRoom" : "CloseRoom").Invoke(insp, null);
+        }
+
+        // ---------------------------------------------------------------- reopen-rooms  (host, after end-challenge type=Electricity)
+        /// <summary>S46-1: an electricity challenge closes every built room when it starts (ChallengeElectricity ctor) and its end does
+        /// not reopen them (OnChallengeFinished only unregisters events), so the player reopens them with the inspector's button. This
+        /// opens every closed built room that can be opened now, through that path (an open/close action each, so clients follow).</summary>
+        public static StepResult ReopenRooms(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            if (Client) return StepResult.Skip("host-side step");
+            var opened = new List<string>(); var cannot = new List<string>();
+            foreach (Room r in l.WorldState.AllRooms.ToList())
+            {
+                if (r == null || r.Definition == null || r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt || r.IsOpen) continue;
+                if (!r.CanBeOpened()) { cannot.Add(r.Definition._type.ToString()); continue; }
+                InspectorOpenClose(r, true);
+                if (r.IsOpen) opened.Add(r.Definition._type.ToString()); else cannot.Add(r.Definition._type + " (stayed closed)");
+            }
+            if (opened.Count == 0 && cannot.Count == 0) return StepResult.Skip("every built room is open");
+            if (cannot.Count > 0) return StepResult.Fail("opened " + opened.Count + " (" + string.Join(", ", opened.ToArray()) + "); cannot open " + string.Join(", ", cannot.ToArray()) + " (an electricity challenge still running?)");
+            return StepResult.Pass("opened " + opened.Count + " room(s) via the inspector path: " + string.Join(", ", opened.ToArray()));
         }
 
         // ---------------------------------------------------------------- item-maint <item|any> repair|cancelRepair|upgrade|cancelUpgrade
