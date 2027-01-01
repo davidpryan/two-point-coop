@@ -8,6 +8,7 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 
 ## Unreleased
 
+- Hospital: a player who joins (or is resynced) while the host is changing the blueprint of a closed room now gets that room closed too, instead of open, which cost a resync and then stopped the room open/closed check for the session.
 - Hospital: the hire menu's applicant lists are now compared between copies (`slow.applicants`): an applicant that stays on one player's list but not the host's is resynced after 30 s instead of lasting until a hire of it is refused. A mismatch logs both copies' lists ("diff detail ... applicants").
 
 ## Hospital 0.14.73

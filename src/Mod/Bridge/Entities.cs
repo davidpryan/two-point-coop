@@ -98,6 +98,13 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 m.Plots.AddRange(LocalPlots());
                 if (Game.Level != null && Game.Level.Metagame != null) m.HostSilver = Game.Level.Metagame.TotalSilver();
+                try
+                {   // S38-J1: a room closed before the host's blueprint edit (the loading copy's load-time cancel opens it)
+                    var bl = Game.Level == null ? null : Game.Level.BuildingLogic;
+                    Room edited = bl != null && bl.CurrentState == BuildingLogic.State.EditRoomBlueprint ? EditSync.EditedRoom(bl) : null;
+                    if (EditOpenState.ClosedBeforeEdit(edited)) { int rid = Ids.IdOf(edited); if (rid > 0) m.ClosedInEdit.Add(rid); }
+                }
+                catch (Exception ex) { Log.Error("HostNumber: rooms closed in edit", ex); }
                 Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + Ids.Count + " objects, " + m.Applicants.Count + " applicants (" + m.Applicants.Count(x => x.Data != null) + " with data), plots bought "
                     + PlotDiff.Owned(m.Plots) + " of " + m.Plots.Count + ", kudosh " + m.HostSilver + " (host, stable)");
             }
@@ -117,6 +124,7 @@ namespace TwoPointCoop.Mod.Bridge
                 foreach (var kv in res.Matched) Ids.Bind(kv.Key, kv.Value);
                 string apps = KeyApplicantsFromManifest(m);
                 string plots = SyncPlots(m);
+                CloseRoomsClosedInEdit(m);
                 LastBindSummary = res.Summary();
                 Log.Write("BRIDGE NetIds epoch " + Ids.Epoch + ": " + LastBindSummary + "; " + apps + "; " + plots);
                 if (res.Clean) { _bindFailures = 0; return; }
@@ -135,6 +143,22 @@ namespace TwoPointCoop.Mod.Bridge
                 if (h != null) h("bind: " + LastBindSummary);
             }
             catch (Exception ex) { Log.Error("ClientBind", ex); }
+        }
+
+        /// <summary>Client, after the bind (S38-J1): close the rooms the host had closed before its blueprint edit. The save holds them in
+        /// the edit, and this copy's load-time cancel (BuildingLogic.LeaveCurrentState :378) opened them; the host reports them closed
+        /// (slow.roomopen, EditOpenState.Reported), so each join or resync during such an edit differed, and the resync repeated it.</summary>
+        void CloseRoomsClosedInEdit(BindManifest m)
+        {
+            foreach (int id in m.ClosedInEdit)
+            {
+                Room r = Find<Room>(id);
+                if (r == null || !r.IsOpen) continue;
+                ApplyDepth++;
+                try { r.Close(); Log.Write("BRIDGE bind: room " + id + " closed (closed before the host's blueprint edit)"); }
+                catch (Exception ex) { Log.Error("CloseRoomsClosedInEdit", ex); }
+                finally { ApplyDepth--; }
+            }
         }
 
         /// <summary>Host: key applicants that have none yet (the ones the level started with); existing keys are never changed.</summary>
