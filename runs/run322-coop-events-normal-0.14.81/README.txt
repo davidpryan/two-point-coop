@@ -1,0 +1,1 @@
+0.14.81 coop-events normal: FAIL 145 queue-at GPOffice n=3: every GPOffice is closed (in an edit, just built or closed) after 10 s; first GPOffice built at step 8 with a doctor, pests spawned into it at steps 102/114, second built at 142
