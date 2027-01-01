@@ -309,4 +309,28 @@ namespace TwoPointCoop.Core
             return h > 0 ? key.Substring(0, h) : key;
         }
     }
+    /// <summary>Whether the game's Patient.SendHome would do anything (S39-I1). SendHome only queues a SendHomeModeChange (priority 1)
+    /// when the patient is not dead or already sent home and no mode change of the same type or of a higher priority is pending
+    /// (death 3, rage quit 2; Character.ChangeMode). The host refuses a send-home the game would ignore instead of broadcasting it,
+    /// because a client whose patient is not (yet) dying or storming out would then send it home on that copy only.</summary>
+    public static class SendHomeRule
+    {
+        /// <summary>Patient.Mode numbers: Normal 0, Dead 1, RageQuit 2, LeavingHospital 3, SentHome 4.</summary>
+        public const int Dead = 1, SentHome = 4;
+
+        /// <summary>Null when the send-home takes; otherwise why not. pending = the class name of the patient's pending mode change
+        /// ("" or null when none).</summary>
+        public static string Refusal(int mode, string pending)
+        {
+            if (mode == Dead) return "the patient has died";
+            if (mode == SentHome) return "the patient was already sent home";
+            switch (pending ?? "")
+            {
+                case "DeathModeChange": return "the patient is dying";
+                case "RageQuitModeChange": return "the patient is storming out";
+                case "SendHomeModeChange": return "the patient is already being sent home";
+                default: return null;
+            }
+        }
+    }
 }

@@ -134,8 +134,32 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             Patient p = Find<Patient>(a.Get("patient"));
             if (p == null) { refuse = "unknown patient " + a.Get("patient"); return false; }
+            if (Role == CoopRole.Host)
+            {
+                // S39-I1: a send-home the game would ignore here (dying / storming out pending, dead, already sent) is refused, not
+                // broadcast: a client whose patient is not dying yet would send it home on that copy only
+                string why = SendHomeRefusal(p);
+                if (why != null) { refuse = why; return false; }
+            }
             p.SendHome();
             return true;
+        }
+
+        /// <summary>Why the game's Patient.SendHome would do nothing for this patient now; null when it takes (SendHomeRule).</summary>
+        internal static string SendHomeRefusal(Patient p)
+        {
+            object pending = null;
+            try { pending = Refl.Get(p, "_modeChange"); } catch (Exception) { }
+            return SendHomeRule.Refusal((int)p.CurrentMode, pending == null ? "" : pending.GetType().Name);
+        }
+
+        /// <summary>Host: whether a Vaccinate the game would ignore (already vaccinated, or a character the epidemic never
+        /// vaccinates) must be refused instead of broadcast (S39-I2). Null when it takes.</summary>
+        internal static string VaccinateRefusal(ChallengeEpidemic ep, Character c)
+        {
+            if (ChallengeEpidemic.CharacterCantBeVaccinated(c)) return "that character cannot be vaccinated";
+            if (ep.IsVaccinated(c)) return "already vaccinated";
+            return null;
         }
 
         bool ApplyVaccinate(PlayerAction a, out string refuse)
@@ -148,6 +172,7 @@ namespace TwoPointCoop.Mod.Bridge
             ChallengeEpidemic ep = eps.FirstOrDefault(e => e.State != Objective.ObjectiveState.Finished) ?? eps.FirstOrDefault();
             if (ep == null) { refuse = "no epidemic is running"; return false; }
             if (Role == CoopRole.Host && !ep.VaccinesAvailable()) { refuse = "no vaccines left"; return false; }
+            if (Role == CoopRole.Host) { refuse = VaccinateRefusal(ep, c); if (refuse != null) return false; }
             ep.VaccinateCharacter(c);
             return true;
         }
@@ -426,6 +451,12 @@ namespace TwoPointCoop.Mod.Bridge
                 int id = GameBridge.Instance.Nid(__instance);
                 if (id == 0) return true;   // a client-only leftover: not the host's patient
                 if (__instance.CurrentMode == Patient.Mode.Dead || __instance.CurrentMode == Patient.Mode.SentHome) return true;   // the game ignores it
+                if (!GameBridge.IsClient)
+                {
+                    // S39-I1: the host's own click on a patient the game will not send home (dying / storming out pending): native no-op, not broadcast
+                    string why = GameBridge.SendHomeRefusal(__instance);
+                    if (why != null) { Log.Write("BRIDGE host send home of net=" + id + " not sent: " + why); return true; }
+                }
                 return !GameBridge.Gate(ActionKind.PatientSendHome, Intercepts.Args("patient", Intercepts.S(id)));
             }
             catch (Exception ex) { Log.Error("Bridge_SimSendHome", ex); return true; }
@@ -436,11 +467,12 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_SimVaccinate
     {
         static MethodBase TargetMethod() { return P.Find(typeof(ChallengeEpidemic), "VaccinateCharacter"); }
-        static bool Prefix(Character character)
+        static bool Prefix(ChallengeEpidemic __instance, Character character)
         {
             try
             {
                 if (!GameBridge.Active || character == null) return true;
+                if (!GameBridge.IsClient && GameBridge.VaccinateRefusal(__instance, character) != null) return true;   // S39-I2: the game ignores it; not broadcast
                 int id = GameBridge.Instance.Nid(character);
                 if (id == 0)
                 {
