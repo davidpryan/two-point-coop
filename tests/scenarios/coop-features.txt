@@ -194,7 +194,8 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] policy QueueWarningLength 7 critical=0
 barrier a42 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
-[client] policy DiagnosisCertainty 0.6 critical=0
+[client] policy DiagnosisCertainty 60 critical=0
+[host] wait-until policy.dx == 60 timeout=20 critical=0
 barrier a43 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
 [client] policy AutoSendForTreatment critical=0

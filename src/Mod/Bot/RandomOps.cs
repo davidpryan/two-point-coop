@@ -32,7 +32,7 @@ namespace TwoPointCoop.Mod.Bot
             P(1, "spawn-pest 1"), P(2, "shoot-pest"),
             P(1, "edit-room GPOffice start"), P(2, "edit-room GPOffice cancel"),
             P(1, "train-staff"), P(1, "promote"), P(1, "loan take"), P(1, "loan repay"), P(1, "research select"), P(1, "research shelve"),
-            P(1, "policy DiagnosisCertainty 0.6"), P(1, "policy QueueWarningLength 7"), P(1, "policy StaffLeaveRooms"),
+            P(1, "policy DiagnosisCertainty 60"), P(1, "policy QueueWarningLength 7"), P(1, "policy StaffLeaveRooms"),
             P(1, "marketing start"), P(1, "marketing cancel"), P(1, "vaccinate"), P(1, "item-maint any upgrade"), P(1, "item-maint any cancelUpgrade"),
             P(1, "item-maint any cancelRepair"), P(1, "patient-order queue"), P(1, "patient-order treatdec choice=1"), P(1, "patient-order diag choice=2"),
             P(1, "reject-applicant Janitor"), P(1, "accept-objective"), P(1, "kudosh-unlock"), P(1, "buy-plot next"), P(1, "sell-plot empty"),
