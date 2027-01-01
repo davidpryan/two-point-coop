@@ -134,6 +134,20 @@ namespace TwoPointCoop.Core.Coop
             return a != null && a.Kind == ActionKind.FireStaff && reason != null && reason.IndexOf("already leaving", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        /// <summary>The staff ids a fire, break or training action names, for the "already leaving" check every copy makes before it
+        /// runs or sends one (GameBridge.Gate); empty for any other kind. S39-F1.</summary>
+        public static List<string> LeavingCheckIds(ActionKind kind, IDictionary<string, string> args)
+        {
+            var ids = new List<string>();
+            if (kind != ActionKind.TrainStaff && kind != ActionKind.StaffBreak && kind != ActionKind.FireStaff) return ids;
+            if (args == null) return ids;
+            string v;
+            if (args.TryGetValue("staff", out v) && !string.IsNullOrEmpty(v)) ids.Add(v);
+            if (args.TryGetValue("trainer", out v) && !string.IsNullOrEmpty(v)) ids.Add(v);
+            if (args.TryGetValue("trainees", out v) && v != null) ids.AddRange(v.Split(new[] { ',', '|' }, StringSplitOptions.RemoveEmptyEntries));
+            return ids;
+        }
+
         public static bool IsPermissionRefusal(string reason)
         {
             return reason != null && reason.StartsWith("the host has not allowed", StringComparison.OrdinalIgnoreCase);
