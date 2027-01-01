@@ -66,6 +66,25 @@ namespace TpmCoop
             return false;
         }
 
+        /// <summary>Batch 41b (the 31c open note): the refusal the host would give for a permission this player lacks, or null. Checked
+        /// on the client before a request is sent, against the permissions the host last sent (PlayerInfo.Perms) and the same rule
+        /// (SessionOptions.CategoryOf), so the game's code is skipped and the player is told at once instead of after a round trip.
+        /// Not for Local ops: their change is already on screen when they are sent, and the host's refusal brings the restore.</summary>
+        internal static string LocalDeny(PlayerAction a)
+        {
+            try
+            {
+                var s = Runner.Session;
+                if (a == null || s == null || s.Role != Role.Client || s.LocalIndex <= 0 || IsLocalFirst(a)) return null;
+                var o = s.Options;
+                string deny = Permissions.Deny(a, s.PermissionsOf(s.LocalIndex), o == null ? null : o.CategoryOf, o == null ? null : o.DescribeCategory);
+                if (deny != null) { int n = ++_denied; if (n <= 30 || n % 100 == 0) CoopPlugin.Say("[coop] request " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " not sent: " + deny + " (" + n + " so far)"); }
+                return deny;
+            }
+            catch (Exception) { return null; }   // the host still checks
+        }
+        static int _denied;
+
         internal static bool IsLocalFirst(PlayerAction a)
         {
             var o = OpTable.Of(a);   // batch 31c: one list (OpTable Local), so the toast and RestoreIfShown agree

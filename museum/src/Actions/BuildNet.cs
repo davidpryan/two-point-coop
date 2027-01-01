@@ -67,6 +67,8 @@ namespace TpmCoop
                 var b = MuseumBridge.Instance;
                 a.Player = b.LocalPlayer;
                 if (ClientRequests.Repeat(a)) return true;   // batch 30c: a double click's second request is not sent
+                string deny = ClientRequests.LocalDeny(a);   // batch 41b: the host would refuse it; say so now and keep the game's code off
+                if (deny != null) { ClientRequests.OnRefused(a, deny); return true; }
                 Log("request", a);
                 Runner.Session.Submit(a);
                 return true;
