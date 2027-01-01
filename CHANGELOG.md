@@ -3,7 +3,7 @@
 Player-facing changes for both mods. Every player in a game must run the same version of the mod, so the host's
 version is the one everyone installs.
 
-Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`Hospital X.Y.Z (date)` or
+Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
 ## Unreleased
