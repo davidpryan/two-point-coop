@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.75
 
 - Hospital: "Send home" (inspector, patient menu or a decision letter) on a patient the game would not send home on the host, because the patient is already dying, storming out, dead or being sent home, is now refused with a message instead of sending that patient home on the other players' games only. Vaccinating someone who is already vaccinated, or who cannot be vaccinated, is refused the same way.
 
