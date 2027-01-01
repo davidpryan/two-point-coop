@@ -139,7 +139,10 @@ namespace TwoPointCoop.Core.Coop
         public static List<string> LeavingCheckIds(ActionKind kind, IDictionary<string, string> args)
         {
             var ids = new List<string>();
-            if (kind != ActionKind.TrainStaff && kind != ActionKind.StaffBreak && kind != ActionKind.FireStaff) return ids;
+            // SetSalary and StaffJobs too (PC run on 0.14.76, coop-random-long: the host's own bot raised the salary of a janitor already
+            // walking out; the client had already removed them, so "replay of SetSalary failed here: unknown staff 298" forced a resync)
+            if (kind != ActionKind.TrainStaff && kind != ActionKind.StaffBreak && kind != ActionKind.FireStaff
+                && kind != ActionKind.SetSalary && kind != ActionKind.StaffJobs) return ids;
             if (args == null) return ids;
             string v;
             if (args.TryGetValue("staff", out v) && !string.IsNullOrEmpty(v)) ids.Add(v);

@@ -200,7 +200,7 @@ namespace TwoPointCoop.Mod.Bridge
             catch (Exception ex) { Log.Error("Gate " + kind, ex); return false; }
         }
 
-        /// <summary>Any copy: a fire, break or training click on a staff member this copy already sees leaving is not done (host) or not
+        /// <summary>Any copy: a fire, break, training, salary or jobs click on a staff member this copy already sees leaving is not done (host) or not
         /// sent (client). Host: its own clicks run natively and were never checked. PC runs, coop-random-long on 0.14.52: the host fired a
         /// janitor, then put them on a course as a pupil; when the course started, that copy's janitor went from Fired to Trained and
         /// counted as staff again, at a different moment on each copy ("people.staff: host=36 here=37", 24 resyncs). The host's
