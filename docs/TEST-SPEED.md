@@ -50,3 +50,43 @@ Total: **~3-3.5 min per batch** (~9%). No step, assertion or scenario line was r
 - `wait-seconds 20` in coop-events (gp2): no digest key counts queued patients; a `queued` count key + `wait-until` would save up to ~20 s per events run.
 - gaps `wait-seconds 10/15` after kill-patient / break-item: they wait for game-time effects (death, explosion) that a digest poll would miss.
 - Per-boot level load (~10 s after LoadAsync) and client join (~31 s): only fewer boots help; coop-suite already merges seven scenarios on one boot.
+
+## Round 2 (Jan 1): the client join
+
+### Timeline before (run 282 coop-marathon, 0.14.70; the other 0.14.70 runs differ by under 1 s)
+
+Player logs have no timestamps on mod lines, so this comes from `autotest-{A,B}.log` and the line order in `Player-{A,B}.log`.
+
+| time | copy | event |
+|---|---|---|
+| 14:56:36.2 | A | mod loaded (AUTOTEST START); STEP 2 new-sandbox at 39.2 |
+| 14:56:46.4 | B | mod loaded: the runner starts B ~10 s after A; STEP 5 wait-session at 49.4 |
+| ~14:57:04 | B | at the main menu; `client: connecting to 127.0.0.1:7787` (the TCP connect stays pending on loopback until the host listens; no retry line in any run) |
+| 14:57:03.9 | A | `GameMode.LoadAsync` (24.7 s of boot + intro; Round 1's intro skip cuts ~10-14 s of this) |
+| 14:57:07.3 | A | LaunchHospital level 915 |
+| 14:57:13.6 | A | `Hosting on port` / `host: listening`: 6.2 s after LaunchHospital, of which up to 2 s was CoopRunner's 2 s poll of "in a level" |
+| 14:57:14.1 | A | connection, hello, save taken (157 ms, 179 KB, 141 KB deflated), `B joined` (0.5-1.0 s after listening in all runs) |
+| 14:57:14.1 → 18.4 | B | join info → wait for menu → press Sandbox → sandbox map up → load host level → apply (NetIds, sandbox settings) → Active: **4.3 s** (4-6 s across runs; bad-link runs 5.5-6 s) |
+| 14:57:18.5 | A | wait-session PASS (3.8 s); barrier `joined` 0.1 s |
+
+So of the client's 29-33 s `wait-session`, ~24 s is the host's boot and level load (host-side, Round 1), ~1 s (up to 2 s) is the
+host's listen poll, ~0.5 s the connect/hello/save, and ~4.3 s the client's two loads (sandbox map, then the host's level). There
+are no fixed delays in JoinFlow itself (every step is polled per frame); the save is one 141 KB message, instant on loopback.
+
+### Changes
+
+| change | where | saving (estimate) |
+|---|---|---|
+| The host's "in a level" gate (and the client's "not loading" gate) is checked every frame; only a real `Begin` waits 2 s before the next try. The host listens in the frame its level is up. | `src/Mod/Net/CoopRunner.cs` Tick | avg ~1 s, up to 2 s per join on both copies' critical path (also real hosts) |
+| Test runs: when the scenario's host runs `new-sandbox` and the client's first step is `wait-session`, the client presses Sandbox at its main menu while the host is still loading (`TestBot.PrewarmSandbox`, `JoinFlow.PrewarmSandbox`, one-shot). The join's Decide then finds the map up (and takes that fresh metagame, as WaitMode does) and loads the host's level at once; a Decide during the menu fade waits (never presses twice; falls back after 20 s). | `src/Mod/Bot/TestBot.cs`, `Steps.cs`, `src/Mod/Bridge/JoinFlow.cs` | the sandbox map load, est. 1.5-2.5 s of the 4.3 s (the host's own LoadAsync→LaunchHospital is 3.4 s) |
+| Client logs `[coop] join timeline: connect>info X s, info>mode, mode>map, map>load, load>loaded, loaded>active, total` when it becomes Active (with prewarm: `info>map>load>...`). | `src/Mod/Bridge/JoinTimeline.cs`, marks in JoinFlow/Snapshot/CoopRunner | measurement; `connect>info` is mostly waiting for the host |
+
+Expected: **~3-4 s per boot** off the client join (~1 min per 14-boot batch). Check on the next PC run: `git grep "join timeline"`
+in Player-B.log, and `Hosting on port` → `Joined the host's game` (was 4.8-6.5 s) in the autotest logs. Watch for
+`early OnSandboxPressed failed` or `waiting for the sandbox mode started early` lingering.
+
+### Looked at, not changed
+
+- Save transfer chunking/pacing: one 141 KB deflated message; nothing to gain on loopback, backpressure untouched.
+- The 10 s launch stagger of B in the runner is off the critical path (B still idles ~10 s at the menu waiting for the host).
+- No second save/load: the host takes one save per join; the client's sandbox map load is the game's requirement for `App.LoadLevel` (now prewarmed in tests).

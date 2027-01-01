@@ -410,6 +410,7 @@ namespace TwoPointCoop.Mod.Bot
             string fatal = Net.CoopRunner.FatalError;
             if (fatal != null) return StepResult.Fail("co-op session stopped: " + fatal);
             c.Note = Net.CoopRunner.Phase;
+            if (Settings.Role == Role.Client && TestBot.PrewarmSandbox && Bridge.GameBridge.Instance != null) Bridge.GameBridge.Instance.PrewarmSandbox();   // one-shot
             var s = Net.CoopRunner.Session;
             if (s == null) return StepResult.Pending;
             if (Settings.Role == Role.Host)

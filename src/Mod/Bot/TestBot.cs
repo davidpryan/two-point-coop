@@ -54,6 +54,25 @@ namespace TwoPointCoop.Mod.Bot
 
         public static bool Running { get { return _instance != null && !_instance._finished; } }
 
+        /// <summary>Client, test runs: the host starts a new sandbox and this copy's first step is wait-session, so the client's
+        /// first join will want sandbox mode. wait-session then starts it while the host is still loading (JoinFlow
+        /// PrewarmSandbox), which takes the mode's map load off the join (docs/TEST-SPEED.md Round 2).</summary>
+        public static bool PrewarmSandbox { get; private set; }
+
+        static bool WantsPrewarm(List<StepLine> steps)
+        {
+            if (Settings.Role != Role.Client) return false;
+            bool hostSandbox = false;
+            foreach (StepLine s in steps)
+            {
+                if (s.RoleFilter == "host") { if (s.Verb == "new-sandbox") hostSandbox = true; continue; }
+                if (s.RoleFilter != null && !Scenario.RoleMatches(s.RoleFilter, Settings.Role.ToString(), Settings.PlayerName)) continue;
+                if (s.Verb == "log" || s.Verb == "unattended") continue;
+                return hostSandbox && s.Verb == "wait-session";
+            }
+            return false;
+        }
+
         /// <summary>Called from Main.Start when coop.cfg has autotest=name. Never throws.</summary>
         public static void Begin(string name, string modFolder, GameObject host)
         {
@@ -77,6 +96,7 @@ namespace TwoPointCoop.Mod.Bot
                 foreach (string e in errs) Out("FAIL parse: " + e);
                 var bot = host.AddComponent<TestBot>();
                 bot._steps = steps; bot._scenarioName = name; bot._modFolder = modFolder;
+                PrewarmSandbox = WantsPrewarm(steps);
                 bot._fail += errs.Count;
                 bot._startDelayUntil = Time.realtimeSinceStartup + 3f;
                 _instance = bot;

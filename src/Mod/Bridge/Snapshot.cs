@@ -246,6 +246,7 @@ namespace TwoPointCoop.Mod.Bridge
         void FinishLoad(bool ok)
         {
             var d = _loadDone; _loadDone = null;
+            if (ok) JoinTimeline.Mark("loaded");
             EndJoin(ok);
             if (Game.App != null) Game.App.OnLevelLoaded -= OnLevelLoadedForSnapshot;
             if (d != null) { try { d(ok); } catch (Exception ex) { Log.Error("LoadSnapshot callback", ex); } }
