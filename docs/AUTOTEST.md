@@ -142,6 +142,7 @@ All go through `Steps.Requested`: host and solo run the op natively (the bridge 
 | `slow-key-seconds <s\|default>` | test only: how long a `slow.*` digest difference must last before it counts on this copy (`SessionOptions.SlowKeySeconds`, 30 s); coop-career shortens it for the drift part |
 | `send-home [n=0]` / `vaccinate [n=0]` / `room-who <RoomType> <group> <member>` | `Patient.SendHome`, `ChallengeEpidemic.VaccinateCharacter` (needs an epidemic), `WhoCanUseRoom.ToggleMember`: the human chokepoints, so a client's become requests |
 | `start-challenge "name"\|list` | host: `ChallengeManager.CreateNewChallenge` with a config from the level's schedules (as the console's CreateChallenge); bot text keys `challenges` and `whocanuse` |
+| `end-challenge type=<Type>` / `reopen-rooms` | host: `Challenge.Abandon` on every active challenge of that type (the game's end path; clients replay the host's `chend`; skips when none runs); `reopen-rooms` opens every closed built room that `CanBeOpened` via the inspector path (open actions), fails if one cannot open. coop-events runs both after the electricity challenge (S46-1) |
 | `expect-no-resync [allow=N]` | this copy saw no co-op notice (out of sync / resyncing / new hospital), `CoopSession.Resyncs` and `ReplayFailures` are within N (default 0), counted from the last `mark-resyncs` of this session if any. Run it on both copies |
 | `mark-resyncs` | later `expect-no-resync` steps count from here (an included body that follows one that resyncs on purpose). Run it on both copies |
 

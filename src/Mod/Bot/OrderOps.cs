@@ -117,7 +117,13 @@ namespace TwoPointCoop.Mod.Bot
                 if (r.IsOpen && (room == null || id < bestId)) { room = r; bestId = id; }
             }
             if (anyRoom == null) return StepResult.Fail("queue-at: no built " + type);
-            if (room == null) return QueueAtWait(s, "queue-at: every " + type + " is closed (in an edit, just built or closed); waiting for one to open");
+            if (room == null)
+            {
+                // Room.Open does nothing while an electricity challenge runs without spare allocation (Room.CanBeOpened), and the
+                // challenge closes every room when it starts (S46-1): name that reason when it is the one
+                string why = anyRoom.CanBeOpened() ? "in an edit, just built or closed" : "electricity challenge active, no spare allocation";
+                return QueueAtWait(s, "queue-at: every " + type + " is closed (" + why + "); waiting for one to open");
+            }
             // S44-2: PC run 310 found none with the old "in no room, no queue, not walking" pick: of 19 patients 13 had a RoomUsing (the
             // hospital building itself: wandering, sitting, waiting) and 5 were walking to a room. Now: any patient not leaving or dead,
             // not called into a room, not in a room with a queue (a diagnosis/treatment room; the building, a corridor, toilets or cafe
