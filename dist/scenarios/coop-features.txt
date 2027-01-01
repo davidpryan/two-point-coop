@@ -277,5 +277,4 @@ section end
 # Neither copy quits before the other has finished its checks.
 barrier done timeout=300
 [client] quit
-[host] wait-seconds 2
 [host] quit
