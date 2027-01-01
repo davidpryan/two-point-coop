@@ -118,3 +118,70 @@ in Player-B.log, and `Hosting on port` → `Joined the host's game` (was 4.8-6.5
   `wait-until requeueable >= 1 timeout=20 skip-after=10`, which should hold as soon as the client has the second office. Expected
   to save ~20 s and to exercise the client's requeue through the host. Not yet run on the PC.
 
+
+## Round 5 (Jan 1): batch review from the 0.14.67-0.14.81 PC logs
+
+The `claude/pc-logs-0.14.8x` branches hold single runs, not a whole batch, so this uses the newest run of each scenario
+(runs 259-322; systems/random/soak from the 0.14.36-38 logs, whose boot was ~16 s longer). Wall = first to last line of
+`autotest-A.log` (mod load to DONE); process start, exit grace, owner check and collect are not in it.
+
+### Per-scenario wall time (host, newest run)
+
+| scenario (run) | wall s | step sum s |
+|---|---|---|
+| coop-marathon (320, 0.14.80) | 439 | 425 |
+| coop-random-long (297) | 296 | 275 |
+| coop-gaps (297) | 290 | 280 (220 s of it the train-staff/train-drop wait, fixed since in Sweep 42, not yet rerun) |
+| coop-suite (292) | 242 | 214 |
+| coop-events (322, 0.14.81) | 138 | 127 |
+| coop-career (259) | 129 | 122 |
+| coop-systems (0.14.37) | 119 | 110 |
+| coop-random (0.14.36) | 193 | 180 |
+| coop-dlc (253) | 96 | 89 |
+| coop-soak (0.14.32) | 94 | 85 |
+| coop-races (229) | 72 | 65 |
+| coop-plots (219) | 65 | 58 |
+| coop-pairs (306) | 57 | 46 |
+| smoke-solo (265a) | 55 | 49 |
+
+### Top 15 steps (newest runs)
+
+| s | run / step | note |
+|---|---|---|
+| 223 | gaps B `barrier g-tdrop` | waits on the host's two steps below |
+| 150 | gaps A `train-staff trainees=2 wait=150` | one pupil possible; Sweep 42 picks the course with most pupils |
+| 60 | gaps A `train-drop wait=60` (FAIL) | course not full (same cause) |
+| 37 | random-long B `random-actions n=50 seed=111` | the race is the test |
+| 35 / 33 | career B `barrier drift` / A `wait-resync` | slow-key drift (8 s) by design |
+| 32 | career A `load-level 906` | career boot |
+| 27 / 25 / 24 | random-long `random-actions` (B 107, B 101, A 111) | |
+| 20 | every host `new-sandbox` | boot + level (was 37 s before Round 1) |
+| 18 / 18 | random-long A `barrier r7`, `barrier r1` | waits on the client's actions |
+| 15 x26 | marathon A `wait-days 15` | game-time bound at speed 3 (390 s per run) |
+| 12 | events A `barrier lettered` | |
+| 10 / 10 | events `queue-at` (FAIL: office closed) / `wait-until requeueable` | run 322 |
+
+By verb (host, newest runs): wait-days 499 s (390 marathon), new-sandbox 376 s, wait-seconds 268 s over 94 steps, barriers
+190 s, random-actions 178 s.
+
+### Changes
+
+| change | where | saving (estimate) |
+|---|---|---|
+| The host's `wait-seconds 2/3` between `barrier done` and its `quit` is gone from 19 scenarios (coop-suite included). The host's quit (`Sync.QuitReady`, 0.14.32) already waits until every active client has confirmed the release of the last barrier (resends "go" every 1 s, up to 20 s), which is what the fixed wait guarded; the client's last check runs before that barrier. No check or barrier removed. | `tests/scenarios/coop-*.txt` | 2-3 s per two-copy scenario: **~0.6 min per batch** |
+
+### Found, not changed (needs a PC trial)
+
+- **The Round 2 sandbox prewarm never fires on the PC** (runs 312, 320, 322): Player-B shows `waiting for the main menu` right
+  after the join info and the timeline reads `info>mode 0.33 s, mode>map 1.57 s`. B starts `GapSeconds` 10 s after A and is still
+  in its splash when the host listens (host level ~21 s after mod load, B's menu ~11 s after its own), so the client is on the
+  critical path by ~2.8 s per boot (client `wait-session` PASS 2.8 s after the host's new-sandbox PASS). A `-GapSeconds 4` trial
+  should let the prewarm run and save ~2-3 s per boot (~0.5 min per batch). Not changed blind: B's TCP connect would then be
+  pending longer before the host listens; if Windows refuses it, the join backoff (RetrySeconds doubling) could cost more than it saves.
+- Marathon: 26 x `wait-days 15` at speed 3 is 390 s of the 439 s; speed 4 (8x) is still untried on the PC (CONTEXT "Game speed").
+  A speed-4 coop-soak trial first; if clean, the marathon's waits could halve (~3 min per batch).
+- The `[host] wait-seconds 3` after a client action (coop-career kudosh/plots, coop-events) guards a real race: the client's
+  request must reach the host before the client's `expect-same-digest`, or both copies match unchanged. A poll would need a
+  per-step expected value; left.
+- Runner: `Start-Sleep` are 1 s polls; owner check hashes three install files and the saves (seconds); exit grace is up to 30 s
+  but the runner logs (not on the logs branches) would have to show it is used before shortening it.

@@ -95,5 +95,4 @@ expect-no-resync critical=0
 section end
 barrier done
 [client] quit
-[host] wait-seconds 2
 [host] quit

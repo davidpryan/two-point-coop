@@ -56,5 +56,4 @@ digest
 expect-no-resync critical=0
 barrier done
 [client] quit
-[host] wait-seconds 3
 [host] quit
