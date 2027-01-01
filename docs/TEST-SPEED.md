@@ -178,6 +178,10 @@ By verb (host, newest runs): wait-days 499 s (390 marathon), new-sandbox 376 s, 
   critical path by ~2.8 s per boot (client `wait-session` PASS 2.8 s after the host's new-sandbox PASS). A `-GapSeconds 4` trial
   should let the prewarm run and save ~2-3 s per boot (~0.5 min per batch). Not changed blind: B's TCP connect would then be
   pending longer before the host listens; if Windows refuses it, the join backoff (RetrySeconds doubling) could cost more than it saves.
+  **Update (S48-1):** the prewarm did fire in run311 (0.14.79 bad link: the join info came ~1 s later); on a normal link the join info
+  arrives as B's splash fades, so there is never a window. Client logs now say `sandbox prewarm armed` and then either
+  `starting sandbox mode while the host loads` or `sandbox prewarm not used (... N s after start)`, which shows on the next batch
+  whether a shorter gap opens the window. The 4 s-gap logs were not pushed, so that trial is unexplained.
 - Marathon: 26 x `wait-days 15` at speed 3 is 390 s of the 439 s; speed 4 (8x) is still untried on the PC (CONTEXT "Game speed").
   A speed-4 coop-soak trial first; if clean, the marathon's waits could halve (~3 min per batch).
 - The `[host] wait-seconds 3` after a client action (coop-career kudosh/plots, coop-events) guards a real race: the client's

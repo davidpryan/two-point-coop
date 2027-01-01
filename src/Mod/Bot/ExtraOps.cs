@@ -47,6 +47,19 @@ namespace TwoPointCoop.Mod.Bot
             return null;
         }
 
+        /// <summary>As <see cref="Find"/>, over the lines after <paramref name="seq"/> (leaves <see cref="Mark"/> alone).</summary>
+        public static string FindSince(int seq, string text, string kind)
+        {
+            int m = Mark;
+            try { Mark = seq; return Find(text, kind); } finally { Mark = m; }
+        }
+
+        public static string RecentSince(int seq, int n)
+        {
+            int m = Mark;
+            try { Mark = seq; return Recent(n); } finally { Mark = m; }
+        }
+
         public static string Recent(int n)
         {
             return string.Join(" | ", _lines.Where(l => l.Seq > Mark).Reverse().Take(n).Reverse().Select(l => l.Kind + ": " + l.Text).ToArray());

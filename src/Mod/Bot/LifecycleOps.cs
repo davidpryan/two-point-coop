@@ -253,6 +253,35 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass("level reloaded from the quicksave, balance " + bal);
         }
 
+        static string _qsHash;
+        static int _qsSeq;
+
+        /// <summary>S48-3 quicksave-refused (client): presses the pause menu's Quicksave (PauseMenu wires the button to
+        /// App.QuickSaveDeferred, the same handler the options menu uses) while in the host's hospital. Passes once the refusal toast
+        /// (LoadGuard.NoClientSaves, shown by GameBridge.NoteSaveRefused from the Bridge_QuickSaveDeferred prefix) has appeared and, 2 s
+        /// after the press, no file under SaveSystem.SaveLocation was added, removed or rewritten.</summary>
+        public static StepResult QuickSaveRefused(StepCtx c)
+        {
+            if (Settings.Role != Role.Client) return StepResult.Skip("client step (role " + Settings.Role + ")");
+            if (!Ops.InLevel()) return StepResult.Fail("not in a level");
+            if (c.First)
+            {
+                _qsHash = SavesHash();
+                _qsSeq = MessageLog.Seq;
+                try { Game.App.QuickSaveDeferred(); }   // [IL] the pause menu button's listener (PauseMenu.cs:48)
+                catch (Exception ex) { return StepResult.Fail("QuickSaveDeferred threw " + ex.GetType().Name + ": " + ex.Message); }
+            }
+            string toast = MessageLog.FindSince(_qsSeq, "saving off someone else's game", "toast");
+            if (toast == null)
+            {
+                c.Note = "no refusal toast yet; shown since the press: " + MessageLog.RecentSince(_qsSeq, 4);
+                return c.Elapsed > 10f ? StepResult.Fail("no refusal toast 10 s after the quicksave press (was the save let through?)") : StepResult.Pending;
+            }
+            if (c.Elapsed < 2f) { c.Note = "toast seen; checking the save files 2 s after the press"; return StepResult.Pending; }
+            return SavesHash() == _qsHash ? StepResult.Pass(toast + "; save files unchanged")
+                                          : StepResult.Fail("the refusal toast was shown but a save file changed: " + toast);
+        }
+
         static string SavesHash()
         {
             var sb = new StringBuilder();

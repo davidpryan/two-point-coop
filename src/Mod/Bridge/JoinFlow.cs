@@ -219,7 +219,17 @@ namespace TwoPointCoop.Mod.Bridge
         internal void PrewarmSandbox()
         {
             var app = Game.App;
-            if (_prewarmAt >= 0f || _join != null || app == null || Role != CoopRole.Solo || !AtMainMenu(app)) return;
+            if (_prewarmAt >= 0f) return;
+            if (_join != null || Role != CoopRole.Solo)
+            {
+                // S48-1: the host's join info came first (normal on the PC: the host listens before this copy's menu is up), so the
+                // join's Decide presses Sandbox itself as soon as the menu is ready; nothing to prewarm. Say so once per process.
+                _prewarmAt = Time.realtimeSinceStartup;
+                Log.Write("BRIDGE join: test run: sandbox prewarm not used (the host's join info came before the early press could run, "
+                    + Time.realtimeSinceStartup.ToString("0.0") + " s after start); the join starts the mode itself");
+                return;
+            }
+            if (app == null || !AtMainMenu(app)) return;
             _prewarmAt = Time.realtimeSinceStartup;
             OwnLoadDepth++;   // ClientLoadGuard: the join flow's own press
             try { Refl.Call(app.OpeningScreen, "OnSandboxPressed"); _prewarmMeta = true; }

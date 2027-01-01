@@ -102,16 +102,22 @@ namespace TwoPointCoop.Core.Coop
     {
         bool _held, _saved;
 
+        /// <summary>S48-2: set by the <see cref="Want"/> call that starts or ends a hold (one log line each, even when nothing had to
+        /// change, e.g. the test bot had already turned it on), null on every other call.</summary>
+        public string Note { get; private set; }
+
         /// <summary>The value to set now, or null to leave it. <paramref name="inSession"/>: a session (or join) is running.</summary>
         public bool? Want(bool inSession, bool current)
         {
+            Note = null;
             if (inSession)
             {
-                if (!_held) { _held = true; _saved = current; }
+                if (!_held) { _held = true; _saved = current; Note = "run in background: on (was " + (current ? "on" : "off") + ")"; }
                 return current ? (bool?)null : true;
             }
             if (!_held) return null;
             _held = false;
+            Note = "run in background: " + (_saved ? "on" : "off") + " again (the setting before the session)";
             return _saved == current ? (bool?)null : _saved;
         }
     }

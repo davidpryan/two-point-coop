@@ -90,6 +90,9 @@ expect-same-digest keys=balance,rooms,items,hospital-items,staff
 [client] expect rooms >= 1   # exact counts come from expect-same-digest (coop-suite has other rooms)
 digest
 
+# ---- the client presses Quicksave (S47-2/S48-3): refused with a toast, no save file written
+[client] quicksave-refused critical=0
+
 # No automatic resync may have healed a desync before the digest checks above (Sweep 21 S21-T5).
 expect-no-resync critical=0
 section end
