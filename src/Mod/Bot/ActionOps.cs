@@ -573,6 +573,73 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pass(Sent(p.Name + " " + cur + " -> " + val));
         }
 
+        // ---------------------------------------------------------------- policy-ui <Name> [value]
+        // S43-2: the policy menu the way a player uses it. Opens the overview (HospitalHUDManager.ShowOverviewMenu, what the HUD's overview
+        // button does), presses its Policy tab (OverviewMenu.PressTabButton -> the tab button's onPrimaryDown), then sets the menu's own
+        // Slider.value / Toggle.isOn: Unity's drag / click paths end in the same setters, which fire onValueChanged, i.e. the
+        // PolicyTabOverviewPanel delegate that writes HospitalPolicy (and so reaches the mod's PolicyGate setter hooks). Closes the menu
+        // with its close button's handler (OverviewMenu.OnCloseButton).
+        static readonly Dictionary<string, string> PolicyWidgets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "DiagnosisCertainty", "_sliderDiagnosisThreshold" }, { "QueueWarningLength", "_sliderQueueWarningLength" },
+            { "AutoSendForTreatment", "_toggleAutoSendTreatment" }, { "StaffLeaveRooms", "_toggleStaffLeaveRooms" },
+            { "StaffTrainingRequests", "_toggleStaffTrainingRequests" }, { "StaffPromotion", "_toggleStaffPromotions" },
+        };
+
+        public static StepResult PolicyUi(StepLine s)
+        {
+            Level l = Lv; if (l == null) return StepResult.Fail("not in a level");
+            string widget;
+            if (!PolicyWidgets.TryGetValue(s.Arg(0), out widget)) return StepResult.Fail("unknown policy '" + s.Arg(0) + "' (" + string.Join(", ", PolicyWidgets.Keys.ToArray()) + ")");
+            PropertyInfo p = typeof(HospitalPolicy).GetProperty(s.Arg(0), BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            object cur = p.GetValue(l.HospitalPolicy, null);
+            var hud = l.HospitalHUDManager; if (hud == null) return StepResult.Fail("no HospitalHUDManager");
+            var overview = l.HUD.FindMenu<TH20.UI.OverviewMenu>();
+            bool opened = false;
+            if (overview == null || overview.IsClosed() || overview.IsClosing())
+            {
+                hud.ShowOverviewMenu(false, false);
+                overview = l.HUD.FindMenu<TH20.UI.OverviewMenu>(); opened = true;
+                if (overview == null) return StepResult.Fail("the overview menu did not open");
+            }
+            string result;
+            try
+            {
+                overview.PressTabButton(TH20.UI.OverviewMenu.Mode.Policy);
+                var panels = overview.GetComponentsInChildren<TH20.UI.PolicyTabOverviewPanel>(true);
+                if (panels == null || panels.Length == 0) return StepResult.Fail("no PolicyTabOverviewPanel under the overview menu");
+                object w = Refl.Get(panels[0], widget);
+                string t = s.Arg(1);
+                var toggle = w as UnityEngine.UI.Toggle;
+                var slider = w as UnityEngine.UI.Slider;
+                if (toggle != null)
+                {
+                    bool want = t.Length > 0 ? (t != "0" && t.ToLowerInvariant() != "false") : !toggle.isOn;
+                    if (want == toggle.isOn) return StepResult.Skip(p.Name + " is already " + cur + " (toggle " + toggle.isOn + ")");
+                    if (!toggle.IsInteractable()) return StepResult.Fail(p.Name + ": the toggle is not interactable");
+                    toggle.isOn = want;   // Toggle.OnPointerClick -> InternalToggle -> isOn = !isOn
+                }
+                else if (slider != null)
+                {
+                    float want = (float)Num(t, slider.value + 1);
+                    if (slider.wholeNumbers) want = Mathf.Round(want);
+                    want = Mathf.Clamp(want, slider.minValue, slider.maxValue);
+                    if (Math.Abs(want - slider.value) < 0.0001f) return StepResult.Skip(p.Name + " is already " + cur + " (slider " + slider.value + ")");
+                    if (!slider.IsInteractable()) return StepResult.Fail(p.Name + ": the slider is not interactable");
+                    slider.value = want;   // a drag ends in Slider.Set(value) too
+                }
+                else return StepResult.Fail(widget + " is " + (w == null ? "null" : w.GetType().Name) + ", not a Toggle or Slider");
+                object now = p.GetValue(l.HospitalPolicy, null);
+                if (now.Equals(cur)) return StepResult.Fail(p.Name + " stayed " + cur + " after the menu change (the panel's handler did not write it)");
+                result = "policy menu: " + p.Name + " " + cur + " -> " + now;
+            }
+            finally
+            {
+                if (opened) try { Refl.Call(overview, "OnCloseButton"); } catch (Exception ex) { TestBot.Out("policy-ui: close failed: " + ex.Message); }
+            }
+            return StepResult.Pass(Sent(result + (opened ? " (menu opened and closed)" : "")));
+        }
+
         // ---------------------------------------------------------------- cosmetic <RoomType> floor|wall
         public static StepResult Cosmetic(StepLine s)
         {

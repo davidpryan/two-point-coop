@@ -169,6 +169,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "marketing": return Requested(c, () => ActionOps.Marketing(s), null, 0, false);
                 case "loan": return Requested(c, () => ActionOps.Loan(s), null, 0, false);
                 case "policy": return Requested(c, () => ActionOps.Policy(s), null, 0, false);
+                case "policy-ui": return Requested(c, () => ActionOps.PolicyUi(s), null, 0, false);   // S43-2: through the policy menu
                 case "cosmetic": return Requested(c, () => ActionOps.Cosmetic(s), null, 0, false);
                 case "accept-objective": return Requested(c, () => ActionOps.AcceptObjective(s), null, 0, false);
                 case "open-hospital": return NeedLevel(s, Ops.OpenHospital);
