@@ -20,12 +20,17 @@ namespace TwoPointCoop.Mod.Bridge
     //   slow.roomopen    the NetIds of built rooms that are closed (S36-S1). Open/close is an action (OpenCloseRoom), but rooms also
     //                    close or open on a copy's own sim (an electricity blackout, a training course reopening its room) and a blueprint
     //                    edit closes the room on the editor's copy only: that room reports its state from before the edit (EditOpenState).
+    //   slow.applicants  the hire menu's applicant pools: staff type and the host's applicant key (S37-S1). Clients never add or remove
+    //                    applicants themselves (Bridge_AddApplicant/RemoveApplicant): the host's "applicant"/"applicant.remove" decisions
+    //                    and hire/reject replays do. A lost removal (S13-2, a client's rejected applicant that stayed) was only seen when
+    //                    a later hire named it; now a pool that stays different resyncs. Slow because a hire held on the host's cursor
+    //                    can keep the pools apart for a moment.
     // [IL] only.
 
     public sealed partial class GameBridge
     {
-        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher(), _sdCampHash = new LineHasher(), _sdOpenHash = new LineHasher();
-        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>(), _sdCamp = new List<string>(), _sdClosed = new List<string>();
+        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher(), _sdCampHash = new LineHasher(), _sdOpenHash = new LineHasher(), _sdAppHash = new LineHasher();
+        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>(), _sdCamp = new List<string>(), _sdClosed = new List<string>(), _sdApp = new List<string>();
 
         void SlowDigest(IDictionary<string, string> d)
         {
@@ -82,6 +87,20 @@ namespace TwoPointCoop.Mod.Bridge
                 }
                 _sdClosed.Sort(StringComparer.Ordinal);
                 d[SlowKeys.Prefix + "roomopen"] = _sdOpenHash.Hash(_sdClosed);
+            }
+            var jam = lv.JobApplicantManager;
+            if (jam != null)
+            {
+                _sdApp.Clear();
+                foreach (StaffDefinition.Type t in StaffDefinition.AllTypes)
+                {
+                    JobApplicantPool pool;
+                    try { pool = jam.GetJobApplicantPool(t); } catch (KeyNotFoundException) { continue; }   // a type with no pool
+                    if (pool == null || pool.Applicants == null) continue;
+                    string tn = t.ToString();
+                    foreach (JobApplicant a in pool.Applicants) if (a != null) _sdApp.Add(DigestLines.Applicant(tn, ApplicantKey(a)));
+                }
+                d[SlowKeys.Prefix + "applicants"] = _sdAppHash.Hash(_sdApp);
             }
         }
 

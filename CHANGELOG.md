@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: the hire menu's applicant lists are now compared between copies (`slow.applicants`): an applicant that stays on one player's list but not the host's is resynced after 30 s instead of lasting until a hire of it is refused. A mismatch logs both copies' lists ("diff detail ... applicants").
+
 ## Hospital 0.14.73
 
 - Hospital: cancelling a room's blueprint edit no longer reopens a room the players had closed on the editor's copy only (the game reopens it on cancel; the other copies kept it closed). Rooms' open/closed state (`slow.roomopen`) and "who can use" settings (`world.roomsettings`) are now compared between copies, so a difference is resynced instead of lasting unseen.

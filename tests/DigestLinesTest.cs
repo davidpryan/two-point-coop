@@ -69,6 +69,14 @@ static class DigestLinesTest
         Check(DigestLines.Groups(new List<bool[]> { new[] { true, false }, new[] { true } }) == "10|1" && DigestLines.Groups(new List<bool[]>()) == "" && DigestLines.Groups(null) == "", "who-can-use groups");
         Check(DigestLines.Groups(new List<bool[]> { new[] { true }, new[] { false, true } }) != DigestLines.Groups(new List<bool[]> { new[] { true, false }, new[] { true } }), "who-can-use group boundaries count");
         Check(DigestLines.ReportedOpen(false, true, true) && !DigestLines.ReportedOpen(true, true, false) && DigestLines.ReportedOpen(true, false, false) && !DigestLines.ReportedOpen(false, false, true), "a room in local blueprint edit reports its open state from before the edit");
+        // Sweep 37 (S37-S1): slow.applicants lines hash order-free; a keyless applicant or another type never matches
+        var poolA = new List<string> { DigestLines.Applicant("Doctor", "h1.3"), DigestLines.Applicant("Doctor", "h1.5"), DigestLines.Applicant("Nurse", "h1.4") };
+        var poolB = new List<string> { DigestLines.Applicant("Nurse", "h1.4"), DigestLines.Applicant("Doctor", "h1.5"), DigestLines.Applicant("Doctor", "h1.3") };
+        Check(DigestLines.Hash(poolA) == DigestLines.Hash(poolB), "applicant pools in another order hash the same");
+        var poolC = new List<string> { DigestLines.Applicant("Doctor", "h1.3"), DigestLines.Applicant("Doctor", "h1.5") };
+        Check(DigestLines.Hash(poolA) != DigestLines.Hash(poolC), "an applicant one copy kept (lost removal) changes the hash");
+        Check(DigestLines.Applicant("Doctor", null) == "Doctor:?" && DigestLines.Applicant("Doctor", "") == "Doctor:?", "an applicant without a key is '?'");
+        Check(DigestLines.Applicant("Doctor", "h1.3") != DigestLines.Applicant("Nurse", "h1.3"), "the staff type is part of the line");
         Check(DigestLines.CloseAfterEditCancel(false, true) && !DigestLines.CloseAfterEditCancel(true, true) && !DigestLines.CloseAfterEditCancel(false, false), "a cancelled edit closes again only a room that was closed before it");
 
         // loose binding

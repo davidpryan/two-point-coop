@@ -792,3 +792,12 @@ Checks: build, reflect-check 0 FAIL, patch-check 0 failed (272 on 236), ALL SUIT
 | Id | Finding | Fix |
 |----|---------|-----|
 | S36-P1 | edit-room-delete any failed: "no sellable 'any' item" in the GP office (door, desk, 2 filing cabinets, window). place-item Bench put a Filing Cabinet there (Bench is not for GPOffice), and filing cabinets are a required group of the GP office, so "any" skipped them; steps 323-324 failed after it. | "any" falls back to a required group's item while another item of the group stays in the blueprint (JoinEdgeOps.RequiredGroupCount). Not run in the game yet. |
+
+## Sweep 37 systems (2027-01-01, [IL], not run in the game)
+
+| # | Finding | Fix |
+|---|---|---|
+| S37-S1 | The applicant pools (JobApplicantPool.Applicants) were in no real digest key, only the bot's `applicants` key: a lost or extra `applicant`/`applicant.remove` on a client (the S13-2 class) drifted until a hire or reject of that applicant was refused "unknown applicant". Adds and removes are host-only (Bridge_AddApplicant/RemoveApplicant block clients outside Apply; timeout removal in JobApplicantPool.Update :154 goes through RemoveApplicant), keys survive joins (NetBind applicant binding). | New slow key `slow.applicants` (SlowDigest.cs): "Type:key" per applicant, order-free (`DigestLines.Applicant`, "?" without a key). Slow (30 s) because a hire held on the host's cursor can keep the pools apart briefly. Mismatch logs "diff detail ... applicants" (ApplicantDigest). Tests in `DigestLinesTest`. |
+| S37-S2 | Checked, fine: room staff restrictions (no player restriction exists besides StaffJobs/job exclusions and AssignStaffJob drops; `Room.AssignedStaff` is runtime work state); janitor job priorities (StaffJobs, `people.staffjobs`); repair/upgrade (SelectMenuRoomItem Repair/Upgrade are the only callers of the four BuildEvents, ItemMaintenance, `icond` levels); VIP outcomes (S31 host score) and yearly awards (`awards` decision, AwardsHold); loans (TakeOutLoan/RepayLoan are the only entry points, gated, final monthly repayment allowed through, `world.loans`, saved); finance prices (SetPrice); ward/pharmacy beds and counters (sim picks, no player assignment); item replace (no such command in 1.30.0; pick-up is MoveItem); hire pool refresh (host decisions, no paid refresh in 1.30.0). | none |
+
+Checks: build, reflect-check 0 FAIL, patch-check 0 failed (272 on 236, no patch change), scenario-lint clean, ALL SUITES PASSED (56). Next PC run: any scenario with hires (watch `slow.applicants` mismatches and "diff detail ... applicants").

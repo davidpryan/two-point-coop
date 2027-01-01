@@ -68,6 +68,10 @@ namespace TwoPointCoop.Core
         /// the editor's copy only) the room must be closed again when it was closed before the edit and is open now.</summary>
         public static bool CloseAfterEditCancel(bool openBeforeEdit, bool isOpenNow) { return !openBeforeEdit && isOpenNow; }
 
+        /// <summary>Sweep 37 (S37-S1): one job applicant in slow.applicants, "Type:key" ("?" for an applicant without the host's key, which
+        /// no other copy can match). Hashed order-free (<see cref="Hash"/>), so pool order never matters.</summary>
+        public static string Applicant(string type, string key) { return (type ?? "") + ":" + (string.IsNullOrEmpty(key) ? "?" : key); }
+
         /// <summary>Flags as a string of 0/1 (plots bought, loans active), in list order.</summary>
         public static string Flags(IList<bool> flags)
         {

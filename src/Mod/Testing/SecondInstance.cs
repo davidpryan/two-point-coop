@@ -7,6 +7,7 @@
 //                               SteamAPI.RestartAppIfNecessary(535930); each failure calls Application.Quit().
 //   DeleteSteamAppIDOrQuit()    private static bool: deletes steam_appid.txt from the working folder, quits if it cannot.
 //   SteamAPI.RestartAppIfNecessary(uint)  (Steamworks.NET wrapper): relaunches through Steam and quits.
+// During an autotest it also skips the intro (TH20.SplashScreen: SEGA video, two splashes) as a key press would (test speed).
 // It does NOT skip SteamAPI.Init(): the copy still needs a running, signed-in Steam client that owns the game.
 // If Init fails the game logs "Failed to initialise Steam API" and calls Application.Quit(). With the opt-in line
 // "allow-no-steam=1" in coop-test.flag, that one Quit is ignored (Steam-less run: OSManager.IsInitialised() is false,
@@ -55,6 +56,9 @@ namespace TwoPointCoop.Mod.Testing
             n += Patch(harmony, log, "TH20.SteamEOSOSManager", "DeleteSteamAppIDOrQuit", nameof(SkipReturnFalse));
             n += Patch(harmony, log, "Steamworks.SteamAPI", "RestartAppIfNecessary", nameof(SkipReturnFalse));
             n += Patch(harmony, log, "TH20.SteamEOSOSManager", "InitialiseAPI", null, nameof(AfterInit));
+            // Test speed: an autotest skips the SEGA video and the two splash screens the way a key press does (SplashScreen.Update
+            // sets _skipPressed from Esc/Space/Enter/mouse every frame; the postfix sets it after that, only while an autotest runs).
+            n += Patch(harmony, log, "TH20.SplashScreen", "Update", null, nameof(SkipSplashInAutotest));
             if (_allowNoSteam)
             {
                 // Application.Quit() has two overloads; patch both.
@@ -86,6 +90,21 @@ namespace TwoPointCoop.Mod.Testing
         {
             __result = false;
             return false;
+        }
+
+        static FieldInfo _splashSkip;
+        static bool _splashSkipLogged;
+        static void SkipSplashInAutotest(object __instance)
+        {
+            try
+            {
+                if (__instance == null || !TwoPointCoop.Mod.Bot.TestBot.Running) return;
+                if (_splashSkip == null) _splashSkip = AccessTools.Field(typeof(TH20.SplashScreen), "_skipPressed");
+                if (_splashSkip == null) return;
+                _splashSkip.SetValue(__instance, true);
+                if (!_splashSkipLogged) { _splashSkipLogged = true; Debug.Log("[SecondInstance] autotest: skipping the intro video and splash screens"); }
+            }
+            catch (Exception) { }
         }
 
         static void AfterInit(object __instance)
