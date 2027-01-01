@@ -70,12 +70,16 @@ namespace TpmCoop
         /// on the client before a request is sent, against the permissions the host last sent (PlayerInfo.Perms) and the same rule
         /// (SessionOptions.CategoryOf), so the game's code is skipped and the player is told at once instead of after a round trip.
         /// Not for Local ops: their change is already on screen when they are sent, and the host's refusal brings the restore.</summary>
-        internal static string LocalDeny(PlayerAction a)
+        internal static string LocalDeny(PlayerAction a) { return LocalDeny(a, false); }
+
+        /// <summary>Batch 41c: <paramref name="local"/> also checks Local ops, for the prefixes that stop such a change before the game
+        /// makes it (<see cref="Denied"/>).</summary>
+        internal static string LocalDeny(PlayerAction a, bool local)
         {
             try
             {
                 var s = Runner.Session;
-                if (a == null || s == null || s.Role != Role.Client || s.LocalIndex <= 0 || IsLocalFirst(a)) return null;
+                if (a == null || s == null || s.Role != Role.Client || s.LocalIndex <= 0 || (!local && IsLocalFirst(a))) return null;
                 var o = s.Options;
                 string deny = Permissions.Deny(a, s.PermissionsOf(s.LocalIndex), o == null ? null : o.CategoryOf, o == null ? null : o.DescribeCategory);
                 if (deny != null) { int n = ++_denied; if (n <= 30 || n % 100 == 0) CoopPlugin.Say("[coop] request " + a.Kind + (a.Kind == ActionKind.GameSpecific ? " " + a.Get("op") : "") + " not sent: " + deny + " (" + n + " so far)"); }
@@ -84,6 +88,23 @@ namespace TpmCoop
             catch (Exception) { return null; }   // the host still checks
         }
         static int _denied;
+
+        /// <summary>Batch 41c: prefix of a Local op's UI hook (the game changes this copy first, then the postfix sends it). True when
+        /// this client lacks the op's permission: the refusal toast shows and the prefix skips the game's code, so nothing changes
+        /// here and no restore is needed. Pass the result to the postfix as __state so it sends nothing.</summary>
+        internal static bool Denied(string op)
+        {
+            try
+            {
+                if (!Sys.Active || !Runner.IsClient) return false;
+                var a = BuildNet.Op(op);
+                string deny = LocalDeny(a, true);
+                if (deny == null) return false;
+                OnRefused(a, deny);
+                return true;
+            }
+            catch (Exception) { return false; }   // the host still checks
+        }
 
         internal static bool IsLocalFirst(PlayerAction a)
         {

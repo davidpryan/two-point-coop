@@ -482,29 +482,61 @@ namespace TpmCoop
     // ==================================================================== patches
 
     [HarmonyPatch(typeof(InspectorMenuItem), nameof(InspectorMenuItem.OnToggleMaintenancePriority))]
-    static class Hs_MaintItem { static void Postfix(InspectorMenuItem __instance) { HandlerSync.SendMaint(__instance); } }
+    static class Hs_MaintItem
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.maint"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuItem __instance, bool __state) { if (!__state) HandlerSync.SendMaint(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuExhibit), nameof(InspectorMenuExhibit.OnToggleMaintenancePriority))]
-    static class Hs_MaintExhibit { static void Postfix(InspectorMenuExhibit __instance) { HandlerSync.SendMaint(__instance); } }
+    static class Hs_MaintExhibit
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.maint"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuExhibit __instance, bool __state) { if (!__state) HandlerSync.SendMaint(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuExhibitRide), nameof(InspectorMenuExhibitRide.OnToggleMaintenancePriority))]
-    static class Hs_MaintRide { static void Postfix(InspectorMenuExhibitRide __instance) { HandlerSync.SendMaint(__instance); } }
+    static class Hs_MaintRide
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.maint"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuExhibitRide __instance, bool __state) { if (!__state) HandlerSync.SendMaint(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuWildlife), nameof(InspectorMenuWildlife.OnToggleMaintenancePriority))]
-    static class Hs_MaintWild { static void Postfix(InspectorMenuWildlife __instance) { HandlerSync.SendMaint(__instance); } }
+    static class Hs_MaintWild
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.maint"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuWildlife __instance, bool __state) { if (!__state) HandlerSync.SendMaint(__instance); }
+    }
 
     /// <summary>Folded with InspectorMenuGhost.OnToggleMaintenancePriority (same code): both read InspectedEntity.</summary>
     [HarmonyPatch(typeof(InspectorMenuAngryBird), nameof(InspectorMenuAngryBird.OnToggleMaintenancePriority))]
-    static class Hs_MaintBird { static void Postfix(InspectorMenu __instance) { HandlerSync.SendMaint(__instance); } }
+    static class Hs_MaintBird
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.maint"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenu __instance, bool __state) { if (!__state) HandlerSync.SendMaint(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuItem), nameof(InspectorMenuItem.OnToggleDonationCollect))]
-    static class Hs_CollectItem { static void Postfix(InspectorMenuItem __instance) { HandlerSync.SendCollect(__instance); } }
+    static class Hs_CollectItem
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.collect"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuItem __instance, bool __state) { if (!__state) HandlerSync.SendCollect(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuExhibit), nameof(InspectorMenuExhibit.OnToggleDonationCollect))]
-    static class Hs_CollectExhibit { static void Postfix(InspectorMenuExhibit __instance) { HandlerSync.SendCollect(__instance); } }
+    static class Hs_CollectExhibit
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.collect"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuExhibit __instance, bool __state) { if (!__state) HandlerSync.SendCollect(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuExhibitRide), nameof(InspectorMenuExhibitRide.OnToggleDonationCollect))]
-    static class Hs_CollectRide { static void Postfix(InspectorMenuExhibitRide __instance) { HandlerSync.SendCollect(__instance); } }
+    static class Hs_CollectRide
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.collect"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuExhibitRide __instance, bool __state) { if (!__state) HandlerSync.SendCollect(__instance); }
+    }
 
     [HarmonyPatch(typeof(WidgetStaffInRoom), nameof(WidgetStaffInRoom.AssignStaffToJob))]
     static class Hs_AssignRoom
@@ -563,10 +595,18 @@ namespace TpmCoop
     }
 
     [HarmonyPatch(typeof(LectureTopicMenu), nameof(LectureTopicMenu.OnSelectClicked))]
-    static class Hs_Lecture { static void Postfix(LectureTopicMenu __instance) { HandlerSync.SendLecture(__instance); } }
+    static class Hs_Lecture
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("lecture.topic"); return !__state; }   // batch 41c
+        static void Postfix(LectureTopicMenu __instance, bool __state) { if (!__state) HandlerSync.SendLecture(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuTour), nameof(InspectorMenuTour.OnTogglePause))]
-    static class Hs_TourPause { static void Postfix(InspectorMenuTour __instance) { HandlerSync.SendTourPause(__instance); } }
+    static class Hs_TourPause
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("tour.pause"); return !__state; }   // batch 41c
+        static void Postfix(InspectorMenuTour __instance, bool __state) { if (!__state) HandlerSync.SendTourPause(__instance); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuAnimal), nameof(InspectorMenuAnimal.OnVetRoom))]
     static class Hs_Vet
@@ -586,8 +626,16 @@ namespace TpmCoop
     }
 
     [HarmonyPatch(typeof(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0), nameof(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0._UpdateEmotionsAvailable_b__0))]
-    static class Hs_StageEmotion { static void Postfix(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0 __instance) { HandlerSync.SendStageEmotion(__instance); } }
+    static class Hs_StageEmotion
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("stage.emotion"); return !__state; }   // batch 41c
+        static void Postfix(WidgetPerformanceStageEmotionPermissions.__c__DisplayClass15_0 __instance, bool __state) { if (!__state) HandlerSync.SendStageEmotion(__instance); }
+    }
 
     [HarmonyPatch(typeof(WidgetPerformanceStageSelection), nameof(WidgetPerformanceStageSelection.ChangePerformance))]
-    static class Hs_StagePerf { static void Postfix(WidgetPerformanceStageSelection __instance) { HandlerSync.SendStagePerf(__instance); } }
+    static class Hs_StagePerf
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("stage.perf"); return !__state; }   // batch 41c
+        static void Postfix(WidgetPerformanceStageSelection __instance, bool __state) { if (!__state) HandlerSync.SendStagePerf(__instance); }
+    }
 }
