@@ -173,17 +173,21 @@ barrier seeded timeout=300
 [client] patient-order diag choice=2 wait=30 timeout=60 critical=0
 # a second GP's office: the client moves a queued patient to its queue (PatientOrder requeue, a drag onto another room's queue)
 [host] build-room GPOffice auto 5 5 critical=0
-# each copy waits (up to the old fixed 20 s) until one of its own patients queues for a GP's office while the other exists;
-# a quiet hospital skips here and the requeue step below skips too
-wait-until requeueable >= 1 timeout=30 skip-after=20 critical=0
+# a queue on demand: no patient queued by itself in 20 s in any PC run (run 297), so each copy sends three idle patients to the
+# first GP's office queue (queue-at: the game's GotoRoom plus AddToQueue; queues are local sim, so every copy does it) at speed 1
+# so the doctor does not empty it first; each copy then waits until the second office has arrived (requeueable counts a patient
+# queuing for a GP's office while another exists)
+[host] speed 1
+barrier gp2-built timeout=300
+queue-at GPOffice n=3 wait=10 critical=0
+wait-until requeueable >= 1 timeout=20 skip-after=10 critical=0
 barrier gp2 timeout=300
 [client] patient-order requeue wait=15 timeout=45 expect=either critical=0
 [host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
 # (7) a promotion: the host makes the doctor ready (as enough experience does; the client hears it as a host decision), the
-# client promotes them
-[host] speed 1
+# client promotes them (speed 1 since the requeue)
 [host] ready-promotion Doctor critical=0
 barrier ready-promo timeout=300
 [client] promote Doctor wait=20 critical=0

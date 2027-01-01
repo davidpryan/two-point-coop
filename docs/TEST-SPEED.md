@@ -47,7 +47,7 @@ Total: **~3-3.5 min per batch** (~9%). No step, assertion or scenario line was r
   otherwise match an unchanged state; too little to gain for the risk.
 - Marathon / soak at speed 3: game-time bound; 8x+ is untried on the PC (CONTEXT "Game speed"). A speed-4 trial run of
   coop-soak would tell whether marathon could halve (~3.5 min).
-- `wait-seconds 20` in coop-events (gp2): done in Round 3 (`wait-until requeueable`).
+- `wait-seconds 20` in coop-events (gp2): done in Round 3 (`wait-until requeueable`); Round 4 makes the queue (`queue-at`).
 - gaps `wait-seconds 10/15` after kill-patient / break-item: they wait for game-time effects (death, explosion) that a digest poll would miss.
 - Per-boot level load (~10 s after LoadAsync) and client join (~31 s): only fewer boots help; coop-suite already merges seven scenarios on one boot.
 
@@ -108,3 +108,13 @@ in Player-B.log, and `Hosting on port` → `Joined the host's game` (was 4.8-6.5
   game-time effects (death, fire, explosion) a digest poll would miss or pass too early.
 - coop-systems `[B] wait-seconds 10` after `keep-solo`: it proves the solo game keeps running (`expect paused = 0` after a
   while); an instant poll would not.
+
+## Round 4 (Jan 1): a queue on demand for the requeue
+
+- coop-events gp2: `wait-until requeueable` skipped after 20 s on both copies in every PC run (run 297: no patient queued at any
+  room), so `patient-order requeue` never ran and the wait was the slowest step. Now, after the second GP's office: `[host] speed 1`
+  (moved up from section 7), `barrier gp2-built`, then on every copy `queue-at GPOffice n=3` (new step, `OrderOps.QueueAt`: three
+  idle patients by NetId sent to the first GP's office with `Patient.GotoRoom` and put in its queue at once), then
+  `wait-until requeueable >= 1 timeout=20 skip-after=10`, which should hold as soon as the client has the second office. Expected
+  to save ~20 s and to exercise the client's requeue through the host. Not yet run on the PC.
+
