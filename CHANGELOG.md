@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.80
 
 - Test bot: the DiagnosisCertainty policy step now sends 60 (the game stores it as a percentage; 0.6 was clamped to the minimum), and coop-features checks the host sees 60.
 
