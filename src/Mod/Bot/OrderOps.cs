@@ -16,14 +16,18 @@ namespace TwoPointCoop.Mod.Bot
             string order = s.Arg(0, "treat").ToLowerInvariant();
             if (order == "diag" || order == "treatdec") return Letter(s, l, order == "diag", (int)s.OptNum("choice", 2));
             if (order != "treat" && order != "queue" && order != "requeue") return StepResult.Fail("patient-order: treat, queue, requeue, diag or treatdec");
-            int all = 0, leaving = 0, unqueued = 0, front = 0, noId = 0;
+            int all = 0, leaving = 0, unqueued = 0, front = 0, noId = 0, rqLone = 0, rqRecep = 0, rqInRoom = 0, rqGoing = 0;
             foreach (Patient p in l.CharacterManager.Patients)
             {
                 if (p == null) continue;
                 all++;
                 if (p.IsLeavingHospital() || p.CurrentMode == Patient.Mode.Dead) { leaving++; continue; }
                 if (order == "queue" && !QueuedBehind(p)) { if (p.QueuingAtRoom != null || AtReception(p)) front++; else unqueued++; continue; }
-                if (order == "requeue" && !HasSiblingQueue(p, l)) continue;
+                if (order == "requeue" && !HasSiblingQueue(p, l))
+                {
+                    if (InRoomQueue(p)) rqLone++; else if (AtReception(p)) rqRecep++; else if (p.RoomUsing != null) rqInRoom++; else if (p.GoingToRoom != null) rqGoing++; else unqueued++;
+                    continue;
+                }
                 if (GameBridge.RequestPatientOrder(p, order)) return StepResult.Pass(order + " order for " + p.Name);
                 if (GameBridge.ClientLive) { noId++; continue; }   // no NetId yet: try the next one
                 if (order == "requeue") return StepResult.Skip("requeue needs a session (solo has no request to send)");
@@ -33,6 +37,11 @@ namespace TwoPointCoop.Mod.Bot
                 return StepResult.Pass(order + " for " + p.Name + " (solo, native)");
             }
             // what the patients were doing, so a run that found none tells a quiet hospital (test setup) from a queue this copy lacks
+            // requeue (PC run 297: "0 first in a queue, 0 in no queue" with 12 patients, counters the queue order fills): where they were
+            if (order == "requeue")
+                return Steps.Waiting(s, "patient-order requeue: no patient queuing for a room that has a second room of its type (" + all + " patients: " + leaving + " leaving, "
+                    + rqLone + " queuing where no second room exists, " + rqRecep + " at a reception, " + rqInRoom + " in a room, " + rqGoing + " walking to a room, "
+                    + unqueued + " elsewhere" + (noId > 0 ? ", " + noId + " without a NetId" : "") + ")");
             return Steps.Waiting(s, "patient-order " + order + ": no suitable patient (" + all + " patients: " + leaving + " leaving, " + front
                 + " first in a queue, " + unqueued + " in no queue" + (noId > 0 ? ", " + noId + " without a NetId" : "") + ")");
         }
