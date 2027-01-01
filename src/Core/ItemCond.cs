@@ -79,6 +79,19 @@ namespace TwoPointCoop.Core
         {
             return !IsClutter(maintenanceDescription, spawnLimited) && cost > 0 && !simSpawned;
         }
+
+        /// <summary>A move that puts an item back exactly where it stands: the same world spot (within 5 cm, by world offset, since the
+        /// request may name another floor plan than the one the item is on) on the same map, facing the same way (angles compared
+        /// modulo 360: rotation is stored "% 360", so -90 and 270 are the same facing). The host accepts it without validating the
+        /// spot again (PC run 347, coop-contest: a client's cursor put a bench back where it stood but on the neighbouring pharmacy's
+        /// floor plan; the host refused with "Invalid start location(s)").</summary>
+        public static bool SamePlace(bool sameMap, float dx, float dy, float dz, float fromRot, float toRot)
+        {
+            if (!sameMap) return false;
+            if (dx * dx + dy * dy + dz * dz >= 0.0025f) return false;
+            float d = (toRot - fromRot) % 360f; if (d < 0) d += 360f; if (d > 180f) d = 360f - d;
+            return d < 0.5f;
+        }
     }
 
     /// <summary>Item definitions seen coming out of RoomItemAlgorithms.SpawnItem (the sim's own items), by definition key. Each copy

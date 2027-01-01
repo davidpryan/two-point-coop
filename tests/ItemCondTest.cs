@@ -34,6 +34,8 @@ static class ItemCondTest
         Check(!ItemRules.CountsInDigest("None", true, 100, false), "spawn-limited items do not count");
         Check(!ItemRules.CountsInDigest("None", false, 0, false), "unpriced items (animation props, debris, splats, wreckage) do not count");
         Check(!ItemRules.CountsInDigest("None", false, 250, true), "a priced definition SpawnItem produced does not count");
+        Check(ItemRules.SamePlace(true, 0f, 0f, 0.01f, 0f, 0f) && ItemRules.SamePlace(true, 0f, 0f, 0f, -90f, 270f) && ItemRules.SamePlace(true, 0f, 0f, 0f, 359.8f, 0.1f), "a move back to the item's own spot and facing is a no-op");
+        Check(!ItemRules.SamePlace(false, 0f, 0f, 0f, 0f, 0f) && !ItemRules.SamePlace(true, 1f, 0f, 0f, 0f, 0f) && !ItemRules.SamePlace(true, 0f, 0f, 0f, 0f, 90f), "another map, spot or facing is a real move");
         Check(ItemRules.Persistent("None", false) && ItemRules.Persistent("BrokenMachine", false) && !ItemRules.Persistent("Litter", false) && !ItemRules.Persistent("None", true), "the condition mirror skips only clutter");
 
         // learned SpawnItem definitions: host set merged into a client's, survives (process-wide), deterministic text
