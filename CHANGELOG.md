@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.79
+
+- Test bot only (PRs 413 and 414): coop-events queues patients at a GP office so the requeue path runs, and coop-features changes a policy through the real policy menu on the client.
+
 ## Hospital 0.14.78
 
 - Hospital: a joined player who changes the salary or jobs of a staff member already walking out now sees "That staff member is already leaving." instead of nothing happening.
