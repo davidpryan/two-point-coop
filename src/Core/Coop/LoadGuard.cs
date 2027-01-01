@@ -76,6 +76,44 @@ namespace TwoPointCoop.Core.Coop
             if (hosting && starting) return NoOnlineChallenge;
             return null;
         }
+
+        /// <summary>The toast a client gets when it presses quicksave (pause menu button, quicksave key) or saves under a name in a
+        /// session (S47-2). The save itself was already skipped (Bridge_QuickSaveDeferred / Bridge_SaveAs), silently: nothing told the
+        /// player that no save was written.</summary>
+        public const string NoClientSaves = "Saving is off in someone else's game: the host's saves keep this hospital";
+
+        /// <summary>S47-2: the toast for a save the player asked for that <c>SavesBlocked</c> skipped, or null for none. A client (or
+        /// a joiner) gets <see cref="NoClientSaves"/>; after the session, with the host's hospital still loaded,
+        /// <see cref="HostHospitalLoaded"/>. Saves the game makes by itself (autosave, the save on quit, a new level's first save
+        /// while loading) get none.</summary>
+        public static string SaveRefusal(bool savesBlocked, bool clientOrJoining, bool byPlayer, bool loading)
+        {
+            if (!savesBlocked || !byPlayer || loading) return null;
+            return clientOrJoining ? NoClientSaves : HostHospitalLoaded;
+        }
+    }
+
+    /// <summary>S47-1: keeps the game running while its window is in the background for as long as a session runs. Hospital's update
+    /// loop (and with it the session's heartbeats, the host's frames and digests) follows Unity's <c>Application.runInBackground</c>,
+    /// a player setting the game never changes (App.OnApplicationFocus only resets input); with it off, an alt-tabbed host stopped
+    /// sending and every client hit the 30 s dead-link limit, and an alt-tabbed client was dropped the same way. The player's own
+    /// value comes back when the session ends.</summary>
+    public sealed class BackgroundRun
+    {
+        bool _held, _saved;
+
+        /// <summary>The value to set now, or null to leave it. <paramref name="inSession"/>: a session (or join) is running.</summary>
+        public bool? Want(bool inSession, bool current)
+        {
+            if (inSession)
+            {
+                if (!_held) { _held = true; _saved = current; }
+                return current ? (bool?)null : true;
+            }
+            if (!_held) return null;
+            _held = false;
+            return _saved == current ? (bool?)null : _saved;
+        }
     }
 
     /// <summary>

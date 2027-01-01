@@ -113,6 +113,22 @@ namespace TwoPointCoop.Mod.Net
             int fb = FrameBudget.Enter(FrameBudget.S.Session);   // S35-F1: the session's own time (core, transport) is what the bridge calls leave
             try { Tick(); } finally { FrameBudget.Exit(fb); Cost.End(); }
             if (Session != null && Time.unscaledTime >= _nextCost) LogCost();
+            KeepRunningInBackground();
+        }
+
+        // S47-1: a session keeps running with the window in the background (heartbeats, frames and digests come from this Update);
+        // the player's own setting comes back after it.
+        readonly BackgroundRun _bgRun = new BackgroundRun();
+        void KeepRunningInBackground()
+        {
+            try
+            {
+                bool? set = _bgRun.Want(Session != null, Application.runInBackground);
+                if (set == null) return;
+                Application.runInBackground = set.Value;
+                Log.Write("[coop] run in background " + (set.Value ? "on for the session" : "back off (the game's setting)"));
+            }
+            catch (Exception ex) { Log.Error("KeepRunningInBackground", ex); }
         }
 
         void Tick()

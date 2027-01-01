@@ -93,6 +93,23 @@ namespace TwoPointCoop.Mod.Bridge
             }
         }
 
+        /// <summary>S47-2: a quicksave (pause menu button, quicksave key) or save-as the player asked for was skipped because saves are
+        /// blocked: say so (one log line and toast per press; the toast queue folds repeats). QuickSaveDeferred also runs at the end of a
+        /// fresh level load (App.cs:1059, IsLoading still set): not a player's save, no toast.</summary>
+        internal static void NoteSaveRefused(string what)
+        {
+            try
+            {
+                var b = Instance; if (b == null) return;
+                var app = Game.App;
+                string toast = Core.Coop.LoadGuard.SaveRefusal(SavesBlocked, b.Role == CoopRole.Client || b._join != null, true, app != null && app.IsLoading);
+                if (toast == null) return;
+                Log.Write("BRIDGE save guard: refused " + what + " (" + (b.Role == CoopRole.Client || b._join != null ? "co-op client" : "the host's hospital is still loaded") + ")");
+                CoopUi.Toast(toast, Core.Coop.ToastKind.Warn);
+            }
+            catch (Exception ex) { Log.Error("NoteSaveRefused", ex); }
+        }
+
         // ---- host: the sandbox settings ride in the snapshot ------------------------------------------------------------
 
         /// <summary>The host's current SandboxSettings as the bytes of a sandbox.set file, serialised the way

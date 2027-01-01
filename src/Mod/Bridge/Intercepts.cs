@@ -1368,7 +1368,7 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_QuickSaveDeferred
     {
         static MethodBase TargetMethod() { return P.Find(typeof(App), "QuickSaveDeferred"); }
-        static bool Prefix() { return !GameBridge.SavesBlocked; }
+        static bool Prefix() { if (!GameBridge.SavesBlocked) return true; GameBridge.NoteSaveRefused("quicksave"); return false; }
     }
 
     [HarmonyPatch] static class Bridge_QuickSaveInstantly
@@ -1380,7 +1380,7 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_SaveAs
     {
         static MethodBase TargetMethod() { return P.Find(typeof(App), "Save", new[] { typeof(string) }); }
-        static bool Prefix() { return !GameBridge.SavesBlocked; }
+        static bool Prefix() { if (!GameBridge.SavesBlocked) return true; GameBridge.NoteSaveRefused("save as"); return false; }
     }
 
     [HarmonyPatch] static class Bridge_SaveMetagame
