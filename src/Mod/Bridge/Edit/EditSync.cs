@@ -366,11 +366,29 @@ namespace TwoPointCoop.Mod.Bridge
         void EditAfter(PlayerAction a, bool ok)
         {
             if (Role != Core.Coop.Role.Host) return;
+            if (ok) NoteRoomChange(a);
             // a client's drop (MoveItem) or cancel (SellItem) of the item it holds ends its hold, accepted or not
             if ((a.Kind == ActionKind.MoveItem || a.Kind == ActionKind.SellItem) && Holds.Count > 0) Holds.Release(Inv.I(a.Get("item")), a.Player);
             int rid = Inv.I(a.Get("room"));
             if (a.Kind == ActionKind.EditRoom && rid > 0) Locks.Release(rid, a.Player);
             else if (a.Kind == ActionKind.DeleteRoom && rid > 0 && ok) Locks.Forget(rid);
+        }
+
+        /// <summary>Host (S41-L1): remember which rooms an applied item/room action changed, and by whom (EditLocks.RecentChange).</summary>
+        void NoteRoomChange(PlayerAction a)
+        {
+            try
+            {
+                if (Role != Core.Coop.Role.Host || a == null) return;
+                switch (a.Kind)
+                {
+                    case ActionKind.PlaceItem: case ActionKind.MoveItem: case ActionKind.SellItem: case ActionKind.EditRoom: case ActionKind.BuildRoom: break;
+                    default: return;
+                }
+                double now = UnityEngine.Time.realtimeSinceStartup;
+                foreach (int rid in RoomIdsOfArgs(a.Kind, a.Args)) Locks.NoteChange(rid, a.Player, now);
+            }
+            catch (Exception ex) { Log.Error("NoteRoomChange", ex); }
         }
 
         bool ApplyEditLock(PlayerAction a, bool replay, out string refuse)
@@ -389,6 +407,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (held != null && held.FloorPlan != null && ReferenceEquals(held.FloorPlan.OwningRoom, room)) { refuse = "the host is moving an item in this room"; return false; }
                 string moving = EditHoldConflict(rid, a.Player);   // S25-E2: another client is moving an item of that room
                 if (moving != null) { refuse = moving; return false; }
+                // S41-L1: another player changed the room just now; the request was sent before the requester saw it, and that change's
+                // replay closes the requester's editor (CancelStaleEdit). Refuse, so its copy cancels with a clear reason.
+                string changed = a.Player == 0 || Locks.HolderOf(rid) == a.Player ? null : Locks.RecentChange(rid, a.Player, UnityEngine.Time.realtimeSinceStartup, NameOfPlayer);
+                if (changed != null) { refuse = changed; return false; }
                 int holder;
                 if (!Locks.TryAcquire(rid, a.Player, out holder)) { refuse = Locks.Check(rid, a.Player, NameOfPlayer); return false; }
                 Log.Write("BRIDGE edit-lock: player " + a.Player + " edits room " + rid);
