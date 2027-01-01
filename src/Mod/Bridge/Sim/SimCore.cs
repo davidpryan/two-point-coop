@@ -57,7 +57,7 @@ namespace TwoPointCoop.Mod.Bridge
 
     /// <summary>Per-session state of the sim-authority layer.</summary>
     /// <summary>A patient released while the host still has it: what the entity frame needs to bring it back as it was.</summary>
-    internal sealed class ReturningPatient { public int Sex = -1; public string First, Last, User; public byte[] Seed; }
+    internal sealed class ReturningPatient { public int Sex = -1; public string First, Last, User; public byte[] Seed; public int Absent; }
 
     internal sealed class SimState
     {
@@ -269,9 +269,22 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: the host's whole entity frame was applied; release parked characters the host no longer has.</summary>
         internal void SimHostFrame(IList<NetEntityState> host)
         {
-            if (Sim.Departures.ParkedCount == 0) return;
+            if (Sim.Departures.ParkedCount == 0 && Sim.Returning.Count == 0) return;
             var ids = new HashSet<int>();
             foreach (var e in host) ids.Add(e.NetId);
+            // a returning patient the host's whole frames have not listed 3 times in a row is gone there too (its despawn was missed;
+            // SimDespawned forgets it otherwise): stop counting it (S45-1)
+            if (Sim.Returning.Count > 0)
+            {
+                List<int> gone = null;
+                foreach (var kv in Sim.Returning)
+                {
+                    if (ids.Contains(kv.Key)) kv.Value.Absent = 0;
+                    else if (++kv.Value.Absent >= Sim.Departures.AbsentFrames) (gone ?? (gone = new List<int>())).Add(kv.Key);
+                }
+                if (gone != null) foreach (int rid in gone) Sim.Returning.Remove(rid);
+            }
+            if (Sim.Departures.ParkedCount == 0) return;
             var release = Sim.Departures.HostFrame(ids, Time.realtimeSinceStartup);
             foreach (int id in release)
             {
@@ -396,15 +409,15 @@ namespace TwoPointCoop.Mod.Bridge
             var cm = Game.Level == null ? null : Game.Level.CharacterManager;
             if (cm == null) return 0;
             var dying = Refl.TryGet<List<Character>>(cm, "_destroyedCharacters");
-            int n = 0;
+            var live = new List<int>();
             foreach (Patient p in cm.Patients)
             {
                 if (dying != null && dying.Contains(p)) continue;
                 int id = Ids.IdOf(p);
-                if (id == 0 || Sim.FrameMade.Contains(id)) continue;
-                n++;
+                if (id != 0) live.Add(id);
             }
-            return n;
+            // a released parked patient the host still has counts until the host's frames bring it back (Core StreamPatients, S45-1)
+            return StreamPatients.Count(live, Sim.FrameMade, Sim.Returning.Keys);
         }
 
         // ---- per frame ---------------------------------------------------------------------------------------------------

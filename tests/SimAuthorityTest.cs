@@ -14,10 +14,24 @@ static class SimAuthorityTest
     public static int Run()
     {
         failed = 0;
-        try { Treatments(); Departures(); Mirror(); Research(); Keys(); Worlds(); SendHome(); }
+        try { Treatments(); Departures(); StreamCount(); Mirror(); Research(); Keys(); Worlds(); SendHome(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "SIMAUTH PASSED" : "SIMAUTH: " + failed + " FAILED");
         return failed;
+    }
+
+    static void StreamCount()
+    {
+        var frameMade = new HashSet<int> { 9 };
+        var returning = new HashSet<int>();
+        Check(StreamPatients.Count(new[] { 1, 2, 9, 0 }, frameMade, returning) == 2, "frame-made and unbound patients are not counted");
+        // run 320: B released parked net=205 (the host still had it) and recreated it one frame later; the digest in between said 28 vs 29
+        returning.Add(205);
+        Check(StreamPatients.Count(new[] { 1, 2 }, frameMade, returning) == 3, "a released patient the host still has counts until it is back");
+        Check(StreamPatients.Count(new[] { 1, 2, 205 }, frameMade, returning) == 3, "not counted twice while recreated and still marked returning");
+        returning.Remove(205);
+        Check(StreamPatients.Count(new[] { 1, 2, 205 }, frameMade, returning) == 3, "back from the host's frames: counted once");
+        Check(StreamPatients.Count(new[] { 1, 1, 2 }, null, null) == 2, "duplicate ids count once");
     }
 
     static void Treatments()

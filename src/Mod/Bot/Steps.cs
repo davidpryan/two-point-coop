@@ -43,6 +43,7 @@ namespace TwoPointCoop.Mod.Bot
         /// <summary>Elapsed seconds of the step being polled, for StepLine-only ops that wait for a precondition (Waiting).</summary>
         internal static float CurElapsed;
         internal static bool CurFirst;   // the current step's first poll (set with CurElapsed)
+        internal static StepCtx CurCtx;   // the current step (set with CurElapsed), for steps that take only the line (c.Note)
 
         /// <summary>A precondition is not there yet (no pest, no letter, no patient): keep polling until wait= (default 20 s), then fail;
         /// with expect=either the other player may have taken it first, so it skips.</summary>
@@ -62,6 +63,7 @@ namespace TwoPointCoop.Mod.Bot
             StepLine s = c.Line;
             CurElapsed = c.Elapsed;
             CurFirst = c.First;
+            CurCtx = c;
             switch (s.Verb)
             {
                 case "log": TestBot.Out("LOG " + string.Join(" ", s.Args.ToArray()).Replace("%role", Settings.Role.ToString())); return StepResult.Pass();
