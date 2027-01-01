@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.83
 
 - Hospital: the game keeps running in the background while you host or play in a co-op game, so switching to another window can no longer stop your game and drops the other players after 30 s. Your own setting comes back when the session ends.
 - Hospital: a client pressing quicksave or saving under a name now gets a message that saving is off in someone else's game (the save was already skipped, with no message).
