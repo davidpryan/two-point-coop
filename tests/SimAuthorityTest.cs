@@ -14,7 +14,7 @@ static class SimAuthorityTest
     public static int Run()
     {
         failed = 0;
-        try { Treatments(); Departures(); Mirror(); Research(); Keys(); Worlds(); }
+        try { Treatments(); Departures(); Mirror(); Research(); Keys(); Worlds(); SendHome(); }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
         Console.WriteLine(failed == 0 ? "SIMAUTH PASSED" : "SIMAUTH: " + failed + " FAILED");
         return failed;
@@ -135,6 +135,19 @@ static class SimAuthorityTest
         var c = new SimCounters();
         c.Blocked("research"); c.Blocked("research"); c.Applied("research"); c.Emitted("star");
         Check(c.Count("research", 0) == 2 && c.Count("research", 1) == 1 && c.Report().Contains("research blocked 2/applied 1") && c.Report().Contains("star sent 1"), "counters: " + c.Report());
+    }
+
+    static void SendHome()
+    {
+        Check(SendHomeRule.Refusal(0, null) == null, "send home: a normal patient with nothing pending takes it");
+        Check(SendHomeRule.Refusal(3, "") == null, "send home: a patient leaving after treatment takes it (game rule)");
+        Check(SendHomeRule.Refusal(0, "SendToTreatmentRoomModeChange") == null, "send home: a pending send-for-treatment (priority 0) is overridden");
+        Check(SendHomeRule.Refusal(2, null) == null, "send home: rage-quit mode with nothing pending takes it (ChangeMode compares only the pending change)");
+        Check(SendHomeRule.Refusal(1, null) != null, "send home: refused for a dead patient");
+        Check(SendHomeRule.Refusal(4, null) != null, "send home: refused when already sent home");
+        Check(SendHomeRule.Refusal(0, "DeathModeChange") == "the patient is dying", "send home: refused while dying is pending");
+        Check(SendHomeRule.Refusal(0, "RageQuitModeChange") != null, "send home: refused while a rage quit is pending");
+        Check(SendHomeRule.Refusal(0, "SendHomeModeChange") != null, "send home: a second send-home is refused");
     }
 
     static void Keys()

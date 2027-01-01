@@ -116,6 +116,16 @@ static class UxTest
         Check(ActivityText.Describe(Act(ActionKind.OpenCloseRoom, "open", "0"), a => "GP Office") == "closed the GP Office" && ActivityText.Describe(Act(ActionKind.OpenCloseRoom, "open", "1"), a => "Ward") == "opened the Ward" && ActivityText.Describe(Act(ActionKind.OpenCloseRoom, "open", "1")) == "opened a room", "open / close name the room");
         Check(ActivityText.Describe(Act(ActionKind.DeleteRoom), a => "Ward") == "sold the Ward" && ActivityText.Describe(Act(ActionKind.SellItem), a => "Bench") == "sold a Bench" && ActivityText.Describe(Act(ActionKind.SellItem)) == "sold an item", "sold room / item name them");
         Check(CoopText.IsSilentRefusal(Act(ActionKind.FireStaff), "that staff member is already leaving") && !CoopText.IsSilentRefusal(Act(ActionKind.FireStaff), "unknown staff 3") && !CoopText.IsSilentRefusal(Act(ActionKind.HireStaff), "already leaving"), "already-leaving fire refusal is silent");
+        {   // S39-F1: the staff ids the "already leaving" gate checks, on every copy
+            var fa = new Dictionary<string, string> { { "staff", "169" } };
+            var ta = new Dictionary<string, string> { { "trainer", "7" }, { "trainees", "8,9|10" } };
+            var la = CoopText.LeavingCheckIds(ActionKind.FireStaff, fa); var lt = CoopText.LeavingCheckIds(ActionKind.TrainStaff, ta);
+            Check(la.Count == 1 && la[0] == "169" && CoopText.LeavingCheckIds(ActionKind.StaffBreak, fa).Count == 1
+                && lt.Count == 4 && lt[0] == "7" && lt[3] == "10"
+                && CoopText.LeavingCheckIds(ActionKind.SetSalary, fa).Count == 0 && CoopText.LeavingCheckIds(ActionKind.FireStaff, null).Count == 0
+                && CoopText.LeavingCheckIds(ActionKind.FireStaff, new Dictionary<string, string> { { "staff", "" } }).Count == 0,
+                "leaving gate: fire / break / train ids only");
+        }
         Check(ActivityText.Pretty("GPOffice") == "GP Office" && ActivityText.Pretty("ward_general") == "ward general" && ActivityText.Pretty("") == "", "Pretty");
         var f = new ActivityFeed();
         f.Add(1, "B", "built GP Office", 0); f.Add(1, "B", "built GP Office", 1); f.Add(2, "C", "hired Doctor", 2);

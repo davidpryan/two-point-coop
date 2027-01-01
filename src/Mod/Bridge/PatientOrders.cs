@@ -190,11 +190,20 @@ namespace TwoPointCoop.Mod.Bridge
                     string key = (order == "diag" ? "d" : "t") + a.Get("patient");
                     NotificationMessage letter = FindLetter(key);
                     if (letter == null && host) { refuse = "that letter was already answered"; return false; }
+                    // S39-I1: "send home" on a patient the game will not send home here (dying / storming out pending): the host's letter
+                    // is answered (its removal goes out as letter.rm) but the order is refused, not broadcast - a client whose patient is
+                    // not dying yet would send it home on that copy only
+                    string noHome = host && choice == 0 ? SendHomeRefusal(p) : null;
                     if (letter != null)
                     {
                         Game.Level.Notifications.Remove(letter);   // what the inbox does before it calls the answer
-                        if (letter.Delegate != null) { letter.Delegate(choice); return true; }
+                        if (letter.Delegate != null)
+                        {
+                            if (noHome != null) { Nested++; try { letter.Delegate(choice); } finally { Nested--; } refuse = noHome; return false; }
+                            letter.Delegate(choice); return true;
+                        }
                     }
+                    if (noHome != null) { refuse = noHome; return false; }
                     LetterChoice(p, order == "diag", choice);   // client: the mirror was already removed (letter.rm) - same effect directly
                     return true;
                 }
@@ -393,6 +402,13 @@ namespace TwoPointCoop.Mod.Bridge
             {
                 Log.Write("BRIDGE letter " + order + " for net=" + id + " timed out here; the host's letter decides");
                 return false;
+            }
+            string noHome = !GameBridge.IsClient && choice == 0 ? GameBridge.SendHomeRefusal(p) : null;
+            if (noHome != null)
+            {
+                // S39-I1: the host's own "send home" answer on a patient the game will not send home: answered here, not broadcast
+                Log.Write("BRIDGE host letter " + order + " for net=" + id + " not sent: " + noHome);
+                return true;
             }
             if (GameBridge.Gate(ActionKind.PatientOrder, Intercepts.Args("order", order, "patient", Intercepts.S(id), "choice", Intercepts.S(choice)))) return false;
             GameBridge.Nested++; nested = true;

@@ -190,40 +190,44 @@ namespace TwoPointCoop.Mod.Bridge
                 if (Instance.Role == CoopRole.Host)
                 {
                     if (Instance.HostBlockedByLock(kind, args)) return true;   // a client is editing that room
-                    if (HostRefusesLeaving(kind, args)) return true;           // the host's own click on someone walking out
+                    if (RefusesLeaving(kind, args)) return true;               // the host's own click on someone walking out
                     Instance.Raise(kind, args, blob, true); return false;
                 }
+                if (RefusesLeaving(kind, args)) return true;                   // S39-F1: the client already sees them walking out
                 Instance.Raise(kind, args, blob, false);
                 return true;
             }
             catch (Exception ex) { Log.Error("Gate " + kind, ex); return false; }
         }
 
-        /// <summary>Host: its own fire, break or training click on a staff member who is already leaving. Client requests get the same
-        /// refusal in Apply, but the host's own clicks run natively and were never checked. PC runs, coop-random-long on 0.14.52: the host fired a
+        /// <summary>Any copy: a fire, break or training click on a staff member this copy already sees leaving is not done (host) or not
+        /// sent (client). Host: its own clicks run natively and were never checked. PC runs, coop-random-long on 0.14.52: the host fired a
         /// janitor, then put them on a course as a pupil; when the course started, that copy's janitor went from Fired to Trained and
         /// counted as staff again, at a different moment on each copy ("people.staff: host=36 here=37", 24 resyncs). The host's
-        /// repeated fires of one janitor also ran OnStaffFired's ~15 subscribers each time.</summary>
-        static bool HostRefusesLeaving(ActionKind kind, Dictionary<string, string> args)
+        /// repeated fires of one janitor also ran OnStaffFired's ~15 subscribers each time. Client (S39-F1, coop-random-badlink on
+        /// 0.14.71): fires and resignations only come from the host, so a staff member leaving here is leaving there too; each repeat
+        /// fire of a janitor already walking out cost a round trip and a host refusal ("that staff member is already leaving", 4 on
+        /// each side). Logged once per staff member and kind, then counted (LeavingRefusals).</summary>
+        static bool RefusesLeaving(ActionKind kind, Dictionary<string, string> args)
         {
-            if (kind != ActionKind.TrainStaff && kind != ActionKind.StaffBreak && kind != ActionKind.FireStaff) return false;
-            if (args == null) return false;
-            var ids = new List<string>();
-            string v;
-            if (args.TryGetValue("staff", out v)) ids.Add(v);
-            if (args.TryGetValue("trainer", out v)) ids.Add(v);
-            if (args.TryGetValue("trainees", out v)) ids.AddRange(v.Split(new[] { ',', '|' }, StringSplitOptions.RemoveEmptyEntries));
-            foreach (string id in ids)
+            foreach (string id in CoopText.LeavingCheckIds(kind, args))
             {
                 Staff s = Instance.Find<Staff>(id);
                 if (s != null && IsLeaving(s))
                 {
-                    Log.Write("BRIDGE host " + kind + " not done: staff #" + id + " is already leaving");
+                    LeavingRefusals++;
+                    if (_leavingLogged.Add(kind + ":" + id))
+                        Log.Write("BRIDGE " + (Instance.Role == CoopRole.Host ? "host" : "client") + " " + kind + " not " + (Instance.Role == CoopRole.Host ? "done" : "sent")
+                            + ": staff #" + id + " is already leaving (repeats not logged; " + LeavingRefusals + " so far)");
                     return true;
                 }
             }
             return false;
         }
+
+        /// <summary>Clicks refused by RefusesLeaving this session (one log line per staff member and kind).</summary>
+        internal static int LeavingRefusals;
+        static readonly HashSet<string> _leavingLogged = new HashSet<string>(StringComparer.Ordinal);
 
         // ---- host state -------------------------------------------------------------------------------------------
 

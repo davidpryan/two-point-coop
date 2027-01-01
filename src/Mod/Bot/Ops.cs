@@ -766,6 +766,8 @@ namespace TwoPointCoop.Mod.Bot
             foreach (Staff st in new List<Staff>(l.CharacterManager.StaffMembers))
             {
                 if (want != null && !string.Equals(st.Definition._type.ToString(), want, StringComparison.OrdinalIgnoreCase)) continue;
+                // S39-F1: not someone already walking out (an earlier fire or a resignation); the pick kept firing the same janitor
+                if (TwoPointCoop.Mod.Bridge.GameBridge.IsLeaving(st)) continue;
                 int n0 = l.CharacterManager.StaffMembers.Count;
                 if (TwoPointCoop.Mod.Bridge.GameBridge.ClientLive)
                     return TwoPointCoop.Mod.Bridge.GameBridge.RequestFire(st) ? StepResult.Pass("request sent: fire " + st.Definition._type) : StepResult.Fail("fire request not sent (staff has no NetId)");
