@@ -214,6 +214,27 @@ namespace TwoPointCoop.Core
         public string Report() { return "departures: parked " + ParkedTotal + " (now " + _parked.Count + "), host despawned " + Despawned + ", released (host frames lost it) " + ReleasedAbsent + ", released (timeout) " + ReleasedTimeout; }
     }
 
+    /// <summary>The people.patients digest count of stream patients (spawned by host decisions), the same on every copy at the same
+    /// applied decision. A client that released a parked patient the host still has (park limit) destroys it and recreates it from the
+    /// next host frame; until then it is "returning" and still counted, as the host still counts it (PC marathon run 320: one strike,
+    /// host=29 here=28, in that gap). Patients made from frames alone (no spawn decision seen) are not counted.</summary>
+    public static class StreamPatients
+    {
+        public static int Count(IEnumerable<int> liveIds, ICollection<int> frameMade, ICollection<int> returning)
+        {
+            int n = 0;
+            var live = new HashSet<int>();
+            foreach (int id in liveIds)
+            {
+                if (id == 0 || !live.Add(id)) continue;
+                if (frameMade != null && frameMade.Contains(id) && (returning == null || !returning.Contains(id))) continue;
+                n++;
+            }
+            if (returning != null) foreach (int id in returning) if (id != 0 && !live.Contains(id)) n++;
+            return n;
+        }
+    }
+
     /// <summary>Mirroring of slowly drifting numbers (staff happiness/energy/xp, patient health/happiness, reputation, hospital level
     /// points): quantised on the host, applied on a client only when the difference is worth a correction.</summary>
     public static class StatMirror

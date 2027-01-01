@@ -92,7 +92,7 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         /// <summary>queue-at [RoomType=GPOffice] [n=3] (every copy): sends the first n free patients (NetId order: not leaving, not called
-        /// into a room, not in a room with a queue, not at a reception; patients already in its queue count) to the room of that type with the lowest NetId the
+        /// into a room, not in a room with a queue, not at a reception; patients already in its queue count) to the open room of that type with the lowest NetId (none open: wait) the
         /// way the game does (Patient.GotoRoom, reason Diagnosis) and puts them in its queue at once (Room.AddToQueue; the behaviour's own
         /// AddToQueue on arrival is then a no-op). Queues are local sim, so each copy queues its own; no request is sent. Gives
         /// coop-events a queued patient for patient-order requeue within a second (PC run 297: no patient queued in 20 s).</summary>
@@ -102,8 +102,22 @@ namespace TwoPointCoop.Mod.Bot
             var b = GameBridge.Instance;
             string type = s.Arg(0, "GPOffice");
             int want = Math.Max(1, (int)s.OptNum("n", 3));
-            Room room = ActionOps.FindBuiltRoom(l, type, 0, true) ?? ActionOps.FindBuiltRoom(l, type, 0);
-            if (room == null) return StepResult.Fail("queue-at: no built " + type);
+            if (Steps.CurFirst) QueueAtLogged = false;
+            // S45-2: PC run 316 (0.14.80) refused all 18 picks 8 ms after gp2-built: Room.AddToQueue (decompile) only queues at an OPEN
+            // room (a room in a blueprint edit, just rebuilt or closed by a player or the electricity challenge is not), and GotoRoom
+            // itself always succeeds. So: the lowest-NetId open room of that type; none open is a wait (note says why), not a refusal.
+            Room room = null, anyRoom = null; int bestId = int.MaxValue;
+            foreach (Room r in l.WorldState.AllRooms)
+            {
+                if (r == null || r.Definition == null || r.Definition.IsHospitalOrBay || r.Definition.IsHospitalUnbuilt) continue;
+                if (!string.Equals(r.Definition._type.ToString(), type, StringComparison.OrdinalIgnoreCase)) continue;
+                if (anyRoom == null) anyRoom = r;
+                int id = b == null ? 0 : b.Ids.IdOf(r);
+                if (id <= 0) id = int.MaxValue - 1;
+                if (r.IsOpen && (room == null || id < bestId)) { room = r; bestId = id; }
+            }
+            if (anyRoom == null) return StepResult.Fail("queue-at: no built " + type);
+            if (room == null) return QueueAtWait(s, "queue-at: every " + type + " is closed (in an edit, just built or closed); waiting for one to open");
             // S44-2: PC run 310 found none with the old "in no room, no queue, not walking" pick: of 19 patients 13 had a RoomUsing (the
             // hospital building itself: wandering, sitting, waiting) and 5 were walking to a room. Now: any patient not leaving or dead,
             // not called into a room, not in a room with a queue (a diagnosis/treatment room; the building, a corridor, toilets or cafe
@@ -122,17 +136,29 @@ namespace TwoPointCoop.Mod.Bot
             }
             idle.Sort((x, y) => (b == null ? 0 : b.Nid(x)).CompareTo(b == null ? 0 : b.Nid(y)));
             int done = already;
+            string refusal = null;
             foreach (Patient p in idle)
             {
                 if (done >= want) break;
                 p.GotoRoom(room, ReasonUseRoom.Diagnosis, true);
                 room.AddToQueue(p);
-                if (ReferenceEquals(p.QueuingAtRoom, room)) done++;
+                if (ReferenceEquals(p.QueuingAtRoom, room)) { done++; continue; }
+                if (refusal == null)
+                    refusal = !room.IsOpen ? "the room closed" : p.QueuingAtRoom != null ? "still queuing at " + p.QueuingAtRoom : ReferenceEquals(p.RoomCalledInto, room) ? "already being called in" : "not in the queue right after AddToQueue (mode " + p.CurrentMode + ")";
             }
-            if (done == 0) return Steps.Waiting(s, "queue-at: no idle patient to queue at " + type + " (" + l.CharacterManager.Patients.Count + " patients: "
+            if (refusal != null && !QueueAtLogged) { QueueAtLogged = true; TestBot.Out("queue-at: the game refused a patient at " + room + ": " + refusal); }
+            if (done == 0) return QueueAtWait(s, "queue-at: no idle patient to queue at " + type + " (" + l.CharacterManager.Patients.Count + " patients: "
                 + nLeaving + " leaving, " + nCalled + " called into a room, " + nInRoom + " in a diagnosis/treatment room, " + nRecep + " at a reception, "
-                + idle.Count + " tried)");
+                + idle.Count + " tried" + (refusal != null ? "; refused: " + refusal : "") + ")");
             return StepResult.Pass("queued " + done + " patient(s) at " + type + " (queue " + room.QueueLength + ")");
+        }
+
+        static bool QueueAtLogged;
+
+        static StepResult QueueAtWait(StepLine s, string why)
+        {
+            if (Steps.CurCtx != null) Steps.CurCtx.Note = why;
+            return Steps.Waiting(s, why);
         }
 
         /// <summary>A room whose interaction must not be broken: one with a queue (GP's office, pharmacy, diagnosis or treatment room);
