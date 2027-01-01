@@ -669,7 +669,11 @@ namespace TpmCoop
     }
 
     [HarmonyPatch(typeof(WidgetSelectGuestArchetype.__c__DisplayClass3_0), nameof(WidgetSelectGuestArchetype.__c__DisplayClass3_0._Set_b__1))]
-    static class Hs2_Archetype { static void Postfix(WidgetSelectGuestArchetype.__c__DisplayClass3_0 __instance, GuestArchetypeDefinition archetype) { HandlerSync2.SendArchetype(__instance, archetype); } }
+    static class Hs2_Archetype
+    {
+        static bool Prefix(out bool __state) { __state = ClientRequests.Denied("item.archetype"); return !__state; }   // batch 41c
+        static void Postfix(WidgetSelectGuestArchetype.__c__DisplayClass3_0 __instance, GuestArchetypeDefinition archetype, bool __state) { if (!__state) HandlerSync2.SendArchetype(__instance, archetype); }
+    }
 
     [HarmonyPatch(typeof(InspectorMenuAnimal), nameof(InspectorMenuAnimal._Awake_b__32_0))]
     static class Hs2_AnimalRemove
