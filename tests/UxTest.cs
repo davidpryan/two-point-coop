@@ -122,9 +122,10 @@ static class UxTest
             var la = CoopText.LeavingCheckIds(ActionKind.FireStaff, fa); var lt = CoopText.LeavingCheckIds(ActionKind.TrainStaff, ta);
             Check(la.Count == 1 && la[0] == "169" && CoopText.LeavingCheckIds(ActionKind.StaffBreak, fa).Count == 1
                 && lt.Count == 4 && lt[0] == "7" && lt[3] == "10"
-                && CoopText.LeavingCheckIds(ActionKind.SetSalary, fa).Count == 0 && CoopText.LeavingCheckIds(ActionKind.FireStaff, null).Count == 0
+                && CoopText.LeavingCheckIds(ActionKind.SetSalary, fa).Count == 1 && CoopText.LeavingCheckIds(ActionKind.StaffJobs, fa).Count == 1
+                && CoopText.LeavingCheckIds(ActionKind.HireStaff, fa).Count == 0 && CoopText.LeavingCheckIds(ActionKind.FireStaff, null).Count == 0
                 && CoopText.LeavingCheckIds(ActionKind.FireStaff, new Dictionary<string, string> { { "staff", "" } }).Count == 0,
-                "leaving gate: fire / break / train ids only");
+                "leaving gate: fire / break / train / salary / jobs ids only");
         }
         Check(ActivityText.Pretty("GPOffice") == "GP Office" && ActivityText.Pretty("ward_general") == "ward general" && ActivityText.Pretty("") == "", "Pretty");
         var f = new ActivityFeed();
