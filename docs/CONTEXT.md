@@ -97,6 +97,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Sweep 39 (Jan 1, **not run in the game**): send-home/vaccinate the host's game would ignore are refused, not broadcast (`SendHomeRule`); client gate refuses fire/break/train on leaving staff; bot skips leaving staff. GAPS-REVIEW S39-I1..I3, S39-F1.
 - Test speed (Jan 1): autotests skip intro splashes; runner polls DONE every 1 s; bot keys `queued`/`requeueable` and `skip-after=` option (coop-events gp2). docs/TEST-SPEED.md.
 - PC (Jan 1): 0.14.71 normal link 13/14, bad link 6/7, 0 unplanned resyncs; the failure (edit-room-delete) was a bot pick bug fixed in PR 396. Soak 600 seeds from 120001 clean on main after sweep 39.
+- Sweep 42 (Jan 1, run 297 on 0.14.76): racoon-raid passes when raccoons already raided every target; train-staff picks the course with the most pupils; requeue skip line explains where patients were; RoomSetting apply is cheap (client BuildRoom 347 ms is the cost). GAPS-REVIEW S42-1..4.
 - Open: Steam path untested between two real accounts; update check not yet tried in game; a client's ChallengeSchedule retries Play daily (skipped, no RNG used; harmless).
 - Player docs: `README.md` (overview), `docs/players/{HOSPITAL,MUSEUM,KNOWN-ISSUES,TROUBLESHOOTING}.md`; installers `tools/windows/install-player.ps1` (Hospital, UMM) and `install-bepinex-player.ps1` (Museum/Campus, BepInEx; shipped in the Museum zip).
 - Steam friends co-op for all games: `docs/STEAM.md` (Museum/Campus use the callback-free flat-API backend; tested on a simulated Steam only).

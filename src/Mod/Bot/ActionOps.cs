@@ -418,23 +418,32 @@ namespace TwoPointCoop.Mod.Bot
             if (room == null) return StepResult.Fail("no available training room");
             string want = s.Opt("course");
             var staff = new List<Staff>(l.CharacterManager.StaffMembers);
+            // trainees=N (default 1): up to N pupils; train-drop needs a full room (gap T4, "tdrop"). Pick the course with the most
+            // pupils, not the first with one: PC run 297 (coop-gaps) took Psychiatry_1, which only one of the two other doctors could
+            // still take (the hired doctors' own qualifications decide that), and waited 150 s for a second pupil that never came.
+            int want2 = Math.Max(1, (int)s.OptNum("trainees", 1));
+            QualificationDefinition bestQ = null; Staff bestTrainer = null; List<Staff> best = null;
             foreach (QualificationDefinition q in l.JobApplicantManager.Qualifications.List.Keys)
             {
                 if (want.Length > 0 && Defs.Name(q).IndexOf(want, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 Staff trainer = staff.FirstOrDefault(x => x.HasQualifications() && x.IsReadyForTraining() && x.HasCompletedQualification(q));
                 if (trainer == null) continue;
-                // trainees=N (default 1): up to N pupils; train-drop needs a full room (gap T4, "tdrop")
-                int want2 = Math.Max(1, (int)s.OptNum("trainees", 1));
                 var trainees = staff.Where(x => x != trainer && x.IsReadyForTraining() && q.ValidForExcludeIncomplete(x)).Take(want2).ToList();
-                if (trainees.Count == 0) continue;
-                if (trainees.Count < want2 && Steps.CurElapsed < s.OptNum("wait", 20)) return StepResult.Pending;   // the others may still be busy
-                int rid = Nid(room), tid = Nid(trainer);
+                if (trainees.Count == 0 || (best != null && trainees.Count <= best.Count)) continue;
+                bestQ = q; bestTrainer = trainer; best = trainees;
+                if (best.Count >= want2) break;
+            }
+            if (best != null)
+            {
+                if (best.Count < want2 && Steps.CurElapsed < s.OptNum("wait", 20)) return StepResult.Pending;   // the others may still be busy
+                Room r0 = room; QualificationDefinition q = bestQ; Staff trainer = bestTrainer; var trainees = best;
+                int rid = Nid(r0), tid = Nid(trainer);
                 var eids = trainees.Select(x => Nid(x)).ToList();
                 if (GameBridge.Active && (rid == 0 || tid == 0 || eids.Contains(0))) return StepResult.Fail("an object has no NetId (room " + rid + ", trainer " + tid + ", trainees " + string.Join(",", eids.Select(x => x.ToString()).ToArray()) + ")");
                 // the intercept of TrainingMenu.OnStart builds these arguments
                 bool block = GameBridge.Gate(ActionKind.TrainStaff, Intercepts.Args("room", Intercepts.S(rid), "course", Defs.Name(q), "trainer", Intercepts.S(tid), "trainees", string.Join(",", eids.Select(x => Intercepts.S(x)).ToArray())));
-                if (!block) room.GetComponent<RoomLogicTrainingRoom>().StartTraining(q, trainer, trainees);
-                return StepResult.Pass(Sent("course " + Defs.Name(q) + " in " + room.Definition._type + ", trainer " + trainer.Definition._type + ", " + trainees.Count + " trainee(s)"));
+                if (!block) r0.GetComponent<RoomLogicTrainingRoom>().StartTraining(q, trainer, trainees);
+                return StepResult.Pass(Sent("course " + Defs.Name(q) + " in " + r0.Definition._type + ", trainer " + trainer.Definition._type + ", " + trainees.Count + " trainee(s)"));
             }
             return StepResult.Pending;   // a trainer or trainee may still be walking or busy (slow links): wait, the step timeout applies
         }

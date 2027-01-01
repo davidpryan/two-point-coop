@@ -258,7 +258,11 @@ namespace TwoPointCoop.Mod.Bot
             }
             var bins = Refl.Get(ch, "_binsToAttack") as System.Collections.IList;
             var racoons = Refl.Get(ch, "_racoons") as System.Collections.IList;
-            if (bins == null || bins.Count == 0) return StepResult.Fail("the raccoon attack has no bins left to raid (" + (racoons == null ? 0 : racoons.Count) + " raccoons out)");
+            int out0 = racoons == null ? 0 : racoons.Count;
+            // PC run 297: the attack's own timer plus our first raid sent raccoons to every target bin before the second raid step,
+            // so "no bins left" with raccoons out means the raids (the host's "racoon" decisions) already happened: that is what the step proves
+            if ((bins == null || bins.Count == 0) && out0 > 0) return StepResult.Pass("every target bin already raided: " + out0 + " raccoon(s) out, none left to make due");
+            if (bins == null || bins.Count == 0) return StepResult.Fail("the raccoon attack has no bins left to raid (0 raccoons out)");
             Refl.Set(ch, "_timeUntilNextAttack", 0f);
             return StepResult.Pass("raid due now: " + bins.Count + " bin(s) left, " + (racoons == null ? 0 : racoons.Count) + " raccoon(s) out");
         }
