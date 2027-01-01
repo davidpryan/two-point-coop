@@ -1,0 +1,1 @@
+0.14.84 coop-suite normal link (also has the prewarm lines): FAIL 259 coop-contest client move-item Bench by 0,0 (no free spot nearby): host refused Invalid start location(s) at -22,0,8; FAIL 463 coop-ux expect-ui look: camera stayed 82.2 m from the ping
