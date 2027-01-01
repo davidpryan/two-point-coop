@@ -207,7 +207,7 @@ while ($true) {
         }
     }
     if ($failFastAt -and (Get-Date) -gt $failFastAt) { $stoppedEarly = $true; Say 'Stopped early (fail fast).'; break }
-    Start-Sleep -Seconds $(if ($failFastAt) { 1 } else { 5 })
+    Start-Sleep -Seconds 1   # was 5 s between polls: a DONE line was noticed 2.5 s late on average (test speed)
 }
 # The quit step only starts the game's own shutdown (EOS, UMM and Unity teardown take several seconds). Give each copy
 # up to -ExitGraceSeconds to exit by itself before stop-two.ps1 kills what is left, and say which ones did.
