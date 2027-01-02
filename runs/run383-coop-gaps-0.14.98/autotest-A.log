@@ -1,0 +1,207 @@
+﻿[03:30:53.028] AUTOTEST START scenario=coop-gaps role=Host game=1.30.0 time=2027-01-02T03:30:53
+[03:30:53.031] SCENARIO coop-gaps from file F:\tph-coop-test\A\Mods\TwoPointCoop\scenarios\coop-gaps.txt, 86 steps
+[03:30:53.032] unattended: tutorials off, yearly review off, bankruptcy off, runInBackground on
+[03:30:56.033] STEP 1 (line 12): log coop-gaps starting as %role
+[03:30:56.037] LOG coop-gaps starting as Host
+[03:30:56.037] PASS 1 log coop-gaps starting as %role
+[03:30:56.038] STEP 2 (line 14): unattended review=on tutorials=on
+[03:30:56.039] PASS 2 unattended review=on tutorials=on :: yearly review on, bankruptcy off, tutorials on
+[03:30:56.041] STEP 3 (line 15): [host] new-sandbox balance=5000000 timeout=300
+[03:31:04.524] sandbox: started GameMode.LoadAsync
+[03:31:10.974] sandbox: LaunchHospital level=915 save=Autotest_662
+[03:31:15.097] UI toast: Good Hosting on port 7787
+[03:31:15.780] UI toast: Good B joined
+[03:31:18.114] PASS 3 [host] new-sandbox balance=5000000 timeout=300 [22.1 s] :: level 915 loaded, balance 5000000
+[03:31:18.122] STEP 4 (line 16): [host] wait-until in-level timeout=60
+[03:31:18.122] PASS 4 [host] wait-until in-level timeout=60
+[03:31:18.130] STEP 5 (line 17): [host] wait-session timeout=900
+[03:31:18.802] PASS 5 [host] wait-session timeout=900 [0.7 s] :: 1 client(s) active: players 1
+[03:31:18.808] SKIP 6 [client] wait-session timeout=900 :: role filter [client] does not match Host
+[03:31:18.808] SKIP 7 [client] wait-until in-level timeout=300 :: role filter [client] does not match Host
+[03:31:18.809] STEP 8 (line 20): barrier joined timeout=900
+[03:31:18.940] PASS 8 barrier joined timeout=900 [0.1 s] :: barrier 'joined' reached by 2 copies after 0.1 s
+[03:31:18.947] STEP 9 (line 24): [host] build-room GPOffice auto 5 5
+[03:31:19.186] UI feed: A built a GP's Office
+[03:31:19.188] PASS 9 [host] build-room GPOffice auto 5 5 :: GPOffice at -10,-6 5x5, balance 5000000 -> 4994200
+[03:31:19.211] STEP 10 (line 25): [host] build-room Pharmacy auto 6 6 critical=0
+[03:31:19.434] UI feed: A built a Pharmacy
+[03:31:19.434] PASS 10 [host] build-room Pharmacy auto 6 6 critical=0 :: Pharmacy at -10,-1 6x6, balance 4994200 -> 4986600
+[03:31:19.456] STEP 11 (line 26): [host] build-room Training auto 7 7 critical=0
+[03:31:19.812] UI feed: A built a Training
+[03:31:19.813] PASS 11 [host] build-room Training auto 7 7 critical=0 :: Training at -5,-10 7x7, balance 4986600 -> 4979600
+[03:31:19.841] STEP 12 (line 27): [host] build-room Research auto 7 7 critical=0
+[03:31:20.096] UI feed: A built a Research
+[03:31:20.096] PASS 12 [host] build-room Research auto 7 7 critical=0 :: Research at -4,-2 7x7, balance 4979600 -> 4944500
+[03:31:20.113] STEP 13 (line 28): [host] build-room StaffRoom auto 6 6 critical=0
+[03:31:21.454] build-room: (unnamed required item) at 3,-6; trying another spot
+[03:31:21.574] UI feed: A built a Staff Room
+[03:31:21.574] PASS 13 [host] build-room StaffRoom auto 6 6 critical=0 :: StaffRoom at 3,-5 6x6, balance 4944500 -> 4939400
+[03:31:21.585] STEP 14 (line 29): [host] build-room XRay auto 7 7 critical=0
+[03:31:21.729] UI feed: A built an X-Ray
+[03:31:21.729] PASS 14 [host] build-room XRay auto 7 7 critical=0 :: XRay at -24,5 7x7, balance 4939400 -> 4908300
+[03:31:21.742] STEP 15 (line 30): [host] place-item Reception auto 0
+[03:31:24.902] UI feed: A placed a Reception
+[03:31:24.902] PASS 15 [host] place-item Reception auto 0 :: Reception in corridor at -5,6 rot 0 (109 tries), balance 4908300 -> 4907300
+[03:31:24.919] STEP 16 (line 31): [host] fill-applicants Doctor 4
+[03:31:24.920] PASS 16 [host] fill-applicants Doctor 4 :: Doctor pool holds 3
+[03:31:24.930] STEP 17 (line 32): [host] hire Doctor room=GPOffice timeout=300
+[03:31:24.989] UI feed: A hired a Doctor
+[03:31:25.000] PASS 17 [host] hire Doctor room=GPOffice timeout=300 :: Doctor into GPOffice, staff 0 -> 1, balance 4907300 -> 4904531
+[03:31:25.014] STEP 18 (line 33): [host] hire Doctor timeout=300
+[03:31:25.018] UI feed: A hired a Doctor
+[03:31:25.029] PASS 18 [host] hire Doctor timeout=300 :: Doctor into Hospital, staff 1 -> 2, balance 4904531 -> 4900206
+[03:31:25.044] STEP 19 (line 34): [host] hire Doctor timeout=300 critical=0
+[03:31:25.051] UI feed: A hired a Doctor
+[03:31:25.064] PASS 19 [host] hire Doctor timeout=300 critical=0 :: Doctor into Hospital, staff 2 -> 3, balance 4900206 -> 4898553
+[03:31:25.079] STEP 20 (line 35): [host] hire Nurse timeout=300 critical=0
+[03:31:25.084] UI feed: A hired a Nurse
+[03:31:25.096] PASS 20 [host] hire Nurse timeout=300 critical=0 :: Nurse into Hospital, staff 3 -> 4, balance 4898553 -> 4895104
+[03:31:25.104] STEP 21 (line 36): [host] hire Assistant timeout=300
+[03:31:25.108] UI feed: A hired an Assistant
+[03:31:25.121] PASS 21 [host] hire Assistant timeout=300 :: Assistant into Hospital, staff 4 -> 5, balance 4895104 -> 4894643
+[03:31:25.132] STEP 22 (line 37): [host] hire Janitor timeout=300 critical=0
+[03:31:25.136] UI feed: A hired a Janitor
+[03:31:25.149] PASS 22 [host] hire Janitor timeout=300 critical=0 :: Janitor into Hospital, staff 5 -> 6, balance 4894643 -> 4893304
+[03:31:25.161] STEP 23 (line 38): [host] open-hospital
+[03:31:25.161] PASS 23 [host] open-hospital :: OnHospitalOpened raised
+[03:31:25.176] STEP 24 (line 39): [host] speed 2
+[03:31:25.177] PASS 24 [host] speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[03:31:25.184] STEP 25 (line 40): [host] wait-days 1 timeout=300
+[03:31:25.942] UI toast: Warn Out of sync with B (1/3)
+[03:31:26.941] UI toast: Warn Out of sync with B (2/3)
+[03:31:27.182] PASS 25 [host] wait-days 1 timeout=300 [2.0 s] :: game hours 19.7 -> 43.8 (day 1, 2.0 real s)
+[03:31:27.191] STEP 26 (line 41): barrier setup timeout=600
+[03:31:27.191] PASS 26 barrier setup timeout=600 :: barrier 'setup' reached by 2 copies after 0.0 s
+[03:31:27.200] STEP 27 (line 42): expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[03:31:27.202] SKIP 27 expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[03:31:27.209] STEP 28 (line 47): [host] place-item trainee-desk in=Training auto critical=0
+[03:31:27.266] UI feed: A placed a Trainee Desk
+[03:31:27.266] PASS 28 [host] place-item trainee-desk in=Training auto critical=0 :: Trainee Desk in Training at -5,-10 (2 tries), balance 4893304 -> 4892804
+[03:31:27.276] STEP 29 (line 48): [host] train-staff trainees=2 wait=150 critical=0 timeout=180
+[03:31:27.282] UI feed: A sent staff to train
+[03:31:27.285] PASS 29 [host] train-staff trainees=2 wait=150 critical=0 timeout=180 :: course Qualification_General_Energy_1 in Training, trainer Nurse, 2 trainee(s), room now has 2 pupil(s)
+[03:31:27.298] STEP 30 (line 49): [host] wait-seconds 10
+[03:31:27.941] UI toast: Warn Out of sync with B (3/3)
+[03:31:28.155] UI toast: Warn Resyncing B
+[03:31:37.302] PASS 30 [host] wait-seconds 10 [10.0 s]
+[03:31:37.310] STEP 31 (line 50): [host] train-drop wait=60 critical=0 timeout=90
+[03:31:37.312] UI feed: A sold a Trainee Desk
+[03:31:37.334] PASS 31 [host] train-drop wait=60 critical=0 timeout=90 :: sold a trainee desk in Training: places 2 -> 1, pupils 2 -> 1
+[03:31:37.341] STEP 32 (line 51): [host] wait-seconds 3
+[03:31:40.345] PASS 32 [host] wait-seconds 3 [3.0 s]
+[03:31:40.352] STEP 33 (line 52): barrier g-tdrop timeout=300
+[03:31:40.353] PASS 33 barrier g-tdrop timeout=300 :: barrier 'g-tdrop' reached by 2 copies after 0.0 s
+[03:31:40.361] STEP 34 (line 53): expect-same-digest keys=training,staff,people.staffjobs,world.items critical=0 timeout=40
+[03:31:40.361] SKIP 34 expect-same-digest keys=training,staff,people.staffjobs,world.items critical=0 timeout=40 :: checked on the client
+[03:31:40.369] STEP 35 (line 54): [host] finish-training wait=120 critical=0
+[03:31:40.371] PASS 35 [host] finish-training wait=120 critical=0 :: pupil net=179 Qualification_General_Energy_1: complete True
+[03:31:40.383] STEP 36 (line 55): barrier g-train timeout=300
+[03:31:40.403] PASS 36 barrier g-train timeout=300 :: barrier 'g-train' reached by 2 copies after 0.0 s
+[03:31:40.411] STEP 37 (line 56): expect-same-digest keys=training,staff,people.staffjobs critical=0 timeout=40
+[03:31:40.411] SKIP 37 expect-same-digest keys=training,staff,people.staffjobs critical=0 timeout=40 :: checked on the client
+[03:31:40.419] STEP 38 (line 59): [host] research select critical=0
+[03:31:40.422] UI feed: A queued research
+[03:31:40.424] PASS 38 [host] research select critical=0 :: selected Research_General_Money_Sandbox (repeatable: no one-off project available)
+[03:31:40.431] STEP 39 (line 60): barrier g-research-select timeout=120
+[03:31:40.453] PASS 39 barrier g-research-select timeout=120 :: barrier 'g-research-select' reached by 2 copies after 0.0 s
+[03:31:40.461] STEP 40 (line 62): research-reward points=50 wait=30 critical=0
+[03:31:40.463] PASS 40 research-reward points=50 wait=30 critical=0 :: Research_General_Money_Sandbox: added a reward of 50 research points to a random project (2 rewards)
+[03:31:40.469] STEP 41 (line 63): barrier g-research-reward timeout=120
+[03:31:40.477] PASS 41 barrier g-research-reward timeout=120 :: barrier 'g-research-reward' reached by 2 copies after 0.0 s
+[03:31:40.486] STEP 42 (line 64): [host] finish-research wait=60 critical=0
+[03:31:40.494] PASS 42 [host] finish-research wait=60 critical=0 :: completed research Research_General_Money_Sandbox (repeatable: points reset, as the game does)
+[03:31:40.501] STEP 43 (line 65): barrier g-research timeout=300
+[03:31:40.527] PASS 43 barrier g-research timeout=300 :: barrier 'g-research' reached by 2 copies after 0.0 s
+[03:31:40.536] STEP 44 (line 66): expect-same-digest keys=research-done,world.research,world.items,balance critical=0 timeout=40
+[03:31:40.537] SKIP 44 expect-same-digest keys=research-done,world.research,world.items,balance critical=0 timeout=40 :: checked on the client
+[03:31:40.546] STEP 45 (line 68): expect-same-digest keys=slow.research critical=0 timeout=60
+[03:31:40.546] SKIP 45 expect-same-digest keys=slow.research critical=0 timeout=60 :: checked on the client
+[03:31:40.552] STEP 46 (line 71): [host] policy StaffPromotion 1 critical=0
+[03:31:40.555] PASS 46 [host] policy StaffPromotion 1 critical=0 :: StaffPromotion False -> True
+[03:31:40.562] STEP 47 (line 72): [host] auto-promote critical=0
+[03:31:40.565] PASS 47 [host] auto-promote critical=0 :: Doctor net=177 rank 1 -> 2
+[03:31:40.575] STEP 48 (line 73): barrier g-promote timeout=120
+[03:31:40.595] PASS 48 barrier g-promote timeout=120 :: barrier 'g-promote' reached by 2 copies after 0.0 s
+[03:31:40.602] STEP 49 (line 74): expect-same-digest keys=staff,people.salaries,training critical=0 timeout=40
+[03:31:40.602] SKIP 49 expect-same-digest keys=staff,people.salaries,training critical=0 timeout=40 :: checked on the client
+[03:31:40.611] STEP 50 (line 77): [host] wait-until patients > 0 timeout=300 critical=0
+[03:31:40.612] PASS 50 [host] wait-until patients > 0 timeout=300 critical=0 :: patients=1
+[03:31:40.620] STEP 51 (line 78): [host] kill-patient wait=120 critical=0
+[03:31:40.621] PASS 51 [host] kill-patient wait=120 critical=0 :: patient net=184 David Blunder: mode now Normal
+[03:31:40.630] STEP 52 (line 79): [host] wait-seconds 10
+[03:31:43.562] UI feed: A changed the staff promotion policy
+[03:31:50.638] PASS 52 [host] wait-seconds 10 [10.0 s]
+[03:31:50.647] STEP 53 (line 80): barrier g-death timeout=120
+[03:31:50.647] PASS 53 barrier g-death timeout=120 :: barrier 'g-death' reached by 2 copies after 0.0 s
+[03:31:50.655] STEP 54 (line 81): expect-same-digest keys=outcomes,people.patients critical=0 timeout=60
+[03:31:50.655] SKIP 54 expect-same-digest keys=outcomes,people.patients critical=0 timeout=60 :: checked on the client
+[03:31:50.663] STEP 55 (line 84): [host] break-item any level=100 wait=60 critical=0
+[03:31:50.676] PASS 55 [host] break-item any level=100 wait=60 critical=0 :: Item_DrugDispenser net=160 wear 0 -> 100, on fire
+[03:31:50.684] STEP 56 (line 85): [host] wait-seconds 15
+[03:32:05.692] PASS 56 [host] wait-seconds 15 [15.0 s]
+[03:32:05.701] STEP 57 (line 86): barrier g-explode timeout=120
+[03:32:05.701] PASS 57 barrier g-explode timeout=120 :: barrier 'g-explode' reached by 2 copies after 0.0 s
+[03:32:05.710] STEP 58 (line 87): expect-same-digest keys=world.items,world.hospital-items,world.itemhash,people.patients,balance critical=0 timeout=60
+[03:32:05.710] SKIP 58 expect-same-digest keys=world.items,world.hospital-items,world.itemhash,people.patients,balance critical=0 timeout=60 :: checked on the client
+[03:32:05.718] STEP 59 (line 88): expect-no-resync critical=0
+[03:32:05.718] FAIL 59 expect-no-resync critical=0 :: notices=4 resyncs=1 replayFailures=0 state=Active [Out of sync with B (1/3) | Out of sync with B (2/3) | Out of sync with B (3/3) | Resyncing B]
+[03:32:05.727] STEP 60 (line 93): [host] pause on
+[03:32:05.728] PASS 60 [host] pause on :: IsPausedByUser=True
+[03:32:05.734] STEP 61 (line 94): barrier g-date-paused timeout=120
+[03:32:05.759] PASS 61 barrier g-date-paused timeout=120 :: barrier 'g-date-paused' reached by 2 copies after 0.0 s
+[03:32:05.767] STEP 62 (line 95): set-date month=11 day=-3
+[03:32:05.768] PASS 62 set-date month=11 day=-3 :: calendar 21/0/0 -> 28/11/0 (day/month/year, 0-based; 21 days, 0 years passed)
+[03:32:05.775] STEP 63 (line 96): barrier g-date-set timeout=120
+[03:32:05.793] PASS 63 barrier g-date-set timeout=120 :: barrier 'g-date-set' reached by 2 copies after 0.0 s
+[03:32:05.800] STEP 64 (line 97): [host] pause off
+[03:32:05.801] PASS 64 [host] pause off :: IsPausedByUser=False
+[03:32:05.809] STEP 65 (line 98): [host] speed 3
+[03:32:05.809] PASS 65 [host] speed 3 :: TimeScaleIndex=3 (requested 3, clamped by the game) timeScale=4
+[03:32:05.817] STEP 66 (line 99): close-yearly-review years=1 timeout=300 critical=0
+[03:32:10.732] PASS 66 close-yearly-review years=1 timeout=300 critical=0 [4.9 s] :: closed the yearly review of year 1 (awards processed silently)
+[03:32:10.738] STEP 67 (line 100): barrier g-review timeout=400
+[03:32:10.739] PASS 67 barrier g-review timeout=400 :: barrier 'g-review' reached by 2 copies after 0.0 s
+[03:32:10.764] STEP 68 (line 101): [host] speed 2
+[03:32:10.764] PASS 68 [host] speed 2 :: TimeScaleIndex=2 (requested 2, clamped by the game) timeScale=2
+[03:32:10.770] STEP 69 (line 102): expect-same-digest keys=balance,day day-tolerance=1 critical=0 timeout=60
+[03:32:10.770] SKIP 69 expect-same-digest keys=balance,day day-tolerance=1 critical=0 timeout=60 :: checked on the client
+[03:32:10.777] STEP 70 (line 103): expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[03:32:10.777] SKIP 70 expect-same-digest keys=world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40 :: checked on the client
+[03:32:10.786] STEP 71 (line 104): expect-no-resync critical=0
+[03:32:10.786] FAIL 71 expect-no-resync critical=0 :: notices=4 resyncs=1 replayFailures=0 state=Active [Out of sync with B (1/3) | Out of sync with B (2/3) | Out of sync with B (3/3) | Resyncing B]
+[03:32:10.794] STEP 72 (line 105): digest
+[03:32:10.795] DIGEST balance=4908133 day=26 rooms=6 items=17 hospital-items=1 staff=6 patients=2 speed=2 paused=0 gamehours=625.58 outcomes=1 cured=0 died=1 queued=0 requeueable=0
+[03:32:10.796] PASS 72 digest
+[03:32:10.796] STEP 73 (line 112): [host] quicksave critical=0
+[03:32:10.897] PASS 73 [host] quicksave critical=0 :: QuickSaveInstantly returned
+[03:32:10.902] STEP 74 (line 113): barrier g-bankrupt-ready timeout=120
+[03:32:11.094] PASS 74 barrier g-bankrupt-ready timeout=120 [0.2 s] :: barrier 'g-bankrupt-ready' reached by 2 copies after 0.2 s
+[03:32:11.102] STEP 75 (line 114): unattended bankrupt=on
+[03:32:11.102] PASS 75 unattended bankrupt=on :: yearly review on, bankruptcy on, tutorials on
+[03:32:11.110] STEP 76 (line 115): [host] set-money -50000000 critical=0
+[03:32:11.114] PASS 76 [host] set-money -50000000 critical=0 :: 4908133 -> -50000000
+[03:32:11.122] STEP 77 (line 116): [host] answer-message 1 timeout=60 critical=0
+[03:32:11.125] PASS 77 [host] answer-message 1 timeout=60 critical=0 :: answered NotificationDynamicMessage 'Bankruptcy Warning': 'We've been given an official warning due to our budget reaching 
+‑$150,000.
+
+If our budget reaches ‑$300,000 the hospital will be shut down.' (choice 1)
+[03:32:11.132] STEP 78 (line 117): [host] wait-until in-level timeout=300 critical=0
+[03:32:11.132] PASS 78 [host] wait-until in-level timeout=300 critical=0
+[03:32:11.138] SKIP 79 [client] wait-session timeout=300 critical=0 :: role filter [client] does not match Host
+[03:32:11.138] SKIP 80 [client] wait-until in-level timeout=300 critical=0 :: role filter [client] does not match Host
+[03:32:11.138] STEP 81 (line 120): barrier g-after-bankrupt timeout=600
+[03:32:11.138] PASS 81 barrier g-after-bankrupt timeout=600 :: barrier 'g-after-bankrupt' reached by 2 copies after 0.0 s
+[03:32:11.144] STEP 82 (line 121): expect-same-digest keys=balance,rooms critical=0 timeout=60
+[03:32:11.144] SKIP 82 expect-same-digest keys=balance,rooms critical=0 timeout=60 :: checked on the client
+[03:32:11.152] STEP 83 (line 122): digest
+[03:32:11.152] DIGEST balance=-50000000 day=26 rooms=6 items=17 hospital-items=1 staff=6 patients=2 speed=2 paused=0 gamehours=629.78 outcomes=1 cured=0 died=1 queued=0 requeueable=0
+[03:32:11.152] PASS 83 digest
+[03:32:11.153] STEP 84 (line 125): barrier done timeout=300
+[03:32:11.444] PASS 84 barrier done timeout=300 [0.3 s] :: barrier 'done' reached by 2 copies after 0.3 s
+[03:32:11.453] SKIP 85 [client] quit :: role filter [client] does not match Host
+[03:32:11.453] STEP 86 (line 127): [host] quit
+[03:32:11.460] PASS 86 [host] quit :: quitting the game (every client is past barrier 'done')
+[03:32:11.461] TIMING load=0.9 first-step=3.9 level=23.7 session=26.7 join=- end=79.4 steps=75.4
+[03:32:11.462] TIMING slowest 22.1 s: 3 [host] new-sandbox balance=5000000 timeout=300 | 15.0 s: 56 [host] wait-seconds 15 | 10.0 s: 52 [host] wait-seconds 10 | 10.0 s: 30 [host] wait-seconds 10 | 4.9 s: 66 close-yearly-review years=1 timeout=300 critical=0
+[03:32:11.463] TIMING worst frame: 3180 ms (mod 3161.0 ms: bot 3159.7, apply 0.7, session 0.3, ui 0.2; game 19.3 ms; actions PlaceItem) f1379, 13 over 100 ms
+[03:32:11.463] AUTOTEST DONE pass=68 fail=2 skip=16 (16 skipped)
