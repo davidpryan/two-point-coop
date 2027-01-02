@@ -142,7 +142,7 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Fail("usage: room-setting <RoomType> high|extra|diag|treat|era.pre|era.med|era.pres [value]");
         }
 
-        // ---------------------------------------------------------------- edit-room <RoomType> start|cancel [mode=objects|blueprint] [n=0] [expect=refused|either]
+        // ---------------------------------------------------------------- edit-room <RoomType> start|cancel [mode=objects|blueprint] [n=0] [expect=refused|either] [settle=1]
         /// <summary>Starts or ends the room editor the way the UI does (BuildingLogic.TransitionToEditRoom*State / TransitionToNullState). The
         /// edit lock is not raised by this step: the bridge's EditTick sees the editor open on a following frame and asks the host (client) or
         /// takes the lock itself (host; a lock held by a client makes the host's own start refuse in Bridge_Edit*StartGuard). So the step
@@ -159,7 +159,9 @@ namespace TwoPointCoop.Mod.Bot
             if (op == "cancel")
             {
                 if (c.First) { bl.TransitionToNullState(false); c.State["cancelled"] = true; return StepResult.Pending; }
-                if (c.Elapsed < 1f) return StepResult.Pending;   // EditTick releases the lock a frame later; the barrier after this step waits for the rest
+                // EditTick releases the lock a frame later; the barrier after this step waits for the rest. settle=<s> (default 1) shortens
+                // the hold where nothing follows that needs the release first (the random scenarios' per-round cleanup: 12 x ~0.8 s)
+                if (c.Elapsed < (float)s.OptNum("settle", 1.0)) return StepResult.Pending;
                 return StepResult.Pass("editor closed" + (Client ? " (release requested)" : ""));
             }
             if (op != "start") return StepResult.Fail("usage: edit-room <RoomType> start|cancel [mode=objects|blueprint] [n=0] [expect=refused]");
@@ -452,6 +454,7 @@ namespace TwoPointCoop.Mod.Bot
             // S51-2: staff walking out are refused by the gate (S39-F1): never pick them
             staff.RemoveAll(x => x == null || GameBridge.IsLeaving(x));
             QualificationDefinition bestQ = null; Staff bestTrainer = null; List<Staff> best = null;
+            QualificationDefinition anyQ = null; Staff anyTrainer = null;   // a course with a ready trainer and no pupil yet (host hires for it)
             int courses = 0, withTrainer = 0, withPupil = 0;
             foreach (QualificationDefinition q in l.JobApplicantManager.Qualifications.List.Keys)
             {
@@ -461,27 +464,88 @@ namespace TwoPointCoop.Mod.Bot
                 Staff trainer = staff.FirstOrDefault(x => x.HasQualifications() && x.IsReadyForTraining() && x.HasCompletedQualification(q));
                 if (trainer == null) continue;
                 withTrainer++;
+                if (anyQ == null) { anyQ = q; anyTrainer = trainer; }
                 var trainees = staff.Where(x => x != trainer && x.IsReadyForTraining() && q.ValidForExcludeIncomplete(x)).Take(want2).ToList();
                 if (trainees.Count == 0 || (best != null && trainees.Count <= best.Count)) continue;
                 bestQ = q; bestTrainer = trainer; best = trainees;
                 if (best.Count >= want2) break;
             }
+            // S59-1 (run 376, coop-gaps): trainees=2 waited the whole wait=150 for a second Psychiatry_1 pupil nobody was going to become
+            // (the other doctor could not take the course; nobody was busy), then passed with 1 and train-drop failed. An explicit
+            // trainees=N now gets N: the host hires applicants who can take the course (free qualification slot), a client waits only
+            // while a possible pupil is busy, and the step fails with the reason when it still has fewer.
+            bool exact = s.Opts.ContainsKey("trainees") && want2 > 1;
+            if (exact)
+            {
+                int cap = room.FloorPlan != null ? room.FloorPlan.MaxCapacity : want2;
+                if (want2 > cap) return StepResult.Fail("trainees=" + want2 + " but the training room holds " + cap + " pupil(s) (place-item trainee-desk in=Training first)");
+                QualificationDefinition q0 = bestQ ?? anyQ; Staff t0 = bestTrainer ?? anyTrainer;
+                int have = best != null ? best.Count : 0;
+                if (q0 != null && have < want2)
+                {
+                    bool busy = staff.Any(x => x != t0 && !x.IsReadyForTraining() && q0.ValidForExcludeIncomplete(x));
+                    float waitS = (float)s.OptNum("wait", 20), el = Steps.CurElapsed;
+                    string why = have + " of " + want2 + " pupil(s) for " + Defs.Name(q0) + (busy ? " (a possible pupil is busy training)" : "");
+                    if (!GameBridge.ClientLive && (!busy || el >= 10f))
+                        why += "; " + TopUpPupils(l, q0, t0.Definition._type, want2 - have);
+                    if (Steps.CurCtx != null) Steps.CurCtx.Note = why;
+                    if (Steps.CurFirst || el - _trainLogAt >= 10f || el < _trainLogAt) { _trainLogAt = el; Log.Write("[coop] test bot: train-staff waiting (" + el.ToString("0", CultureInfo.InvariantCulture) + " s): " + why); }
+                    bool canChange = busy || !GameBridge.ClientLive;   // a client cannot hire; only a busy pupil finishing changes its count
+                    if (el < waitS && (canChange || el < 5f)) return StepResult.Pending;
+                    return StepResult.Fail("trainees=" + want2 + ": only " + why + " after " + el.ToString("0", CultureInfo.InvariantCulture) + " s");
+                }
+            }
             if (best != null)
             {
-                if (best.Count < want2 && Steps.CurElapsed < s.OptNum("wait", 20)) return StepResult.Pending;   // the others may still be busy
+                if (!exact && best.Count < want2 && Steps.CurElapsed < s.OptNum("wait", 20)) return StepResult.Pending;   // the others may still be busy
                 Room r0 = room; QualificationDefinition q = bestQ; Staff trainer = bestTrainer; var trainees = best;
                 int rid = Nid(r0), tid = Nid(trainer);
                 var eids = trainees.Select(x => Nid(x)).ToList();
-                if (GameBridge.Active && (rid == 0 || tid == 0 || eids.Contains(0))) return StepResult.Fail("an object has no NetId (room " + rid + ", trainer " + tid + ", trainees " + string.Join(",", eids.Select(x => x.ToString()).ToArray()) + ")");
+                if (GameBridge.Active && (rid == 0 || tid == 0 || eids.Contains(0)))
+                {
+                    // a just-hired pupil gets its NetId on a following frame
+                    if (Steps.CurElapsed < s.OptNum("wait", 20)) { if (Steps.CurCtx != null) Steps.CurCtx.Note = "waiting for NetIds (a new hire?)"; return StepResult.Pending; }
+                    return StepResult.Fail("an object has no NetId (room " + rid + ", trainer " + tid + ", trainees " + string.Join(",", eids.Select(x => x.ToString()).ToArray()) + ")");
+                }
                 // the intercept of TrainingMenu.OnStart builds these arguments
                 bool block = GameBridge.Gate(ActionKind.TrainStaff, Intercepts.Args("room", Intercepts.S(rid), "course", Defs.Name(q), "trainer", Intercepts.S(tid), "trainees", string.Join(",", eids.Select(x => Intercepts.S(x)).ToArray())));
                 if (!block) r0.GetComponent<RoomLogicTrainingRoom>().StartTraining(q, trainer, trainees);
-                return StepResult.Pass(Sent("course " + Defs.Name(q) + " in " + r0.Definition._type + ", trainer " + trainer.Definition._type + ", " + trainees.Count + " trainee(s)"));
+                var logic = r0.GetComponent<RoomLogicTrainingRoom>();
+                string got = !block && logic != null && logic.Pupils != null ? ", room now has " + logic.Pupils.Count + " pupil(s)" : "";
+                if (exact && !block && logic != null && logic.Pupils != null && logic.Pupils.Count < want2)
+                    return StepResult.Fail("trainees=" + want2 + ": started " + Defs.Name(q) + " but the room took only " + logic.Pupils.Count + " pupil(s)");
+                return StepResult.Pass(Sent("course " + Defs.Name(q) + " in " + r0.Definition._type + ", trainer " + trainer.Definition._type + ", " + trainees.Count + " trainee(s)" + got));
             }
             return NoTrainPair(l, staff, want, courses, withTrainer, withPupil);
         }
 
         static float _trainLogAt = -1f;
+
+        /// <summary>Host, train-staff trainees=N: hires up to <paramref name="need"/> applicants of the course's staff type who can take
+        /// it (ValidForExcludeIncomplete: a free qualification slot, not already qualified) into the hospital, as the hire step does. With
+        /// none in the pool, brings the next applicant in (and, with the pool full of unfit ones, rejects one to make room).</summary>
+        static string TopUpPupils(Level l, QualificationDefinition q, StaffDefinition.Type type, int need)
+        {
+            JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            if (pool == null) return "no " + type + " applicant pool";
+            int hired = 0;
+            foreach (JobApplicant app in pool.Applicants.ToList())
+            {
+                if (hired >= need) break;
+                if (app == null || app.Qualifications == null) continue;
+                if (!q.ValidForExcludeIncomplete(type, app.MaxQualifications, app.Qualifications, l.Metagame, l)) continue;
+                if (!l.FinanceManager.CanAfford(app.RecruitmentFee)) return "cannot afford a " + type + " applicant's fee " + app.RecruitmentFee;
+                Room drop = Ops.HospitalRoom(l);
+                if (drop == null) return "no room to drop a new hire into";
+                Ops.SpawnHire(l, pool, app, drop);
+                hired++;
+            }
+            if (hired > 0) { Ops.CloseTrainingMenus(); return "hired " + hired + " " + type + " applicant(s) who can take it"; }
+            int n = pool.Applicants.Count;
+            if (n > 0 && n >= pool.MaximumSize()) pool.RemoveApplicant(pool.Applicants[n - 1]);   // all unfit: make room for the next
+            Ops.NudgeApplicant(pool);
+            return "waiting for a " + type + " applicant who can take it (" + n + " in the pool, none fits; the clock must run)";
+        }
 
         /// <summary>S51-2 (PC run 353, bad link): train-staff waited 90 s in silence. That run's random applicants all had every
         /// qualification slot filled (MaxQualifications = rank + 1), so no course had a pupil and none ever would. Say why every 10 s

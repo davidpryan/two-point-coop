@@ -34,9 +34,8 @@ expect-same-digest keys=balance,rooms,items,staff timeout=90 critical=0
 [host] random-actions n=25 seed=1 step-timeout=12
 [client] random-actions n=25 seed=1 step-timeout=12
 barrier r1 timeout=1800
-edit-room GPOffice cancel critical=0
+edit-room GPOffice cancel settle=0.2 critical=0
 [host] pause off
-[host] wait-seconds 1
 barrier r1-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 # the host waits for the client's compare before its next round: otherwise the client's digest chased the host's new
@@ -47,9 +46,8 @@ barrier r1-checked timeout=300
 [host] random-actions n=25 seed=2 step-timeout=12
 [client] random-actions n=25 seed=2 step-timeout=12
 barrier r2 timeout=1800
-edit-room GPOffice cancel critical=0
+edit-room GPOffice cancel settle=0.2 critical=0
 [host] pause off
-[host] wait-seconds 1
 barrier r2-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 barrier r2-checked timeout=300
@@ -58,9 +56,8 @@ barrier r2-checked timeout=300
 [host] random-actions n=25 seed=3 step-timeout=12
 [client] random-actions n=25 seed=3 step-timeout=12
 barrier r3 timeout=1800
-edit-room GPOffice cancel critical=0
+edit-room GPOffice cancel settle=0.2 critical=0
 [host] pause off
-[host] wait-seconds 1
 barrier r3-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 barrier r3-checked timeout=300
@@ -69,9 +66,8 @@ barrier r3-checked timeout=300
 [host] random-actions n=25 seed=4 step-timeout=12
 [client] random-actions n=25 seed=4 step-timeout=12
 barrier r4 timeout=1800
-edit-room GPOffice cancel critical=0
+edit-room GPOffice cancel settle=0.2 critical=0
 [host] pause off
-[host] wait-seconds 1
 barrier r4-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 barrier r4-checked timeout=300
@@ -80,9 +76,8 @@ barrier r4-checked timeout=300
 [host] random-actions n=25 seed=5 step-timeout=12
 [client] random-actions n=25 seed=5 step-timeout=12
 barrier r5 timeout=1800
-edit-room GPOffice cancel critical=0
+edit-room GPOffice cancel settle=0.2 critical=0
 [host] pause off
-[host] wait-seconds 1
 barrier r5-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 barrier r5-checked timeout=300
@@ -91,9 +86,8 @@ barrier r5-checked timeout=300
 [host] random-actions n=25 seed=6 step-timeout=12
 [client] random-actions n=25 seed=6 step-timeout=12
 barrier r6 timeout=1800
-edit-room GPOffice cancel critical=0
+edit-room GPOffice cancel settle=0.2 critical=0
 [host] pause off
-[host] wait-seconds 1
 barrier r6-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
 barrier r6-checked timeout=300
