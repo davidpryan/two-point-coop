@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.93
 - Hospital: renaming a staff member who is already walking out after being fired is no longer sent to the host. If the host renames or dresses someone who has already left a client's game, that client now skips it instead of reloading the host's save.
 - Hospital: after a hire goes through, the client no longer writes a false "hire request got no answer in time" line to its log 15 s later.
 
