@@ -205,19 +205,31 @@ namespace TwoPointCoop.Mod.Bridge
         //    sends its real progress; the career's points entry is lowered too, or AddAllProjects on a reload would complete it again).
         // A project a host "research" decision completed here is never taken back (ResearchSync).
         readonly HashSet<string> _researchDecided = new HashSet<string>(StringComparer.Ordinal);
+        // R60: level projects this mirror completed here (SetComplete, no rewards). The host's completion goes out both as its "research"
+        // decision and in the next metagame message; when the message is applied first, the decision found the project complete and was
+        // skipped, so this copy never got the completion's rewards, notification and objective event. Such a decision still replays.
+        readonly HashSet<string> _researchMirrored = new HashSet<string>(StringComparer.Ordinal);
         Metagame _researchDecidedFor;
+
+        /// <summary>Client: this project is complete here only because the career mirror completed it (no rewards given yet).</summary>
+        internal bool ResearchMirroredHere(ResearchProjectDefinition d)
+        {
+            var app = Game.App; Metagame mg = app == null ? null : app.Metagame;
+            if (!ReferenceEquals(mg, _researchDecidedFor)) return false;
+            return _researchMirrored.Contains(Defs.Name(d));
+        }
 
         /// <summary>Client: a host "research" decision completed this project here (ApplyResearchDecision).</summary>
         internal void ResearchDecidedHere(ResearchProjectDefinition d)
         {
             var app = Game.App; Metagame mg = app == null ? null : app.Metagame;
-            if (!ReferenceEquals(mg, _researchDecidedFor)) { _researchDecided.Clear(); _researchDecidedFor = mg; }
-            string n = Defs.Name(d); if (n.Length > 0) _researchDecided.Add(n);
+            if (!ReferenceEquals(mg, _researchDecidedFor)) { _researchDecided.Clear(); _researchMirrored.Clear(); _researchDecidedFor = mg; }
+            string n = Defs.Name(d); if (n.Length > 0) { _researchDecided.Add(n); _researchMirrored.Remove(n); }
         }
 
         void SyncCompletedResearch(Metagame mg, List<string> host, IDictionary avail, List<string> changes)
         {
-            if (!ReferenceEquals(mg, _researchDecidedFor)) { _researchDecided.Clear(); _researchDecidedFor = mg; }
+            if (!ReferenceEquals(mg, _researchDecidedFor)) { _researchDecided.Clear(); _researchMirrored.Clear(); _researchDecidedFor = mg; }
             int added = 0, removed = 0, done = 0, undone = 0;
             List<string> plus, minus;
             ResearchSync.Plan(host, mg.CompletedResearchProjects.Where(d => d != null).Select(d => Defs.Name(d)), _researchDecided, out plus, out minus);
@@ -248,6 +260,7 @@ namespace TwoPointCoop.Mod.Bridge
                     if (p == null || p.IsComplete()) continue;
                     while (p.Assigned.Count != 0) rm.RemoveResearchProject(p, p.Assigned[0]);   // as CompleteResearchProject does
                     p.SetComplete(); done++;
+                    _researchMirrored.Add(n);
                 }
                 foreach (string n in minus)
                 {
@@ -255,6 +268,7 @@ namespace TwoPointCoop.Mod.Bridge
                     ResearchProject p = def == null ? null : rm.GetProject(def);
                     if (p == null || !p.IsComplete()) continue;
                     p.ResearchedPoints = 0f; undone++;
+                    _researchMirrored.Remove(n);
                     if (avail != null && avail.Contains(def)) { object v = avail[def]; if (v is float && (float)v >= def.ResearchPoints * ResearchHold.Cap) avail[def] = 0f; }
                 }
             }

@@ -25,7 +25,9 @@ namespace TwoPointCoop.Mod.Bridge
             ResearchProjectDefinition d = Defs.Find<ResearchProjectDefinition>(def);
             ResearchProject p = d == null ? null : rm.GetProject(d);
             if (p == null) { Sim.Counters.Skipped(SimDomains.Research); Log.Write("BRIDGE sim: research " + def + " is not a project here"); return; }
-            if (!d.Repeatable && p.IsComplete()) { Sim.Counters.Skipped(SimDomains.Research); return; }   // already done here: a second CompleteResearchProject gives the rewards twice
+            // already done here: a second CompleteResearchProject gives the rewards twice. Not when only the career mirror completed it
+            // (its metagame message came before this decision; SetComplete gave no rewards), R60.
+            if (!d.Repeatable && p.IsComplete() && !ResearchMirroredHere(d)) { Sim.Counters.Skipped(SimDomains.Research); return; }
             p.SetComplete();
             ResearchGate.Deciding = p;   // the only completion a client lets through (Bridge_SimResearchComplete)
             try { rm.CompleteResearchProject(p); }
