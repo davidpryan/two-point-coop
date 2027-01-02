@@ -138,6 +138,7 @@ namespace TwoPointCoop.Mod.Bot
 
         void Tick()
         {
+            Steps.HoldMoney();
             while (true)
             {
                 if (_ctx == null)
@@ -233,6 +234,7 @@ namespace TwoPointCoop.Mod.Bot
 
         void Finish()
         {
+            Steps.ReleaseMoney();
             if (_finished) return;
             _finished = true;
             Timing();

@@ -57,7 +57,7 @@ namespace TwoPointCoop.Mod.Bot
             return null;
         }
 
-        static IEnumerable<Staff> StaffOf(Level l, string type)
+        internal static IEnumerable<Staff> StaffOf(Level l, string type)
         {
             string want = MapStaff(type);
             foreach (Staff st in new List<Staff>(l.CharacterManager.StaffMembers))

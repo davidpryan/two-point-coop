@@ -859,13 +859,18 @@ namespace TwoPointCoop.Mod.Bot
             if (room == null) room = HospitalRoom(l);
             if (room == null) return StepResult.Fail("no room to drop the staff member into");
             int before = l.FinanceManager.Balance, n0 = l.CharacterManager.StaffMembers.Count;
+            SpawnHire(l, pool, app, room);
+            int closed = CloseTrainingMenus();
+            return StepResult.Pass(type + " into " + room.Definition._type + (closed > 0 ? " (closed the training menu it opened)" : "") + ", staff " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
+        }
+
+        internal static void SpawnHire(Level l, JobApplicantPool pool, JobApplicant app, Room room)
+        {
             pool.RemoveApplicant(app);
             Vector3 pos = RoomAlgorithms.GetRandomSpawnPositionForCharacter(room.FloorPlan);
             Staff staff = l.CharacterManager.SpawnStaff(app, pos, false);
             l.CharacterEvents.OnStaffDrop.InvokeSafe(staff, room, true);
             l.CharacterEvents.OnStaffHired.InvokeSafe(staff, app, app.RecruitmentFee);
-            int closed = CloseTrainingMenus();
-            return StepResult.Pass(type + " into " + room.Definition._type + (closed > 0 ? " (closed the training menu it opened)" : "") + ", staff " + n0 + " -> " + l.CharacterManager.StaffMembers.Count + ", balance " + before + " -> " + l.FinanceManager.Balance);
         }
 
         /// <summary>Dropping staff into a training room opens the training menu, which pauses the game (pausedByMenu) until someone closes it:
@@ -882,7 +887,7 @@ namespace TwoPointCoop.Mod.Bot
             return n;
         }
 
-        static string MapStaff(string s)
+        internal static string MapStaff(string s)
         {
             switch (s.ToLowerInvariant()) { case "receptionist": return "Assistant"; case "gp": return "Doctor"; case "cleaner": return "Janitor"; }
             return s;
