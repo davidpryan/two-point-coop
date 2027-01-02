@@ -51,7 +51,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 ## Gap sweeps (Hospital)
 
 - Decompile in the cloud: `apt-get install dotnet-sdk-8.0`, `dotnet tool install -g ilspycmd --version 8.2.0.7535`, then `DOTNET_ROLL_FORWARD=Major ilspycmd -p -o /tmp/tphsrc /mnt/project-files/.ref/tph-1.30.0-managed/Assembly-CSharp.dll -r /mnt/project-files/.ref/tph-1.30.0-managed`. Harmony for the mod build: copy `/mnt/project-files/.ref/local/` to `local/`. Never commit game code.
-- Status table of every gap (R1-R8, N1-N9, review fixes): `docs/GAPS-REVIEW.md`. Decisions added by the sweep: `pspawn`, `horde`, `ttunnel`, `rpick` (tagged by reward key), `pest`, `tdrop`; frame prop `rdy`; `icond` carries upgrade levels; digest keys `world.itemhash/research/plots/loans/prices`, `people.salaries` (items use `SimItems.Counted`, same as the counts).
+- Status table of every gap (R1-R8, N1-N9, review fixes): `docs/GAPS-REVIEW.md`. Decisions added by the sweep: `pspawn`, `horde`, `ttunnel`, `rpick` (tagged by reward key), `pest`, `tdrop`; frame prop `rdy`; `icond` carries upgrade levels; digest keys `world.itemhash/research/plots/loans/prices`, `people.salaries`, `slow.research` (S54-1: a client adopts the host's completed research in memory, CareerMirror) (items use `SimItems.Counted`, same as the counts).
 - Watch in PC runs: false resyncs from the new digest keys, `AwardsHold` timeouts (log "awards"), `pspawn` retries, `ClientLoadGuard` refusals.
 - Parallel fix workers: separate clones (`git clone` the local repo to `/home/claude/wt-x`); Agent worktree isolation is not available.
 

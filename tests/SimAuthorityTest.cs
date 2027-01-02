@@ -171,6 +171,17 @@ static class SimAuthorityTest
         var c = new SimCounters();
         c.Blocked("research"); c.Blocked("research"); c.Applied("research"); c.Emitted("star");
         Check(c.Count("research", 0) == 2 && c.Count("research", 1) == 1 && c.Report().Contains("research blocked 2/applied 1") && c.Report().Contains("star sent 1"), "counters: " + c.Report());
+
+        // S54-1: the host's completed research set, for this session only
+        List<string> plus, minus;
+        ResearchSync.Plan(new[] { "B", "A", "C" }, new[] { "C", "D", "E" }, null, out plus, out minus);
+        Check(string.Join(",", plus.ToArray()) == "A,B" && string.Join(",", minus.ToArray()) == "D,E", "research sync: the host's extra done, this copy's extra taken back (" + string.Join(",", plus.ToArray()) + " / " + string.Join(",", minus.ToArray()) + ")");
+        ResearchSync.Plan(new[] { "A" }, new[] { "A", "X" }, new HashSet<string> { "X" }, out plus, out minus);
+        Check(plus.Count == 0 && minus.Count == 0, "research sync: a project a host decision completed here is never taken back");
+        ResearchSync.Plan(new[] { "A", "" }, new[] { "A", null }, null, out plus, out minus);
+        Check(plus.Count == 0 && minus.Count == 0, "research sync: equal sets (empty names ignored) change nothing");
+        ResearchSync.Plan(null, new[] { "A" }, null, out plus, out minus);
+        Check(plus.Count == 0 && minus.Count == 1, "research sync: a host with nothing done takes everything back");
     }
 
     static void SendHome()

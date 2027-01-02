@@ -31,6 +31,7 @@ namespace TwoPointCoop.Mod.Bridge
             try { rm.CompleteResearchProject(p); }
             finally { ResearchGate.Deciding = null; }
             if (d.Repeatable) p.ResearchedPoints = 0f;
+            else ResearchDecidedHere(d);   // S54-1: the career mirror never takes it back
             Sim.Counters.Applied(SimDomains.Research);
             Log.Write("BRIDGE sim: research " + def + " completed (host)");
         }
