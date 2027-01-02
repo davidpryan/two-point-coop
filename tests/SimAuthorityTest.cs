@@ -92,6 +92,28 @@ static class SimAuthorityTest
         b.Forget(12); Check(b.HostDoneOutcome(12) == -1 && b.HostOutcomeSince(12, -1) == -1, "forget drops the host's treatment end");
         b.Clear();
         Check(b.Count == 0 && b.Report().Contains("corrected") && b.HostDoneOutcome(13) == -1, "clear and report");
+        TreatedDigestRule();
+    }
+
+    /// <summary>S51-1: the client's slow.treated row for one patient, in both orders and without a session here.</summary>
+    static void TreatedDigestRule()
+    {
+        int U = TreatOutcome.Unknown, C = TreatOutcome.Cured, D = TreatOutcome.Death;
+        // nothing shown by the host: left out, whatever happened here (never ahead of the host)
+        Check(TreatmentBook.DigestOutcome(U, -1) == -1 && TreatmentBook.DigestOutcome(C, -1) == -1, "not counted by the host: no row");
+        // host's treatment ended first, no session here (the PC case): the host's outcome is listed at once
+        Check(TreatmentBook.DigestOutcome(U, C) == C, "never treated here: the host's outcome");
+        // ... and this copy's session ends later with the host's outcome: same single row
+        Check(TreatmentBook.DigestOutcome(C, C) == C, "local session ends later: same row, not two");
+        // local first, host shown later: this copy's outcome
+        Check(TreatmentBook.DigestOutcome(C, -1) == -1 && TreatmentBook.DigestOutcome(C, C) == C, "treated here first: listed once the host counts it");
+        // a local outcome that differs stays visible (the correction fixes it, a digest must not hide it)
+        Check(TreatmentBook.DigestOutcome(D, C) == D, "a different local outcome reads as different");
+        // rows per patient: both orders end in the same list
+        var hostFirst = new System.Collections.Generic.List<string>(); var localFirst = new System.Collections.Generic.List<string>();
+        foreach (int local in new[] { U, C }) { int o = TreatmentBook.DigestOutcome(local, C); if (o >= 0 && !hostFirst.Contains("7:" + o)) hostFirst.Add("7:" + o); }
+        foreach (int shown in new[] { -1, C }) { int o = TreatmentBook.DigestOutcome(C, shown); if (o >= 0 && !localFirst.Contains("7:" + o)) localFirst.Add("7:" + o); }
+        Check(hostFirst.Count == 1 && localFirst.Count == 1 && hostFirst[0] == localFirst[0] && hostFirst[0] == "7:" + C, "both orders give one row with the host's outcome");
     }
 
     static void Departures()

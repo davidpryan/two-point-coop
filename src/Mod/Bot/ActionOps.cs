@@ -449,12 +449,18 @@ namespace TwoPointCoop.Mod.Bot
             // pupils, not the first with one: PC run 297 (coop-gaps) took Psychiatry_1, which only one of the two other doctors could
             // still take (the hired doctors' own qualifications decide that), and waited 150 s for a second pupil that never came.
             int want2 = Math.Max(1, (int)s.OptNum("trainees", 1));
+            // S51-2: staff walking out are refused by the gate (S39-F1): never pick them
+            staff.RemoveAll(x => x == null || GameBridge.IsLeaving(x));
             QualificationDefinition bestQ = null; Staff bestTrainer = null; List<Staff> best = null;
+            int courses = 0, withTrainer = 0, withPupil = 0;
             foreach (QualificationDefinition q in l.JobApplicantManager.Qualifications.List.Keys)
             {
                 if (want.Length > 0 && Defs.Name(q).IndexOf(want, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                courses++;
+                if (staff.Any(x => x.IsReadyForTraining() && q.ValidForExcludeIncomplete(x))) withPupil++;
                 Staff trainer = staff.FirstOrDefault(x => x.HasQualifications() && x.IsReadyForTraining() && x.HasCompletedQualification(q));
                 if (trainer == null) continue;
+                withTrainer++;
                 var trainees = staff.Where(x => x != trainer && x.IsReadyForTraining() && q.ValidForExcludeIncomplete(x)).Take(want2).ToList();
                 if (trainees.Count == 0 || (best != null && trainees.Count <= best.Count)) continue;
                 bestQ = q; bestTrainer = trainer; best = trainees;
@@ -472,6 +478,24 @@ namespace TwoPointCoop.Mod.Bot
                 if (!block) r0.GetComponent<RoomLogicTrainingRoom>().StartTraining(q, trainer, trainees);
                 return StepResult.Pass(Sent("course " + Defs.Name(q) + " in " + r0.Definition._type + ", trainer " + trainer.Definition._type + ", " + trainees.Count + " trainee(s)"));
             }
+            return NoTrainPair(l, staff, want, courses, withTrainer, withPupil);
+        }
+
+        static float _trainLogAt = -1f;
+
+        /// <summary>S51-2 (PC run 353, bad link): train-staff waited 90 s in silence. That run's random applicants all had every
+        /// qualification slot filled (MaxQualifications = rank + 1), so no course had a pupil and none ever would. Say why every 10 s
+        /// (and in the step's note for a timeout); skip when no staff member here can take any course and nobody is in a training mode
+        /// change (only a new hire or promotion would change that), after a short settle for the host's frames.</summary>
+        static StepResult NoTrainPair(Level l, List<Staff> staff, string want, int courses, int withTrainer, int withPupil)
+        {
+            int busy = staff.Count(x => !x.IsReadyForTraining()), full = staff.Count(x => x.Qualifications != null && x.Qualifications.Count >= x.MaxQualifications);
+            string why = "no trainer+pupil pair here: " + staff.Count + " staff not leaving (" + busy + " training or being trained, " + full + " with every qualification slot full), "
+                + courses + " course(s)" + (want.Length > 0 ? " matching '" + want + "'" : "") + ", " + withTrainer + " with a ready trainer, " + withPupil + " with a possible pupil";
+            if (Steps.CurCtx != null) Steps.CurCtx.Note = why;
+            if (Steps.CurFirst || Steps.CurElapsed - _trainLogAt >= 10f || Steps.CurElapsed < _trainLogAt) { _trainLogAt = Steps.CurElapsed; Log.Write("[coop] test bot: train-staff waiting (" + Steps.CurElapsed.ToString("0", CultureInfo.InvariantCulture) + " s): " + why); }
+            if (withPupil == 0 && busy == 0 && Steps.CurElapsed >= 10f)
+                return StepResult.Skip(why + "; no staff member here can take a course (hire staff with a free qualification slot)");
             return StepResult.Pending;   // a trainer or trainee may still be walking or busy (slow links): wait, the step timeout applies
         }
 

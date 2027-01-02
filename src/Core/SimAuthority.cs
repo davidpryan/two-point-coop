@@ -133,6 +133,18 @@ namespace TwoPointCoop.Core
             return TreatFix.Relabel;
         }
 
+        /// <summary>S51-1, client slow.treated: the outcome to list for a patient, or -1 to leave it out. <paramref name="hostShown"/> is
+        /// the outcome the host's frames show as counted in its own digest ("tx", sent only once settled there), or -1. Not shown by the
+        /// host: left out (a client never runs ahead). Treated here: this copy's outcome (a different one reads as different until the
+        /// correction lands). Not treated here (no session here yet, or the host's treatment ended first and this copy's session never
+        /// ran or has not ended): the host's outcome, so the digest agrees; when this copy's session ends later it lists the same patient
+        /// once, with its own (the host's) outcome, never twice.</summary>
+        public static int DigestOutcome(int local, int hostShown)
+        {
+            if (hostShown <= TreatOutcome.Unknown) return -1;
+            return local > TreatOutcome.Unknown ? local : hostShown;
+        }
+
         /// <summary>The patient is gone (despawned): drop everything about it.</summary>
         public void Forget(int patient) { _host.Remove(patient); _hostAt.Remove(patient); _rolled.Remove(patient); _treated.Remove(patient); _caughtUp.Remove(patient); _hostDone.Remove(patient); }
         public void Clear() { _host.Clear(); _hostAt.Clear(); _rolled.Clear(); _treated.Clear(); _caughtUp.Clear(); _hostDone.Clear(); }

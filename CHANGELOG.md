@@ -6,6 +6,11 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Fixed a false resync when the host finished a patient's treatment before a client had started it: the client's treated-patients check now counts the host's result for that patient.
+- Test bot: `train-staff` logs why it cannot find a trainer and pupil, and skips when no staff member can take any course instead of timing out.
+
 ## Hospital 0.14.86
 
 - Test bot only (PR 431): `move-item <Item> same-spot [plan=neighbour]` forces a no-op move back onto the item's own spot; coop-contest uses it to exercise the host's same-spot accept.

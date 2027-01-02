@@ -77,13 +77,13 @@ namespace TwoPointCoop.Mod.Bridge
         {
             return Role == Core.Coop.Role.Host
                 ? "treatment rolls: early " + (_rollSetup + _rollEarly) + " (game setup " + _rollSetup + ", ours " + _rollEarly + ", used " + _rollEarlyUsed + "), at the end " + _rollAtEnd
-                : "treatment holds: " + _holds + " (host outcome came " + _holdsGot + ", timed out " + _holdsTimedOut + "); treatment sessions seen here " + _sessionsSeen + ", host's ended first " + _hostDoneFirst + " (caught up " + _caughtUp + ", gone before treated here " + _endedByHost + ")";
+                : "treatment holds: " + _holds + " (host outcome came " + _holdsGot + ", timed out " + _holdsTimedOut + "); treatment sessions seen here " + _sessionsSeen + ", host's ended first " + _hostDoneFirst + " (caught up " + _caughtUp + ", gone before treated here " + _endedByHost + "); treated digest rows from the host's outcome " + _txFromHost.Count;
         }
 
         void TreatFlowReset()
         {
             _earlyRolls.Clear(); _treatHolds.Clear(); _treatSessions.Clear(); _treatEnded.Clear(); _hostDone.Clear(); EarlyRolling = false;
-            _hostTx.Clear(); _sdTx.Clear(); _txSeen.Clear();
+            _hostTx.Clear(); _sdTx.Clear(); _txSeen.Clear(); _txFromHost.Clear();
         }
 
         /// <summary>Host, inside DoctorSeePatient.OnUpdate: roll this treatment's outcome now (once) and report it.</summary>
@@ -354,6 +354,8 @@ namespace TwoPointCoop.Mod.Bridge
         readonly Dictionary<int, int> _hostTx = new Dictionary<int, int>();
         readonly LineHasher _sdTxHash = new LineHasher();
         readonly List<string> _sdTx = new List<string>();
+        /// <summary>Client: patients whose treated digest row used the host's outcome, not treated here (S51-1), for the report.</summary>
+        readonly HashSet<int> _txFromHost = new HashSet<int>();
 
         /// <summary>Host: when each patient was first seen treated (real time). A treatment counts in slow.treated (and is shown to
         /// clients as "tx") only TxSettleSeconds later, so a client a few seconds behind never reads as different.</summary>
@@ -404,10 +406,26 @@ namespace TwoPointCoop.Mod.Bridge
             bool client = Role == Core.Coop.Role.Client;
             foreach (Patient p in cm.Patients)
             {
-                if (p == null || p.TreatmentOutcome == Treatment.Outcome.Unknown || (dying != null && dying.Contains(p))) continue;
+                if (p == null || (dying != null && dying.Contains(p))) continue;
+                if (!client && p.TreatmentOutcome == Treatment.Outcome.Unknown) continue;
                 int id = Ids.IdOf(p);
-                if (id == 0 || Sim.FrameMade.Contains(id) || (client ? !_hostTx.ContainsKey(id) : !HostTreatedSettled(p))) continue;
-                _sdTx.Add(Inv.S(id) + ":" + (int)p.TreatmentOutcome);
+                if (id == 0 || Sim.FrameMade.Contains(id)) continue;
+                int o;
+                if (client)
+                {
+                    // S51-1: a patient the host counts whose treatment did not end here (the host's ended first and this copy had no
+                    // session, or its session has not ended yet) lists the host's outcome (TreatmentBook.DigestOutcome)
+                    int shown;
+                    o = TreatmentBook.DigestOutcome((int)p.TreatmentOutcome, _hostTx.TryGetValue(id, out shown) ? shown : -1);
+                    if (o < 0) continue;
+                    if (p.TreatmentOutcome == Treatment.Outcome.Unknown) _txFromHost.Add(id);
+                }
+                else
+                {
+                    if (!HostTreatedSettled(p)) continue;
+                    o = (int)p.TreatmentOutcome;
+                }
+                _sdTx.Add(Inv.S(id) + ":" + o);
             }
             _sdTx.Sort(StringComparer.Ordinal);
             d[Core.Coop.SlowKeys.Prefix + "treated"] = _sdTxHash.Hash(_sdTx);
