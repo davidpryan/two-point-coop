@@ -79,6 +79,11 @@ static class DigestLinesTest
         Check(DigestLines.Applicant("Doctor", "h1.3") != DigestLines.Applicant("Nurse", "h1.3"), "the staff type is part of the line");
         Check(DigestLines.CloseAfterEditCancel(false, true) && !DigestLines.CloseAfterEditCancel(true, true) && !DigestLines.CloseAfterEditCancel(false, false), "a cancelled edit closes again only a room that was closed before it");
 
+        // Sweep 53 (S53-1): world.prices lines
+        Check(DigestLines.Price("RoomDefinition", "GPOffice", 0) == null, "a price at 0 has no line (no entry and 0 are the same price)");
+        Check(DigestLines.Price("RoomDefinition", "GPOffice", 10) == "RoomDefinition/GPOffice=10" && DigestLines.Price("RoomDefinition", "GPOffice", -5) == "RoomDefinition/GPOffice=-5", "price line");
+        Check(DigestLines.Price("RoomDefinition", "X", 10) != DigestLines.Price("IllnessDefinition", "X", 10), "the modifier type is part of the price line");
+
         // loose binding
         var ids = new NetIds<Obj>();
         var o1 = new Obj(10); var o2 = new Obj(11); var mine = new Obj(10);   // mine: made from a host decision, local counter clashes with 10

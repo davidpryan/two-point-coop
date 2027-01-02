@@ -29,7 +29,7 @@ expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people
 barrier edited1 timeout=300
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=180 critical=0
-[B] wait-seconds 5
+[B] wait-seconds 1   # S53-B1: the host drops the leaver before leave-session passes (PC runs 0.14.38, 358)
 [B] join-host
 [B] wait-session timeout=900
 [B] wait-until in-level timeout=300
@@ -49,7 +49,7 @@ expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people
 barrier held timeout=300
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=180 critical=0
-[B] wait-seconds 5
+[B] wait-seconds 1   # S53-B1: the host drops the leaver before leave-session passes (PC runs 0.14.38, 358)
 [B] join-host
 [B] wait-session timeout=900
 [B] wait-until in-level timeout=300
@@ -68,7 +68,7 @@ expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people
 barrier held3 timeout=300
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=180 critical=0
-[B] wait-seconds 5
+[B] wait-seconds 1   # S53-B1: the host drops the leaver before leave-session passes (PC runs 0.14.38, 358)
 [B] join-host
 [B] wait-session timeout=900
 [B] wait-until in-level timeout=300
