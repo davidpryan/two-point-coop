@@ -12,7 +12,7 @@
   .\run-scenarios.ps1 -Scenarios coop-suite,coop-systems,coop-marathon -Port 7787
   .\run-scenarios.ps1 -Changed -AffectedOnly -DryRun
   .\run-scenarios.ps1 -Port 7787 -Deploy -ContinueOnFail     # the whole batch in one command
-  .\run-scenarios.ps1 -Port 7787 -Deploy -ContinueOnFail -Merged   # trial: races, pairs, events, plots, systems as one coop-suite2 boot
+  .\run-scenarios.ps1 -Port 7787 -Deploy -ContinueOnFail -Separate # the old order: races, pairs, events, plots, systems as five boots
 #>
 param(
     [string[]] $Scenarios = @(),
@@ -21,7 +21,8 @@ param(
     [switch] $NoMarathon,
     [switch] $NoCareerPrep,       # B already has a career save: don't run career-prep before the first career scenario
     [switch] $ContinueOnFail,     # default: stop at the first failing scenario
-    [switch] $Merged,             # trial (TEST-SPEED Round 7): run coop-races/pairs/events/plots/systems as one coop-suite2 boot
+    [switch] $Merged,             # force coop-suite2 for member picks too (-Scenarios/-Changed); the whole batch uses it by default
+    [switch] $Separate,           # the whole batch without coop-suite2: races/pairs/events/plots/systems as five boots
     [int] $Port = 7787,
     [string] $Net = '',
     [string] $Root = 'F:\tph-coop-test',
@@ -34,12 +35,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $suiteMembers = @('coop-features','coop-contest','coop-client-actions','coop-two','coop-joinedge','coop-ux','coop-lifecycle')
-# with -Merged these run as coop-suite2 (one boot instead of five; not yet the default, see docs/TEST-SPEED.md Round 7)
+# the whole batch runs these as coop-suite2 (one boot instead of five, ~3 min saved; default since two clean PC trials, TEST-SPEED Round 7)
 $suite2Members = @('coop-races','coop-pairs','coop-events','coop-plots','coop-systems')
 # the whole PC batch, quick and broad first, the long ones (soak, random-long) just before the marathon. career-prep (B gets a
 # career save of its own) is put in front of the first career scenario automatically; coop-dlc skips its DLC steps without the DLC.
 $defaultOrder = @('smoke-solo','coop-suite','coop-systems','coop-events','coop-pairs','coop-random','coop-plots','coop-races',
                   'coop-gaps','coop-dlc','coop-career','coop-three','coop-four','coop-soak','coop-random-long')
+$mergeSuite2 = $Merged -or (-not $Separate -and $Scenarios.Count -eq 0 -and -not $Changed)
 $careerScenarios = @('coop-career','coop-career-hostfirst')
 # copies and timeout per scenario
 $plan = @{
@@ -66,7 +68,7 @@ $plan = @{
 
 function Add-Pick([System.Collections.ArrayList] $list, [string] $s) {
     if ($suiteMembers -contains $s) { $s = 'coop-suite' }
-    if ($Merged -and $suite2Members -contains $s) { $s = 'coop-suite2' }
+    if ($mergeSuite2 -and $suite2Members -contains $s) { $s = 'coop-suite2' }
     if ($s -eq 'coop-marathon') { return }
     if (-not $list.Contains($s)) { [void]$list.Add($s) }
 }

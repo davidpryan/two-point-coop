@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Tests: the whole PC batch now runs races, pairs, events, plots and systems as one coop-suite2 boot (two clean trials: 26.7 and 26.3 min vs 29.1 and 29.4). `-Separate` restores the five boots; single picks are unchanged.
+
 ## Hospital 0.14.94
 
 - Tests (PR 450): 13 redundant host waits removed; opt-in coop-suite2 (run-scenarios.ps1 -Merged) runs five scenarios on one boot.
