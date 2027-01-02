@@ -548,10 +548,13 @@ namespace TwoPointCoop.Mod.Bot
                 return StepResult.Pass(Sent("shelved " + Defs.Name(p.Definition)));
             }
             if (op != "select") return StepResult.Fail("usage: research select|shelve");
-            ResearchProject proj = l.ResearchManager.GetAllProjectsForLevel(l).FirstOrDefault(p => !p.IsComplete() && p.Assigned.Count == 0);
+            // Prefer a one-off project, so a later finish-research completes something slow.research counts (0.14.90 picked the
+            // repeatable sandbox money grant first).
+            ResearchProject proj = l.ResearchManager.GetAllProjectsForLevel(l).Where(p => !p.IsComplete() && p.Assigned.Count == 0)
+                .OrderBy(p => p.Definition.Repeatable ? 1 : 0).FirstOrDefault();
             if (proj == null) return StepResult.Fail("no research project available");
             l.ResearchManager.AssignProject(proj, item);   // Bridge_AssignResearch
-            return StepResult.Pass(Sent("selected " + Defs.Name(proj.Definition)));
+            return StepResult.Pass(Sent("selected " + Defs.Name(proj.Definition) + (proj.Definition.Repeatable ? " (repeatable: no one-off project available)" : "")));
         }
 
         // ---------------------------------------------------------------- marketing start|cancel
