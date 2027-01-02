@@ -103,6 +103,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Sweep 47 flows (Jan 1, **not run in the game**): sessions keep the game running in the background (`BackgroundRun`), client quicksave/save-as toast (`LoadGuard.SaveRefusal`), requeue only to open rooms. GAPS-REVIEW S47-1..8.
 - Sweep 53 (Jan 2, **not run in the game**): digest key `world.prices` (prices menu, S53-1); research completion from each copy's own metagame listed (S53-2, needs a design); coop-joinedge rejoin wait 5 → 1 s (TEST-SPEED Round 6).
 - Sweep 56 (Jan 2, **not run in the game**): digest key `slow.policy` (policy menu + work-life sliders, S56-1); awards, plots/loans, temperature checked (S56-2..4).
+- Sweep 57 (Jan 2): staff breaks, janitor jobs, clutter/plants, VIP/inspector, rating, expansions checked, no sync bug; coop-features runs client `staff-jobs Janitor` (S57-1..6).
 - Open: Steam path untested between two real accounts; update check not yet tried in game; a client's ChallengeSchedule retries Play daily (skipped, no RNG used; harmless).
 - Player docs: `README.md` (overview), `docs/players/{HOSPITAL,MUSEUM,KNOWN-ISSUES,TROUBLESHOOTING}.md`; installers `tools/windows/install-player.ps1` (Hospital, UMM) and `install-bepinex-player.ps1` (Museum/Campus, BepInEx; shipped in the Museum zip).
 - Steam friends co-op for all games: `docs/STEAM.md` (Museum/Campus use the callback-free flat-API backend; tested on a simulated Steam only).
