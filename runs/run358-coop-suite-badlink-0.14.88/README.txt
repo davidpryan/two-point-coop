@@ -1,0 +1,1 @@
+0.14.88 coop-suite bad link #1: FAIL 479 coop-ux expect-no-resync on B (state=Loading, Resyncing with the host...). Host passed barrier reported + 479 at once and began step 480 [host] manual-resync; B received the resync (join info epoch 4) before the barrier release reached it over the bad link, so B's 479 saw the scripted host resync. Test race.
