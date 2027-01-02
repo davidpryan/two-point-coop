@@ -64,6 +64,8 @@ barrier g-research-reward timeout=120
 [host] finish-research wait=60 critical=0
 barrier g-research timeout=300
 expect-same-digest keys=research-done,world.research,world.items,balance critical=0 timeout=40
+# S54-1: the level's completed research is the host's set on every copy (a client's own career research is not used in the session)
+expect-same-digest keys=slow.research critical=0 timeout=60
 
 # ---------------- T9: auto-promotion under the StaffPromotion policy ("autopromote")
 [host] policy StaffPromotion 1 critical=0
