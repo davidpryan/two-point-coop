@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.91
 
 - Hospital: if a player's copy ever ends up with other hospital policy settings or staff work-life balance sliders than the host's, the game now notices within about 30 seconds and resyncs, instead of running on with the wrong settings.
 
