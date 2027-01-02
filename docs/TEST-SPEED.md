@@ -308,3 +308,9 @@ By verb (host, these 12 runs): wait-days 452 s (53; the marathon's 26 x 15 days,
 - Round 6 list still open (joinedge 14 x 3 s, joinedge `[B] wait-seconds 6`, ux/contest 5 s).
 - **Runner cost outside the game log**: push the run-scenarios console output (or add a per-launch "start / DONE / exited / collected"
   timestamp line to the results folder) so exit grace, owner check and collect can be measured; until then they are not tuned.
+
+### Round 7 results (0.14.94, Jan 2 PC turn)
+
+- `-Merged`: 26.7 min, 11/11 pass (coop-suite2 3:52 vs 6:23 for systems+events+pairs+plots+races alone). Default batch the same turn: 29.4 min, 15/15. Saving ~2.7 min. First of the two passes needed to adopt.
+- The 13 removed host waits: no visible change (29.1 → 29.4 min, noise).
+- Speed 5: the game clamps it to 4 (`TimeScaleIndex=4 (requested 5, clamped by the game) timeScale=8`), marathon 248 s vs 254 s. Nothing to gain; speed 4 is the maximum.
