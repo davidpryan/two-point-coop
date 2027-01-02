@@ -1308,7 +1308,16 @@ namespace TwoPointCoop.Mod.Bridge
         static bool Prefix(JobApplicant applicant) { RejectGate.Client(applicant); return !(GameBridge.IsClient && !GameBridge.Applying); }   // a client's hire-menu reject becomes RejectApplicant (StaffManagement.cs)
         static void Postfix(JobApplicant applicant)
         {
-            try { if (GameBridge.IsHost && GameBridge.Active && GameBridge.Nested == 0) GameBridge.Instance.EmitApplicantRemoved(applicant); }
+            try
+            {
+                if (GameBridge.IsHost && GameBridge.Active && GameBridge.Nested == 0)
+                {
+                    GameBridge.Instance.EmitApplicantRemoved(applicant);
+                    // S61-1: dropped by the game's expiry timer (not a hire, not the host's own hire-menu reject): a client's hire or
+                    // reject of it may already be on the way, and is still honoured for a few seconds (ApplyHire / ApplyReject)
+                    if (!RejectGate.FromHireMenu()) GameBridge.Instance.NoteApplicantDropped(applicant);
+                }
+            }
             catch (Exception ex) { Log.Error("Bridge_RemoveApplicant", ex); }
         }
     }

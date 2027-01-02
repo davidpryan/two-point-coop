@@ -136,6 +136,13 @@ namespace TwoPointCoop.Mod.Bridge
             refuse = null;
             if (Role == Core.Coop.Role.Client) return true;   // the host's applicant.remove decision removes it from the pool
             JobApplicant app = FindApplicant(a.Get("applicant"));
+            if (app == null && TakeExpiredApplicant(a.Get("applicant")) != null)
+            {
+                // S61-1: the pool's expiry timer dropped it while the reject was on the way (applicant.remove already sent): what the
+                // player asked for has happened, so accept rather than toast "that no longer exists"
+                Log.Write("BRIDGE reject: applicant " + a.Get("applicant") + " had just left the host's pool (expired); accepted");
+                return true;
+            }
             if (app == null) { refuse = "unknown applicant " + a.Get("applicant"); return false; }
             // the host's player holds this applicant on the cursor (still in the pool until the drop): rejecting it now left the host's
             // drop hiring someone every other copy had removed (same check as ApplyHire) (S27-S4)
@@ -439,7 +446,7 @@ namespace TwoPointCoop.Mod.Bridge
     static class RejectGate
     {
         /// <summary>True when the RemoveApplicant call comes from the hire menu's reject buttons (lambdas of RibbonMenuHireState).</summary>
-        static bool FromHireMenu()
+        internal static bool FromHireMenu()
         {
             var st = new StackTrace(2, false);
             int n = Math.Min(st.FrameCount, 6);

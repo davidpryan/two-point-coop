@@ -137,6 +137,7 @@ namespace TwoPointCoop.Mod.Bridge
             Bridge_SimFinishChallenge.Finishing.Clear();
             TrainingDrops.Reset();   // Training.cs: pupils set aside for a host drop
             OrdersReset();
+            ExpiredApplicants.Clear();   // S61-1: applicants the old copy's pools dropped are not hireable on the new one
         }
 
         // ---- basic facts ----------------------------------------------------------------------------------------

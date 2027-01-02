@@ -116,7 +116,11 @@ namespace TwoPointCoop.Mod.Probes
             P.Hit("JobApplicantPool.AddApplicant", () =>
             {
                 var list = P.Member(__instance, "Applicants") as System.Collections.ICollection;
-                return "pool=" + P.Str(P.Member(__instance, "_staffDefinition")) + " applicantsNow=" + (list == null ? "?" : list.Count.ToString());
+                var def = P.Member(__instance, "_staffDefinition") as StaffDefinition;
+                // S61-1: Harmony runs this postfix also when the bridge's prefix skipped the call (a client's own pool timer), so a
+                // client's count of these lines is not the number of applicants it made (run 379 read "77 vs 62" as pool drift)
+                bool skipped = TwoPointCoop.Mod.Bridge.GameBridge.IsClient && !TwoPointCoop.Mod.Bridge.GameBridge.Applying;
+                return "pool=" + (def != null ? def._type.ToString() : "?") + " applicantsNow=" + (list == null ? "?" : list.Count.ToString()) + (skipped ? " (skipped: client, the host's pool decides)" : "");
             });
         }
     }
