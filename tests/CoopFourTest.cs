@@ -20,6 +20,7 @@ static class CoopFourTest
         try
         {
             Join(); Conflicts(); LockContention(); LeaverFreesLock(); LateJoinDuringLevelChange(); ResyncOne(); LevelChangeClearsLocks(); ResyncWhileAway(); TwoJoinsOnePause();
+            DropDuringLevelChange(); JoinWhileOtherResyncs(); HostTakeoverTwoJoins();
             int only, n;
             if (int.TryParse(Environment.GetEnvironmentVariable("COOP_FOUR_ONLY"), out only)) Fuzz(only, true);
             else
@@ -395,6 +396,83 @@ static class CoopFourTest
         var c2 = Add(w, "C", "kC");
         w.RunUntil(() => w.Active(c2), 30); w.Run(1);
         Check(!g.Paused && Settle(w) == "", "the dropped player rejoins; running and converged");
+    }
+
+    // ---- Sweep 66: multi-peer cases around level changes, resyncs and the join pause
+
+    /// <summary>S66: one of three clients drops while it loads the host's new level. The other two get in, the level-change pause ends
+    /// once (it does not wait for the dropped one past its grace), and the dropped player rejoins straight into the new level.</summary>
+    static void DropDuringLevelChange()
+    {
+        ResetLedgers();
+        var w = Four("none", 80);
+        var g = w.Host.Game; var b = w.Clients[0]; var c = w.Clients[1]; var d = w.Clients[2];
+        foreach (var m in w.Clients) m.Game.DeferLoads = true;
+        g.InLevelFlag = false; w.Host.Session.HostLevelChanging("loading"); w.Run(1);
+        g.Rooms.Clear(); g.Items.Clear(); g.Settings.Clear(); g.Rooms[g.NextId++] = "lvl4"; g.Level = "hospital-4"; g.InLevelFlag = true;
+        int resumes = g.PauseLog.Count(x => x == "resume");
+        w.Host.Session.HostLevelReady(false);
+        w.RunUntil(() => w.Clients.All(m => m.Game.PendingLoad != null), 30);
+        Check(g.Paused && w.Clients.All(m => m.Game.PendingLoad != null), "level change: all three load the new level, the host is paused");
+        w.Hub.Drop(c.End); w.Run(1);
+        b.Game.CompleteLoad(); w.RunUntil(() => w.Active(b), 30); w.Run(1);
+        Check(g.Paused, "level change: still paused while D loads (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        d.Game.CompleteLoad(); w.RunUntil(() => w.Active(d), 30);
+        bool resumed = w.RunUntil(() => !g.Paused, 30);
+        Check(resumed && g.PauseLog.Count(x => x == "resume") == resumes + 1, "level change: the game resumes once when the two left are in (the dropped one holds it only for its grace) (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        Check(w.Host.Session.ActivePlayers.Count == 2 && b.Game.Level == "hospital-4" && d.Game.Level == "hospital-4", "level change: B and D hold the new level");
+        var c2 = Add(w, "C", "kC");
+        bool ok = w.RunUntil(() => w.Active(c2), 30);
+        Check(ok && c2.Game.Level == "hospital-4" && c2.Session.LocalIndex == c.Session.LocalIndex, "level change: the dropped player rejoins in its slot, on the new level");
+        Check(w.RunUntil(() => !g.Paused, 30) && Settle(w) == "", "level change: running and converged after the rejoin");
+    }
+
+    /// <summary>S66: a new player joins while another client's resync load is still running. Both loads pause the game once, the
+    /// resynced client and the joiner get their own saves, nobody else reloads, and the game resumes only when both are in.</summary>
+    static void JoinWhileOtherResyncs()
+    {
+        ResetLedgers();
+        var w = new SimWorld("good-wifi", 81);
+        var g = w.Host.Game; g.SpawnPatients = false; g.SpawnApplicants = false; g.Money = 500000;
+        var b = Add(w, "B", "kB"); var c = Add(w, "C", "kC");
+        w.RunUntil(() => w.Active(b) && w.Active(c), 60); w.Run(7);   // past MinResyncSeconds
+        Act(w.Host, ActionKind.BuildRoom, "kind", "gp"); w.Run(2);
+        b.Game.DeferLoads = true;
+        int loadsC = c.Game.Loads;
+        Check(w.Host.Session.Resync(b.Session.LocalIndex), "resync+join: the host resyncs B");
+        w.RunUntil(() => b.Game.PendingLoad != null, 30);
+        var d = Add(w, "D", "kD", x => x.DeferLoads = true);
+        w.RunUntil(() => d.Game.PendingLoad != null, 30);
+        Check(d.Game.PendingLoad != null && b.Game.PendingLoad != null, "resync+join: D's join load starts while B's resync load runs");
+        Act(c, ActionKind.BuildRoom, "kind", "ward"); w.Run(2);
+        d.Game.CompleteLoad(); w.RunUntil(() => w.Active(d), 30); w.Run(1);
+        b.Game.CompleteLoad(); w.RunUntil(() => w.Active(b), 30); w.Run(1);
+        bool ok = w.RunUntil(() => w.Active(b) && w.Active(d) && w.Host.Session.ActivePlayers.Count == 3, 30);
+        Check(ok && c.Game.Loads == loadsC, "resync+join: B and D are in; C never reloaded (loads " + c.Game.Loads + "/" + loadsC + ")");
+        Check(w.RunUntil(() => !g.Paused, 30), "resync+join: the game runs again (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        string diff = Settle(w);
+        Check(diff == "" && w.Clients.All(m => m.Session.ReplayFailures == 0) && Open() == 0, "resync+join: C's build during both loads reached everybody, all converge (" + diff + ")");
+    }
+
+    /// <summary>S66 (S63-1 with two joiners): the host resumes by hand during B's join (the pause is the host's now); C then joins while B
+    /// still loads and pauses again; C's arrival does not resume while B loads; B's arrival resumes.</summary>
+    static void HostTakeoverTwoJoins()
+    {
+        ResetLedgers();
+        var w = new SimWorld("good-wifi", 82);
+        var g = w.Host.Game; g.SpawnPatients = false; g.SpawnApplicants = false;
+        var b = Add(w, "B", "kB", x => x.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null, 30); w.Run(0.5);
+        g.Paused = false; w.Run(0.5);   // the host's own pause key
+        Check(!w.Host.Session.JoinPaused && w.Host.Session.JoinPauseTakeovers == 1, "takeover+join: the host's resume took B's join pause over");
+        var c = Add(w, "C", "kC", x => x.DeferLoads = true);
+        w.RunUntil(() => c.Game.PendingLoad != null, 30); w.Run(0.5);
+        Check(g.Paused && w.Host.Session.JoinPaused, "takeover+join: C's join pauses again while B still loads");
+        c.Game.CompleteLoad(); w.RunUntil(() => w.Active(c), 30); w.Run(1);
+        Check(g.Paused, "takeover+join: C in, B still loading: still paused (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        b.Game.CompleteLoad(); w.RunUntil(() => w.Active(b), 30); w.Run(1);
+        Check(!g.Paused && !w.Host.Session.JoinPaused && w.Host.Session.JoinPauseTakeovers == 1, "takeover+join: B in, the game runs (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        Check(Settle(w) == "", "takeover+join: converged");
     }
 
     // ---- 8. randomized four-player play with the new kinds

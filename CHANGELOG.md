@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: when the host moves to another hospital or loads a save from another career or sandbox while players are connected, a client's research no longer keeps projects the host's previous hospital had completed.
+
 ## Hospital 0.14.104
 
 - Hospital: dropping an item back where it stood is no longer refused with "it can't go there" when the joined player's copy files that spot under another corridor area than the host's.

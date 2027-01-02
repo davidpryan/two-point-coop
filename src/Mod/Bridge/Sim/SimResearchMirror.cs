@@ -46,7 +46,10 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>Client: inside the host's campaign end (Bridge_EndCampaign lets EndCampaign(false) run).</summary>
         internal static bool CampaignEnding;
 
-        void ResearchMirrorReset() { _resBook.Clear(); _campBook.Clear(); _nextResMirror = 0f; _resMirrorTick = 0; }
+        // S66-2: the career mirror's research bookkeeping (CareerMirror.cs) belongs to the level it was made in. It was keyed by the metagame
+        // object only, which a client keeps across the host's level changes, so a project a host decision completed in one level stayed
+        // "never taken back" in the next one even when the host's new level (another career or sandbox save) lacked it.
+        void ResearchMirrorReset() { _resBook.Clear(); _campBook.Clear(); _nextResMirror = 0f; _resMirrorTick = 0; _researchDecided.Clear(); _researchMirrored.Clear(); _researchDecidedFor = null; }
 
         /// <summary>Host, every frame: research points and campaign days, every 10 s (all of them every 6th send).</summary>
         internal void SimResearchMirrorTick(float now)
