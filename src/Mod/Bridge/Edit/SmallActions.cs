@@ -191,7 +191,13 @@ namespace TwoPointCoop.Mod.Bridge
                 r.SetUserSpecifiedName(name); return true;
             }
             Character c = Find<Character>(a.Get("id"));
-            if (c == null) { refuse = "unknown character " + a.Get("id"); return false; }
+            if (c == null)
+            {
+                // a client replays what the host already did: the character (a fired staff member still walking out there) already
+                // left this copy, and a name on nobody is no divergence (PC run 368: a resync). S58-1.
+                if (Role == Core.Coop.Role.Client && CoopText.GoneCharacterReplayIsHarmless(a.Kind, a.Args)) { Log.Write("BRIDGE rename replay: character " + a.Get("id") + " already gone here"); return true; }
+                refuse = "unknown character " + a.Get("id"); return false;
+            }
             c.SetUserSpecifiedName(name);
             return true;
         }

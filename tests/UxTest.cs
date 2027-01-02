@@ -126,6 +126,19 @@ static class UxTest
                 && CoopText.LeavingCheckIds(ActionKind.HireStaff, fa).Count == 0 && CoopText.LeavingCheckIds(ActionKind.FireStaff, null).Count == 0
                 && CoopText.LeavingCheckIds(ActionKind.FireStaff, new Dictionary<string, string> { { "staff", "" } }).Count == 0,
                 "leaving gate: fire / break / train / salary / jobs ids only");
+            // S58-1: a character rename is checked too (the host renamed a janitor walking out, already gone on the client); a room rename is not
+            var rc = new Dictionary<string, string> { { "what", "character" }, { "id", "234" }, { "name", "Rnd_Jan" } };
+            var rr = new Dictionary<string, string> { { "what", "room" }, { "id", "234" }, { "name", "X" } };
+            var lr = CoopText.LeavingCheckIds(ActionKind.RenameCharacter, rc);
+            Check(lr.Count == 1 && lr[0] == "234" && CoopText.LeavingCheckIds(ActionKind.RenameCharacter, rr).Count == 0
+                && CoopText.LeavingCheckIds(ActionKind.RenameCharacter, null).Count == 0
+                && CoopText.LeavingCheckIds(ActionKind.StaffOutfit, fa).Count == 0, "leaving gate: character rename id, not a room rename");
+            // S58-1: a client replay whose character is already gone here is harmless only for a character rename or a one-staff outfit
+            Check(CoopText.GoneCharacterReplayIsHarmless(ActionKind.RenameCharacter, rc) && !CoopText.GoneCharacterReplayIsHarmless(ActionKind.RenameCharacter, rr)
+                && CoopText.GoneCharacterReplayIsHarmless(ActionKind.StaffOutfit, new Dictionary<string, string> { { "staff", "234" }, { "option", "X" } })
+                && !CoopText.GoneCharacterReplayIsHarmless(ActionKind.StaffOutfit, new Dictionary<string, string> { { "type", "3" }, { "staff", "" }, { "option", "X" } })
+                && !CoopText.GoneCharacterReplayIsHarmless(ActionKind.SetSalary, fa) && !CoopText.GoneCharacterReplayIsHarmless(ActionKind.FireStaff, fa)
+                && !CoopText.GoneCharacterReplayIsHarmless(ActionKind.RenameCharacter, null), "gone-character replay: cosmetic per-character kinds only");
         }
         Check(ActivityText.Pretty("GPOffice") == "GP Office" && ActivityText.Pretty("ward_general") == "ward general" && ActivityText.Pretty("") == "", "Pretty");
         var f = new ActivityFeed();

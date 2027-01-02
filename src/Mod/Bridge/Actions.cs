@@ -1154,7 +1154,12 @@ namespace TwoPointCoop.Mod.Bridge
             }
             catch (Exception ex) { Log.Error("hire: OnStaffDrop", ex); }
             if (Role == Core.Coop.Role.Host) { a.Args["staff"] = Inv.S(Ids.Assign(staff)); a.Args["pos"] = Inv.V(pos); }
-            else { int id = Inv.I(a.Get("staff")); if (id > 0) Ids.Bind(id, staff); }
+            else
+            {
+                int id = Inv.I(a.Get("staff")); if (id > 0) Ids.Bind(id, staff);
+                // this player's own hire came: its pending mark ends now, not 15 s later as a false "got no answer in time" (S58-1)
+                HirePending.Forget(a.Get("applicant"));
+            }
             return true;
         }
 

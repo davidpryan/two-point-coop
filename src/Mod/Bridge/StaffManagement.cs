@@ -199,7 +199,12 @@ namespace TwoPointCoop.Mod.Bridge
                 return true;
             }
             Staff one = Find<Staff>(a.Get("staff"));
-            if (one == null) { refuse = "that staff member has left"; return false; }
+            if (one == null)
+            {
+                // client replay of the host's outfit change on a staff member who already walked out here (S58-1): nothing to dress
+                if (Role == Core.Coop.Role.Client && CoopText.GoneCharacterReplayIsHarmless(a.Kind, a.Args)) { Log.Write("BRIDGE outfit replay: staff " + a.Get("staff") + " already gone here"); return true; }
+                refuse = "that staff member has left"; return false;
+            }
             // a client replays what the host already did (the host's own outfit change on a leaving staff member is allowed natively):
             // never refuse it there, only skip dressing a model that is gone (PC run 0.14.35: the replay refusal forced a resync)
             bool replay = Role == Core.Coop.Role.Client;
