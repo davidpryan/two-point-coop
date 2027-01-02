@@ -1,0 +1,1 @@
+0.14.95 coop-gaps normal link: step 29 [host] train-staff trainees=2 waited the full 150 s and got only 1 trainee (course Qualification_Doctor_Psychiatry_1); step 31 train-drop then FAIL: the course has 1 pupil(s) for 2 places; a drop needs a full room, after 60 s.
