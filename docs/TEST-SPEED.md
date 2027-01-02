@@ -385,3 +385,4 @@ From run 368 (both copies' `barrier` and neighbouring step times):
   rejoins still sync the held room/staff/hire (0 resyncs, no duplicate hire).
 - Round 7 list still open (`-Merged` as default, polls instead of deferred-effect waits, joinedge 3 s after rejoin, runner cost outside
   the log).
+- Second `-Merged` trial (Jan 2): 26.3 min, 11/11; coop-suite2 alone on bad-link 4.95 min, 0 resyncs. **Adopted**: the whole batch now uses coop-suite2 by default; `-Separate` gives the old five boots, and `-Scenarios`/`-Changed` picks of a member still run that scenario alone (add `-Merged` to force suite2).
