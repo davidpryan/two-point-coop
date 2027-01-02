@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.88
+
+- Test bot only (PR 435): `set-money N hold` pins the balance for the forced build refusal; ready-promotion uses or hires a doctor below rank 4.
+
 ## Hospital 0.14.87
 
 - Fixed a false resync when the host finished a patient's treatment before a client had started it: the client's treated-patients check now counts the host's result for that patient.
