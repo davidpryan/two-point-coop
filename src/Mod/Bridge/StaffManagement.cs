@@ -429,6 +429,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (!GameBridge.Active || Game.Level == null || !ReferenceEquals(Game.Level.WorkLifeBalanceManager, __instance)) return;
                 var bd = __instance.GetBalanceData(staffType, rank);
                 if (bd != null && Math.Abs(bd.Value - value) < 0.0001f) return;
+                // O64 (R60-4): ask by the category's own rank. GetBalanceData matches an every-rank category (StaffRank -1) for any rank,
+                // so a request by rank r on such a category (or -1 on it) would carry a key slow.policy's line for that category never
+                // looks up, and the optimistic value would be compared while the request is open.
+                if (bd != null && bd.Category != null) rank = bd.Category.StaffRank;
                 string key = (int)staffType + "/" + rank; Pending old;
                 float was = Waiting.TryGetValue(key, out old) ? old.Was : (bd != null ? bd.Value : value);   // the value before this drag
                 Waiting[key] = new Pending { Type = (int)staffType, Rank = rank, Value = value, At = Time.realtimeSinceStartup, Was = was };

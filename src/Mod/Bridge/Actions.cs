@@ -459,18 +459,29 @@ namespace TwoPointCoop.Mod.Bridge
         /// it with "Invalid start location(s)" (the recheck with the building navmesh failed the same way).</summary>
         bool MoveIsNoOp(RoomItem item, FloorPlan fp, Vector3 pos, float rot, PlayerAction a)
         {
+            if (!PutBackSpot(item, fp, pos, rot)) return false;
             FloorPlan cur = item.FloorPlan;
-            if (cur == null || !cur.Items.Contains(item) || cur.OwningRoom == null) return false;
-            Vector3 d;
-            try { d = (pos + fp.GetAnchorWorldPos()) - item.WorldPosition; }
-            catch (Exception) { return false; }
-            if (!TwoPointCoop.Core.ItemRules.SamePlace(ReferenceEquals(cur.HospitalMap, fp.HospitalMap), d.x, d.y, d.z, item.Rotation, rot)) return false;
             a.Args["room"] = Inv.S(Nid(cur.OwningRoom));
             a.Args["pos"] = Inv.V(item.LocalPosition); a.Args["rot"] = Inv.S(item.Rotation);
             try { a.Args["wpos"] = Inv.V(item.WorldPosition); a.Args["rdef"] = Defs.Name(cur.OwningRoom.Definition); } catch (Exception) { }
             if (Role == Core.Coop.Role.Host) a.Args["item"] = Inv.S(Ids.Assign(item));
             Log.Write("BRIDGE MoveItem: put back where it stands on the host (room #" + a.Args["room"] + (ReferenceEquals(cur, fp) ? "" : ", the request named another floor plan") + "); accepted without changes");
             return true;
+        }
+
+        /// <summary>True when a move of <paramref name="item"/> to local <paramref name="pos"/>/<paramref name="rot"/> on
+        /// <paramref name="fp"/> puts it down where it stands now (same world spot and facing, same map) while it is still on a room's
+        /// floor plan here. Read-only; used by MoveIsNoOp and by the edit-lock guard (O64: a put-back the cursor attributed to a
+        /// neighbouring room another player is editing changes nothing there, so that lock does not refuse it).</summary>
+        internal bool PutBackSpot(RoomItem item, FloorPlan fp, Vector3 pos, float rot)
+        {
+            if (item == null || fp == null) return false;
+            FloorPlan cur = item.FloorPlan;
+            if (cur == null || !cur.Items.Contains(item) || cur.OwningRoom == null) return false;
+            Vector3 d;
+            try { d = (pos + fp.GetAnchorWorldPos()) - item.WorldPosition; }
+            catch (Exception) { return false; }
+            return TwoPointCoop.Core.ItemRules.SamePlace(ReferenceEquals(cur.HospitalMap, fp.HospitalMap), d.x, d.y, d.z, item.Rotation, rot);
         }
 
         /// <summary>The room an item action targets when its NetId is unknown here: the room of the same definition at the item's world
