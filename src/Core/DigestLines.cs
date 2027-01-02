@@ -80,6 +80,20 @@ namespace TwoPointCoop.Core
             return (type ?? "") + "/" + (name ?? "") + "=" + value.ToString(CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Sweep 56 (S56-1): one hospital setting in slow.policy, "name=value". The value is the last one the host confirmed while
+        /// this copy has a request for it open (<paramref name="confirmedWhileOpen"/>, OptimisticChain.ConfirmedWhileOpen), else the
+        /// local value; floats come in round-trip ("R") text, the same text the request and the host's replay carry.</summary>
+        public static string Setting(string name, string local, string confirmedWhileOpen = null)
+        {
+            return (name ?? "") + "=" + (confirmedWhileOpen ?? local ?? "");
+        }
+
+        /// <summary>Sweep 56 (S56-1): one work-life balance slider in slow.policy, "wlb/type/rank=value" (rank -1: every rank).</summary>
+        public static string WorkLife(int type, int rank, string local, string confirmedWhileOpen = null)
+        {
+            return Setting("wlb/" + type.ToString(CultureInfo.InvariantCulture) + "/" + rank.ToString(CultureInfo.InvariantCulture), local, confirmedWhileOpen);
+        }
+
         /// <summary>Flags as a string of 0/1 (plots bought, loans active), in list order.</summary>
         public static string Flags(IList<bool> flags)
         {

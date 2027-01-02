@@ -9,7 +9,7 @@ namespace TwoPointCoop.Mod.Bridge
 {
     // The stronger out-of-step check (docs/GAPS-REVIEW.md R1 follow-up). The digest used to count things only; these keys hash state
     // that changes only through request-first actions or host decisions (never optimistic writes, never a copy's own clock or sim), so
-    // two copies at the same stream number hold exactly the same values. Left out on purpose: policy, prices, cosmetics, job
+    // two copies at the same stream number hold exactly the same values. Left out on purpose: policy (compared by slow.policy, S56-1), prices, cosmetics, job
     // exclusions (optimistic: the requester shows its value before the host answers), money, dates, stats, positions of characters.
     // [IL] only.
     //

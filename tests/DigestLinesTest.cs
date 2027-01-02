@@ -84,6 +84,14 @@ static class DigestLinesTest
         Check(DigestLines.Price("RoomDefinition", "GPOffice", 10) == "RoomDefinition/GPOffice=10" && DigestLines.Price("RoomDefinition", "GPOffice", -5) == "RoomDefinition/GPOffice=-5", "price line");
         Check(DigestLines.Price("RoomDefinition", "X", 10) != DigestLines.Price("IllnessDefinition", "X", 10), "the modifier type is part of the price line");
 
+        // Sweep 56 (S56-1): slow.policy lines
+        Check(DigestLines.Setting("StaffPromotion", "1") == "StaffPromotion=1", "setting line");
+        Check(DigestLines.Setting("DiagnosisCertainty", "87.5", "90") == "DiagnosisCertainty=90", "an open request compares the host's last confirmed value");
+        Check(DigestLines.Setting("QueueWarningLength", null) == "QueueWarningLength=", "no value: empty");
+        Check(DigestLines.WorkLife(1, -1, "0.5") == "wlb/1/-1=0.5" && DigestLines.WorkLife(1, 0, "0.5") != DigestLines.WorkLife(2, 0, "0.5"), "work-life line keyed by type and rank");
+        Check(DigestLines.WorkLife(0, 2, "0.8", "0.3") == "wlb/0/2=0.3", "work-life: confirmed value while open");
+        Check(DigestLines.Hash(new List<string> { DigestLines.Setting("a", "1"), DigestLines.WorkLife(0, 0, "0.5") }) == DigestLines.Hash(new List<string> { DigestLines.WorkLife(0, 0, "0.5"), DigestLines.Setting("a", "1") }), "order-free hash");
+
         // loose binding
         var ids = new NetIds<Obj>();
         var o1 = new Obj(10); var o2 = new Obj(11); var mine = new Obj(10);   // mine: made from a host decision, local counter clashes with 10
