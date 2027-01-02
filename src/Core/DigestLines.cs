@@ -72,6 +72,14 @@ namespace TwoPointCoop.Core
         /// no other copy can match). Hashed order-free (<see cref="Hash"/>), so pool order never matters.</summary>
         public static string Applicant(string type, string key) { return (type ?? "") + ":" + (string.IsNullOrEmpty(key) ? "?" : key); }
 
+        /// <summary>Sweep 53 (S53-1): one price modifier in world.prices, "Type/Name=value", or null for 0. PriceModifiers adds an entry only
+        /// on SetModifier, so a copy that never touched a row (no entry) and one that set it back to 0 hold the same price: 0 is left out.</summary>
+        public static string Price(string type, string name, int value)
+        {
+            if (value == 0) return null;
+            return (type ?? "") + "/" + (name ?? "") + "=" + value.ToString(CultureInfo.InvariantCulture);
+        }
+
         /// <summary>Flags as a string of 0/1 (plots bought, loans active), in list order.</summary>
         public static string Flags(IList<bool> flags)
         {

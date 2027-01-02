@@ -23,6 +23,7 @@ namespace TwoPointCoop.Mod.Bridge
     //                    value, written by the UI) nor the months left (each copy's own month tick; a clock correction from the host
     //                    can skip one). The final monthly repayment (LoanManager.OnTimelineUpdated -> MakeMonthlyPayment ->
     //                    RepayLoan) ends a loan on each copy's own month tick: a difference of at most the clock lag, once per loan.
+    //   world.prices     PriceModifiers entries other than 0, "Type/Name=value" (SetPrice actions; S53-1).
     //   people.salaries  Staff.GetSalary per staff member with a NetId (SetSalary/PromoteStaff/HireStaff actions, the "autopromote"
     //                    decision). The host's new hire still on the cursor is left out, as for people.staff.
     //
@@ -36,7 +37,7 @@ namespace TwoPointCoop.Mod.Bridge
     {
         // Sweep 11 (performance): the lists are reused, each item's line is kept while it is unchanged (ItemLineCache) and a hash whose
         // lines are the same as last second is not sorted and computed again (LineHasher). The values are the same as before.
-        readonly List<string> _dhItems = new List<string>(), _dhDesks = new List<string>(), _dhPay = new List<string>();
+        readonly List<string> _dhItems = new List<string>(), _dhDesks = new List<string>(), _dhPay = new List<string>(), _dhPrices = new List<string>();
         readonly ItemLineCache _dhLines = new ItemLineCache();
         readonly LineHasher _dhItemHash = new LineHasher(), _dhDeskHash = new LineHasher(), _dhPayHash = new LineHasher();
 
@@ -78,6 +79,21 @@ namespace TwoPointCoop.Mod.Bridge
             d["world.plots"] = DigestLines.Flags(plots);
 
             if (lv.LoanManager != null && lv.LoanManager.Offers != null) d["world.loans"] = DigestLines.Flags(lv.LoanManager.Offers.Select(o => o.Active).ToList());
+
+            // world.prices (S53-1): the prices menu's modifiers (SetPrice actions, the only writer: PricesMenu2Row -> PriceModifiers.SetModifier).
+            // No key compared them, so a lost or misapplied SetPrice left a copy charging other prices with no resync.
+            var fm = lv.FinanceManager;
+            var mods = fm == null || fm.PriceModifiers == null ? null : Refl.Get(fm.PriceModifiers, "_modifiers") as System.Collections.IDictionary;
+            if (mods != null)
+            {
+                var prices = _dhPrices; prices.Clear();
+                foreach (System.Collections.DictionaryEntry e in mods)
+                {
+                    string line = e.Key == null ? null : DigestLines.Price(e.Key.GetType().Name, Defs.Name(e.Key), Convert.ToInt32(e.Value));
+                    if (line != null) prices.Add(line);
+                }
+                d["world.prices"] = DigestLines.Hash(prices);
+            }
 
             var cm = lv.CharacterManager;
             if (cm != null)

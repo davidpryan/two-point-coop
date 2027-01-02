@@ -194,3 +194,20 @@ By verb (host, newest runs): wait-days 499 s (390 marathon), new-sandbox 376 s, 
 
 - `-GapSeconds 4` (via run-autotest.ps1; run-scenarios.ps1 has no such option): batch 32.8 min vs 33.1. Every join was fine, but the saving is small (~6 s per launch). No sandbox prewarm line appeared in any log.
 - Speed 4 (timeScale 8, accepted by the game): marathon 446 → 255 s, soak 74 → 58 s, both clean (0 resyncs, worst client frame 266 ms of bot time). Adopted in both scenarios: about 3 min saved per batch.
+
+## Round 6 (Jan 2): from the 0.14.88 logs (run 358, coop-suite bad link, 403 s of steps)
+
+By verb on the host: barriers 187 s (130), wait-session 62 s (7: joins and rejoins, ~12 s each on the bad link), wait-seconds 61 s (21), new-sandbox 21 s, wait-days 16 s. Client: expect-same-digest 62 s over 100 steps (0.6 s each).
+
+### Changes
+
+| change | where | saving (estimate) |
+|---|---|---|
+| `[B] wait-seconds 5` → 1 before each `join-host` in coop-joinedge (3x). The host had dropped the leaver before B's leave-session passed in every rejoin on both links (S53-B1). | `tests/scenarios/coop-joinedge.txt` | 12 s per coop-suite run (normal and bad link), ~0.4 min per batch |
+
+### Found, not changed (needs a PC trial)
+
+- coop-joinedge (4): `[B] wait-seconds 6` after the client's manual-resync before `barrier resynced2` (the host's `move-item` retries every 2 s for 45 s, which is the real check). Likely removable (~6 s), but it may also let the client settle after the reload before the host's move; try 1 s on the PC.
+- coop-joinedge: 14 `[host] wait-seconds 3` between a host action and the next barrier (~40 s per suite run). The following `expect-same-digest` polls (timeout 90), so they are not needed for the digest; they do give a desync time to show before `expect-no-resync`. Trial: 1 s each.
+- Bot frames: run 358 logs 53 frames over 100 ms, worst 4082 ms, all "bot" time with actions BuildRoom/PlaceItem (the `build-room ... auto` / `place-item auto` spot search runs in one frame). Spreading the search over frames would cut hitches, not wall time much; look at it if a run shows a dead-link or digest timeout near one.
+- coop-ux `[host] wait-seconds 5` after the client's manual resync (line 52) and coop-contest's `[host] wait-seconds 5` (line 90): a poll on the client's resync count/request would replace them (~5 s each).
