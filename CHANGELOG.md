@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: hiring (or rejecting) a job applicant as a client no longer fails with "that no longer exists" when the applicant's time in the hire list ran out on the host just as you clicked. The host now still honours the hire for a few seconds after the applicant left its list.
+
 ## Hospital 0.14.97
 
 - Tests: run-scenarios.ps1 takes `-Copies` (default `A,B`) and skips scenarios that need other copies (coop-three, coop-four), so the plain batch command keeps to A and B even where C and D exist.

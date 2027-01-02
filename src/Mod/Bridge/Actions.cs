@@ -1134,6 +1134,14 @@ namespace TwoPointCoop.Mod.Bridge
             else
             {
                 app = FindApplicant(a.Get("applicant"));
+                if (app == null)
+                {
+                    // S61-1 (PC run 379): the pool's expiry timer dropped the applicant (Applicants[0], the one a hire usually names)
+                    // while this client's hire was on the way. Hire it anyway: every client already got the host's applicant.remove
+                    // before this action, so its replay finds the applicant among the recently removed (or rebuilds it from Blob).
+                    app = TakeExpiredApplicant(a.Get("applicant"));
+                    if (app != null) Log.Write("BRIDGE hire: applicant " + a.Get("applicant") + " had just left the host's pool (expired); hired anyway");
+                }
                 if (app == null) { refuse = "unknown applicant " + a.Get("applicant"); return false; }
                 if (!cm.CanSpawnMoreStaff) { refuse = "staff limit reached"; return false; }
                 // The host's own pickup (OnStaffHireEvent) leaves the applicant in the pool until the drop: hiring it for a client now

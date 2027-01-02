@@ -315,6 +315,23 @@ namespace TwoPointCoop.Mod.Bridge
         /// the removal (the host's pool lost the applicant before the hire was broadcast) still finds the same object.</summary>
         readonly Dictionary<string, JobApplicant> _goneApplicants = new Dictionary<string, JobApplicant>(StringComparer.Ordinal);
 
+        /// <summary>Host: applicants the game's own expiry timer dropped a moment ago (S61-1). A client's hire or reject that crossed
+        /// the drop on the wire is still honoured (Core ApplicantExpiry; TakeExpiredApplicant).</summary>
+        internal readonly ApplicantExpiry<JobApplicant> ExpiredApplicants = new ApplicantExpiry<JobApplicant>();
+
+        /// <summary>Host, RemoveApplicant postfix: the pool dropped <paramref name="a"/> outside a hire or a hire-menu reject (the expiry
+        /// timer of JobApplicantPool.Update, or the host bot's reject).</summary>
+        internal void NoteApplicantDropped(JobApplicant a)
+        {
+            string key = ApplicantKey(a);
+            if (key == null) return;
+            ExpiredApplicants.Note(key, a, Time.realtimeSinceStartup);
+            Log.Write("BRIDGE applicant " + key + " (" + a.Definition._type + ") left the host's pool (expired)");
+        }
+
+        /// <summary>Host: the applicant a client's request names, if the host's pool dropped it within the window; null otherwise.</summary>
+        internal JobApplicant TakeExpiredApplicant(string key) { return ExpiredApplicants.Take(key, Time.realtimeSinceStartup); }
+
         internal JobApplicant FindApplicant(string key)
         {
             var jam = Game.Level == null ? null : Game.Level.JobApplicantManager;
