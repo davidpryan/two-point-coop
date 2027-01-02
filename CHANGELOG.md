@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.97
 
 - Tests: run-scenarios.ps1 takes `-Copies` (default `A,B`) and skips scenarios that need other copies (coop-three, coop-four), so the plain batch command keeps to A and B even where C and D exist.
 - Hospital: a client whose copy learned of the host's finished research from the career update before the research message itself now still gets the completion (notification and rewards) instead of skipping it.
