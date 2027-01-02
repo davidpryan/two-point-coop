@@ -17,7 +17,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-until": return 180f;
                 case "wait-days": return 900f;
                 case "random-actions": return 1800f;
-                case "hire": case "reject-applicant": case "hire-hold": case "fill-applicants": return 120f;
+                case "hire": case "reject-applicant": case "hire-hold": case "fill-applicants": case "ready-promotion": return 120f;
                 case "drop-staff": case "hire-place": case "edit-room-accept": return 30f;
                 case "wait-session": return 600f;
                 case "barrier": return 300f;
@@ -148,7 +148,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "seed-letter": return NeedLevel(s, OrderOps.SeedLetter);
                 case "queue-at": return NeedLevel(s, OrderOps.QueueAt);
                 case "seed-objective": return NeedLevel(s, OrderOps.SeedObjective);
-                case "ready-promotion": return NeedLevel(s, EventOps.ReadyPromotion);
+                case "ready-promotion": return EventOps.ReadyPromotion(c);
                 case "plot-challenge": return Requested(c, () => NeedLevel(s, EventOps.PlotChallenge), null, 0, false);
                 case "close-level-message": return Requested(c, () => NeedLevel(s, EventOps.CloseLevelMessage), null, 0, false);
                 case "shoot-pest": return Requested(c, () => NeedLevel(s, EventOps.ShootPest), null, 0, false);
@@ -349,15 +349,28 @@ namespace TwoPointCoop.Mod.Bot
             return StepResult.Pending;
         }
 
+        static int? _moneyPin;   // set-money <v> hold: the balance is kept at v or below until the next set-money
+
+        internal static void ReleaseMoney() { _moneyPin = null; }
+
+        /// <summary>Each frame (host): ordinary income (treatments, room payments) arriving while a refusal is tested would
+        /// otherwise raise the balance past the price before the client's request comes in.</summary>
+        internal static void HoldMoney()
+        {
+            if (_moneyPin == null || !Ops.InLevel()) return;
+            if (Game.Level.FinanceManager.Balance > _moneyPin.Value) Game.Level.FinanceManager.Balance = _moneyPin.Value;
+        }
+
         static StepResult SetMoney(StepLine s)
         {
             if (!Ops.InLevel()) return StepResult.Fail("not in a level");
             if (SandboxSaveManager.CurrentSettings == null) return StepResult.Skip("set-money is sandbox only (no sandbox settings are active)");
             int v;
-            if (!int.TryParse(s.Arg(0), out v)) return StepResult.Fail("usage: set-money <int>");
+            if (!int.TryParse(s.Arg(0), out v)) return StepResult.Fail("usage: set-money <int> [hold]");
+            _moneyPin = s.Arg(1, "") == "hold" ? v : (int?)null;
             int before = Game.Level.FinanceManager.Balance;
             Game.Level.FinanceManager.Balance = v;     // [IL] public setter, fires OnBalanceUpdated
-            return StepResult.Pass(before + " -> " + Game.Level.FinanceManager.Balance);
+            return StepResult.Pass(before + " -> " + Game.Level.FinanceManager.Balance + (_moneyPin == null ? "" : " (held until the next set-money)"));
         }
 
         static StepResult Speed(StepLine s)

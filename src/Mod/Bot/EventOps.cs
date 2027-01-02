@@ -82,17 +82,49 @@ namespace TwoPointCoop.Mod.Bot
         }
 
         /// <summary>ready-promotion [StaffType] (host): Staff.Debug_MarkForPromotion (the game's ReadyForPromotion, what enough
-        /// experience does) on the first such staff member, so a promote step has someone to promote. Readiness is a host decision
-        /// ("BRIDGE sim: staff ... ready for promotion (host)" on a client), so a client's own call does nothing.</summary>
-        public static StepResult ReadyPromotion(StepLine s)
+        /// experience does) on the first such staff member below the top rank (4; ReadyForPromotion does nothing there), hiring
+        /// one first if there is none, so a promote step has someone to promote. Fails if nobody ends up ready (the auto-promote
+        /// policy promotes at once). Readiness is a host decision ("BRIDGE sim: staff ... ready for promotion (host)" on a
+        /// client), so a client's own call does nothing.</summary>
+        public static StepResult ReadyPromotion(StepCtx c)
         {
+            StepLine s = c.Line;
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
             if (GameBridge.ClientLive) return StepResult.Skip("host-side step (readiness for promotion is the host's decision)");
-            Staff st = ActionOps.FindStaff(l, s.Arg(0, "any"), (int)s.OptNum("staff-n", 0));
-            if (st == null) return StepResult.Fail("no staff member of type '" + s.Arg(0, "any") + "'");
-            if (st.IsReadyForPromotion) return StepResult.Pass(st.Definition._type + " is already ready for promotion");
+            List<Staff> all = ActionOps.StaffOf(l, s.Arg(0, "any")).ToList();
+            Staff st = all.FirstOrDefault(x => x.IsReadyForPromotion);
+            if (st != null) return StepResult.Pass(st.Definition._type + " is already ready for promotion");
+            st = all.Where(x => x.Rank < TopRank).Skip((int)s.OptNum("staff-n", 0)).FirstOrDefault();
+            if (st == null) return HireForPromotion(c, l);
             st.Debug_MarkForPromotion();
-            return StepResult.Pass(st.Definition._type + " rank " + st.Rank + ": ready for promotion " + st.IsReadyForPromotion + " (false = promoted at once by the auto-promote policy, or top rank)");
+            string msg = st.Definition._type + " rank " + st.Rank + ": ready for promotion " + st.IsReadyForPromotion;
+            return st.IsReadyForPromotion ? StepResult.Pass(msg) : StepResult.Fail(msg + " (promoted at once by the auto-promote policy?)");
+        }
+
+        const int TopRank = 4;   // [IL] Staff.ReadyForPromotion: only Rank < 4
+
+        /// <summary>Hires an applicant below the top rank; a later poll marks the new staff member.</summary>
+        static StepResult HireForPromotion(StepCtx c, Level l)
+        {
+            StaffDefinition.Type type;
+            try { type = (StaffDefinition.Type)Enum.Parse(typeof(StaffDefinition.Type), Ops.MapStaff(c.Line.Arg(0, "Doctor")), true); }
+            catch (Exception) { return StepResult.Fail("no staff member below the top rank, and '" + c.Line.Arg(0) + "' is not a staff type to hire"); }
+            JobApplicantPool pool = l.JobApplicantManager.GetJobApplicantPool(type);
+            JobApplicant app = pool.Applicants.FirstOrDefault(a => a.Rank < TopRank);
+            c.Note = "no " + type + " below the top rank; waiting to hire one (the clock must run)";
+            if (app == null)
+            {
+                if (pool.Applicants.Count > 0 && pool.Applicants.Count >= pool.MaximumSize()) pool.RemoveApplicant(pool.Applicants[0]);
+                Ops.NudgeApplicant(pool);
+                return StepResult.Pending;
+            }
+            if (c.State.ContainsKey("hired")) return StepResult.Pending;
+            Room room = Ops.HospitalRoom(l);
+            if (room == null) return StepResult.Fail("no room to drop a new hire into");
+            if (!l.FinanceManager.CanAfford(app.RecruitmentFee)) return StepResult.Fail("cannot afford fee " + app.RecruitmentFee);
+            Ops.SpawnHire(l, pool, app, room);
+            c.State["hired"] = true;
+            return StepResult.Pending;
         }
 
         /// <summary>plot-challenge: the plot menu's "start challenge" button (SelectMenuHospitalPlot.StartChallengePressed) on the first plot
