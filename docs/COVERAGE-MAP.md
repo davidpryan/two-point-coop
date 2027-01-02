@@ -127,7 +127,7 @@ Sim outcomes the host decides and clients replay (`SimGate.HostEmit` / `GameBrid
 
 Never forced and never seen in the given logs: none.
 
-## Systems checked by sweeps 53-56 (hand-written; not generated)
+## Systems checked by sweeps 53-57 (hand-written; not generated)
 
 | System | sync path | digest | note |
 |---|---|---|---|
@@ -139,3 +139,10 @@ Never forced and never seen in the given logs: none.
 | Policy menu / work-life balance | HospitalPolicy and StaffWorkLife requests (optimistic, put back on refusal) | `slow.policy` (S56-1) | before S56 only the bot's `policy` key compared policy, nothing compared work-life |
 | Plots / loans | BuyPlot/SellPlot, TakeLoan/RepayLoan requests | `world.plots`, `world.loans` | S56-3: no other reachable writers |
 | Temperature | none needed: item-based HospitalAttributeMap, sandbox option via SandboxSettings | - | S56-4: no weather system |
+| Staff breaks / energy / needs | host `sbreak` decisions, StaffBreak request; `nrg`, `hap`, `hu`/`th`/`to` in entity frames (S31) | frame `mode` safety net | S57-2: break requests (Staff.cs energy callback, WorkLifeBalanceManager) have no player caller besides the inspector button |
+| Janitor job exclusions | StaffJobs (all four writers: StaffJobToggle, column, row, alt toggle); robo-janitor kit spawn is the host's result | `people.staffjobs` | S57-1: client janitor toggles now in coop-features |
+| Priority repair / upgrade | ItemMaintenance (SelectMenuRoomItem Repair/Upgrade buttons are the only callers) | - (S57-3: job ends on each copy's janitor, not deterministic) | condition via `icond` |
+| Litter, vomit, plants, vending | clutter is local sim (SimSpawned, not counted); plant/vending/toilet condition is MaintenanceLevel via `icond` | item digests leave clutter out | S57-4 |
+| VIP / inspector | `vip` binding, host `objective` end with host score (S31-B1), resend after a snapshot (S28-C3) | `slow.objectives` | S57-5: tour route and live score panel stay per copy |
+| Reputation / prestige / stars / kudosh | HostState Reputation + `rep*`/`prestige` mirror, `star` decision, CareerMirror kudosh | bot keys | S57-6 |
+| Expansions / floors | plots (BuyPlot/SellPlot); 1.30.0 has no floors | `world.plots` | S57-6 |

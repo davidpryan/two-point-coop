@@ -101,6 +101,13 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] staff-jobs Nurse critical=0
 barrier a17 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# S57-1: janitor job exclusions (maintenance/upgrade/ghost job keys, not room jobs) from the client, toggled and back
+[client] staff-jobs Janitor critical=0
+barrier a17j1 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+[client] staff-jobs Janitor critical=0
+barrier a17j2 timeout=120
+expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
 [client] work-life Doctor 0 0.8 critical=0
 barrier a18 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
