@@ -6,7 +6,8 @@
   -Changed picks and orders the scenarios from the git diff against origin/main with tools\scenario-map.txt (the same map as
   tools/pick-scenarios.sh). Without -Changed and -Scenarios the default order is used. coop-marathon is always moved to the end.
   A scenario that coop-suite includes runs as coop-suite. The first scenario that fails (run-autotest.ps1 exits non-zero, which
-  includes a stop by -FailFastSeconds) ends the run unless -ContinueOnFail is given.
+  includes a stop by -FailFastSeconds) ends the run unless -ContinueOnFail is given. A scenario whose copies are not under -Root
+  (coop-three needs C, coop-four C and D) is skipped with a note.
 .EXAMPLE
   .\run-scenarios.ps1 -Changed -Port 7787 -Deploy
   .\run-scenarios.ps1 -Scenarios coop-suite,coop-systems,coop-marathon -Port 7787
@@ -112,6 +113,18 @@ if (-not $NoCareerPrep -and $order -notcontains 'career-prep') {
 }
 if (-not $NoMarathon) { $order += 'coop-marathon' }   # always last
 foreach ($s in $order) { if (-not $plan.ContainsKey($s)) { Write-Host ('[run-scenarios] no copies/timeout plan for ' + $s + '; add it to $plan'); exit 2 } }
+# skip a scenario whose copies are not there (the PC has A and B; coop-three needs C, coop-four C and D): a copy is there when
+# <Root>\<name> holds the coop-test.flag make-test-copies.ps1 writes. Without the root at all (a -DryRun elsewhere) nothing is checked.
+if (Test-Path -LiteralPath $Root) {
+    $kept = @()
+    foreach ($s in $order) {
+        $missing = @($plan[$s].Names -split ',' | Where-Object { -not (Test-Path -LiteralPath (Join-Path (Join-Path $Root $_) 'coop-test.flag')) })
+        if ($missing.Count -gt 0) { Write-Host ('[run-scenarios] ' + $s + ' skipped: needs copy ' + ($missing -join ', ') + ' (not under ' + $Root + ')'); continue }
+        $kept += $s
+    }
+    $order = $kept
+    if ($order.Count -eq 0) { Write-Host ('[run-scenarios] no scenario left to run: no test copies under ' + $Root); exit 2 }
+} else { Write-Host ('[run-scenarios] ' + $Root + ' not found: copies not checked') }
 Write-Host ('[run-scenarios] order: ' + ($order -join ' -> '))
 
 $runner = Join-Path $PSScriptRoot 'run-autotest.ps1'
