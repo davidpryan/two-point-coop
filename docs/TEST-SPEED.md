@@ -314,3 +314,74 @@ By verb (host, these 12 runs): wait-days 452 s (53; the marathon's 26 x 15 days,
 - `-Merged`: 26.7 min, 11/11 pass (coop-suite2 3:52 vs 6:23 for systems+events+pairs+plots+races alone). Default batch the same turn: 29.4 min, 15/15. Saving ~2.7 min. First of the two passes needed to adopt.
 - The 13 removed host waits: no visible change (29.1 → 29.4 min, noise).
 - Speed 5: the game clamps it to 4 (`TimeScaleIndex=4 (requested 5, clamped by the game) timeScale=8`), marathon 248 s vs 254 s. Nothing to gain; speed 4 is the maximum.
+## Round 8 (Jan 2): wait-days and barriers
+
+Inputs: Round 7's table, `claude/pc-logs-0.14.92` (runs 368 suite and random-long are current scenarios; the other runs there are older
+builds), and the 0.14.94 PC turn (merged batch 26.7 min, default 29.4 min; the game clamps speed 5 to 4, so Round 7's "speed 5" item is void).
+
+### A) wait-days: no time-jump step (not worth it, and not equivalent)
+
+Round 7's "wait-days 452 s" is 390 s of **coop-marathon** (26 x `wait-days 15`, 15 s each plus two 35 s clock stalls of the old 20 s
+dialogue threshold, fixed since), which is not in the default or merged batch. A game day is `SecondsPerDay` = 4 game s, so at speed 3/4
+(timeScale 4) every `wait-days N` takes N real s. Per batch:
+
+| scenario | wait-days steps (days) | wall s | waits for |
+|---|---|---|---|
+| smoke-solo | 1 (3) | ~3 | patient flow, solo sim running |
+| coop-suite | features 1+2, two 2, lifecycle 1+1 (7) | ~14 | patients arriving before compares; lifecycle: time passing across a reconnect |
+| coop-systems | 2, 1, 1 (4) | ~5 | patients; epidemic running (host answers the notice inside the wait); earthquake damage |
+| coop-events | 2 + 8 x 1 + 2 (12) | ~12 | queues filling; each challenge running a day; letters appearing |
+| coop-pairs, random, random-long, gaps | 2, 1, 1, 1 | ~5 | patients before the first compare |
+| coop-dlc, career | 1+1, 2 | ~4 | patients; career: the client's open message answered before the host's wait would default it |
+| coop-soak | 10 x 3 (30) | ~30 | the soak itself: sim over time, compared every 3 days |
+| **batch** | ~65 game days | **~75 s** | |
+
+Every wait needs the *world* to run (patients arriving and queuing, challenges progressing, soak drift), not a calendar event. The game has
+no debug day-skip (no SkipDay/Advance in the decompile); `TimelineManager.Update(seconds)` moves only the calendar and fires
+`OnTimelineUpdated` (daily/monthly logic; the client already uses it to catch up, `GameBridge.AdvanceClock`, so a host jump would
+propagate). But patients, staff and challenges run on `Level.Update` deltas, so a calendar jump would fire salaries/month ends without the
+world time the tests wait for, and would skip exactly what the soak checks. At ~1 s per game day the best case saving is a few seconds per
+step. **No change.** (Monthly/yearly paths are covered by the marathon and coop-gaps, which run real days.)
+
+### B) barriers
+
+From run 368 (both copies' `barrier` and neighbouring step times):
+
+- **coop-random-long settle compare chased the host.** After `barrier rN-settle` the client runs its `expect-same-digest` while the host
+  goes straight into its next `random-actions` round, so the client's digest chases a moving host (14.5 s and 20.0 s in rounds 9 and 10,
+  1-6 s in others) and its own round starts that much later; the host's `barrier rN` then waits for it (17-21 s in r1, r7, r9, r10). Per
+  round: before = host round + host barrier wait; after = ~1 s compare + max(host round, client round). Summed over the 12 rounds of
+  run 368: **~43 s saved**, and the compare is against a still host (less flaky on a bad link). coop-random gets the same barrier (its
+  compares were 0.3-0.7 s, so ~0 s either way; consistency). coop-career's single random block is unchanged.
+- **coop-joinedge post-action waits.** `[host] wait-seconds 3` before `barrier accepted/dropped/placed`, then `expect-no-resync`,
+  then the digest. Now no wait, and the client compares first (the host's digest is fresh per ask, so a match means the client applied the
+  accept/drop/place; a replay failure counts in `replayFailures` at apply time and a resync would have happened by then), then
+  `expect-no-resync`. ~2.5 s net each (the compare itself takes ~0.3-1 s).
+- **coop-joinedge hold waits 3 → 1 s** after `edit-room start`, `pick-up-staff`, `hire-hold`: the client leaves right after and rejoins
+  from a fresh save, so the hold need not reach it first (the test is the snapshot and replay across the rejoin). 2 s each.
+  Kept: the 3 s after the rejoin and before the host's accept/drop/place (join settling; Round 6 trial list), the resynced section's
+  3 s waits (no barrier between the host's hold and the client's resync: the waits order them), and the 3 s after the client's
+  `pick-up-item` (the hold must reach the host before the client resyncs: that is the race under test).
+- Looked at and kept: client request steps that take 4-6 s while the host idles at the barrier (client-actions `place-item Reception`
+  placement search, `refuse1/2`, lifecycle quickload/sandbox-apply refusals): the host has nothing independent to do there; the
+  features `setup` barrier (the client waits for the host's build); systems `vaccinated` (the host's epidemic wait, now 2.5 s dialogue
+  handling). No barrier found that guards nothing: each either orders a leave/rejoin or resync, or precedes a client compare of the
+  host's last action.
+
+### Changes
+
+| change | where | saving (estimate) |
+|---|---|---|
+| `barrier rN-checked` after each settle compare | `tests/scenarios/coop-random-long.txt` (12), `coop-random.txt` (6) | ~43 s per random-long run, ~0 for coop-random |
+| no host wait before `accepted/dropped/placed`; client compares, then checks resyncs | `tests/scenarios/coop-joinedge.txt` | ~7 s (coop-suite) |
+| hold waits 3 → 1 s (3 places) | `tests/scenarios/coop-joinedge.txt` | ~6 s (coop-suite) |
+| **total** | | **~55 s per batch** (more on bad link) |
+
+### Needs a PC trial
+
+- coop-random-long: `rN-checked` barriers take ~1 s each and the settle compares stay under ~2 s; `TIMING end` drops by ~40 s from
+  run 368's 317 s; random failures unchanged.
+- coop-suite (joinedge part): `accepted/dropped/placed` compares pass and `expect-no-resync` stays 0 on both links; `edited1/held/held3`
+  rejoins still sync the held room/staff/hire (0 resyncs, no duplicate hire).
+- Round 7 list still open (`-Merged` as default, polls instead of deferred-effect waits, joinedge 3 s after rejoin, runner cost outside
+  the log).

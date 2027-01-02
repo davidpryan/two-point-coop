@@ -53,6 +53,9 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r1-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+# the host waits for the client's compare before its next round: otherwise the client's digest chased the host's new
+# random actions (random-long run 368: 14.5 s and 20.0 s compares, and the client's round started that much later; Round 8)
+barrier r1-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -64,6 +67,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r2-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r2-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -75,6 +79,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r3-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r3-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -86,6 +91,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r4-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r4-checked timeout=300
 
 [host] ready-promotion Doctor critical=0
 [host] fill-applicants Janitor 3 timeout=60 critical=0
@@ -98,6 +104,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r5-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r5-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -109,6 +116,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r6-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r6-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -120,6 +128,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r7-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r7-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -131,6 +140,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r8-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r8-checked timeout=300
 
 [host] ready-promotion Doctor critical=0
 [host] fill-applicants Janitor 3 timeout=60 critical=0
@@ -143,6 +153,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r9-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r9-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -154,6 +165,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r10-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r10-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -165,6 +177,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r11-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r11-checked timeout=300
 
 [host] fill-applicants Janitor 3 timeout=60 critical=0
 [host] fill-applicants Assistant 2 timeout=60 critical=0
@@ -176,6 +189,7 @@ edit-room GPOffice cancel critical=0
 [host] wait-seconds 1
 barrier r12-settle timeout=300
 expect-same-digest keys=balance,rooms,items,hospital-items,staff,patients,world.items,world.itemhash,world.roomsettings,people.staff,people.patients,whocanuse,pests,paused,speed timeout=90 critical=0
+barrier r12-checked timeout=300
 [host] speed 1
 expect-no-resync critical=0
 # the client's last digest compare can take a while on a slow link: the host must not quit before it is done (PC run, -Net bad-link)
