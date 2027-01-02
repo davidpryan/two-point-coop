@@ -1,0 +1,1 @@
+0.14.87 coop-suite bad link #2: FAIL 347 client forced GPOffice build expect=refused was applied. Host: set-money 100, then a Pharmacy payment of 6000 (balance 6100) landed before B's request arrived about 5 s later, so the 5000 build was affordable. Test race, not a mod bug.

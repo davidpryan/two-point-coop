@@ -1,0 +1,1 @@
+0.14.87 coop-events normal link: FAIL 162 client promote Doctor: no staff ready in 20 s. Host step 160 said 'Doctor rank 4: ready for promotion False (promoted at once by the auto-promote policy, or top rank)'; on earlier passing turns it was rank 2, ready True.
