@@ -24,6 +24,7 @@ param(
     [switch] $ContinueOnFail,     # default: stop at the first failing scenario
     [switch] $Merged,             # force coop-suite2 for member picks too (-Scenarios/-Changed); the whole batch uses it by default
     [switch] $Separate,           # the whole batch without coop-suite2: races/pairs/events/plots/systems as five boots
+    [string] $Copies = 'A,B',     # the test copies this run may launch (the owner's rule on this PC: A and B only); others are skipped
     [int] $Port = 7787,
     [string] $Net = '',
     [string] $Root = 'F:\tph-coop-test',
@@ -115,6 +116,14 @@ if (-not $NoMarathon) { $order += 'coop-marathon' }   # always last
 foreach ($s in $order) { if (-not $plan.ContainsKey($s)) { Write-Host ('[run-scenarios] no copies/timeout plan for ' + $s + '; add it to $plan'); exit 2 } }
 # skip a scenario whose copies are not there (the PC has A and B; coop-three needs C, coop-four C and D): a copy is there when
 # <Root>\<name> holds the coop-test.flag make-test-copies.ps1 writes. Without the root at all (a -DryRun elsewhere) nothing is checked.
+$allowed = @($Copies -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+$kept = @()
+foreach ($s in $order) {
+    $notAllowed = @($plan[$s].Names -split ',' | Where-Object { $allowed -notcontains $_ })
+    if ($notAllowed.Count -gt 0) { Write-Host ('[run-scenarios] ' + $s + ' skipped: needs copy ' + ($notAllowed -join ', ') + ' (not in -Copies ' + $Copies + ')'); continue }
+    $kept += $s
+}
+$order = $kept
 if (Test-Path -LiteralPath $Root) {
     $kept = @()
     foreach ($s in $order) {
