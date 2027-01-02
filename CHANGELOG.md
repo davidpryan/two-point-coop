@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Hospital 0.14.90
+
+- Test bot only (PR 441): finish-research fills the points as the game does and prefers a one-off project.
+
 ## Hospital 0.14.89
 
 - Hospital: treatment and diagnosis prices (the prices menu) are now compared between players; if a player's prices ever differ from the host's, the usual automatic resync fixes them instead of leaving that player charging other prices unnoticed.
