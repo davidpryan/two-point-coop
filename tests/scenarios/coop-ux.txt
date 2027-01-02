@@ -40,6 +40,7 @@ barrier reported timeout=300
 
 # No automatic resync so far: checked before the manual resyncs below, which count as resyncs (Sweep 21 S21-T5).
 expect-no-resync critical=0
+barrier no-resync-checked timeout=120
 
 # 2. The host resyncs everybody; the client reloads and must end up identical.
 [host] manual-resync timeout=300 critical=0
