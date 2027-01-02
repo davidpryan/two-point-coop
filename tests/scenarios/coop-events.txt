@@ -33,7 +33,6 @@ expect-same-digest keys=rooms,people.staff timeout=90 critical=0
 # the client moves a queued patient to the front. Done here, two days after opening, while the queues are full: after the challenge
 # section almost every patient was leaving (PC: 10 patients, 9 leaving, none queued after 150 s; sweep 28, S28-T3)
 [client] patient-order queue wait=150 timeout=180 critical=0
-[host] wait-seconds 2
 barrier queued timeout=300
 expect-same-digest keys=people.patients timeout=90 critical=0
 [host] start-challenge list critical=0
@@ -166,7 +165,6 @@ expect-same-digest keys=people.staff timeout=90 critical=0
 [host] wait-seconds 3
 barrier kudosh timeout=300
 [client] kudosh-unlock critical=0
-[host] wait-seconds 1
 barrier bought timeout=300
 expect-same-digest keys=balance,kudosh timeout=60 critical=0
 # (6) patient letters and queues: with only a GP's office and a pharmacy, diagnosed patients whose treatment room is missing get a
@@ -194,7 +192,6 @@ queue-at GPOffice n=3 wait=10 critical=0
 wait-until requeueable >= 1 timeout=20 skip-after=10 critical=0
 barrier gp2 timeout=300
 [client] patient-order requeue wait=15 timeout=45 expect=either critical=0
-[host] wait-seconds 3
 barrier lettered timeout=300
 expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
 # (7) a promotion: the host makes the doctor ready (as enough experience does; the client hears it as a host decision), the
@@ -202,7 +199,6 @@ expect-same-digest keys=people.patients,outcomes timeout=90 critical=0
 [host] ready-promotion Doctor critical=0
 barrier ready-promo timeout=300
 [client] promote Doctor wait=20 critical=0
-[host] wait-seconds 1
 barrier promoted timeout=300
 expect-same-digest keys=people.staff,people.salaries,balance timeout=90 critical=0
 expect-no-resync critical=0
