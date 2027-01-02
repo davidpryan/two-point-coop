@@ -143,19 +143,64 @@ namespace TwoPointCoop.Mod.Bot
             catch (Exception ex) { TestBot.Out("camera bounds: " + ex.GetType().Name); return false; }
         }
 
-        /// <summary>manual-resync: client = the Resync button (RequestManualResync), host = "Resync all players" (ResyncAll). Then waits for the
-        /// reload to be seen and finished (client: Loading, then Active in a level again; host: clients dropped out of Active, then back).</summary>
-        /// <summary>Host, manual-resync pause-toggle=1: while a client reloads under the join pause, resume natively (the pause key's
-        /// path, no session action), then pause again 0.5 s later. Stages: 0 waiting, 1 resumed, 2 paused again.</summary>
-        static void PauseToggleTick(StepCtx c, bool loading)
+        /// <summary>hold-ready &lt;s&gt; (client, test only, autotests only): the next successful load of the host's save reports "loaded"
+        /// to the session s seconds late (GameBridge.TestHoldReadySeconds, one-shot), so the host's join pause lasts long enough for
+        /// join-pause-toggle to act in it (S63-8).</summary>
+        public static StepResult HoldReady(StepCtx c)
         {
-            if (!Ops.InLevel()) return;
-            int stage = c.Get<int>("pt");
-            var gt = Game.GameTime;
-            if (stage == 0 && loading && gt.IsPausedByUser && c.Elapsed - c.Get<float>("t") > 0.5f) { gt.IsPausedByUser = false; c.State["pt"] = 1; c.State["ptT"] = c.Elapsed; }
-            else if (stage == 1 && c.Elapsed - c.Get<float>("ptT") > 0.5f) { gt.IsPausedByUser = true; c.State["pt"] = 2; }
+            float v;
+            if (!float.TryParse(c.Line.Arg(0), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v) || v < 0 || v > 60)
+                return StepResult.Fail("usage: hold-ready <0-60 s>");
+            if (string.IsNullOrEmpty(Settings.AutoTest)) return StepResult.Skip("autotests only");
+            Bridge.GameBridge.TestHoldReadySeconds = v;
+            return StepResult.Pass("the next load reports loaded " + v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " s late");
         }
 
+        /// <summary>join-pause-toggle (host, S63-1/S63-8): waits for the session's join pause (a client joining), resumes natively the
+        /// way the pause key does (GameTime.IsPausedByUser, no session action), pauses again 0.5 s later, then waits for the join to
+        /// end: the game must still be paused and the session must have counted the takeover ("the host resumed the game during a
+        /// join"). Stages: 0 waiting for the join pause, 1 resumed, 2 paused again.</summary>
+        public static StepResult JoinPauseToggle(StepCtx c)
+        {
+            if (Settings.Role != Role.Host) return StepResult.Skip("host only");
+            var s = Net.CoopRunner.Session;
+            if (s == null) return StepResult.Fail("no co-op session");
+            if (!Ops.InLevel()) { c.Note = "not in a level"; return StepResult.Pending; }
+            var gt = Game.GameTime;
+            int stage = c.Get<int>("pt");
+            if (!c.Get<bool>("armed")) { c.State["armed"] = true; c.State["tk0"] = s.JoinPauseTakeovers; }
+            int tk0 = c.Get<int>("tk0");
+            switch (stage)
+            {
+                case 0:
+                    c.Note = "waiting for a join pause (joinPaused=" + s.JoinPaused + ", loading=" + s.LoadingCount + ")";
+                    if (!s.JoinPaused || !gt.IsPausedByUser) { c.State.Remove("seenT"); return StepResult.Pending; }
+                    if (!c.State.ContainsKey("seenT")) { c.State["seenT"] = c.Elapsed; return StepResult.Pending; }
+                    if (c.Elapsed - c.Get<float>("seenT") < 0.5f) return StepResult.Pending;   // the session polls the pause every 50 ms
+                    if (s.LoadingCount == 0) return StepResult.Fail("the join ended before the host could resume (hold-ready too short?)");
+                    gt.IsPausedByUser = false; c.State["pt"] = 1; c.State["ptT"] = c.Elapsed;
+                    TestBot.Out("join-pause-toggle: resumed natively during the join");
+                    return StepResult.Pending;
+                case 1:
+                    c.Note = "resumed; pausing again";
+                    if (c.Elapsed - c.Get<float>("ptT") < 0.5f) return StepResult.Pending;
+                    if (s.LoadingCount == 0) return StepResult.Fail("the join ended while the host's game ran (hold-ready too short?)");
+                    gt.IsPausedByUser = true; c.State["pt"] = 2;
+                    TestBot.Out("join-pause-toggle: paused again during the join");
+                    return StepResult.Pending;
+                default:
+                    c.Note = "paused again; waiting for the join to end (loading=" + s.LoadingCount + ", active=" + s.ActivePlayers.Count + ")";
+                    if (s.LoadingCount > 0 || s.ActivePlayers.Count == 0) return StepResult.Pending;
+                    if (!c.State.ContainsKey("endT")) { c.State["endT"] = c.Elapsed; return StepResult.Pending; }
+                    if (c.Elapsed - c.Get<float>("endT") < 1f) return StepResult.Pending;   // the end of the join applies its resume at once; give it a second
+                    if (s.JoinPauseTakeovers <= tk0) return StepResult.Fail("the session did not see the host's native resume during the join (no \"the host resumed the game during a join\")");
+                    if (!gt.IsPausedByUser) return StepResult.Fail("the host paused again during the join, but the end of the join resumed the game");
+                    return StepResult.Pass("host resumed and paused again during the join; still paused after it; the session logged the takeover");
+            }
+        }
+
+        /// <summary>manual-resync: client = the Resync button (RequestManualResync), host = "Resync all players" (ResyncAll). Then waits for the
+        /// reload to be seen and finished (client: Loading, then Active in a level again; host: clients dropped out of Active, then back).</summary>
         public static StepResult ManualResync(StepCtx c)
         {
             if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
@@ -184,18 +229,9 @@ namespace TwoPointCoop.Mod.Bot
             int r0 = c.Get<int>("r0");
             bool counted = !host || s.Resyncs > r0;
             if (host && !counted) c.Note += "; waiting for the resync count to rise (resyncs=" + s.Resyncs + ", was " + r0 + ")";
-            if (host && c.Line.Opt("pause-toggle") == "1") PauseToggleTick(c, seen && !inLevel);
             if (seen && inLevel && counted)
             {
-                string extra = "";
-                if (host && c.Line.Opt("pause-toggle") == "1")
-                {
-                    // S63-1: the host resumed and paused again by hand while the client loaded: the end of the join must not resume it
-                    int stage = c.Get<int>("pt");
-                    if (stage == 2 && !Game.GameTime.IsPausedByUser) return StepResult.Fail("the host paused again during the reload, but the end of the join resumed the game");
-                    extra = stage == 2 ? "; host paused by hand during the reload and still paused" : "; pause-toggle not done (stage " + stage + ": the game was not paused by the join, or the reload was too quick)";
-                }
-                return StepResult.Pass("resynced" + (host ? " (resyncs " + r0 + " -> " + s.Resyncs + ")" : "") + extra);
+                return StepResult.Pass("resynced" + (host ? " (resyncs " + r0 + " -> " + s.Resyncs + ")" : ""));
             }
             if (!seen && c.Elapsed - c.Get<float>("t") > 30)
             {
