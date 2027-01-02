@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Tests: coop-ux waits at a barrier after its expect-no-resync, so the host's scripted "Resync all players" cannot reach a client on a slow link before it checks (0.14.88 bad-link run).
+
 ## Hospital 0.14.88
 
 - Test bot only (PR 435): `set-money N hold` pins the balance for the forced build refusal; ready-promotion uses or hires a doctor below rank 4.
