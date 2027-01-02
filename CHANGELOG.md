@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.103
 
 - Hospital: a player who presses the pause key twice quickly (before the host answers) now gets pause then resume, as with the pause button.
 - Hospital: putting an item back down exactly where it stood is no longer refused because the room next to it is being edited by someone else.
