@@ -372,7 +372,7 @@ From run 368 (both copies' `barrier` and neighbouring step times):
 
 | change | where | saving (estimate) |
 |---|---|---|
-| `barrier rN-checked` after each settle compare | `tests/scenarios/coop-random-long.txt` (12), `coop-random.txt` (6) | ~43 s per random-long run, ~0 for coop-random |
+| `barrier rN-checked` after each settle compare | `tests/scenarios/coop-random-long.txt` (12), `coop-random.txt` (6) | ~43 s per random-long run, ~0 for coop-random (**PC: ~0 s; corrected in the Sweep 59 follow-up below**) |
 | no host wait before `accepted/dropped/placed`; client compares, then checks resyncs | `tests/scenarios/coop-joinedge.txt` | ~7 s (coop-suite) |
 | hold waits 3 → 1 s (3 places) | `tests/scenarios/coop-joinedge.txt` | ~6 s (coop-suite) |
 | **total** | | **~55 s per batch** (more on bad link) |
@@ -386,3 +386,26 @@ From run 368 (both copies' `barrier` and neighbouring step times):
 - Round 7 list still open (`-Merged` as default, polls instead of deferred-effect waits, joinedge 3 s after rejoin, runner cost outside
   the log).
 - Second `-Merged` trial (Jan 2): 26.3 min, 11/11; coop-suite2 alone on bad-link 4.95 min, 0 resyncs. **Adopted**: the whole batch now uses coop-suite2 by default; `-Separate` gives the old five boots, and `-Scenarios`/`-Changed` picks of a member still run that scenario alone (add `-Merged` to force suite2).
+
+### Round 8 follow-up (Sweep 59): the barrier estimate was wrong
+
+PC result: random-long `TIMING end` 269.9 s on 0.14.95 (with `rN-checked`) against 269.6 s on 0.14.94, so **no saving**. No 0.14.95
+random-long logs were uploaded (`claude/pc-logs-0.14.95` has only run 376 coop-gaps), so this rechecks the model on run 368. Per round:
+host round H, client compare C, client round K. Before: max(H, C+K). After: ~1 + max(H, K).
+
+| round | H | K | C | saving |
+|---|---|---|---|---|
+| r1-r4, r10, r12 | 6.7-11.1 | 7.8-22.9 | 0-1.7 | -1.0 to +0.7 each |
+| r5, r6, r7, r11 | 8.5-31.4 | 11.3-39.1 | 2.4-5.9 | +1.4 to +4.9 |
+| r8 | 6.3 | 6.2 | 14.5 (included a resync) | +13.4 |
+| r9 | 14.2 | 20.2 | 20.0 (chased the host) | +19.0 |
+
+The sum is ~42 s, but 32 s of it is r8+r9. The estimate took one unlucky run as typical. In a run whose compares are short (0.14.94 was
+already 47 s faster than run 368 without the barrier), the barrier costs about 1 s a round and saves about as much, which matches the
+PC result. Client round times (6-39 s) vary far more than the saving. **Corrected estimate: ~0 s on average, up to ~30 s when compares
+chase.** The barrier stays because it compares against a host that is not moving (steadier on bad link).
+
+Real cut (no coverage lost): each round's cleanup took ~2 s in series: `edit-room GPOffice cancel` held 1.0 s, then `[host] wait-seconds 1`
+before `rN-settle`. Now `edit-room ... cancel settle=0.2` (new option; default stays 1 s for the other scenarios) and no wait. The
+settle compare polls until it matches (timeout 90 s, `paused` key included), so the wait added nothing. Estimate: ~1.8 s x 12 = **~20 s
+per random-long run**, ~10 s for coop-random. Needs a PC trial: `TIMING end` below the 0.14.95 run with the same random pass/fail counts.
