@@ -193,6 +193,11 @@ namespace TwoPointCoop.Mod.Bridge
             Character c = Find<Character>(a.Get("id"));
             if (c == null)
             {
+                // O64 (R60-5): a patient this copy released after parking and the host's frames have not brought back yet keeps the
+                // name it comes back with (Sim.Returning, ForceIdentity): take the new name there instead of losing it.
+                ReturningPatient back;
+                if (Role == Core.Coop.Role.Client && Sim.Returning.TryGetValue(Inv.I(a.Get("id")), out back) && back != null)
+                { back.User = name ?? ""; Log.Write("BRIDGE rename replay: patient " + a.Get("id") + " is on its way back from the host's frames; the name goes with it"); return true; }
                 // a client replays what the host already did: the character (a fired staff member still walking out there) already
                 // left this copy, and a name on nobody is no divergence (PC run 368: a resync). S58-1.
                 if (Role == Core.Coop.Role.Client && CoopText.GoneCharacterReplayIsHarmless(a.Kind, a.Args)) { Log.Write("BRIDGE rename replay: character " + a.Get("id") + " already gone here"); return true; }

@@ -268,7 +268,9 @@ namespace TwoPointCoop.Mod.Bridge
         List<int> RoomIdsOfArgs(ActionKind kind, IDictionary<string, string> args)
         {
             var l = new List<int>();
-            int r = RoomIdOfArgs(args); if (r > 0) l.Add(r);
+            int r = RoomIdOfArgs(args);
+            if (kind == ActionKind.MoveItem && r > 0 && IsPutBack(args, r)) r = 0;   // O64 (S50-2): the target room changes nothing
+            if (r > 0) l.Add(r);
             int ir = ItemRoomOfArgs(args); if (ir > 0 && ir != r) l.Add(ir);   // S25-E2: a move out of a room checks the item's own room too
             string v;
             if (args.TryGetValue("qroom", out v)) { int q = Inv.I(v); if (q > 0) l.Add(q); }
@@ -291,6 +293,23 @@ namespace TwoPointCoop.Mod.Bridge
                 catch (Exception ex) { Log.Error("RoomIdsOfArgs pos", ex); }
             }
             return l;
+        }
+
+        /// <summary>A MoveItem whose "room"/"pos"/"rot" put the item down where it stands now (Actions.PutBackSpot): the host accepts it
+        /// as is (MoveIsNoOp) and rewrites the room to the item's own, so a lock on the named room must not refuse it. The item's own
+        /// room is still checked (ItemRoomOfArgs).</summary>
+        bool IsPutBack(IDictionary<string, string> args, int roomId)
+        {
+            try
+            {
+                string it, pos, rot;
+                if (!args.TryGetValue("item", out it) || !args.TryGetValue("pos", out pos)) return false;
+                args.TryGetValue("rot", out rot);
+                RoomItem item = Find<RoomItem>(it); Room room = Find<Room>(roomId);
+                if (item == null || room == null) return false;
+                return PutBackSpot(item, room.FloorPlan, Inv.V(pos), Inv.F(rot));
+            }
+            catch (Exception ex) { Log.Error("IsPutBack", ex); return false; }
         }
 
         /// <summary>The room (NetId) an action's Args name: "room", or the room of "item".</summary>

@@ -1123,6 +1123,9 @@ namespace TwoPointCoop.Mod.Bridge
         /// host's replay), so a second pause-button press before that asks for the opposite instead of the same value again.</summary>
         public static bool PausedBase(GameTime gt) { return GameBridge.StepBase("pause", gt.IsPausedByUser ? 1 : 0) == 1; }
 
+        /// <summary>O64: set by Bridge_PauseKey when it has sent the pause key's press; the key's own setter call right after is skipped.</summary>
+        public static bool SkipKeySetter;
+
         public static bool Pause(bool paused)
         {
             bool b = Block(ActionKind.SetPause, "paused", paused ? "1" : "0");
@@ -1149,6 +1152,7 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return AccessTools.PropertySetter(typeof(GameTime), "IsPausedByUser"); }
         static bool Prefix(GameTime __instance, bool value)
         {
+            if (TimeGate.SkipKeySetter) { TimeGate.SkipKeySetter = false; return false; }   // O64: the pause key's own write, already sent
             if (value == __instance.IsPausedByUser) return true;
             // MetagameMap.Open sets IsPausedByUser=true for its fade (then restores it in a callback). On a client that became a
             // SetPause(1) request the restore never undid (the restore was a no-op locally), so opening the map paused the host for
@@ -1156,6 +1160,29 @@ namespace TwoPointCoop.Mod.Bridge
             if (GameBridge.IsClient && GameBridge.LocalPauseScope > 0) return false;
             return !TimeGate.Pause(value);
         }
+    }
+
+    /// <summary>O64 (S63-2 follow-up): the pause key. GameTime.Update's first statement is <c>if (GetButtonDown(51)) IsPausedByUser =
+    /// !IsPausedByUser;</c>. On a client the local flag only moves with the host's replay, so two presses within a round trip sent
+    /// "pause" twice (the second lost), as the pause button did before S63-2. Client: when the key is down this frame, the prefix asks
+    /// for the opposite of the pause already asked for (TimeGate.PausedBase, the "pause" step target) and the key's own setter call,
+    /// which comes next, is skipped. Host and solo: nothing changes.</summary>
+    [HarmonyPatch] static class Bridge_PauseKey
+    {
+        static MethodBase TargetMethod() { return P.Find(typeof(GameTime), "Update"); }
+        static void Prefix(GameTime __instance)
+        {
+            TimeGate.SkipKeySetter = false;
+            try
+            {
+                if (!GameBridge.IsClient || !GameBridge.Active || GameBridge.LocalPauseScope > 0) return;
+                var lv = Game.Level;
+                if (lv == null || !ReferenceEquals(lv.GameTime, __instance) || lv.InputManager == null || !lv.InputManager.GetButtonDown(51)) return;
+                if (TimeGate.Pause(!TimeGate.PausedBase(__instance))) TimeGate.SkipKeySetter = true;
+            }
+            catch (Exception ex) { Log.Error("Bridge_PauseKey", ex); }
+        }
+        static void Finalizer() { TimeGate.SkipKeySetter = false; }
     }
 
     [HarmonyPatch] static class Bridge_MapOpenPause

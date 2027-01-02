@@ -71,6 +71,7 @@ H	Bridge_OptionalObjectiveAnswer	TH20.NotificationOptionalObjective.OnDecision(S
 H	Bridge_OutfitApplyAll	TH20.StaffCustomisationMenu.ApplyToAllStaffType()	nonpublic	instance
 H	Bridge_OutfitSelectRow	TH20.StaffCustomisationMenu.SelectRow(TH20.StaffCustomisationRow)	nonpublic	instance
 H	Bridge_OutfitSet	TH20.CharacterVisual.SetCustomisationOption(TH20.CustomisationOption;TH20.Character;System.Boolean)	public	instance
+H	Bridge_PauseKey	TH20.GameTime.Update()	public	instance
 H	Bridge_PausedByUserSetter	TH20.GameTime.set_IsPausedByUser(System.Boolean)	public	instance
 H	Bridge_PestClick	TH20.MonoBeastManager.OnCursorSelectObject(TH20.ICursorSelectable)	nonpublic	instance
 H	Bridge_PestDestroy	TH20.MonoBeastManager.DestroyBeast(TH20.MonoBeast;System.Boolean;System.Boolean)	public	instance
