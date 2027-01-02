@@ -413,9 +413,11 @@ namespace TwoPointCoop.Mod.Bridge
                 // Rotation is stored "% 360", which keeps a negative angle negative, so the same facing can arrive as -90 and stand as 270
                 // (PC run 236: an in-place bench move after 2 pickups missed this check). Compare angles modulo 360.
                 float dPos = (fromPos - pos).sqrMagnitude, dRot = Mathf.Abs(Mathf.DeltaAngle(fromRot, rot));
-                bool samePlace = move && ReferenceEquals(fromFp, fp) && dPos < 0.0025f && dRot < 0.5f;
+                // S65-1 (PC run 395): the same room can arrive as another FloorPlan object (the room's editing copy or a rebuilt plan),
+                // which compared False although the bench moved 0 and turned 0: compare the owning room too.
+                bool samePlace = move && SamePlan(fromFp, fp) && dPos < 0.0025f && dRot < 0.5f;
                 if (move && !samePlace)
-                    Log.Write("BRIDGE MoveItem: not put back where it stood (same floor plan " + ReferenceEquals(fromFp, fp) + ", moved "
+                    Log.Write("BRIDGE MoveItem: not put back where it stood (same floor plan " + ReferenceEquals(fromFp, fp) + ", same room " + SamePlan(fromFp, fp) + ", moved "
                         + Mathf.Sqrt(dPos).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ", turned "
                         + dRot.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " degrees from " + fromRot + " to " + rot + ")");
                 string how = samePlace ? "put back where it stood" : CursorCheckPasses(item, fp, level, ws) ? "valid by the cursor's navmesh check" : null;
@@ -459,7 +461,7 @@ namespace TwoPointCoop.Mod.Bridge
         /// it with "Invalid start location(s)" (the recheck with the building navmesh failed the same way).</summary>
         bool MoveIsNoOp(RoomItem item, FloorPlan fp, Vector3 pos, float rot, PlayerAction a)
         {
-            if (!PutBackSpot(item, fp, pos, rot)) return false;
+            if (!PutBackSpot(item, fp, pos, rot) && !PutBackByWorld(item, a.Get("wpos"), rot)) return false;
             FloorPlan cur = item.FloorPlan;
             a.Args["room"] = Inv.S(Nid(cur.OwningRoom));
             a.Args["pos"] = Inv.V(item.LocalPosition); a.Args["rot"] = Inv.S(item.Rotation);
@@ -473,11 +475,40 @@ namespace TwoPointCoop.Mod.Bridge
         /// <paramref name="fp"/> puts it down where it stands now (same world spot and facing, same map) while it is still on a room's
         /// floor plan here. Read-only; used by MoveIsNoOp and by the edit-lock guard (O64: a put-back the cursor attributed to a
         /// neighbouring room another player is editing changes nothing there, so that lock does not refuse it).</summary>
+        /// <summary>S65-1 (PC run 395, bad link): the client named room #35 (another corridor area on its copy, of the same room type)
+        /// for a bench that stands in room #1 on the host, at the same world spot (-22,0,8) and facing: the floor-plan compare said False
+        /// and the host moved it into #35's plan, where the spot is outside the area, and refused it. The world spot the request carries
+        /// is the player's real intent: the same spot and facing as the item stands now is a put-back whatever plan it named.</summary>
+        static bool PutBackByWorld(RoomItem item, string wpos, float rot)
+        {
+            if (item == null || string.IsNullOrEmpty(wpos)) return false;
+            FloorPlan cur = item.FloorPlan;
+            if (cur == null || !cur.Items.Contains(item) || cur.OwningRoom == null) return false;
+            try
+            {
+                Vector3 d = Inv.V(wpos) - item.WorldPosition;
+                return TwoPointCoop.Core.ItemRules.SamePlace(true, d.x, d.y, d.z, item.Rotation, rot);
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>S65-1: two floor plans of the same room (the object itself, or another plan object the room owns, such as its
+        /// editing copy or a plan rebuilt after plots changed).</summary>
+        static bool SamePlan(FloorPlan a, FloorPlan b)
+        {
+            if (a == null || b == null) return false;
+            if (ReferenceEquals(a, b)) return true;
+            return a.OwningRoom != null && ReferenceEquals(a.OwningRoom, b.OwningRoom);
+        }
+
         internal bool PutBackSpot(RoomItem item, FloorPlan fp, Vector3 pos, float rot)
         {
             if (item == null || fp == null) return false;
             FloorPlan cur = item.FloorPlan;
             if (cur == null || !cur.Items.Contains(item) || cur.OwningRoom == null) return false;
+            // S65-1: the same room under another FloorPlan object, same local spot and facing
+            if (!ReferenceEquals(cur, fp) && SamePlan(cur, fp)
+                && (item.LocalPosition - pos).sqrMagnitude < 0.0025f && Mathf.Abs(Mathf.DeltaAngle(item.Rotation, rot)) < 0.5f) return true;
             Vector3 d;
             try { d = (pos + fp.GetAnchorWorldPos()) - item.WorldPosition; }
             catch (Exception) { return false; }

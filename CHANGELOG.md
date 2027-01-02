@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Hospital: dropping an item back where it stood is no longer refused with "it can't go there" when the joined player's copy files that spot under another corridor area than the host's.
+
 ## Hospital 0.14.103
 
 - Hospital: a player who presses the pause key twice quickly (before the host answers) now gets pause then resume, as with the pause button.
