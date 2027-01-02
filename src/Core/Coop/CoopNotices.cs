@@ -141,14 +141,34 @@ namespace TwoPointCoop.Core.Coop
             var ids = new List<string>();
             // SetSalary and StaffJobs too (PC run on 0.14.76, coop-random-long: the host's own bot raised the salary of a janitor already
             // walking out; the client had already removed them, so "replay of SetSalary failed here: unknown staff 298" forced a resync)
+            // RenameCharacter too (PC run 368 on 0.14.92, coop-random-long: the host's bot renamed a janitor B had fired, still walking
+            // out on the host but already gone on B: "replay of RenameCharacter failed: unknown character 234", a resync). S58-1.
+            string v;
+            if (kind == ActionKind.RenameCharacter)
+            {
+                if (args != null && args.TryGetValue("what", out v) && v == "character" && args.TryGetValue("id", out v) && !string.IsNullOrEmpty(v)) ids.Add(v);
+                return ids;
+            }
             if (kind != ActionKind.TrainStaff && kind != ActionKind.StaffBreak && kind != ActionKind.FireStaff
                 && kind != ActionKind.SetSalary && kind != ActionKind.StaffJobs) return ids;
             if (args == null) return ids;
-            string v;
             if (args.TryGetValue("staff", out v) && !string.IsNullOrEmpty(v)) ids.Add(v);
             if (args.TryGetValue("trainer", out v) && !string.IsNullOrEmpty(v)) ids.Add(v);
             if (args.TryGetValue("trainees", out v) && v != null) ids.AddRange(v.Split(new[] { ',', '|' }, StringSplitOptions.RemoveEmptyEntries));
             return ids;
+        }
+
+        /// <summary>Client replay of a host-done action whose only target, a character, is gone from this copy (a fired staff member who
+        /// finished walking out here first, a patient who left): a name or an outfit on nobody changes nothing a digest or a player
+        /// can see, so the replay is taken as done instead of forcing a resync. Only the per-character cosmetic kinds; a room rename
+        /// or a per-type outfit still needs its target. S58-1.</summary>
+        public static bool GoneCharacterReplayIsHarmless(ActionKind kind, IDictionary<string, string> args)
+        {
+            if (args == null) return false;
+            string v;
+            if (kind == ActionKind.RenameCharacter) return args.TryGetValue("what", out v) && v == "character";
+            if (kind == ActionKind.StaffOutfit) return !args.ContainsKey("type") && args.TryGetValue("staff", out v) && !string.IsNullOrEmpty(v);
+            return false;
         }
 
         public static bool IsPermissionRefusal(string reason)

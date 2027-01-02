@@ -89,6 +89,17 @@ namespace TwoPointCoop.Mod.Bot
                     var dt = cam.GetTargetFocalPoint() - ping; dt.y = 0f;
                     c.Note = "the camera is " + d.magnitude.ToString("0.0") + " m from the ping";
                     if (d.magnitude < 3f) return StepResult.Pass(c.Note);
+                    // A ping near the map corner may lie outside this copy's camera bounds (PC run on 0.14.92, coop-ux: ping at -96,95,
+                    // target held 21.5 m away; the host had sold plots, so the bounds differ): the camera goes as near as the game lets
+                    // it, the bounds-clamped ping. Pass when both the camera and its target are there. S58-2.
+                    UnityEngine.Vector3 clamped;
+                    if (ClampedToCameraBounds(cam, ping, out clamped))
+                    {
+                        var dc = cam.GetFocalPoint() - clamped; dc.y = 0f;
+                        var dtc = cam.GetTargetFocalPoint() - clamped; dtc.y = 0f;
+                        if (dc.magnitude < 3f && dtc.magnitude < 3f)
+                            return StepResult.Pass(c.Note + "; the ping is outside the camera bounds and the camera is " + dc.magnitude.ToString("0.0") + " m from the nearest spot it can centre on");
+                    }
                     // Say why it is not getting there (PC run 347: B's camera stayed 82 m away for 20 s with no reason logged). The game
                     // moves the camera only in Level.Update, and not while super-paused or while a pause-time menu is open; the target
                     // can be moved off the ping by input (pan keys, drag) or clamped to the hospital's camera bounds.
@@ -113,6 +124,23 @@ namespace TwoPointCoop.Mod.Bot
                 case "waiting": return Overlay.MostWaiting > 0 ? StepResult.Pass(Overlay.MostWaiting + " at once") : StepResult.Skip("no request waited long enough for a marker (fast link)");
             }
             return StepResult.Fail("usage: expect-ui [parts|look|players|editing|waiting]");
+        }
+
+        /// <summary>The nearest spot to p that the game's camera can centre on (TopDownCameraLogic clamps its focal point to _convexBounds
+        /// while _boundCamera); false when the bounds are off or unreadable. S58-2.</summary>
+        static bool ClampedToCameraBounds(TH20.TopDownCameraLogic cam, UnityEngine.Vector3 p, out UnityEngine.Vector3 clamped)
+        {
+            clamped = p;
+            try
+            {
+                if (!(bool)Bridge.Refl.Get(cam, "_boundCamera")) return false;
+                var poly = Bridge.Refl.Get(cam, "_convexBounds") as TH20.ConvexPolygon;
+                if (poly == null || poly.Points == null || poly.Points.Count < 3) return false;
+                var v = poly.ClampToBounds(new UnityEngine.Vector2(p.x, p.z));
+                clamped = new UnityEngine.Vector3(v.x, p.y, v.y);
+                return true;
+            }
+            catch (Exception ex) { TestBot.Out("camera bounds: " + ex.GetType().Name); return false; }
         }
 
         /// <summary>manual-resync: client = the Resync button (RequestManualResync), host = "Resync all players" (ResyncAll). Then waits for the

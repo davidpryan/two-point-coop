@@ -959,3 +959,15 @@ Checks (S56): build (Compilation succeeded), reflect-check 0 FAIL (537 ok, `_bal
 - **S57-6** (Checked, fine): rating. Reputation (HostState + per-field/illness mirror), prestige/hospital level (`prestige` in Extra, `PrestigeTracker.Modify`), stars (`star` decision), kudosh (HostState/CareerMirror); star-rating challenge prerequisites are evaluated by the host's schedule. Expansions are plots (S56-3); 1.30.0 has no floors.
 
 Checks (S57): build (Compilation succeeded), reflect-check 0 FAIL, patch-check 0 failed (no patch changed, hook inventory untouched), scenario-lint clean, ALL SUITES PASSED (57). No src/Core change (no soak), Protocol unchanged, no CHANGELOG entry (nothing player-visible). Next PC run: coop-features `staff-jobs Janitor` lines.
+
+## Sweep 58
+
+- **S58-1** (Fixed): run 368, coop-random-long 0.14.92 normal link: B "replay of RenameCharacter #284 from player 0 failed: unknown character 234", then a resync. Staff 234 was Dan Peach, a janitor B fired much earlier. B's copy had finished walking them out and destroyed them (B line 1902), but on A they were still leaving (A: "host StaffJobs not done: staff #234 is already leaving"). A's bot then renamed #234 natively and broadcast the rename. The hire lines the report pointed to were a false trail. Client `ApplyHire` never cleared the `HirePending` mark on success, so every successful client hire logged "got no answer in time" 15 s later. No host result was dropped. Fixes:
+  - `CoopText.LeavingCheckIds` now covers character renames, so the host does not do (and a client does not send) a rename of a staff member who is leaving.
+  - New `CoopText.GoneCharacterReplayIsHarmless`: a client replay of a character rename or a one-staff outfit change whose character has already left this copy counts as done. `ApplyStaffOutfit` had the same resync path ("that staff member has left").
+  - The client hire replay clears its pending mark.
+  - Tests are in UxTest.
+  - Late answers: a client timeout (`ClientTick`, "the host did not answer") only raises ActionRefused: the hire row comes back and optimistic values are reverted. The host's `ActDone` stays on the ordered channel and is replayed whatever `_pend` holds. So hire, fire, build and the optimistic kinds never drop a late host result. `PendingTargets` (hire, step buttons) only affects the UI.
+- **S58-2** (Fixed, test): coop-ux `expect-ui look` failed with the ping at (-96,95), outside B's camera bounds (the host had sold plots). The camera went as near as `TopDownCameraLogic` clamping allows. The step now also passes when both the camera and its target are within 3 m of the bounds-clamped ping (`_convexBounds.ClampToBounds`, only while `_boundCamera`).
+
+Checks (S58): build (Compilation succeeded), reflect-check 0 FAIL, patch-check 0 failed (no patch changed), scenario-lint clean, ALL SUITES PASSED (57), soak 300 from 190001 CLEAN. src/Core changed (CoopText only). No protocol change.
