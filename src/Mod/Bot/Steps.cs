@@ -388,7 +388,13 @@ namespace TwoPointCoop.Mod.Bot
         {
             if (!Ops.InLevel()) return StepResult.Fail("not in a level");
             string v = s.Arg(0).ToLowerInvariant();
-            if (v != "on" && v != "off") return StepResult.Fail("usage: pause on|off");
+            if (v == "twice")
+            {
+                // S63-2: two presses of the pause button before the host answers the first (client: the second asks for the opposite)
+                Game.GameTime.TogglePause(); Game.GameTime.TogglePause();
+                return StepResult.Pass("TogglePause x2, IsPausedByUser=" + Game.GameTime.IsPausedByUser);
+            }
+            if (v != "on" && v != "off") return StepResult.Fail("usage: pause on|off|twice");
             Game.GameTime.IsPausedByUser = v == "on";
             return StepResult.Pass("IsPausedByUser=" + Game.GameTime.IsPausedByUser);
         }
