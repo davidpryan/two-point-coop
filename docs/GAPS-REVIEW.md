@@ -1043,3 +1043,7 @@ Still-open items from Sweep 47 onward, checked against the 1.30.0 decompile and 
 | S48-1 (why the 4 s-gap batch showed no prewarm line, unverified) | Left: needs those logs; the S48-1 log lines answer it on the next run. |
 
 Checks (O64): build (Compilation succeeded), reflect-check 0 FAIL, patch-check 0 failed (274 patch classes on 238 methods), hook inventory updated (274 targets, `GameTime.Update` added), scenario-lint 0 errors, ALL SUITES PASSED (58). src/Core unchanged (no soak), protocol unchanged. Next PC run: a client's double pause-key press should log two SetPause requests (1 then 0).
+
+## Sweep 65
+
+- **S65-1** (Fixed, PC run 395 on 0.14.103, bad link): a client's put-back of a bench named room #35 (another corridor area of the same room type on its copy) while the bench stands in room #1 on the host at the same world spot and facing. MoveIsNoOp compared floor plans/maps and said no, so the host moved it into #35's plan and refused it ("Invalid start location(s)" at -22,0,8). MoveIsNoOp now also accepts a request whose world spot (`wpos`) and facing match where the item stands, and the in-place recheck treats two floor plans of the same room as the same plan; the log line adds "same room".
