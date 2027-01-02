@@ -25,7 +25,7 @@ expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people
 
 # (1) room held in blueprint edit across a rejoin
 [host] edit-room GPOffice start mode=blueprint timeout=60 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1   # TEST-SPEED Round 8: was 3; the client rejoins from a fresh save, the hold need not reach it first
 barrier edited1 timeout=300
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=180 critical=0
@@ -38,14 +38,15 @@ barrier rejoined1 timeout=900
 # still editing: the room is in the client's list and the host's later accept replays without a failure
 [host] wait-seconds 3
 [host] edit-room-accept timeout=60 critical=0
-[host] wait-seconds 3
+# (here and after dropped/placed) no fixed wait before the barrier: the client compares first (a match means it applied the
+# host's action, and a replay failure would already have resynced), then checks for resyncs (TEST-SPEED Round 8)
 barrier accepted timeout=300
-expect-no-resync critical=0
 expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+expect-no-resync critical=0
 
 # (2) a staff member on the host's cursor across a rejoin
 [host] pick-up-staff any timeout=120 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1   # TEST-SPEED Round 8: was 3; the client rejoins from a fresh save, the hold need not reach it first
 barrier held timeout=300
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=180 critical=0
@@ -57,14 +58,13 @@ barrier held timeout=300
 barrier rejoined2 timeout=900
 [host] wait-seconds 3
 [host] drop-staff room=Pharmacy timeout=60 critical=0
-[host] wait-seconds 3
 barrier dropped timeout=300
-expect-no-resync critical=0
 expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+expect-no-resync critical=0
 
 # (3) a new hire held on the host's cursor across a rejoin (the game's pickup puts it in the staff list before it is hired)
 [host] hire-hold Doctor timeout=300 critical=0
-[host] wait-seconds 3
+[host] wait-seconds 1   # TEST-SPEED Round 8: was 3; the client rejoins from a fresh save, the hold need not reach it first
 barrier held3 timeout=300
 [B] leave-session timeout=180 critical=0
 [host] wait-clients 0 timeout=180 critical=0
@@ -76,10 +76,9 @@ barrier held3 timeout=300
 barrier rejoined3 timeout=900
 [host] wait-seconds 3
 [host] hire-place room=GPOffice timeout=60 critical=0
-[host] wait-seconds 3
 barrier placed timeout=300
-expect-no-resync critical=0
 expect-same-digest keys=balance,rooms,items,staff,world.rooms,world.items,people.staff,people.staffjobs timeout=90 critical=0
+expect-no-resync critical=0
 
 # the same three, resynced instead of rejoined: a resync is one allowed event
 [host] hire-hold Nurse timeout=300 critical=0
