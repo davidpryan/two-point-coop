@@ -39,7 +39,6 @@ expect-same-digest keys=balance,rooms,staff,kudosh timeout=90 critical=0
 barrier kudosh timeout=300
 expect-same-digest keys=kudosh timeout=60 critical=0
 [client] kudosh-unlock critical=0
-[host] wait-seconds 3
 barrier bought1 timeout=300
 expect-same-digest keys=kudosh,balance timeout=60 critical=0
 [host] kudosh-unlock critical=0
@@ -69,7 +68,6 @@ expect-same-digest keys=objectives,world.plots timeout=60 critical=0
 
 # (2b) buying career plots: the client buys one (a BuyPlot request), then the host
 [client] buy-plot next critical=0
-[host] wait-seconds 3
 barrier plotbuy1 timeout=300
 expect-same-digest keys=balance,world.plots timeout=60 critical=0
 [host] buy-plot next critical=0

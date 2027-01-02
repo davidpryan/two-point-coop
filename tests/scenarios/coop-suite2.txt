@@ -1,0 +1,23 @@
+# coop-suite2: A=host, B=client. TRIAL (TEST-SPEED Round 7, not yet run on the PC): the bodies of coop-races, coop-pairs,
+# coop-events, coop-plots and coop-systems on one boot, like coop-suite does for its seven. Saves four game launches, level loads and
+# joins per batch. run-scenarios.ps1 uses it in place of those five only with -Merged; the default batch still runs them one by one.
+# Order: races and pairs first (young hospital, fixed rooms), events once the hospital has run a while, plots (it sells and rebuys
+# plots, which changes rooms for what follows), systems last (its body ends with the host quitting). Balance is the larger of the five
+# (races/plots 5M; events/pairs/systems start with 3M). A failure that appears only here and not in the single scenario is state left
+# by an earlier body: note it in docs/TEST-SPEED.md Round 7 and keep the single scenarios.
+# Run: .\run-autotest.ps1 -Scenario coop-suite2 -Names A,B -Deploy -Port 7787 -TimeoutMinutes 90
+log coop-suite2 starting as %role
+[host] new-sandbox balance=5000000 timeout=300
+[host] wait-until in-level timeout=60
+[host] wait-session timeout=900
+[client] wait-session timeout=900
+[client] wait-until in-level timeout=300
+barrier joined timeout=900
+
+include coop-races
+include coop-pairs
+include coop-events
+include coop-plots
+include coop-systems
+
+[B] quit

@@ -211,3 +211,100 @@ By verb on the host: barriers 187 s (130), wait-session 62 s (7: joins and rejoi
 - coop-joinedge: 14 `[host] wait-seconds 3` between a host action and the next barrier (~40 s per suite run). The following `expect-same-digest` polls (timeout 90), so they are not needed for the digest; they do give a desync time to show before `expect-no-resync`. Trial: 1 s each.
 - Bot frames: run 358 logs 53 frames over 100 ms, worst 4082 ms, all "bot" time with actions BuildRoom/PlaceItem (the `build-room ... auto` / `place-item auto` spot search runs in one frame). Spreading the search over frames would cut hitches, not wall time much; look at it if a run shows a dead-link or digest timeout near one.
 - coop-ux `[host] wait-seconds 5` after the client's manual resync (line 52) and coop-contest's `[host] wait-seconds 5` (line 90): a poll on the client's resync count/request would replace them (~5 s each).
+
+## Round 7 (Jan 2): from the 0.14.92 logs and the newest run of every other scenario
+
+There is no `claude/pc-logs-0.14.93` branch; the newest, `claude/pc-logs-0.14.92`, holds two runs (368: coop-suite and
+coop-random-long, normal link). The other rows use the newest run of each scenario on any `claude/pc-logs-0.14.*` branch. Wall = host
+`TIMING end=` (mod load to DONE). Process start, exit grace, owner check and collect are not in the pushed logs (the runner's own
+output is not pushed), so the cost outside the game log is unknown.
+
+### Per-scenario wall time (host)
+
+| scenario (run, version) | wall s | host step sum s | host wait-seconds s | note |
+|---|---|---|---|---|
+| coop-marathon (320, 0.14.80) | 440 | 425 | 6 | speed 4 since then: 255 s (Round 5 results) |
+| coop-random-long (368, 0.14.92) | 317 | 296 | 12 | random-actions and the barriers that wait for them |
+| coop-gaps (297, 0.14.76) | 291 | 280 | 40 | 210 s of it the train wait, fixed in Sweep 42, not rerun |
+| coop-suite (368, 0.14.92) | 262 | 231 | 61 | bad link (358, 0.14.88): 408 s |
+| coop-events (357, 0.14.87) | 131 | 119 | 53 | |
+| coop-career (259, 0.14.67) | 130 | 122 | 42 | load-level 32 s, drift 35 s by design |
+| coop-dlc (253, 0.14.64) | 97 | 89 | 16 | old boot (level 37 s) |
+| coop-races (229, 0.14.57) | 72 | 65 | | old boot |
+| coop-plots (219, 0.14.55) | 66 | 58 | 7 | old boot |
+| coop-pairs (306, 0.14.77) | 58 | 46 | 17 | |
+| smoke-solo (265a, 0.14.68) | 56 | 49 | 0 | old boot |
+| coop-systems, coop-random, coop-soak | 119 / 193 / 58 | | | no run since 0.14.37 (soak: Round 5 results) |
+
+### Boot and join per run (host log)
+
+Since the splash skip (0.14.70+): mod load 0.9 s after the log starts, first step 3.9 s, level 21-23 s (`new-sandbox` 20-21 s),
+session 26-28 s. The client starts `GapSeconds` 10 s later, has its level 17 s after its own start and its `wait-session` passes 1-2 s
+after the host's `new-sandbox`: the join is not on the critical path by more than ~1 s. So every launch costs ~27 s of the host log
+before the first scenario step, plus the outside-log cost (start, quit, exit grace, owner check, collect). Older runs (before the splash
+skip) show 36-46 s. Career boots (`load-level`) 37 s.
+
+### Top 20 slowest steps
+
+| s | run / copy / step | kind |
+|---|---|---|
+| 223 | gaps B `barrier g-tdrop` | waits on the host's train steps (fixed, Sweep 42) |
+| 150 | gaps A `train-staff trainees=2 wait=150` | full wait (one pupil; fixed, Sweep 42) |
+| 60 | gaps A `train-drop wait=60` FAIL | same cause |
+| 39 / 26 / 23 / 20 | random-long B `random-actions` seeds 111/107/101/109 | the test itself |
+| 38 / 38 / 35 | smoke-solo, plots, dlc `new-sandbox` | boot (old, before the splash skip) |
+| 35 / 33 | career B `barrier drift` / A `wait-resync` | slow-key drift, by design |
+| 33 | dlc B `barrier dlc-alien` | waits on the host's alien-flash (FAIL, 30 s, no DLC) |
+| 32 | career A `load-level 906` | boot |
+| 32 / 30 / 29 | plots, dlc, career B `wait-session` | client boot (old) |
+| 31 | random-long A `random-actions seed=111` | the test itself |
+| 21 x4 | suite, random-long, suite-badlink, events A `new-sandbox` | boot (current) |
+| 21 / 21 | random-long A `barrier r10`, `barrier r9` | waits on the client's random actions |
+
+By verb (host, these 12 runs): wait-days 452 s (53; the marathon's 26 x 15 days, now at speed 4), barriers 414 s (231), wait-seconds
+315 s (115), new-sandbox 254 s (10), random-actions 143 s, wait-session 121 s (20).
+
+### Waste, by kind
+
+- **Fixed waits (wait-seconds, 315 s per these runs).** Three kinds:
+  1. `[host] wait-seconds N` right after a *client request step* and before a barrier (13 places, 24 s). A client request step
+     (`Steps.Requested`) passes only once the host's verdict ("applied"/"refused") is back (`Requests.Await`), i.e. after the host applied
+     it; the following `expect-same-digest` asks the host for fresh values (`digreq`) and polls, so the wait guarded nothing. Round 5's
+     "the client's request must reach the host before the client's expect-same-digest" is already covered by the verdict wait. **Removed.**
+  2. After a *host* action whose effect the game finishes later (start-challenge before the client answers, resign, racoon-raid,
+     kill-patient 10 s, break-item 15 s to the explosion, train-staff 10 s, tunnel-switch 8 s, pest spawn, close-level-message 5 s before
+     the objectives compare). An early digest could match before the host changed. Kept; a `wait-until <key>` poll per case would
+     replace them (trial list).
+  3. coop-joinedge's 14 `[host] wait-seconds 3` (Round 6 trial list), coop-ux/contest 5 s (Round 6).
+- **Steps that use their whole timeout on success:** none left in the current logs. Full-timeout steps were failures (coop-ux
+  `expect-ui look` 20 s, events `promote Doctor wait=20`) or the gaps train wait fixed in Sweep 42.
+- **Game-time waits:** the marathon's wait-days at speed 4 (~195 s of its 255 s); pairs/events/features `wait-days` at speed 3.
+  Speed 5 (16x) is untried (trial list).
+- **Repeated boots:** 14-17 launches per batch (the default order has 17 with career-prep, three and four), ~27 s each in the host log plus the outside-log cost.
+  The five plain A,B sandbox scenarios (races, pairs, events, plots, systems) already have `section body` and can share one boot.
+- **Serial work:** the client's 10 s start gap is already hidden by the host's level load (Round 5 trial: `-GapSeconds 4` saved only
+  ~6 s per launch). Exit grace, owner check and collect run once per launch; their cost is not in the pushed logs.
+
+### Changes
+
+| change | where | saving (estimate) |
+|---|---|---|
+| The host's wait after a client request step, before the barrier, is gone in 13 places: career `kudosh-unlock` and `buy-plot` (3 s each), contest `move-item` and `move-item same-spot` (3 s each, coop-suite), events `patient-order queue` (2), `kudosh-unlock` (1), `patient-order requeue` (3), `promote` (1), pairs p2/p4/p6/p7/p10 (1 s each). Each step it follows is a `Requested` client step (waits for the host's verdict); the barrier and digest compare after it are unchanged. Kept where the host acted last or the effect finishes later in the game (pairs p1/p3/p5/p8/p9, systems `send-home` whose outcomes count when the patient leaves, career `plot-challenge` and `close-level-message`, events challenge answers and pests). | `tests/scenarios/coop-{career,contest,events,pairs}.txt` | ~24 s per batch (+6 s per coop-suite bad-link run) |
+| New `coop-suite2`: the bodies of races, pairs, events, plots and systems on one boot (systems last: it ends with the host quitting). **Opt-in** with `run-scenarios.ps1 -Merged`; the default batch is unchanged. | `tests/scenarios/coop-suite2.txt`, `tools/windows/run-scenarios.ps1` | 4 launches: ~4 x (27 s boot/join + end + outside-log cost) = **~2.5-3.5 min per batch** once adopted |
+
+### Needs a PC trial
+
+- **`-Merged` (coop-suite2)**: one batch with `-Merged -ContinueOnFail` and the five single scenarios after it. Watch for failures only in
+  the merged run (state from an earlier body: pairs deletes Toilets/StaffRoom/GPOffice before events; plots sells/rebuys plots before
+  systems; balance 5M for all; the hospital is open and older when events starts, which its queue step wants). If it passes twice, make
+  it the default (replace the five in `$defaultOrder`, keep the singles for `-Changed` picks).
+- **More merges**: coop-dlc and coop-random could join coop-suite2 (A,B sandbox, `section body` present); coop-gaps turns the yearly
+  review and bankruptcy on (keep it alone); career/marathon/soak/random-long are long or need their own save.
+- **Speed 5 (16x)** for the marathon's `wait-days 15` (26 x ~7.5 s at speed 4): one marathon run at speed 5; adopt if 0 resyncs and the
+  worst client frame stays below the dead-link limits.
+- **Polls instead of deferred-effect waits**: gaps `kill-patient` + 10 s → `wait-until` on the host's dead count; `break-item` + 15 s →
+  a wreck count; `train-staff` + 10 s → pupils seated; events `start-challenge` + 3 s → the client's notice count (`Sync.Notices` or a
+  challenge key) before `challenge-answer`; `resign` + 5 s → the host's leaving count. Each needs the key checked in the game first.
+- Round 6 list still open (joinedge 14 x 3 s, joinedge `[B] wait-seconds 6`, ux/contest 5 s).
+- **Runner cost outside the game log**: push the run-scenarios console output (or add a per-launch "start / DONE / exited / collected"
+  timestamp line to the results folder) so exit grace, owner check and collect can be measured; until then they are not tuned.
