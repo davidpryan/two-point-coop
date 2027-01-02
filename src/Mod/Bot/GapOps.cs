@@ -179,11 +179,18 @@ namespace TwoPointCoop.Mod.Bot
         {
             Level l = Lv; if (l == null || l.ResearchManager == null) return StepResult.Fail("not in a level with research");
             if (!Host) return StepResult.Skip("host-side step (research completion is the host's decision)");
-            ResearchProject pick = l.ResearchManager.GetAllProjectsForLevel(l).FirstOrDefault(p => p != null && !p.IsComplete() && p.Assigned != null && p.Assigned.Count > 0);
+            // Prefer a one-off project: its completion shows in slow.research; a repeatable one (the sandbox money grants) does not.
+            ResearchProject pick = l.ResearchManager.GetAllProjectsForLevel(l).Where(p => p != null && !p.IsComplete() && p.Assigned != null && p.Assigned.Count > 0)
+                .OrderBy(p => p.Definition.Repeatable ? 1 : 0).FirstOrDefault();
             if (pick == null) return Steps.Waiting(s, "no assigned research project (research select first)");
             string name = Defs.Name(pick.Definition);
+            // What ResearchProject.AddPoints does when the last points arrive: fill the points, complete, and reset a repeatable
+            // project to 0 (so IsComplete reads false again for those, e.g. Research_General_Money_Sandbox).
+            bool repeatable = pick.Definition.Repeatable;
+            pick.SetComplete();
             l.ResearchManager.CompleteResearchProject(pick);
-            return StepResult.Pass("completed research " + name + " (complete " + pick.IsComplete() + ")");
+            if (repeatable) pick.ResearchedPoints = 0f;
+            return StepResult.Pass("completed research " + name + (repeatable ? " (repeatable: points reset, as the game does)" : " (complete " + pick.IsComplete() + ")"));
         }
 
         /// <summary>award-star [index=0] (host, career levels): Metagame.AwardStar as the level script's goals do; the mod's "star" decision
