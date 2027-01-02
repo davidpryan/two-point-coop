@@ -1114,6 +1114,8 @@ namespace TwoPointCoop.Mod.Bridge
             else if (!s.IsReadyForPromotion) { refuse = "staff is not ready for promotion"; return false; }
             refuse = null;
             Game.Level.CharacterEvents.OnStaffPromote.InvokeSafe(s, Inv.I(a.Get("salary")));
+            if (Role == Core.Coop.Role.Host) a.Args["salary"] = Inv.S(s.GetSalary());   // what the host's copy really has (Sweep 62)
+            else TakeHostSalary(s, Inv.I(a.Get("salary"), -1), "promotion");
             return true;
         }
 
@@ -1161,10 +1163,13 @@ namespace TwoPointCoop.Mod.Bridge
                 if (dropRoom != null) level.CharacterEvents.OnStaffDrop.InvokeSafe(staff, dropRoom, true);
             }
             catch (Exception ex) { Log.Error("hire: OnStaffDrop", ex); }
-            if (Role == Core.Coop.Role.Host) { a.Args["staff"] = Inv.S(Ids.Assign(staff)); a.Args["pos"] = Inv.V(pos); }
+            if (Role == Core.Coop.Role.Host) { a.Args["staff"] = Inv.S(Ids.Assign(staff)); a.Args["pos"] = Inv.V(pos); a.Args["salary"] = Inv.S(staff.GetSalary()); }
             else
             {
                 int id = Inv.I(a.Get("staff")); if (id > 0) Ids.Bind(id, staff);
+                // Sweep 62: the new staff member's salary is the applicant's CalculateDesiredSalary (float maths, truncated) on each copy;
+                // take the host's exact value (an older host sends none: -1, left as computed).
+                TakeHostSalary(staff, a.Args.ContainsKey("salary") ? Inv.I(a.Get("salary"), -1) : -1, "hire");
                 // this player's own hire came: its pending mark ends now, not 15 s later as a false "got no answer in time" (S58-1)
                 HirePending.Forget(a.Get("applicant"));
             }

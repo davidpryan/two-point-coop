@@ -550,7 +550,8 @@ namespace TwoPointCoop.Mod.Bridge
                 string key = b.ApplicantKey(applicant); if (key == null) return;
                 byte[] data = null;
                 try { data = GameBridge.CaptureApplicant(applicant).Encode(); } catch (Exception ex) { Log.Error("Bridge_StaffHired: applicant data", ex); }
-                b.Raise(ActionKind.HireStaff, Intercepts.Args("applicant", key, "staff", Intercepts.S(b.Nid(staff)), "pos", Inv.V(staff.Position), "role", Bridge_HireStart.RoleOf(applicant)), data, true);
+                b.Raise(ActionKind.HireStaff, Intercepts.Args("applicant", key, "staff", Intercepts.S(b.Nid(staff)), "pos", Inv.V(staff.Position), "role", Bridge_HireStart.RoleOf(applicant),
+                    "salary", Intercepts.S(staff.GetSalary())), data, true);   // Sweep 62: clients take the exact salary
             }
             catch (Exception ex) { Log.Error("Bridge_StaffHired", ex); }
         }

@@ -316,6 +316,20 @@ namespace TwoPointCoop.Mod.Bridge
             }
         }
 
+        /// <summary>Client, after replaying something that sets a salary (promotion, hire): the host's GetSalary is final. A copy that
+        /// computed it itself (GameAlgorithms.CalculateDesiredSalary: float maths on XP, traits and qualifications, truncated) can land $1
+        /// off, and people.salaries then resyncs (PC run 383, Sweep 62). Sets the host's value exactly, nested so the client's SetSalary
+        /// intercept (Bridge_SetSalary) does not send it back, and silent (no second pay-rise event). Negative = host sent none.</summary>
+        internal void TakeHostSalary(Staff s, int salary, string why)
+        {
+            if (s == null || salary < 0 || Role != Core.Coop.Role.Client) return;
+            int was = s.GetSalary();
+            if (was == salary) return;
+            Nested++;
+            try { s.SetSalary(salary, true); } finally { if (Nested > 0) Nested--; }
+            Log.Write("BRIDGE staff net=" + Ids.IdOf(s) + " salary after the host's " + why + " " + was + " -> " + salary + " (host's value)");
+        }
+
         // autopromote: staff NetId, new rank, new salary
         void ApplyAutoPromoteDecision(byte[] payload)
         {
@@ -325,15 +339,8 @@ namespace TwoPointCoop.Mod.Bridge
             if (s == null || s.Rank >= rank) { Sim.Counters.Skipped(DomAutoPromote); return; }
             Refl.SetProp(s, "IsReadyForPromotion", true);
             s.Promote(salary);   // runs under Nested (Bridge_PromoteScope): its SetSalary is not sent back
-            // PC run 383 (0.14.98): Promote(salary) left this copy $1 off the host's GetSalary (22146 vs 22145; people.salaries
-            // resync). The host's value is final: set it exactly, nested so the client's SetSalary intercept does not send it.
-            if (s.GetSalary() != salary)
-            {
-                int was = s.GetSalary();
-                Nested++;
-                try { s.SetSalary(salary, true); } finally { if (Nested > 0) Nested--; }
-                Log.Write("BRIDGE sim: staff net=" + id + " salary after the host's promotion " + was + " -> " + salary + " (host's value)");
-            }
+            // PC run 383 (0.14.98): Promote(salary) left this copy $1 off the host's GetSalary (22146 vs 22145; people.salaries resync).
+            TakeHostSalary(s, salary, "auto-promotion");
             Sim.Counters.Applied(DomAutoPromote);
             Log.Write("BRIDGE sim: staff net=" + id + " auto-promoted to rank " + s.Rank + " (host)");
         }
