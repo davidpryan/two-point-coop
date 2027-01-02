@@ -135,7 +135,7 @@ namespace TwoPointCoop.Mod.Bridge
             double now = UnityEngine.Time.realtimeSinceStartup;
             if (p != null)
             {
-                AddPolicyLine("DiagnosisCertainty", Inv.S(p.DiagnosisCertainty), now);
+                AddPolicyLine("DiagnosisCertainty", Q3(Inv.S(p.DiagnosisCertainty)), now, true);
                 AddPolicyLine("QueueWarningLength", Inv.S(p.QueueWarningLength), now);
                 AddPolicyLine("AutoSendForTreatment", p.AutoSendForTreatment ? "1" : "0", now);
                 AddPolicyLine("StaffLeaveRooms", p.StaffLeaveRooms ? "1" : "0", now);
@@ -150,14 +150,24 @@ namespace TwoPointCoop.Mod.Bridge
                     int type = (int)bd.Category.StaffType, rank = bd.Category.StaffRank;
                     // OptimisticKey's text for a StaffWorkLife request: kind, then the args but value/was sorted by name (Actions.cs)
                     string open = Optimistic.ConfirmedWhileOpen("StaffWorkLife|rank=" + Inv.S(rank) + "|type=" + Inv.S(type), now);
-                    _sdPol.Add(DigestLines.WorkLife(type, rank, Inv.S(bd.Value), open));
+                    _sdPol.Add(DigestLines.WorkLife(type, rank, Q3(Inv.S(bd.Value)), open == null ? null : Q3(open)));
                 }
             d[SlowKeys.Prefix + "policy"] = _sdPolHash.Hash(_sdPol);
         }
 
-        void AddPolicyLine(string name, string local, double now)
+        void AddPolicyLine(string name, string local, double now, bool slider = false)
         {
-            _sdPol.Add(DigestLines.Setting(name, local, Optimistic.ConfirmedWhileOpen("HospitalPolicy|name=" + name, now)));
+            string open = Optimistic.ConfirmedWhileOpen("HospitalPolicy|name=" + name, now);
+            _sdPol.Add(DigestLines.Setting(name, local, slider && open != null ? Q3(open) : open));
+        }
+
+        /// <summary>R60-2: a slider value to 3 decimals. Changes under 0.0001 are never sent (Intercepts/StaffManagement), so an exact
+        /// compare could differ between copies for a drag no one sees; 3 decimals is far finer than either slider's steps.</summary>
+        static string Q3(string v)
+        {
+            float f;
+            if (!float.TryParse(v, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f)) return v;
+            return Inv.S((float)Math.Round(f, 3));
         }
 
         void AddObjectiveLine(LevelObjective o)
