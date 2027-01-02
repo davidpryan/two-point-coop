@@ -584,6 +584,7 @@ namespace TwoPointCoop.Mod.Bridge
             switch (a.Kind)
             {
                 case ActionKind.SetSpeed: return "speed";
+                case ActionKind.SetPause: return "pause";
                 case ActionKind.DlcAction: return a.Get("op") == "elec" ? "elec." + a.Get("type") : null;
                 case ActionKind.RoomSetting: return a.Get("setting") == "extra" ? "extra." + a.Get("room") : null;
                 default: return null;
@@ -1522,6 +1523,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             refuse = null;
             Game.GameTime.IsPausedByUser = a.Get("paused") == "1";
+            if (Role == Core.Coop.Role.Client) Steps.Forget("pause");   // S63-2: any confirmed pause is the new base for this player's next press
             return true;
         }
     }

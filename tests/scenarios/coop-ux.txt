@@ -43,10 +43,13 @@ expect-no-resync critical=0
 barrier no-resync-checked timeout=120
 
 # 2. The host resyncs everybody; the client reloads and must end up identical.
-[host] manual-resync timeout=300 critical=0
+# pause-toggle=1 (S63-1): while the client reloads, the host resumes by hand and pauses again; the end of the join must leave it paused.
+[host] manual-resync pause-toggle=1 timeout=300 critical=0
 [client] wait-until in-level timeout=300 critical=0
 barrier host-resynced timeout=600
 expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
+[host] pause off critical=0
+expect-same-digest keys=paused timeout=30 critical=0
 
 # 3. The client asks for its own resync (waits out the cooldown first).
 [client] manual-resync timeout=300 critical=0

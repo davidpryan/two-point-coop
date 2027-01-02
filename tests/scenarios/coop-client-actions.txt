@@ -46,6 +46,11 @@ expect-same-digest keys=speed,paused
 [client] pause off
 barrier unpause
 expect-same-digest keys=speed,paused
+# S63-2: two pause presses before the host's answer: pause, then resume, so the game ends running
+[client] pause twice critical=0
+barrier pause-twice
+expect-same-digest keys=speed,paused timeout=30 critical=0
+[host] expect paused == 0 timeout=20 critical=0
 
 # ---- sell an item (request SellItem)
 [client] sell-item Bench

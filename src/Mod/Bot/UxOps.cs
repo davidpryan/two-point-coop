@@ -145,6 +145,17 @@ namespace TwoPointCoop.Mod.Bot
 
         /// <summary>manual-resync: client = the Resync button (RequestManualResync), host = "Resync all players" (ResyncAll). Then waits for the
         /// reload to be seen and finished (client: Loading, then Active in a level again; host: clients dropped out of Active, then back).</summary>
+        /// <summary>Host, manual-resync pause-toggle=1: while a client reloads under the join pause, resume natively (the pause key's
+        /// path, no session action), then pause again 0.5 s later. Stages: 0 waiting, 1 resumed, 2 paused again.</summary>
+        static void PauseToggleTick(StepCtx c, bool loading)
+        {
+            if (!Ops.InLevel()) return;
+            int stage = c.Get<int>("pt");
+            var gt = Game.GameTime;
+            if (stage == 0 && loading && gt.IsPausedByUser && c.Elapsed - c.Get<float>("t") > 0.5f) { gt.IsPausedByUser = false; c.State["pt"] = 1; c.State["ptT"] = c.Elapsed; }
+            else if (stage == 1 && c.Elapsed - c.Get<float>("ptT") > 0.5f) { gt.IsPausedByUser = true; c.State["pt"] = 2; }
+        }
+
         public static StepResult ManualResync(StepCtx c)
         {
             if (Settings.Role == Role.Solo) return StepResult.Skip("role=solo");
@@ -173,7 +184,19 @@ namespace TwoPointCoop.Mod.Bot
             int r0 = c.Get<int>("r0");
             bool counted = !host || s.Resyncs > r0;
             if (host && !counted) c.Note += "; waiting for the resync count to rise (resyncs=" + s.Resyncs + ", was " + r0 + ")";
-            if (seen && inLevel && counted) return StepResult.Pass("resynced" + (host ? " (resyncs " + r0 + " -> " + s.Resyncs + ")" : ""));
+            if (host && c.Line.Opt("pause-toggle") == "1") PauseToggleTick(c, seen && !inLevel);
+            if (seen && inLevel && counted)
+            {
+                string extra = "";
+                if (host && c.Line.Opt("pause-toggle") == "1")
+                {
+                    // S63-1: the host resumed and paused again by hand while the client loaded: the end of the join must not resume it
+                    int stage = c.Get<int>("pt");
+                    if (stage == 2 && !Game.GameTime.IsPausedByUser) return StepResult.Fail("the host paused again during the reload, but the end of the join resumed the game");
+                    extra = stage == 2 ? "; host paused by hand during the reload and still paused" : "; pause-toggle not done (stage " + stage + ": the game was not paused by the join, or the reload was too quick)";
+                }
+                return StepResult.Pass("resynced" + (host ? " (resyncs " + r0 + " -> " + s.Resyncs + ")" : "") + extra);
+            }
             if (!seen && c.Elapsed - c.Get<float>("t") > 30)
             {
                 if (host && counted) return StepResult.Pass("reload not observed on the host (clients may have been quick), resyncs " + r0 + " -> " + s.Resyncs + "; the digest check decides");

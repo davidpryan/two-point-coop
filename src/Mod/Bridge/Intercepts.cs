@@ -1119,6 +1119,17 @@ namespace TwoPointCoop.Mod.Bridge
         /// <summary>The speed index the next +/- step starts from: on a client the target already asked for while it travels.</summary>
         public static int SpeedBase(GameTime gt) { return GameBridge.StepBase("speed", gt.TimeScaleIndex); }
 
+        /// <summary>S63-2: the client's pause as it will be once the SetPause already sent arrives (the local flag only moves with the
+        /// host's replay), so a second pause-button press before that asks for the opposite instead of the same value again.</summary>
+        public static bool PausedBase(GameTime gt) { return GameBridge.StepBase("pause", gt.IsPausedByUser ? 1 : 0) == 1; }
+
+        public static bool Pause(bool paused)
+        {
+            bool b = Block(ActionKind.SetPause, "paused", paused ? "1" : "0");
+            if (b) GameBridge.StepSent("pause", paused ? 1 : 0);
+            return b;
+        }
+
         public static bool Speed(int target, string unpause)
         {
             bool b = Block(ActionKind.SetSpeed, "index", Intercepts.S(target), "unpause", unpause);
@@ -1130,7 +1141,7 @@ namespace TwoPointCoop.Mod.Bridge
     [HarmonyPatch] static class Bridge_TogglePause
     {
         static MethodBase TargetMethod() { return P.Find(typeof(GameTime), "TogglePause"); }
-        static bool Prefix(GameTime __instance) { return !TimeGate.Block(ActionKind.SetPause, "paused", __instance.IsPausedByUser ? "0" : "1"); }
+        static bool Prefix(GameTime __instance) { return !TimeGate.Pause(!TimeGate.PausedBase(__instance)); }
     }
 
     [HarmonyPatch] static class Bridge_PausedByUserSetter
@@ -1143,7 +1154,7 @@ namespace TwoPointCoop.Mod.Bridge
             // SetPause(1) request the restore never undid (the restore was a no-op locally), so opening the map paused the host for
             // good. The map's own pause is local: skip it (the map sets IsSuperPaused, and Level.Update does not tick under the map).
             if (GameBridge.IsClient && GameBridge.LocalPauseScope > 0) return false;
-            return !TimeGate.Block(ActionKind.SetPause, "paused", value ? "1" : "0");
+            return !TimeGate.Pause(value);
         }
     }
 
@@ -1168,7 +1179,7 @@ namespace TwoPointCoop.Mod.Bridge
         static MethodBase TargetMethod() { return P.Find(typeof(GameTime), "IncreaseTimeScale"); }
         static bool Prefix(GameTime __instance, bool useDevSpeeds)
         {
-            if (__instance.IsPausedByUser) return !TimeGate.Block(ActionKind.SetPause, "paused", "0");
+            if (TimeGate.PausedBase(__instance)) return !TimeGate.Pause(false);
             int max = useDevSpeeds ? 6 : __instance.ReleaseMaxTimeScaleIndex;
             int from = TimeGate.SpeedBase(__instance);   // quick presses: one step each, not the same target again
             if (from >= max) return __instance.TimeScaleIndex >= max;   // nothing more to ask (never step locally while a target travels)
@@ -1183,7 +1194,7 @@ namespace TwoPointCoop.Mod.Bridge
         {
             int from = TimeGate.SpeedBase(__instance);
             if (from > 0) return !TimeGate.Speed(from - 1, "1");
-            return !TimeGate.Block(ActionKind.SetPause, "paused", "1");
+            return !TimeGate.Pause(true);
         }
     }
 

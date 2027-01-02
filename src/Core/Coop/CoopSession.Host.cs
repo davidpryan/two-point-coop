@@ -52,6 +52,7 @@ namespace TwoPointCoop.Core.Coop
         bool _hsNow;
         double _nextHsPoll;
         bool _pausedByJoin;
+        bool _joinPauseSeen; double _nextJoinPausePoll;   // S63-1: the join pause has shown in the host's state; next look
         readonly Dictionary<string, double> _droppedAt = new Dictionary<string, double>(StringComparer.Ordinal);   // player key -> when its slot's player left
         const int AnswerCache = 2048;
         /// <summary>Saves in a row a loading player may report broken (each is sent again at once, outside the resync limit): a real
@@ -660,7 +661,23 @@ namespace TwoPointCoop.Core.Coop
         {
             bool paused = false;
             try { paused = _bridge.ReadHostState().Paused; } catch (Exception) { }
-            if (!paused) _pausedByJoin = SetPauseInternal(true);
+            if (!paused) { _pausedByJoin = SetPauseInternal(true); _joinPauseSeen = false; }
+        }
+
+        /// <summary>S63-1: the host's own pause key, button or speed-up runs natively and is not a session action, so PlayerPaused never saw
+        /// it: a host that resumed during a join and paused again had its game resumed by the end of the join. Once the join pause has
+        /// shown in the host's state (a game may apply it a frame late), a running game means someone resumed it outside the session,
+        /// and the pause is theirs from then on, as for a player's SetPause.</summary>
+        void JoinPauseWatch()
+        {
+            if (!_pausedByJoin || _now < _nextJoinPausePoll) return;
+            _nextJoinPausePoll = _now + 0.05;
+            bool paused;
+            try { var s = _bridge.ReadHostState(); if (s == null) return; paused = s.Paused; } catch (Exception) { return; }
+            if (paused) { _joinPauseSeen = true; return; }
+            if (!_joinPauseSeen) return;
+            _pausedByJoin = false;
+            Say("the host resumed the game during a join: the join will not resume or pause it again");
         }
 
         void JoinPauseEnd(Peer p)
@@ -835,6 +852,7 @@ namespace TwoPointCoop.Core.Coop
             // from one still loading (it waited forever, Sweep 20 R1)
             if (_levelAway && _now >= _nextAwaySay) { _nextAwaySay = _now + AwaySaySeconds; SendLife("away", _awayWhy); }
             if (_levelAway) return;   // nothing of the old level goes out while the host loads another
+            JoinPauseWatch();
             if (!_peers.Any(p => p.Active) && !_peers.Any(p => p.Loading)) { if (_now >= _nextCur) _nextCur = _now + 1.0 / _o.CursorHz; return; }
 
             // host state: at HostStateHz, and at once (at most every 50 ms) when what clients must follow without delay changes (pause, speed,

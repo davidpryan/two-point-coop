@@ -17,7 +17,7 @@ static class CoopSessionTest
         var sw = Stopwatch.StartNew();
         try
         {
-            Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); SecondJoinAfterTakenPause(); DecisionOrder(); DecisionsAfterTheirAction(); DecisionsWaitForLoad();
+            Dlc(); TwoPlayerJoin(); FourPlayers(); Refusals(); Actions(); IdempotentRetry(); TimeoutRetry(); HostStateAndPause(); SecondJoinAfterTakenPause(); HostOwnPauseDuringJoin(); DecisionOrder(); DecisionsAfterTheirAction(); DecisionsWaitForLoad();
             Entities(); Desync(); ResyncThatDoesNotHelp(); SlowKeysInSession(); DropAndRejoin(); JoinMidGame(); LateJoinKeepsInFlight(); Cursors(); DigestRequestAndScenarioMessages(); Tcp(); Fuzz("good-wifi", 11, 4, 60); Fuzz("good-wifi", 12, 3, 60); Fuzz("good-wifi", 13, 2, 60); Fuzz("bad-link", 5, 4, 60); Fuzz("bad-link", 6, 3, 60);
         }
         catch (Exception ex) { Check(false, "unexpected exception " + ex); }
@@ -69,6 +69,30 @@ static class CoopSessionTest
         b.Game.CompleteLoad();
         w.RunUntil(() => w.Active(b), 30); w.Run(1);
         Check(!g.Paused, "join pause: running after both joins (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+    }
+
+    /// <summary>S63-1: the host's own pause key runs natively (no session action). A host that resumed during B's load and then paused
+    /// again stays paused when B is in; a host that leaves the join pause alone is resumed as before.</summary>
+    static void HostOwnPauseDuringJoin()
+    {
+        var w = new SimWorld("good-wifi", 93);
+        var g = w.Host.Game; g.SpawnPatients = false; g.SpawnApplicants = false;
+        var b = w.AddClient("B", "kB", x => x.DeferLoads = true);
+        w.RunUntil(() => b.Game.PendingLoad != null, 30);
+        Check(g.Paused, "host pause: B's join pauses");
+        w.Run(0.5);
+        g.Paused = false; w.Run(0.5);   // the host's pause key: resumes natively
+        g.Paused = true; w.Run(0.5);    // and pauses again
+        b.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(b), 30); w.Run(1);
+        Check(g.Paused, "host pause: the host paused again by hand during the join stays paused after it (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        g.Paused = false;
+        var c = w.AddClient("C", "kC", x => x.DeferLoads = true);
+        w.RunUntil(() => c.Game.PendingLoad != null, 30);
+        Check(g.Paused, "host pause: the next join pauses again");
+        c.Game.CompleteLoad();
+        w.RunUntil(() => w.Active(c), 30); w.Run(1);
+        Check(!g.Paused, "host pause: an untouched join pause is resumed (" + string.Join(",", g.PauseLog.ToArray()) + ")");
     }
 
     static void TwoPlayerJoin()
