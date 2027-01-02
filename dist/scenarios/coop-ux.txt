@@ -43,11 +43,25 @@ expect-no-resync critical=0
 barrier no-resync-checked timeout=120
 
 # 2. The host resyncs everybody; the client reloads and must end up identical.
-# pause-toggle=1 (S63-1): while the client reloads, the host resumes by hand and pauses again; the end of the join must leave it paused.
-[host] manual-resync pause-toggle=1 timeout=300 critical=0
+[host] manual-resync timeout=300 critical=0
 [client] wait-until in-level timeout=300 critical=0
 barrier host-resynced timeout=600
 expect-same-digest keys=balance,rooms,items,staff timeout=60 critical=0
+
+# 2b. S63-1/S63-8: a resync does not pause, a join does. The client leaves and rejoins with its "loaded" report held 8 s
+# (hold-ready, autotests only); during the join pause the host resumes natively (its pause key's path) and pauses again.
+# The end of the join must leave the game paused, and the host must log "the host resumed the game during a join".
+# After leave-session the client's role is Solo until it joins again: address it as [B].
+[client] hold-ready 8 critical=0
+barrier hold-armed timeout=120
+[host] join-pause-toggle timeout=300 critical=0
+[B] leave-session timeout=180 critical=0
+[B] wait-seconds 1
+[B] join-host
+[B] wait-session timeout=900
+[B] wait-until in-level timeout=300
+[host] wait-session timeout=900
+barrier pause-rejoined timeout=900
 [host] pause off critical=0
 expect-same-digest keys=paused timeout=30 critical=0
 
