@@ -100,6 +100,12 @@ namespace TwoPointCoop.Core.Coop
         public IList<int> ActivePlayers { get { return _peers.Where(p => p.Active && !p.Dropped).Select(p => p.Index).OrderBy(i => i).ToList(); } }
         /// <summary>Host: clients that are still loading a save.</summary>
         public int LoadingCount { get { return _peers.Count(p => p.Loading && !p.Dropped); } }
+        /// <summary>Host: a join pause the session set is in force (the session resumes it when the last joiner is in). False once a
+        /// player or the host's own pause key took the pause over (S63-1).</summary>
+        public bool JoinPaused { get { return _pausedByJoin; } }
+        /// <summary>Host: how often the host resumed natively (its own pause key) during a join pause, so the join's end left the
+        /// pause alone ("the host resumed the game during a join"; JoinPauseWatch, S63-8 test hook).</summary>
+        public int JoinPauseTakeovers { get; private set; }
 
         // ------------------------------------------------------------ host API for the game bridge
 
@@ -676,7 +682,7 @@ namespace TwoPointCoop.Core.Coop
             try { var s = _bridge.ReadHostState(); if (s == null) return; paused = s.Paused; } catch (Exception) { return; }
             if (paused) { _joinPauseSeen = true; return; }
             if (!_joinPauseSeen) return;
-            _pausedByJoin = false;
+            _pausedByJoin = false; JoinPauseTakeovers++;
             Say("the host resumed the game during a join: the join will not resume or pause it again");
         }
 

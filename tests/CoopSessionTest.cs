@@ -80,9 +80,12 @@ static class CoopSessionTest
         var b = w.AddClient("B", "kB", x => x.DeferLoads = true);
         w.RunUntil(() => b.Game.PendingLoad != null, 30);
         Check(g.Paused, "host pause: B's join pauses");
+        Check(w.Host.Session.JoinPaused && w.Host.Session.JoinPauseTakeovers == 0, "host pause: JoinPaused while B loads");
         w.Run(0.5);
         g.Paused = false; w.Run(0.5);   // the host's pause key: resumes natively
+        Check(!w.Host.Session.JoinPaused && w.Host.Session.JoinPauseTakeovers == 1, "host pause: the host's resume took the join pause over (" + w.Host.Session.JoinPauseTakeovers + ")");
         g.Paused = true; w.Run(0.5);    // and pauses again
+        Check(w.Host.Session.LoadingCount == 1, "host pause: B still loading after the toggle");
         b.Game.CompleteLoad();
         w.RunUntil(() => w.Active(b), 30); w.Run(1);
         Check(g.Paused, "host pause: the host paused again by hand during the join stays paused after it (" + string.Join(",", g.PauseLog.ToArray()) + ")");
@@ -93,6 +96,7 @@ static class CoopSessionTest
         c.Game.CompleteLoad();
         w.RunUntil(() => w.Active(c), 30); w.Run(1);
         Check(!g.Paused, "host pause: an untouched join pause is resumed (" + string.Join(",", g.PauseLog.ToArray()) + ")");
+        Check(!w.Host.Session.JoinPaused && w.Host.Session.JoinPauseTakeovers == 1, "host pause: an untouched join is no takeover");
     }
 
     static void TwoPlayerJoin()

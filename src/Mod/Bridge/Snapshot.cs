@@ -249,7 +249,30 @@ namespace TwoPointCoop.Mod.Bridge
             if (ok) JoinTimeline.Mark("loaded");
             EndJoin(ok);
             if (Game.App != null) Game.App.OnLevelLoaded -= OnLevelLoadedForSnapshot;
+            // test only (bot step hold-ready, autotests only): the next successful load tells the session "loaded" N s late, so the
+            // host's join pause lasts long enough for a host step to act during it (S63-8)
+            if (ok && d != null && TestHoldReadySeconds > 0 && !string.IsNullOrEmpty(TwoPointCoop.Mod.Settings.AutoTest))
+            {
+                float hold = TestHoldReadySeconds; TestHoldReadySeconds = 0;
+                _heldDone = d; _heldUntil = Time.realtimeSinceStartup + hold;
+                Log.Write("BRIDGE LoadSnapshot: test hold, telling the session loaded in " + hold.ToString("0.#") + " s");
+                return;
+            }
             if (d != null) { try { d(ok); } catch (Exception ex) { Log.Error("LoadSnapshot callback", ex); } }
+        }
+
+        /// <summary>Test only (bot step hold-ready; ignored outside autotests): seconds the next successful snapshot load waits
+        /// before it reports done; one-shot.</summary>
+        internal static float TestHoldReadySeconds;
+        Action<bool> _heldDone;
+        float _heldUntil;
+
+        void HeldDoneTick()
+        {
+            if (_heldDone == null || Time.realtimeSinceStartup < _heldUntil) return;
+            var d = _heldDone; _heldDone = null;
+            Log.Write("BRIDGE LoadSnapshot: test hold over, loaded");
+            try { d(true); } catch (Exception ex) { Log.Error("LoadSnapshot callback", ex); }
         }
 
         /// <summary>Once per frame (MainScript.Update postfix): drives the join flow, and notices a level load that finished
@@ -261,6 +284,7 @@ namespace TwoPointCoop.Mod.Bridge
             var app = Game.App; if (app == null) return;
             JoinLoadTick(app);   // JoinFlow.cs: the BackupSaveBox guard ends with the game's load coroutine
             OrphanTick(app);     // JoinFlow.cs: a host level that arrived after its session ended (S27-J1)
+            HeldDoneTick();      // test hold of the "loaded" report (hold-ready, S63-8)
             if (_loadDone == null) return;
             if (!JoinLoading) { AdvanceJoin(); return; }
             if (app.IsLoading) _sawLoading = true;

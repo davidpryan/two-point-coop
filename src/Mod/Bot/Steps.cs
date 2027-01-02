@@ -22,7 +22,7 @@ namespace TwoPointCoop.Mod.Bot
                 case "wait-session": return 600f;
                 case "barrier": return 300f;
                 case "expect-report": return 30f;
-                case "manual-resync": return 300f;
+                case "manual-resync": case "join-pause-toggle": return 300f;
                 case "expect": return 120f;      // waits through a join/resync load
                 case "expect-same-digest": return 30f;
                 case "wait-seconds": return 100000f;
@@ -117,6 +117,8 @@ namespace TwoPointCoop.Mod.Bot
                 case "expect-report": return UxOps.ExpectReport(c);
                 case "ui-ping": return UxOps.UiPing(c);
                 case "expect-ui": return UxOps.ExpectUi(c);
+                case "hold-ready": return UxOps.HoldReady(c);
+                case "join-pause-toggle": return UxOps.JoinPauseToggle(c);
                 case "manual-resync": return UxOps.ManualResync(c);
                 case "expect-no-resync": return Sync.NoResync(c);
                 case "wait-resync": return Sync.WaitResync(c);
