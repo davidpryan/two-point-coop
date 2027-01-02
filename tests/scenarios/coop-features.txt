@@ -107,6 +107,10 @@ expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,worl
 [client] work-life Nurse 0 0.3 critical=0
 barrier a19 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
+# S56-1: the work-life sliders (both players' changes) are in the session key slow.policy
+[host] work-life Janitor 0 0.6 critical=0
+barrier a19w timeout=120
+expect-same-digest keys=slow.policy critical=0 timeout=40
 [client] reject-applicant Janitor critical=0
 barrier a20 timeout=120
 expect-same-digest keys=world.roomsettings,people.staffjobs,people.patients,world.items,world.hospital-items,balance,staff,rooms critical=0 timeout=40
@@ -210,7 +214,8 @@ barrier a44u timeout=120
 barrier a44v timeout=120
 [host] wait-until policy.trainreq == 0 timeout=30 critical=0
 # sweep 12: the policy values the client changed
-expect-same-digest keys=policy critical=0 timeout=40
+# S56-1: and in the session key slow.policy
+expect-same-digest keys=policy,slow.policy critical=0 timeout=40
 
 # ---------------- cosmetics and objectives
 [client] cosmetic GPOffice floor critical=0

@@ -55,6 +55,13 @@ namespace TwoPointCoop.Mod.Bridge
                 // Sweep 37 (S37-S1): the applicant keys per pool, so the applicant one copy has alone shows in the two logs
                 if (keys.Any(k => k == Core.Coop.SlowKeys.Prefix + "applicants"))
                     Log.Write("BRIDGE diff detail (" + who + ") applicants " + ApplicantDigest());
+                // Sweep 56 (S56-1): slow.policy's lines (policy settings, work-life sliders), so the setting that differs shows in the two logs
+                if (keys.Any(k => k == Core.Coop.SlowKeys.Prefix + "policy"))
+                {
+                    var rows = new List<string>(b._sdPol);
+                    rows.Sort(StringComparer.Ordinal);
+                    Log.Write("BRIDGE diff detail (" + who + ") policy " + string.Join(" ", rows.ToArray()));
+                }
             }
             catch (Exception ex) { Log.Error("LogDiffDetail", ex); }
         }

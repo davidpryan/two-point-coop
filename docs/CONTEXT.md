@@ -51,7 +51,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 ## Gap sweeps (Hospital)
 
 - Decompile in the cloud: `apt-get install dotnet-sdk-8.0`, `dotnet tool install -g ilspycmd --version 8.2.0.7535`, then `DOTNET_ROLL_FORWARD=Major ilspycmd -p -o /tmp/tphsrc /mnt/project-files/.ref/tph-1.30.0-managed/Assembly-CSharp.dll -r /mnt/project-files/.ref/tph-1.30.0-managed`. Harmony for the mod build: copy `/mnt/project-files/.ref/local/` to `local/`. Never commit game code.
-- Status table of every gap (R1-R8, N1-N9, review fixes): `docs/GAPS-REVIEW.md`. Decisions added by the sweep: `pspawn`, `horde`, `ttunnel`, `rpick` (tagged by reward key), `pest`, `tdrop`; frame prop `rdy`; `icond` carries upgrade levels; digest keys `world.itemhash/research/plots/loans/prices`, `people.salaries`, `slow.research` (S54-1: a client adopts the host's completed research in memory, CareerMirror) (items use `SimItems.Counted`, same as the counts).
+- Status table of every gap (R1-R8, N1-N9, review fixes): `docs/GAPS-REVIEW.md`. Decisions added by the sweep: `pspawn`, `horde`, `ttunnel`, `rpick` (tagged by reward key), `pest`, `tdrop`; frame prop `rdy`; `icond` carries upgrade levels; digest keys `world.itemhash/research/plots/loans/prices`, `people.salaries`, `slow.research`, `slow.policy` (S56-1) (S54-1: a client adopts the host's completed research in memory, CareerMirror) (items use `SimItems.Counted`, same as the counts).
 - Watch in PC runs: false resyncs from the new digest keys, `AwardsHold` timeouts (log "awards"), `pspawn` retries, `ClientLoadGuard` refusals.
 - Parallel fix workers: separate clones (`git clone` the local repo to `/home/claude/wt-x`); Agent worktree isolation is not available.
 
@@ -102,6 +102,7 @@ Host-authoritative. Every copy runs the full game; the host is the truth. Client
 - Sweep 45 (Jan 1, **not run in the game**): people.patients counts a released parked patient the host still has until its frames bring it back (Core `StreamPatients`, marathon run 320 strike); queue-at picks an open room and waits when none is open. GAPS-REVIEW S45-1..2.
 - Sweep 47 flows (Jan 1, **not run in the game**): sessions keep the game running in the background (`BackgroundRun`), client quicksave/save-as toast (`LoadGuard.SaveRefusal`), requeue only to open rooms. GAPS-REVIEW S47-1..8.
 - Sweep 53 (Jan 2, **not run in the game**): digest key `world.prices` (prices menu, S53-1); research completion from each copy's own metagame listed (S53-2, needs a design); coop-joinedge rejoin wait 5 → 1 s (TEST-SPEED Round 6).
+- Sweep 56 (Jan 2, **not run in the game**): digest key `slow.policy` (policy menu + work-life sliders, S56-1); awards, plots/loans, temperature checked (S56-2..4).
 - Open: Steam path untested between two real accounts; update check not yet tried in game; a client's ChallengeSchedule retries Play daily (skipped, no RNG used; harmless).
 - Player docs: `README.md` (overview), `docs/players/{HOSPITAL,MUSEUM,KNOWN-ISSUES,TROUBLESHOOTING}.md`; installers `tools/windows/install-player.ps1` (Hospital, UMM) and `install-bepinex-player.ps1` (Museum/Campus, BepInEx; shipped in the Museum zip).
 - Steam friends co-op for all games: `docs/STEAM.md` (Museum/Campus use the callback-free flat-API backend; tested on a simulated Steam only).
