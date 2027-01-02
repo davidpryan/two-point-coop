@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.101
 
 - Hospital: a host who resumes and pauses the game again by hand while a player is joining or reloading now stays paused when that player is in (the end of the join used to resume it).
 - Hospital: a player who presses pause twice quickly (before the host answers) now gets pause then resume, instead of the second press being lost.
