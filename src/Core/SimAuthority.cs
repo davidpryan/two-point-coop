@@ -294,6 +294,26 @@ namespace TwoPointCoop.Core
         }
     }
 
+    /// <summary>
+    /// Client, S54-1: completed research follows the host's career, not this player's. The level's projects are built from each copy's
+    /// own metagame when the level loads (ResearchManager.AddAllProjects), so a client that researched more or less in its own career
+    /// had other cures and diagnoses. Given the host's completed set, this copy's, and the projects a host "research" decision completed
+    /// here this session: what to mark complete and what to take back. A project a host decision completed is never taken back (a
+    /// progress message built before that completion could still be on its way). Names are compared ordinally; both lists sorted.
+    /// </summary>
+    public static class ResearchSync
+    {
+        public static void Plan(IEnumerable<string> host, IEnumerable<string> mine, ICollection<string> decidedHere, out List<string> complete, out List<string> uncomplete)
+        {
+            var h = new HashSet<string>(host ?? new string[0], StringComparer.Ordinal);
+            var m = new HashSet<string>(mine ?? new string[0], StringComparer.Ordinal);
+            h.Remove(""); m.Remove(""); h.Remove(null); m.Remove(null);
+            complete = h.Where(n => !m.Contains(n)).ToList();
+            uncomplete = m.Where(n => !h.Contains(n) && (decidedHere == null || !decidedHere.Contains(n))).ToList();
+            complete.Sort(StringComparer.Ordinal); uncomplete.Sort(StringComparer.Ordinal);
+        }
+    }
+
     /// <summary>Counters for blocked local outcomes and applied host outcomes, per domain, for one summary log line.</summary>
     public sealed class SimCounters
     {

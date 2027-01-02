@@ -11,6 +11,8 @@ Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (
 - Hospital: treatment and diagnosis prices (the prices menu) are now compared between players; if a player's prices ever differ from the host's, the usual automatic resync fixes them instead of leaving that player charging other prices unnoticed.
 - Tests: coop-features also changes a price from the host and compares it; coop-joinedge rejoins 4 s sooner after each leave (the host has already dropped the player by then).
 - Tests: coop-ux waits at a barrier after its expect-no-resync, so the host's scripted "Resync all players" cannot reach a client on a slow link before it checks (0.14.88 bad-link run).
+- Hospital: in a joined hospital, completed research is now the host's. A player who had researched more (or less) in their own career used to have other cures, diagnoses and training courses available than the host; now everyone has exactly the host's research for the session. Your own career progress on disk is never changed.
+- Tests: coop-gaps also compares the completed research of both players after the host finishes a project.
 
 ## Hospital 0.14.88
 

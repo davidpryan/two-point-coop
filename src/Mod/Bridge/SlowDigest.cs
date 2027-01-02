@@ -25,12 +25,16 @@ namespace TwoPointCoop.Mod.Bridge
     //                    and hire/reject replays do. A lost removal (S13-2, a client's rejected applicant that stayed) was only seen when
     //                    a later hire named it; now a pool that stays different resyncs. Slow because a hire held on the host's cursor
     //                    can keep the pools apart for a moment.
+    //   slow.research    the level's completed non-repeatable research projects (sorted definition names; S54-1). Completed research is
+    //                    career data each copy loads from its own metagame; a client follows the host's set (CareerMirror,
+    //                    SyncCompletedResearch, on every metagame message) and the host's "research" decisions. Slow because the
+    //                    metagame message comes after the level has loaded and then every few seconds.
     // [IL] only.
 
     public sealed partial class GameBridge
     {
-        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher(), _sdCampHash = new LineHasher(), _sdOpenHash = new LineHasher(), _sdAppHash = new LineHasher();
-        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>(), _sdCamp = new List<string>(), _sdClosed = new List<string>(), _sdApp = new List<string>();
+        readonly LineHasher _sdObjHash = new LineHasher(), _sdQualHash = new LineHasher(), _sdCampHash = new LineHasher(), _sdOpenHash = new LineHasher(), _sdAppHash = new LineHasher(), _sdResHash = new LineHasher();
+        readonly List<string> _sdObj = new List<string>(), _sdQual = new List<string>(), _sdCamp = new List<string>(), _sdClosed = new List<string>(), _sdApp = new List<string>(), _sdRes = new List<string>();
 
         void SlowDigest(IDictionary<string, string> d)
         {
@@ -43,6 +47,15 @@ namespace TwoPointCoop.Mod.Bridge
                 foreach (LevelObjective o in lsm.ActiveObjectives) AddObjectiveLine(o);
                 foreach (LevelObjective o in lsm.StaffChallenges) AddObjectiveLine(o);
                 d[SlowKeys.Prefix + "objectives"] = _sdObjHash.Hash(_sdObj);
+            }
+            var rm = lv.ResearchManager;
+            var projects = rm == null ? null : Refl.Get(rm, "_projects") as Dictionary<ResearchProjectDefinition, ResearchProject>;
+            if (projects != null)
+            {
+                _sdRes.Clear();
+                foreach (var kv in projects)
+                    if (kv.Key != null && kv.Value != null && !kv.Key.Repeatable && kv.Value.IsComplete()) { string n = Defs.Name(kv.Key); if (n.Length > 0) _sdRes.Add(n); }
+                d[SlowKeys.Prefix + "research"] = _sdResHash.Hash(_sdRes);
             }
             var cm = lv.CharacterManager;
             if (cm != null)

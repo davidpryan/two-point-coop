@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using TH20;
+using TwoPointCoop.Core;
 using TwoPointCoop.Core.Coop;
 using UnityEngine;
 using CoopRole = TwoPointCoop.Core.Coop.Role;
@@ -126,14 +127,10 @@ namespace TwoPointCoop.Mod.Bridge
                 if (added > 0 || removed > 0) changes.Add("unlocks +" + added + (removed > 0 ? " -" + removed : ""));
                 if (unresolved > 0 && _unresolvedLogged++ < 3) Log.Write("BRIDGE career: " + unresolved + " host unlock(s) have no counterpart here (UGC or another install); skipped");
 
-                // research the host completed or has available
-                int research = 0;
-                foreach (string n in CareerState.Missing(s.Research, mg.CompletedResearchProjects.Select(d => Defs.Name(d))))
-                {
-                    var def = Defs.Find<ResearchProjectDefinition>(n);
-                    if (def != null) { mg.CompletedResearchProjects.Add(def); research++; }
-                }
+                // research the host completed (S54-1: exactly the host's set, for this session only) or has available
                 var avail = Refl.Get(mg, "_availableResearchProjects") as IDictionary;
+                SyncCompletedResearch(mg, s.Research, avail, changes);
+                int research = 0;
                 if (avail != null)
                 {
                     var have = new List<string>(); foreach (object k in avail.Keys) have.Add(Defs.Name(k));
@@ -143,7 +140,7 @@ namespace TwoPointCoop.Mod.Bridge
                         if (def != null) { mg.UnlockResearchProject(def); research++; }
                     }
                 }
-                if (research > 0) changes.Add("research +" + research);
+                if (research > 0) changes.Add("research available +" + research);
 
                 // hospitals: visible / unlocked / playable / played, stars. Only records this copy has.
                 var recs = Refl.Get(mg, "_hospitalRecordsByLevelID") as Dictionary<string, MetagameHospitalRecord>;
@@ -195,6 +192,74 @@ namespace TwoPointCoop.Mod.Bridge
                 string line = "BRIDGE career: mirrored the host's progress in memory (" + s.Summary() + "): " + string.Join(", ", changes.ToArray());
                 if (line != _lastMetaSummary) { _lastMetaSummary = line; Log.Write(line); }
             }
+        }
+
+        // S54-1: completed research is career data. Each copy built its level's projects from its own metagame when the level loaded
+        // (ResearchManager.AddAllProjects: HasCompletedResearchProject -> SetComplete, else the career's points), so a client that had
+        // researched more or less than the host had other cures and diagnoses (IllnessDefinition reads ResearchProject.IsComplete) and
+        // qualifications (QualificationDefinition reads Metagame.HasCompletedResearchProject). Here both follow the host's set:
+        //  * the metagame list: the host's missing ones added, this copy's extra ones removed (in memory only: this metagame is never
+        //    saved, SavesBlocked, and "Keep playing solo" writes only an empty career slot), so a resync's reload builds the same;
+        //  * the level's non-repeatable projects: the host's done ones SetComplete (no rewards: the host earned them in its career, and
+        //    its unlocks come with the unlock mirror above), this copy's extra ones put back to 0 points (the host's "rpts" mirror then
+        //    sends its real progress; the career's points entry is lowered too, or AddAllProjects on a reload would complete it again).
+        // A project a host "research" decision completed here is never taken back (ResearchSync).
+        readonly HashSet<string> _researchDecided = new HashSet<string>(StringComparer.Ordinal);
+        Metagame _researchDecidedFor;
+
+        /// <summary>Client: a host "research" decision completed this project here (ApplyResearchDecision).</summary>
+        internal void ResearchDecidedHere(ResearchProjectDefinition d)
+        {
+            var app = Game.App; Metagame mg = app == null ? null : app.Metagame;
+            if (!ReferenceEquals(mg, _researchDecidedFor)) { _researchDecided.Clear(); _researchDecidedFor = mg; }
+            string n = Defs.Name(d); if (n.Length > 0) _researchDecided.Add(n);
+        }
+
+        void SyncCompletedResearch(Metagame mg, List<string> host, IDictionary avail, List<string> changes)
+        {
+            if (!ReferenceEquals(mg, _researchDecidedFor)) { _researchDecided.Clear(); _researchDecidedFor = mg; }
+            int added = 0, removed = 0, done = 0, undone = 0;
+            List<string> plus, minus;
+            ResearchSync.Plan(host, mg.CompletedResearchProjects.Where(d => d != null).Select(d => Defs.Name(d)), _researchDecided, out plus, out minus);
+            foreach (string n in plus)
+            {
+                var def = Defs.Find<ResearchProjectDefinition>(n);
+                if (def != null && !mg.CompletedResearchProjects.Contains(def)) { mg.CompletedResearchProjects.Add(def); added++; }
+            }
+            if (minus.Count > 0)
+            {
+                var drop = new HashSet<string>(minus, StringComparer.Ordinal);
+                removed = mg.CompletedResearchProjects.RemoveAll(d => d != null && drop.Contains(Defs.Name(d)));
+            }
+
+            var rm = Game.Level == null ? null : Game.Level.ResearchManager;
+            var projects = rm == null ? null : Refl.Get(rm, "_projects") as Dictionary<ResearchProjectDefinition, ResearchProject>;
+            if (projects != null)
+            {
+                var mine = new List<string>();
+                foreach (var kv in projects)
+                    if (kv.Key != null && kv.Value != null && !kv.Key.Repeatable && kv.Value.IsComplete()) mine.Add(Defs.Name(kv.Key));
+                var hostSet = host.Where(n => { var d = Defs.Find<ResearchProjectDefinition>(n); return d != null && !d.Repeatable; });
+                ResearchSync.Plan(hostSet, mine, _researchDecided, out plus, out minus);
+                foreach (string n in plus)
+                {
+                    var def = Defs.Find<ResearchProjectDefinition>(n);
+                    ResearchProject p = def == null ? null : rm.GetProject(def);
+                    if (p == null || p.IsComplete()) continue;
+                    while (p.Assigned.Count != 0) rm.RemoveResearchProject(p, p.Assigned[0]);   // as CompleteResearchProject does
+                    p.SetComplete(); done++;
+                }
+                foreach (string n in minus)
+                {
+                    var def = Defs.Find<ResearchProjectDefinition>(n);
+                    ResearchProject p = def == null ? null : rm.GetProject(def);
+                    if (p == null || !p.IsComplete()) continue;
+                    p.ResearchedPoints = 0f; undone++;
+                    if (avail != null && avail.Contains(def)) { object v = avail[def]; if (v is float && (float)v >= def.ResearchPoints * ResearchHold.Cap) avail[def] = 0f; }
+                }
+            }
+            if (added > 0 || removed > 0) changes.Add("research done +" + added + (removed > 0 ? " -" + removed : ""));
+            if (done > 0 || undone > 0) changes.Add("level research +" + done + (undone > 0 ? " -" + undone : ""));
         }
     }
 }
