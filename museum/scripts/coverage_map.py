@@ -23,10 +23,10 @@ SUB_COVERS = {
     ("exped", "answer"): ["exped.dilemma"],                  # the host's dilemma decision, then the client's choice (same name)
     ("exped", "claim"): ["exped.claim"],
     ("exped", "cancel"): ["exped.cancel"],
-    ("draw", "zone"): ["zone.set"], ("draw", "queue"): ["queue"], ("draw", "track"): ["track"], ("draw", "wall"): ["proc"],
+    ("draw", "zone"): ["zone.set"], ("draw", "queue"): ["queue"], ("draw", "track"): ["track"], ("draw", "tint"): ["track"], ("draw", "wall"): ["proc"],
 }
 # "act <op>" that also reaches a later report when left to run (gaps-progress lets the upgrade finish)
-ACT_ALSO = {"upgrade": ["upgrade.done"], "applicant.resync": ["applicant.full"]}
+ACT_ALSO = {"upgrade": ["upgrade.done"], "dice.spin": ["dice.result"], "applicant.resync": ["applicant.full"]}
 # "room-plan copy|move"
 ROOMPLAN_COVERS = {"copy": ["BuildRoom"], "move": ["room.move"], "grow": ["EditRoom"]}
 # "force <name>" -> decision domains it triggers on the host

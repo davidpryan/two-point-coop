@@ -220,6 +220,7 @@ namespace TpmCoop.Testing
                         Key(d, "queues", QueuesDigest);
                         Key(d, "track.h", TrackDigest);
                         Key(d, "track.tint", TintDigest);   // batch 41a
+                        Key(d, "dice", DiceDigest);   // sweep 42: each dice exhibit's shown number (dice.result)
                         Key(d, "ev.tempexhibit", () => { var tx = TemporaryExhibitManager.Instance; return tx == null ? null : tx.Offer != null ? "1" : "0"; });
                         Key(d, "ev.auction", () => { var au = AuctionsManager.Instance; return au == null ? null : au.HasActiveAuction ? "1" : "0"; });
                         Key(d, "ev.visits", () => { var vm = VisitorManager.Instance; return vm == null || vm._schedules == null ? null : vm._schedules.Count.ToString(Inv); });
@@ -861,9 +862,9 @@ namespace TpmCoop.Testing
             else { a.Kind = ActionKind.GameSpecific; a.Args["op"] = kind; }
             foreach (var kv in c.Line.Opts)
             {
-                if (kv.Key == "timeout" || kv.Key == "critical") continue;
+                if (kv.Key == "timeout" || kv.Key == "critical" || kv.Key == "if-any") continue;
                 string v = Resolve(kv.Value);
-                if (v == null) return StepResult.Fail("nothing for " + kv.Value);
+                if (v == null) return c.Line.OptNum("if-any", 0) != 0 ? StepResult.Skip("nothing for " + kv.Value + " in this museum") : StepResult.Fail("nothing for " + kv.Value);   // sweep 42: if-any=1
                 a.Args[kv.Key.ToLowerInvariant()] = v;
             }
             if (Bot.Role == "client") { var b = MuseumBridge.Instance; if (b != null) a.Player = b.LocalPlayer; }
@@ -966,6 +967,19 @@ namespace TpmCoop.Testing
                         bool up = false;
                         try { up = it.Definition != null && it.Definition.GetNextUpgrade(it.UpgradeLevel) != null && !UiActions.Has<ECItemUpgrade>(it.Entity); } catch (Exception) { }
                         if (up) best = id;
+                    }
+                    return best == long.MaxValue ? null : best.ToString(Inv);
+                }
+                if (v == "$dice")   // sweep 42: an exhibit with dice (ECPExhibitDice on its definition), so dice.spin reaches dice.result
+                {
+                    long best = long.MaxValue;
+                    foreach (var it in GameIds.All<GameItemInstance>())
+                    {
+                        if (it == null || it.FloorArea == null) continue;
+                        long id = GameIds.HostId(it);
+                        if (id <= 0 || id >= GameIds.ClientLocalBase || id >= best) continue;
+                        ECPExhibitDice dc = null;
+                        try { if (it.Definition != null && it.Definition.GetComponent<ECPExhibitDice>(out dc) && dc != null) best = id; } catch (Exception) { }
                     }
                     return best == long.MaxValue ? null : best.ToString(Inv);
                 }

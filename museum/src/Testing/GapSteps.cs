@@ -703,6 +703,21 @@ namespace TpmCoop.Testing
             return string.Join(",", parts.ToArray());
         }
 
+        /// <summary>Digest value for sweep 42: each dice exhibit's number (item:number), set by the host's dice.result.</summary>
+        static string DiceDigest()
+        {
+            var parts = new List<string>();
+            foreach (var it in GameIds.All<GameItemInstance>())
+            {
+                if (it == null || it.FloorArea == null) continue;
+                ECExhibitDice dc;
+                try { if (!TPS.Core.Entities.EntityManager.TryGetComponentData<ECExhibitDice>(it.Entity, out dc)) continue; } catch (Exception) { continue; }
+                parts.Add(GameIds.HostId(it).ToString(Inv) + ":" + dc.Number.ToString(Inv));
+            }
+            parts.Sort(StringComparer.Ordinal);
+            return string.Join(",", parts.ToArray());
+        }
+
         static string TrackDigest()
         {
             var parts = new List<string>();

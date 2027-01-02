@@ -42,7 +42,7 @@ expect-no-resync allow=1
 [client] act item.archetype item=$item arch=0
 [client] act gear.equip item=$item staff=$staff
 [client] act gear.unequip item=$item
-[client] act dice.spin item=$item
+[client] act dice.spin item=$dice if-any=1
 [client] act temple.act item=$item
 [client] act analysis.cancel item=$item
 [client] act ride.open item=$item open=0 force=0
@@ -54,7 +54,7 @@ expect-no-resync allow=1
 [client] act price.item cfg=$def:GeneralPricingConfig item=$item price=5
 barrier g-items
 wait-seconds 3
-[client] expect-same-digest keys=n.items,n.rooms,newest.id,prices,price.items,looks timeout=60
+[client] expect-same-digest keys=n.items,n.rooms,newest.id,prices,price.items,looks,dice timeout=60
 expect-no-resync allow=1
 
 # --- rooms: themes, lectures, cafe, workshop, research, plot by room id
