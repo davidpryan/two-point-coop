@@ -55,7 +55,6 @@ barrier held timeout=300
 [host] move-item Bench expect=refused timeout=20 critical=0
 barrier refused timeout=300
 [client] move-item Bench timeout=30 critical=0
-[host] wait-seconds 3
 barrier placed timeout=300
 [host] move-item Bench timeout=30 critical=0
 barrier moved timeout=300
@@ -64,7 +63,6 @@ expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=
 # the neighbouring room's floor plan (PC run 347). The host accepts without changes and the bench stays put on both copies.
 [client] move-item Bench same-spot timeout=30 critical=0
 [client] move-item Bench same-spot plan=neighbour timeout=30 critical=0
-[host] wait-seconds 3
 barrier same-spot timeout=300
 expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=60 critical=0
 
