@@ -6,7 +6,7 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
-## Unreleased
+## Hospital 0.14.98
 
 - Hospital: hiring (or rejecting) a job applicant as a client no longer fails with "that no longer exists" when the applicant's time in the hire list ran out on the host just as you clicked. The host now still honours the hire for a few seconds after the applicant left its list.
 
