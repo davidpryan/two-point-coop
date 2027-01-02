@@ -1,0 +1,1 @@
+0.14.86 coop-suite bad link: slow.treated host=1 (193:1) client=0 x3 -> resync at #163; patient 193 rolled early on host (cured), client: host's treatment ended (cured) before this copy's, no treatment session seen, host outcome known, but treated stays 0. Later expect-no-resync FAILs cascade from the same notices. Also FAIL 123 client train-staff timed out after 90s.
