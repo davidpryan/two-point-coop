@@ -6,6 +6,10 @@ version is the one everyone installs.
 Release steps: `tools/version.sh set hospital|museum X.Y.Z`, add an entry here (`## Hospital X.Y.Z (date)` or
 `## Museum X.Y.Z (date)`), build, then `tools/package.sh hospital`. CI fails when the versions disagree or the entry is missing.
 
+## Unreleased
+
+- Tests: run-scenarios.ps1 takes `-Copies` (default `A,B`) and skips scenarios that need other copies (coop-three, coop-four), so the plain batch command keeps to A and B even where C and D exist.
+
 ## Hospital 0.14.96
 
 - Tests (PR 457): train-staff hires fitting applicants or fails; random-long round cleanup trimmed; run-scenarios skips scenarios whose copies are missing.
