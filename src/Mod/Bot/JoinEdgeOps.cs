@@ -194,28 +194,33 @@ namespace TwoPointCoop.Mod.Bot
             string why;
             RoomItem item = FindPlaced(l, c.Line.Arg(0), (int)c.Line.OptNum("n", 0), out why);
             if (item == null) return StepResult.Fail(why);
-            _picked = item; _pickedFrom = item.WorldPosition;   // a later move-item puts this one down (it is already on the cursor)
+            _picked = item; _pickedFrom = item.WorldPosition; _pickedRot = item.Rotation; _pickedRoom = item.OwningRoom;   // a later move-item puts this one down (it is already on the cursor)
             l.BuildEvents.StartItemEdit(item, item.OwningRoom);
             return StepResult.Pending;   // checked on the next poll: the cursor mode is pushed this frame
         }
 
-        static RoomItem _picked; static Vector3 _pickedFrom;
+        static RoomItem _picked; static Vector3 _pickedFrom; static float _pickedRot; static Room _pickedRoom;
 
         /// <summary>move-item &lt;Item&gt; [n=0] [expect=refused] (either role; on a client the place becomes a MoveItem request): picks the placed item up like pick-up-item and puts it down one to three tiles
         /// away through the cursor's own PlaceItem (Bridge_PlaceItem raises the MoveItem), then closes the cursor as CursorUpdate does
         /// after a place. A refused pickup (a client is moving that item: HostPickupConflict) is retried every 2 s until the timeout,
         /// so a hold a client lost with a resync shows as a timeout here. With no free spot nearby it is put back where it was.
-        /// expect=refused: passes on the first refused pickup (another player holds the item); an allowed pickup is put back and fails.</summary>
+        /// expect=refused: passes on the first refused pickup (another player holds the item); an allowed pickup is put back and fails.
+        /// same-spot (second argument): puts it down exactly where it stood, same facing, through the cursor's ValidatePlacement and
+        /// PlaceItem as a player's drop (GameBridge.MoveIsNoOp on the host); plan=neighbour (client only) first hands the cursor the
+        /// floor plan of the room next to the item (CursorRoomItem.SetFloorPlanEditing, as UpdateRoomPlacingItemIn does when the cursor
+        /// crosses into that room: PC run 347). Steps.cs then checks the item is back unchanged (SameSpotCheck).</summary>
         public static StepResult MoveItem(StepCtx c)
         {
             Level l = Game.Level; if (l == null) return StepResult.Fail("not in a level");
             bool wantRefusal = string.Equals(c.Line.Opt("expect"), "refused", StringComparison.OrdinalIgnoreCase);
+            bool sameSpot = IsSameSpot(c);
             CursorRoomItem cur;
             RoomItem held = GameBridge.HeldItemForBot(out cur);
             if (held != null && c.Get<RoomItem>("item") == null && ReferenceEquals(held, _picked) && !wantRefusal)
             {
                 // the item a pick-up-item step left on the cursor: put that one down (no second pickup)
-                c.State["item"] = held; c.State["from"] = _pickedFrom; _picked = null;
+                c.State["item"] = held; c.State["from"] = _pickedFrom; c.State["rot"] = _pickedRot; c.State["room0"] = _pickedRoom; _picked = null;
             }
             if (held == null)
             {
@@ -225,6 +230,7 @@ namespace TwoPointCoop.Mod.Bot
                 RoomItem item = c.Line.Opt("pick") == "lowest" ? Ops.FindPlacedLowest(l, c.Line.Arg(0), out why) : FindPlaced(l, c.Line.Arg(0), (int)c.Line.OptNum("n", 0), out why);
                 if (item == null) return StepResult.Fail(why);
                 c.State["tries"] = c.Get<int>("tries") + 1;
+                c.State["rot"] = item.Rotation; c.State["room0"] = item.OwningRoom;
                 l.BuildEvents.StartItemEdit(item, item.OwningRoom);
                 if (GameBridge.HeldItemForBot(out cur) == null)
                 {
@@ -236,6 +242,7 @@ namespace TwoPointCoop.Mod.Bot
             }
             if (!ReferenceEquals(held, c.Get<RoomItem>("item"))) return StepResult.Fail("another item is on the cursor");
             Vector3 from = c.Get<Vector3>("from");
+            if (sameSpot && !wantRefusal) return PlaceSameSpot(c, l, held, cur, from);
             string where = null;
             foreach (Vector3 off in Offsets())
             {
@@ -249,6 +256,76 @@ namespace TwoPointCoop.Mod.Bot
             Refl.Call(cur, "CancelItem", false);
             if (wantRefusal) return StepResult.Fail("the pickup was allowed (expected a refusal: another player should be moving that item); put back");
             return StepResult.Pass("moved " + Ops.SafeName(held.Definition as RoomItemDefinition) + " by " + where + " after " + c.Get<int>("tries") + " pickup(s)");
+        }
+
+        public static bool IsSameSpot(StepCtx c) { return string.Equals(c.Line.Arg(1), "same-spot", StringComparison.OrdinalIgnoreCase); }
+
+        static StepResult PlaceSameSpot(StepCtx c, Level l, RoomItem held, CursorRoomItem cur, Vector3 from)
+        {
+            float rot = c.State.ContainsKey("rot") ? c.Get<float>("rot") : held.Rotation;
+            string plan = "its own floor plan";
+            if (string.Equals(c.Line.Opt("plan"), "neighbour", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!GameBridge.ClientLive) plan = "its own floor plan (plan=neighbour is client-only: the host's own place would really put it into that plan)";
+                else
+                {
+                    Room nb = NeighbourRoom(l, held, from, c.Get<Room>("room0"));
+                    if (nb == null) plan = "its own floor plan (no neighbouring room next to it)";
+                    else
+                    {
+                        Refl.Call(cur, "SetFloorPlanEditing", nb.FloorPlan, nb.FloorPlanVisual);
+                        plan = "the neighbouring " + nb.Definition._type + "'s floor plan";
+                    }
+                }
+            }
+            held.Rotation = rot; held.WorldPosition = from;   // the cursor's own update may have dragged it since the pickup
+            bool valid = (bool)Refl.Call(cur, "ValidatePlacement", false, true);
+            held.Rotation = rot; held.WorldPosition = from;
+            bool placed = (bool)Refl.Call(cur, "PlaceItem");
+            if (!placed) return StepResult.Fail("the cursor refused the place (a client is editing the room?)");
+            Refl.Call(cur, "CancelItem", false);
+            c.State["ssItem"] = held; c.State["ssFrom"] = from; c.State["ssRot"] = rot;
+            return StepResult.Pass("put " + Ops.SafeName(held.Definition as RoomItemDefinition) + " down where it stood on " + plan + " (cursor check " + (valid ? "valid" : "invalid") + ")");
+        }
+
+        /// <summary>A built room other than <paramref name="own"/> within three tiles of the spot (the room the cursor would cross into).</summary>
+        static Room NeighbourRoom(Level l, RoomItem item, Vector3 at, Room own)
+        {
+            if (own == null) own = item.OwningRoom;
+            foreach (Vector3 off in Offsets())
+            {
+                Room r = l.WorldState.GetRoomAtWorldCoord(at + off, true, false);
+                if (r != null && !ReferenceEquals(r, own) && r.FloorPlan != null && !(r.FloorPlan is BlueprintFloorPlan) && r.FloorPlanVisual != null
+                    && own != null && own.FloorPlan != null && ReferenceEquals(r.FloorPlan.HospitalMap, own.FloorPlan.HospitalMap)) return r;
+            }
+            return null;
+        }
+
+        /// <summary>move-item ... same-spot: after the place (and, on a client, the host's accept and replay), the item is on a floor
+        /// plan again, in the room it stood in, at the same world spot and facing. Waits up to 5 s for the replay to land.</summary>
+        public static StepResult SameSpotCheck(StepCtx c, Func<StepResult> place)
+        {
+            if (!c.State.ContainsKey("ssDone"))
+            {
+                StepResult r = place();
+                if (r.Outcome != Outcome.Pass) return r;
+                c.State["ssDone"] = r.Message; c.State["ssAt"] = c.Elapsed;
+            }
+            var item = c.Get<RoomItem>("ssItem"); Room room0 = c.Get<Room>("room0");
+            if (item == null) return StepResult.Fail("same-spot: no item recorded");
+            Vector3 d = Vector3.zero; float dr = 0; bool on = false, sameRoom = false;
+            try
+            {
+                on = item.FloorPlan != null && item.FloorPlan.Items.Contains(item);
+                d = item.WorldPosition - c.Get<Vector3>("ssFrom"); dr = Mathf.Abs(Mathf.DeltaAngle(item.Rotation, c.Get<float>("ssRot")));
+                sameRoom = room0 == null || ReferenceEquals(item.OwningRoom, room0);
+            }
+            catch (Exception) { }
+            bool ok = on && sameRoom && d.sqrMagnitude < 0.0025f && dr < 0.5f;
+            string state = "on a floor plan " + on + ", same room " + sameRoom + ", moved " + d.magnitude.ToString("0.###") + ", turned " + dr.ToString("0.#");
+            if (ok) return StepResult.Pass(c.Get<string>("ssDone") + "; unchanged (" + state + ")");
+            if (c.Elapsed - c.Get<float>("ssAt") < 5f) { c.Note = "waiting for the item to stand where it was (" + state + ")"; return StepResult.Pending; }
+            return StepResult.Fail(c.Get<string>("ssDone") + "; but the item changed: " + state);
         }
 
         static IEnumerable<Vector3> Offsets()

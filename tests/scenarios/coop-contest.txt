@@ -60,6 +60,13 @@ barrier placed timeout=300
 [host] move-item Bench timeout=30 critical=0
 barrier moved timeout=300
 expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=60 critical=0
+# (4b) the client puts the bench down exactly where it stands (MoveIsNoOp, PR 429): once on its own floor plan, once with the cursor on
+# the neighbouring room's floor plan (PC run 347). The host accepts without changes and the bench stays put on both copies.
+[client] move-item Bench same-spot timeout=30 critical=0
+[client] move-item Bench same-spot plan=neighbour timeout=30 critical=0
+[host] wait-seconds 3
+barrier same-spot timeout=300
+expect-same-digest keys=items,hospital-items,world.items,world.itemhash timeout=60 critical=0
 
 # (5) the host edits a room while the client asks to change it, then the other way round: the editor's lock refuses the other player
 [host] edit-room GPOffice start critical=0
